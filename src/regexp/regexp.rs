@@ -212,7 +212,7 @@ pub unsafe fn HasFewDifferentCharacters(pattern: DirectHandle_String_) -> bool {
         return false;
     }
     let kMod: i32 = 128;
-    rt::large!(character_found, [bool; 128]);
+    rt::local!(character_found, [bool; 128]);
     let mut different: u32 = 0;
     rt::memset_inline(&raw mut (*character_found)[0] as *mut rt::c_void, 0i32, size_of::<[bool; 128]>());
     for i in 0..length {
@@ -563,9 +563,9 @@ impl RegExp {
         // a backtrack limit is set. A present backtrack limit is very much *not* the
         // common case, so just skip the cache for these.
         let is_compilation_cache_enabled: bool = backtrack_limit == JSRegExp::kNoBacktrackLimit;
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Compile".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"Compile".as_ptr());
+        let _zone = rt::guard(zone);
         let mut compilation_cache: *mut CompilationCache = std::ptr::null_mut::<CompilationCache>();
         if is_compilation_cache_enabled {
             compilation_cache = Isolate::compilation_cache(isolate);
@@ -577,11 +577,11 @@ impl RegExp {
                 return MaybeDirectHandle_Object::new_JSRegExp(re);
             }
         }
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
         let mut parse_result = CompileData::new();
-        if !Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, original_source, flags, &raw mut parse_result) {
+        if !Parser::ParseRegExpFromHeapString(isolate, zone, original_source, flags, &raw mut parse_result) {
             // Throw an exception if we fail to parse the pattern.
             return Self::ThrowRegExpException_Flags(isolate, flags, original_source, parse_result.error);
         }
@@ -789,24 +789,24 @@ impl RegExp {
         index: i32,
         last_match_info: DirectHandle_RegExpMatchInfo,
     ) -> MaybeDirectHandle_Object {
-        let mut stack_scope = rt::room!(StackScope);
-        StackScope::ctor(&raw mut stack_scope, isolate);
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        rt::local!(stack_scope, StackScope);
+        StackScope::ctor(stack_scope, isolate);
+        let _stack_scope = rt::guard(stack_scope);
         let data = DirectHandle_RegExpData::new_Tagged_RegExpData(
             JSRegExp::data(regexp.op_arrow().op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
             isolate,
         );
         let capture_count = RegExpData::capture_count(data.op_arrow().op_arrow().op_arrow());
         let result_offsets_vector_length = JSRegExp::RegistersForCaptureCount(capture_count);
-        let mut result_vector_scope = rt::room!(ResultVectorScope);
-        ResultVectorScope::ctor_i32(&raw mut result_vector_scope, isolate, result_offsets_vector_length);
-        let _result_vector_scope = rt::guard(&raw mut result_vector_scope);
+        rt::local!(result_vector_scope, ResultVectorScope);
+        ResultVectorScope::ctor_i32(result_vector_scope, isolate, result_offsets_vector_length);
+        let _result_vector_scope = rt::guard(result_vector_scope);
         let mut result = Self::Exec(
             isolate,
             data,
             subject,
             index,
-            ResultVectorScope::value(&raw const result_vector_scope),
+            ResultVectorScope::value(result_vector_scope),
             result_offsets_vector_length as u32,
         );
         if !result.__Cr_to_bool_const_7d003() {
@@ -822,7 +822,7 @@ impl RegExp {
             last_match_info,
             subject,
             capture_count,
-            ResultVectorScope::value(&raw const result_vector_scope),
+            ResultVectorScope::value(result_vector_scope),
         ))
     }
 
@@ -1346,12 +1346,12 @@ impl RegExpImpl {
             return false;
         }
         // Compile the RegExp.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CompileIrregexpFromSource".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"CompileIrregexpFromSource".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
         let flags =
             JSRegExp::AsRegExpFlags(RegExpData::flags(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData));
         let mut original_source = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
@@ -1364,7 +1364,7 @@ impl RegExpImpl {
         );
         original_source = String_::Flatten_String__DirectHandle(isolate, original_source, allocation_type::kYoung);
         let mut compile_data = CompileData::new();
-        if !Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, original_source, flags, &raw mut compile_data) {
+        if !Parser::ParseRegExpFromHeapString(isolate, zone, original_source, flags, &raw mut compile_data) {
             // Throw an exception if we fail to parse the pattern.
             // THIS SHOULD NOT HAPPEN. We already pre-parsed it successfully once.
             RegExp::ThrowRegExpException(
@@ -1389,7 +1389,7 @@ impl RegExpImpl {
         IrRegExpData::set_can_be_zero_length(re_data.op_arrow().op_arrow().op_arrow(), can_be_zero_length);
         compile_data.compilation_target = compilation_target;
         let compilation_succeeded =
-            Self::Compile(isolate, &raw mut zone, &raw mut compile_data, flags, sample_subject, re_data, is_one_byte);
+            Self::Compile(isolate, zone, &raw mut compile_data, flags, sample_subject, re_data, is_one_byte);
         if !compilation_succeeded {
             RegExp::ThrowRegExpException(
                 isolate,
@@ -1500,9 +1500,9 @@ impl RegExpImpl {
                 return false;
             }
         }
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CompileIrregexpFromBytecode".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"CompileIrregexpFromBytecode".as_ptr());
+        let _zone = rt::guard(zone);
         let bytecode = DirectHandle_TrustedByteArray::new_Tagged_TrustedByteArray(
             IrRegExpData::bytecode(re_data.op_arrow().op_arrow().op_arrow(), is_one_byte),
             isolate,
@@ -1511,8 +1511,7 @@ impl RegExpImpl {
             JSRegExp::AsRegExpFlags(RegExpData::flags(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData));
         let output_register_count =
             JSRegExp::RegistersForCaptureCount(IrRegExpData::capture_count(re_data.op_arrow().op_arrow().op_arrow()));
-        let mut macro_assembler =
-            CreateNativeMacroAssembler(isolate, &raw mut zone, is_one_byte, output_register_count);
+        let mut macro_assembler = CreateNativeMacroAssembler(isolate, zone, is_one_byte, output_register_count);
         let _macro_assembler = rt::guard(&raw mut macro_assembler);
         if IsGlobal(flags) {
             let mut mode: RegExpMacroAssembler_GlobalMode = RegExpMacroAssembler::GLOBAL;
@@ -1525,7 +1524,7 @@ impl RegExpImpl {
             RegExpMacroAssembler::set_global_mode(this_1, mode);
         }
         SetBacktrackAndExperimentalFallback(macro_assembler.get(), re_data);
-        rt::large!(code_gen, CodeGenerator);
+        rt::local!(code_gen, CodeGenerator);
         CodeGenerator::ctor(code_gen, isolate, macro_assembler.get(), bytecode);
         let _code_gen = rt::guard(code_gen);
         let result = CodeGenerator::Assemble(code_gen, DirectHandle_RegExpData::new_IrRegExpData(re_data), flags);
@@ -1707,9 +1706,9 @@ impl RegExpImpl {
         rt::check!(_cmp, V8_Fatal, c"original_register_count == output_register_count");
         let _cmp = CmpLEImpl_u32_u32(output_register_count as u32, result_offsets_vector_length);
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(output_register_count) <= result_offsets_vector_length");
-        let mut stack_scope = rt::room!(StackScope);
-        StackScope::ctor(&raw mut stack_scope, isolate);
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        rt::local!(stack_scope, StackScope);
+        StackScope::ctor(stack_scope, isolate);
+        let _stack_scope = rt::guard(stack_scope);
         let res = Self::IrregexpExecRaw(
             isolate,
             regexp_data,
@@ -1750,7 +1749,7 @@ impl RegExpImpl {
             (*data).error = error::kTooLarge;
             return false;
         }
-        rt::large!(compiler, Compiler);
+        rt::local!(compiler, Compiler);
         Compiler::ctor(compiler, isolate, zone, (*data).capture_count, flags, is_one_byte);
         if Compiler::optimize(compiler) {
             Compiler::set_optimize(

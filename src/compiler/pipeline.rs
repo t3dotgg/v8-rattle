@@ -571,7 +571,7 @@ pub unsafe fn PrintFunctionSource(
             isolate,
         );
         if !IsUndefined_Tagged_HeapObject(Script::source(script.op_arrow().op_arrow().op_arrow()).base) {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, Isolate::GetCodeTracer(isolate));
             let _tracing_scope = rt::guard(tracing_scope);
             let source_name = Script::name(script.op_arrow().op_arrow().op_arrow());
@@ -649,7 +649,7 @@ pub unsafe fn PrintInlinedFunctionInfo(
     inlining_id: i32,
     h: *const OptimizedCompilationInfo_InlinedFunctionHolder,
 ) {
-    rt::large!(tracing_scope, CodeTracer_StreamScope);
+    rt::local!(tracing_scope, CodeTracer_StreamScope);
     CodeTracer_StreamScope::ctor(tracing_scope, Isolate::GetCodeTracer(isolate));
     let _tracing_scope = rt::guard(tracing_scope);
     let os: *mut ostream = CodeTracer_StreamScope::stream(tracing_scope);
@@ -703,12 +703,12 @@ pub unsafe fn PrintInlinedFunctionInfo(
 // Print the source of all functions that participated in this optimizing
 // compilation. For inlined functions print source position of their inlining.
 pub unsafe fn PrintParticipatingSource(info: *mut OptimizedCompilationInfo, isolate: *mut Isolate) {
-    let mut id_assigner = rt::room!(SourceIdAssigner);
+    rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
-        &raw mut id_assigner,
+        id_assigner,
         vector_InlinedFunctionHolder::size(OptimizedCompilationInfo::inlined_functions(info)),
     );
-    let _id_assigner = rt::guard(&raw mut id_assigner);
+    let _id_assigner = rt::guard(id_assigner);
     PrintFunctionSource(
         info,
         isolate,
@@ -719,7 +719,7 @@ pub unsafe fn PrintParticipatingSource(info: *mut OptimizedCompilationInfo, isol
     let mut id: u32 = 0;
     while (id as usize) < vector_InlinedFunctionHolder::size(inlined) {
         let source_id = SourceIdAssigner::GetIdFor(
-            &raw mut id_assigner,
+            id_assigner,
             (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info,
         );
         PrintFunctionSource(
@@ -801,7 +801,7 @@ pub unsafe fn CreatePipelineStatistics(
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics, c"V8.TFInitializing".as_ptr());
     }
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"{\"function\" : ".as_ptr());
@@ -857,7 +857,7 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics, c"V8.WasmInitializing".as_ptr());
     }
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         let mut function_name = OptimizedCompilationInfo::GetDebugName(info);
@@ -869,7 +869,7 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
             ),
             c"\", \"source\":\"".as_ptr(),
         );
-        rt::large!(disassembly, ostringstream);
+        rt::local!(disassembly, ostringstream);
         ostringstream::ctor(disassembly);
         let _disassembly = rt::guard(disassembly);
         let mut source_positions = vector_u32::new();
@@ -1120,10 +1120,10 @@ pub unsafe fn TraceSchedule(
     phase_name: *const i8,
 ) {
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::app);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -1136,7 +1136,7 @@ pub unsafe fn TraceSchedule(
             ),
             c",\"data\":\"".as_ptr(),
         );
-        rt::large!(schedule_stream, stringstream);
+        rt::local!(schedule_stream, stringstream);
         stringstream::ctor(schedule_stream);
         let _schedule_stream = rt::guard(schedule_stream);
         op_shl_Schedule_ref((schedule_stream as *mut u8).add(16) as *mut ostream, schedule);
@@ -1149,10 +1149,10 @@ pub unsafe fn TraceSchedule(
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\"},\n".as_ptr());
     }
     if OptimizedCompilationInfo::trace_turbo_graph(info) || (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope_2 = rt::guard(&raw mut scope);
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope_2 = rt::guard(scope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
         let _tracing_scope = rt::guard(tracing_scope);
         op_shl_Schedule_ref(
@@ -1426,9 +1426,9 @@ impl PipelineCompilationJob {
             });
         if status != CompilationJob::SUCCEEDED {
             {
-                let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-                let _unparked_scope = rt::guard(&raw mut unparked_scope);
+                rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+                let _unparked_scope = rt::guard(unparked_scope);
                 JSHeapBroker::DetachCanonicalHandles_OptimizedCompilationInfo(
                     TFPipelineData::broker(
                         &raw const (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
@@ -1630,269 +1630,269 @@ impl PipelineCompilationJob {
 
 impl PipelineImpl {
     pub unsafe fn Run_ComputeSchedulePhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, ComputeSchedulePhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, ComputeSchedulePhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(ComputeSchedulePhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             ComputeSchedulePhase::synchronization_point_name(),
         );
-        ComputeSchedulePhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        ComputeSchedulePhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_EarlyGraphTrimmingPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, EarlyGraphTrimmingPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, EarlyGraphTrimmingPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(EarlyGraphTrimmingPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             EarlyGraphTrimmingPhase::synchronization_point_name(),
         );
-        EarlyGraphTrimmingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        EarlyGraphTrimmingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_EarlyOptimizationPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, EarlyOptimizationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, EarlyOptimizationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(EarlyOptimizationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             EarlyOptimizationPhase::synchronization_point_name(),
         );
-        EarlyOptimizationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        EarlyOptimizationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_EscapeAnalysisPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, EscapeAnalysisPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, EscapeAnalysisPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(EscapeAnalysisPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             EscapeAnalysisPhase::synchronization_point_name(),
         );
-        EscapeAnalysisPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        EscapeAnalysisPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_GenericLoweringPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, GenericLoweringPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, GenericLoweringPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(GenericLoweringPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             GenericLoweringPhase::synchronization_point_name(),
         );
-        GenericLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        GenericLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_12da(this: *mut Self, args: *mut *mut Linkage) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, GraphBuilderPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, GraphBuilderPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(GraphBuilderPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             GraphBuilderPhase::synchronization_point_name(),
         );
-        GraphBuilderPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args);
+        GraphBuilderPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_HeapBrokerInitializationPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, HeapBrokerInitializationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, HeapBrokerInitializationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(HeapBrokerInitializationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             HeapBrokerInitializationPhase::synchronization_point_name(),
         );
-        HeapBrokerInitializationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        HeapBrokerInitializationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_InliningPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, InliningPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, InliningPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(InliningPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             InliningPhase::synchronization_point_name(),
         );
-        InliningPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        InliningPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_JSWasmInliningPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, JSWasmInliningPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, JSWasmInliningPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(JSWasmInliningPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             JSWasmInliningPhase::synchronization_point_name(),
         );
-        JSWasmInliningPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        JSWasmInliningPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_JSWasmLoweringPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, JSWasmLoweringPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, JSWasmLoweringPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(JSWasmLoweringPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             JSWasmLoweringPhase::synchronization_point_name(),
         );
-        JSWasmLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        JSWasmLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_LoadEliminationPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, LoadEliminationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, LoadEliminationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(LoadEliminationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             LoadEliminationPhase::synchronization_point_name(),
         );
-        LoadEliminationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        LoadEliminationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_LoopExitEliminationPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, LoopExitEliminationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, LoopExitEliminationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(LoopExitEliminationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             LoopExitEliminationPhase::synchronization_point_name(),
         );
-        LoopExitEliminationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        LoopExitEliminationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_LoopPeelingPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, LoopPeelingPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, LoopPeelingPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(LoopPeelingPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             LoopPeelingPhase::synchronization_point_name(),
         );
-        LoopPeelingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        LoopPeelingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_PrintGraphPhase_i8_array_ref(this: *mut Self, args: *const [i8; 17]) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, PrintGraphPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, PrintGraphPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(PrintGraphPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             PrintGraphPhase::synchronization_point_name(),
         );
-        PrintGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), args as *const i8);
+        PrintGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), args as *const i8);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_PrintGraphPhase_i8_ptr_ref(this: *mut Self, args: *mut *const i8) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, PrintGraphPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, PrintGraphPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(PrintGraphPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             PrintGraphPhase::synchronization_point_name(),
         );
-        PrintGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args);
+        PrintGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_e202(this: *mut Self, args: *mut *mut Linkage) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, SimplifiedLoweringPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, SimplifiedLoweringPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(SimplifiedLoweringPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             SimplifiedLoweringPhase::synchronization_point_name(),
         );
-        SimplifiedLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args);
+        SimplifiedLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_TypeAssertionsPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, TypeAssertionsPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, TypeAssertionsPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(TypeAssertionsPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             TypeAssertionsPhase::synchronization_point_name(),
         );
-        TypeAssertionsPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        TypeAssertionsPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_TypedLoweringPhase(this: *mut Self) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, TypedLoweringPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, TypedLoweringPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(TypedLoweringPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             TypedLoweringPhase::synchronization_point_name(),
         );
-        TypedLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope));
+        TypedLoweringPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope));
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_TyperPhase_Typer_ptr(this: *mut Self, args: *mut *mut Typer) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, TyperPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, TyperPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(TyperPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             TyperPhase::synchronization_point_name(),
         );
-        TyperPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args);
+        TyperPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_VerifyGraphPhase_bool_ref(this: *mut Self, args: *mut bool) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, VerifyGraphPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, VerifyGraphPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(VerifyGraphPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             VerifyGraphPhase::synchronization_point_name(),
         );
-        VerifyGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args, false);
+        VerifyGraphPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args, false);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_6c5c(this: *mut Self, args: *mut *const WasmModule, args_2: *mut *mut JSGraph) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, WasmGCOptimizationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, WasmGCOptimizationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(WasmGCOptimizationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -1901,7 +1901,7 @@ impl PipelineImpl {
         WasmGCOptimizationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            PipelineRunScope::zone(&raw mut scope),
+            PipelineRunScope::zone(scope),
             *args,
             *args_2 as *mut MachineGraph,
         );
@@ -1913,34 +1913,28 @@ impl PipelineImpl {
         args: *mut MachineOperatorReducer_SignallingNanPropagation,
         args_2: *mut WasmDetectedFeatures,
     ) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, WasmOptimizationPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, WasmOptimizationPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(WasmOptimizationPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             WasmOptimizationPhase::synchronization_point_name(),
         );
-        WasmOptimizationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            PipelineRunScope::zone(&raw mut scope),
-            *args,
-            *args_2,
-        );
+        WasmOptimizationPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args, *args_2);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
     pub unsafe fn Run_WasmTypingPhase_i32(this: *mut Self, args: *mut i32) -> bool {
-        let mut scope = rt::room!(PipelineRunScope);
-        PipelineRunScope::ctor(&raw mut scope, (*this).data_, WasmTypingPhase::phase_name());
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, PipelineRunScope);
+        PipelineRunScope::ctor(scope, (*this).data_, WasmTypingPhase::phase_name());
+        let _scope = rt::guard(scope);
         let mut phase = rt::room!(WasmTypingPhase);
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             WasmTypingPhase::synchronization_point_name(),
         );
-        WasmTypingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(&raw mut scope), *args as u32);
+        WasmTypingPhase::Run(&raw mut phase, (*this).data_, PipelineRunScope::zone(scope), *args as u32);
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 }
@@ -1976,9 +1970,9 @@ impl GraphBuilderPhase {
             );
         }
         let broker = TFPipelineData::broker(data);
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, broker, true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, broker, true);
+        let _scope = rt::guard(scope);
         let sfi_ref =
             MakeRef_SharedFunctionInfo(broker, OptimizedCompilationInfo::shared_info(TFPipelineData::info(data)));
         let feedback_cell_ref = MakeRef_FeedbackCell_Tagged_FeedbackCell(
@@ -2042,7 +2036,7 @@ impl InliningPhase {
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
         let info = TFPipelineData::info(data);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2053,19 +2047,19 @@ impl InliningPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
             temp_zone,
         );
-        let mut checkpoint_elimination = rt::room!(CheckpointElimination);
-        CheckpointElimination::ctor(&raw mut checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
-        let mut common_reducer = rt::room!(CommonOperatorReducer);
+        rt::local!(checkpoint_elimination, CheckpointElimination);
+        CheckpointElimination::ctor(checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
+        rt::local!(common_reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut common_reducer,
+            common_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::broker(data),
@@ -2086,16 +2080,16 @@ impl InliningPhase {
         {
             base_Flags_Flag_u32_6ef9c::op_or_assign(&raw mut call_reducer_flags, JSCallReducer::kInlineJSToWasmCalls);
         }
-        let mut call_reducer = rt::room!(JSCallReducer);
+        rt::local!(call_reducer, JSCallReducer);
         JSCallReducer::ctor(
-            &raw mut call_reducer,
+            call_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
             temp_zone,
             call_reducer_flags,
         );
-        let _call_reducer = rt::guard(&raw mut call_reducer);
+        let _call_reducer = rt::guard(call_reducer);
         let mut context_specialization = JSContextSpecialization::new(
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
@@ -2117,7 +2111,7 @@ impl InliningPhase {
         // Passing the OptimizedCompilationInfo's shared zone here as
         // JSNativeContextSpecialization allocates out-of-heap objects
         // that need to live until code generation.
-        rt::large!(native_context_specialization, JSNativeContextSpecialization);
+        rt::local!(native_context_specialization, JSNativeContextSpecialization);
         JSNativeContextSpecialization::ctor(
             native_context_specialization,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -2128,7 +2122,7 @@ impl InliningPhase {
             OptimizedCompilationInfo::zone(info),
         );
         let _native_context_specialization = rt::guard(native_context_specialization);
-        rt::large!(inlining, JSInliningHeuristic);
+        rt::local!(inlining, JSInliningHeuristic);
         JSInliningHeuristic::ctor(
             inlining,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -2142,20 +2136,20 @@ impl InliningPhase {
             std::ptr::null::<NativeModule>(),
         );
         let _inlining = rt::guard(inlining);
-        let mut intrinsic_lowering = rt::room!(JSIntrinsicLowering);
+        rt::local!(intrinsic_lowering, JSIntrinsicLowering);
         JSIntrinsicLowering::ctor(
-            &raw mut intrinsic_lowering,
+            intrinsic_lowering,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut checkpoint_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*checkpoint_elimination).base.base);
+        AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
         AddReducer(data, graph_reducer, native_context_specialization as *mut Reducer);
         AddReducer(data, graph_reducer, &raw mut context_specialization.base.base);
-        AddReducer(data, graph_reducer, &raw mut intrinsic_lowering.base.base);
-        AddReducer(data, graph_reducer, &raw mut call_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*intrinsic_lowering).base.base);
+        AddReducer(data, graph_reducer, call_reducer as *mut Reducer);
         if OptimizedCompilationInfo::inlining(TFPipelineData::info(data)) {
             AddReducer(data, graph_reducer, inlining as *mut Reducer);
         }
@@ -2166,8 +2160,8 @@ impl InliningPhase {
         );
         // Not forwarding this information to the TurboFan pipeline data here later
         // skips `JSWasmInliningPhase` if there are no JS-to-Wasm functions calls.
-        if JSCallReducer::has_js_wasm_calls(&raw const call_reducer) {
-            let native_module = JSCallReducer::wasm_native_module_for_inlining(&raw const call_reducer);
+        if JSCallReducer::has_js_wasm_calls(call_reducer) {
+            let native_module = JSCallReducer::wasm_native_module_for_inlining(call_reducer);
             TFPipelineData::set_wasm_native_module_for_inlining(data, native_module);
             // Enable source positions if not enabled yet. While JS only uses the
             // source position table for tracing, profiling, ..., wasm needs it at
@@ -2203,11 +2197,11 @@ impl JSWasmInliningPhase {
         // Unpark the LocalHeap because JSInliner::ReduceJSWasmCall dereferences
         // `internal_function` and creates a canonical persistent handle for its
         // `implicit_arg`.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         let info = TFPipelineData::info(data);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2218,17 +2212,17 @@ impl JSWasmInliningPhase {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
             temp_zone,
         );
-        let mut common_reducer = rt::room!(CommonOperatorReducer);
+        rt::local!(common_reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut common_reducer,
+            common_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::broker(data),
@@ -2237,7 +2231,7 @@ impl JSWasmInliningPhase {
             temp_zone,
             branch_semantics::kMachine,
         );
-        rt::large!(inlining, JSInliningHeuristic);
+        rt::local!(inlining, JSInliningHeuristic);
         JSInliningHeuristic::ctor(
             inlining,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -2251,8 +2245,8 @@ impl JSWasmInliningPhase {
             TFPipelineData::wasm_native_module_for_inlining(data),
         );
         let _inlining = rt::guard(inlining);
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+        AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
         AddReducer(data, graph_reducer, inlining as *mut Reducer);
         GraphReducer::ReduceGraph(graph_reducer);
     }
@@ -2276,7 +2270,7 @@ impl JSWasmLoweringPhase {
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
         let info = TFPipelineData::info(data);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2289,7 +2283,7 @@ impl JSWasmLoweringPhase {
         let _graph_reducer = rt::guard(graph_reducer);
         // The Wasm trap handler is not supported in JavaScript.
         let disable_trap_handler: bool = true;
-        rt::large!(lowering, WasmGCLowering);
+        rt::local!(lowering, WasmGCLowering);
         WasmGCLowering::ctor(
             lowering,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -2321,20 +2315,16 @@ impl EarlyGraphTrimmingPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        let mut trimmer = rt::room!(GraphTrimmer);
-        GraphTrimmer::ctor(&raw mut trimmer, temp_zone, TFPipelineData::graph(data));
-        let _trimmer = rt::guard(&raw mut trimmer);
+        rt::local!(trimmer, GraphTrimmer);
+        GraphTrimmer::ctor(trimmer, temp_zone, TFPipelineData::graph(data));
+        let _trimmer = rt::guard(trimmer);
         let mut roots = internal_ZoneVector_Node_ptr_45226::new(temp_zone);
         JSGraph::GetCachedNodes(TFPipelineData::jsgraph(data), &raw mut roots);
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(
-            &raw mut scope,
-            TFPipelineData::broker(data),
-            FlagValues::trace_turbo_trimming.to_bool(),
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), FlagValues::trace_turbo_trimming.to_bool());
+        let _scope = rt::guard(scope);
         GraphTrimmer::TrimGraph_Node_ptr_ptr(
-            &raw mut trimmer,
+            trimmer,
             internal_ZoneVector_Node_ptr_45226::begin(&raw mut roots),
             internal_ZoneVector_Node_ptr_45226::end(&raw mut roots),
         );
@@ -2369,7 +2359,7 @@ impl TyperPhase {
             &raw mut roots,
             &mut JSGraph::FalseConstant(TFPipelineData::jsgraph(data)).to_Node_ptr(),
         );
-        rt::large!(induction_vars, LoopVariableOptimizer);
+        rt::local!(induction_vars, LoopVariableOptimizer);
         LoopVariableOptimizer::ctor(
             induction_vars,
             MachineGraph::graph(TFPipelineData::jsgraph(data) as *const MachineGraph),
@@ -2381,9 +2371,9 @@ impl TyperPhase {
             LoopVariableOptimizer::Run(induction_vars);
         }
         // The typer inspects heap objects, so we need to unpark the local heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         Typer::Run_ZoneVector_Node_ptr_ref(typer, &raw const roots, induction_vars);
     }
 }
@@ -2430,7 +2420,7 @@ impl TypedLoweringPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2441,9 +2431,9 @@ impl TypedLoweringPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
@@ -2455,45 +2445,45 @@ impl TypedLoweringPhase {
             TFPipelineData::broker(data),
             temp_zone,
         );
-        let mut typed_lowering = rt::room!(JSTypedLowering);
+        rt::local!(typed_lowering, JSTypedLowering);
         JSTypedLowering::ctor(
-            &raw mut typed_lowering,
+            typed_lowering,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
             temp_zone,
         );
-        let mut constant_folding_reducer = rt::room!(ConstantFoldingReducer);
+        rt::local!(constant_folding_reducer, ConstantFoldingReducer);
         ConstantFoldingReducer::ctor(
-            &raw mut constant_folding_reducer,
+            constant_folding_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        let _constant_folding_reducer = rt::guard(&raw mut constant_folding_reducer);
-        let mut typed_optimization = rt::room!(TypedOptimization);
+        let _constant_folding_reducer = rt::guard(constant_folding_reducer);
+        rt::local!(typed_optimization, TypedOptimization);
         TypedOptimization::ctor(
-            &raw mut typed_optimization,
+            typed_optimization,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::dependencies(data),
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        let _typed_optimization = rt::guard(&raw mut typed_optimization);
-        let mut simple_reducer = rt::room!(SimplifiedOperatorReducer);
+        let _typed_optimization = rt::guard(typed_optimization);
+        rt::local!(simple_reducer, SimplifiedOperatorReducer);
         SimplifiedOperatorReducer::ctor(
-            &raw mut simple_reducer,
+            simple_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
             branch_semantics::kJS,
         );
-        let _simple_reducer = rt::guard(&raw mut simple_reducer);
-        let mut checkpoint_elimination = rt::room!(CheckpointElimination);
-        CheckpointElimination::ctor(&raw mut checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
-        let mut common_reducer = rt::room!(CommonOperatorReducer);
+        let _simple_reducer = rt::guard(simple_reducer);
+        rt::local!(checkpoint_elimination, CheckpointElimination);
+        CheckpointElimination::ctor(checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
+        rt::local!(common_reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut common_reducer,
+            common_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::broker(data),
@@ -2502,19 +2492,19 @@ impl TypedLoweringPhase {
             temp_zone,
             branch_semantics::kJS,
         );
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
         AddReducer(data, graph_reducer, &raw mut create_lowering.base.base);
-        AddReducer(data, graph_reducer, &raw mut constant_folding_reducer.base.base);
-        AddReducer(data, graph_reducer, &raw mut typed_lowering.base.base);
-        AddReducer(data, graph_reducer, &raw mut typed_optimization.base.base);
-        AddReducer(data, graph_reducer, &raw mut simple_reducer.base.base);
-        AddReducer(data, graph_reducer, &raw mut checkpoint_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*constant_folding_reducer).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*typed_lowering).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*typed_optimization).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*simple_reducer).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*checkpoint_elimination).base.base);
+        AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
         // ConstantFoldingReducer, JSCreateLowering, JSTypedLowering, and
         // TypedOptimization access the heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -2536,7 +2526,7 @@ impl EscapeAnalysisPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        rt::large!(escape_analysis, EscapeAnalysis);
+        rt::local!(escape_analysis, EscapeAnalysis);
         EscapeAnalysis::ctor(
             escape_analysis,
             TFPipelineData::jsgraph(data),
@@ -2545,7 +2535,7 @@ impl EscapeAnalysisPhase {
         );
         let _escape_analysis = rt::guard(escape_analysis);
         EffectGraphReducer::ReduceGraph(escape_analysis as *mut EffectGraphReducer);
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             temp_zone,
@@ -2556,7 +2546,7 @@ impl EscapeAnalysisPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _reducer = rt::guard(reducer);
-        rt::large!(escape_reducer, EscapeAnalysisReducer);
+        rt::local!(escape_reducer, EscapeAnalysisReducer);
         EscapeAnalysisReducer::ctor(
             escape_reducer,
             reducer as *mut AdvancedReducer_Editor,
@@ -2568,9 +2558,9 @@ impl EscapeAnalysisPhase {
         let _escape_reducer = rt::guard(escape_reducer);
         AddReducer(data, reducer, escape_reducer as *mut Reducer);
         // EscapeAnalysisReducer accesses the heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         GraphReducer::ReduceGraph(reducer);
         // TODO(turbofan): Turn this into a debug mode check once we have
         // confidence.
@@ -2623,9 +2613,9 @@ impl SimplifiedLoweringPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone, linkage: *mut Linkage) {
-        let mut lowering = rt::room!(SimplifiedLowering);
+        rt::local!(lowering, SimplifiedLowering);
         SimplifiedLowering::ctor(
-            &raw mut lowering,
+            lowering,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
             temp_zone,
@@ -2637,10 +2627,10 @@ impl SimplifiedLoweringPhase {
             TFPipelineData::observe_node_manager(data),
         );
         // RepresentationChanger accesses the heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
-        SimplifiedLowering::LowerAllNodes(&raw mut lowering);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
+        SimplifiedLowering::LowerAllNodes(lowering);
     }
 }
 
@@ -2661,21 +2651,21 @@ impl LoopPeelingPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        let mut trimmer = rt::room!(GraphTrimmer);
-        GraphTrimmer::ctor(&raw mut trimmer, temp_zone, TFPipelineData::graph(data));
-        let _trimmer = rt::guard(&raw mut trimmer);
+        rt::local!(trimmer, GraphTrimmer);
+        GraphTrimmer::ctor(trimmer, temp_zone, TFPipelineData::graph(data));
+        let _trimmer = rt::guard(trimmer);
         let mut roots = internal_ZoneVector_Node_ptr_45226::new(temp_zone);
         JSGraph::GetCachedNodes(TFPipelineData::jsgraph(data), &raw mut roots);
         {
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
+            rt::local!(scope, UnparkedScopeIfNeeded);
             UnparkedScopeIfNeeded::ctor(
-                &raw mut scope,
+                scope,
                 TFPipelineData::broker(data),
                 FlagValues::trace_turbo_trimming.to_bool(),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             GraphTrimmer::TrimGraph_Node_ptr_ptr(
-                &raw mut trimmer,
+                trimmer,
                 internal_ZoneVector_Node_ptr_45226::begin(&raw mut roots),
                 internal_ZoneVector_Node_ptr_45226::end(&raw mut roots),
             );
@@ -2687,9 +2677,9 @@ impl LoopPeelingPhase {
         );
         // We call the typer inside of PeelInnerLoopsOfTree which inspects heap
         // objects, so we need to unpark the local heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope_2 = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope_2 = rt::guard(scope);
         LoopPeeler::PeelInnerLoopsOfTree(&mut LoopPeeler::new(
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
@@ -2739,7 +2729,7 @@ impl GenericLoweringPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2750,19 +2740,19 @@ impl GenericLoweringPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut generic_lowering = rt::room!(JSGenericLowering);
+        rt::local!(generic_lowering, JSGenericLowering);
         JSGenericLowering::ctor(
-            &raw mut generic_lowering,
+            generic_lowering,
             TFPipelineData::jsgraph(data),
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::broker(data),
         );
-        let _generic_lowering = rt::guard(&raw mut generic_lowering);
-        AddReducer(data, graph_reducer, &raw mut generic_lowering.base.base);
+        let _generic_lowering = rt::guard(generic_lowering);
+        AddReducer(data, graph_reducer, &raw mut (*generic_lowering).base.base);
         // JSGEnericLowering accesses the heap due to ObjectRef's type checks.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -2784,7 +2774,7 @@ impl EarlyOptimizationPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2795,45 +2785,45 @@ impl EarlyOptimizationPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
             temp_zone,
         );
-        let mut simple_reducer = rt::room!(SimplifiedOperatorReducer);
+        rt::local!(simple_reducer, SimplifiedOperatorReducer);
         SimplifiedOperatorReducer::ctor(
-            &raw mut simple_reducer,
+            simple_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
             branch_semantics::kMachine,
         );
-        let _simple_reducer = rt::guard(&raw mut simple_reducer);
-        let mut redundancy_elimination = rt::room!(RedundancyElimination);
+        let _simple_reducer = rt::guard(simple_reducer);
+        rt::local!(redundancy_elimination, RedundancyElimination);
         RedundancyElimination::ctor(
-            &raw mut redundancy_elimination,
+            redundancy_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             temp_zone,
         );
-        let _redundancy_elimination = rt::guard(&raw mut redundancy_elimination);
-        let mut value_numbering = rt::room!(ValueNumberingReducer);
-        ValueNumberingReducer::ctor(&raw mut value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
-        let _value_numbering = rt::guard(&raw mut value_numbering);
-        let mut machine_reducer = rt::room!(MachineOperatorReducer);
+        let _redundancy_elimination = rt::guard(redundancy_elimination);
+        rt::local!(value_numbering, ValueNumberingReducer);
+        ValueNumberingReducer::ctor(value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
+        let _value_numbering = rt::guard(value_numbering);
+        rt::local!(machine_reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut machine_reducer,
+            machine_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data) as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _machine_reducer = rt::guard(&raw mut machine_reducer);
-        let mut common_reducer = rt::room!(CommonOperatorReducer);
+        let _machine_reducer = rt::guard(machine_reducer);
+        rt::local!(common_reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut common_reducer,
+            common_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::broker(data),
@@ -2842,12 +2832,12 @@ impl EarlyOptimizationPhase {
             temp_zone,
             branch_semantics::kMachine,
         );
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut simple_reducer.base.base);
-        AddReducer(data, graph_reducer, &raw mut redundancy_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut machine_reducer.base.base);
-        AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
-        AddReducer(data, graph_reducer, &raw mut value_numbering as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*simple_reducer).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*redundancy_elimination).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*machine_reducer).base.base);
+        AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, value_numbering as *mut Reducer);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -2869,7 +2859,7 @@ impl LoadEliminationPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone) {
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -2880,31 +2870,31 @@ impl LoadEliminationPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut branch_condition_elimination = rt::room!(BranchElimination);
+        rt::local!(branch_condition_elimination, BranchElimination);
         BranchElimination::ctor(
-            &raw mut branch_condition_elimination,
+            branch_condition_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             temp_zone,
             BranchElimination::kEARLY,
         );
-        let _branch_condition_elimination = rt::guard(&raw mut branch_condition_elimination);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        let _branch_condition_elimination = rt::guard(branch_condition_elimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
             temp_zone,
         );
-        let mut redundancy_elimination = rt::room!(RedundancyElimination);
+        rt::local!(redundancy_elimination, RedundancyElimination);
         RedundancyElimination::ctor(
-            &raw mut redundancy_elimination,
+            redundancy_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             temp_zone,
         );
-        let _redundancy_elimination = rt::guard(&raw mut redundancy_elimination);
+        let _redundancy_elimination = rt::guard(redundancy_elimination);
         let mut load_elimination = LoadElimination::new(
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::broker(data),
@@ -2912,14 +2902,14 @@ impl LoadEliminationPhase {
             temp_zone,
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
-        let mut checkpoint_elimination = rt::room!(CheckpointElimination);
-        CheckpointElimination::ctor(&raw mut checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
-        let mut value_numbering = rt::room!(ValueNumberingReducer);
-        ValueNumberingReducer::ctor(&raw mut value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
-        let _value_numbering = rt::guard(&raw mut value_numbering);
-        let mut common_reducer = rt::room!(CommonOperatorReducer);
+        rt::local!(checkpoint_elimination, CheckpointElimination);
+        CheckpointElimination::ctor(checkpoint_elimination, graph_reducer as *mut AdvancedReducer_Editor);
+        rt::local!(value_numbering, ValueNumberingReducer);
+        ValueNumberingReducer::ctor(value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
+        let _value_numbering = rt::guard(value_numbering);
+        rt::local!(common_reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut common_reducer,
+            common_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::broker(data),
@@ -2928,45 +2918,45 @@ impl LoadEliminationPhase {
             temp_zone,
             branch_semantics::kJS,
         );
-        let mut typed_optimization = rt::room!(TypedOptimization);
+        rt::local!(typed_optimization, TypedOptimization);
         TypedOptimization::ctor(
-            &raw mut typed_optimization,
+            typed_optimization,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::dependencies(data),
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        let _typed_optimization = rt::guard(&raw mut typed_optimization);
-        let mut constant_folding_reducer = rt::room!(ConstantFoldingReducer);
+        let _typed_optimization = rt::guard(typed_optimization);
+        rt::local!(constant_folding_reducer, ConstantFoldingReducer);
         ConstantFoldingReducer::ctor(
-            &raw mut constant_folding_reducer,
+            constant_folding_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        let _constant_folding_reducer = rt::guard(&raw mut constant_folding_reducer);
-        let mut type_narrowing_reducer = rt::room!(TypeNarrowingReducer);
+        let _constant_folding_reducer = rt::guard(constant_folding_reducer);
+        rt::local!(type_narrowing_reducer, TypeNarrowingReducer);
         TypeNarrowingReducer::ctor(
-            &raw mut type_narrowing_reducer,
+            type_narrowing_reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::jsgraph(data),
             TFPipelineData::broker(data),
         );
-        let _type_narrowing_reducer = rt::guard(&raw mut type_narrowing_reducer);
-        AddReducer(data, graph_reducer, &raw mut branch_condition_elimination as *mut Reducer);
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut redundancy_elimination.base.base);
+        let _type_narrowing_reducer = rt::guard(type_narrowing_reducer);
+        AddReducer(data, graph_reducer, branch_condition_elimination as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*redundancy_elimination).base.base);
         AddReducer(data, graph_reducer, &raw mut load_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut type_narrowing_reducer as *mut Reducer);
-        AddReducer(data, graph_reducer, &raw mut constant_folding_reducer.base.base);
-        AddReducer(data, graph_reducer, &raw mut typed_optimization.base.base);
-        AddReducer(data, graph_reducer, &raw mut checkpoint_elimination.base.base);
-        AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
-        AddReducer(data, graph_reducer, &raw mut value_numbering as *mut Reducer);
+        AddReducer(data, graph_reducer, type_narrowing_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, &raw mut (*constant_folding_reducer).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*typed_optimization).base.base);
+        AddReducer(data, graph_reducer, &raw mut (*checkpoint_elimination).base.base);
+        AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
+        AddReducer(data, graph_reducer, value_numbering as *mut Reducer);
         // ConstantFoldingReducer and TypedOptimization access the heap.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -2993,7 +2983,7 @@ impl WasmTypingPhase {
         } else {
             TFPipelineData::jsgraph(data) as *mut MachineGraph
         };
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -3004,9 +2994,9 @@ impl WasmTypingPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut typer = rt::room!(WasmTyper);
-        WasmTyper::ctor(&raw mut typer, graph_reducer as *mut AdvancedReducer_Editor, mcgraph, function_index);
-        AddReducer(data, graph_reducer, &raw mut typer.base.base);
+        rt::local!(typer, WasmTyper);
+        WasmTyper::ctor(typer, graph_reducer as *mut AdvancedReducer_Editor, mcgraph, function_index);
+        AddReducer(data, graph_reducer, &raw mut (*typer).base.base);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -3034,7 +3024,7 @@ impl WasmGCOptimizationPhase {
         module: *const WasmModule,
         mcgraph: *mut MachineGraph,
     ) {
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             temp_zone,
@@ -3045,7 +3035,7 @@ impl WasmGCOptimizationPhase {
             TFPipelineData::observe_node_manager(data),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        rt::large!(load_elimination, WasmLoadElimination);
+        rt::local!(load_elimination, WasmLoadElimination);
         WasmLoadElimination::ctor(
             load_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -3053,7 +3043,7 @@ impl WasmGCOptimizationPhase {
             temp_zone,
         );
         let _load_elimination = rt::guard(load_elimination);
-        rt::large!(wasm_gc, WasmGCOperatorReducer);
+        rt::local!(wasm_gc, WasmGCOperatorReducer);
         WasmGCOperatorReducer::ctor(
             wasm_gc,
             graph_reducer as *mut AdvancedReducer_Editor,
@@ -3063,9 +3053,9 @@ impl WasmGCOptimizationPhase {
             TFPipelineData::source_positions(data),
         );
         let _wasm_gc = rt::guard(wasm_gc);
-        let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+        rt::local!(dead_code_elimination, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut dead_code_elimination,
+            dead_code_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             TFPipelineData::graph(data),
             TFPipelineData::common(data),
@@ -3073,7 +3063,7 @@ impl WasmGCOptimizationPhase {
         );
         AddReducer(data, graph_reducer, load_elimination as *mut Reducer);
         AddReducer(data, graph_reducer, wasm_gc as *mut Reducer);
-        AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
+        AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }
@@ -3106,7 +3096,7 @@ impl WasmOptimizationPhase {
         // optimizations sometimes display quadratic complexity when run together.
         // We only need load elimination for managed objects.
         if detected_features.has_gc() {
-            rt::large!(graph_reducer, GraphReducer);
+            rt::local!(graph_reducer, GraphReducer);
             GraphReducer::ctor(
                 graph_reducer,
                 temp_zone,
@@ -3117,25 +3107,25 @@ impl WasmOptimizationPhase {
                 TFPipelineData::observe_node_manager(data),
             );
             let _graph_reducer = rt::guard(graph_reducer);
-            let mut machine_reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(machine_reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut machine_reducer,
+                machine_reducer,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::jsgraph(data) as *mut MachineGraph,
                 signalling_nan_propagation,
             );
-            let _machine_reducer = rt::guard(&raw mut machine_reducer);
-            let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+            let _machine_reducer = rt::guard(machine_reducer);
+            rt::local!(dead_code_elimination, DeadCodeElimination);
             DeadCodeElimination::ctor(
-                &raw mut dead_code_elimination,
+                dead_code_elimination,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::graph(data),
                 TFPipelineData::common(data),
                 temp_zone,
             );
-            let mut common_reducer = rt::room!(CommonOperatorReducer);
+            rt::local!(common_reducer, CommonOperatorReducer);
             CommonOperatorReducer::ctor(
-                &raw mut common_reducer,
+                common_reducer,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::graph(data),
                 TFPipelineData::broker(data),
@@ -3144,14 +3134,10 @@ impl WasmOptimizationPhase {
                 temp_zone,
                 branch_semantics::kMachine,
             );
-            let mut value_numbering = rt::room!(ValueNumberingReducer);
-            ValueNumberingReducer::ctor(
-                &raw mut value_numbering,
-                temp_zone,
-                TFGraph::zone(TFPipelineData::graph(data)),
-            );
-            let _value_numbering = rt::guard(&raw mut value_numbering);
-            rt::large!(load_elimination, CsaLoadElimination);
+            rt::local!(value_numbering, ValueNumberingReducer);
+            ValueNumberingReducer::ctor(value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
+            let _value_numbering = rt::guard(value_numbering);
+            rt::local!(load_elimination, CsaLoadElimination);
             CsaLoadElimination::ctor(
                 load_elimination,
                 graph_reducer as *mut AdvancedReducer_Editor,
@@ -3161,16 +3147,16 @@ impl WasmOptimizationPhase {
             let _load_elimination = rt::guard(load_elimination);
             let mut escape =
                 WasmEscapeAnalysis::new(graph_reducer as *mut AdvancedReducer_Editor, TFPipelineData::mcgraph(data));
-            AddReducer(data, graph_reducer, &raw mut machine_reducer.base.base);
-            AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-            AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
-            AddReducer(data, graph_reducer, &raw mut value_numbering as *mut Reducer);
+            AddReducer(data, graph_reducer, &raw mut (*machine_reducer).base.base);
+            AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+            AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
+            AddReducer(data, graph_reducer, value_numbering as *mut Reducer);
             AddReducer(data, graph_reducer, load_elimination as *mut Reducer);
             AddReducer(data, graph_reducer, &raw mut escape.base.base);
             GraphReducer::ReduceGraph(graph_reducer);
         }
         {
-            rt::large!(graph_reducer, GraphReducer);
+            rt::local!(graph_reducer, GraphReducer);
             GraphReducer::ctor(
                 graph_reducer,
                 temp_zone,
@@ -3181,25 +3167,25 @@ impl WasmOptimizationPhase {
                 TFPipelineData::observe_node_manager(data),
             );
             let _graph_reducer_2 = rt::guard(graph_reducer);
-            let mut machine_reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(machine_reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut machine_reducer,
+                machine_reducer,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::jsgraph(data) as *mut MachineGraph,
                 signalling_nan_propagation,
             );
-            let _machine_reducer_2 = rt::guard(&raw mut machine_reducer);
-            let mut dead_code_elimination = rt::room!(DeadCodeElimination);
+            let _machine_reducer_2 = rt::guard(machine_reducer);
+            rt::local!(dead_code_elimination, DeadCodeElimination);
             DeadCodeElimination::ctor(
-                &raw mut dead_code_elimination,
+                dead_code_elimination,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::graph(data),
                 TFPipelineData::common(data),
                 temp_zone,
             );
-            let mut common_reducer = rt::room!(CommonOperatorReducer);
+            rt::local!(common_reducer, CommonOperatorReducer);
             CommonOperatorReducer::ctor(
-                &raw mut common_reducer,
+                common_reducer,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::graph(data),
                 TFPipelineData::broker(data),
@@ -3208,27 +3194,23 @@ impl WasmOptimizationPhase {
                 temp_zone,
                 branch_semantics::kMachine,
             );
-            let mut value_numbering = rt::room!(ValueNumberingReducer);
-            ValueNumberingReducer::ctor(
-                &raw mut value_numbering,
-                temp_zone,
-                TFGraph::zone(TFPipelineData::graph(data)),
-            );
-            let _value_numbering_2 = rt::guard(&raw mut value_numbering);
-            let mut branch_condition_elimination = rt::room!(BranchElimination);
+            rt::local!(value_numbering, ValueNumberingReducer);
+            ValueNumberingReducer::ctor(value_numbering, temp_zone, TFGraph::zone(TFPipelineData::graph(data)));
+            let _value_numbering_2 = rt::guard(value_numbering);
+            rt::local!(branch_condition_elimination, BranchElimination);
             BranchElimination::ctor(
-                &raw mut branch_condition_elimination,
+                branch_condition_elimination,
                 graph_reducer as *mut AdvancedReducer_Editor,
                 TFPipelineData::jsgraph(data),
                 temp_zone,
                 BranchElimination::kLATE,
             );
-            let _branch_condition_elimination = rt::guard(&raw mut branch_condition_elimination);
-            AddReducer(data, graph_reducer, &raw mut machine_reducer.base.base);
-            AddReducer(data, graph_reducer, &raw mut dead_code_elimination.base.base);
-            AddReducer(data, graph_reducer, &raw mut common_reducer as *mut Reducer);
-            AddReducer(data, graph_reducer, &raw mut value_numbering as *mut Reducer);
-            AddReducer(data, graph_reducer, &raw mut branch_condition_elimination as *mut Reducer);
+            let _branch_condition_elimination = rt::guard(branch_condition_elimination);
+            AddReducer(data, graph_reducer, &raw mut (*machine_reducer).base.base);
+            AddReducer(data, graph_reducer, &raw mut (*dead_code_elimination).base.base);
+            AddReducer(data, graph_reducer, common_reducer as *mut Reducer);
+            AddReducer(data, graph_reducer, value_numbering as *mut Reducer);
+            AddReducer(data, graph_reducer, branch_condition_elimination as *mut Reducer);
             GraphReducer::ReduceGraph(graph_reducer);
         }
     }
@@ -3286,10 +3268,10 @@ impl PrintGraphPhase {
         let info = TFPipelineData::info(data);
         let graph = TFPipelineData::graph(data);
         if OptimizedCompilationInfo::trace_turbo_json(info) {
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-            let _scope = rt::guard(&raw mut scope);
-            rt::large!(json_of, TurboJsonFile);
+            rt::local!(scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+            let _scope = rt::guard(scope);
+            rt::local!(json_of, TurboJsonFile);
             TurboJsonFile::ctor(json_of, info, ios_base::app);
             let _json_of = rt::guard(json_of);
             op_shl_char_traits_i8_i8_ptr(
@@ -3321,10 +3303,10 @@ impl PrintGraphPhase {
                     TFPipelineData::profile_data(data),
                 );
             }
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope = rt::guard(tracing_scope);
             op_shl_AsScheduledGraph_ref(
@@ -3344,10 +3326,10 @@ impl PrintGraphPhase {
                 &AsScheduledGraph::new(schedule),
             );
         } else if OptimizedCompilationInfo::trace_turbo_graph(info) {
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut scope, TFPipelineData::broker(data), true);
-            let _scope_3 = rt::guard(&raw mut scope);
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
+            let _scope_3 = rt::guard(scope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope_2 = rt::guard(tracing_scope);
             op_shl_AsRPO_ref(
@@ -3604,7 +3586,7 @@ pub unsafe fn TraceWrapperCompilation_i8_ptr(
     data: *mut TFPipelineData,
 ) {
     if OptimizedCompilationInfo::trace_turbo_json(info) || OptimizedCompilationInfo::trace_turbo_graph(info) {
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
         let _tracing_scope = rt::guard(tracing_scope);
         ostream::__Cr_op_shl_fn_54236(
@@ -3628,7 +3610,7 @@ pub unsafe fn TraceWrapperCompilation_i8_ptr(
         );
     }
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -3643,7 +3625,7 @@ pub unsafe fn TraceWrapperCompilation_i8_ptr(
 
 pub unsafe fn TraceWrapperCompilation(info: *mut OptimizedCompilationInfo, data: *mut PipelineData) {
     if OptimizedCompilationInfo::trace_turbo_json(info) || OptimizedCompilationInfo::trace_turbo_graph(info) {
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, PipelineData::GetCodeTracer(data));
         let _tracing_scope = rt::guard(tracing_scope);
         ostream::__Cr_op_shl_fn_54236(
@@ -3664,7 +3646,7 @@ pub unsafe fn TraceWrapperCompilation(info: *mut OptimizedCompilationInfo, data:
         );
     }
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -3849,7 +3831,7 @@ impl PipelineImpl {
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this))
             || OptimizedCompilationInfo::trace_turbo_graph(Self::info(this))
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(
@@ -3870,7 +3852,7 @@ impl PipelineImpl {
             );
         }
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            rt::large!(tcf, TurboCfgFile);
+            rt::local!(tcf, TurboCfgFile);
             TurboCfgFile::ctor(tcf, Self::isolate(this));
             let _tcf = rt::guard(tcf);
             op_shl_AsC1VCompilation_ref(tcf as *mut ostream, &AsC1VCompilation::new(Self::info(this)));
@@ -3900,9 +3882,9 @@ impl PipelineImpl {
 
     pub unsafe fn CreateGraph(this: *mut Self, mut linkage: *mut Linkage) -> bool {
         let data = (*this).data_;
-        let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut unparked_scope, TFPipelineData::broker(data), true);
-        let _unparked_scope = rt::guard(&raw mut unparked_scope);
+        rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(unparked_scope, TFPipelineData::broker(data), true);
+        let _unparked_scope = rt::guard(unparked_scope);
         TFPipelineData::BeginPhaseKind(data, c"V8.TFGraphCreation".as_ptr());
         if !Self::Run_12da(this, &raw mut linkage) {
             return false;
@@ -5844,17 +5826,17 @@ impl HashGraphForPGO_Lambda {
 // case, we just defer some blocks that ideally shouldn't be deferred. The
 // result value is in the valid Smi range.
 pub unsafe fn HashGraphForPGO_TFGraph_ptr(graph: *const TFGraph) -> i32 {
-    let mut local_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut local_zone, Zone::allocator(TFGraph::zone(graph)), c"HashGraphForPGO".as_ptr());
-    let _local_zone = rt::guard(&raw mut local_zone);
+    rt::local!(local_zone, Zone);
+    Zone::ctor(local_zone, Zone::allocator(TFGraph::zone(graph)), c"HashGraphForPGO".as_ptr());
+    let _local_zone = rt::guard(local_zone);
     let kUnassigned: u32 = u32::MAX;
     let kUnvisited: u8 = 0;
     let kOnStack: u8 = 1;
     let kVisited: u8 = 2;
-    let mut state = ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, &raw mut local_zone);
+    let mut state = ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, local_zone);
     let mut traversal_numbers =
-        ZoneVector_u32::new_usize_u32_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, &raw mut local_zone);
-    let mut stack = ZoneStack_Node_ptr::new(&raw mut local_zone);
+        ZoneVector_u32::new_usize_u32_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, local_zone);
+    let mut stack = ZoneStack_Node_ptr::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
     let mut visited_count: u32 = 0;
     let mut hash: usize = 0;
@@ -5917,7 +5899,7 @@ pub unsafe fn ComputeInitialGraphHash_TFGraph(
     {
         initial_graph_hash = HashGraphForPGO_TFGraph_ptr(graph);
         if !(*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr().is_null() {
-            rt::large!(out, ofstream);
+            rt::local!(out, ofstream);
             ofstream::ctor_i8_ptr(out, (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr(), ios_base::app);
             let _out = rt::guard(out);
             ostream::__Cr_op_shl_fn_54236(
@@ -5956,7 +5938,7 @@ pub unsafe fn ComputeInitialGraphHash_Graph(
     {
         initial_graph_hash = HashGraphForPGO(graph);
         if !(*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr().is_null() {
-            rt::large!(out, ofstream);
+            rt::local!(out, ofstream);
             ofstream::ctor_i8_ptr(out, (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr(), ios_base::app);
             let _out = rt::guard(out);
             ostream::__Cr_op_shl_fn_54236(
@@ -5995,7 +5977,7 @@ pub unsafe fn ValidateProfileData(
         if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool()
             || (*v8_flags.p()).warn_about_builtin_profile_data.to_bool()
         {
-            rt::large!(msg, array_i8_256);
+            rt::local!(msg, array_i8_256);
             SNPrintF(span_i8::new_i8_256(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
             if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool() {
                 V8_Fatal(c"%s".as_ptr(), rt::va!(array_i8_256::data(msg)));
@@ -6122,9 +6104,9 @@ impl CodeAssemblerCompilationJob {
                 ),
                 isolate,
             );
-            let mut compilation_scope = rt::room!(CompilationHandleScope);
-            CompilationHandleScope::ctor(&raw mut compilation_scope, isolate, &raw mut (*this).compilation_info_);
-            let _compilation_scope = rt::guard(&raw mut compilation_scope);
+            rt::local!(compilation_scope, CompilationHandleScope);
+            CompilationHandleScope::ctor(compilation_scope, isolate, &raw mut (*this).compilation_info_);
+            let _compilation_scope = rt::guard(compilation_scope);
             __Cr_function_fn_915f7::call(&raw const (*this).generator_, &raw mut (*this).code_assembler_state_);
         }
         optional_NodeOriginTable::emplace_TFGraph_ptr_0(
@@ -6154,7 +6136,7 @@ impl CodeAssemblerCompilationJob {
         if OptimizedCompilationInfo::trace_turbo_json(&raw const (*this).compilation_info_)
             || OptimizedCompilationInfo::trace_turbo_graph(&raw const (*this).compilation_info_)
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(
@@ -6174,7 +6156,7 @@ impl CodeAssemblerCompilationJob {
                 Some(endl_i8_char_traits_i8),
             );
             if OptimizedCompilationInfo::trace_turbo_json(&raw const (*this).compilation_info_) {
-                rt::large!(json_of, TurboJsonFile);
+                rt::local!(json_of, TurboJsonFile);
                 TurboJsonFile::ctor(json_of, &raw mut (*this).compilation_info_, ios_base::trunc);
                 let _json_of = rt::guard(json_of);
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"{\"function\" : ".as_ptr());
@@ -6388,9 +6370,9 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                 ),
                 isolate,
             );
-            let mut compilation_scope = rt::room!(CompilationHandleScope);
-            CompilationHandleScope::ctor(&raw mut compilation_scope, isolate, &raw mut (*this).compilation_info_);
-            let _compilation_scope = rt::guard(&raw mut compilation_scope);
+            rt::local!(compilation_scope, CompilationHandleScope);
+            CompilationHandleScope::ctor(compilation_scope, isolate, &raw mut (*this).compilation_info_);
+            let _compilation_scope = rt::guard(compilation_scope);
             PipelineData::InitializeBuiltinComponent(
                 &raw mut (*this).data_,
                 call_descriptor,
@@ -6431,7 +6413,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         if OptimizedCompilationInfo::trace_turbo_graph(&raw const (*this).compilation_info_)
             || OptimizedCompilationInfo::trace_turbo_json(&raw const (*this).compilation_info_)
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, PipelineData::GetCodeTracer(&raw const (*this).data_));
             let _tracing_scope = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(
@@ -6451,7 +6433,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                 Some(endl_i8_char_traits_i8),
             );
             if OptimizedCompilationInfo::trace_turbo_json(&raw const (*this).compilation_info_) {
-                rt::large!(json_of, TurboJsonFile);
+                rt::local!(json_of, TurboJsonFile);
                 TurboJsonFile::ctor(json_of, &raw mut (*this).compilation_info_, ios_base::trunc);
                 let _json_of = rt::guard(json_of);
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"{\"function\" : ".as_ptr());
@@ -6466,13 +6448,13 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                 );
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
             }
-            let mut name_buffer = rt::room!(string);
-            string::ctor_0(&raw mut name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
-            let _name_buffer = rt::guard(&raw mut name_buffer);
-            string::op_add_assign_i8_ptr(&raw mut name_buffer, (*this).name_);
+            rt::local!(name_buffer, string);
+            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
+            let _name_buffer = rt::guard(name_buffer);
+            string::op_add_assign_i8_ptr(name_buffer, (*this).name_);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(&raw const name_buffer),
+                string::c_str(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -6540,12 +6522,12 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         let mut turboshaft_pipeline =
             crate::src::compiler::turboshaft::pipelines::Pipeline::new(&raw mut (*this).data_, kNoLinkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
-        let mut tracing_scope = rt::room!(ContextualVariable_Tracing_Tracing_Scope);
+        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
         ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
-            &raw mut tracing_scope,
+            tracing_scope,
             &raw mut (*this).compilation_info_,
         );
-        let _tracing_scope = rt::guard(&raw mut tracing_scope);
+        let _tracing_scope = rt::guard(tracing_scope);
         crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(&raw mut turboshaft_pipeline, true)
             .ToHandleChecked()
     }
@@ -6715,12 +6697,12 @@ impl CodeAssemblerTurboshaftCompilationJob {
             kNoLinkage,
         );
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
-        let mut tracing_scope = rt::room!(ContextualVariable_Tracing_Tracing_Scope);
+        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
         ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
-            &raw mut tracing_scope,
+            tracing_scope,
             TFPipelineData::info(&raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data),
         );
-        let _tracing_scope = rt::guard(&raw mut tracing_scope);
+        let _tracing_scope = rt::guard(tracing_scope);
         crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(&raw mut turboshaft_pipeline, true)
             .ToHandleChecked()
     }
@@ -6978,15 +6960,15 @@ impl Pipeline {
         let isolate = PipelineData::isolate(turboshaft_data);
         let mut linkage = Linkage::new(call_descriptor);
         // Initialize JumpOptimizationInfo if required.
-        let mut jump_opt = rt::room!(JumpOptimizationInfo);
-        JumpOptimizationInfo::ctor(&raw mut jump_opt);
-        let _jump_opt = rt::guard(&raw mut jump_opt);
+        rt::local!(jump_opt, JumpOptimizationInfo);
+        JumpOptimizationInfo::ctor(jump_opt);
+        let _jump_opt = rt::guard(jump_opt);
         let should_optimize_jumps: bool = Isolate::serializer_enabled(isolate)
             && (*v8_flags.p()).turbo_rewrite_far_jumps.to_bool()
             && !(*v8_flags.p()).turbo_profiling.to_bool()
             && (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr().is_null();
         let jump_optimization_info: *mut JumpOptimizationInfo =
-            if should_optimize_jumps { &raw mut jump_opt } else { std::ptr::null_mut::<JumpOptimizationInfo>() };
+            if should_optimize_jumps { jump_opt } else { std::ptr::null_mut::<JumpOptimizationInfo>() };
         let _scope = rt::scoped(PipelineJobScope::new(
             turboshaft_data,
             Counters::runtime_call_stats(Isolate::counters(isolate)),
@@ -7002,13 +6984,13 @@ impl Pipeline {
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
-            let mut name_buffer = rt::room!(string);
-            string::ctor_0(&raw mut name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
-            let _name_buffer = rt::guard(&raw mut name_buffer);
-            string::op_add_assign_i8_ptr(&raw mut name_buffer, debug_name);
+            rt::local!(name_buffer, string);
+            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
+            let _name_buffer = rt::guard(name_buffer);
+            string::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(&raw const name_buffer),
+                string::c_str(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -7053,13 +7035,13 @@ impl Pipeline {
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
-            let mut name_buffer = rt::room!(string);
-            string::ctor_0(&raw mut name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator_i8));
-            let _name_buffer = rt::guard(&raw mut name_buffer);
-            string::op_add_assign_i8_ptr(&raw mut name_buffer, debug_name);
+            rt::local!(name_buffer, string);
+            string::ctor_0(name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator_i8));
+            let _name_buffer = rt::guard(name_buffer);
+            string::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(&raw const name_buffer),
+                string::c_str(name_buffer),
             );
         }
         BuiltinPipeline::OptimizeBuiltin(&raw mut turboshaft_pipeline);
@@ -7126,7 +7108,7 @@ pub unsafe fn TraceFinishWrapperCompilation(
     code_generator: *mut CodeGenerator,
 ) {
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::app);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -7143,7 +7125,7 @@ pub unsafe fn TraceFinishWrapperCompilation(
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\n}".as_ptr());
     }
     if OptimizedCompilationInfo::trace_turbo_json(info) || OptimizedCompilationInfo::trace_turbo_graph(info) {
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, code_tracer);
         let _tracing_scope = rt::guard(tracing_scope);
         ostream::__Cr_op_shl_fn_54236(
@@ -7176,13 +7158,9 @@ impl Pipeline {
         callable: DirectHandle_JSReceiver,
     ) {
         let wasm_engine = GetWasmEngine();
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(
-            &raw mut zone,
-            WasmEngine::allocator(wasm_engine),
-            c"GenerateCodeForWasmNativeStubFromTurboshaft".as_ptr(),
-        );
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, WasmEngine::allocator(wasm_engine), c"GenerateCodeForWasmNativeStubFromTurboshaft".as_ptr());
+        let _zone = rt::guard(zone);
         let mut call_kind: WasmCallKind = 0;
         match wrapper_info.code_kind {
             code_kind::WASM_TO_JS_FUNCTION => {
@@ -7199,31 +7177,31 @@ impl Pipeline {
             }
         }
         let mut call_descriptor = GetWasmCallDescriptor_CanonicalValueType(
-            &raw mut zone,
+            zone,
             sig as *const Signature_CanonicalValueType,
             call_kind,
             false,
         );
         if !Is64() {
-            call_descriptor = GetI32WasmCallDescriptor(&raw mut zone, call_descriptor);
+            call_descriptor = GetI32WasmCallDescriptor(zone, call_descriptor);
         }
         let mut linkage = Linkage::new(call_descriptor);
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
             string_view::__Cr_new_i8_ptr_1bb49(debug_name),
-            &raw mut zone,
+            zone,
             wrapper_info.code_kind,
             builtin::NoBuiltinId,
         );
         let _info = rt::guard(info);
-        let mut zone_stats = rt::room!(ZoneStats);
-        ZoneStats::ctor(&raw mut zone_stats, WasmEngine::allocator(wasm_engine));
-        let _zone_stats = rt::guard(&raw mut zone_stats);
-        rt::large!(data, TFPipelineData);
+        rt::local!(zone_stats, ZoneStats);
+        ZoneStats::ctor(zone_stats, WasmEngine::allocator(wasm_engine));
+        let _zone_stats = rt::guard(zone_stats);
+        rt::local!(data, TFPipelineData);
         TFPipelineData::ctor_OptimizedCompilationInfo_ptr(
             data,
-            &raw mut zone_stats,
+            zone_stats,
             info,
             std::ptr::null_mut::<Isolate>(),
             WasmEngine::allocator(GetWasmEngine()),
@@ -7245,7 +7223,7 @@ impl Pipeline {
                 p_1,
                 info,
                 WasmEngine::GetOrCreateTurboStatistics(wasm_engine),
-                &raw mut zone_stats,
+                zone_stats,
             );
             unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
             TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.WasmStubCodegen".as_ptr());
@@ -7253,10 +7231,10 @@ impl Pipeline {
         TraceWrapperCompilation_i8_ptr(c"Turboshaft".as_ptr(), info, data);
         let mut pipeline = PipelineImpl::new(data);
         {
-            rt::large!(turboshaft_data, PipelineData);
+            rt::local!(turboshaft_data, PipelineData);
             PipelineData::ctor(
                 turboshaft_data,
-                &raw mut zone_stats,
+                zone_stats,
                 turboshaft_pipeline_kind::kWasm,
                 std::ptr::null_mut::<Isolate>(),
                 info,
@@ -7379,28 +7357,28 @@ impl Pipeline {
         if (*v8_flags.p()).trace_wasm_compilation_times.to_bool() {
             start_time = TimeTicks::Now();
         }
-        let mut zone_stats = rt::room!(ZoneStats);
-        ZoneStats::ctor(&raw mut zone_stats, WasmEngine::allocator(wasm_engine));
-        let _zone_stats = rt::guard(&raw mut zone_stats);
-        let mut graph_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut graph_zone, WasmEngine::allocator(wasm_engine), c"GenerateWasmCode".as_ptr());
-        let _graph_zone = rt::guard(&raw mut graph_zone);
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(zone_stats, ZoneStats);
+        ZoneStats::ctor(zone_stats, WasmEngine::allocator(wasm_engine));
+        let _zone_stats = rt::guard(zone_stats);
+        rt::local!(graph_zone, Zone);
+        Zone::ctor(graph_zone, WasmEngine::allocator(wasm_engine), c"GenerateWasmCode".as_ptr());
+        let _graph_zone = rt::guard(graph_zone);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
             GetDebugName(
-                &raw mut graph_zone,
+                graph_zone,
                 (*env).module,
                 (*compilation_data).wire_bytes_storage,
                 (*compilation_data).func_index,
             ),
-            &raw mut graph_zone,
+            graph_zone,
             code_kind::WASM_FUNCTION,
             builtin::NoBuiltinId,
         );
         let _info = rt::guard(info);
         if OptimizedCompilationInfo::trace_turbo_json(info) {
-            rt::large!(tcf, TurboCfgFile);
+            rt::local!(tcf, TurboCfgFile);
             TurboCfgFile::ctor(tcf, std::ptr::null_mut::<Isolate>());
             let _tcf = rt::guard(tcf);
             op_shl_AsC1VCompilation_ref(tcf as *mut ostream, &AsC1VCompilation::new(info));
@@ -7408,12 +7386,12 @@ impl Pipeline {
         // TODO(nicohartmann): We should not allocate TurboFan graph(s) here but
         // instead use only Turboshaft.
         let mcgraph = Zone::New_MachineGraph_f3f1(
-            &raw mut graph_zone,
-            &mut Zone::New_TFGraph_Zone_ptr(&raw mut graph_zone, &mut &raw mut graph_zone),
-            &mut Zone::New_CommonOperatorBuilder_Zone_ptr(&raw mut graph_zone, &mut &raw mut graph_zone),
+            graph_zone,
+            &mut Zone::New_TFGraph_Zone_ptr(graph_zone, &mut { graph_zone }),
+            &mut Zone::New_CommonOperatorBuilder_Zone_ptr(graph_zone, &mut { graph_zone }),
             &mut Zone::New_bced(
-                &raw mut graph_zone,
-                &mut &raw mut graph_zone,
+                graph_zone,
+                &mut { graph_zone },
                 &mut MachineType::PointerRepresentation(),
                 &mut InstructionSelector::SupportedMachineOperatorFlags(),
                 &mut InstructionSelector::AlignmentRequirements(),
@@ -7421,25 +7399,21 @@ impl Pipeline {
         );
         if OptimizedCompilationInfo::trace_turbo_json(info) {
             (*compilation_data).node_origins =
-                Zone::New_NodeOriginTable_TFGraph_ptr(&raw mut graph_zone, &mut MachineGraph::graph(mcgraph));
+                Zone::New_NodeOriginTable_TFGraph_ptr(graph_zone, &mut MachineGraph::graph(mcgraph));
         }
         (*compilation_data).source_positions =
             Zone::New_SourcePositionTable_TFGraph_ptr(MachineGraph::zone(mcgraph), &mut MachineGraph::graph(mcgraph));
-        let mut call_descriptor = GetWasmCallDescriptor_ValueType(
-            &raw mut graph_zone,
-            (*(*compilation_data).func_body).sig,
-            kWasmFunction,
-            false,
-        );
+        let mut call_descriptor =
+            GetWasmCallDescriptor_ValueType(graph_zone, (*(*compilation_data).func_body).sig, kWasmFunction, false);
         let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_6bd6(
-            CreatePipelineStatistics_WasmCompilationData_ref(compilation_data, module, info, &raw mut zone_stats),
+            CreatePipelineStatistics_WasmCompilationData_ref(compilation_data, module, info, zone_stats),
         );
         let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
         let options = WasmAssemblerOptions();
-        rt::large!(data, TFPipelineData);
+        rt::local!(data, TFPipelineData);
         TFPipelineData::ctor_WasmEngine_ptr(
             data,
-            &raw mut zone_stats,
+            zone_stats,
             wasm_engine,
             info,
             mcgraph,
@@ -7453,7 +7427,7 @@ impl Pipeline {
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data))
             || OptimizedCompilationInfo::trace_turbo_graph(TFPipelineData::info(data))
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(
@@ -7477,10 +7451,10 @@ impl Pipeline {
             call_descriptor = GetI32WasmCallDescriptor(MachineGraph::zone(mcgraph), call_descriptor);
         }
         let mut linkage = Linkage::new(call_descriptor);
-        let mut inlining_positions_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut inlining_positions_zone, WasmEngine::allocator(wasm_engine), c"GenerateWasmCode".as_ptr());
-        let _inlining_positions_zone = rt::guard(&raw mut inlining_positions_zone);
-        let mut inlining_positions = ZoneVector_WasmInliningPosition::new(&raw mut inlining_positions_zone);
+        rt::local!(inlining_positions_zone, Zone);
+        Zone::ctor(inlining_positions_zone, WasmEngine::allocator(wasm_engine), c"GenerateWasmCode".as_ptr());
+        let _inlining_positions_zone = rt::guard(inlining_positions_zone);
+        let mut inlining_positions = ZoneVector_WasmInliningPosition::new(inlining_positions_zone);
         let mut function_coverage_data: *mut WasmFunctionCoverageData =
             std::ptr::null_mut::<WasmFunctionCoverageData>();
         if (*v8_flags.p()).wasm_code_coverage.to_bool() {
@@ -7497,7 +7471,7 @@ impl Pipeline {
                 let func_body_size =
                     rt::ptr_diff((*(*compilation_data).func_body).end, (*(*compilation_data).func_body).start) as usize;
                 let mut basic_block_calculator = BasicBlockCalculator::new(
-                    &raw mut graph_zone,
+                    graph_zone,
                     Vector_const_u8::new_u8_ptr((*(*compilation_data).func_body).start, func_body_size),
                 );
                 BasicBlockCalculator::ComputeBasicBlocks(&raw mut basic_block_calculator);
@@ -7508,10 +7482,10 @@ impl Pipeline {
                 );
             }
         }
-        rt::large!(turboshaft_data, PipelineData);
+        rt::local!(turboshaft_data, PipelineData);
         PipelineData::ctor(
             turboshaft_data,
-            &raw mut zone_stats,
+            zone_stats,
             turboshaft_pipeline_kind::kWasm,
             std::ptr::null_mut::<Isolate>(),
             info,
@@ -7735,7 +7709,7 @@ impl Pipeline {
             UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_5.live())
         };
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data)) {
-            rt::large!(json_of, TurboJsonFile);
+            rt::local!(json_of, TurboJsonFile);
             TurboJsonFile::ctor(json_of, TFPipelineData::info(data), ios_base::app);
             let _json_of = rt::guard(json_of);
             op_shl_char_traits_i8_i8_ptr(
@@ -7761,7 +7735,7 @@ impl Pipeline {
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data))
             || OptimizedCompilationInfo::trace_turbo_graph(TFPipelineData::info(data))
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, TFPipelineData::GetCodeTracer(data));
             let _tracing_scope_2 = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(
@@ -7785,17 +7759,17 @@ impl Pipeline {
             let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
             let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
             {
-                rt::large_temp!(t_6, StdoutStream);
+                rt::temp!(t_6, StdoutStream);
                 rt::temp!(t_7, unique_ptr_i8_array);
                 StdoutStream::ctor(t_6.p());
-                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_6.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compilation_data).func_index), c" using TurboFan, took ".as_ptr() as *const [i8; 23]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), ZoneStats::GetMaxAllocatedBytes(&raw const zone_stats)), c" / ".as_ptr() as *const [i8; 4]), ZoneStats::GetTotalAllocatedBytes(&raw const zone_stats)), c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28]), WasmCompilationData::body_size(compilation_data)), c" codesize ".as_ptr() as *const [i8; 11]), codesize), c" name ".as_ptr() as *const [i8; 7]), (*{
+                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_6.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compilation_data).func_index), c" using TurboFan, took ".as_ptr() as *const [i8; 23]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), ZoneStats::GetMaxAllocatedBytes(zone_stats)), c" / ".as_ptr() as *const [i8; 4]), ZoneStats::GetTotalAllocatedBytes(zone_stats)), c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28]), WasmCompilationData::body_size(compilation_data)), c" codesize ".as_ptr() as *const [i8; 11]), codesize), c" name ".as_ptr() as *const [i8; 7]), (*{
                     *t_7.p() = OptimizedCompilationInfo::GetDebugName(TFPipelineData::info(data));
                     t_7.live()
                 }).get()) as *mut ostream, Some(endl_i8_char_traits_i8))
             };
         }
         if WasmCompilationData::body_size(compilation_data) >= (100 * KB) as usize {
-            let zone_bytes = ZoneStats::GetMaxAllocatedBytes(&raw const zone_stats);
+            let zone_bytes = ZoneStats::GetMaxAllocatedBytes(zone_stats);
             DelayedCounterUpdates::AddSample(
                 counter_updates,
                 rt::MemberFn::new(
@@ -7836,24 +7810,24 @@ impl Pipeline {
         info: *mut OptimizedCompilationInfo,
         isolate: *mut Isolate,
     ) -> MaybeHandle_Code {
-        let mut zone_stats = rt::room!(ZoneStats);
-        ZoneStats::ctor(&raw mut zone_stats, Isolate::allocator(isolate));
-        let _zone_stats = rt::guard(&raw mut zone_stats);
+        rt::local!(zone_stats, ZoneStats);
+        ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
+        let _zone_stats = rt::guard(zone_stats);
         let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_6bd6(CreatePipelineStatistics(
             DirectHandle_Script::new_Script(Handle_Script::null()),
             info,
             isolate,
-            &raw mut zone_stats,
+            zone_stats,
         ));
         let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
-        rt::large!(data, TFPipelineData);
-        TFPipelineData::ctor(data, &raw mut zone_stats, isolate, info, pipeline_statistics.get());
+        rt::local!(data, TFPipelineData);
+        TFPipelineData::ctor(data, zone_stats, isolate, info, pipeline_statistics.get());
         let _data = rt::guard(data);
         let mut linkage = Linkage::new(Linkage::ComputeIncoming(TFPipelineData::instruction_zone(data), info));
-        rt::large!(turboshaft_data, PipelineData);
+        rt::local!(turboshaft_data, PipelineData);
         PipelineData::ctor(
             turboshaft_data,
-            &raw mut zone_stats,
+            zone_stats,
             turboshaft_pipeline_kind::kJS,
             isolate,
             info,
@@ -7871,9 +7845,9 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(turboshaft_data, &raw const linkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         {
-            let mut compilation_scope = rt::room!(CompilationHandleScope);
-            CompilationHandleScope::ctor(&raw mut compilation_scope, isolate, info);
-            let _compilation_scope = rt::guard(&raw mut compilation_scope);
+            rt::local!(compilation_scope, CompilationHandleScope);
+            CompilationHandleScope::ctor(compilation_scope, isolate, info);
+            let _compilation_scope = rt::guard(compilation_scope);
             OptimizedCompilationInfo::ReopenAndCanonicalizeHandlesInNewScope(info, isolate);
             if !PipelineImpl::InitializeHeapBroker(&raw mut pipeline) {
                 return MaybeHandle_Code::new();
@@ -7956,15 +7930,15 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
 ) -> MaybeHandle_Code {
     // Construct a pipeline for scheduling and code generation.
     let mut linkage = Linkage::new(call_descriptor);
-    let mut zone_stats = rt::room!(ZoneStats);
-    ZoneStats::ctor(&raw mut zone_stats, Isolate::allocator(isolate));
-    let _zone_stats = rt::guard(&raw mut zone_stats);
+    rt::local!(zone_stats, ZoneStats);
+    ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
+    let _zone_stats = rt::guard(zone_stats);
     let node_positions =
         Zone::New_NodeOriginTable_TFGraph_ptr_ref(OptimizedCompilationInfo::zone(info), &raw mut graph);
-    rt::large!(data, TFPipelineData);
+    rt::local!(data, TFPipelineData);
     TFPipelineData::ctor_OptimizedCompilationInfo_ptr(
         data,
-        &raw mut zone_stats,
+        zone_stats,
         info,
         isolate,
         Isolate::allocator(isolate),
@@ -7980,8 +7954,8 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     let _data = rt::guard(data);
     let pipeline_kind: TurboshaftPipelineKind =
         if (*options).is_wasm { turboshaft_pipeline_kind::kWasm } else { turboshaft_pipeline_kind::kCSA };
-    rt::large!(turboshaft_data, PipelineData);
-    PipelineData::ctor(turboshaft_data, &raw mut zone_stats, pipeline_kind, isolate, info, options, kNoSourcePosition);
+    rt::local!(turboshaft_data, PipelineData);
+    PipelineData::ctor(turboshaft_data, zone_stats, pipeline_kind, isolate, info, options, kNoSourcePosition);
     let _turboshaft_data = rt::guard(turboshaft_data);
     let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
         data,
@@ -7991,7 +7965,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
     if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
         let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
-        TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), &raw mut zone_stats);
+        TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), zone_stats);
         unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.TFTestCodegen".as_ptr());
     }
@@ -8000,7 +7974,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(turboshaft_data, &raw const linkage);
     let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -8059,15 +8033,15 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
 ) {
     // Construct a pipeline for scheduling and code generation.
     let mut linkage = Linkage::new(call_descriptor);
-    let mut zone_stats = rt::room!(ZoneStats);
-    ZoneStats::ctor(&raw mut zone_stats, Isolate::allocator(isolate));
-    let _zone_stats = rt::guard(&raw mut zone_stats);
+    rt::local!(zone_stats, ZoneStats);
+    ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
+    let _zone_stats = rt::guard(zone_stats);
     let node_positions =
         Zone::New_NodeOriginTable_TFGraph_ptr_ref(OptimizedCompilationInfo::zone(info), &raw mut graph);
-    rt::large!(data, TFPipelineData);
+    rt::local!(data, TFPipelineData);
     TFPipelineData::ctor_OptimizedCompilationInfo_ptr(
         data,
-        &raw mut zone_stats,
+        zone_stats,
         info,
         isolate,
         Isolate::allocator(isolate),
@@ -8083,8 +8057,8 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     let _data = rt::guard(data);
     let pipeline_kind: TurboshaftPipelineKind =
         if (*options).is_wasm { turboshaft_pipeline_kind::kWasm } else { turboshaft_pipeline_kind::kCSA };
-    rt::large!(turboshaft_data, PipelineData);
-    PipelineData::ctor(turboshaft_data, &raw mut zone_stats, pipeline_kind, isolate, info, options, kNoSourcePosition);
+    rt::local!(turboshaft_data, PipelineData);
+    PipelineData::ctor(turboshaft_data, zone_stats, pipeline_kind, isolate, info, options, kNoSourcePosition);
     let _turboshaft_data = rt::guard(turboshaft_data);
     let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
         data,
@@ -8094,7 +8068,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
     if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
         let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
-        TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), &raw mut zone_stats);
+        TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), zone_stats);
         unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.TFTestCodegen".as_ptr());
     }
@@ -8103,7 +8077,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(turboshaft_data, &raw const linkage);
     let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::trunc);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -8300,7 +8274,7 @@ impl Pipeline {
         let _pipeline = rt::guard(&raw mut pipeline);
         if OptimizedCompilationInfo::trace_turbo_json(info) {
             {
-                rt::large!(json_of, TurboJsonFile);
+                rt::local!(json_of, TurboJsonFile);
                 TurboJsonFile::ctor(json_of, info, ios_base::trunc);
                 let _json_of = rt::guard(json_of);
                 op_shl_char_traits_i8_i8_ptr(
@@ -8312,10 +8286,10 @@ impl Pipeline {
                 );
             }
             {
-                let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-                UnparkedScopeIfNeeded::ctor(&raw mut unparked_scope, PipelineData::broker(data), true);
-                let _unparked_scope = rt::guard(&raw mut unparked_scope);
-                rt::large!(json_of, TurboJsonFile);
+                rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+                UnparkedScopeIfNeeded::ctor(unparked_scope, PipelineData::broker(data), true);
+                let _unparked_scope = rt::guard(unparked_scope);
+                rt::local!(json_of, TurboJsonFile);
                 TurboJsonFile::ctor(json_of, PipelineData::info(data), ios_base::app);
                 let _json_of_2 = rt::guard(json_of);
                 PrintTurboshaftGraphForTurbolizer(

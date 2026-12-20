@@ -24,7 +24,7 @@ use crate::test_::unittests::copies::lib::tuple::{
     make_tuple_i32_ref_u32_ref_u32, make_tuple_i32_ref_u32_ref_u32_ref, tuple_i32_u32_u32,
 };
 use crate::test_::unittests::copies::src::zone::zone_containers::ZoneMap_i32_u32;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // A fast and possibly incomplete equality check. If it returns false, the
 // values are certainly not equal, otherwise we do not know. The template is
@@ -212,7 +212,7 @@ pub struct PersistentMap_i32_u32_bad_hash_ZipIterable {
 impl PersistentMap_i32_u32_bad_hash_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_i32_u32_bad_hash_double_iterator {
-        rt::large!(v_1, PersistentMap_i32_u32_bad_hash_double_iterator);
+        rt::local!(v_1, PersistentMap_i32_u32_bad_hash_double_iterator);
         PersistentMap_i32_u32_bad_hash_double_iterator::ctor(
             v_1,
             PersistentMap_i32_u32_bad_hash::begin(&raw const (*this).a),
@@ -223,7 +223,7 @@ impl PersistentMap_i32_u32_bad_hash_ZipIterable {
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_i32_u32_bad_hash_double_iterator {
-        rt::large!(v_1, PersistentMap_i32_u32_bad_hash_double_iterator);
+        rt::local!(v_1, PersistentMap_i32_u32_bad_hash_double_iterator);
         PersistentMap_i32_u32_bad_hash_double_iterator::ctor(
             v_1,
             PersistentMap_i32_u32_bad_hash::end(&raw const (*this).a),
@@ -690,7 +690,7 @@ impl PersistentMap_i32_u32_bad_hash_iterator {
 impl PersistentMap_i32_i32_iterator {
     #[inline]
     pub unsafe fn begin(tree: *const PersistentMap_i32_i32_FocusedTree, def_value: i32) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_i32_i32::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -709,7 +709,7 @@ impl PersistentMap_i32_i32_iterator {
 impl PersistentMap_i32_u32_bad_hash_iterator {
     #[inline]
     pub unsafe fn begin(tree: *const PersistentMap_i32_u32_bad_hash_FocusedTree, def_value: u32) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_i32_u32_bad_hash::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -728,7 +728,7 @@ impl PersistentMap_i32_u32_bad_hash_iterator {
 impl PersistentMap_i32_i32_iterator {
     #[inline]
     pub unsafe fn end(def_value: i32) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -737,7 +737,7 @@ impl PersistentMap_i32_i32_iterator {
 impl PersistentMap_i32_u32_bad_hash_iterator {
     #[inline]
     pub unsafe fn end(def_value: u32) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -814,7 +814,7 @@ impl PersistentMap_i32_u32_bad_hash_double_iterator {
             PersistentMap_i32_u32_bad_hash_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -885,7 +885,7 @@ impl PersistentMap_i32_u32_bad_hash_Set_Lambda {
 impl PersistentMap_i32_i32 {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: i32, f: PersistentMap_i32_i32_Set_Lambda) {
         let key_hash = PersistentMap_i32_i32_HashValue::new(rt::zeroed!(hash_i32).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_e5f52);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_e5f52);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_i32_i32 = std::ptr::null_mut::<ZoneMap_i32_i32>();
@@ -951,7 +951,7 @@ impl PersistentMap_i32_u32_bad_hash {
                 &mut rt::zeroed!(PersistentMapTest_Zip_Test_TestBody_bad_hash),
                 key as u32,
             ));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_c08e1);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_c08e1);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_i32_u32 = std::ptr::null_mut::<ZoneMap_i32_u32>();

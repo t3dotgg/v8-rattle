@@ -227,7 +227,7 @@ pub unsafe fn local_PrintErrorAndDie_i8_array_ref_i8_array_ref_105_e4e2b(args: *
 
 pub unsafe fn ReadFromFile_i32(fname: *const string, arg: *mut i32) -> bool {
     *arg = 0;
-    rt::large!(f, ifstream);
+    rt::local!(f, ifstream);
     ifstream::ctor(f, string::c_str(fname), ios_base::in_);
     let _f = rt::guard(f);
     if !ifstream::is_open(f) {
@@ -239,7 +239,7 @@ pub unsafe fn ReadFromFile_i32(fname: *const string, arg: *mut i32) -> bool {
 
 pub unsafe fn ReadFromFile_isize(fname: *const string, arg: *mut isize) -> bool {
     *arg = 0;
-    rt::large!(f, ifstream);
+    rt::local!(f, ifstream);
     ifstream::ctor(f, string::c_str(fname), ios_base::in_);
     let _f = rt::guard(f);
     if !ifstream::is_open(f) {
@@ -255,7 +255,7 @@ pub unsafe fn ReadFromFile_string(fname: *const string, arg: *mut string) -> boo
         string::ctor(t_1.p());
         string::__Cr_op_assign_string_ref_7549b(arg, t_1.live())
     };
-    rt::large!(f, ifstream);
+    rt::local!(f, ifstream);
     ifstream::ctor(f, string::c_str(fname), ios_base::in_);
     let _f = rt::guard(f);
     if !ifstream::is_open(f) {
@@ -273,9 +273,9 @@ pub unsafe fn CpuScaling(num_cpus: i32) -> CPUInfo_Scaling {
     // On Linux, the CPUfreq subsystem exposes CPU information as files on the
     // local file system. If reading the exported files fails, then we may not be
     // running on Linux, so we silently ignore all the read errors.
-    let mut res = rt::room!(string);
-    string::ctor(&raw mut res);
-    let _res = rt::guard(&raw mut res);
+    rt::local!(res, string);
+    string::ctor(res);
+    let _res = rt::guard(res);
     let mut cpu: i32 = 0;
     while cpu < num_cpus {
         {
@@ -287,8 +287,8 @@ pub unsafe fn CpuScaling(num_cpus: i32) -> CPUInfo_Scaling {
                 c"/cpufreq/scaling_governor".as_ptr() as *const [i8; 26],
             );
             let _governor_file = rt::guard(&raw mut governor_file);
-            if ReadFromFile_string(&raw const governor_file, &raw mut res)
-                && !op_eq_i8_char_traits_i8_allocator_i8(&raw const res, c"performance".as_ptr())
+            if ReadFromFile_string(&raw const governor_file, res)
+                && !op_eq_i8_char_traits_i8_allocator_i8(res, c"performance".as_ptr())
             {
                 return CPUInfo::ENABLED;
             }
@@ -354,25 +354,25 @@ impl CountSetBitsInCPUMap_Lambda {
 pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
     *ret = vector_CacheInfo::new();
     let _res = rt::guard(ret);
-    let mut dir = rt::room!(string);
-    string::ctor_0(&raw mut dir, c"/sys/devices/system/cpu/cpu0/cache/".as_ptr(), rt::zeroed!(allocator_i8));
-    let _dir = rt::guard(&raw mut dir);
+    rt::local!(dir, string);
+    string::ctor_0(dir, c"/sys/devices/system/cpu/cpu0/cache/".as_ptr(), rt::zeroed!(allocator_i8));
+    let _dir = rt::guard(dir);
     let mut idx: i32 = 0;
     loop {
-        let mut info = rt::room!(CPUInfo_CacheInfo);
-        CPUInfo_CacheInfo::ctor(&raw mut info);
-        let _info = rt::guard(&raw mut info);
+        rt::local!(info, CPUInfo_CacheInfo);
+        CPUInfo_CacheInfo::ctor(info);
+        let _info = rt::guard(info);
         let mut fpath = rt::room!(string);
         StrCat_string_ref_f308(
             &raw mut fpath,
-            &raw mut dir,
+            dir,
             c"index".as_ptr() as *const [i8; 6],
             &mut { idx },
             c"/".as_ptr() as *const [i8; 2],
         );
         let _fpath = rt::guard(&raw mut fpath);
         idx = idx.wrapping_add(1);
-        rt::large!(f, ifstream);
+        rt::local!(f, ifstream);
         {
             rt::temp!(t_1, string);
             benchmark_StrCat_string_ref_i8_array_ref_string_ref_i8_array_ref_33_4d9db(
@@ -386,10 +386,10 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         if !ifstream::is_open(f) {
             break;
         }
-        let mut suffix = rt::room!(string);
-        string::ctor(&raw mut suffix);
-        let _suffix = rt::guard(&raw mut suffix);
-        istream::op_shr(f as *mut istream, &raw mut info.size);
+        rt::local!(suffix, string);
+        string::ctor(suffix);
+        let _suffix = rt::guard(suffix);
+        istream::op_shr(f as *mut istream, &raw mut (*info).size);
         if ios::fail(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
             PrintErrorAndDie_i8_array_ref_ecbf(
                 c"Failed while reading file '".as_ptr() as *const [i8; 28],
@@ -398,20 +398,20 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
             );
         }
         if ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
-            op_shr_i8_char_traits_i8_allocator_i8(f as *mut istream, &raw mut suffix);
+            op_shr_i8_char_traits_i8_allocator_i8(f as *mut istream, suffix);
             if ios::bad(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
                 local_PrintErrorAndDie_i8_array_ref_i8_array_ref_105_e4e2b(
                     c"Invalid cache size format: failed to read size suffix".as_ptr() as *const [i8; 54],
                 );
             } else if ios::to_bool(rt::virtual_base_const::<ifstream, ios>(f, -3))
-                && !op_eq_i8_char_traits_i8_allocator_i8(&raw const suffix, c"K".as_ptr())
+                && !op_eq_i8_char_traits_i8_allocator_i8(suffix, c"K".as_ptr())
             {
                 PrintErrorAndDie_i8_array_ref_string_ref(
                     c"Invalid cache size format: Expected bytes ".as_ptr() as *const [i8; 43],
-                    &raw mut suffix,
+                    suffix,
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const suffix, c"K".as_ptr()) {
-                info.size = info.size.wrapping_mul(1024);
+            } else if op_eq_i8_char_traits_i8_allocator_i8(suffix, c"K".as_ptr()) {
+                (*info).size = (*info).size.wrapping_mul(1024);
             }
         }
         if {
@@ -421,7 +421,7 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
                 &raw mut fpath,
                 c"type".as_ptr() as *const [i8; 5],
             );
-            !ReadFromFile_string(t_2.live(), &raw mut info.type_)
+            !ReadFromFile_string(t_2.live(), &raw mut (*info).type_)
         } {
             PrintErrorAndDie_i8_array_ref_7a34(
                 c"Failed to read from file ".as_ptr() as *const [i8; 26],
@@ -436,7 +436,7 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
                 &raw mut fpath,
                 c"level".as_ptr() as *const [i8; 6],
             );
-            !ReadFromFile_i32(t_3.live(), &raw mut info.level_)
+            !ReadFromFile_i32(t_3.live(), &raw mut (*info).level_)
         } {
             PrintErrorAndDie_i8_array_ref_0213(
                 c"Failed to read from file ".as_ptr() as *const [i8; 26],
@@ -444,9 +444,9 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
                 c"level".as_ptr() as *const [i8; 6],
             );
         }
-        let mut map_str = rt::room!(string);
-        string::ctor(&raw mut map_str);
-        let _map_str = rt::guard(&raw mut map_str);
+        rt::local!(map_str, string);
+        string::ctor(map_str);
+        let _map_str = rt::guard(map_str);
         if {
             rt::temp!(t_4, string);
             benchmark_StrCat_string_ref_i8_array_ref_string_ref_i8_array_ref_33_dfd22(
@@ -454,7 +454,7 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
                 &raw mut fpath,
                 c"shared_cpu_map".as_ptr() as *const [i8; 15],
             );
-            !ReadFromFile_string(t_4.live(), &raw mut map_str)
+            !ReadFromFile_string(t_4.live(), map_str)
         } {
             PrintErrorAndDie_i8_array_ref_ad29(
                 c"Failed to read from file ".as_ptr() as *const [i8; 26],
@@ -464,10 +464,10 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         }
         {
             rt::temp!(t_5, string);
-            string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const map_str);
-            info.num_sharing = CountSetBitsInCPUMap(t_5.live());
+            string::__Cr_ctor_string_ref_366d5(t_5.p(), map_str);
+            (*info).num_sharing = CountSetBitsInCPUMap(t_5.live());
         }
-        vector_CacheInfo::push_back(ret, &raw const info);
+        vector_CacheInfo::push_back(ret, info);
     }
     _res.forget();
 }
@@ -475,7 +475,7 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
 pub unsafe fn GetCacheSizes(ret: *mut vector_CacheInfo) { GetCacheSizesFromKVFS(ret); }
 
 pub unsafe fn GetSystemName(ret: *mut string) {
-    rt::large!(hostname, [i8; 64]);
+    rt::local!(hostname, [i8; 64]);
     let retVal = gethostname(hostname as *mut i8, 64);
     if retVal != 0 {
         string::ctor(ret);
@@ -601,7 +601,7 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
     }
     let error_value: f64 = -1.0;
     let mut bogo_clock = error_value;
-    rt::large!(f, ifstream);
+    rt::local!(f, ifstream);
     ifstream::ctor(f, c"/proc/cpuinfo".as_ptr(), ios_base::in_);
     let _f = rt::guard(f);
     if !ifstream::is_open(f) {
@@ -609,25 +609,25 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
         return error_value;
     }
     let StartsWithKey = GetCPUCyclesPerSecond_Lambda { _empty: 0 };
-    let mut ln = rt::room!(string);
-    string::ctor(&raw mut ln);
-    let _ln = rt::guard(&raw mut ln);
+    rt::local!(ln, string);
+    string::ctor(ln);
+    let _ln = rt::guard(ln);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-        getline_i8_char_traits_i8_allocator_i8(f as *mut istream, &raw mut ln),
+        getline_i8_char_traits_i8_allocator_i8(f as *mut istream, ln),
         -3,
     )) {
-        if string::empty(&raw const ln) {
+        if string::empty(ln) {
             continue;
         }
-        let split_idx = string::find(&raw const ln, b':' as i8, 0);
-        let mut value = rt::room!(string);
-        string::ctor(&raw mut value);
-        let _value = rt::guard(&raw mut value);
+        let split_idx = string::find(ln, b':' as i8, 0);
+        rt::local!(value, string);
+        string::ctor(value);
+        let _value = rt::guard(value);
         if split_idx != usize::MAX {
             {
                 rt::temp!(t_4, string);
-                string::substr(t_4.p(), &raw const ln, split_idx.wrapping_add(1), usize::MAX);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut value, t_4.live())
+                string::substr(t_4.p(), ln, split_idx.wrapping_add(1), usize::MAX);
+                string::__Cr_op_assign_string_ref_7549b(value, t_4.live())
             };
         }
         // When parsing the "cpu MHz" and "bogomips" (fallback) entries, we only
@@ -636,10 +636,10 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
         if {
             rt::temp!(t_5, string);
             string::ctor_0(t_5.p(), c"cpu MHz".as_ptr(), rt::zeroed!(allocator_i8));
-            GetCPUCyclesPerSecond_Lambda::call(&raw const StartsWithKey, &raw const ln, t_5.live())
+            GetCPUCyclesPerSecond_Lambda::call(&raw const StartsWithKey, ln, t_5.live())
         } {
-            if !string::empty(&raw const value) {
-                let cycles_per_second: f64 = stod(&raw const value, std::ptr::null_mut::<usize>()) * 1000000.0;
+            if !string::empty(value) {
+                let cycles_per_second: f64 = stod(value, std::ptr::null_mut::<usize>()) * 1000000.0;
                 if cycles_per_second > 0.0 {
                     return cycles_per_second;
                 }
@@ -647,10 +647,10 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
         } else if {
             rt::temp!(t_6, string);
             string::ctor_0(t_6.p(), c"bogomips".as_ptr(), rt::zeroed!(allocator_i8));
-            GetCPUCyclesPerSecond_Lambda::call(&raw const StartsWithKey, &raw const ln, t_6.live())
+            GetCPUCyclesPerSecond_Lambda::call(&raw const StartsWithKey, ln, t_6.live())
         } {
-            if !string::empty(&raw const value) {
-                bogo_clock = stod(&raw const value, std::ptr::null_mut::<usize>()) * 1000000.0;
+            if !string::empty(value) {
+                bogo_clock = stod(value, std::ptr::null_mut::<usize>()) * 1000000.0;
                 if bogo_clock < 0.0 {
                     bogo_clock = error_value;
                 }

@@ -8558,12 +8558,12 @@ pub unsafe fn __insertion_sort_b3b6(__first: *mut string, __last: *mut string, _
         let mut j = i;
         j = j.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -8575,12 +8575,12 @@ pub unsafe fn __insertion_sort_b3b6(__first: *mut string, __last: *mut string, _
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_1 = k as *const string;
-                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const t, a_1)
+                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_1)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -9187,15 +9187,15 @@ pub unsafe fn __insertion_sort__RangeAlgPolicy_e0a0(
         let mut j = i;
         j = j.sub(1);
         if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, i, j) {
-            let mut t = rt::room!(LoopInfo);
-            LoopInfo::ctor(&raw mut t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
+            rt::local!(t, LoopInfo);
+            LoopInfo::ctor(t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
             let mut k = j;
             j = i;
             loop {
                 LoopInfo::op_assign(j, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(k));
                 j = k;
                 if !(j != __first
-                    && _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut t, {
+                    && _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, t, {
                         k = k.sub(1);
                         k
                     }))
@@ -9203,7 +9203,7 @@ pub unsafe fn __insertion_sort__RangeAlgPolicy_e0a0(
                     break;
                 }
             }
-            LoopInfo::op_assign(j, &raw mut t);
+            LoopInfo::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -11174,12 +11174,12 @@ pub unsafe fn __insertion_sort_unguarded_d976(__first: *mut string, __last: *mut
     while i != __last {
         let mut j: *mut string = i.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -11191,11 +11191,11 @@ pub unsafe fn __insertion_sort_unguarded_d976(__first: *mut string, __last: *mut
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
                 let a_1 = k as *const string;
-                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const t, a_1) {
+                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_1) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -11811,8 +11811,8 @@ pub unsafe fn __insertion_sort_unguarded__RangeAlgPolicy_7097(
     while i != __last {
         let mut j: *mut LoopInfo = i.sub(1);
         if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, i, j) {
-            let mut t = rt::room!(LoopInfo);
-            LoopInfo::ctor(&raw mut t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
+            rt::local!(t, LoopInfo);
+            LoopInfo::ctor(t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
             let mut k = j;
             j = i;
             loop {
@@ -11820,11 +11820,11 @@ pub unsafe fn __insertion_sort_unguarded__RangeAlgPolicy_7097(
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut t, k) {
+                if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, t, k) {
                     break;
                 }
             }
-            LoopInfo::op_assign(j, &raw mut t);
+            LoopInfo::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -17124,12 +17124,12 @@ pub unsafe fn __insertion_sort_incomplete_1073(
     let mut i: *mut string = j.add(1);
     while i != __last {
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -17141,12 +17141,12 @@ pub unsafe fn __insertion_sort_incomplete_1073(
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_2 = k as *const string;
-                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const t, a_2)
+                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_2)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -18699,15 +18699,15 @@ pub unsafe fn __insertion_sort_incomplete__RangeAlgPolicy_dafa(
     let mut i: *mut LoopInfo = j.add(1);
     while i != __last {
         if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, i, j) {
-            let mut t = rt::room!(LoopInfo);
-            LoopInfo::ctor(&raw mut t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
+            rt::local!(t, LoopInfo);
+            LoopInfo::ctor(t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(i));
             let mut k = j;
             j = i;
             loop {
                 LoopInfo::op_assign(j, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(k));
                 j = k;
                 if !(j != __first
-                    && _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut t, {
+                    && _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, t, {
                         k = k.sub(1);
                         k
                     }))
@@ -18715,7 +18715,7 @@ pub unsafe fn __insertion_sort_incomplete__RangeAlgPolicy_dafa(
                     break;
                 }
             }
-            LoopInfo::op_assign(j, &raw mut t);
+            LoopInfo::op_assign(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -20751,19 +20751,19 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
 ) -> pair_string_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(string);
+    rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
+    let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first, &raw const pivot) {
+        if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first, pivot) {
             break;
         }
     }
@@ -20773,7 +20773,7 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
             && !{
                 __last = __last.sub(1);
                 let a_1 = __last as *const string;
-                (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, &raw const pivot)
+                (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, pivot)
             }
         {}
     } else {
@@ -20781,7 +20781,7 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__last, &raw const pivot) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__last, pivot) {
                 break;
             }
         }
@@ -20798,14 +20798,14 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first, &raw const pivot) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__last, &raw const pivot) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__last, pivot) {
                 break;
             }
         }
@@ -20818,7 +20818,7 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, &raw mut pivot);
+    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     make_pair_string_ptr_ref_bool_ref(pivot_pos, already_partitioned)
 }
 
@@ -24504,15 +24504,15 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
 ) -> pair_LoopInfo_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(LoopInfo);
-    LoopInfo::ctor(&raw mut pivot, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
+    rt::local!(pivot, LoopInfo);
+    LoopInfo::ctor(pivot, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first, &raw mut pivot) {
+        if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first, pivot) {
             break;
         }
     }
@@ -24525,7 +24525,7 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
                     __last = __last.sub(1);
                     __last
                 },
-                &raw mut pivot,
+                pivot,
             )
         {}
     } else {
@@ -24533,7 +24533,7 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __last, &raw mut pivot) {
+            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __last, pivot) {
                 break;
             }
         }
@@ -24550,14 +24550,14 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first, &raw mut pivot) {
+            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __last, &raw mut pivot) {
+            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __last, pivot) {
                 break;
             }
         }
@@ -24567,7 +24567,7 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
     if begin != pivot_pos {
         LoopInfo::op_assign(begin, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(pivot_pos));
     }
-    LoopInfo::op_assign(pivot_pos, &raw mut pivot);
+    LoopInfo::op_assign(pivot_pos, pivot);
     make_pair_LoopInfo_ptr_ref_bool_ref(pivot_pos, already_partitioned)
 }
 
@@ -26011,18 +26011,18 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
 ) -> *mut string {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(string);
+    rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
-    if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __last.sub(1)) {
+    let ___pivot = rt::guard(pivot);
+    if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __first) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __first) {
                 break;
             }
         }
@@ -26031,9 +26031,8 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
             __first = __first.add(1);
             __first
         } < __last
-            && !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __first)
-        {
-        }
+            && !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __first)
+        {}
     }
     if __first < __last {
         // It will be always guarded because __introsort will do the
@@ -26041,7 +26040,7 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __last) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __last) {
                 break;
             }
         }
@@ -26051,14 +26050,14 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __first) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(&raw const pivot, __last) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __last) {
                 break;
             }
         }
@@ -26070,7 +26069,7 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, &raw mut pivot);
+    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     __first
 }
 
@@ -29294,14 +29293,14 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
 ) -> *mut LoopInfo {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(LoopInfo);
-    LoopInfo::ctor(&raw mut pivot, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
-    if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __last.sub(1)) {
+    rt::local!(pivot, LoopInfo);
+    LoopInfo::ctor(pivot, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
+    if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __first) {
+            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __first) {
                 break;
             }
         }
@@ -29310,7 +29309,7 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
             __first = __first.add(1);
             __first
         } < __last
-            && !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __first)
+            && !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __first)
         {}
     }
     if __first < __last {
@@ -29319,7 +29318,7 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __last) {
+            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __last) {
                 break;
             }
         }
@@ -29329,14 +29328,14 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __first) {
+            if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, &raw mut pivot, __last) {
+            if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, pivot, __last) {
                 break;
             }
         }
@@ -29345,7 +29344,7 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
     if begin != pivot_pos {
         LoopInfo::op_assign(begin, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(pivot_pos));
     }
-    LoopInfo::op_assign(pivot_pos, &raw mut pivot);
+    LoopInfo::op_assign(pivot_pos, pivot);
     __first
 }
 

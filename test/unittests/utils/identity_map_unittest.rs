@@ -412,9 +412,9 @@ impl IdentityMapTest {
                     }
                 }
                 // Iterate through the map and check we see all elements only once.
-                let mut seen = rt::room!(set_isize);
-                set_isize::ctor(&raw mut seen);
-                let _seen = rt::guard(&raw mut seen);
+                rt::local!(seen, set_isize);
+                set_isize::ctor(seen);
+                let _seen = rt::guard(seen);
                 {
                     let mut it_scope = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::new(&raw mut t.map);
                     let _it_scope = rt::guard(&raw mut it_scope);
@@ -423,17 +423,17 @@ impl IdentityMapTest {
                         rt::check!(
                             op_eq___tree_const_iterator_isize_503c_ref(
                                 set_isize::find(
-                                    &raw mut seen,
+                                    seen,
                                     &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it)
                                         as usize as isize)
                                 ),
-                                set_isize::end(&raw mut seen)
+                                set_isize::end(seen)
                             ),
                             V8_Fatal,
                             c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
                         );
                         set_isize::__Cr_insert_isize_ref_1f364(
-                            &raw mut seen,
+                            seen,
                             &mut (*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                                 as isize),
                         );
@@ -449,8 +449,8 @@ impl IdentityMapTest {
                     for _ in 0..load {
                         rt::check!(
                             op_ne___tree_const_iterator_isize_503c_ref(
-                                set_isize::find(&raw mut seen, &(next as isize)),
-                                set_isize::end(&raw mut seen)
+                                set_isize::find(seen, &(next as isize)),
+                                set_isize::end(seen)
                             ),
                             V8_Fatal,
                             c"seen.find(next) != seen.end()"
@@ -3565,9 +3565,9 @@ impl IdentityMapTest_Iterator_smi_num_Test {
             i = i.wrapping_add(1);
         }
         // Check iterator sees all values once.
-        let mut seen = rt::room!(set_isize);
-        set_isize::ctor(&raw mut seen);
-        let _seen = rt::guard(&raw mut seen);
+        rt::local!(seen, set_isize);
+        set_isize::ctor(seen);
+        let _seen = rt::guard(seen);
         {
             let mut it_scope = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::new(&raw mut t.map);
             let _it_scope = rt::guard(&raw mut it_scope);
@@ -3576,17 +3576,17 @@ impl IdentityMapTest_Iterator_smi_num_Test {
                 rt::check!(
                     op_eq___tree_const_iterator_isize_503c_ref(
                         set_isize::find(
-                            &raw mut seen,
+                            seen,
                             &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                                 as isize)
                         ),
-                        set_isize::end(&raw mut seen)
+                        set_isize::end(seen)
                     ),
                     V8_Fatal,
                     c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
                 );
                 set_isize::__Cr_insert_isize_ref_1f364(
-                    &raw mut seen,
+                    seen,
                     &mut (*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                         as isize),
                 );
@@ -3596,10 +3596,7 @@ impl IdentityMapTest_Iterator_smi_num_Test {
         let mut i: isize = 0;
         while i < 15 {
             rt::check!(
-                op_ne___tree_const_iterator_isize_503c_ref(
-                    set_isize::find(&raw mut seen, &raw const i),
-                    set_isize::end(&raw mut seen)
-                ),
+                op_ne___tree_const_iterator_isize_503c_ref(set_isize::find(seen, &raw const i), set_isize::end(seen)),
                 V8_Fatal,
                 c"seen.find(i) != seen.end()"
             );
@@ -3747,9 +3744,9 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         // Simulate GC by moving the SMIs.
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         // Check iterator sees all values.
-        let mut seen = rt::room!(set_isize);
-        set_isize::ctor(&raw mut seen);
-        let _seen = rt::guard(&raw mut seen);
+        rt::local!(seen, set_isize);
+        set_isize::ctor(seen);
+        let _seen = rt::guard(seen);
         {
             let mut it_scope = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::new(&raw mut t.map);
             let _it_scope = rt::guard(&raw mut it_scope);
@@ -3758,17 +3755,17 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
                 rt::check!(
                     op_eq___tree_const_iterator_isize_503c_ref(
                         set_isize::find(
-                            &raw mut seen,
+                            seen,
                             &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                                 as isize)
                         ),
-                        set_isize::end(&raw mut seen)
+                        set_isize::end(seen)
                     ),
                     V8_Fatal,
                     c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
                 );
                 set_isize::__Cr_insert_isize_ref_1f364(
-                    &raw mut seen,
+                    seen,
                     &mut (*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                         as isize),
                 );
@@ -3778,10 +3775,7 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         let mut i: isize = 0;
         while i < 15 {
             rt::check!(
-                op_ne___tree_const_iterator_isize_503c_ref(
-                    set_isize::find(&raw mut seen, &raw const i),
-                    set_isize::end(&raw mut seen)
-                ),
+                op_ne___tree_const_iterator_isize_503c_ref(set_isize::find(seen, &raw const i), set_isize::end(seen)),
                 V8_Fatal,
                 c"seen.find(i) != seen.end()"
             );
@@ -5209,12 +5203,12 @@ impl IdentityMapTest_GCShortCutting_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).shortcut_strings_with_stack, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut t = IdentityMapTester::new(
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -5259,12 +5253,12 @@ impl IdentityMapTest_GCShortCutting_Test {
             {
                 // If CSS pins a this string, it will not be considered as a candidate
                 // for shortcutting.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 v8_TestWithIsolate::InvokeMinorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
             }
             // Check that getting the object points to one of the handles.
@@ -5379,7 +5373,7 @@ pub unsafe fn NewClientIsolate() -> *mut crate::include::v8_isolate::Isolate {
         ArrayBuffer_Allocator::NewDefaultAllocator(),
     );
     let _allocator = rt::guard(&raw mut allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = allocator.get();
@@ -5450,12 +5444,12 @@ impl IdentityMapOnClientThread {
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate_wrapper.isolate));
             let _scope = rt::scoped(HandleScope::new(i_client));
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(i_client), c"identity-map-test".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(i_client), c"identity-map-test".as_ptr());
+            let _zone = rt::guard(zone);
             let mut map = IdentityMap_i32_ZoneAllocationPolicy::new(
                 Isolate::heap(i_client),
-                ZoneAllocationPolicy::new_Zone_ptr(&raw mut zone),
+                ZoneAllocationPolicy::new_Zone_ptr(zone),
             );
             let _map = rt::guard(&raw mut map);
             // Insert the shared string into the IdentityMap.
@@ -5546,12 +5540,12 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_d3d0::i_isolate(
             this as *const WithIsolateScopeMixin_d3d0,
         )));
@@ -5566,10 +5560,10 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
             IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_TestBody_raw_one_byte.p() as *const i8,
             allocation_type::kSharedOld,
         ));
-        rt::large!(sema_ready, ParkingSemaphore);
+        rt::local!(sema_ready, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_ready, 0);
         let _sema_ready = rt::guard(sema_ready);
-        rt::large!(sema_gc_done, ParkingSemaphore);
+        rt::local!(sema_gc_done, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_gc_done, 0);
         let _sema_gc_done = rt::guard(sema_gc_done);
         let mut threads = vector_1b15::new();

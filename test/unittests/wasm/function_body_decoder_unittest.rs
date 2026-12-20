@@ -1406,29 +1406,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1439,7 +1439,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1464,7 +1464,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1478,7 +1478,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1515,29 +1515,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1548,7 +1548,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1573,7 +1573,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1587,7 +1587,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1624,29 +1624,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1657,7 +1657,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1682,7 +1682,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1696,7 +1696,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1733,29 +1733,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1766,7 +1766,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1791,7 +1791,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1805,7 +1805,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1842,29 +1842,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1875,7 +1875,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1900,7 +1900,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1914,7 +1914,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1951,29 +1951,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -1984,7 +1984,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2009,7 +2009,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2023,7 +2023,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2060,29 +2060,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2093,7 +2093,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2118,7 +2118,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2132,7 +2132,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2169,29 +2169,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2202,7 +2202,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2227,7 +2227,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2241,7 +2241,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2278,29 +2278,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2311,7 +2311,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2336,7 +2336,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2350,7 +2350,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2387,29 +2387,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2420,7 +2420,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2445,7 +2445,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2459,7 +2459,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2496,29 +2496,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2529,7 +2529,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2554,7 +2554,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2568,7 +2568,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2606,29 +2606,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2639,7 +2639,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2664,7 +2664,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2678,7 +2678,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2715,29 +2715,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2748,7 +2748,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2773,7 +2773,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2787,7 +2787,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2824,29 +2824,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2857,7 +2857,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2882,7 +2882,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2896,7 +2896,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2933,29 +2933,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -2966,7 +2966,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2991,7 +2991,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3005,7 +3005,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3042,29 +3042,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3075,7 +3075,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3100,7 +3100,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3114,7 +3114,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3151,29 +3151,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3184,7 +3184,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3209,7 +3209,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3223,7 +3223,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3260,29 +3260,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3293,7 +3293,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3318,7 +3318,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3332,7 +3332,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3369,29 +3369,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3402,7 +3402,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3427,7 +3427,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3441,7 +3441,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3478,29 +3478,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3511,7 +3511,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3536,7 +3536,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3550,7 +3550,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3587,29 +3587,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3620,7 +3620,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3645,7 +3645,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3659,7 +3659,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3696,29 +3696,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3729,7 +3729,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3754,7 +3754,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3768,7 +3768,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3805,29 +3805,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3838,7 +3838,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3863,7 +3863,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3877,7 +3877,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3914,29 +3914,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -3947,7 +3947,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3972,7 +3972,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3986,7 +3986,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4023,29 +4023,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4056,7 +4056,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4081,7 +4081,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4095,7 +4095,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4132,29 +4132,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4165,7 +4165,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4190,7 +4190,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4204,7 +4204,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4241,29 +4241,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4274,7 +4274,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4299,7 +4299,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4313,7 +4313,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4350,29 +4350,29 @@ impl FunctionBodyDecoderTest {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             TestWithZone::zone(this as *mut TestWithZone),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4383,7 +4383,7 @@ impl FunctionBodyDecoderTest {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4408,7 +4408,7 @@ impl FunctionBodyDecoderTest {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4422,7 +4422,7 @@ impl FunctionBodyDecoderTest {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4461,29 +4461,29 @@ impl FunctionBodyDecoderTestBase_30c7 {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             WithZoneMixin_3cb5::zone(this as *mut WithZoneMixin_3cb5),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4494,7 +4494,7 @@ impl FunctionBodyDecoderTestBase_30c7 {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4519,7 +4519,7 @@ impl FunctionBodyDecoderTestBase_30c7 {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4533,7 +4533,7 @@ impl FunctionBodyDecoderTestBase_30c7 {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4572,29 +4572,29 @@ impl FunctionBodyDecoderTestBase_011b {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             WithZoneMixin_9a1a::zone(this as *mut WithZoneMixin_9a1a),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4605,7 +4605,7 @@ impl FunctionBodyDecoderTestBase_011b {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4630,7 +4630,7 @@ impl FunctionBodyDecoderTestBase_011b {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4644,7 +4644,7 @@ impl FunctionBodyDecoderTestBase_011b {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4683,29 +4683,29 @@ impl FunctionBodyDecoderTestBase_47d4 {
         // Validate the code.
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(VoidResult);
+        rt::local!(result, VoidResult);
         ValidateFunctionBody(
-            &raw mut result,
+            result,
             WithZoneMixin_fd04::zone(this as *mut WithZoneMixin_fd04),
             (*this).enabled_features_,
             (*this).module,
             &raw mut unused_detected_features,
             &raw const body,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::large!(str_, ostringstream);
+        let _result = rt::guard(result);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        if VoidResult::failed(&raw const result) {
+        if VoidResult::failed(result) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification failed: pc = +".as_ptr()),
-                        WasmError::offset(VoidResult::error_const(&raw const result)),
+                        WasmError::offset(VoidResult::error_const(result)),
                     ),
                     c", msg = ".as_ptr(),
                 ),
-                WasmError::message(VoidResult::error_const(&raw const result)),
+                WasmError::message(VoidResult::error_const(result)),
             );
         } else {
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Verification succeeded, expected failure".as_ptr());
@@ -4716,7 +4716,7 @@ impl FunctionBodyDecoderTestBase_47d4 {
                 &raw mut gtest_ar,
                 c"result.ok()".as_ptr(),
                 c"expected_success".as_ptr(),
-                &VoidResult::ok(&raw const result),
+                &VoidResult::ok(result),
                 &raw const expected_success,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4741,7 +4741,7 @@ impl FunctionBodyDecoderTestBase_47d4 {
                 }
             }
         }
-        if VoidResult::failed(&raw const result) && !message.is_null() {
+        if VoidResult::failed(result) && !message.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -4755,7 +4755,7 @@ impl FunctionBodyDecoderTestBase_47d4 {
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"result.error().message()".as_ptr(),
-                        WasmError::message(VoidResult::error_const(&raw const result)),
+                        WasmError::message(VoidResult::error_const(result)),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -9578,7 +9578,7 @@ impl FunctionBodyDecoderTest_BlockN_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxSize: usize = 200;
-        rt::large!(buffer, [u8; 203]);
+        rt::local!(buffer, [u8; 203]);
         let mut i: usize = 0;
         while i <= kMaxSize {
             rt::memset_inline(buffer as *mut rt::c_void, kExprNop as i32, size_of::<[u8; 203]>());
@@ -28092,7 +28092,7 @@ impl FunctionBodyDecoderTest_MultiReturnType_Test {
                                 *(kValueTypes.p() as *const ValueType).add(d),
                             ];
                             let sig_cd_v = FunctionSig::new(2, 0, &raw mut storage_cd as *const ValueType);
-                            rt::large!(builder, TestModuleBuilder);
+                            rt::local!(builder, TestModuleBuilder);
                             TestModuleBuilder::ctor(builder);
                             let _builder = rt::guard(builder);
                             (*this).base.module = TestModuleBuilder::module(builder);
@@ -31575,7 +31575,7 @@ impl FunctionBodyDecoderTest_AllGetGlobalCombinations_Test {
                 {
                     let global_type = *(kValueTypes.p() as *const ValueType).add(j);
                     let sig = FunctionSig::new(1, 0, &raw const local_type);
-                    rt::large!(builder, TestModuleBuilder);
+                    rt::local!(builder, TestModuleBuilder);
                     TestModuleBuilder::ctor(builder);
                     let _builder = rt::guard(builder);
                     (*this).base.module = TestModuleBuilder::module(builder);
@@ -31705,7 +31705,7 @@ impl FunctionBodyDecoderTest_AllSetGlobalCombinations_Test {
                 {
                     let global_type = *(kValueTypes.p() as *const ValueType).add(j);
                     let sig = FunctionSig::new(0, 1, &raw const local_type);
-                    rt::large!(builder, TestModuleBuilder);
+                    rt::local!(builder, TestModuleBuilder);
                     TestModuleBuilder::ctor(builder);
                     let _builder = rt::guard(builder);
                     (*this).base.module = TestModuleBuilder::module(builder);
@@ -44021,18 +44021,18 @@ impl FunctionBodyDecoderTest_Regression709741_Test {
                     (&raw mut code as *mut u8).add(i),
                 );
                 let mut unused_detected_features = WasmDetectedFeatures::new();
-                let mut result = rt::room!(VoidResult);
+                rt::local!(result, VoidResult);
                 ValidateFunctionBody(
-                    &raw mut result,
+                    result,
                     TestWithZone::zone(this as *mut TestWithZone),
                     WasmEnabledFeatures::All(),
                     (*this).base.module,
                     &raw mut unused_detected_features,
                     &raw const body,
                 );
-                let _result = rt::guard(&raw mut result);
-                if VoidResult::ok(&raw const result) {
-                    rt::large!(str_, ostringstream);
+                let _result = rt::guard(result);
+                if VoidResult::ok(result) {
+                    rt::local!(str_, ostringstream);
                     ostringstream::ctor(str_);
                     let _str = rt::guard(str_);
                     op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Expected verification to fail".as_ptr());
@@ -47219,7 +47219,7 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder = rt::guard(builder);
             TestModuleBuilder::AddTable_u32(
@@ -47305,7 +47305,7 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
             );
         }
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder_2 = rt::guard(builder);
             TestModuleBuilder::AddTable_u32(
@@ -47498,7 +47498,7 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder = rt::guard(builder);
             TestModuleBuilder::AddTable_u32(
@@ -47559,7 +47559,7 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
             );
         }
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder_2 = rt::guard(builder);
             TestModuleBuilder::AddTable_u32(
@@ -47727,7 +47727,7 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder = rt::guard(builder);
             let type_index: ModuleTypeIndex = TestModuleBuilder::AddStruct_ModuleTypeIndex(
@@ -47782,7 +47782,7 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
             );
         }
         {
-            rt::large!(builder, TestModuleBuilder);
+            rt::local!(builder, TestModuleBuilder);
             TestModuleBuilder::ctor(builder);
             let _builder_2 = rt::guard(builder);
             let type_index: ModuleTypeIndex = TestModuleBuilder::AddArray(
@@ -47946,7 +47946,7 @@ impl FunctionBodyDecoderTest_StructOrArrayNewDefault_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, TestModuleBuilder);
+        rt::local!(builder, TestModuleBuilder);
         TestModuleBuilder::ctor(builder);
         let _builder = rt::guard(builder);
         let struct_type = TestModuleBuilder::AddStruct_ModuleTypeIndex(
@@ -51887,7 +51887,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             let from_heap: *mut HeapType = get_0_HeapType_HeapType_bool(&raw mut parts);
             let to_heap: *mut HeapType = get_1_HeapType_HeapType_bool(&raw mut parts);
             let should_pass: *mut bool = get_2_HeapType_HeapType_bool(&raw mut parts);
-            let mut gtest_trace_4428 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_4428, ScopedTrace);
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
@@ -51895,7 +51895,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                 rt::temp!(t_5, string);
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_4428,
+                    gtest_trace_4428,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     4428,
                     {
@@ -51928,7 +51928,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                     },
                 );
             }
-            let _gtest_trace_4428 = rt::guard(&raw mut gtest_trace_4428);
+            let _gtest_trace_4428 = rt::guard(gtest_trace_4428);
             let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(*from_heap)];
             let test_sig = FunctionSig::new(1, 1, &raw mut test_reps as *const ValueType);
             let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(*to_heap), ValueType::RefNull(*from_heap)];
@@ -52158,7 +52158,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             let mut parts_2 = *at_2;
             let from_heap: *mut HeapType = get_0_HeapType_HeapType(&raw mut parts_2);
             let to_heap: *mut HeapType = get_1_HeapType_HeapType(&raw mut parts_2);
-            let mut gtest_trace_4498 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_4498, ScopedTrace);
             {
                 rt::temp!(t_18, string);
                 rt::temp!(t_17, string);
@@ -52166,7 +52166,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                 rt::temp!(t_19, string);
                 rt::temp!(t_15, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_4498,
+                    gtest_trace_4498,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     4498,
                     {
@@ -52199,14 +52199,14 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                     },
                 );
             }
-            let _gtest_trace_4498 = rt::guard(&raw mut gtest_trace_4498);
+            let _gtest_trace_4498 = rt::guard(gtest_trace_4498);
             let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(*from_heap)];
             let test_sig = FunctionSig::new(1, 1, &raw mut test_reps as *const ValueType);
             let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(*to_heap), ValueType::RefNull(*from_heap)];
             let cast_sig = FunctionSig::new(1, 1, &raw mut cast_reps as *const ValueType);
-            let mut error_message = rt::room!(string);
-            string::ctor_0(&raw mut error_message, c"may not cast".as_ptr(), rt::zeroed!(allocator_i8));
-            let _error_message_2 = rt::guard(&raw mut error_message);
+            rt::local!(error_message, string);
+            string::ctor_0(error_message, c"may not cast".as_ptr(), rt::zeroed!(allocator_i8));
+            let _error_message_2 = rt::guard(error_message);
             {
                 rt::temp!(t_20, string);
                 FunctionBodyDecoderTest::ExpectFailure_initializer_list_const_u8(
@@ -52227,7 +52227,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_20.p(),
                             c"Invalid type for ref.test: ".as_ptr(),
-                            &raw const error_message,
+                            error_message,
                         );
                         t_20.live()
                     }),
@@ -52253,7 +52253,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_21.p(),
                             c"Invalid type for ref.cast: ".as_ptr(),
-                            &raw const error_message,
+                            error_message,
                         );
                         t_21.live()
                     }),
@@ -52279,7 +52279,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_22.p(),
                             c"Invalid type for ref.test null: ".as_ptr(),
-                            &raw const error_message,
+                            error_message,
                         );
                         t_22.live()
                     }),
@@ -52305,7 +52305,7 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_23.p(),
                             c"Invalid type for ref.cast null: ".as_ptr(),
-                            &raw const error_message,
+                            error_message,
                         );
                         t_23.live()
                     }),
@@ -56748,17 +56748,12 @@ impl BranchTableIteratorTest {
 
     #[inline]
     pub unsafe fn CheckBrTableSize(this: *mut Self, start: *const u8, end: *const u8) {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, start, end, 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        let mut operand = rt::room!(BranchTableImmediate);
-        BranchTableImmediate::ctor_FullValidationTag(
-            &raw mut operand,
-            &raw mut decoder,
-            start.add(1),
-            Decoder::kFullValidation,
-        );
-        let mut iterator = BranchTableIterator_FullValidationTag::new(&raw mut decoder, &raw const operand);
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
+        let _decoder = rt::guard(decoder);
+        rt::local!(operand, BranchTableImmediate);
+        BranchTableImmediate::ctor_FullValidationTag(operand, decoder, start.add(1), Decoder::kFullValidation);
+        let mut iterator = BranchTableIterator_FullValidationTag::new(decoder, operand);
         while BranchTableIterator_FullValidationTag::has_next(&raw const iterator) {
             BranchTableIterator_FullValidationTag::next(&raw mut iterator);
         }
@@ -56789,7 +56784,7 @@ impl BranchTableIteratorTest {
                 }
             }
         }
-        if !Decoder::ok(&raw const decoder) {
+        if !Decoder::ok(decoder) {
             {
                 rt::temp!(t_4, Message);
                 rt::temp!(t_6, AssertHelper);
@@ -56800,7 +56795,7 @@ impl BranchTableIteratorTest {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     5181,
-                    string::c_str(WasmError::message(Decoder::error(&raw const decoder))),
+                    string::c_str(WasmError::message(Decoder::error(decoder))),
                 );
                 AssertHelper::op_assign(t_6.live(), a_5);
             }
@@ -56809,23 +56804,18 @@ impl BranchTableIteratorTest {
 
     #[inline]
     pub unsafe fn CheckBrTableError(this: *mut Self, start: *const u8, end: *const u8) {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, start, end, 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        let mut operand = rt::room!(BranchTableImmediate);
-        BranchTableImmediate::ctor_FullValidationTag(
-            &raw mut operand,
-            &raw mut decoder,
-            start.add(1),
-            Decoder::kFullValidation,
-        );
-        let mut iterator = BranchTableIterator_FullValidationTag::new(&raw mut decoder, &raw const operand);
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
+        let _decoder = rt::guard(decoder);
+        rt::local!(operand, BranchTableImmediate);
+        BranchTableImmediate::ctor_FullValidationTag(operand, decoder, start.add(1), Decoder::kFullValidation);
+        let mut iterator = BranchTableIterator_FullValidationTag::new(decoder, operand);
         while BranchTableIterator_FullValidationTag::has_next(&raw const iterator) {
             BranchTableIterator_FullValidationTag::next(&raw mut iterator);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Decoder::ok(&raw const decoder)),
+                assertion_result: AssertionResult::new_bool_0(Decoder::ok(decoder)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -58473,7 +58463,7 @@ impl WasmOpcodeLengthTest {
     ) {
         let code: [u8; 14] = [bytes as u8, bytes_2, bytes_3, bytes_4, bytes_5, bytes_6, 0, 0, 0, 0, 0, 0, 0, 0];
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::large!(decoder, WasmDecoder_FullValidationTag);
+        rt::local!(decoder, WasmDecoder_FullValidationTag);
         WasmDecoder_FullValidationTag::ctor(
             decoder,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -58536,7 +58526,7 @@ impl WasmOpcodeLengthTest {
     ) {
         let code: [u8; 13] = [bytes as u8, bytes_2, bytes_3, bytes_4, bytes_5, 0, 0, 0, 0, 0, 0, 0, 0];
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::large!(decoder, WasmDecoder_FullValidationTag);
+        rt::local!(decoder, WasmDecoder_FullValidationTag);
         WasmDecoder_FullValidationTag::ctor(
             decoder,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -58607,7 +58597,7 @@ impl WasmOpcodeLengthTest {
             }
         }
         let mut detected = WasmDetectedFeatures::new();
-        rt::large!(decoder, WasmDecoder_FullValidationTag);
+        rt::local!(decoder, WasmDecoder_FullValidationTag);
         WasmDecoder_FullValidationTag::ctor(
             decoder,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -61636,11 +61626,11 @@ impl TypeReaderTest {
 
     #[inline]
     pub unsafe fn DecodeHeapType(this: *mut Self, start: *const u8, end: *const u8) -> HeapType {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, start, end, 0);
-        let _decoder = rt::guard(&raw mut decoder);
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
+        let _decoder = rt::guard(decoder);
         let mut parts = read_heap_type_FullValidationTag(
-            &raw mut decoder,
+            decoder,
             start,
             (*this).enabled_features_,
             &raw mut (*this).detected_features_,
@@ -62211,7 +62201,7 @@ impl LocalDeclDecoderTest {
         start: *const u8,
         end: *const u8,
     ) -> bool {
-        rt::large!(module, WasmModule);
+        rt::local!(module, WasmModule);
         WasmModule::ctor(module);
         let _module = rt::guard(module);
         ValidateAndDecodeLocalDeclsForTesting(
@@ -64116,16 +64106,12 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
             (0i32 & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
         ];
-        let mut iter = rt::room!(BytecodeIterator);
-        BytecodeIterator::ctor(
-            &raw mut iter,
-            &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()),
-        );
-        let _iter = rt::guard(&raw mut iter);
+        rt::local!(iter, BytecodeIterator);
+        BytecodeIterator::ctor(iter, &raw mut code as *const u8, (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()));
+        let _iter = rt::guard(iter);
         let mut expected: [WasmOpcode; 6] = [kExprI32Const, kExprIf, kExprI32Const, kExprElse, kExprI32Const, kExprEnd];
         let mut pos: usize = 0;
-        let range_1 = BytecodeIterator::opcodes(&raw const iter);
+        let range_1 = BytecodeIterator::opcodes(iter);
         let mut begin_1 = iterator_range_opcode_iterator::begin(&raw const range_1);
         let end_1 = iterator_range_opcode_iterator::end(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
@@ -64339,15 +64325,11 @@ impl BytecodeIteratorTest_ForeachTwice_Test {
             (0i32 & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
         ];
-        let mut iter = rt::room!(BytecodeIterator);
-        BytecodeIterator::ctor(
-            &raw mut iter,
-            &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()),
-        );
-        let _iter = rt::guard(&raw mut iter);
+        rt::local!(iter, BytecodeIterator);
+        BytecodeIterator::ctor(iter, &raw mut code as *const u8, (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()));
+        let _iter = rt::guard(iter);
         let mut count: i32 = 0;
-        let range_1 = BytecodeIterator::opcodes(&raw const iter);
+        let range_1 = BytecodeIterator::opcodes(iter);
         let mut begin_1 = iterator_range_opcode_iterator::begin(&raw const range_1);
         let end_1 = iterator_range_opcode_iterator::end(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
@@ -64377,7 +64359,7 @@ impl BytecodeIteratorTest_ForeachTwice_Test {
             }
         }
         count = 0;
-        let range_2 = BytecodeIterator::opcodes(&raw const iter);
+        let range_2 = BytecodeIterator::opcodes(iter);
         let mut begin_2 = iterator_range_opcode_iterator::begin(&raw const range_2);
         let end_2 = iterator_range_opcode_iterator::end(&raw const range_2);
         while !begin_2.base.op_eq(end_2.base) {
@@ -64516,15 +64498,11 @@ impl BytecodeIteratorTest_ForeachOffset_Test {
             (0i32 & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
         ];
-        let mut iter = rt::room!(BytecodeIterator);
-        BytecodeIterator::ctor(
-            &raw mut iter,
-            &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()),
-        );
-        let _iter = rt::guard(&raw mut iter);
+        rt::local!(iter, BytecodeIterator);
+        BytecodeIterator::ctor(iter, &raw mut code as *const u8, (&raw mut code as *mut u8).add(size_of::<[u8; 10]>()));
+        let _iter = rt::guard(iter);
         let mut count: i32 = 0;
-        let range_1 = BytecodeIterator::offsets(&raw const iter);
+        let range_1 = BytecodeIterator::offsets(iter);
         let mut begin_1 = iterator_range_offset_iterator::begin(&raw const range_1);
         let end_1 = iterator_range_offset_iterator::end(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
@@ -64554,7 +64532,7 @@ impl BytecodeIteratorTest_ForeachOffset_Test {
             }
         }
         count = 0;
-        let range_2 = BytecodeIterator::offsets(&raw const iter);
+        let range_2 = BytecodeIterator::offsets(iter);
         let mut begin_2 = iterator_range_offset_iterator::begin(&raw const range_2);
         let end_2 = iterator_range_offset_iterator::end(&raw const range_2);
         while !begin_2.base.op_eq(end_2.base) {
@@ -64691,15 +64669,15 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
             (11i32 & ((1 << 7) - 1)) as u8,
         ];
         let mut decls = BodyLocalDecls::new();
-        let mut iter = rt::room!(BytecodeIterator);
+        rt::local!(iter, BytecodeIterator);
         BytecodeIterator::ctor_BodyLocalDecls_ptr(
-            &raw mut iter,
+            iter,
             &raw mut code as *const u8,
             (&raw mut code as *mut u8).add(size_of::<[u8; 7]>()),
             &raw mut decls,
             TestWithZone::zone(this as *mut TestWithZone),
         );
-        let _iter = rt::guard(&raw mut iter);
+        let _iter = rt::guard(iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -64734,7 +64712,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                 c"3u".as_ptr(),
                 c"iter.pc_offset()".as_ptr(),
                 &3,
-                &Decoder::pc_offset(&raw const iter.base),
+                &Decoder::pc_offset(iter as *const Decoder),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -64756,7 +64734,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(&raw const iter)),
+                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(iter)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -64797,7 +64775,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                 c"kExprI32Const".as_ptr(),
                 c"iter.current()".as_ptr(),
                 &kExprI32Const,
-                &BytecodeIterator::current(&raw mut iter),
+                &BytecodeIterator::current(iter),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -64817,10 +64795,10 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                 }
             }
         }
-        BytecodeIterator::next(&raw mut iter);
+        BytecodeIterator::next(iter);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(&raw const iter)),
+                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(iter)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -64861,7 +64839,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                 c"kExprI32Const".as_ptr(),
                 c"iter.current()".as_ptr(),
                 &kExprI32Const,
-                &BytecodeIterator::current(&raw mut iter),
+                &BytecodeIterator::current(iter),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -64881,10 +64859,10 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                 }
             }
         }
-        BytecodeIterator::next(&raw mut iter);
+        BytecodeIterator::next(iter);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(&raw const iter)),
+                assertion_result: AssertionResult::new_bool_0(BytecodeIterator::has_next(iter)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -71530,7 +71508,7 @@ impl FunctionBodyDecoderTest_WasmSwitch_Test {
             wasm_enabled_feature::wasmfx,
             true,
         ));
-        rt::large!(builder, TestModuleBuilder);
+        rt::local!(builder, TestModuleBuilder);
         TestModuleBuilder::ctor(builder);
         let _builder = rt::guard(builder);
         let tag_d_v = TestModuleBuilder::AddTag(builder, TestSignatures::d_v());
@@ -71686,7 +71664,7 @@ impl FunctionBodyDecoderTest_WasmSwitchNegative_Test {
             wasm_enabled_feature::wasmfx,
             true,
         ));
-        rt::large!(builder, TestModuleBuilder);
+        rt::local!(builder, TestModuleBuilder);
         TestModuleBuilder::ctor(builder);
         let _builder = rt::guard(builder);
         let tag_d_v = TestModuleBuilder::AddTag(builder, TestSignatures::d_v());
@@ -74507,18 +74485,18 @@ impl FunctionBodyDecoderTest_MemoryOrder_Test {
         for memory_order in 0..3u8 {
             // TODO(c++20): Replace with std::format once available on all compilers
             // and build configurations.
-            rt::large!(str_, stringstream);
+            rt::local!(str_, stringstream);
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             ostream::op_shl_i32(
                 op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"memory_order = ".as_ptr()),
                 memory_order as i32,
             );
-            let mut gtest_trace_7158 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_7158, ScopedTrace);
             {
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_7158,
+                    gtest_trace_7158,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     7158,
                     {
@@ -74527,7 +74505,7 @@ impl FunctionBodyDecoderTest_MemoryOrder_Test {
                     },
                 );
             }
-            let _gtest_trace_7158 = rt::guard(&raw mut gtest_trace_7158);
+            let _gtest_trace_7158 = rt::guard(gtest_trace_7158);
             let valid: bool = memory_order < 2;
             // struct.atomic.get
             FunctionBodyDecoderTest::Validate_initializer_list_const_u8(
@@ -76343,7 +76321,7 @@ impl FunctionBodyDecoderTest_Publish_Test_TestBody_Lambda_7360 {
         );
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::large!(decoder, WasmFullDecoder_c1a8);
+        rt::local!(decoder, WasmFullDecoder_c1a8);
         WasmFullDecoder_c1a8::ctor(
             decoder,
             TestWithZone::zone((*this).this_ as *mut TestWithZone),

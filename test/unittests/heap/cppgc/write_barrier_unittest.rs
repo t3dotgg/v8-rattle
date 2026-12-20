@@ -1025,16 +1025,16 @@ impl WriteBarrierTest_TriggersWhenMarkingIsOn_Test {
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(GCed::IsMarked(object1)),
@@ -1430,16 +1430,16 @@ impl WriteBarrierTest_BailoutIfMarked_Test {
             }
         }
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             GCed::set_next(object2, object1);
         }
     }
@@ -1546,16 +1546,16 @@ impl WriteBarrierTest_MemberInitializingStoreNoBarrier_Test {
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let object2 = MakeGarbageCollected_GCed_GCed_ptr_ref(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut object1,
@@ -1706,20 +1706,20 @@ impl WriteBarrierTest_MemberReferenceAssignMember_Test {
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
         let m2: *mut BasicMember_GCed_ccab = GCed::next_ref(ref_obj);
-        let mut m3 = rt::room!(BasicMember_GCed_ccab);
-        BasicMember_GCed_ccab::ctor(&raw mut m3, obj);
+        rt::local!(m3, BasicMember_GCed_ccab);
+        BasicMember_GCed_ccab::ctor(m3, obj);
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[obj as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
-            BasicMember_GCed_ccab::op_assign_BasicMember_GCed_ccab_ref(m2, &raw const m3);
+            let _scope = rt::guard(scope);
+            BasicMember_GCed_ccab::op_assign_BasicMember_GCed_ccab_ref(m2, m3);
         }
     }
 
@@ -1826,13 +1826,13 @@ impl WriteBarrierTest_MemberSetSentinelValueNoBarrier_Test {
         ));
         let m: *mut BasicMember_GCed_ccab = GCed::next_ref(obj);
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr::new(),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             BasicMember_GCed_ccab::op_assign_SentinelPointer(m, kSentinelPointer);
         }
     }
@@ -1942,13 +1942,13 @@ impl WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test {
         let m1: *mut BasicMember_GCed_ccab = GCed::next_ref(obj1);
         BasicMember_GCed_ccab::op_assign_SentinelPointer(m1, kSentinelPointer);
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr::new(),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let obj2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f2fb0(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             );
@@ -2246,16 +2246,16 @@ impl WriteBarrierTest_WriteBarrierOnUnmarkedMixinApplication_Test {
             }
         }
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[child as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             ParentWithMixinPointer::set_mixin(parent, mixin);
         }
     }
@@ -2434,16 +2434,16 @@ impl WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test {
             }
         }
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[child as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             ParentWithMixinPointer::set_mixin(parent, mixin);
         }
     }
@@ -2766,16 +2766,16 @@ impl WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test {
             &raw mut object1,
         );
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(GCed::IsMarked(object1)),
@@ -3023,16 +3023,16 @@ impl WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test {
             }
         }
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let mut params = WriteBarrier_Params::new();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3210,16 +3210,16 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test {
             &raw mut object1,
         );
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(GCed::IsMarked(object1)),
@@ -3483,16 +3483,16 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test {
             }
         }
         {
-            let mut scope = rt::room!(ExpectNoWriteBarrierFires);
+            rt::local!(scope, ExpectNoWriteBarrierFires);
             ExpectNoWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let mut params = WriteBarrier_Params::new();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3646,16 +3646,16 @@ impl WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test {
             &raw mut object1,
         );
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(
@@ -3842,16 +3842,16 @@ impl WriteBarrierTest_SteeleWriteBarrierTriggersEvenIfNotMarked_Test {
             &raw mut object1,
         );
         {
-            let mut scope = rt::room!(ExpectWriteBarrierFires);
+            rt::local!(scope, ExpectWriteBarrierFires);
             ExpectWriteBarrierFires::ctor(
-                &raw mut scope,
+                scope,
                 WriteBarrierTest::marker(this as *const WriteBarrierTest),
                 initializer_list_void_ptr {
                     __begin_: &[object1 as *mut rt::c_void] as *const [*mut rt::c_void; 1] as *const *mut rt::c_void,
                     __size_: 1,
                 },
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let mut params = WriteBarrier_Params::new();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);

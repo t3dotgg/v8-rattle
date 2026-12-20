@@ -115,7 +115,7 @@ impl InstructionScheduler {
             pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kStore, 1),
         ]);
         {
-            rt::large!(v_1, ResourceAllocation);
+            rt::local!(v_1, ResourceAllocation);
             ResourceAllocation::ctor(v_1, units);
             *v_1
         }

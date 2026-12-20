@@ -250,20 +250,20 @@ pub unsafe fn __RT_impl_Runtime_DebugBreakOnBytecode(args: RuntimeArguments, iso
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Return value can be changed by debugger. Last set value will be used as
     // return value.
-    let mut result_scope = rt::room!(ReturnValueScope);
-    ReturnValueScope::ctor(&raw mut result_scope, Isolate::debug(isolate));
-    let _result_scope = rt::guard(&raw mut result_scope);
+    rt::local!(result_scope, ReturnValueScope);
+    ReturnValueScope::ctor(result_scope, Isolate::debug(isolate));
+    let _result_scope = rt::guard(result_scope);
     Debug::set_return_value(Isolate::debug(isolate), value.op_deref());
     // Get the top-most JavaScript frame.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
     if Isolate::debug_execution_mode(isolate) == DebugInfo::kBreakpoints {
         Debug::Break(
             Isolate::debug(isolate),
-            JavaScriptStackFrameIterator::frame(&raw const it),
+            JavaScriptStackFrameIterator::frame(it),
             direct_handle_JSFunction(
                 {
-                    let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                    let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
                     JavaScriptFrame::function(this_1)
                 },
                 isolate,
@@ -279,7 +279,7 @@ pub unsafe fn __RT_impl_Runtime_DebugBreakOnBytecode(args: RuntimeArguments, iso
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode::kIllegal as i32).base),
         );
     }
-    let interpreted_frame = JavaScriptStackFrameIterator::frame(&raw const it) as *mut InterpretedFrame;
+    let interpreted_frame = JavaScriptStackFrameIterator::frame(it) as *mut InterpretedFrame;
     if Isolate::debug_execution_mode(isolate) == DebugInfo::kSideEffects {
         let side_effect_check_failed: bool =
             !Debug::PerformSideEffectCheckAtBytecode(Isolate::debug(isolate), interpreted_frame);
@@ -328,17 +328,17 @@ pub unsafe fn __RT_impl_Runtime_DebugBreakAtEntry(args: RuntimeArguments, isolat
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = DirectHandle_JSFunction::new_JSFunction(RuntimeArguments::at_JSFunction(&raw const args, 0));
     // Get the top-most JavaScript frame. This is the debug target function.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
     // Check whether the next JS frame is closer than the last API entry.
     // if yes, then the call to the debug target came from JavaScript. Otherwise,
     // the call to the debug target came from API. Do not break for the latter.
-    JavaScriptStackFrameIterator::Advance(&raw mut it);
-    if !JavaScriptStackFrameIterator::done(&raw const it)
-        && StackFrame::fp(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame)
+    JavaScriptStackFrameIterator::Advance(it);
+    if !JavaScriptStackFrameIterator::done(it)
+        && StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
             < (*Isolate::thread_local_top(isolate)).last_api_entry_
     {
-        Debug::Break(Isolate::debug(isolate), JavaScriptStackFrameIterator::frame(&raw const it), function);
+        Debug::Break(Isolate::debug(isolate), JavaScriptStackFrameIterator::frame(it), function);
         if Debug::IsRestartFrameScheduled(Isolate::debug(isolate)) {
             return Isolate::TerminateExecution(isolate);
         }
@@ -553,9 +553,9 @@ impl Runtime {
     pub unsafe fn GetInternalProperties(isolate: *mut Isolate, object: DirectHandle_Object) -> MaybeHandle_JSArray {
         let mut result = ArrayList::New_Isolate(isolate, (8i32 * 2) as u32, allocation_type::kYoung);
         if IsJSObject(object.op_deref()) {
-            let mut iter = rt::room!(PrototypeIterator);
+            rt::local!(iter, PrototypeIterator);
             PrototypeIterator::ctor_DirectHandle_JSReceiver(
-                &raw mut iter,
+                iter,
                 isolate,
                 DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(Cast_JSObject_Object_DirectHandle(
                     object,
@@ -564,18 +564,18 @@ impl Runtime {
                 kStartAtReceiver,
                 PrototypeIterator::END_AT_NULL,
             );
-            if PrototypeIterator::HasAccess(&raw const iter) {
-                PrototypeIterator::Advance(&raw mut iter);
+            if PrototypeIterator::HasAccess(iter) {
+                PrototypeIterator::Advance(iter);
                 let mut prototype = DirectHandle_Object::new_JSPrototype(
-                    PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(&raw const iter),
+                    PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(iter),
                 );
-                if !PrototypeIterator::IsAtEnd(&raw const iter)
-                    && PrototypeIterator::HasAccess(&raw const iter)
+                if !PrototypeIterator::IsAtEnd(iter)
+                    && PrototypeIterator::HasAccess(iter)
                     && IsJSGlobalProxy(object.op_deref())
                 {
-                    PrototypeIterator::Advance(&raw mut iter);
+                    PrototypeIterator::Advance(iter);
                     prototype = DirectHandle_Object::new_JSPrototype(
-                        PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(&raw const iter),
+                        PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(iter),
                     );
                 }
                 if !IsNull(prototype.op_deref()) {
@@ -1052,12 +1052,12 @@ pub unsafe fn __RT_impl_Runtime_GetGeneratorScopeCount(args: RuntimeArguments, i
     // Count the visible scopes.
     let mut n: i32 = 0;
     {
-        let mut it = rt::room!(ScopeIterator);
-        ScopeIterator::ctor_Handle_JSGeneratorObject(&raw mut it, isolate, gen_);
-        let _it = rt::guard(&raw mut it);
-        while !ScopeIterator::Done(&raw const it) {
+        rt::local!(it, ScopeIterator);
+        ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
+        let _it = rt::guard(it);
+        while !ScopeIterator::Done(it) {
             n = n.wrapping_add(1);
-            ScopeIterator::Next(&raw mut it);
+            ScopeIterator::Next(it);
         }
     }
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(n).base)
@@ -1094,19 +1094,19 @@ pub unsafe fn __RT_impl_Runtime_GetGeneratorScopeDetails(
     }
     // Find the requested scope.
     let mut n: i32 = 0;
-    let mut it = rt::room!(ScopeIterator);
-    ScopeIterator::ctor_Handle_JSGeneratorObject(&raw mut it, isolate, gen_);
-    let _it = rt::guard(&raw mut it);
-    while !ScopeIterator::Done(&raw const it) && n < index {
+    rt::local!(it, ScopeIterator);
+    ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
+    let _it = rt::guard(it);
+    while !ScopeIterator::Done(it) && n < index {
         n = n.wrapping_add(1);
-        ScopeIterator::Next(&raw mut it);
+        ScopeIterator::Next(it);
     }
-    if ScopeIterator::Done(&raw const it) {
+    if ScopeIterator::Done(it) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(ScopeIterator::MaterializeScopeDetails(&raw mut it).op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(ScopeIterator::MaterializeScopeDetails(it).op_deref().base.base)
 }
 
 pub unsafe fn SetScopeVariableValue(
@@ -1145,10 +1145,10 @@ pub unsafe fn __RT_impl_Runtime_SetGeneratorScopeVariableValue(
     let index = NumberToInt32(RuntimeArguments::op_index(&raw const args, 1));
     let variable_name = RuntimeArguments::at_String_(&raw const args, 2);
     let new_value = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 3));
-    let mut it = rt::room!(ScopeIterator);
-    ScopeIterator::ctor_Handle_JSGeneratorObject(&raw mut it, isolate, gen_);
-    let _it = rt::guard(&raw mut it);
-    let res = SetScopeVariableValue(&raw mut it, index, variable_name, new_value);
+    rt::local!(it, ScopeIterator);
+    ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
+    let _it = rt::guard(it);
+    let res = SetScopeVariableValue(it, index, variable_name, new_value);
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(res).base.base.base)
 }
 
@@ -1234,9 +1234,9 @@ pub unsafe fn __RT_impl_Runtime_DebugGetLoadedScriptIds(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut instances = DirectHandle_FixedArray::new();
     {
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, Isolate::debug(isolate));
-        let _debug_scope = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, Isolate::debug(isolate));
+        let _debug_scope = rt::guard(debug_scope);
         // Fill the script objects.
         instances = Debug::GetLoadedScripts(Isolate::debug(isolate));
     }
@@ -1487,7 +1487,7 @@ pub unsafe fn ScriptLocationFromLine(
 
 // Slow traversal over all scripts on the heap.
 pub unsafe fn GetScriptById(isolate: *mut Isolate, needle: i32, result: *mut DirectHandle_Script) -> bool {
-    rt::large!(iterator, Script_Iterator_);
+    rt::local!(iterator, Script_Iterator_);
     Script_Iterator_::ctor(iterator, isolate);
     let mut script = Script_Iterator_::Next(iterator);
     while !script.base.is_null() {

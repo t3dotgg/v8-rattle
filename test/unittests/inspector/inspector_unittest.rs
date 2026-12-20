@@ -527,11 +527,11 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
                 StringView::new(),
             );
         }
-        let mut response = rt::room!(string);
-        String16::utf8(&raw mut response, CollectingChannel::lastResponse(&raw const channel));
-        let _response = rt::guard(&raw mut response);
+        rt::local!(response, string);
+        String16::utf8(response, CollectingChannel::lastResponse(&raw const channel));
+        let _response = rt::guard(response);
         let mut object_id_start = string::find_i8_ptr_usize_const(
-            &raw const response,
+            response,
             InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test_TestBody_kObjectIdKey.p()
                 as *const i8,
             0,
@@ -539,16 +539,11 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
         let _cmp = CmpNEImpl_usize_usize(object_id_start, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"object_id_start != std::string::npos");
         object_id_start = object_id_start.wrapping_add(12);
-        let object_id_end = string::find_i8_ptr_usize_const(&raw const response, c"\"".as_ptr(), object_id_start);
+        let object_id_end = string::find_i8_ptr_usize_const(response, c"\"".as_ptr(), object_id_start);
         let _cmp = CmpNEImpl_usize_usize(object_id_end, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"object_id_end != std::string::npos");
         let mut object_id = rt::room!(string);
-        string::substr(
-            &raw mut object_id,
-            &raw const response,
-            object_id_start,
-            object_id_end.wrapping_sub(object_id_start),
-        );
+        string::substr(&raw mut object_id, response, object_id_start, object_id_end.wrapping_sub(object_id_start));
         let _object_id = rt::guard(&raw mut object_id);
         let mut command = rt::room!(string);
         {
@@ -591,13 +586,13 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
             this as *mut WithIsolateScopeMixin_fde5,
             c"realm.evaluate('String(calls)')".as_ptr(),
         );
-        let mut calls_utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut calls_utf8, isolate, calls);
-        let _calls_utf8 = rt::guard(&raw mut calls_utf8);
+        rt::local!(calls_utf8, String__Utf8Value);
+        String__Utf8Value::ctor(calls_utf8, isolate, calls);
+        let _calls_utf8 = rt::guard(calls_utf8);
         let _cmp: bool = {
             rt::temp!(t_10, string);
             rt::temp!(t_11, string);
-            string::ctor_0(t_10.p(), String__Utf8Value::op_deref(&raw mut calls_utf8), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), String__Utf8Value::op_deref(calls_utf8), rt::zeroed!(allocator_i8));
             CmpEQImpl_string_ref_string_ref(t_10.live(), {
                 string::ctor_0(t_11.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
                 t_11.live()
@@ -753,27 +748,22 @@ impl InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test {
                 StringView::new(),
             );
         }
-        let mut response = rt::room!(string);
-        String16::utf8(&raw mut response, CollectingChannel::lastResponse(&raw const channel));
-        let _response = rt::guard(&raw mut response);
+        rt::local!(response, string);
+        String16::utf8(response, CollectingChannel::lastResponse(&raw const channel));
+        let _response = rt::guard(response);
         let mut object_id_start = string::find_i8_ptr_usize_const(
-            &raw const response,
+            response,
             InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test_TestBody_kObjectIdKey.p() as *const i8,
             0,
         );
         let _cmp = CmpNEImpl_usize_usize(object_id_start, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"object_id_start != std::string::npos");
         object_id_start = object_id_start.wrapping_add(12);
-        let object_id_end = string::find_i8_ptr_usize_const(&raw const response, c"\"".as_ptr(), object_id_start);
+        let object_id_end = string::find_i8_ptr_usize_const(response, c"\"".as_ptr(), object_id_start);
         let _cmp = CmpNEImpl_usize_usize(object_id_end, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"object_id_end != std::string::npos");
         let mut object_id = rt::room!(string);
-        string::substr(
-            &raw mut object_id,
-            &raw const response,
-            object_id_start,
-            object_id_end.wrapping_sub(object_id_start),
-        );
+        string::substr(&raw mut object_id, response, object_id_start, object_id_end.wrapping_sub(object_id_start));
         let _object_id = rt::guard(&raw mut object_id);
         let mut command = rt::room!(string);
         {
@@ -1121,10 +1111,10 @@ pub struct InspectorTest_BinaryFromBase64_Test_TestBody_Lambda {
 impl InspectorTest_BinaryFromBase64_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, binary: Binary, values: *const vector_u8) {
-        let mut binary_vector = rt::room!(vector_u8);
-        vector_u8::ctor_const_u8_ptr_0(&raw mut binary_vector, binary.data(), binary.data().add(binary.size()));
-        let _binary_vector = rt::guard(&raw mut binary_vector);
-        let _cmp = CmpEQImpl_vector_u8_ref_vector_u8_ref(&raw const binary_vector, values);
+        rt::local!(binary_vector, vector_u8);
+        vector_u8::ctor_const_u8_ptr_0(binary_vector, binary.data(), binary.data().add(binary.size()));
+        let _binary_vector = rt::guard(binary_vector);
+        let _cmp = CmpEQImpl_vector_u8_ref_vector_u8_ref(binary_vector, values);
         rt::check!(_cmp, V8_Fatal, c"binary_vector == values");
     }
 }
@@ -1272,9 +1262,9 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
         Context::SetSecurityToken(Local_Context::op_arrow(&raw const context_a), Local_Value::new_String_(token));
         Context::SetSecurityToken(Local_Context::op_arrow(&raw const context_b), Local_Value::new_String_(token));
         {
-            let mut scope_b = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope_b, context_b);
-            let _scope_b = rt::guard(&raw mut scope_b);
+            rt::local!(scope_b, Context_Scope);
+            Context_Scope::ctor(scope_b, context_b);
+            let _scope_b = rt::guard(scope_b);
             let target_obj = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut v8_TestWithIsolate, context_b, c"globalThis.devtoolsFormatters = [{\n  header: (x) => x && x.isTarget ? ['span', {}, 'custom header'] : null,\n  hasBody: (x) => x && x.isTarget,\n  body: (x) => ['span', {}, 'custom body']\n}];\n({isTarget: true})".as_ptr());
             Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
                 Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context_a))),
@@ -1367,18 +1357,18 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
             V8_Fatal,
             c"channel.responses_.find(3) != channel.responses_.end()"
         );
-        let mut evaluate_response = rt::room!(String16);
+        rt::local!(evaluate_response, String16);
         String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut evaluate_response,
+            evaluate_response,
             unordered_map_i32_String16::__Cr_op_index_i32_ref_35a7e(&raw mut channel.responses_, &mut 3),
         );
-        let _evaluate_response = rt::guard(&raw mut evaluate_response);
-        let mut scope_a = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope_a, context_a);
-        let _scope_a = rt::guard(&raw mut scope_a);
+        let _evaluate_response = rt::guard(evaluate_response);
+        rt::local!(scope_a, Context_Scope);
+        Context_Scope::ctor(scope_a, context_a);
+        let _scope_a = rt::guard(scope_a);
         let eval_json: Local_Object = {
             rt::temp!(t_12, string);
-            String16::utf8(t_12.p(), &raw const evaluate_response);
+            String16::utf8(t_12.p(), evaluate_response);
             MaybeLocal_Value::ToLocalChecked(&mut JSON::Parse(
                 context_a,
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, string::c_str(t_12.live())),
@@ -1434,12 +1424,12 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
                 )),
             ))
             .As_String_();
-        let mut object_id_utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut object_id_utf8, isolate, Local_Value::new_String_(object_id));
-        let _object_id_utf8 = rt::guard(&raw mut object_id_utf8);
-        let mut body_getter_id_utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut body_getter_id_utf8, isolate, Local_Value::new_String_(body_getter_id));
-        let _body_getter_id_utf8 = rt::guard(&raw mut body_getter_id_utf8);
+        rt::local!(object_id_utf8, String__Utf8Value);
+        String__Utf8Value::ctor(object_id_utf8, isolate, Local_Value::new_String_(object_id));
+        let _object_id_utf8 = rt::guard(object_id_utf8);
+        rt::local!(body_getter_id_utf8, String__Utf8Value);
+        String__Utf8Value::ctor(body_getter_id_utf8, isolate, Local_Value::new_String_(body_getter_id));
+        let _body_getter_id_utf8 = rt::guard(body_getter_id_utf8);
         let mut call_command = rt::room!(string);
         {
             rt::temp!(t_20, string);
@@ -1467,7 +1457,7 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
                                         t_20.live()
                                     }, c"\"objectId\": \"".as_ptr());
                                     t_19.live()
-                                }, String__Utf8Value::op_deref(&raw mut object_id_utf8));
+                                }, String__Utf8Value::op_deref(object_id_utf8));
                                 t_18.live()
                             }, c"\", ".as_ptr());
                             t_17.live()
@@ -1478,7 +1468,7 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
                             );
                             t_15.live()
                         },
-                        String__Utf8Value::op_deref(&raw mut body_getter_id_utf8),
+                        String__Utf8Value::op_deref(body_getter_id_utf8),
                     );
                     t_14.live()
                 },
@@ -1511,19 +1501,16 @@ impl InspectorTest_CrossContextCustomPreviewBody_Test {
             V8_Fatal,
             c"channel.responses_.find(4) != channel.responses_.end()"
         );
-        let mut call_response = rt::room!(String16);
+        rt::local!(call_response, String16);
         String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut call_response,
+            call_response,
             unordered_map_i32_String16::__Cr_op_index_i32_ref_35a7e(&raw mut channel.responses_, &mut 4),
         );
-        let _call_response = rt::guard(&raw mut call_response);
+        let _call_response = rt::guard(call_response);
         let _cmp: bool = {
             rt::temp!(t_23, String16);
             String16::ctor_i8_ptr(t_23.p(), c"custom body".as_ptr());
-            CmpNEImpl_usize_usize(
-                String16::find_String16_ref(&raw const call_response, t_23.live(), 0),
-                String16::kNotFound,
-            )
+            CmpNEImpl_usize_usize(String16::find_String16_ref(call_response, t_23.live(), 0), String16::kNotFound)
         };
         rt::check!(
             _cmp,
@@ -1638,12 +1625,12 @@ impl InspectorTest_BinaryToBase64_Test {
         {
             let mut binary = Binary::fromSpan(span_const_u8::new_u8_ptr(&raw mut input as *mut u8, 0));
             let _binary = rt::guard(&raw mut binary);
-            let mut base64 = rt::room!(String16);
-            Binary::toBase64(&raw mut base64, &raw const binary);
-            let _base64 = rt::guard(&raw mut base64);
+            rt::local!(base64, String16);
+            Binary::toBase64(base64, &raw const binary);
+            let _base64 = rt::guard(base64);
             let _cmp: bool = {
                 rt::temp!(t_1, string);
-                String16::utf8(t_1.p(), &raw const base64);
+                String16::utf8(t_1.p(), base64);
                 CmpEQImpl_string_ref_const_i8_ptr(t_1.live(), rt::EMPTY.as_ptr())
             };
             rt::check!(_cmp, V8_Fatal, c"base64.utf8() == \"\"");
@@ -1651,12 +1638,12 @@ impl InspectorTest_BinaryToBase64_Test {
         {
             let mut binary = Binary::fromSpan(span_const_u8::new_u8_ptr(&raw mut input as *mut u8, 1));
             let _binary_2 = rt::guard(&raw mut binary);
-            let mut base64 = rt::room!(String16);
-            Binary::toBase64(&raw mut base64, &raw const binary);
-            let _base64_2 = rt::guard(&raw mut base64);
+            rt::local!(base64, String16);
+            Binary::toBase64(base64, &raw const binary);
+            let _base64_2 = rt::guard(base64);
             let _cmp: bool = {
                 rt::temp!(t_2, string);
-                String16::utf8(t_2.p(), &raw const base64);
+                String16::utf8(t_2.p(), base64);
                 CmpEQImpl_string_ref_const_i8_ptr(t_2.live(), c"YQ==".as_ptr())
             };
             rt::check!(_cmp, V8_Fatal, c"base64.utf8() == \"YQ==\"");
@@ -1664,12 +1651,12 @@ impl InspectorTest_BinaryToBase64_Test {
         {
             let mut binary = Binary::fromSpan(span_const_u8::new_u8_ptr(&raw mut input as *mut u8, 2));
             let _binary_3 = rt::guard(&raw mut binary);
-            let mut base64 = rt::room!(String16);
-            Binary::toBase64(&raw mut base64, &raw const binary);
-            let _base64_3 = rt::guard(&raw mut base64);
+            rt::local!(base64, String16);
+            Binary::toBase64(base64, &raw const binary);
+            let _base64_3 = rt::guard(base64);
             let _cmp: bool = {
                 rt::temp!(t_3, string);
-                String16::utf8(t_3.p(), &raw const base64);
+                String16::utf8(t_3.p(), base64);
                 CmpEQImpl_string_ref_const_i8_ptr(t_3.live(), c"YWI=".as_ptr())
             };
             rt::check!(_cmp, V8_Fatal, c"base64.utf8() == \"YWI=\"");
@@ -1677,12 +1664,12 @@ impl InspectorTest_BinaryToBase64_Test {
         {
             let mut binary = Binary::fromSpan(span_const_u8::new_u8_ptr(&raw mut input as *mut u8, 3));
             let _binary_4 = rt::guard(&raw mut binary);
-            let mut base64 = rt::room!(String16);
-            Binary::toBase64(&raw mut base64, &raw const binary);
-            let _base64_4 = rt::guard(&raw mut base64);
+            rt::local!(base64, String16);
+            Binary::toBase64(base64, &raw const binary);
+            let _base64_4 = rt::guard(base64);
             let _cmp: bool = {
                 rt::temp!(t_4, string);
-                String16::utf8(t_4.p(), &raw const base64);
+                String16::utf8(t_4.p(), base64);
                 CmpEQImpl_string_ref_const_i8_ptr(t_4.live(), c"YWJj".as_ptr())
             };
             rt::check!(_cmp, V8_Fatal, c"base64.utf8() == \"YWJj\"");
@@ -1785,7 +1772,7 @@ impl InspectorTest_BinaryBase64RoundTrip_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, array_u8_256);
+        rt::local!(values, array_u8_256);
         let mut b: u16 = 0;
         while b <= 0xFF {
             *array_u8_256::op_index(values, b as usize) = b as u8;
@@ -1793,11 +1780,11 @@ impl InspectorTest_BinaryBase64RoundTrip_Test {
         }
         let mut binary = Binary::fromSpan(span_const_u8::new_u8_256(values));
         let _binary = rt::guard(&raw mut binary);
-        let mut base64 = rt::room!(String16);
-        Binary::toBase64(&raw mut base64, &raw const binary);
-        let _base64 = rt::guard(&raw mut base64);
+        rt::local!(base64, String16);
+        Binary::toBase64(base64, &raw const binary);
+        let _base64 = rt::guard(base64);
         let mut success: bool = false;
-        let mut roundtrip_binary = Binary::fromBase64(&raw const base64, &raw mut success);
+        let mut roundtrip_binary = Binary::fromBase64(base64, &raw mut success);
         let _roundtrip_binary = rt::guard(&raw mut roundtrip_binary);
         rt::check!(success, V8_Fatal, c"success");
         let _cmp = CmpEQImpl_usize_usize(array_u8_256::size(values), roundtrip_binary.size());
@@ -2758,16 +2745,16 @@ impl InspectorTest_RegressDeepSerializeBudget_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(OOMTestChannel);
-        OOMTestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, OOMTestChannel);
+        OOMTestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_4, String16);
             let this_3 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -2810,7 +2797,7 @@ impl InspectorTest_RegressDeepSerializeBudget_Test {
                 &raw const t_11
             });
             CmpNEImpl_usize_usize(
-                String16::find_String16_ref(&raw const channel.response_, t_9.live(), 0),
+                String16::find_String16_ref(&raw const (*channel).response_, t_9.live(), 0),
                 String16::kNotFound,
             )
         };
@@ -2936,7 +2923,7 @@ impl InspectorTest_RegressDeepSerializeValuesBudget_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut expressions = rt::room!(vector_string);
+        rt::local!(expressions, vector_string);
         {
             rt::temp!(t_3, [string; 4]);
             let a_4 = t_3.p() as *mut string;
@@ -2953,25 +2940,24 @@ impl InspectorTest_RegressDeepSerializeValuesBudget_Test {
                 rt::zeroed!(allocator_i8),
             );
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
-                &raw mut expressions,
+                expressions,
                 initializer_list_string { __begin_: t_3.live() as *const string, __size_: 4 },
             );
         }
-        let _expressions = rt::guard(&raw mut expressions);
-        for expr in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut expressions).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut expressions).__i_,
-        ) {
-            let mut channel = rt::room!(OOMTestChannel);
-            OOMTestChannel::ctor(&raw mut channel);
-            let _channel = rt::guard(&raw mut channel);
+        let _expressions = rt::guard(expressions);
+        for expr in
+            rt::each(vector_string::__Cr_begin_03773(expressions).__i_, vector_string::__Cr_end_a9b74(expressions).__i_)
+        {
+            rt::local!(channel, OOMTestChannel);
+            OOMTestChannel::ctor(channel);
+            let _channel = rt::guard(channel);
             let mut session: unique_ptr_V8InspectorSession = {
                 rt::temp!(t_6, String16);
                 let this_5 = inspector.op_arrow();
                 V8InspectorImpl::connect(
                     this_5 as *mut V8InspectorImpl,
                     1,
-                    &raw mut channel as *mut V8Inspector_Channel,
+                    channel as *mut V8Inspector_Channel,
                     toStringView({
                         String16::ctor_i8_ptr(t_6.p(), c"{}".as_ptr());
                         t_6.live()
@@ -3014,7 +3000,7 @@ impl InspectorTest_RegressDeepSerializeValuesBudget_Test {
                     &raw const t_12
                 });
                 CmpNEImpl_usize_usize(
-                    String16::find_String16_ref(&raw const channel.response_, t_10.live(), 0),
+                    String16::find_String16_ref(&raw const (*channel).response_, t_10.live(), 0),
                     String16::kNotFound,
                 )
             };
@@ -3142,16 +3128,16 @@ impl InspectorTest_DeepSerializeDoesNotDescribeChildObjects_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(OOMTestChannel);
-        OOMTestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, OOMTestChannel);
+        OOMTestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_4, String16);
             let this_3 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -3161,16 +3147,16 @@ impl InspectorTest_DeepSerializeDoesNotDescribeChildObjects_Test {
             )
         };
         let _session = rt::guard(&raw mut session);
-        let mut command = rt::room!(string);
-        string::ctor_0(&raw mut command, c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"const x = {}; [x, x, {a: x}, new Map([[x, x]])]\",\"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _command = rt::guard(&raw mut command);
+        rt::local!(command, string);
+        string::ctor_0(command, c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"const x = {}; [x, x, {a: x}, new Map([[x, x]])]\",\"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _command = rt::guard(command);
         {
             rt::temp!(t_6, String16);
             let this_5 = session.op_arrow();
             V8InspectorSessionImpl::dispatchProtocolMessage(
                 this_5 as *mut V8InspectorSessionImpl,
                 toStringView({
-                    String16::ctor_i8_ptr(t_6.p(), string::c_str(&raw const command));
+                    String16::ctor_i8_ptr(t_6.p(), string::c_str(command));
                     t_6.live()
                 }),
                 StringView::new(),
@@ -3296,16 +3282,16 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(TestChannel);
-        TestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, TestChannel);
+        TestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut trusted_session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_4, String16);
             let this_3 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -3318,7 +3304,10 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
         {
             rt::temp!(t_5, String16);
             String16::ctor_i8_ptr(t_5.p(), c"\"value\":42".as_ptr());
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut channel.expected_response_matcher_, t_5.live())
+            String16::v8_inspector_op_assign_String16_ref_3cee2(
+                &raw mut (*channel).expected_response_matcher_,
+                t_5.live(),
+            )
         };
         {
             rt::temp!(t_7, String16);
@@ -3341,7 +3330,7 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
             V8InspectorImpl::connect(
                 this_8 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_9.p(), c"{}".as_ptr());
                     t_9.live()
@@ -3355,7 +3344,7 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
             rt::temp!(t_10, String16);
             String16::ctor_i8_ptr(t_10.p(), c"\"className\":\"ReferenceError\"".as_ptr());
             String16::v8_inspector_op_assign_String16_ref_3cee2(
-                &raw mut channel.expected_response_matcher_,
+                &raw mut (*channel).expected_response_matcher_,
                 t_10.live(),
             )
         };
@@ -3493,16 +3482,16 @@ impl InspectorTest_CanHandleMalformedCborMessage_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(TestChannel);
-        TestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, TestChannel);
+        TestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut trusted_session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_4, String16);
             let this_3 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -3515,7 +3504,10 @@ impl InspectorTest_CanHandleMalformedCborMessage_Test {
         {
             rt::temp!(t_5, String16);
             String16::ctor_i8_ptr(t_5.p(), c"\"value\":42".as_ptr());
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut channel.expected_response_matcher_, t_5.live())
+            String16::v8_inspector_op_assign_String16_ref_3cee2(
+                &raw mut (*channel).expected_response_matcher_,
+                t_5.live(),
+            )
         };
         let this_6 = trusted_session.op_arrow();
         V8InspectorSessionImpl::dispatchProtocolMessage(
@@ -3643,16 +3635,16 @@ impl InspectorTest_Evaluate_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(TestChannel);
-        TestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, TestChannel);
+        TestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut trusted_session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_4, String16);
             let this_3 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -3892,16 +3884,16 @@ impl InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test {
         };
         let this_3 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_3, &raw const context_info);
-        let mut channel = rt::room!(TestChannel);
-        TestChannel::ctor(&raw mut channel);
-        let _channel = rt::guard(&raw mut channel);
+        rt::local!(channel, TestChannel);
+        TestChannel::ctor(channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_5, String16);
             let this_4 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_4,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_5.p(), c"{}".as_ptr());
                     t_5.live()
@@ -4107,21 +4099,21 @@ impl UAFTriggerChannel {
     #[inline]
     pub unsafe fn sendNotification(this: *mut Self, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
-        let mut message_str = rt::room!(String16);
+        rt::local!(message_str, String16);
         let this_1 = message.op_arrow() as *const StringBuffer;
-        toString16(&raw mut message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
-        let _message_str = rt::guard(&raw mut message_str);
+        toString16(message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
+        let _message_str = rt::guard(message_str);
         if {
             rt::temp!(t_2, String16);
             String16::ctor_i8_ptr(t_2.p(), c"Runtime.consoleAPICalled".as_ptr());
-            String16::find_String16_ref(&raw const message_str, t_2.live(), 0) != String16::kNotFound
+            String16::find_String16_ref(message_str, t_2.live(), 0) != String16::kNotFound
         } {
             (*this).m_consoleAPICalled = true;
         }
         if {
             rt::temp!(t_3, String16);
             String16::ctor_i8_ptr(t_3.p(), string::c_str(&raw const (*this).m_targetNotification));
-            String16::find_String16_ref(&raw const message_str, t_3.live(), 0) != String16::kNotFound
+            String16::find_String16_ref(message_str, t_3.live(), 0) != String16::kNotFound
         } {
             (*this).m_triggerCount = (*this).m_triggerCount.wrapping_add(1);
             V8InspectorImpl::resetContextGroup((*this).m_inspector as *mut V8InspectorImpl, (*this).m_contextGroupId);
@@ -4129,9 +4121,9 @@ impl UAFTriggerChannel {
             // This avoids depending on internal non-exported V8InspectorImpl methods.
             let _handle_scope = rt::scoped(HandleScope::new((*this).m_isolate));
             let context = PersistentBase_Context::Get(&raw const (*this).m_context.base, (*this).m_isolate);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let error = Exception::Error(
                 MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                     (*this).m_isolate,
@@ -4243,11 +4235,11 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(UAFTriggerChannel);
+        rt::local!(channel, UAFTriggerChannel);
         {
             rt::temp!(t_3, string);
             UAFTriggerChannel::ctor(
-                &raw mut channel,
+                channel,
                 isolate,
                 inspector.get(),
                 1,
@@ -4258,14 +4250,14 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test {
                 },
             );
         }
-        let _channel = rt::guard(&raw mut channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_5, String16);
             let this_4 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_4 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_5.p(), c"{}".as_ptr());
                     t_5.live()
@@ -4297,7 +4289,7 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test {
                 StringView::new(),
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(&raw const channel), 1);
+        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
     }
 }
@@ -4427,11 +4419,11 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_T
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(UAFTriggerChannel);
+        rt::local!(channel, UAFTriggerChannel);
         {
             rt::temp!(t_3, string);
             UAFTriggerChannel::ctor(
-                &raw mut channel,
+                channel,
                 isolate,
                 inspector.get(),
                 1,
@@ -4442,14 +4434,14 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_T
                 },
             );
         }
-        let _channel = rt::guard(&raw mut channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_5, String16);
             let this_4 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_4 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_5.p(), c"{}".as_ptr());
                     t_5.live()
@@ -4477,7 +4469,7 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_T
                 StringView::new(),
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(&raw const channel), 1);
+        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
     }
 }
@@ -4607,11 +4599,11 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringArgumentWrapping_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(UAFTriggerChannel);
+        rt::local!(channel, UAFTriggerChannel);
         {
             rt::temp!(t_3, string);
             UAFTriggerChannel::ctor(
-                &raw mut channel,
+                channel,
                 isolate,
                 inspector.get(),
                 1,
@@ -4622,14 +4614,14 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringArgumentWrapping_Test {
                 },
             );
         }
-        let _channel = rt::guard(&raw mut channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_5, String16);
             let this_4 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_4 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_5.p(), c"{}".as_ptr());
                     t_5.live()
@@ -4677,9 +4669,9 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringArgumentWrapping_Test {
         // group. reportToFrontend and addMessage should detect the changed storage
         // and abort early.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"\n    Error.prepareStackTrace = function(error, stack) {\n      debugger;\n      return stack;\n    };\n    const err = new Error(\"Trigger UAF\");\n    console.log(err);\n  ".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(&raw const channel), 1);
+        let _cmp = CmpEQImpl_i32_i32(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
-        rt::check!(!UAFTriggerChannel::consoleAPICalled(&raw const channel), V8_Fatal, c"!channel.consoleAPICalled()");
+        rt::check!(!UAFTriggerChannel::consoleAPICalled(channel), V8_Fatal, c"!channel.consoleAPICalled()");
     }
 }
 
@@ -4799,11 +4791,11 @@ impl InspectorTest_WrapObjectWithCustomPreviewNoPreview_Test {
         };
         let this_2 = inspector.op_arrow();
         V8InspectorImpl::contextCreated(this_2 as *mut V8InspectorImpl, &raw const context_info);
-        let mut channel = rt::room!(UAFTriggerChannel);
+        rt::local!(channel, UAFTriggerChannel);
         {
             rt::temp!(t_3, string);
             UAFTriggerChannel::ctor(
-                &raw mut channel,
+                channel,
                 isolate,
                 inspector.get(),
                 1,
@@ -4814,14 +4806,14 @@ impl InspectorTest_WrapObjectWithCustomPreviewNoPreview_Test {
                 },
             );
         }
-        let _channel = rt::guard(&raw mut channel);
+        let _channel = rt::guard(channel);
         let mut session: unique_ptr_V8InspectorSession = {
             rt::temp!(t_5, String16);
             let this_4 = inspector.op_arrow();
             V8InspectorImpl::connect(
                 this_4 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_5.p(), c"{}".as_ptr());
                     t_5.live()
@@ -4967,7 +4959,7 @@ impl InspectorTest_WrapObjectWithCustomPreviewNoPreview_Test {
                 &raw mut gtest_ar,
                 c"channel.triggerCount()".as_ptr(),
                 c"0".as_ptr(),
-                &UAFTriggerChannel::triggerCount(&raw const channel),
+                &UAFTriggerChannel::triggerCount(channel),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5777,16 +5769,16 @@ impl InspectorTest_TerminateExecutionWithDetachedCustomMicrotaskQueue_Test {
             }
             Context::DetachGlobal(Local_Context::op_arrow(&raw const context));
             {
-                let mut stack_scope = rt::room!(EmbedderStackStateScope);
+                rt::local!(stack_scope, EmbedderStackStateScope);
                 EmbedderStackStateScope::ctor(
-                    &raw mut stack_scope,
+                    stack_scope,
                     crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate,
                     )),
                     embedder_stack_state_origin::kExplicitInvocation,
                     embedder_stack_state::kNoHeapPointers,
                 );
-                let _stack_scope = rt::guard(&raw mut stack_scope);
+                let _stack_scope = rt::guard(stack_scope);
                 InvokeMajorGC_GCFlag(
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     gc_flag::kForced,
@@ -5853,16 +5845,16 @@ impl InspectorTest_TerminateExecutionWithDetachedCustomMicrotaskQueue_Test {
             }
             Context::DetachGlobal(Local_Context::op_arrow(&raw const context));
             {
-                let mut stack_scope = rt::room!(EmbedderStackStateScope);
+                rt::local!(stack_scope, EmbedderStackStateScope);
                 EmbedderStackStateScope::ctor(
-                    &raw mut stack_scope,
+                    stack_scope,
                     crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate,
                     )),
                     embedder_stack_state_origin::kExplicitInvocation,
                     embedder_stack_state::kNoHeapPointers,
                 );
-                let _stack_scope_2 = rt::guard(&raw mut stack_scope);
+                let _stack_scope_2 = rt::guard(stack_scope);
                 InvokeMajorGC_GCFlag(
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     gc_flag::kForced,
@@ -5998,17 +5990,17 @@ impl JSCallbackChannel {
     #[inline]
     pub unsafe fn sendNotification(this: *mut Self, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
-        let mut message_str = rt::room!(String16);
+        rt::local!(message_str, String16);
         let this_1 = message.op_arrow() as *const StringBuffer;
-        toString16(&raw mut message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
-        let _message_str = rt::guard(&raw mut message_str);
+        toString16(message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
+        let _message_str = rt::guard(message_str);
         if {
             rt::temp!(t_2, String16);
             rt::temp!(t_3, String16);
             String16::ctor_i8_ptr(t_2.p(), c"Debugger.paused".as_ptr());
-            String16::find_String16_ref(&raw const message_str, t_2.live(), 0) == String16::kNotFound
+            String16::find_String16_ref(message_str, t_2.live(), 0) == String16::kNotFound
                 && String16::find_String16_ref(
-                    &raw const message_str,
+                    message_str,
                     {
                         String16::ctor_i8_ptr(t_3.p(), c"Debugger.resumed".as_ptr());
                         t_3.live()
@@ -6020,9 +6012,9 @@ impl JSCallbackChannel {
         }
         let _handle_scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let context = PersistentBase_Context::Get(&raw const (*this).m_context.base, (*this).m_isolate);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&PersistentBase_Function::Get(
                 &raw const (*this).m_callback.base,
@@ -6475,14 +6467,14 @@ impl ReentrantReportTerminationChannel {
                 }
             }
         } else if callId == 5 {
-            let mut message_str = rt::room!(String16);
+            rt::local!(message_str, String16);
             let this_4 = message.op_arrow() as *const StringBuffer;
-            toString16(&raw mut message_str, &((**(this_4 as *const *const StringBuffer_vtable)).string)(this_4));
-            let _message_str = rt::guard(&raw mut message_str);
+            toString16(message_str, &((**(this_4 as *const *const StringBuffer_vtable)).string)(this_4));
+            let _message_str = rt::guard(message_str);
             if {
                 rt::temp!(t_5, String16);
                 String16::ctor_i8_ptr(t_5.p(), c"\"result\":{}".as_ptr());
-                String16::find_String16_ref(&raw const message_str, t_5.live(), 0) != String16::kNotFound
+                String16::find_String16_ref(message_str, t_5.live(), 0) != String16::kNotFound
             } {
                 (*this).second_terminate_responses_ = (*this).second_terminate_responses_.wrapping_add(1);
             }
@@ -6492,14 +6484,14 @@ impl ReentrantReportTerminationChannel {
     #[inline]
     pub unsafe fn sendNotification(this: *mut Self, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
-        let mut message_str = rt::room!(String16);
+        rt::local!(message_str, String16);
         let this_1 = message.op_arrow() as *const StringBuffer;
-        toString16(&raw mut message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
-        let _message_str = rt::guard(&raw mut message_str);
+        toString16(message_str, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
+        let _message_str = rt::guard(message_str);
         if {
             rt::temp!(t_2, String16);
             String16::ctor_i8_ptr(t_2.p(), c"Debugger.paused".as_ptr());
-            String16::find_String16_ref(&raw const message_str, t_2.live(), 0) != String16::kNotFound
+            String16::find_String16_ref(message_str, t_2.live(), 0) != String16::kNotFound
         } {
             {
                 rt::temp!(t_3, String16);
@@ -6881,9 +6873,9 @@ impl DeoptOnRestartFrameChannel {
         let _message = rt::guard(&raw mut message);
         let this_1 = message.op_arrow() as *const StringBuffer;
         let str_view: StringView = ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1);
-        let mut message_str = rt::room!(string);
-        string::ctor(&raw mut message_str);
-        let _message_str = rt::guard(&raw mut message_str);
+        rt::local!(message_str, string);
+        string::ctor(message_str);
+        let _message_str = rt::guard(message_str);
         if StringView::is8Bit(&raw const str_view) {
             {
                 rt::temp!(t_2, string);
@@ -6893,31 +6885,28 @@ impl DeoptOnRestartFrameChannel {
                     StringView::length(&raw const str_view),
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut message_str, t_2.live())
+                string::__Cr_op_assign_string_ref_7549b(message_str, t_2.live())
             };
         } else {
             let mut i: usize = 0;
             while i < StringView::length(&raw const str_view) {
-                string::op_add_assign(
-                    &raw mut message_str,
-                    *StringView::characters16(&raw const str_view).add(i) as i8,
-                );
+                string::op_add_assign(message_str, *StringView::characters16(&raw const str_view).add(i) as i8);
                 i = i.wrapping_add(1);
             }
         }
-        if string::find_i8_ptr_usize_const(&raw const message_str, c"Debugger.paused".as_ptr(), 0) != usize::MAX {
+        if string::find_i8_ptr_usize_const(message_str, c"Debugger.paused".as_ptr(), 0) != usize::MAX {
             let pos = string::find_i8_ptr_usize_const(
-                &raw const message_str,
+                message_str,
                 DeoptOnRestartFrameChannel_sendNotification_kTarget.p() as *const i8,
                 0,
             );
             if pos != usize::MAX {
                 let start: usize = pos.wrapping_add(15);
-                let end = string::find_i8_ptr_usize_const(&raw const message_str, c"\"".as_ptr(), start);
+                let end = string::find_i8_ptr_usize_const(message_str, c"\"".as_ptr(), start);
                 if end != usize::MAX {
                     {
                         rt::temp!(t_3, string);
-                        string::substr(t_3.p(), &raw const message_str, start, end.wrapping_sub(start));
+                        string::substr(t_3.p(), message_str, start, end.wrapping_sub(start));
                         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).call_frame_id_, t_3.live())
                     };
                 }
@@ -6994,19 +6983,15 @@ impl InspectorTest_ChannelCanDeoptWhenRestartingFrame_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut channel = rt::room!(DeoptOnRestartFrameChannel);
-        DeoptOnRestartFrameChannel::ctor(
-            &raw mut channel,
-            isolate,
-            TestWithContext::v8_context(this as *const TestWithContext),
-        );
-        let _channel = rt::guard(&raw mut channel);
-        let mut inspector = V8Inspector::create(isolate, &raw mut channel.base_V8InspectorClient);
+        rt::local!(channel, DeoptOnRestartFrameChannel);
+        DeoptOnRestartFrameChannel::ctor(channel, isolate, TestWithContext::v8_context(this as *const TestWithContext));
+        let _channel = rt::guard(channel);
+        let mut inspector = V8Inspector::create(isolate, &raw mut (*channel).base_V8InspectorClient);
         let _inspector = rt::guard(&raw mut inspector);
         let context_info: V8ContextInfo = {
             rt::temp!(t_1, String16);
@@ -7027,7 +7012,7 @@ impl InspectorTest_ChannelCanDeoptWhenRestartingFrame_Test {
             V8InspectorImpl::connect(
                 this_3 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_4.p(), c"{}".as_ptr());
                     t_4.live()
@@ -7037,7 +7022,7 @@ impl InspectorTest_ChannelCanDeoptWhenRestartingFrame_Test {
             )
         };
         let _session = rt::guard(&raw mut session);
-        DeoptOnRestartFrameChannel::set_session(&raw mut channel, session.get());
+        DeoptOnRestartFrameChannel::set_session(channel, session.get());
         {
             rt::temp!(t_6, String16);
             let this_5 = session.op_arrow();
@@ -7066,11 +7051,7 @@ impl InspectorTest_ChannelCanDeoptWhenRestartingFrame_Test {
             42,
         );
         rt::check!(_cmp, V8_Fatal, c"result->Int32Value(v8_context()).FromJust() == 42");
-        rt::check!(
-            DeoptOnRestartFrameChannel::response_received(&raw const channel),
-            V8_Fatal,
-            c"channel.response_received()"
-        );
+        rt::check!(DeoptOnRestartFrameChannel::response_received(channel), V8_Fatal, c"channel.response_received()");
     }
 }
 
@@ -7495,9 +7476,9 @@ pub struct InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda {
 impl InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, source: *const i8, url: *const i8, is_opaque: bool) -> Local_Value {
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString((*this).this_ as *mut v8_TestWithIsolate, url)),
             0,
             0,
@@ -7512,7 +7493,7 @@ impl InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda {
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             TestWithContext::v8_context((*this).this_ as *const TestWithContext),
             v8_TestWithIsolate::NewString((*this).this_ as *mut v8_TestWithIsolate, source),
-            &raw mut origin,
+            origin,
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -7687,13 +7668,13 @@ impl TerminateOnPauseChannel {
     #[inline]
     pub unsafe fn sendResponse(this: *mut Self, callId: i32, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
-        let mut str16 = rt::room!(String16);
+        rt::local!(str16, String16);
         let this_1 = message.op_arrow() as *const StringBuffer;
-        toString16(&raw mut str16, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
-        let _str16 = rt::guard(&raw mut str16);
+        toString16(str16, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
+        let _str16 = rt::guard(str16);
         {
             rt::temp!(t_2, string);
-            String16::utf8(t_2.p(), &raw const str16);
+            String16::utf8(t_2.p(), str16);
             let a_3 = t_2.live();
             string::__Cr_op_assign_string_ref_7549b(
                 map_i32_string::__Cr_op_index_i32_ref_4b6b4(&raw mut (*this).responses_, &raw const callId),
@@ -7855,14 +7836,10 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut channel = rt::room!(TerminateOnPauseChannel);
-        TerminateOnPauseChannel::ctor(
-            &raw mut channel,
-            isolate,
-            TestWithContext::v8_context(this as *const TestWithContext),
-        );
-        let _channel = rt::guard(&raw mut channel);
-        let mut inspector = V8Inspector::create(isolate, &raw mut channel.base_V8InspectorClient);
+        rt::local!(channel, TerminateOnPauseChannel);
+        TerminateOnPauseChannel::ctor(channel, isolate, TestWithContext::v8_context(this as *const TestWithContext));
+        let _channel = rt::guard(channel);
+        let mut inspector = V8Inspector::create(isolate, &raw mut (*channel).base_V8InspectorClient);
         let _inspector = rt::guard(&raw mut inspector);
         let context_info =
             V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, StringView::new());
@@ -7874,7 +7851,7 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
             V8InspectorImpl::connect(
                 this_2 as *mut V8InspectorImpl,
                 1,
-                &raw mut channel as *mut V8Inspector_Channel,
+                channel as *mut V8Inspector_Channel,
                 toStringView({
                     String16::ctor_i8_ptr(t_3.p(), c"{}".as_ptr());
                     t_3.live()
@@ -7884,7 +7861,7 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
             )
         };
         let _session = rt::guard(&raw mut session);
-        TerminateOnPauseChannel::set_session(&raw mut channel, session.get());
+        TerminateOnPauseChannel::set_session(channel, session.get());
         {
             rt::temp!(t_5, String16);
             let this_4 = session.op_arrow();
@@ -7961,7 +7938,7 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
         let mut next_id: i32 = 3;
         for test_case in rt::each_in(&raw mut kTestCases) {
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"log = []; pausing = false;".as_ptr());
-            TerminateOnPauseChannel::ResetPauseState(&raw mut channel);
+            TerminateOnPauseChannel::ResetPauseState(channel);
             let eval_id = next_id;
             next_id = next_id.wrapping_add(1);
             let mut eval_msg = rt::room!(string);
@@ -8007,7 +7984,7 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
                 eval_view,
                 StringView::new(),
             );
-            let eval_response: *const string = TerminateOnPauseChannel::response(&raw mut channel, eval_id);
+            let eval_response: *const string = TerminateOnPauseChannel::response(channel, eval_id);
             let mut start = string::find_i8_ptr_usize_const(
                 eval_response,
                 InspectorTest_GetPropertiesTerminationInAccessorPreview_Test_TestBody_kObjectIdKey.p() as *const i8,
@@ -8086,7 +8063,7 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
                 get_props_view,
                 StringView::new(),
             );
-            let get_props_response: *const string = TerminateOnPauseChannel::response(&raw mut channel, get_props_id);
+            let get_props_response: *const string = TerminateOnPauseChannel::response(channel, get_props_id);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -8173,13 +8150,13 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
                 }
             }
             let log_json = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"JSON.stringify(log)".as_ptr());
-            let mut log_utf8 = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut log_utf8, isolate, log_json);
-            let _log_utf8 = rt::guard(&raw mut log_utf8);
+            rt::local!(log_utf8, String__Utf8Value);
+            String__Utf8Value::ctor(log_utf8, isolate, log_json);
+            let _log_utf8 = rt::guard(log_utf8);
             let _cmp: bool = {
                 rt::temp!(t_30, string);
                 rt::temp!(t_31, string);
-                string::ctor_0(t_30.p(), String__Utf8Value::op_deref(&raw mut log_utf8), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_30.p(), String__Utf8Value::op_deref(log_utf8), rt::zeroed!(allocator_i8));
                 CmpEQImpl_string_ref_string_ref(t_30.live(), {
                     string::ctor_0(t_31.p(), c"[\"err1\"]".as_ptr(), rt::zeroed!(allocator_i8));
                     t_31.live()
@@ -8274,13 +8251,13 @@ pub unsafe fn ViewToUtf8(ret: *mut string, isolate: *mut Isolate, view: *const S
             StringView::length(view) as i32,
         ));
     }
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(str_));
-    let _utf8 = rt::guard(&raw mut utf8);
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(str_));
+    let _utf8 = rt::guard(utf8);
     string::ctor_i8_ptr(
         ret,
-        String__Utf8Value::op_deref(&raw mut utf8),
-        String__Utf8Value::length(&raw const utf8),
+        String__Utf8Value::op_deref(utf8),
+        String__Utf8Value::length(utf8),
         rt::zeroed!(allocator_i8),
     );
 }
@@ -8556,14 +8533,14 @@ impl InstrumentationPauseClient {
     pub unsafe fn sendResponse(this: *mut Self, callId: i32, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
         if message.to_bool() {
-            let mut s = rt::room!(string);
-            ViewToUtf8(&raw mut s, (*this).isolate_, &{
+            rt::local!(s, string);
+            ViewToUtf8(s, (*this).isolate_, &{
                 let this_1 = message.op_arrow() as *const StringBuffer;
                 ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)
             });
-            let _s = rt::guard(&raw mut s);
+            let _s = rt::guard(s);
             (*this).last_response_has_error_ =
-                string::find_i8_ptr_usize_const(&raw const s, c"\"error\"".as_ptr(), 0) != usize::MAX;
+                string::find_i8_ptr_usize_const(s, c"\"error\"".as_ptr(), 0) != usize::MAX;
         }
     }
 
@@ -8573,28 +8550,28 @@ impl InstrumentationPauseClient {
         if !message.to_bool() {
             return;
         }
-        let mut s = rt::room!(string);
-        ViewToUtf8(&raw mut s, (*this).isolate_, &{
+        rt::local!(s, string);
+        ViewToUtf8(s, (*this).isolate_, &{
             let this_1 = message.op_arrow() as *const StringBuffer;
             ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)
         });
-        let _s = rt::guard(&raw mut s);
-        if string::find_i8_ptr_usize_const(&raw const s, c"Debugger.scriptParsed".as_ptr(), 0) == usize::MAX {
+        let _s = rt::guard(s);
+        if string::find_i8_ptr_usize_const(s, c"Debugger.scriptParsed".as_ptr(), 0) == usize::MAX {
             return;
         }
-        let mut key = rt::room!(string);
-        string::ctor_0(&raw mut key, c"\"scriptId\":\"".as_ptr(), rt::zeroed!(allocator_i8));
-        let _key = rt::guard(&raw mut key);
-        let pos = string::find_string_ref(&raw const s, &raw const key, 0);
+        rt::local!(key, string);
+        string::ctor_0(key, c"\"scriptId\":\"".as_ptr(), rt::zeroed!(allocator_i8));
+        let _key = rt::guard(key);
+        let pos = string::find_string_ref(s, key, 0);
         if pos == usize::MAX {
             return;
         }
-        let start: usize = pos.wrapping_add(string::size(&raw const key));
-        let end = string::find(&raw const s, b'"' as i8, start);
+        let start: usize = pos.wrapping_add(string::size(key));
+        let end = string::find(s, b'"' as i8, start);
         if end != usize::MAX {
             {
                 rt::temp!(t_2, string);
-                string::substr(t_2.p(), &raw const s, start, end.wrapping_sub(start));
+                string::substr(t_2.p(), s, start, end.wrapping_sub(start));
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_script_id_, t_2.live())
             };
         }
@@ -8671,7 +8648,7 @@ impl InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = TestWithContext::v8_context(this as *const TestWithContext);
-        rt::large!(client, InstrumentationPauseClient);
+        rt::local!(client, InstrumentationPauseClient);
         InstrumentationPauseClient::ctor(client, isolate);
         let _client = rt::guard(client);
         let mut inspector = V8Inspector::create(isolate, client as *mut V8InspectorClient);
@@ -8736,7 +8713,7 @@ impl InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test {
             );
         }
         {
-            rt::large_temp!(t_9, __Cr_function_fn_d0930);
+            rt::temp!(t_9, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_d02b2(
                 t_9.p(),
                 InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test_TestBody_Lambda_1953 {
@@ -8817,7 +8794,7 @@ impl InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test {
             );
         }
         {
-            rt::large_temp!(t_18, __Cr_function_fn_d0930);
+            rt::temp!(t_18, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_7dd30(
                 t_18.p(),
                 InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test_TestBody_Lambda_1963 {
@@ -8898,7 +8875,7 @@ impl InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test {
             );
         }
         {
-            rt::large_temp!(t_27, __Cr_function_fn_d0930);
+            rt::temp!(t_27, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_b2091(
                 t_27.p(),
                 InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test_TestBody_Lambda_1973 {
@@ -8979,7 +8956,7 @@ impl InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test {
             );
         }
         {
-            rt::large_temp!(t_36, __Cr_function_fn_d0930);
+            rt::temp!(t_36, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_08d08(
                 t_36.p(),
                 InspectorTest_SteppingAndContinueToLocationExitInstrumentationPause_Test_TestBody_Lambda_1983 {

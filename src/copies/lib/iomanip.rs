@@ -29,24 +29,24 @@ pub unsafe fn __quoted_output_i8_char_traits_i8(
     __delim: i8,
     __escape: i8,
 ) -> *mut ostream {
-    let mut str_ = rt::room!(string);
-    string::ctor(&raw mut str_);
-    let ___str = rt::guard(&raw mut str_);
-    string::push_back(&raw mut str_, __delim);
+    rt::local!(str_, string);
+    string::ctor(str_);
+    let ___str = rt::guard(str_);
+    string::push_back(str_, __delim);
     while __first != __last {
         if char_traits_i8::__Cr_eq_i8_i8_c43fb(*__first, __escape)
             || char_traits_i8::__Cr_eq_i8_i8_c43fb(*__first, __delim)
         {
-            string::push_back(&raw mut str_, __escape);
+            string::push_back(str_, __escape);
         }
-        string::push_back(&raw mut str_, *__first);
+        string::push_back(str_, *__first);
         __first = __first.add(1);
     }
-    string::push_back(&raw mut str_, __delim);
+    string::push_back(str_, __delim);
     __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_d3f99(
         __os,
-        string::data(&raw mut str_),
-        string::size(&raw const str_),
+        string::data(str_),
+        string::size(str_),
     )
 }
 

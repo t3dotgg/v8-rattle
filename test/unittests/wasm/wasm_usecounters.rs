@@ -188,20 +188,20 @@ impl WasmUseCounterTest {
 
     #[inline]
     pub unsafe fn Compile(this: *mut Self) {
-        let mut bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const (*this).buffer_);
-            UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
         }
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         match *WithParamInterface_CompileType::GetParam() {
             kSync => {
                 rt::temp!(t_2, UniqueArray_const_u8);
                 WasmCompileHelper::SyncCompile(
                     WithInternalIsolateMixin_3017::isolate(this as *const WithInternalIsolateMixin_3017),
                     {
-                        UniqueArray_const_u8::ctor_const_u8(t_2.p(), &raw mut bytes);
+                        UniqueArray_const_u8::ctor_const_u8(t_2.p(), bytes);
                         t_2.live()
                     },
                 );
@@ -211,7 +211,7 @@ impl WasmUseCounterTest {
                 WasmCompileHelper::AsyncCompile(
                     WithInternalIsolateMixin_3017::isolate(this as *const WithInternalIsolateMixin_3017),
                     {
-                        UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                        UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                         t_3.live()
                     },
                 );
@@ -219,7 +219,7 @@ impl WasmUseCounterTest {
             kStreaming => {
                 WasmCompileHelper::StreamingCompile(
                     WithInternalIsolateMixin_3017::isolate(this as *const WithInternalIsolateMixin_3017),
-                    Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(&raw const bytes)),
+                    Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(bytes)),
                 );
             }
             _ => {}

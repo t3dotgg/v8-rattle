@@ -166,14 +166,14 @@ impl JSV8BreakIterator {
     ) -> MaybeDirectHandle_JSV8BreakIterator {
         let factory = Isolate::factory(isolate);
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSV8BreakIterator::new();
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle_JSReceiver::new();
         if IsUndefined(options_obj.op_deref()) {
@@ -187,12 +187,12 @@ impl JSV8BreakIterator {
             return MaybeDirectHandle_JSV8BreakIterator::new();
         }
         let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -248,7 +248,7 @@ impl JSV8BreakIterator {
             return MaybeDirectHandle_JSV8BreakIterator::new();
         }
         let type_enum = v8_Maybe_Type_9cb81::FromJust(&raw const maybe_type);
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         // Construct break_iterator using icu_locale and type
@@ -416,7 +416,7 @@ impl JSV8BreakIterator_ResolvedOptions_Lambda {
         //  word type: will return 2 for "He"
         //  line type: will return 3 for "He "
         //  sentence type: will return 6 for "He is."
-        rt::large!(data, UnicodeString);
+        rt::local!(data, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(data, c"He is.".as_ptr());
         let _data = rt::guard(data);
         let this_1 = cloned_break_iterator.op_arrow();

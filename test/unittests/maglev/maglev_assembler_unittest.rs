@@ -148,14 +148,14 @@ impl MaglevAssemblerTest {
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             &raw mut desc,
         );
-        let mut build = rt::room!(Factory_CodeBuilder);
+        rt::local!(build, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(
-            &raw mut build,
+            build,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             &raw const desc,
             code_kind::FOR_TESTING,
         );
-        let res: Handle_Code = Factory_CodeBuilder::TryBuild(&raw mut build).ToHandleChecked();
+        let res: Handle_Code = Factory_CodeBuilder::TryBuild(build).ToHandleChecked();
         let mut fun = GeneratedCode_usize::FromAddress(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             Code::instruction_start(res.op_arrow().op_arrow()),
@@ -3036,12 +3036,12 @@ impl MaglevSpillSlotAlignmentTest_StackAlignmentSpillSlots_Test {
             );
             let _info = rt::guard(&raw mut info);
             {
-                let mut persistent_scope = rt::room!(PersistentHandlesScope);
+                rt::local!(persistent_scope, PersistentHandlesScope);
                 PersistentHandlesScope::ctor(
-                    &raw mut persistent_scope,
+                    persistent_scope,
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 );
-                let _persistent_scope = rt::guard(&raw mut persistent_scope);
+                let _persistent_scope = rt::guard(persistent_scope);
                 rt::check!(
                     MaglevCompiler::Compile(
                         crate::src::execution::isolate::Isolate::AsLocalIsolate(TestWithNativeContext::isolate(
@@ -3052,7 +3052,7 @@ impl MaglevSpillSlotAlignmentTest_StackAlignmentSpillSlots_Test {
                     V8_Fatal,
                     c"MaglevCompiler::Compile(isolate()->AsLocalIsolate(), info.get())"
                 );
-                &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
+                &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0
                     as *mut unique_ptr_PersistentHandles;
             }
             let graph = MaglevCodeGenerator::graph(MaglevCompilationInfo::code_generator(info.op_arrow()));

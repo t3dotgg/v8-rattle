@@ -35,7 +35,7 @@ impl Tracing {
         if !(*this).is_enabled() {
             return;
         }
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, (*this).info_, ios_base::app);
         let _json_of = rt::guard(json_of);
         PrintTurboshaftCustomDataPerOperation(

@@ -203,7 +203,7 @@ impl V8 {
             // Create an empty file shared by the process (e.g. the wasm engine).
             {
                 rt::temp!(t_2, string);
-                rt::large_temp!(t_1, ofstream);
+                rt::temp!(t_1, ofstream);
                 ofstream::ctor_i8_ptr(
                     t_1.p(),
                     string::c_str({

@@ -625,9 +625,9 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
 
     #[inline]
     pub unsafe fn Run_EmbedderStackState(this: *mut Self, stackState: EmbedderStackState) {
-        let mut response = rt::room!(DispatchResponse);
-        DispatchResponse::Success(&raw mut response);
-        let _response = rt::guard(&raw mut response);
+        rt::local!(response, DispatchResponse);
+        DispatchResponse::Success(response);
+        let _response = rt::guard(response);
         {
             // If the async callbacks object still exists and is not canceled, then
             // the V8HeapProfilerAgentImpl still exists, so we can safely take a
@@ -666,7 +666,7 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
                     &raw const (*this).m_protocolOptions,
                     stackState,
                 );
-                DispatchResponse::op_assign(&raw mut response, t_1.live())
+                DispatchResponse::op_assign(response, t_1.live())
             };
         }
         // The rest of this function runs without the mutex, because Node expects to
@@ -675,12 +675,12 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
         // callback without the mutex; the internal implementation of the callback
         // uses weak pointers to avoid doing anything dangerous if other components
         // have been disposed (see DomainDispatcher::Callback::sendIfActive).
-        if DispatchResponse::IsSuccess(&raw const response) {
+        if DispatchResponse::IsSuccess(response) {
             let this_2 = (*this).m_callback.op_arrow();
             TakeHeapSnapshotCallbackImpl::sendSuccess(this_2 as *mut TakeHeapSnapshotCallbackImpl);
         } else {
             let this_3 = (*this).m_callback.op_arrow();
-            TakeHeapSnapshotCallbackImpl::sendFailure(this_3 as *mut TakeHeapSnapshotCallbackImpl, &raw const response);
+            TakeHeapSnapshotCallbackImpl::sendFailure(this_3 as *mut TakeHeapSnapshotCallbackImpl, response);
         }
     }
 }
@@ -964,23 +964,20 @@ impl V8HeapProfilerAgentImpl {
                 ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1)
             }
         {
-            let mut response = rt::room!(DispatchResponse);
+            rt::local!(response, DispatchResponse);
             Self::takeHeapSnapshotNow(
-                &raw mut response,
+                response,
                 this,
                 &raw const protocolOptions,
                 embedder_stack_state::kMayContainHeapPointers,
             );
-            let _response = rt::guard(&raw mut response);
-            if DispatchResponse::IsSuccess(&raw const response) {
+            let _response = rt::guard(response);
+            if DispatchResponse::IsSuccess(response) {
                 let this_2 = callback.op_arrow();
                 TakeHeapSnapshotCallbackImpl::sendSuccess(this_2 as *mut TakeHeapSnapshotCallbackImpl);
             } else {
                 let this_3 = callback.op_arrow();
-                TakeHeapSnapshotCallbackImpl::sendFailure(
-                    this_3 as *mut TakeHeapSnapshotCallbackImpl,
-                    &raw const response,
-                );
+                TakeHeapSnapshotCallbackImpl::sendFailure(this_3 as *mut TakeHeapSnapshotCallbackImpl, response);
             }
             return;
         }
@@ -1020,11 +1017,11 @@ impl V8HeapProfilerAgentImpl {
                 ),
             );
         }
-        let mut resolver = rt::room!(ContextNameResolver);
-        ContextNameResolver::ctor(&raw mut resolver, (*this).m_session);
-        let _resolver = rt::guard(&raw mut resolver);
+        rt::local!(resolver, ContextNameResolver);
+        ContextNameResolver::ctor(resolver, (*this).m_session);
+        let _resolver = rt::guard(resolver);
         let mut options = HeapProfiler_HeapSnapshotOptions::new();
-        options.context_name_resolver = &raw mut resolver as *mut HeapProfiler_ContextNameResolver;
+        options.context_name_resolver = resolver as *mut HeapProfiler_ContextNameResolver;
         options.control = progress.get() as *mut ActivityControl;
         options.snapshot_mode =
             if (*protocolOptions).m_exposeInternals || !(*protocolOptions).m_treatGlobalObjectsAsRoots {
@@ -1206,18 +1203,18 @@ impl V8HeapProfilerAgentImpl {
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
         let mut value = Local_Value::new();
         let mut context = Local_Context::new();
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8InspectorSessionImpl::unwrapObject(
-            &raw mut response,
+            response,
             (*this).m_session,
             objectId,
             &raw mut value,
             &raw mut context,
             std::ptr::null_mut::<String16>(),
         );
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         if Value::IsUndefined(Local_Value::op_arrow(&raw const value)) {

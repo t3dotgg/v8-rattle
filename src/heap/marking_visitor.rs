@@ -105,7 +105,7 @@ use crate::src::sandbox::trusted_pointer_table::TrustedPointerTable;
 use crate::src::sandbox::trusted_pointer_tag::IsSharedTrustedPointerType;
 use crate::src::utils::utils::SaturateAdd_u16;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_3705;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl MarkingVisitorBase_ConcurrentMarkingVisitor {
     #[inline(always)]

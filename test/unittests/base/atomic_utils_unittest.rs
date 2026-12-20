@@ -481,7 +481,7 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(bytes, [u8; 8]);
+        rt::local!(bytes, [u8; 8]);
         for i in 0..8i32 {
             *(bytes as *mut u8).offset(i as isize) = 0xF0i32.wrapping_add(i) as u8;
         }
@@ -757,10 +757,10 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kIncrements: i32 = 10;
         let kByteCount: i32 = 8;
-        rt::large!(bytes, [u8; 8]);
+        rt::local!(bytes, [u8; 8]);
         let kThreadsPerByte: i32 = 4;
         let kThreadCount: i32 = kByteCount.wrapping_mul(kThreadsPerByte);
-        rt::large!(threads, [ByteIncrementingThread; 32]);
+        rt::local!(threads, [ByteIncrementingThread; 32]);
         rt::construct_array(threads as *mut ByteIncrementingThread, 32usize, |e_1| ByteIncrementingThread::ctor(e_1));
         let _threads = rt::guard(threads);
         for i in 0..kByteCount {
@@ -1487,7 +1487,7 @@ impl AsAtomicWord_SetBits_Concurrent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kBitCount = (size_of::<usize>() * 8) as i32;
         let kThreadCount: i32 = kBitCount / 2;
-        rt::large!(threads, [BitSettingThread; 32]);
+        rt::local!(threads, [BitSettingThread; 32]);
         rt::construct_array(threads as *mut BitSettingThread, 32usize, |e_1| BitSettingThread::ctor(e_1));
         let _threads = rt::guard(threads);
         let mut word: usize = 0;
@@ -1607,7 +1607,7 @@ pub unsafe fn TestRelaxedMemsetHelper_i32(value: i32, sentinel: i32) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, rt::Align8<[i32; 64]>);
+                rt::local!(buffer, rt::Align8<[i32; 64]>);
                 for i in 0..kBufferSize {
                     *(&raw mut (*buffer).0 as *mut i32).offset(i as isize) = sentinel;
                 }
@@ -1726,7 +1726,7 @@ pub unsafe fn TestRelaxedMemsetHelper_i8(value: i8, sentinel: i8) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, rt::Align8<[i8; 64]>);
+                rt::local!(buffer, rt::Align8<[i8; 64]>);
                 for i in 0..kBufferSize {
                     *(&raw mut (*buffer).0 as *mut i8).offset(i as isize) = sentinel;
                 }
@@ -1845,7 +1845,7 @@ pub unsafe fn TestRelaxedMemsetHelper_u8(value: u8, sentinel: u8) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, rt::Align8<[u8; 64]>);
+                rt::local!(buffer, rt::Align8<[u8; 64]>);
                 for i in 0..kBufferSize {
                     *(&raw mut (*buffer).0 as *mut u8).offset(i as isize) = sentinel;
                 }
@@ -1964,7 +1964,7 @@ pub unsafe fn TestRelaxedMemsetHelper_u32(value: u32, sentinel: u32) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, rt::Align8<[u32; 64]>);
+                rt::local!(buffer, rt::Align8<[u32; 64]>);
                 for i in 0..kBufferSize {
                     *(&raw mut (*buffer).0 as *mut u32).offset(i as isize) = sentinel;
                 }
@@ -2083,7 +2083,7 @@ pub unsafe fn TestRelaxedMemsetHelper_usize(value: usize, sentinel: usize) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, [usize; 64]);
+                rt::local!(buffer, [usize; 64]);
                 for i in 0..kBufferSize {
                     *(buffer as *mut usize).offset(i as isize) = sentinel;
                 }
@@ -2202,7 +2202,7 @@ pub unsafe fn TestRelaxedMemsetHelper_u16(value: u16, sentinel: u16) {
                 if offset.wrapping_add(count) > kBufferSize {
                     break 'next;
                 }
-                rt::large!(buffer, rt::Align8<[u16; 64]>);
+                rt::local!(buffer, rt::Align8<[u16; 64]>);
                 for i in 0..kBufferSize {
                     *(&raw mut (*buffer).0 as *mut u16).offset(i as isize) = sentinel;
                 }
@@ -2459,7 +2459,7 @@ impl RelaxedMemset_ConstexprReplicatedWord_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBufferSize: i32 = 32;
-        rt::large!(buffer, rt::Align8<[u8; 32]>);
+        rt::local!(buffer, rt::Align8<[u8; 32]>);
         for i in 0..kBufferSize {
             *(&raw mut (*buffer).0 as *mut u8).offset(i as isize) = 0xFF;
         }

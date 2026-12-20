@@ -10,7 +10,7 @@ use crate::src::objects::fixed_array::{
 };
 use crate::src::objects::fixed_array_base::kMaxFixedArrayCapacity;
 use crate::src::objects::transitions::TransitionArray;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TaggedArrayBase_ArrayList_Object_HeapObject {
     // Maximal allowed capacity, in number of elements. Chosen s.t. the byte size

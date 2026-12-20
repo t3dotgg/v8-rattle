@@ -117,32 +117,29 @@ impl GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Start(&raw mut common, 0));
-        TFGraph::SetStart(&raw mut graph, start);
-        let k = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Int32Constant(&raw mut common, 0));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
+        TFGraph::SetStart(graph, start);
+        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
         let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
-            &raw mut graph,
-            CommonOperatorBuilder::Phi(&raw mut common, machine_representation::kTagged, 1),
+            graph,
+            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
             k,
             start,
         );
         Node::ReplaceInput(phi, 0, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(&raw mut graph, phi);
-        let mut table = rt::room!(SourcePositionTable);
-        SourcePositionTable::ctor(&raw mut table, &raw mut graph);
-        let mut table2 = rt::room!(NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, &raw mut graph);
+        TFGraph::SetEnd(graph, phi);
+        rt::local!(table, SourcePositionTable);
+        SourcePositionTable::ctor(table, graph);
+        rt::local!(table2, NodeOriginTable);
+        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(
-                t_1.live(),
-                &AsJSON_TFGraph_ref(&raw const graph, &raw mut table, &raw mut table2),
-            )
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
         };
     }
 }
@@ -246,32 +243,29 @@ impl GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Start(&raw mut common, 0));
-        TFGraph::SetStart(&raw mut graph, start);
-        let k = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Int32Constant(&raw mut common, 0));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
+        TFGraph::SetStart(graph, start);
+        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
         let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
-            &raw mut graph,
-            CommonOperatorBuilder::Phi(&raw mut common, machine_representation::kTagged, 1),
+            graph,
+            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
             k,
             start,
         );
         Node::ReplaceInput(phi, 1, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(&raw mut graph, phi);
-        let mut table = rt::room!(SourcePositionTable);
-        SourcePositionTable::ctor(&raw mut table, &raw mut graph);
-        let mut table2 = rt::room!(NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, &raw mut graph);
+        TFGraph::SetEnd(graph, phi);
+        rt::local!(table, SourcePositionTable);
+        SourcePositionTable::ctor(table, graph);
+        rt::local!(table2, NodeOriginTable);
+        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(
-                t_1.live(),
-                &AsJSON_TFGraph_ref(&raw const graph, &raw mut table, &raw mut table2),
-            )
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
         };
     }
 }
@@ -375,32 +369,29 @@ impl GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Start(&raw mut common, 0));
-        TFGraph::SetStart(&raw mut graph, start);
-        let k = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Int32Constant(&raw mut common, 0));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
+        TFGraph::SetStart(graph, start);
+        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
         let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
-            &raw mut graph,
-            CommonOperatorBuilder::Phi(&raw mut common, machine_representation::kTagged, 1),
+            graph,
+            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
             k,
             start,
         );
         Node::ReplaceInput(phi, 0, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(&raw mut graph, start);
-        let mut table = rt::room!(SourcePositionTable);
-        SourcePositionTable::ctor(&raw mut table, &raw mut graph);
-        let mut table2 = rt::room!(NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, &raw mut graph);
+        TFGraph::SetEnd(graph, start);
+        rt::local!(table, SourcePositionTable);
+        SourcePositionTable::ctor(table, graph);
+        rt::local!(table2, NodeOriginTable);
+        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(
-                t_1.live(),
-                &AsJSON_TFGraph_ref(&raw const graph, &raw mut table, &raw mut table2),
-            )
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
         };
     }
 }
@@ -504,31 +495,23 @@ impl GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Start(&raw mut common, 0));
-        TFGraph::SetStart(&raw mut graph, start);
-        let merge = TFGraph::NewNode_Node_ptr_Node_ptr(
-            &raw mut graph,
-            CommonOperatorBuilder::Merge(&raw mut common, 2),
-            start,
-            start,
-        );
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
+        TFGraph::SetStart(graph, start);
+        let merge = TFGraph::NewNode_Node_ptr_Node_ptr(graph, CommonOperatorBuilder::Merge(common, 2), start, start);
         Node::ReplaceInput(merge, 1, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(&raw mut graph, merge);
-        let mut table = rt::room!(SourcePositionTable);
-        SourcePositionTable::ctor(&raw mut table, &raw mut graph);
-        let mut table2 = rt::room!(NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, &raw mut graph);
+        TFGraph::SetEnd(graph, merge);
+        rt::local!(table, SourcePositionTable);
+        SourcePositionTable::ctor(table, graph);
+        rt::local!(table2, NodeOriginTable);
+        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(
-                t_1.live(),
-                &AsJSON_TFGraph_ref(&raw const graph, &raw mut table, &raw mut table2),
-            )
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
         };
     }
 }
@@ -632,42 +615,34 @@ impl GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = TFGraph::NewNode(&raw mut graph, CommonOperatorBuilder::Start(&raw mut common, 0));
-        TFGraph::SetStart(&raw mut graph, start);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), TFGraph::start(&raw const graph));
-        let n3 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), TFGraph::start(&raw const graph));
-        let n4 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n2);
-        let n5 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n2);
-        let n6 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n3);
-        let n7 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n3);
-        let n8 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n5);
-        let n9 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n5);
-        let n10 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n9);
-        let n11 = TFGraph::NewNode_Node_ptr(&raw mut graph, dummy_operator1.p(), n9);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
+        TFGraph::SetStart(graph, start);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), TFGraph::start(graph));
+        let n3 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), TFGraph::start(graph));
+        let n4 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n2);
+        let n5 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n2);
+        let n6 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n3);
+        let n7 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n3);
+        let n8 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n5);
+        let n9 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n5);
+        let n10 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n9);
+        let n11 = TFGraph::NewNode_Node_ptr(graph, dummy_operator1.p(), n9);
         let mut end_dependencies: [*mut Node; 6] = [n4, n8, n10, n11, n6, n7];
-        let end = TFGraph::NewNode_i32(
-            &raw mut graph,
-            dummy_operator6.p(),
-            6,
-            &raw mut end_dependencies as *const *mut Node,
-            false,
-        );
-        TFGraph::SetEnd(&raw mut graph, end);
-        let mut table = rt::room!(SourcePositionTable);
-        SourcePositionTable::ctor(&raw mut table, &raw mut graph);
-        let mut table2 = rt::room!(NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, &raw mut graph);
+        let end =
+            TFGraph::NewNode_i32(graph, dummy_operator6.p(), 6, &raw mut end_dependencies as *const *mut Node, false);
+        TFGraph::SetEnd(graph, end);
+        rt::local!(table, SourcePositionTable);
+        SourcePositionTable::ctor(table, graph);
+        rt::local!(table2, NodeOriginTable);
+        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(
-                t_1.live(),
-                &AsJSON_TFGraph_ref(&raw const graph, &raw mut table, &raw mut table2),
-            )
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
         };
     }
 }
@@ -770,16 +745,16 @@ impl GraphVisualizerTest_TestSourceIdAssigner_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let shared1 = Handle_SharedFunctionInfo::new();
         let shared2 = Handle_SharedFunctionInfo::new();
-        let mut assigner = rt::room!(SourceIdAssigner);
-        SourceIdAssigner::ctor(&raw mut assigner, 2);
-        let _assigner = rt::guard(&raw mut assigner);
-        let source_id1 = SourceIdAssigner::GetIdFor(&raw mut assigner, shared1);
-        let source_id2 = SourceIdAssigner::GetIdFor(&raw mut assigner, shared2);
+        rt::local!(assigner, SourceIdAssigner);
+        SourceIdAssigner::ctor(assigner, 2);
+        let _assigner = rt::guard(assigner);
+        let source_id1 = SourceIdAssigner::GetIdFor(assigner, shared1);
+        let source_id2 = SourceIdAssigner::GetIdFor(assigner, shared2);
         let _cmp = CmpEQImpl_i32_i32(source_id1, source_id2);
         rt::check!(_cmp, V8_Fatal, c"source_id1 == source_id2");
-        let _cmp = CmpEQImpl_i32_i32(source_id1, SourceIdAssigner::GetIdAt(&raw const assigner, 0));
+        let _cmp = CmpEQImpl_i32_i32(source_id1, SourceIdAssigner::GetIdAt(assigner, 0));
         rt::check!(_cmp, V8_Fatal, c"source_id1 == assigner.GetIdAt(0)");
-        let _cmp = CmpEQImpl_i32_i32(source_id2, SourceIdAssigner::GetIdAt(&raw const assigner, 1));
+        let _cmp = CmpEQImpl_i32_i32(source_id2, SourceIdAssigner::GetIdAt(assigner, 1));
         rt::check!(_cmp, V8_Fatal, c"source_id2 == assigner.GetIdAt(1)");
     }
 }

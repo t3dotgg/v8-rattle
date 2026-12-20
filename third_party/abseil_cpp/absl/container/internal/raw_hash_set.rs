@@ -2576,7 +2576,7 @@ pub unsafe fn GrowToNextCapacity_f9aa(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::large!(encoder, ProbedItemEncoder_ProbedItem4Bytes);
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes);
     ProbedItemEncoder_ProbedItem4Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
@@ -2597,7 +2597,7 @@ pub unsafe fn GrowToNextCapacity_c4fc(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::large!(encoder, ProbedItemEncoder_ProbedItem4Bytes_1);
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes_1);
     ProbedItemEncoder_ProbedItem4Bytes_1::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
@@ -2618,7 +2618,7 @@ pub unsafe fn GrowToNextCapacity_05ff(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::large!(encoder, ProbedItemEncoder_ProbedItem16Bytes);
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem16Bytes);
     ProbedItemEncoder_ProbedItem16Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
@@ -2639,7 +2639,7 @@ pub unsafe fn GrowToNextCapacity_8c4b(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::large!(encoder, ProbedItemEncoder_ProbedItem8Bytes);
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem8Bytes);
     ProbedItemEncoder_ProbedItem8Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,

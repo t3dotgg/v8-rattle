@@ -578,7 +578,7 @@ impl GraphBuilder {
             // predecessors, so we have to apply a corresponding permutation to phi
             // inputs.
             let predecessors: *const internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(block);
-            rt::large!(predecessor_permutation, SmallVector_i32_16);
+            rt::local!(predecessor_permutation, SmallVector_i32_16);
             SmallVector_i32_16::ctor_usize(
                 predecessor_permutation,
                 internal_ZoneVector_BasicBlock_ptr_6b328::size(predecessors),
@@ -876,7 +876,7 @@ impl GraphBuilder {
                 let input_count = Operator::ValueInputCount(op);
                 let mut rep = RegisterRepresentation::FromMachineRepresentation(PhiRepresentationOf(op));
                 if Block::IsLoop(Assembler_ee4f::current_block(Self::Asm(this))) { AssemblerOpInterface_9451::PendingLoopPhi(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, Self::Map(this, Node::InputAt(node, 0)), rep) } else {
-                    rt::large!(inputs, SmallVector_OpIndex_16);
+                    rt::local!(inputs, SmallVector_OpIndex_16);
                     SmallVector_OpIndex_16::ctor(inputs);
                     let _inputs = rt::guard(inputs);
                     for i in 0..input_count {
@@ -1562,7 +1562,7 @@ impl GraphBuilder {
             3 /* kSwitch */ => {
                 let default_branch = *internal_ZoneVector_BasicBlock_ptr_6b328::back(BasicBlock::successors(block));
                 let case_count: usize = BasicBlock::SuccessorCount(block).wrapping_sub(1);
-                rt::large!(cases, SmallVector_Case_16);
+                rt::local!(cases, SmallVector_Case_16);
                 SmallVector_Case_16::ctor(cases);
                 let _cases = rt::guard(cases);
                 for i in 0..case_count {
@@ -1577,7 +1577,7 @@ impl GraphBuilder {
                 let call_descriptor = CallDescriptorOf(op);
                 let can_throw: CanThrow = if Operator::HasProperty(op, Operator::kNoThrow) { CanThrow::new(false) } else { CanThrow::new(true) };
                 let ts_descriptor = TSCallDescriptor::Create(call_descriptor, can_throw, LazyDeoptOnThrow::new(false), (*this).graph_zone, std::ptr::null::<JSWasmCallParameters>());
-                rt::large!(arguments, SmallVector_OpIndex_16);
+                rt::local!(arguments, SmallVector_OpIndex_16);
                 SmallVector_OpIndex_16::ctor(arguments);
                 let _arguments = rt::guard(arguments);
                 // The input `0` is the callee, the following value inputs are the
@@ -1604,14 +1604,14 @@ impl GraphBuilder {
                 if !Operator::HasProperty(op, Operator::kNoRead) {
                     effects = effects.CanReadMemory();
                 }
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope = rt::guard(throwing_scope);
                 AssemblerOpInterface_9451::Call_AnyOrNone(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_CallTarget::new_OpIndex(callee), frame_state_idx, VectorOf_SmallVector_OpIndex_16_ref(arguments).to_Vector_const_OpIndex_OpIndex(), ts_descriptor, effects).base
             }
             18 /* kTailCall */ => {
                 let call_descriptor = CallDescriptorOf(op);
-                rt::large!(arguments, SmallVector_OpIndex_16);
+                rt::local!(arguments, SmallVector_OpIndex_16);
                 SmallVector_OpIndex_16::ctor(arguments);
                 let _arguments_2 = rt::guard(arguments);
                 // The input `0` is the callee, the following value inputs are the
@@ -1630,7 +1630,7 @@ impl GraphBuilder {
             }
             42 /* kFrameState */ => {
                 let frame_state = FrameState::new(node);
-                rt::large!(builder, FrameStateData_Builder);
+                rt::local!(builder, FrameStateData_Builder);
                 FrameStateData_Builder::ctor(builder);
                 let _builder = rt::guard(builder);
                 Self::BuildFrameStateData(this, builder, frame_state);
@@ -1663,7 +1663,7 @@ impl GraphBuilder {
             }
             17 /* kReturn */ => {
                 let pop_count = Node::InputAt(node, 0);
-                rt::large!(return_values, SmallVector_OpIndex_4);
+                rt::local!(return_values, SmallVector_OpIndex_4);
                 SmallVector_OpIndex_4::ctor(return_values);
                 let _return_values = rt::guard(return_values);
                 let mut i: i32 = 1;
@@ -1818,9 +1818,9 @@ impl GraphBuilder {
             308 /* kDoubleArrayMax */ => AssemblerOpInterface_9451::DoubleArrayMinMax(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_JSArray::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), double_array_min_max_op_kind::kMax).base,
             321 /* kLoadFieldByIndex */ => AssemblerOpInterface_9451::LoadFieldByIndex(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_Object::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_Word32::new_OpIndex(Self::Map(this, Node::InputAt(node, 1)))).base,
             318 /* kLoadDictionaryField */ => {
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope_2 = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope_2 = rt::guard(throwing_scope);
                 let p: *const LoadDictionaryFieldParameters = LoadDictionaryFieldParametersOf(Node::op(node));
                 AssemblerOpInterface_9451::LoadDictionaryField(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_JSReceiver::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_Object::new_OpIndex(Self::Map(this, Node::InputAt(node, 1))), V_Context::new_OpIndex(Self::Map(this, Node::InputAt(node, 2))), V_LazyFrameState::new_OpIndex(Self::Map(this, Node::InputAt(node, 3))), LoadDictionaryFieldParameters::dictionary_index(p).raw_value(), LoadDictionaryFieldParameters::name(p), *LoadDictionaryFieldParameters::feedback(p), LoadDictionaryFieldParameters::is_super(p), LazyDeoptOnThrow::new(false)).base
             }
@@ -1872,15 +1872,15 @@ impl GraphBuilder {
             367 /* kStringCharCodeAt */ => AssemblerOpInterface_9451::StringCharCodeAt(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_String_::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_Word64::new_OpIndex(Self::Map(this, Node::InputAt(node, 1)))).base,
             368 /* kStringCodePointAt */ => AssemblerOpInterface_9451::StringCodePointAt(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_String_::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_Word64::new_OpIndex(Self::Map(this, Node::InputAt(node, 1)))).base,
             378 /* kStringToLowerCaseIntl */ => {
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope_3 = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope_3 = rt::guard(throwing_scope);
                 AssemblerOpInterface_9451::StringToLowerCaseIntl(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_String_::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_LazyFrameState::new_OpIndex(Self::Map(this, Node::InputAt(node, 1))), V_Context::new_OpIndex(Self::Map(this, Node::InputAt(node, 2)))).base
             }
             380 /* kStringToUpperCaseIntl */ => {
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope_4 = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope_4 = rt::guard(throwing_scope);
                 AssemblerOpInterface_9451::StringToUpperCaseIntl(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_String_::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), V_LazyFrameState::new_OpIndex(Self::Map(this, Node::InputAt(node, 1))), V_Context::new_OpIndex(Self::Map(this, Node::InputAt(node, 2)))).base
             }
             377 /* kStringLocaleCompareIntl */ => {
@@ -1890,9 +1890,9 @@ impl GraphBuilder {
                 let locales = Self::Map_Union_String__Undefined(this, Node::InputAt(node, 3));
                 let context = Self::Map_Context(this, Node::InputAt(node, 4));
                 let frame_state = Self::Map_LazyFrameState(this, Node::InputAt(node, 5));
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope_5 = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope_5 = rt::guard(throwing_scope);
                 AssemblerOpInterface_9451::StringLocaleCompareIntl(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, locale_compare_fn, left, right, locales, frame_state, context, LazyDeoptOnThrow::new(false)).base
             }
             374 /* kStringLength */ => AssemblerOpInterface_9451::StringLength(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V_String_::new_OpIndex(Self::Map(this, Node::InputAt(node, 0)))).base,
@@ -2032,7 +2032,7 @@ impl GraphBuilder {
                 let params: *const FastApiCallParameters = n.Parameters();
                 let c_function = FastApiCallParameters::c_function(params);
                 let c_arg_count = FastApiCallParameters::argument_count(params) as i32;
-                rt::large!(slow_call_arguments, SmallVector_OpIndex_16);
+                rt::local!(slow_call_arguments, SmallVector_OpIndex_16);
                 SmallVector_OpIndex_16::ctor(slow_call_arguments);
                 let _slow_call_arguments = rt::guard(slow_call_arguments);
                 let slow_call_callee = Self::Map(this, n.SlowCallArgument(0).to_Node_ptr());
@@ -2042,7 +2042,7 @@ impl GraphBuilder {
                 let frame_state = V_LazyFrameState::Cast(*SmallVector_OpIndex_16::back(slow_call_arguments));
                 let convert_fallback_return = GraphBuilder_Process_Lambda { this_: this };
                 // Prepare FastCallApiOp parameters.
-                rt::large!(arguments, SmallVector_OpIndex_16);
+                rt::local!(arguments, SmallVector_OpIndex_16);
                 SmallVector_OpIndex_16::ctor(arguments);
                 let _arguments_3 = rt::guard(arguments);
                 for i in 0..c_arg_count {
@@ -2060,9 +2060,9 @@ impl GraphBuilder {
                 let out_reps = Zone::AllocateVector_488e((*this).graph_zone, return_count as usize);
                 *out_reps.op_index(0) = RegisterRepresentation::Word32();
                 *out_reps.op_index(1) = RegisterRepresentation::FromCTypeInfo(return_type, (*(*parameters).c_signature()).GetInt64Representation());
-                let mut throwing_scope = rt::room!(GraphBuilder_ThrowingScope);
-                GraphBuilder_ThrowingScope::ctor(&raw mut throwing_scope, this, block, is_final_control);
-                let _throwing_scope_6 = rt::guard(&raw mut throwing_scope);
+                rt::local!(throwing_scope, GraphBuilder_ThrowingScope);
+                GraphBuilder_ThrowingScope::ctor(throwing_scope, this, block, is_final_control);
+                let _throwing_scope_6 = rt::guard(throwing_scope);
                 let fast_call_result = V_Tuple_Word32_Any::new_OpIndex(AssemblerOpInterface_9451::FastApiCall(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, frame_state, data_argument, context, VectorOf_SmallVector_OpIndex_16_ref(arguments).to_Vector_const_OpIndex_OpIndex(), parameters, out_reps.to_Vector_const_RegisterRepresentation_RegisterRepresentation()));
                 let result_state = AssemblerOpInterface_9451::Projection_0_Word32_Any(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, fast_call_result);
                 let result_value = AssemblerOpInterface_9451::Projection_1_Word32_Any(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, fast_call_result, *out_reps.op_index(1));
@@ -4040,7 +4040,7 @@ pub unsafe fn BuildGraph(
     phase_zone: *mut Zone,
     linkage: *mut Linkage,
 ) -> optional_BailoutReason {
-    rt::large!(builder, GraphBuilder);
+    rt::local!(builder, GraphBuilder);
     GraphBuilder::ctor(builder, data, phase_zone, schedule, linkage);
     let _builder = rt::guard(builder);
     GraphBuilder::Run(builder)

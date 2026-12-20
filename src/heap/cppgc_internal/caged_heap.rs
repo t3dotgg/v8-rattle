@@ -101,20 +101,20 @@ impl CagedHeap {
                     as usize,
                 CagedHeap_ReserveCagedHeap_kReservationAlignment as isize,
             ) as *mut rt::c_void;
-            let mut memory = rt::room!(VirtualMemory);
+            rt::local!(memory, VirtualMemory);
             VirtualMemory::ctor_PageAllocator_ptr_usize_usize_void_ptr(
-                &raw mut memory,
+                memory,
                 platform_allocator,
                 CagedHeap_ReserveCagedHeap_kUsefulReservationSize,
                 CagedHeap_ReserveCagedHeap_kReservationAlignment,
                 hint,
             );
-            let _memory = rt::guard(&raw mut memory);
-            if !VirtualMemory::IsReserved(&raw const memory) {
+            let _memory = rt::guard(memory);
+            if !VirtualMemory::IsReserved(memory) {
                 continue;
             }
-            if (VirtualMemory::address(&raw const memory) as usize & CagedHeap_ReserveCagedHeap_kMaskedOutLSB) != 0 {
-                VirtualMemory::ctor(&raw mut (*ret).memory, &raw mut memory);
+            if (VirtualMemory::address(memory) as usize & CagedHeap_ReserveCagedHeap_kMaskedOutLSB) != 0 {
+                VirtualMemory::ctor(&raw mut (*ret).memory, memory);
                 (*ret).offset_into_cage_start = 0;
                 return;
             }

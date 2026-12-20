@@ -3684,12 +3684,12 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerNotifyMarkCompact_Test {
             return;
         }
         FlagValue_u32::Set(&raw mut (*v8_flags.p()).memory_reducer_delay_ms, 0);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let heap = WithHeapInternals_f0e5::heap(this as *const WithHeapInternals_f0e5);
         let platform: *mut MemoryReducerMockPlatform =
             WithMemoryReducerMockPlatformMixin_TestWithPlatform::mock_platform(
@@ -3821,12 +3821,12 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerBackgrounded_Test {
             return;
         }
         FlagValue_u32::Set(&raw mut (*v8_flags.p()).memory_reducer_delay_ms, 0);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75);
         let heap = WithHeapInternals_f0e5::heap(this as *const WithHeapInternals_f0e5);
         let platform: *mut MemoryReducerMockPlatform =
@@ -3967,12 +3967,12 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerOvershoot_Test {
             return;
         }
         FlagValue_u32::Set(&raw mut (*v8_flags.p()).memory_reducer_delay_ms, 0);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75);
         let heap = WithHeapInternals_f0e5::heap(this as *const WithHeapInternals_f0e5);
         let platform: *mut MemoryReducerMockPlatform =

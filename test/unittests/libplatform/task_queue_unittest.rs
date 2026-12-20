@@ -207,7 +207,7 @@ impl TaskQueueTest_Basic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(queue, TaskQueue);
+        rt::local!(queue, TaskQueue);
         TaskQueue::ctor(queue);
         let _queue = rt::guard(queue);
         let p_1 = rt::operator_new(size_of::<MockTask>()) as *mut MockTask;
@@ -368,13 +368,13 @@ impl TaskQueueTest_TerminateMultipleReaders_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(queue, TaskQueue);
+        rt::local!(queue, TaskQueue);
         TaskQueue::ctor(queue);
         let _queue = rt::guard(queue);
-        rt::large!(thread1, TaskQueueThread);
+        rt::local!(thread1, TaskQueueThread);
         TaskQueueThread::ctor(thread1, queue);
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, TaskQueueThread);
+        rt::local!(thread2, TaskQueueThread);
         TaskQueueThread::ctor(thread2, queue);
         let _thread2 = rt::guard(thread2);
         rt::check!(Thread::Start(thread1 as *mut Thread), V8_Fatal, c"thread1.Start()");

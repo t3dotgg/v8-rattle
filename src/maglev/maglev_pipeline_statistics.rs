@@ -65,10 +65,10 @@ impl MaglevPipelineStatistics {
     }
 
     pub unsafe fn EndPhaseKind(this: *mut Self) {
-        let mut diff = rt::room!(CompilationStatistics_BasicStats);
-        CompilationStatistics_BasicStats::ctor(&raw mut diff);
-        let _diff = rt::guard(&raw mut diff);
-        PipelineStatisticsBase::EndPhaseKind(this as *mut PipelineStatisticsBase, &raw mut diff);
+        rt::local!(diff, CompilationStatistics_BasicStats);
+        CompilationStatistics_BasicStats::ctor(diff);
+        let _diff = rt::guard(diff);
+        PipelineStatisticsBase::EndPhaseKind(this as *mut PipelineStatisticsBase, diff);
     }
 
     pub unsafe fn BeginPhase(this: *mut Self, name: *const i8) {
@@ -76,10 +76,10 @@ impl MaglevPipelineStatistics {
     }
 
     pub unsafe fn EndPhase(this: *mut Self) {
-        let mut diff = rt::room!(CompilationStatistics_BasicStats);
-        CompilationStatistics_BasicStats::ctor(&raw mut diff);
-        let _diff = rt::guard(&raw mut diff);
-        PipelineStatisticsBase::EndPhase(this as *mut PipelineStatisticsBase, &raw mut diff);
+        rt::local!(diff, CompilationStatistics_BasicStats);
+        CompilationStatistics_BasicStats::ctor(diff);
+        let _diff = rt::guard(diff);
+        PipelineStatisticsBase::EndPhase(this as *mut PipelineStatisticsBase, diff);
     }
 }
 

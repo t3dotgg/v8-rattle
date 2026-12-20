@@ -510,7 +510,7 @@ pub unsafe fn GenHotLoop(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
         return false;
     }
     let counter = Builder::FreshName((*ctx).builder, string_view { __data_: c"i".as_ptr(), __size_: 1 });
-    rt::large!(loop_, GenContext);
+    rt::local!(loop_, GenContext);
     GenContext::Inner(loop_, ctx, true, false);
     let _loop = rt::guard(loop_);
     GenContext::Declare(loop_, counter, js_type::kNumber, true);
@@ -801,13 +801,10 @@ pub unsafe fn GenDestructuringAssign(ctx: *mut GenContext, cg: *mut CodeGen, out
             0.5,
         ));
         {
-            let mut range_1 = rt::room!(vector_string_view);
-            PatternKeys(&raw mut range_1, ctx, cg, source, count);
-            let ___range3 = rt::guard(&raw mut range_1);
-            for key in rt::values(
-                vector_string_view::begin(&raw mut range_1).__i_,
-                vector_string_view::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_string_view);
+            PatternKeys(range_1, ctx, cg, source, count);
+            let ___range3 = rt::guard(range_1);
+            for key in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
                 vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
                     &raw mut (*object).properties,
                     &mut (PatternProperty(ctx, key, GenDestructuringAssign_Lambda::call(&raw const target))
@@ -1098,7 +1095,7 @@ pub unsafe fn GenForOfPattern(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     let object: bool = !for_in && Random::Chance(r, Tunable::call(kForOfPatternObjectChance.p()));
     let assign: bool = HasMutableVariable(ctx) && Random::Chance(r, Tunable::call(kForOfPatternAssignChance.p()));
     let is_const = Random::Coin(r);
-    rt::large!(inner, GenContext);
+    rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, true, false);
     let _inner = rt::guard(inner);
     // A target of the pattern: a new name for a declaration, or an existing
@@ -1131,13 +1128,10 @@ pub unsafe fn GenForOfPattern(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
             0.5,
         ));
         {
-            let mut range_1 = rt::room!(vector_string_view);
-            PatternKeys(&raw mut range_1, ctx, cg, source, count);
-            let ___range3 = rt::guard(&raw mut range_1);
-            for key in rt::values(
-                vector_string_view::begin(&raw mut range_1).__i_,
-                vector_string_view::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_string_view);
+            PatternKeys(range_1, ctx, cg, source, count);
+            let ___range3 = rt::guard(range_1);
+            for key in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
                 vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
                     &raw mut (*p).properties,
                     &mut (PatternProperty(
@@ -1347,7 +1341,7 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vect
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let indirect = Random::Chance(r, Tunable::call(kEvalCodeIndirectChance.p()));
-    rt::large!(code, GenContext);
+    rt::local!(code, GenContext);
     GenContext::Inner(code, ctx, false, false);
     let _code = rt::guard(code);
     // Eval code is a script: no return, yield, await, break, continue or
@@ -1370,33 +1364,33 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vect
         vector_Variable::clear(&raw mut (*code).visible);
     }
     let mut ccg = CodeGen::new(code);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     CodeGen::Body(
-        &raw mut body,
+        body,
         &raw mut ccg,
         code,
         1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kEvalCodeMaxStatements.p()).wrapping_sub(1), 0.5)),
     );
-    let _body = rt::guard(&raw mut body);
-    if vector_Statement_ptr::empty(&raw const body) {
+    let _body = rt::guard(body);
+    if vector_Statement_ptr::empty(body) {
         return false;
     }
     let mut options = PrintOptions::new();
     options.pretty = false;
-    let mut source = rt::room!(string);
-    string::ctor(&raw mut source);
-    let _source = rt::guard(&raw mut source);
-    let mut begin_1 = vector_Statement_ptr::begin(&raw mut body);
-    let end_1 = vector_Statement_ptr::end(&raw mut body);
+    rt::local!(source, string);
+    string::ctor(source);
+    let _source = rt::guard(source);
+    let mut begin_1 = vector_Statement_ptr::begin(body);
+    let end_1 = vector_Statement_ptr::end(body);
     while !op_eq___wrap_iter_Statement_ptr_ptr_ref(begin_1, end_1) {
         let statement = *begin_1.op_deref() as *const Statement;
-        if !string::empty(&raw const source) {
-            string::op_add_assign(&raw mut source, b' ' as i8);
+        if !string::empty(source) {
+            string::op_add_assign(source, b' ' as i8);
         }
         {
             rt::temp!(t_1, string);
             Print(t_1.p(), statement as *const Node, &raw const options);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
         __wrap_iter_Statement_ptr_ptr::op_inc(&raw mut begin_1);
     }
@@ -1428,7 +1422,7 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vect
                     t_4.p(),
                     initializer_list_Expression_ptr {
                         __begin_: {
-                            t_5 = [Str(t, string::to_string_view(&raw const source)) as *mut Expression];
+                            t_5 = [Str(t, string::to_string_view(source)) as *mut Expression];
                             &raw const t_5
                         } as *const *mut Expression,
                         __size_: 1,
@@ -1547,7 +1541,7 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
     }
     let global = *Random::Pick_string_view_83(r, &raw mut names);
     let saved = Builder::FreshName((*ctx).builder, string_view { __data_: c"saved".as_ptr(), __size_: 5 });
-    rt::large!(inner, GenContext);
+    rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, false, false);
     let _inner = rt::guard(inner);
     let mut icg = CodeGen::new(inner);
@@ -1556,9 +1550,9 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
     } else {
         CodeGen::Value(&raw mut icg, js_type::kUnknown, 1)
     };
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-        &raw mut body,
+        body,
         initializer_list_Statement_ptr {
             __begin_: &[CodeGen::Stmt(
                 &raw mut icg,
@@ -1567,24 +1561,24 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
             __size_: 1,
         },
     );
-    let _body = rt::guard(&raw mut body);
-    let mut more = rt::room!(vector_Statement_ptr);
+    let _body = rt::guard(body);
+    rt::local!(more, vector_Statement_ptr);
     CodeGen::Body(
-        &raw mut more,
+        more,
         &raw mut icg,
         inner,
         Random::SmallCount(r, Tunable::AsInt(kBuiltinReassignMaxStatements.p()), 0.5),
     );
-    let _more = rt::guard(&raw mut more);
+    let _more = rt::guard(more);
     vector_Statement_ptr::insert___wrap_iter_Statement_ptr_ptr_0(
-        &raw mut body,
-        __wrap_iter_const_Statement_ptr_ptr::new_Statement_ptr_ptr_0(vector_Statement_ptr::end(&raw mut body)),
-        vector_Statement_ptr::begin(&raw mut more),
-        vector_Statement_ptr::end(&raw mut more),
+        body,
+        __wrap_iter_const_Statement_ptr_ptr::new_Statement_ptr_ptr_0(vector_Statement_ptr::end(body)),
+        vector_Statement_ptr::begin(more),
+        vector_Statement_ptr::end(more),
     );
-    let mut restore = rt::room!(vector_Statement_ptr);
+    rt::local!(restore, vector_Statement_ptr);
     vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-        &raw mut restore,
+        restore,
         initializer_list_Statement_ptr {
             __begin_: &[CodeGen::Stmt(
                 &raw mut icg,
@@ -1594,7 +1588,7 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
             __size_: 1,
         },
     );
-    let _restore = rt::guard(&raw mut restore);
+    let _restore = rt::guard(restore);
     {
         rt::temp!(t_2, vector_Statement_ptr);
         rt::temp!(t_3, vector_Statement_ptr);
@@ -1609,7 +1603,7 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
                         Try(
                             t,
                             {
-                                *t_2.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                                *t_2.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                                 t_2.live()
                             },
                             Builder::FreshName((*ctx).builder, string_view { __data_: c"e".as_ptr(), __size_: 1 }),
@@ -1617,7 +1611,7 @@ pub unsafe fn GenBuiltinReassign(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
                                 *t_3.p() = vector_Statement_ptr::new();
                                 t_3.live()
                             },
-                            &raw mut restore,
+                            restore,
                         ) as *mut Statement,
                     ];
                     &raw const t_4

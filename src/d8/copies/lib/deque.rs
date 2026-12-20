@@ -192,32 +192,32 @@ impl deque_AsyncContext {
                 );
             }
         } else {
-            let mut buf = rt::room!(__split_buffer_AsyncContext_ptr_ba26);
+            rt::local!(buf, __split_buffer_AsyncContext_ptr_ba26);
             __split_buffer_AsyncContext_ptr_ba26::ctor(
-                &raw mut buf,
+                buf,
                 2usize
                     .wrapping_mul(__split_buffer_pointer_layout_69b3::capacity(&raw const (*this).__map_.base))
                     .max(1),
                 __split_buffer_pointer_layout_69b3::size(&raw const (*this).__map_.base),
                 *__split_buffer_pointer_layout_69b3::__get_allocator(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(&raw mut buf);
+            let ___buf = rt::guard(buf);
             let mut hold = unique_ptr_AsyncContext_ptr_54d2::new_d89c(
                 allocator_traits_allocator_AsyncContext::allocate(a, 32),
                 __allocator_destructor_allocator_AsyncContext::new(a, 32),
             );
             let ___hold = rt::guard(&raw mut hold);
             __split_buffer_AsyncContext_ptr_ba26::emplace_back_AsyncContext_ptr(
-                &raw mut buf,
+                buf,
                 &mut unique_ptr_AsyncContext_ptr_54d2::get(&raw const hold),
             );
             unique_ptr_AsyncContext_ptr_54d2::release(&raw mut hold);
             let mut i = __split_buffer_pointer_layout_69b3::end(&raw mut (*this).__map_.base);
             while i != __split_buffer_pointer_layout_69b3::begin(&raw mut (*this).__map_.base) {
                 i = i.sub(1);
-                __split_buffer_AsyncContext_ptr_ba26::emplace_front_AsyncContext_ptr_ref(&raw mut buf, i);
+                __split_buffer_AsyncContext_ptr_ba26::emplace_front_AsyncContext_ptr_ref(buf, i);
             }
-            __split_buffer_AsyncContext_ptr_ba26::__swap_without_allocator(&raw mut (*this).__map_, &raw mut buf);
+            __split_buffer_AsyncContext_ptr_ba26::__swap_without_allocator(&raw mut (*this).__map_, buf);
         }
     }
 

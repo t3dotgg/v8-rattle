@@ -83,7 +83,7 @@ impl MathXsumTest_XsumSimpleSum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, 1.0);
         Xsum::Add_f64(acc, 2.0);
@@ -210,7 +210,7 @@ impl MathXsumTest_XsumPreciseSum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, 1e100);
         Xsum::Add_f64(acc, 1.0);
@@ -338,7 +338,7 @@ impl MathXsumTest_XsumManyAdds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         for _ in 0..1000i32 {
             Xsum::Add_f64(acc, 1.0);
@@ -466,7 +466,7 @@ impl MathXsumTest_XsumInfinity_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, f64::INFINITY);
         Xsum::Add_f64(acc, 1.0);
@@ -497,7 +497,7 @@ impl MathXsumTest_XsumInfinity_Test {
                 }
             }
         }
-        rt::large!(acc2, Xsum);
+        rt::local!(acc2, Xsum);
         Xsum::ctor(acc2);
         Xsum::Add_f64(acc2, -f64::INFINITY);
         Xsum::Add_f64(acc2, 1.0);
@@ -624,7 +624,7 @@ impl MathXsumTest_XsumNaN_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, f64::NAN);
         Xsum::Add_f64(acc, 1.0);
@@ -761,7 +761,7 @@ impl MathXsumTest_XsumInfMinusInf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, f64::INFINITY);
         Xsum::Add_f64(acc, -f64::INFINITY);
@@ -897,11 +897,11 @@ impl MathXsumTest_ReproFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
-        let mut inputs = rt::room!(vector_f64);
+        rt::local!(inputs, vector_f64);
         vector_f64::ctor_initializer_list_f64(
-            &raw mut inputs,
+            inputs,
             initializer_list_f64 {
                 __begin_: &[
                     -1.1442589134409902e+308f64,
@@ -913,8 +913,8 @@ impl MathXsumTest_ReproFailure_Test {
                 __size_: 5,
             },
         );
-        let _inputs = rt::guard(&raw mut inputs);
-        for d in rt::values(vector_f64::begin(&raw mut inputs).__i_, vector_f64::end(&raw mut inputs).__i_) {
+        let _inputs = rt::guard(inputs);
+        for d in rt::values(vector_f64::begin(inputs).__i_, vector_f64::end(inputs).__i_) {
             Xsum::Add_f64(acc, d);
         }
         // Expected: -1.5936821971565685e+308
@@ -1079,7 +1079,7 @@ impl MathXsumTest_RoundingEdgeCases_Test {
         // We can't easily add (half_ulp + tiny) as one double if tiny is too small.
         // Add them separately.
         {
-            rt::large!(acc, Xsum);
+            rt::local!(acc, Xsum);
             Xsum::ctor(acc);
             Xsum::Add_f64(acc, one);
             Xsum::Add_f64(acc, half_ulp);
@@ -1115,7 +1115,7 @@ impl MathXsumTest_RoundingEdgeCases_Test {
         // Negative with sticky bit (should round away / down magnitude)
         // -1.0 - 0.5 ULP - eps -> -1.0 - ULP
         {
-            rt::large!(acc, Xsum);
+            rt::local!(acc, Xsum);
             Xsum::ctor(acc);
             Xsum::Add_f64(acc, -one);
             Xsum::Add_f64(acc, -half_ulp);
@@ -1211,7 +1211,7 @@ pub struct MathXsumTest_RoundingEdgeCases_Test_TestBody_Lambda {
 impl MathXsumTest_RoundingEdgeCases_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, start: f64, add: f64, expected: f64) {
-        rt::large!(acc, Xsum);
+        rt::local!(acc, Xsum);
         Xsum::ctor(acc);
         Xsum::Add_f64(acc, start);
         Xsum::Add_f64(acc, add);
@@ -1278,12 +1278,12 @@ pub unsafe fn DoubleToBignum(val: f64, b: *mut Bignum) {
 // Converts a Bignum (representing a value * 2^kScaleShift) to a double,
 // with correct rounding (nearest, ties to even).
 pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
-    rt::large!(zero, Bignum);
+    rt::local!(zero, Bignum);
     Bignum::ctor(zero);
     if Bignum::Compare(bignum_val, zero) == 0 {
         return if negative { -0.0 } else { 0.0 };
     }
-    rt::large!(buffer, [i8; 2048]);
+    rt::local!(buffer, [i8; 2048]);
     let ok = Bignum::ToHexString(bignum_val, buffer as *mut i8, size_of::<[i8; 2048]>() as i32);
     rt::check!(ok, V8_Fatal, c"ok");
     let len: usize = rt::strlen(buffer as *const i8);
@@ -1546,14 +1546,14 @@ pub struct MathXsumTest_BignumVerificationSmoke_Test_TestBody_Lambda {
 impl MathXsumTest_BignumVerificationSmoke_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, addends: *mut vector_f64, expected: f64) {
-        rt::large!(pos, Bignum);
+        rt::local!(pos, Bignum);
         Bignum::ctor(pos);
-        rt::large!(neg, Bignum);
+        rt::local!(neg, Bignum);
         Bignum::ctor(neg);
         Bignum::AssignUInt64(pos, 0);
         Bignum::AssignUInt64(neg, 0);
         for d in rt::values(vector_f64::begin(addends).__i_, vector_f64::end(addends).__i_) {
-            rt::large!(b, Bignum);
+            rt::local!(b, Bignum);
             Bignum::ctor(b);
             DoubleToBignum(abs_f64(d), b);
             if d >= 0.0 {
@@ -1567,13 +1567,13 @@ impl MathXsumTest_BignumVerificationSmoke_Test_TestBody_Lambda {
         if cmp == 0 {
             res = 0.0;
         } else if cmp > 0 {
-            rt::large!(diff, Bignum);
+            rt::local!(diff, Bignum);
             Bignum::ctor(diff);
             Bignum::AssignBignum(diff, pos);
             Bignum::SubtractBignum(diff, neg);
             res = BignumToDouble(diff, false);
         } else {
-            rt::large!(diff, Bignum);
+            rt::local!(diff, Bignum);
             Bignum::ctor(diff);
             Bignum::AssignBignum(diff, neg);
             Bignum::SubtractBignum(diff, pos);
@@ -1646,25 +1646,25 @@ impl MathXsumTest_FuzzAgainstBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *FLAGS_gtest_random_seed.p() as isize);
-        rt::large!(pos_sum, Bignum);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
+        rt::local!(pos_sum, Bignum);
         Bignum::ctor(pos_sum);
-        rt::large!(neg_sum, Bignum);
+        rt::local!(neg_sum, Bignum);
         Bignum::ctor(neg_sum);
         for _ in 0..1000i32 {
-            rt::large!(sacc, Xsum);
+            rt::local!(sacc, Xsum);
             Xsum::ctor(sacc);
             Bignum::AssignUInt64(pos_sum, 0);
             Bignum::AssignUInt64(neg_sum, 0);
-            let count: i32 = RandomNumberGenerator::NextInt_i32(&raw mut rng, 7).wrapping_add(2);
+            let count: i32 = RandomNumberGenerator::NextInt_i32(rng, 7).wrapping_add(2);
             for _ in 0..count {
-                let mut v = bit_cast_f64_isize(&RandomNumberGenerator::NextInt64(&raw mut rng));
+                let mut v = bit_cast_f64_isize(&RandomNumberGenerator::NextInt64(rng));
                 if isnan_f64(v) || isinf_f64(v) {
                     v = 0.0;
                 }
                 Xsum::Add_f64(sacc, v);
-                rt::large!(term, Bignum);
+                rt::local!(term, Bignum);
                 Bignum::ctor(term);
                 DoubleToBignum(abs_f64(v), term);
                 if v >= 0.0 {
@@ -1679,13 +1679,13 @@ impl MathXsumTest_FuzzAgainstBignum_Test {
             if cmp == 0 {
                 result_ref = 0.0;
             } else if cmp > 0 {
-                rt::large!(diff, Bignum);
+                rt::local!(diff, Bignum);
                 Bignum::ctor(diff);
                 Bignum::AssignBignum(diff, pos_sum);
                 Bignum::SubtractBignum(diff, neg_sum);
                 result_ref = BignumToDouble(diff, false);
             } else {
-                rt::large!(diff, Bignum);
+                rt::local!(diff, Bignum);
                 Bignum::ctor(diff);
                 Bignum::AssignBignum(diff, neg_sum);
                 Bignum::SubtractBignum(diff, pos_sum);

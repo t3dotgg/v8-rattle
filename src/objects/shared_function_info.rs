@@ -131,7 +131,7 @@ use crate::src::wasm::wasm_objects::{
     WasmExportedFunction, WasmExportedFunctionData, WasmFunctionData, WasmInternalFunction, WasmResumeData,
     WasmTrustedInstanceData, on_resume,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl PreparseData {
     #[inline]
@@ -757,13 +757,13 @@ impl SharedFunctionInfo {
             return Self::kExceedsBytecodeLimit;
         }
         {
-            let mut mutex_guard = rt::room!(MutexGuardIfOffThread_LocalIsolate);
+            rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
             MutexGuardIfOffThread_LocalIsolate::ctor(
-                &raw mut mutex_guard,
+                mutex_guard,
                 LocalIsolate::shared_function_info_access(isolate),
                 isolate,
             );
-            let _mutex_guard = rt::guard(&raw mut mutex_guard);
+            let _mutex_guard = rt::guard(mutex_guard);
             if Self::HasBreakInfo(this, LocalIsolate::GetMainThreadIsolateUnsafe(isolate)) {
                 return Self::kMayContainBreakPoints;
             }
@@ -1272,9 +1272,9 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn is_compiled_scope_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> IsCompiledScope {
-        let mut v_1 = rt::room!(IsCompiledScope);
-        IsCompiledScope::ctor(&raw mut v_1, Tagged_SharedFunctionInfo::new_SharedFunctionInfo_ptr(this), isolate);
-        v_1
+        rt::local!(v_1, IsCompiledScope);
+        IsCompiledScope::ctor(v_1, Tagged_SharedFunctionInfo::new_SharedFunctionInfo_ptr(this), isolate);
+        *v_1
     }
 }
 
@@ -1437,13 +1437,13 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn GetBytecodeArray_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Tagged_BytecodeArray {
-        let mut mutex_guard = rt::room!(MutexGuardIfOffThread_LocalIsolate);
+        rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
         MutexGuardIfOffThread_LocalIsolate::ctor(
-            &raw mut mutex_guard,
+            mutex_guard,
             LocalIsolate::shared_function_info_access(isolate),
             isolate,
         );
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        let _mutex_guard = rt::guard(mutex_guard);
         let main_isolate = LocalIsolate::GetMainThreadIsolateUnsafe(isolate);
         Self::GetBytecodeArrayInternal(this, main_isolate)
     }
@@ -1462,7 +1462,7 @@ impl SharedFunctionInfo {
             )
         {
             return {
-                rt::large!(v_1, SharedFunctionInfo_BytecodeArrays);
+                rt::local!(v_1, SharedFunctionInfo_BytecodeArrays);
                 *(*v_1).original() = DebugInfo::OriginalBytecodeArray(
                     (*optional_Tagged_DebugInfo::__Cr_value_da7f7(&raw mut debug_info)).op_arrow(),
                     isolate,
@@ -1476,7 +1476,7 @@ impl SharedFunctionInfo {
         }
         let active = Self::GetActiveBytecodeArray(this, isolate);
         {
-            rt::large!(v_2, SharedFunctionInfo_BytecodeArrays);
+            rt::local!(v_2, SharedFunctionInfo_BytecodeArrays);
             *(*v_2).original() = active;
             *(*v_2).active() = active;
             *v_2
@@ -2399,7 +2399,7 @@ impl SharedFunctionInfo {
         // If the GC runs after changing one but not both fields below, it could see
         // the SharedFunctionInfo in an unexpected state.
         {
-            rt::large_temp!(t_1, __Cr_function_fn_667c0);
+            rt::temp!(t_1, __Cr_function_fn_667c0);
             Self::DiscardCompiledMetadata(shared_info.op_arrow().op_arrow().op_arrow(), isolate, {
                 __Cr_function_fn_667c0::__Cr_ctor_Lambda_void_Lambda_647_8b724(
                     t_1.p(),
@@ -2492,17 +2492,17 @@ impl SharedFunctionInfo {
         if !Self::is_wrapped(shared.op_arrow().op_arrow().op_arrow()) {
             return Handle_Object::new_String_(source);
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendCStringLiteral_10(&raw mut builder, c"function ".as_ptr() as *const [i8; 10]);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendCStringLiteral_10(builder, c"function ".as_ptr() as *const [i8; 10]);
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             DirectHandle_String_::new_Tagged_String__Isolate_ptr(
                 Self::Name(shared.op_arrow().op_arrow().op_arrow()),
                 isolate,
             ),
         );
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'(');
+        IncrementalStringBuilder::AppendCharacter(builder, b'(');
         let args = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
             Script::wrapped_arguments(
                 Cast_Script_HeapObject_Tagged(
@@ -2518,10 +2518,10 @@ impl SharedFunctionInfo {
         ));
         for i in 0..argc {
             if i > 0 {
-                IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut builder, c", ".as_ptr() as *const [i8; 3]);
+                IncrementalStringBuilder::AppendCStringLiteral_3(builder, c", ".as_ptr() as *const [i8; 3]);
             }
             IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                &raw mut builder,
+                builder,
                 DirectHandle_String_::new_Tagged_String__Isolate_ptr(
                     Cast_String__Object_Tagged(
                         TaggedArrayBase_FixedArray_Object::get(
@@ -2534,14 +2534,11 @@ impl SharedFunctionInfo {
                 ),
             );
         }
-        IncrementalStringBuilder::AppendCStringLiteral_5(&raw mut builder, c") {\n".as_ptr() as *const [i8; 5]);
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
-            DirectHandle_String_::new_String_(source),
-        );
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut builder, c"\n}".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral_5(builder, c") {\n".as_ptr() as *const [i8; 5]);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, DirectHandle_String_::new_String_(source));
+        IncrementalStringBuilder::AppendCStringLiteral_3(builder, c"\n}".as_ptr() as *const [i8; 3]);
         let mut result = DirectHandle_String_::new();
-        if IncrementalStringBuilder::Finish(&raw mut builder, kDontThrow).ToHandle_String_(&raw mut result) {
+        if IncrementalStringBuilder::Finish(builder, kDontThrow).ToHandle_String_(&raw mut result) {
             return Handle_Object::new_String_(indirect_handle_String__Isolate_ptr(result, isolate));
         }
         // This should be extremely rare (only when {source} is close to

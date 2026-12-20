@@ -6001,11 +6001,13 @@ impl ObjectStatsCollectorImpl {
         }
         let mode_mask = RelocInfo::EmbeddedObjectModeMask();
         {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_Code(&raw mut it, code, mode_mask);
-            while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_Code(it, code, mode_mask);
+            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
                 'next: {
-                    let target = RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base));
+                    let target = RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(
+                        it as *mut RelocIteratorBase_RelocInfo,
+                    ));
                     if IsInaccessible(target) {
                         break 'next;
                     }
@@ -6018,7 +6020,7 @@ impl ObjectStatsCollectorImpl {
                         );
                     }
                 }
-                RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
             }
         }
     }
@@ -6113,10 +6115,10 @@ impl ObjectStatsVisitor {
 pub unsafe fn IterateHeap(heap: *mut Heap, visitor: *mut ObjectStatsVisitor) {
     // We don't perform a GC while collecting object stats but need this scope for
     // the nested SafepointScope inside CombinedHeapObjectIterator.
-    let mut iterator = rt::room!(CombinedHeapObjectIterator);
-    CombinedHeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-    let _iterator = rt::guard(&raw mut iterator);
-    let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+    rt::local!(iterator, CombinedHeapObjectIterator);
+    CombinedHeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+    let _iterator = rt::guard(iterator);
+    let mut obj = CombinedHeapObjectIterator::Next(iterator);
     while !obj.is_null() {
         'next: {
             if IsInaccessible(obj) {
@@ -6124,16 +6126,16 @@ pub unsafe fn IterateHeap(heap: *mut Heap, visitor: *mut ObjectStatsVisitor) {
             }
             ObjectStatsVisitor::Visit(visitor, obj);
         }
-        obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        obj = CombinedHeapObjectIterator::Next(iterator);
     }
 }
 
 impl ObjectStatsCollector {
     pub unsafe fn Collect(this: *mut Self) {
-        rt::large!(live_collector, ObjectStatsCollectorImpl);
+        rt::local!(live_collector, ObjectStatsCollectorImpl);
         ObjectStatsCollectorImpl::ctor(live_collector, (*this).heap_, (*this).live_);
         let _live_collector = rt::guard(live_collector);
-        rt::large!(dead_collector, ObjectStatsCollectorImpl);
+        rt::local!(dead_collector, ObjectStatsCollectorImpl);
         ObjectStatsCollectorImpl::ctor(dead_collector, (*this).heap_, (*this).dead_);
         let _dead_collector = rt::guard(dead_collector);
         ObjectStatsCollectorImpl::CollectGlobalStatistics(live_collector);

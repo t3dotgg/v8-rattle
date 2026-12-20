@@ -15,7 +15,7 @@ use crate::src::copies::lib::__utility::pair::pair_i32_bool;
 use crate::src::copies::lib::__vector::vector::{vector_i32, vector_pair_usize_usize};
 use crate::src::copies::lib::tuple::{tie_i32_bool, tuple_i32_ref_bool_ref};
 use crate::src::handles::handles::DirectHandle_Object;
-use crate::src::heap::gc_callbacks::GCRootsProvider;
+use crate::src::heap::gc_callbacks::{GCRootsProvider, GCRootsProvider_TYPE_INFO};
 use crate::src::heap::heap::Heap;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::tagged::Tagged_Object;
@@ -452,6 +452,9 @@ pub struct IdentityMapFindResult_usize {
     pub already_exists: bool,
 }
 
+pub static IdentityMapBase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal15IdentityMapBaseE", GCRootsProvider_TYPE_INFO.p()));
+
 // Base class of identity maps contains shared code for all template
 // instantiations.
 #[repr(C)]
@@ -483,7 +486,7 @@ pub struct IdentityMapBase_vtable {
 
 pub static IdentityMapBase_VTABLE: rt::Const<(rt::VTable<IdentityMapBase_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: IdentityMapBase_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: IdentityMapBase_vtable {
         destroy: IdentityMapBase::dtor,
         delete: |p0| unsafe {

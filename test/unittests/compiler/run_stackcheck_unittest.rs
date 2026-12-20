@@ -67,22 +67,19 @@ impl RunStackCheckTest_TerminateAtMethodEntry_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function(a,b) { return 23; })".as_ptr(),
             0,
         );
-        FunctionTester::CheckCall(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 23.0)),
-        );
-        StackGuard::RequestTerminateExecution(Isolate::stack_guard(T.isolate));
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)));
+        StackGuard::RequestTerminateExecution(Isolate::stack_guard((*T).isolate));
         FunctionTester::CheckThrows_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::undefined(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(&raw mut T)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
         );
     }
 }

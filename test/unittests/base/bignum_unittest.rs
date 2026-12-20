@@ -77,10 +77,10 @@ impl BignumTest_Assign_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(bignum2, Bignum);
+        rt::local!(bignum2, Bignum);
         Bignum::ctor(bignum2);
         Bignum::AssignUInt16(bignum, 0);
         {
@@ -1020,8 +1020,8 @@ impl BignumTest_ShiftLeft_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
         Bignum::ShiftLeft(bignum, 100);
@@ -1574,10 +1574,10 @@ impl BignumTest_AddBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(other, Bignum);
+        rt::local!(other, Bignum);
         Bignum::ctor(other);
         AssignHexString(other, c"1".as_ptr());
         AssignHexString(bignum, c"0".as_ptr());
@@ -2667,10 +2667,10 @@ impl BignumTest_SubtractBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(other, Bignum);
+        rt::local!(other, Bignum);
         Bignum::ctor(other);
         AssignHexString(bignum, c"1".as_ptr());
         AssignHexString(other, c"0".as_ptr());
@@ -3710,8 +3710,8 @@ impl BignumTest_MultiplyUInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
         Bignum::MultiplyByUInt32(bignum, 0x25);
@@ -4938,8 +4938,8 @@ impl BignumTest_MultiplyUInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
         Bignum::MultiplyByUInt64(bignum, 0x25);
@@ -6167,12 +6167,12 @@ impl BignumTest_DivideModuloIntBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 1024]);
-        rt::large!(bignum, Bignum);
+        rt::local!(buffer, [i8; 1024]);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(other, Bignum);
+        rt::local!(other, Bignum);
         Bignum::ctor(other);
-        rt::large!(third, Bignum);
+        rt::local!(third, Bignum);
         Bignum::ctor(third);
         Bignum::AssignUInt16(bignum, 10);
         Bignum::AssignUInt16(other, 2);
@@ -7265,9 +7265,9 @@ impl BignumTest_Compare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(bignum1, Bignum);
+        rt::local!(bignum1, Bignum);
         Bignum::ctor(bignum1);
-        rt::large!(bignum2, Bignum);
+        rt::local!(bignum2, Bignum);
         Bignum::ctor(bignum2);
         Bignum::AssignUInt16(bignum1, 1);
         Bignum::AssignUInt16(bignum2, 1);
@@ -8492,11 +8492,11 @@ impl BignumTest_PlusCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(a, Bignum);
+        rt::local!(a, Bignum);
         Bignum::ctor(a);
-        rt::large!(b, Bignum);
+        rt::local!(b, Bignum);
         Bignum::ctor(b);
-        rt::large!(c, Bignum);
+        rt::local!(c, Bignum);
         Bignum::ctor(c);
         Bignum::AssignUInt16(a, 1);
         Bignum::AssignUInt16(b, 0);
@@ -9736,9 +9736,9 @@ impl BignumTest_Square_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(bignum, Bignum);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; 1024]);
         Bignum::AssignUInt16(bignum, 1);
         Bignum::Square(bignum);
         {
@@ -10163,9 +10163,9 @@ impl BignumTest_AssignPowerUInt16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(bignum, Bignum);
+        rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::large!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; 1024]);
         Bignum::AssignPowerUInt16(bignum, 1, 0);
         {
             let mut gtest_are_ = AssertionResultExpectation {

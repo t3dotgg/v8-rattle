@@ -185,12 +185,12 @@ impl FrontendChannelImpl_SendMessageTask {
     pub unsafe fn Run(this: *mut Self, data: *mut InspectorIsolateData) {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
         let context = InspectorIsolateData::GetDefaultContext(data, (*(*this).channel_.op_arrow()).context_group_id_);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut message = Local_Value::new_String_(ToV8String_StringView_ref(InspectorIsolateData::isolate(data), &{
             let this_1 = (*this).message_.op_arrow() as *const StringBuffer;
             ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)

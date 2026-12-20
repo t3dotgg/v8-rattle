@@ -307,7 +307,7 @@ impl Block {
             vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_6571c(tree_symbols, &raw const tree_cont_symbol);
         }
         // Recursively printing the children of this node.
-        rt::large!(children, SmallVector_Block_ptr_8);
+        rt::local!(children, SmallVector_Block_ptr_8);
         DominatorForwardTreeNode_Block::Children(children, (*this).base.base);
         let _children = rt::guard(children);
         for child in rt::values(SmallVector_Block_ptr_8::begin(children), SmallVector_Block_ptr_8::end(children)) {
@@ -335,14 +335,14 @@ pub unsafe fn op_shl_PrintAsBlockHeader(os: *mut ostream, block_header: PrintAsB
         );
     }
     if {
-        rt::large_temp!(t_1, SmallVector_Block_ptr_8);
+        rt::temp!(t_1, SmallVector_Block_ptr_8);
         Block::Predecessors(t_1.p(), block);
         !SmallVector_Block_ptr_8::empty(t_1.live())
     } {
         op_shl_char_traits_i8_i8_ptr(os, c" <- ".as_ptr());
         let mut first: bool = true;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for at_1 in rt::each(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {

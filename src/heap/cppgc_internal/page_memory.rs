@@ -247,12 +247,12 @@ impl PageBackend {
 
     pub unsafe fn ReleasePooledPages(this: *mut Self) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let mut pooled_regions = rt::room!(vector_PageMemoryRegion_ptr);
-        NormalPageMemoryPool::TakeAll(&raw mut pooled_regions, &raw mut (*this).page_pool_);
-        let _pooled_regions = rt::guard(&raw mut pooled_regions);
+        rt::local!(pooled_regions, vector_PageMemoryRegion_ptr);
+        NormalPageMemoryPool::TakeAll(pooled_regions, &raw mut (*this).page_pool_);
+        let _pooled_regions = rt::guard(pooled_regions);
         for region in rt::values(
-            vector_PageMemoryRegion_ptr::begin(&raw mut pooled_regions).__i_,
-            vector_PageMemoryRegion_ptr::end(&raw mut pooled_regions).__i_,
+            vector_PageMemoryRegion_ptr::begin(pooled_regions).__i_,
+            vector_PageMemoryRegion_ptr::end(pooled_regions).__i_,
         ) {
             let erased_count =
                 unordered_map_6e0e::erase(&raw mut (*this).normal_page_memory_regions_, &raw const region);

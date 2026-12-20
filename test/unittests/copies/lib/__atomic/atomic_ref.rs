@@ -82,7 +82,7 @@ impl __atomic_ref_base_i32 {
 impl __atomic_ref_base_isize {
     #[inline]
     pub unsafe fn exchange(self, mut __desired: isize, __order: memory_order) -> isize {
-        rt::large!(mem, rt::Align8<[byte; 8]>);
+        rt::local!(mem, rt::Align8<[byte; 8]>);
         let ret_ = &raw mut (*mem).0 as *mut isize;
         *ret_ = rt::atomic_exchange(self.__ptr_, *Self::__clear_padding(&raw mut __desired), __to_gcc_order(__order));
         *ret_

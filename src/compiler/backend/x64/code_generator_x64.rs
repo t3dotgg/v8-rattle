@@ -220,7 +220,7 @@ use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::{
     ZoneDeque_DeoptimizationExit_ptr, ZoneVector_MoveOperands_ptr, internal_ZoneVector_HandlerInfo_d90d7,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub type FirstMacroFusionInstKind = i32;
 pub mod first_macro_fusion_inst_kind {
@@ -348,7 +348,7 @@ impl X64OperandConverter {
     pub unsafe fn SlotToOperand(this: *mut Self, slot_index: i32, extra: i32) -> Operand {
         let mut offset = FrameAccessState::GetFrameOffset((*this).base.frame_access_state(), slot_index);
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(
                 v_1,
                 if FrameOffset::from_stack_pointer(&raw mut offset) { rsp } else { rbp },
@@ -379,7 +379,7 @@ impl X64OperandConverter {
                 let base: Register = (*this).base.InputRegister(a_1);
                 let disp: i32 = 0;
                 return {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, base, disp);
                     *v_2
                 };
@@ -392,7 +392,7 @@ impl X64OperandConverter {
                     Self::NextOffset(offset),
                 );
                 return {
-                    rt::large!(v_4, Operand);
+                    rt::local!(v_4, Operand);
                     Operand::ctor_Register_i32(v_4, base, disp);
                     *v_4
                 };
@@ -405,7 +405,7 @@ impl X64OperandConverter {
                 let scale = Self::ScaleFor(kMode_MR1, mode);
                 let disp: i32 = 0;
                 return {
-                    rt::large!(v_7, Operand);
+                    rt::local!(v_7, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_7, base, index, scale, disp);
                     *v_7
                 };
@@ -421,7 +421,7 @@ impl X64OperandConverter {
                     Self::NextOffset(offset),
                 );
                 return {
-                    rt::large!(v_10, Operand);
+                    rt::local!(v_10, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_10, base, index, scale, disp);
                     *v_10
                 };
@@ -431,7 +431,7 @@ impl X64OperandConverter {
                 let base: Register = (*this).base.InputRegister(a_11);
                 let disp: i32 = 0;
                 return {
-                    rt::large!(v_12, Operand);
+                    rt::local!(v_12, Operand);
                     Operand::ctor_Register_i32(v_12, base, disp);
                     *v_12
                 };
@@ -445,7 +445,7 @@ impl X64OperandConverter {
                 let scale = Self::ScaleFor(kMode_M1, mode);
                 let disp: i32 = 0;
                 return {
-                    rt::large!(v_14, Operand);
+                    rt::local!(v_14, Operand);
                     Operand::ctor_Register_ScaleFactor_i32(v_14, index, scale, disp);
                     *v_14
                 };
@@ -459,7 +459,7 @@ impl X64OperandConverter {
                     Self::NextOffset(offset),
                 );
                 return {
-                    rt::large!(v_16, Operand);
+                    rt::local!(v_16, Operand);
                     Operand::ctor_Register_ScaleFactor_i32(v_16, index, scale, disp);
                     *v_16
                 };
@@ -471,7 +471,7 @@ impl X64OperandConverter {
                     Self::NextOffset(offset),
                 );
                 return {
-                    rt::large!(v_17, Operand);
+                    rt::local!(v_17, Operand);
                     Operand::ctor_Register_i32(v_17, base, disp);
                     *v_17
                 };
@@ -483,7 +483,7 @@ impl X64OperandConverter {
                 let scale: ScaleFactor = 0;
                 let disp: i32 = 0;
                 return {
-                    rt::large!(v_19, Operand);
+                    rt::local!(v_19, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_19, base, index, scale, disp);
                     *v_19
                 };
@@ -498,7 +498,7 @@ impl X64OperandConverter {
                     Self::NextOffset(offset),
                 );
                 return {
-                    rt::large!(v_21, Operand);
+                    rt::local!(v_21, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_21, base, index, scale, disp);
                     *v_21
                 };
@@ -771,7 +771,7 @@ impl OutOfLineTruncateDoubleToI {
         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut SharedMacroAssemblerBase,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
@@ -790,7 +790,7 @@ impl OutOfLineTruncateDoubleToI {
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut Assembler,
             (*this).result_,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rsp, 0);
                 *v_2
             },
@@ -1557,7 +1557,7 @@ impl CodeGenerator {
     pub unsafe fn AssemblePrepareTailCall(this: *mut Self) {
         if FrameAccessState::has_frame(Self::frame_access_state(this)) {
             Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, rbp, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, 0);
                 *v_1
             });
@@ -2067,7 +2067,7 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Register(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::large!(v_1, Operand);
+                            rt::local!(v_1, Operand);
                             Operand::ctor_Register_i32(v_1, rbp, WasmExitFrameConstants::kCallingPCOffset);
                             *v_1
                         },
@@ -2207,7 +2207,7 @@ impl CodeGenerator {
             kArchParentFramePointer => {
                 if FrameAccessState::has_frame(Self::frame_access_state(this)) {
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                        rt::large!(v_2, Operand);
+                        rt::local!(v_2, Operand);
                         Operand::ctor_Register_i32(v_2, rbp, 0);
                         *v_2
                     });
@@ -2246,7 +2246,7 @@ impl CodeGenerator {
                 if Self::ShouldApplyOffsetToStackCheck(this, instr, &raw mut offset) {
                     lhs_register = kScratchRegister;
                     Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, lhs_register, {
-                        rt::large!(v_3, Operand);
+                        rt::local!(v_3, Operand);
                         Operand::ctor_Register_i32(v_3, rsp, (offset as i32).wrapping_mul(-1));
                         *v_3
                     });
@@ -2511,7 +2511,7 @@ impl CodeGenerator {
                 );
                 let base: Register = if FrameOffset::from_stack_pointer(&raw mut offset) { rsp } else { rbp };
                 Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                    rt::large!(v_8, Operand);
+                    rt::local!(v_8, Operand);
                     Operand::ctor_Register_i32(v_8, base, FrameOffset::offset(&raw mut offset));
                     *v_8
                 });
@@ -4958,28 +4958,28 @@ impl CodeGenerator {
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_33, Operand);
+                        rt::local!(v_33, Operand);
                         Operand::ctor_Register_i32(v_33, rsp, 0);
                         *v_33
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 1),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::large!(v_34, Operand);
+                    rt::local!(v_34, Operand);
                     Operand::ctor_Register_i32(v_34, rsp, 0);
                     *v_34
                 });
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_35, Operand);
+                        rt::local!(v_35, Operand);
                         Operand::ctor_Register_i32(v_35, rsp, 0);
                         *v_35
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::large!(v_36, Operand);
+                    rt::local!(v_36, Operand);
                     Operand::ctor_Register_i32(v_36, rsp, 0);
                     *v_36
                 });
@@ -5009,7 +5009,7 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, parity_even, &raw mut mod_loop, Label::kFar);
                 Assembler::fstp(Self::masm(this) as *mut Assembler, 1);
                 Assembler::fstp_d(Self::masm(this) as *mut Assembler, {
-                    rt::large!(v_37, Operand);
+                    rt::local!(v_37, Operand);
                     Operand::ctor_Register_i32(v_37, rsp, 0);
                     *v_37
                 });
@@ -5017,7 +5017,7 @@ impl CodeGenerator {
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                     {
-                        rt::large!(v_38, Operand);
+                        rt::local!(v_38, Operand);
                         Operand::ctor_Register_i32(v_38, rsp, 0);
                         *v_38
                     },
@@ -6882,7 +6882,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 Assembler::movl_Register_Operand(Self::masm(this) as *mut Assembler, handle, {
-                    rt::large!(v_39, Operand);
+                    rt::local!(v_39, Operand);
                     Operand::ctor_Register_i32(v_39, base, offset);
                     *v_39
                 });
@@ -6892,7 +6892,7 @@ impl CodeGenerator {
                     Immediate::new(kTrustedPointerHandleShift as i32),
                 );
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, destination, {
-                    rt::large!(v_40, Operand);
+                    rt::local!(v_40, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_40, table, handle, times_8, 0);
                     *v_40
                 });
@@ -7559,7 +7559,7 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::large!(v_47, Operand);
+                                rt::local!(v_47, Operand);
                                 Operand::ctor_Register_i32(v_47, rsp, 0);
                                 *v_47
                             },
@@ -7570,7 +7570,7 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::large!(v_48, Operand);
+                                rt::local!(v_48, Operand);
                                 Operand::ctor_Register_i32(v_48, rsp, 0);
                                 *v_48
                             },
@@ -7598,7 +7598,7 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::large!(v_49, Operand);
+                                rt::local!(v_49, Operand);
                                 Operand::ctor_Register_i32(v_49, rsp, 0);
                                 *v_49
                             },
@@ -7619,7 +7619,7 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Immediate(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::large!(v_50, Operand);
+                            rt::local!(v_50, Operand);
                             Operand::ctor_Register_i32(v_50, rsp, slot.wrapping_mul(kSystemPointerSize));
                             *v_50
                         },
@@ -7632,7 +7632,7 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::large!(v_51, Operand);
+                                rt::local!(v_51, Operand);
                                 Operand::ctor_Register_i32(v_51, rsp, slot.wrapping_mul(kSystemPointerSize));
                                 *v_51
                             },
@@ -7642,7 +7642,7 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::large!(v_52, Operand);
+                                rt::local!(v_52, Operand);
                                 Operand::ctor_Register_i32(v_52, rsp, slot.wrapping_mul(kSystemPointerSize));
                                 *v_52
                             },
@@ -7653,7 +7653,7 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Register(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::large!(v_53, Operand);
+                            rt::local!(v_53, Operand);
                             Operand::ctor_Register_i32(v_53, rsp, slot.wrapping_mul(kSystemPointerSize));
                             *v_53
                         },
@@ -7673,7 +7673,7 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                             {
-                                rt::large!(v_54, Operand);
+                                rt::local!(v_54, Operand);
                                 Operand::ctor_Register_i32(v_54, rbp, offset);
                                 *v_54
                             },
@@ -7683,7 +7683,7 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputFloatRegister(&raw mut i.base, 0),
                             {
-                                rt::large!(v_55, Operand);
+                                rt::local!(v_55, Operand);
                                 Operand::ctor_Register_i32(v_55, rbp, offset);
                                 *v_55
                             },
@@ -7693,7 +7693,7 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
                             {
-                                rt::large!(v_56, Operand);
+                                rt::local!(v_56, Operand);
                                 Operand::ctor_Register_i32(v_56, rbp, offset);
                                 *v_56
                             },
@@ -7701,7 +7701,7 @@ impl CodeGenerator {
                     }
                 } else {
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                        rt::large!(v_57, Operand);
+                        rt::local!(v_57, Operand);
                         Operand::ctor_Register_i32(v_57, rbp, offset);
                         *v_57
                     });
@@ -17661,7 +17661,7 @@ impl CodeGenerator {
         Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, kScratchRegister, Operand::new(table, 0));
         if Builtins::IsBuiltinId_Builtin(MacroAssemblerBase::builtin(&raw const (*this).masm_.base.base.base)) {
             Assembler::movsxlq(Self::masm(this) as *mut Assembler, input, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, kScratchRegister, input, times_4, 0);
                 *v_1
             });
@@ -17671,7 +17671,7 @@ impl CodeGenerator {
             Assembler::jmp(
                 Self::masm(this) as *mut Assembler,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_2, kScratchRegister, input, times_8, 0);
                     *v_2
                 },
@@ -17893,7 +17893,7 @@ impl CodeGenerator {
                 .wrapping_mul(kSystemPointerSize as u32)
                 .wrapping_add(StandardFrameConstants::kFixedFrameSizeFromFp as u32);
             Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, kScratchRegister, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, expected_frame_size as i32);
                 *v_1
             });
@@ -18065,7 +18065,7 @@ impl CodeGenerator {
                 SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_2, Operand);
+                        rt::local!(v_2, Operand);
                         Operand::ctor_Register_i32(v_2, rsp, kQuadWordSize.wrapping_mul(slot_idx));
                         *v_2
                     },
@@ -18101,7 +18101,7 @@ impl CodeGenerator {
             Assembler::movq_Operand_Immediate(
                 Self::masm(this) as *mut Assembler,
                 {
-                    rt::large!(v_3, Operand);
+                    rt::local!(v_3, Operand);
                     Operand::ctor_Register_i32(v_3, rbp, FrameOffset::offset(&raw mut offset));
                     *v_3
                 },
@@ -18146,7 +18146,7 @@ impl CodeGenerator {
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     reg,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor_Register_i32(v_1, rsp, kQuadWordSize.wrapping_mul(slot_idx));
                         *v_1
                     },
@@ -18209,7 +18209,7 @@ impl CodeGenerator {
             }
             if drop_jsargs {
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, argc_reg, {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
                     *v_2
                 });
@@ -18253,7 +18253,7 @@ impl CodeGenerator {
             let pop_size: i32 = parameter_slots.wrapping_mul(kSystemPointerSize);
             MacroAssembler::PopReturnAddressTo(Self::masm(this), scratch_reg);
             Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, rsp, {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rsp, pop_reg, times_system_pointer_size, pop_size);
                 *v_3
             });

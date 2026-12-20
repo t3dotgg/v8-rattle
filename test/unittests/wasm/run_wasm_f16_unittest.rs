@@ -306,7 +306,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16Load_Test {
 
 pub unsafe fn RunWasm_F16Load(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_f32);
+    rt::local!(r, WasmRunner_f32);
     WasmRunner_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -533,7 +533,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16Store_Test {
 
 pub unsafe fn RunWasm_F16Store(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -767,7 +767,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test {
 
 pub unsafe fn RunWasm_F16x8Splat(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -1012,7 +1012,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test {
 
 pub unsafe fn RunWasm_F16x8ReplaceLane(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -1322,20 +1322,20 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test {
 
 pub unsafe fn RunWasm_F16x8ExtractLane(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
-    rt::large!(globals, [*const WasmGlobal; 8]);
-    rt::large!(g_val, array_i16_8);
+    rt::local!(globals, [*const WasmGlobal; 8]);
+    rt::local!(g_val, array_i16_8);
     for i in 0..8i32 {
         *array_i16_8::op_index(g_val, i as usize) = fp16_ieee_from_fp32_value(i as f32) as i16;
         *(globals as *mut *const WasmGlobal).offset(i as isize) =
             TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmF32.to_ValueType());
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i16_8(*g_val));
         *v_1
     });
@@ -3037,7 +3037,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test {
 
 pub unsafe fn RunWasm_F16x8SqrtRaw(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -3292,7 +3292,7 @@ pub unsafe fn RunF16x8RoundRaw(
     round: Option<unsafe fn(u16) -> u16>,
 ) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -7320,7 +7320,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test {
 
 pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kLanes: i32 = 8;
@@ -7449,14 +7449,14 @@ pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
         }
         i = i.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunWasm_F16x8AddRaw_Lambda_390::call(&raw const check);
@@ -7745,7 +7745,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test {
 
 pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -7966,14 +7966,14 @@ pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
         }
         left = left.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunWasm_F16x8SubRaw_Lambda_485::call(&raw const check);
@@ -8310,7 +8310,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test {
 
 pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -8545,14 +8545,14 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
         }
         left = left.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunWasm_F16x8MulRaw_Lambda_583::call(&raw const check);
@@ -8898,7 +8898,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test {
 
 pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -9160,14 +9160,14 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
         }
         left = left.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunWasm_F16x8DivRaw_Lambda_708::call(&raw const check);
@@ -9344,7 +9344,7 @@ pub static RunWasm_F16x8DivRaw_inputs: rt::Const<[u16; 48]> = rt::Const::new([
 
 pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: bool) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -9601,14 +9601,14 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
         }
         left = left.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunF16x8PminPmaxRaw_Lambda_842::call(&raw const check);
@@ -10140,7 +10140,7 @@ pub unsafe fn RunWasm_F16x8PmaxRaw(execution_tier: TestExecutionTier) { RunF16x8
 
 pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(runner, WasmRunner_i32);
+    rt::local!(runner, WasmRunner_i32);
     WasmRunner_i32::ctor(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
@@ -10395,14 +10395,14 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
         }
         left = left.wrapping_add(kLanes as usize);
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
         for lane in 0..2i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunF16x8MinMaxRaw_Lambda_949::call(&raw const check);
@@ -11128,7 +11128,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test {
 
 pub unsafe fn RunWasm_F16x8ConvertI16x8(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
@@ -11423,7 +11423,7 @@ impl RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test {
 
 pub unsafe fn RunWasm_I16x8ConvertF16x8(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
@@ -11698,7 +11698,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test {
 
 pub unsafe fn RunWasm_F16x8DemoteF32x4Zero(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -11942,7 +11942,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test {
 
 pub unsafe fn RunWasm_F16x8DemoteF64x2Zero(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f64);
+    rt::local!(r, WasmRunner_i32_f64);
     WasmRunner_i32_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -12186,7 +12186,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test {
 
 pub unsafe fn RunWasm_F32x4PromoteLowF16x8(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -12368,7 +12368,7 @@ impl RunWasmF16Test_F16x8FmaReference_Test {
 
 pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kLanes: i32 = 8;
@@ -12853,14 +12853,14 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
             }
         }
     }
-    let mut rng = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rng, 0xf16f00);
+    rt::local!(rng, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rng, 0xf16f00);
     for _ in 0..1024i32 {
         for lane in 0..3i32.wrapping_mul(kLanes) {
             TestingModuleBuilder::WriteMemory_u16(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
-                RandomNumberGenerator::NextInt_i32(&raw mut rng, 65536) as u16,
+                RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
             );
         }
         RunF16x8FmaRaw_Lambda_1285::call(&raw const check);
@@ -13687,7 +13687,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test {
 
 pub unsafe fn RunWasm_F16x8Qfma(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32_f32_f32);
+    rt::local!(r, WasmRunner_i32_f32_f32_f32);
     WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up global to hold output.
@@ -13935,7 +13935,7 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test {
 
 pub unsafe fn RunWasm_F16x8Qfms(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::large!(r, WasmRunner_i32_f32_f32_f32);
+    rt::local!(r, WasmRunner_i32_f32_f32_f32);
     WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up global to hold output.

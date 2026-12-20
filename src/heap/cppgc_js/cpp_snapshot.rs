@@ -629,11 +629,11 @@ impl GraphBuildingVisitor {
         if value_desc.base_object_payload.is_null() {
             // Value does not represent an actual GarbageCollected object but rather
             // should be traced eagerly.
-            let mut key_visitor = rt::room!(Self);
-            Self::ctor(&raw mut key_visitor, (*this).graph_builder_, &raw const key_scope);
-            let _key_visitor = rt::guard(&raw mut key_visitor);
-            Self::set_edge_name(&raw mut key_visitor, *kEphemeronEdgeName.p());
-            rt::known(value_desc.callback)(&raw mut key_visitor.base.base, value);
+            rt::local!(key_visitor, Self);
+            Self::ctor(key_visitor, (*this).graph_builder_, &raw const key_scope);
+            let _key_visitor = rt::guard(key_visitor);
+            Self::set_edge_name(key_visitor, *kEphemeronEdgeName.p());
+            rt::known(value_desc.callback)(&raw mut (*key_visitor).base.base, value);
             return;
         }
         // Regular path where both key and value are GarbageCollected objects.
@@ -880,21 +880,24 @@ impl LiveObjectsIterator {
         }
         let entry = CppGraphBuilderImpl::GetOrCreateNode((*this).graph_builder_, header);
         let parent_scope = ParentScope::new(entry, parent_scope_type::kRegular);
-        let mut object_visitor = rt::room!(GraphBuildingVisitor);
-        GraphBuildingVisitor::ctor(&raw mut object_visitor, (*this).graph_builder_, &raw const parent_scope);
-        let _object_visitor = rt::guard(&raw mut object_visitor);
+        rt::local!(object_visitor, GraphBuildingVisitor);
+        GraphBuildingVisitor::ctor(object_visitor, (*this).graph_builder_, &raw const parent_scope);
+        let _object_visitor = rt::guard(object_visitor);
         let weak_desc = CppGraphBuilderImpl::GetWeakContainerTraceDescriptor((*this).graph_builder_, header);
         if !weak_desc.is_null() && !CppGraphBuilderImpl::IsReachableFromStack((*this).graph_builder_, header) {
             // For WeakContainers we call the weak tracing method if available.
             // WeakContainer do not need to have a callback, see
             // ProcessWeakContainer() in cppgc/marking-state.h.
             if (*weak_desc).callback.is_some() {
-                rt::known((*weak_desc).callback)(&raw mut object_visitor.base.base, (*weak_desc).base_object_payload);
+                rt::known((*weak_desc).callback)(
+                    &raw mut (*object_visitor).base.base,
+                    (*weak_desc).base_object_payload,
+                );
             }
         } else {
             // For all other cases we call the regular Trace() method on that object.
             // This is the default case.
-            HeapObjectHeader::TraceImpl_0(header, &raw mut object_visitor.base.base);
+            HeapObjectHeader::TraceImpl_0(header, &raw mut (*object_visitor).base.base);
         }
         true
     }
@@ -1266,12 +1269,12 @@ impl CppGraphBuilderImpl {
         // Sweeping from a previous GC might still be running, in which case not all
         // pages have been returned to spaces yet.
         Sweeper::FinishIfRunning(HeapBase::sweeper((*this).cpp_heap_ as *mut HeapBase));
-        let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
+        rt::local!(no_gc, DisallowGarbageCollectionScope);
         DisallowGarbageCollectionScope::ctor(
-            &raw mut no_gc,
+            no_gc,
             crate::include::v8_cppgc::CppHeap::GetHeapHandle(&raw mut (*(*this).cpp_heap_).base_CppHeap),
         );
-        let _no_gc = rt::guard(&raw mut no_gc);
+        let _no_gc = rt::guard(no_gc);
         // (1) Discover all wrappers and weak containers first. This iterates over all
         // objects in the heap to find all objects traced through TraceWeakContainer()
         // and TracedReferences with back references.
@@ -1296,18 +1299,18 @@ impl CppGraphBuilderImpl {
             let traced_handles_root = Self::AddRootNode(this, c"C++ native stack traced handles".as_ptr());
             let traced_handles_parent_scope = ParentScope::new(traced_handles_root, parent_scope_type::kRoot);
             let mut root_object_visitor = GraphBuildingRootVisitor::new(this, &raw const native_stack_parent_scope);
-            let mut stack_visitor = rt::room!(GraphBuildingStackVisitor);
+            rt::local!(stack_visitor, GraphBuildingStackVisitor);
             GraphBuildingStackVisitor::ctor(
-                &raw mut stack_visitor,
+                stack_visitor,
                 this,
                 (*this).cpp_heap_,
                 &raw mut root_object_visitor,
                 &raw const traced_handles_parent_scope,
             );
-            let _stack_visitor = rt::guard(&raw mut stack_visitor);
+            let _stack_visitor = rt::guard(stack_visitor);
             Stack::IteratePointersUntilMarker(
                 CppHeap::stack((*this).cpp_heap_),
-                &raw mut stack_visitor.base_StackVisitor,
+                &raw mut (*stack_visitor).base_StackVisitor,
             );
         }
         // (2b) Add persistent roots.
@@ -1322,9 +1325,9 @@ impl CppGraphBuilderImpl {
             let root_node = Self::AddRootNode(this, c"C++ CrossThreadPersistent roots".as_ptr());
             let parent_scope = ParentScope::new(root_node, parent_scope_type::kRoot);
             let mut root_object_visitor = GraphBuildingRootVisitor::new(this, &raw const parent_scope);
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             CrossThreadPersistentRegion::Iterate(
                 HeapBase::GetStrongCrossThreadPersistentRegion((*this).cpp_heap_ as *mut HeapBase),
                 &raw mut root_object_visitor.base.base,
@@ -1357,10 +1360,10 @@ impl CppGraphBuilder {
         cpp_heap_wrappers: *mut flat_hash_set_3723,
     ) {
         rt::check!(!generator.is_null(), V8_Fatal, c"(generator) != nullptr");
-        let mut graph_builder = rt::room!(CppGraphBuilderImpl);
-        CppGraphBuilderImpl::ctor(&raw mut graph_builder, cpp_heap, generator, cpp_heap_wrappers);
-        let _graph_builder = rt::guard(&raw mut graph_builder);
-        CppGraphBuilderImpl::Run(&raw mut graph_builder);
+        rt::local!(graph_builder, CppGraphBuilderImpl);
+        CppGraphBuilderImpl::ctor(graph_builder, cpp_heap, generator, cpp_heap_wrappers);
+        let _graph_builder = rt::guard(graph_builder);
+        CppGraphBuilderImpl::Run(graph_builder);
     }
 }
 

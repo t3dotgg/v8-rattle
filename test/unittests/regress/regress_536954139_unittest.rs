@@ -72,10 +72,10 @@ impl DisasmX64RegressTest_Regress536954139_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // `62 F2 75 08 39 C2` should disassemble as `vpminsd`, not `vpminsq`.
         let mut code: [u8; 6] = [0x62, 0xF2, 0x75, 8, 0x39, 0xC2];
-        rt::large!(converter, NameConverter);
+        rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let mut disassembler = Disassembler::new(converter, Disassembler::kAbortOnUnimplementedOpcode);
-        rt::large!(buffer, array_i8_128);
+        rt::local!(buffer, array_i8_128);
         *array_i8_128::op_index(buffer, 0) = 0;
         Disassembler::InstructionDecode(&raw mut disassembler, Vector_i8::new_i8_128(buffer), &raw mut code as *mut u8);
         {

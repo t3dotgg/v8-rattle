@@ -46,12 +46,12 @@ impl V8Regex {
             };
             return;
         }
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         let mut flags: u32 = RegExp::kNone;
         if !caseSensitive {
             flags |= RegExp::kIgnoreCase;
@@ -61,16 +61,16 @@ impl V8Regex {
         }
         let mut regex = Local_RegExp::new();
         // Protect against reentrant debugger calls via interrupts.
-        let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
-        let _no_interrupts = rt::guard(&raw mut no_interrupts);
-        let mut allow_js = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_js, V8InspectorImpl::isolate((*this).m_inspector));
-        let _allow_js = rt::guard(&raw mut allow_js);
+        rt::local!(no_interrupts, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
+        let _no_interrupts = rt::guard(no_interrupts);
+        rt::local!(allow_js, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_js, V8InspectorImpl::isolate((*this).m_inspector));
+        let _allow_js = rt::guard(allow_js);
         if MaybeLocal_RegExp::ToLocal_RegExp(&RegExp::New(context, toV8String(isolate, pattern), flags), &raw mut regex)
         {
             PersistentBase_RegExp::Reset_RegExp(&raw mut (*this).m_regex.base, isolate, &raw const regex);
-        } else if TryCatch::HasCaught(&raw const tryCatch) {
+        } else if TryCatch::HasCaught(tryCatch) {
             {
                 let mut t_3 = rt::room!(Local_Message);
                 rt::temp!(t_2, String16);
@@ -78,7 +78,7 @@ impl V8Regex {
                     t_2.p(),
                     isolate,
                     Message::Get(Local_Message::op_arrow({
-                        t_3 = TryCatch::Message(&raw const tryCatch);
+                        t_3 = TryCatch::Message(tryCatch);
                         &raw const t_3
                     })),
                 );
@@ -110,22 +110,22 @@ impl V8Regex {
         if !MaybeLocal_Context::ToLocal_Context(&V8InspectorImpl::regexContext((*this).m_inspector), &raw mut context) {
             return -1;
         }
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
-        let mut microtasks = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks = rt::guard(&raw mut microtasks);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
+        rt::local!(microtasks, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasks = rt::guard(microtasks);
         // Protect against reentrant debugger calls via interrupts.
-        let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
-        let _no_interrupts = rt::guard(&raw mut no_interrupts);
-        let mut allow_js = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_js, V8InspectorImpl::isolate((*this).m_inspector));
-        let _allow_js = rt::guard(&raw mut allow_js);
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(no_interrupts, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
+        let _no_interrupts = rt::guard(no_interrupts);
+        rt::local!(allow_js, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_js, V8InspectorImpl::isolate((*this).m_inspector));
+        let _allow_js = rt::guard(allow_js);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         let regex = PersistentBase_RegExp::Get(&raw const (*this).m_regex.base, isolate);
         let mut exec_ = Local_Value::new();
         if !MaybeLocal_Value::ToLocal_Value(

@@ -743,11 +743,11 @@ impl StateValuesIteratorTest_TreeFromVector_Test {
             let mut count_done: bool = false;
             while !count_done {
                 {
-                    let mut gtest_trace_100 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_100, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_100,
+                            gtest_trace_100,
                             c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
                             100,
                             Message::op_shl_i32(
@@ -765,31 +765,31 @@ impl StateValuesIteratorTest_TreeFromVector_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_100 = rt::guard(&raw mut gtest_trace_100);
+                    let _gtest_trace_100 = rt::guard(gtest_trace_100);
                     while !count_done {
                         {
-                            let mut javascript = rt::room!(JSOperatorBuilder);
+                            rt::local!(javascript, JSOperatorBuilder);
                             JSOperatorBuilder::ctor(
-                                &raw mut javascript,
+                                javascript,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
-                            let mut machine = rt::room!(MachineOperatorBuilder);
+                            rt::local!(machine, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
-                                &raw mut machine,
+                                machine,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                 MachineType::PointerRepresentation(),
                                 MachineOperatorBuilder::kNoFlags,
                                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                             );
-                            rt::large!(jsgraph, JSGraph);
+                            rt::local!(jsgraph, JSGraph);
                             JSGraph::ctor(
                                 jsgraph,
                                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                 GraphTest::graph(this as *mut GraphTest),
                                 GraphTest::common(this as *mut GraphTest),
-                                &raw mut javascript,
+                                javascript,
                                 std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
-                                &raw mut machine,
+                                machine,
                             );
                             let _jsgraph = rt::guard(jsgraph);
                             // Generate the input vector.
@@ -803,10 +803,10 @@ impl StateValuesIteratorTest_TreeFromVector_Test {
                                 );
                             }
                             // Build the tree.
-                            let mut builder = rt::room!(StateValuesCache);
-                            StateValuesCache::ctor(&raw mut builder, jsgraph);
+                            rt::local!(builder, StateValuesCache);
+                            StateValuesCache::ctor(builder, jsgraph);
                             let values_node = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
@@ -1002,11 +1002,11 @@ impl StateValuesIteratorTest_TreeFromVectorWithLiveness_Test {
             let mut count_done: bool = false;
             while !count_done {
                 {
-                    let mut gtest_trace_130 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_130, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_130,
+                            gtest_trace_130,
                             c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
                             130,
                             Message::op_shl_i32(
@@ -1024,31 +1024,31 @@ impl StateValuesIteratorTest_TreeFromVectorWithLiveness_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_130 = rt::guard(&raw mut gtest_trace_130);
+                    let _gtest_trace_130 = rt::guard(gtest_trace_130);
                     while !count_done {
                         {
-                            let mut javascript = rt::room!(JSOperatorBuilder);
+                            rt::local!(javascript, JSOperatorBuilder);
                             JSOperatorBuilder::ctor(
-                                &raw mut javascript,
+                                javascript,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
-                            let mut machine = rt::room!(MachineOperatorBuilder);
+                            rt::local!(machine, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
-                                &raw mut machine,
+                                machine,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                 MachineType::PointerRepresentation(),
                                 MachineOperatorBuilder::kNoFlags,
                                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                             );
-                            rt::large!(jsgraph, JSGraph);
+                            rt::local!(jsgraph, JSGraph);
                             JSGraph::ctor(
                                 jsgraph,
                                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                 GraphTest::graph(this as *mut GraphTest),
                                 GraphTest::common(this as *mut GraphTest),
-                                &raw mut javascript,
+                                javascript,
                                 std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
-                                &raw mut machine,
+                                machine,
                             );
                             let _jsgraph = rt::guard(jsgraph);
                             // Generate the input vector.
@@ -1062,35 +1062,35 @@ impl StateValuesIteratorTest_TreeFromVectorWithLiveness_Test {
                                 );
                             }
                             // Generate the input liveness.
-                            let mut liveness = rt::room!(BytecodeLivenessState);
+                            rt::local!(liveness, BytecodeLivenessState);
                             BytecodeLivenessState::ctor(
-                                &raw mut liveness,
+                                liveness,
                                 count,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             for i in 0..count {
                                 if i % 3 == 0 {
-                                    BytecodeLivenessState::MarkRegisterLive(&raw mut liveness, i);
+                                    BytecodeLivenessState::MarkRegisterLive(liveness, i);
                                 }
                             }
                             // Build the tree.
-                            let mut builder = rt::room!(StateValuesCache);
-                            StateValuesCache::ctor(&raw mut builder, jsgraph);
+                            rt::local!(builder, StateValuesCache);
+                            StateValuesCache::ctor(builder, jsgraph);
                             let values_node = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
                                     internal_ZoneVector_Node_ptr_45226::front(&raw mut inputs)
                                 },
                                 internal_ZoneVector_Node_ptr_45226::size(&raw const inputs),
-                                &raw const liveness,
+                                liveness,
                             );
                             // Check the tree contents with vector.
                             let mut i: i32 = 0;
                             let mut it: StateValuesAccess_iterator = StateValuesAccess::new(values_node).begin();
                             while !StateValuesAccess_iterator::done(&raw const it) {
-                                if BytecodeLivenessState::RegisterIsLive(&raw const liveness, i) {
+                                if BytecodeLivenessState::RegisterIsLive(liveness, i) {
                                     {
                                         let mut gtest_ar = rt::room!(AssertionResult);
                                         {
@@ -1301,11 +1301,11 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
             let mut count_done: bool = false;
             while !count_done {
                 {
-                    let mut gtest_trace_173 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_173, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_173,
+                            gtest_trace_173,
                             c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
                             173,
                             Message::op_shl_i32(
@@ -1323,31 +1323,31 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_173 = rt::guard(&raw mut gtest_trace_173);
+                    let _gtest_trace_173 = rt::guard(gtest_trace_173);
                     while !count_done {
                         {
-                            let mut javascript = rt::room!(JSOperatorBuilder);
+                            rt::local!(javascript, JSOperatorBuilder);
                             JSOperatorBuilder::ctor(
-                                &raw mut javascript,
+                                javascript,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
-                            let mut machine = rt::room!(MachineOperatorBuilder);
+                            rt::local!(machine, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
-                                &raw mut machine,
+                                machine,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                 MachineType::PointerRepresentation(),
                                 MachineOperatorBuilder::kNoFlags,
                                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                             );
-                            rt::large!(jsgraph, JSGraph);
+                            rt::local!(jsgraph, JSGraph);
                             JSGraph::ctor(
                                 jsgraph,
                                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                 GraphTest::graph(this as *mut GraphTest),
                                 GraphTest::common(this as *mut GraphTest),
-                                &raw mut javascript,
+                                javascript,
                                 std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
-                                &raw mut machine,
+                                machine,
                             );
                             let _jsgraph = rt::guard(jsgraph);
                             // Generate the input vector.
@@ -1361,10 +1361,10 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
                                 );
                             }
                             // Build two trees from the same data.
-                            let mut builder = rt::room!(StateValuesCache);
-                            StateValuesCache::ctor(&raw mut builder, jsgraph);
+                            rt::local!(builder, StateValuesCache);
+                            StateValuesCache::ctor(builder, jsgraph);
                             let node1 = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
@@ -1374,7 +1374,7 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
                                 std::ptr::null::<BytecodeLivenessState>(),
                             );
                             let node2 = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
@@ -1521,11 +1521,11 @@ impl StateValuesIteratorTest_BuildTreeWithLivenessIdentical_Test {
             let mut count_done: bool = false;
             while !count_done {
                 {
-                    let mut gtest_trace_201 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_201, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_201,
+                            gtest_trace_201,
                             c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
                             201,
                             Message::op_shl_i32(
@@ -1543,31 +1543,31 @@ impl StateValuesIteratorTest_BuildTreeWithLivenessIdentical_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_201 = rt::guard(&raw mut gtest_trace_201);
+                    let _gtest_trace_201 = rt::guard(gtest_trace_201);
                     while !count_done {
                         {
-                            let mut javascript = rt::room!(JSOperatorBuilder);
+                            rt::local!(javascript, JSOperatorBuilder);
                             JSOperatorBuilder::ctor(
-                                &raw mut javascript,
+                                javascript,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
-                            let mut machine = rt::room!(MachineOperatorBuilder);
+                            rt::local!(machine, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
-                                &raw mut machine,
+                                machine,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                 MachineType::PointerRepresentation(),
                                 MachineOperatorBuilder::kNoFlags,
                                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                             );
-                            rt::large!(jsgraph, JSGraph);
+                            rt::local!(jsgraph, JSGraph);
                             JSGraph::ctor(
                                 jsgraph,
                                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                 GraphTest::graph(this as *mut GraphTest),
                                 GraphTest::common(this as *mut GraphTest),
-                                &raw mut javascript,
+                                javascript,
                                 std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
-                                &raw mut machine,
+                                machine,
                             );
                             let _jsgraph = rt::guard(jsgraph);
                             // Generate the input vector.
@@ -1581,39 +1581,39 @@ impl StateValuesIteratorTest_BuildTreeWithLivenessIdentical_Test {
                                 );
                             }
                             // Generate the input liveness.
-                            let mut liveness = rt::room!(BytecodeLivenessState);
+                            rt::local!(liveness, BytecodeLivenessState);
                             BytecodeLivenessState::ctor(
-                                &raw mut liveness,
+                                liveness,
                                 count,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             for i in 0..count {
                                 if i % 3 == 0 {
-                                    BytecodeLivenessState::MarkRegisterLive(&raw mut liveness, i);
+                                    BytecodeLivenessState::MarkRegisterLive(liveness, i);
                                 }
                             }
                             // Build two trees from the same data.
-                            let mut builder = rt::room!(StateValuesCache);
-                            StateValuesCache::ctor(&raw mut builder, jsgraph);
+                            rt::local!(builder, StateValuesCache);
+                            StateValuesCache::ctor(builder, jsgraph);
                             let node1 = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
                                     internal_ZoneVector_Node_ptr_45226::front(&raw mut inputs)
                                 },
                                 internal_ZoneVector_Node_ptr_45226::size(&raw const inputs),
-                                &raw const liveness,
+                                liveness,
                             );
                             let node2 = StateValuesCache::GetNodeForValues(
-                                &raw mut builder,
+                                builder,
                                 if internal_ZoneVector_Node_ptr_45226::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
                                     internal_ZoneVector_Node_ptr_45226::front(&raw mut inputs)
                                 },
                                 internal_ZoneVector_Node_ptr_45226::size(&raw const inputs),
-                                &raw const liveness,
+                                liveness,
                             );
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);

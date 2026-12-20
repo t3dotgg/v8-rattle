@@ -33,21 +33,21 @@ impl CompilationStatistics {
         stats: *const CompilationStatistics_BasicStats,
     ) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex_));
-        let mut phase_name_str = rt::room!(string);
-        string::ctor_0(&raw mut phase_name_str, phase_name, rt::zeroed!(allocator_i8));
-        let _phase_name_str = rt::guard(&raw mut phase_name_str);
-        let mut it = map_string_PhaseStats::find(&raw mut (*this).phase_map_, &raw const phase_name_str);
+        rt::local!(phase_name_str, string);
+        string::ctor_0(phase_name_str, phase_name, rt::zeroed!(allocator_i8));
+        let _phase_name_str = rt::guard(phase_name_str);
+        let mut it = map_string_PhaseStats::find(&raw mut (*this).phase_map_, phase_name_str);
         if op_eq___map_iterator_c606_ref(it, map_string_PhaseStats::end(&raw mut (*this).phase_map_)) {
-            let mut phase_stats = rt::room!(CompilationStatistics_PhaseStats);
+            rt::local!(phase_stats, CompilationStatistics_PhaseStats);
             CompilationStatistics_PhaseStats::ctor_usize(
-                &raw mut phase_stats,
+                phase_stats,
                 map_string_PhaseStats::size(&raw const (*this).phase_map_),
                 phase_kind_name,
             );
-            let _phase_stats = rt::guard(&raw mut phase_stats);
+            let _phase_stats = rt::guard(phase_stats);
             {
                 rt::temp!(t_1, pair_string_PhaseStats);
-                make_pair_string_ref_PhaseStats_ref(t_1.p(), &raw mut phase_name_str, &raw mut phase_stats);
+                make_pair_string_ref_PhaseStats_ref(t_1.p(), phase_name_str, phase_stats);
                 it = map_string_PhaseStats::insert_pair_string_PhaseStats_0(&raw mut (*this).phase_map_, t_1.live())
                     .first;
             }
@@ -64,20 +64,20 @@ impl CompilationStatistics {
         stats: *const CompilationStatistics_BasicStats,
     ) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex_));
-        let mut phase_kind_name_str = rt::room!(string);
-        string::ctor_0(&raw mut phase_kind_name_str, phase_kind_name, rt::zeroed!(allocator_i8));
-        let _phase_kind_name_str = rt::guard(&raw mut phase_kind_name_str);
-        let mut it = map_string_OrderedStats::find(&raw mut (*this).phase_kind_map_, &raw const phase_kind_name_str);
+        rt::local!(phase_kind_name_str, string);
+        string::ctor_0(phase_kind_name_str, phase_kind_name, rt::zeroed!(allocator_i8));
+        let _phase_kind_name_str = rt::guard(phase_kind_name_str);
+        let mut it = map_string_OrderedStats::find(&raw mut (*this).phase_kind_map_, phase_kind_name_str);
         if op_eq___map_iterator_ef54_ref(it, map_string_OrderedStats::end(&raw mut (*this).phase_kind_map_)) {
-            let mut phase_kind_stats = rt::room!(CompilationStatistics_OrderedStats);
+            rt::local!(phase_kind_stats, CompilationStatistics_OrderedStats);
             CompilationStatistics_OrderedStats::ctor(
-                &raw mut phase_kind_stats,
+                phase_kind_stats,
                 map_string_OrderedStats::size(&raw const (*this).phase_kind_map_),
             );
-            let _phase_kind_stats = rt::guard(&raw mut phase_kind_stats);
+            let _phase_kind_stats = rt::guard(phase_kind_stats);
             {
                 rt::temp!(t_1, pair_string_OrderedStats);
-                make_pair_string_ref_OrderedStats_ref(t_1.p(), &raw mut phase_kind_name_str, &raw mut phase_kind_stats);
+                make_pair_string_ref_OrderedStats_ref(t_1.p(), phase_kind_name_str, phase_kind_stats);
                 it = map_string_OrderedStats::insert_pair_string_OrderedStats_0(
                     &raw mut (*this).phase_kind_map_,
                     t_1.live(),
@@ -115,7 +115,7 @@ impl CompilationStatistics_BasicStats {
     }
 
     pub unsafe fn AsJSON(ret: *mut string, this: *mut Self) {
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
         op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"function_name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), &raw const (*this).function_name_), c"\"".as_ptr()), c",\"".as_ptr()), c"total_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).total_allocated_bytes_), c",\"".as_ptr()), c"max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).max_allocated_bytes_), c",\"".as_ptr()), c"absolute_max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).absolute_max_allocated_bytes_), c"}".as_ptr());
@@ -132,7 +132,7 @@ pub unsafe fn WriteLine(
     total_stats: *const CompilationStatistics_BasicStats,
 ) {
     let kBufferSize: usize = 128;
-    rt::large!(buffer, [i8; 128]);
+    rt::local!(buffer, [i8; 128]);
     let ms = TimeDelta::InMillisecondsF(&raw const (*stats).delta_);
     let percent: f64 = (*stats).delta_.PercentOf((*total_stats).delta_);
     let size_percent: f64 =
@@ -223,24 +223,24 @@ pub unsafe fn op_shl(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut
     // pointers into them.
     let s: *mut CompilationStatistics = (*ps).s;
     let _guard = rt::scoped(MutexGuard::new(&raw mut (*s).access_mutex_));
-    let mut sorted_phase_kinds = rt::room!(vector_e9c6);
-    vector_e9c6::ctor(&raw mut sorted_phase_kinds, map_string_OrderedStats::size(&raw const (*s).phase_kind_map_));
-    let _sorted_phase_kinds = rt::guard(&raw mut sorted_phase_kinds);
+    rt::local!(sorted_phase_kinds, vector_e9c6);
+    vector_e9c6::ctor(sorted_phase_kinds, map_string_OrderedStats::size(&raw const (*s).phase_kind_map_));
+    let _sorted_phase_kinds = rt::guard(sorted_phase_kinds);
     let mut it = map_string_OrderedStats::begin(&raw mut (*s).phase_kind_map_);
     while op_ne___map_iterator_ef54_ref(it, map_string_OrderedStats::end(&raw mut (*s).phase_kind_map_)) {
         *vector_e9c6::op_index(
-            &raw mut sorted_phase_kinds,
+            sorted_phase_kinds,
             (*__map_iterator_ef54::op_arrow(&raw const it)).second.insert_order_,
         ) = __map_const_iterator_c9b9::new___map_iterator_ef54(it);
         __map_iterator_ef54::op_inc(&raw mut it);
     }
-    let mut sorted_phases = rt::room!(vector_87f0);
-    vector_87f0::ctor(&raw mut sorted_phases, map_string_PhaseStats::size(&raw const (*s).phase_map_));
-    let _sorted_phases = rt::guard(&raw mut sorted_phases);
+    rt::local!(sorted_phases, vector_87f0);
+    vector_87f0::ctor(sorted_phases, map_string_PhaseStats::size(&raw const (*s).phase_map_));
+    let _sorted_phases = rt::guard(sorted_phases);
     let mut it = map_string_PhaseStats::begin(&raw mut (*s).phase_map_);
     while op_ne___map_iterator_c606_ref(it, map_string_PhaseStats::end(&raw mut (*s).phase_map_)) {
         *vector_87f0::op_index(
-            &raw mut sorted_phases,
+            sorted_phases,
             (*__map_iterator_c606::op_arrow(&raw const it)).second.base.insert_order_,
         ) = __map_const_iterator_2e1c::new___map_iterator_c606(it);
         __map_iterator_c606::op_inc(&raw mut it);
@@ -248,15 +248,12 @@ pub unsafe fn op_shl(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut
     if !(*ps).machine_output {
         WriteHeader(os, (*ps).compiler);
     }
-    for phase_kind_it in rt::each(
-        vector_e9c6::begin(&raw mut sorted_phase_kinds).__i_,
-        vector_e9c6::end(&raw mut sorted_phase_kinds).__i_,
-    ) {
+    for phase_kind_it in
+        rt::each(vector_e9c6::begin(sorted_phase_kinds).__i_, vector_e9c6::end(sorted_phase_kinds).__i_)
+    {
         let phase_kind_name: *const string = &raw const (*__map_const_iterator_c9b9::op_arrow(phase_kind_it)).first;
         if !(*ps).machine_output {
-            for phase_it in
-                rt::each(vector_87f0::begin(&raw mut sorted_phases).__i_, vector_87f0::end(&raw mut sorted_phases).__i_)
-            {
+            for phase_it in rt::each(vector_87f0::begin(sorted_phases).__i_, vector_87f0::end(sorted_phases).__i_) {
                 let phase_stats: *const CompilationStatistics_PhaseStats =
                     &raw const (*__map_const_iterator_2e1c::op_arrow(phase_it)).second;
                 if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(

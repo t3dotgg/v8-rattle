@@ -1443,9 +1443,9 @@ impl Ast {
 
     #[inline]
     pub unsafe fn AddEnumDescription(this: *mut Self, description: *mut EnumDescription) {
-        let mut name = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut name, &raw const (*description).name);
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        string::__Cr_ctor_string_ref_366d5(name, &raw const (*description).name);
+        let _name = rt::guard(name);
         vector_EnumDescription::push_back(&raw mut (*this).enum_descriptions_, description);
     }
 

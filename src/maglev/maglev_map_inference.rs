@@ -225,7 +225,7 @@ impl MapInference_MaglevGraphBuilder {
             if MaglevGraphBuilder::is_tracing((*this).reducer_) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         MaglevGraphBuilder::tracer(t_2.p(), (*this).reducer_);
                         t_2.live()
@@ -242,7 +242,7 @@ impl MapInference_MaglevGraphBuilder {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::large!(maps_vector, SmallZoneVector_MapRef_8);
+            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
             SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
@@ -305,7 +305,7 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
             if MaglevReducer_MaglevGraphBuilder::is_tracing((*this).reducer_) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         MaglevReducer_MaglevGraphBuilder::tracer(t_2.p(), (*this).reducer_);
                         t_2.live()
@@ -322,7 +322,7 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::large!(maps_vector, SmallZoneVector_MapRef_8);
+            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
             SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
@@ -387,7 +387,7 @@ impl MapInference_0366 {
             if MaglevReducer_MaglevGraphOptimizer::is_tracing((*this).reducer_) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), (*this).reducer_);
                         t_2.live()
@@ -404,7 +404,7 @@ impl MapInference_0366 {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::large!(maps_vector, SmallZoneVector_MapRef_8);
+            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
             SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,

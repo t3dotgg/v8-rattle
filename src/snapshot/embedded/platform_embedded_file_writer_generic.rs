@@ -103,20 +103,11 @@ impl PlatformEmbeddedFileWriterGeneric {
     pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
         // Replace any Windows style paths (backslashes) with forward
         // slashes.
-        let mut fixed_filename = rt::room!(string);
-        string::ctor_0(&raw mut fixed_filename, filename, rt::zeroed!(allocator_i8));
-        let _fixed_filename = rt::guard(&raw mut fixed_filename);
-        replace___wrap_iter_i8_ptr_i8(
-            string::begin(&raw mut fixed_filename),
-            string::end(&raw mut fixed_filename),
-            &92,
-            &(b'/' as i8),
-        );
-        rt::fprintf(
-            (*this).base.fp_,
-            c".file %d \"%s\"\n".as_ptr(),
-            rt::va!(fileid, string::c_str(&raw const fixed_filename)),
-        );
+        rt::local!(fixed_filename, string);
+        string::ctor_0(fixed_filename, filename, rt::zeroed!(allocator_i8));
+        let _fixed_filename = rt::guard(fixed_filename);
+        replace___wrap_iter_i8_ptr_i8(string::begin(fixed_filename), string::end(fixed_filename), &92, &(b'/' as i8));
+        rt::fprintf((*this).base.fp_, c".file %d \"%s\"\n".as_ptr(), rt::va!(fileid, string::c_str(fixed_filename)));
     }
 
     pub unsafe fn FileEpilogue(this: *mut Self) {

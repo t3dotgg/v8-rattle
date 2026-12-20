@@ -2062,13 +2062,13 @@ pub unsafe fn FlagOps_optional_string(
         flag_op::kParse => {
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
-            let mut temp = rt::room!(optional_string);
-            optional_string::__Cr_ctor_optional_string_ref_430f6(&raw mut temp, v2 as *const optional_string);
-            let _temp = rt::guard(&raw mut temp);
-            if !ParseFlag_optional_string(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
+            rt::local!(temp, optional_string);
+            optional_string::__Cr_ctor_optional_string_ref_430f6(temp, v2 as *const optional_string);
+            let _temp = rt::guard(temp);
+            if !ParseFlag_optional_string(*(v1 as *const string_view), temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            optional_string::__Cr_op_assign_optional_string_ref_da719(v2 as *mut optional_string, &raw mut temp);
+            optional_string::__Cr_op_assign_optional_string_ref_da719(v2 as *mut optional_string, temp);
             return v2;
         }
         flag_op::kUnparse => {
@@ -2196,13 +2196,13 @@ pub unsafe fn FlagOps_string(
         flag_op::kParse => {
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
-            let mut temp = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut temp, v2 as *const string);
-            let _temp = rt::guard(&raw mut temp);
-            if !ParseFlag_string(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
+            rt::local!(temp, string);
+            string::__Cr_ctor_string_ref_366d5(temp, v2 as *const string);
+            let _temp = rt::guard(temp);
+            if !ParseFlag_string(*(v1 as *const string_view), temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, &raw mut temp);
+            string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, temp);
             return v2;
         }
         flag_op::kUnparse => {

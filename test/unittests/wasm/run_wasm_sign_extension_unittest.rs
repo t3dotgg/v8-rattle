@@ -236,7 +236,7 @@ impl RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI8_Test {
 }
 
 pub unsafe fn RunWasm_I32SExtendI8(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -462,7 +462,7 @@ impl RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI16_Test {
 }
 
 pub unsafe fn RunWasm_I32SExtendI16(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -688,7 +688,7 @@ impl RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI8_Test {
 }
 
 pub unsafe fn RunWasm_I64SExtendI8(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize);
     WasmRunner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -915,7 +915,7 @@ impl RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI16_Test {
 }
 
 pub unsafe fn RunWasm_I64SExtendI16(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize);
     WasmRunner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1142,7 +1142,7 @@ impl RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI32_Test {
 }
 
 pub unsafe fn RunWasm_I64SExtendI32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize);
     WasmRunner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(

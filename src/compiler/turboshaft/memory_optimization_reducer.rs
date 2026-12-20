@@ -248,7 +248,7 @@ impl MemoryAnalyzer {
             }
         }
         {
-            rt::large!(range_2, SmallVector_Block_ptr_4);
+            rt::local!(range_2, SmallVector_Block_ptr_4);
             SuccessorBlocks(range_2, terminator);
             let ___range3 = rt::guard(range_2);
             for successor in rt::values(SmallVector_Block_ptr_4::begin(range_2), SmallVector_Block_ptr_4::end(range_2))
@@ -601,7 +601,7 @@ impl MemoryAnalyzer {
             return true;
         }
         if write_barrier_kind == kAssertNoWriteBarrier {
-            rt::large!(str_, stringstream);
+            rt::local!(str_, stringstream);
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             {

@@ -90,7 +90,7 @@ impl MemoryRegionTest_Construct_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSize: usize = 17;
-        rt::large!(dummy, [u8; 17]);
+        rt::local!(dummy, [u8; 17]);
         let region = MemoryRegion::new(dummy as *mut u8, kSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -275,7 +275,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSize: usize = 7;
-        rt::large!(dummy, [u8; 7]);
+        rt::local!(dummy, [u8; 7]);
         let region = MemoryRegion::new(dummy as *mut u8, kSize);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -521,7 +521,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSize: usize = 7;
-        rt::large!(dummy, [u8; 7]);
+        rt::local!(dummy, [u8; 7]);
         let region = MemoryRegion::new(dummy as *mut u8, kSize);
         let contained_region1 = MemoryRegion::new(dummy as *mut u8, kSize.wrapping_sub(1));
         {
@@ -801,12 +801,16 @@ impl PageBackendDeathTest_ReservationIsFreed_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                let mut allocator = rt::room!(PageAllocator);
-                                PageAllocator::ctor(&raw mut allocator);
+                                rt::local!(allocator, PageAllocator);
+                                PageAllocator::ctor(allocator);
                                 let mut base = std::ptr::null_mut::<u8>();
                                 {
-                                    rt::large!(backend, PageBackend);
-                                    PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+                                    rt::local!(backend, PageBackend);
+                                    PageBackend::ctor(
+                                        backend,
+                                        allocator as *mut crate::include::v8_platform::PageAllocator,
+                                        allocator as *mut crate::include::v8_platform::PageAllocator,
+                                    );
                                     let _backend = rt::guard(backend);
                                     base = PageBackend::TryAllocateLargePageMemory(backend, 1024);
                                 }
@@ -935,10 +939,14 @@ impl PageBackendTreeTest_AddNormalLookupRemove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let writable_base = PageBackend::TryAllocateNormalPageMemory(backend);
         let reserved_base = writable_base;
@@ -1211,13 +1219,16 @@ impl PageBackendTreeTest_AddLargeLookupRemove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
         let kLargeSize: usize = 5012;
-        let allocated_page_size =
-            RoundUp_usize(kLargeSize, PageAllocator::AllocatePageSize(&raw mut allocator) as isize);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        let allocated_page_size = RoundUp_usize(kLargeSize, PageAllocator::AllocatePageSize(allocator) as isize);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let writable_base = PageBackend::TryAllocateLargePageMemory(backend, kLargeSize);
         let reserved_base = writable_base;
@@ -1494,13 +1505,16 @@ impl PageBackendTreeTest_AddLookupRemoveMultiple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
         let kLargeSize: usize = 3127;
-        let allocated_page_size =
-            RoundUp_usize(kLargeSize, PageAllocator::AllocatePageSize(&raw mut allocator) as isize);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        let allocated_page_size = RoundUp_usize(kLargeSize, PageAllocator::AllocatePageSize(allocator) as isize);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let tree: *mut PageMemoryRegionTree = PageBackend::get_page_memory_region_tree_for_testing(backend);
         let writable_normal_base = PageBackend::TryAllocateNormalPageMemory(backend);
@@ -1842,10 +1856,14 @@ impl PageBackendPoolTest_ConstructorEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let pool: *mut NormalPageMemoryPool = PageBackend::page_pool(backend);
         {
@@ -1971,10 +1989,14 @@ impl PageBackendPoolTest_AddTake_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let pool: *mut NormalPageMemoryPool = PageBackend::page_pool(backend);
         let raw_pool: *mut vector_PageMemoryRegion_ptr = NormalPageMemoryPool::get_raw_pool_for_testing(pool);
@@ -2317,10 +2339,14 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let pool: *mut NormalPageMemoryPool = PageBackend::page_pool(backend);
         let raw_pool: *mut vector_PageMemoryRegion_ptr = NormalPageMemoryPool::get_raw_pool_for_testing(pool);
@@ -2811,10 +2837,14 @@ impl PageBackendPoolTest_PoolMemoryAccounting_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let pool: *mut NormalPageMemoryPool = PageBackend::page_pool(backend);
         let writable_base1 = PageBackend::TryAllocateNormalPageMemory(backend);
@@ -3035,10 +3065,14 @@ impl PageBackendTest_AllocateNormalUsesPool_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let writeable_base1 = PageBackend::TryAllocateNormalPageMemory(backend);
         {
@@ -3221,10 +3255,14 @@ impl PageBackendTest_AllocateLarge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let writeable_base1 = PageBackend::TryAllocateLargePageMemory(backend, 13731);
         {
@@ -3408,10 +3446,14 @@ impl PageBackendTest_LookupNormal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let writeable_base = PageBackend::TryAllocateNormalPageMemory(backend);
         {
@@ -3618,10 +3660,14 @@ impl PageBackendTest_LookupLarge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        rt::large!(backend, PageBackend);
-        PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        rt::local!(backend, PageBackend);
+        PageBackend::ctor(
+            backend,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+            allocator as *mut crate::include::v8_platform::PageAllocator,
+        );
         let _backend = rt::guard(backend);
         let kSize: usize = 7934;
         let writeable_base = PageBackend::TryAllocateLargePageMemory(backend, kSize);
@@ -3807,12 +3853,16 @@ impl PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
         let mut base = std::ptr::null_mut::<u8>();
         {
-            rt::large!(backend, PageBackend);
-            PageBackend::ctor(backend, &raw mut allocator.base, &raw mut allocator.base);
+            rt::local!(backend, PageBackend);
+            PageBackend::ctor(
+                backend,
+                allocator as *mut crate::include::v8_platform::PageAllocator,
+                allocator as *mut crate::include::v8_platform::PageAllocator,
+            );
             let _backend = rt::guard(backend);
             base = PageBackend::TryAllocateNormalPageMemory(backend);
         }

@@ -392,41 +392,41 @@ impl WorkloadsTest_Transition_Test {
         *SuperClass_alive_count_.p() = 0;
         *SubClass_alive_count_.p() = 0;
         *SubData_alive_count_.p() = 0;
-        let mut points_back1 = rt::room!(BasicPersistent_PointsBack_6ce3);
+        rt::local!(points_back1, BasicPersistent_PointsBack_6ce3);
         BasicPersistent_PointsBack_6ce3::ctor(
-            &raw mut points_back1,
+            points_back1,
             MakeGarbageCollected_PointsBack(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c5ae5.p() }),
         );
-        let _points_back1 = rt::guard(&raw mut points_back1);
-        let mut points_back2 = rt::room!(BasicPersistent_PointsBack_6ce3);
+        let _points_back1 = rt::guard(points_back1);
+        rt::local!(points_back2, BasicPersistent_PointsBack_6ce3);
         BasicPersistent_PointsBack_6ce3::ctor(
-            &raw mut points_back2,
+            points_back2,
             MakeGarbageCollected_PointsBack(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c95f4.p() }),
         );
-        let _points_back2 = rt::guard(&raw mut points_back2);
-        let mut super_class = rt::room!(BasicPersistent_SuperClass_5a92);
+        let _points_back2 = rt::guard(points_back2);
+        rt::local!(super_class, BasicPersistent_SuperClass_5a92);
         BasicPersistent_SuperClass_5a92::ctor(
-            &raw mut super_class,
+            super_class,
             MakeGarbageCollected_SuperClass_50b5(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-                &raw mut points_back1,
+                points_back1,
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_72d35.p() }),
         );
-        let _super_class = rt::guard(&raw mut super_class);
-        let mut sub_class = rt::room!(BasicPersistent_SubClass_StrongPersistentPolicy);
+        let _super_class = rt::guard(super_class);
+        rt::local!(sub_class, BasicPersistent_SubClass_StrongPersistentPolicy);
         BasicPersistent_SubClass_StrongPersistentPolicy::ctor(
-            &raw mut sub_class,
+            sub_class,
             MakeGarbageCollected_SubClass_7990(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-                &raw mut points_back2,
+                points_back2,
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_31a40.p() }),
         );
-        let _sub_class = rt::guard(&raw mut sub_class);
+        let _sub_class = rt::guard(sub_class);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -645,10 +645,10 @@ impl WorkloadsTest_Transition_Test {
             }
         }
         SuperClass::InvokeConservativeGCAndExpect(
-            BasicPersistent_SuperClass_5a92::op_arrow(&raw const super_class),
+            BasicPersistent_SuperClass_5a92::op_arrow(super_class),
             this as *mut WorkloadsTest,
-            BasicPersistent_SuperClass_5a92::Release(&raw mut super_class),
-            BasicPersistent_PointsBack_6ce3::Get(&raw const points_back1),
+            BasicPersistent_SuperClass_5a92::Release(super_class),
+            BasicPersistent_PointsBack_6ce3::Get(points_back1),
             2,
         );
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
@@ -767,7 +767,7 @@ impl WorkloadsTest_Transition_Test {
                 c"nullptr".as_ptr(),
                 c"points_back1->BackPointer()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(&raw const points_back1)),
+                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(points_back1)),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -787,7 +787,7 @@ impl WorkloadsTest_Transition_Test {
                 }
             }
         }
-        BasicPersistent_PointsBack_6ce3::Release(&raw mut points_back1);
+        BasicPersistent_PointsBack_6ce3::Release(points_back1);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -898,10 +898,10 @@ impl WorkloadsTest_Transition_Test {
             }
         }
         SuperClass::InvokeConservativeGCAndExpect(
-            BasicPersistent_SubClass_StrongPersistentPolicy::op_arrow(&raw const sub_class) as *mut SuperClass,
+            BasicPersistent_SubClass_StrongPersistentPolicy::op_arrow(sub_class) as *mut SuperClass,
             this as *mut WorkloadsTest,
-            BasicPersistent_SubClass_StrongPersistentPolicy::Release(&raw mut sub_class) as *mut SuperClass,
-            BasicPersistent_PointsBack_6ce3::Get(&raw const points_back2),
+            BasicPersistent_SubClass_StrongPersistentPolicy::Release(sub_class) as *mut SuperClass,
+            BasicPersistent_PointsBack_6ce3::Get(points_back2),
             1,
         );
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
@@ -1020,7 +1020,7 @@ impl WorkloadsTest_Transition_Test {
                 c"nullptr".as_ptr(),
                 c"points_back2->BackPointer()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(&raw const points_back2)),
+                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(points_back2)),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1040,7 +1040,7 @@ impl WorkloadsTest_Transition_Test {
                 }
             }
         }
-        BasicPersistent_PointsBack_6ce3::Release(&raw mut points_back2);
+        BasicPersistent_PointsBack_6ce3::Release(points_back2);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1156,8 +1156,8 @@ impl WorkloadsTest_Transition_Test {
                 &raw mut gtest_ar,
                 c"super_class".as_ptr(),
                 c"sub_class".as_ptr(),
-                &raw const super_class,
-                &raw const sub_class,
+                super_class,
+                sub_class,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1683,16 +1683,16 @@ impl WorkloadsTest_BasicFunctionality_Test {
             }
         }
         let big: u32 = 1008;
-        let mut big_area = rt::room!(BasicPersistent_2344);
+        rt::local!(big_area, BasicPersistent_2344);
         BasicPersistent_2344::ctor(
-            &raw mut big_area,
+            big_area,
             DynamicallySizedObject::Create(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), big),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6a80a.p() }),
         );
-        let _big_area = rt::guard(&raw mut big_area);
+        let _big_area = rt::guard(big_area);
         total = total.wrapping_add(big as usize);
         let mut persistent_count: usize = 0;
-        rt::large!(persistents, [*mut BasicPersistent_2344; 100000]);
+        rt::local!(persistents, [*mut BasicPersistent_2344; 100000]);
         for i in 0..1000i32 {
             let size = 128i32.wrapping_add(i.wrapping_mul(8)) as u32;
             total = total.wrapping_add(size as usize);
@@ -1901,7 +1901,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
             }
         }
         // Clear the persistent, so that the big area will be garbage collected.
-        BasicPersistent_2344::Release(&raw mut big_area);
+        BasicPersistent_2344::Release(big_area);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         total = total.wrapping_sub(big as usize);
         {

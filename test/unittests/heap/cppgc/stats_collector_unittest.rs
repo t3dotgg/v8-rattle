@@ -1702,7 +1702,7 @@ impl StatsCollectorTest_RegisterUnregisterObserver_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(observer, MockAllocationObserver);
+        rt::local!(observer, MockAllocationObserver);
         MockAllocationObserver::ctor(observer);
         let _observer = rt::guard(observer);
         StatsCollector::RegisterObserver(
@@ -1814,7 +1814,7 @@ impl StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(observer, MockAllocationObserver);
+        rt::local!(observer, MockAllocationObserver);
         MockAllocationObserver::ctor(observer);
         let _observer = rt::guard(observer);
         StatsCollector::RegisterObserver(
@@ -1977,7 +1977,7 @@ impl StatsCollectorTest_ObserveResetAllocatedObjectSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(observer, MockAllocationObserver);
+        rt::local!(observer, MockAllocationObserver);
         MockAllocationObserver::ctor(observer);
         let _observer = rt::guard(observer);
         StatsCollector::RegisterObserver(
@@ -2130,7 +2130,7 @@ impl StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(observer, MockAllocationObserver);
+        rt::local!(observer, MockAllocationObserver);
         MockAllocationObserver::ctor(observer);
         let _observer = rt::guard(observer);
         StatsCollector::RegisterObserver(
@@ -2413,10 +2413,10 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSurvivalRatio: f64 = 0.5;
-        rt::large!(gc_observer, AllocationObserverTriggeringGC);
+        rt::local!(gc_observer, AllocationObserverTriggeringGC);
         AllocationObserverTriggeringGC::ctor(gc_observer, &raw mut (*this).base.stats, kSurvivalRatio);
         let _gc_observer = rt::guard(gc_observer);
-        rt::large!(mock_observer, MockAllocationObserver);
+        rt::local!(mock_observer, MockAllocationObserver);
         MockAllocationObserver::ctor(mock_observer);
         let _mock_observer = rt::guard(mock_observer);
         // Internal detail: First registered observer is also notified first.

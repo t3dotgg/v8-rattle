@@ -308,7 +308,7 @@ impl CcTest {
             rt::check!(_cmp, V8_Fatal, c"initialization_state_ != kUninitialized");
             *initialization_state_.p() = kInitialized;
             rt::check!((*CcTest_isolate_.p()).is_null(), V8_Fatal, c"(isolate_) == nullptr");
-            rt::large!(create_params, Isolate_CreateParams);
+            rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
             let _create_params = rt::guard(create_params);
             (*create_params).array_buffer_allocator = *CcTest_allocator_.p();
@@ -318,9 +318,9 @@ impl CcTest {
         rt::known((*this).callback_)();
         if (*this).initialize_ {
             if crate::src::execution::isolate::Isolate::was_locker_ever_used(Self::i_isolate()) {
-                let mut locker = rt::room!(Locker);
-                Locker::ctor(&raw mut locker, *CcTest_isolate_.p());
-                let _locker = rt::guard(&raw mut locker);
+                rt::local!(locker, Locker);
+                Locker::ctor(locker, *CcTest_isolate_.p());
+                let _locker = rt::guard(locker);
                 EmptyMessageQueues(*CcTest_isolate_.p());
             } else {
                 EmptyMessageQueues(*CcTest_isolate_.p());
@@ -386,7 +386,7 @@ impl CcTest {
     }
 
     pub unsafe fn MakeName(str_: *const i8, suffix: i32) -> Handle_String_ {
-        rt::large!(buffer, array_i8_128);
+        rt::local!(buffer, array_i8_128);
         SNPrintF(span_i8::new_i8_128(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
         Self::MakeString(array_i8_128::data(buffer))
     }
@@ -552,7 +552,7 @@ pub unsafe fn Optimize(
     let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(shared.op_arrow().op_arrow(), isolate);
     rt::check!(is_compiled_scope.is_compiled() || Compiler::Compile(isolate, DirectHandle_JSFunction::new_JSFunction(function), Compiler::CLEAR_EXCEPTION, &raw mut is_compiled_scope), V8_Fatal, c"is_compiled_scope.is_compiled() || i::Compiler::Compile(isolate, function, i::Compiler::CLEAR_EXCEPTION, &is_compiled_scope)");
     rt::check!(!zone.is_null(), V8_Fatal, c"(zone) != nullptr");
-    rt::large!(info, OptimizedCompilationInfo);
+    rt::local!(info, OptimizedCompilationInfo);
     OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
         info,
         zone,
@@ -1176,9 +1176,9 @@ pub unsafe fn CompileWithOrigin_Local_String__Local_String__bool(
     is_shared_cross_origin: bool,
 ) -> v8_Local_Script_c65f6 {
     let isolate = Isolate::GetCurrent();
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(origin_url),
         0,
         0,
@@ -1192,7 +1192,7 @@ pub unsafe fn CompileWithOrigin_Local_String__Local_String__bool(
     );
     let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         source,
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -1328,9 +1328,9 @@ pub unsafe fn CompileRunWithOrigin_i32(
 ) -> Local_Value {
     let isolate = Isolate::GetCurrent();
     let context = Isolate::GetCurrentContext(isolate);
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(v8_str(origin_url)),
         line_number,
         column_number,
@@ -1344,7 +1344,7 @@ pub unsafe fn CompileRunWithOrigin_i32(
     );
     let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         v8_str(source),
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -1434,7 +1434,7 @@ impl StreamerThread {
         task: *mut ScriptCompiler_ScriptStreamingTask,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
-        rt::large!(thread, Self);
+        rt::local!(thread, Self);
         Self::ctor(thread, task);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -1472,10 +1472,10 @@ impl StreamerThread {
 pub unsafe fn ExpectString(code: *const i8, expected: *const i8) {
     let result = CompileRun(code);
     rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, Isolate::GetCurrent(), result);
-    let _utf8 = rt::guard(&raw mut utf8);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected, String__Utf8Value::op_deref(&raw mut utf8)));
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, Isolate::GetCurrent(), result);
+    let _utf8 = rt::guard(utf8);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected, String__Utf8Value::op_deref(utf8)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected, *utf8)");
 }
 

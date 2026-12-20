@@ -85,7 +85,7 @@ impl DefaultJobTest_CancelJob_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             DefaultJobTest_CancelJob_Test_TestBody_kMaxTask as i32,
@@ -319,7 +319,7 @@ impl DefaultJobTest_JoinJobContributes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask as i32,
@@ -547,7 +547,7 @@ impl DefaultJobTest_WorkerCount_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask as i32,
@@ -770,7 +770,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask as i32,
@@ -1044,7 +1044,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask as i32,
@@ -1327,7 +1327,7 @@ impl DefaultJobTest_LeakHandle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             0,
@@ -1492,7 +1492,7 @@ impl DefaultJobTest_AcquireTaskId_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             0,

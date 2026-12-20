@@ -159,12 +159,12 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(RealTime), thread_priority::kDefault);
         let _runner = rt::guard(runner);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8(
@@ -450,18 +450,18 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 4, Some(RealTime), thread_priority::kDefault);
         let _runner = rt::guard(runner);
-        let mut vector_lock = rt::room!(Mutex);
-        Mutex::ctor(&raw mut vector_lock);
-        let _vector_lock = rt::guard(&raw mut vector_lock);
+        rt::local!(vector_lock, Mutex);
+        Mutex::ctor(vector_lock);
+        let _vector_lock = rt::guard(vector_lock);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
         let mut count = atomic_i32::new_i32(0);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
-                vector_lock: &raw mut vector_lock,
+                vector_lock,
                 order: &raw mut order,
                 count: &raw mut count,
             },
@@ -469,7 +469,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _task1 = rt::guard(&raw mut task1);
         let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74 {
-                vector_lock: &raw mut vector_lock,
+                vector_lock,
                 order: &raw mut order,
                 count: &raw mut count,
             },
@@ -477,7 +477,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _task2 = rt::guard(&raw mut task2);
         let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79 {
-                vector_lock: &raw mut vector_lock,
+                vector_lock,
                 order: &raw mut order,
                 count: &raw mut count,
             },
@@ -485,7 +485,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _task3 = rt::guard(&raw mut task3);
         let mut task4 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84 {
-                vector_lock: &raw mut vector_lock,
+                vector_lock,
                 order: &raw mut order,
                 count: &raw mut count,
             },
@@ -493,7 +493,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _task4 = rt::guard(&raw mut task4);
         let mut task5 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89 {
-                vector_lock: &raw mut vector_lock,
+                vector_lock,
                 order: &raw mut order,
                 count: &raw mut count,
             },
@@ -930,15 +930,15 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
         let _runner = rt::guard(runner);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
-        rt::large!(task1_semaphore, Semaphore);
+        rt::local!(task1_semaphore, Semaphore);
         Semaphore::ctor(task1_semaphore, 0);
         let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::large!(task3_semaphore, Semaphore);
+        rt::local!(task3_semaphore, Semaphore);
         Semaphore::ctor(task3_semaphore, 0);
         let _task3_semaphore = rt::guard(task3_semaphore);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213(
@@ -1322,18 +1322,18 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
         let _runner = rt::guard(runner);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
-        rt::large!(task1_semaphore, Semaphore);
+        rt::local!(task1_semaphore, Semaphore);
         Semaphore::ctor(task1_semaphore, 0);
         let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::large!(task2_semaphore, Semaphore);
+        rt::local!(task2_semaphore, Semaphore);
         Semaphore::ctor(task2_semaphore, 0);
         let _task2_semaphore = rt::guard(task2_semaphore);
-        rt::large!(task3_semaphore, Semaphore);
+        rt::local!(task3_semaphore, Semaphore);
         Semaphore::ctor(task3_semaphore, 0);
         let _task3_semaphore = rt::guard(task3_semaphore);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3(
@@ -1781,18 +1781,18 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
         let _runner = rt::guard(runner);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
-        rt::large!(task1_semaphore, Semaphore);
+        rt::local!(task1_semaphore, Semaphore);
         Semaphore::ctor(task1_semaphore, 0);
         let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::large!(task2_semaphore, Semaphore);
+        rt::local!(task2_semaphore, Semaphore);
         Semaphore::ctor(task2_semaphore, 0);
         let _task2_semaphore = rt::guard(task2_semaphore);
-        rt::large!(task3_semaphore, Semaphore);
+        rt::local!(task3_semaphore, Semaphore);
         Semaphore::ctor(task3_semaphore, 0);
         let _task3_semaphore = rt::guard(task3_semaphore);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a(
@@ -2229,7 +2229,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(runner, DefaultWorkerThreadsTaskRunner);
+        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
         DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
         let _runner = rt::guard(runner);
         {

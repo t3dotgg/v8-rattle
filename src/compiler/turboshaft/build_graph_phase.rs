@@ -21,9 +21,9 @@ impl BuildGraphPhase {
         schedule: *mut Schedule,
         linkage: *mut Linkage,
     ) -> optional_BailoutReason {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         let bailout = BuildGraph(data, schedule, temp_zone, linkage);
         if bailout.to_bool() {
             return bailout;

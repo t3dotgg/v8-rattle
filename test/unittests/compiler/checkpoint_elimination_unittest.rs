@@ -83,14 +83,14 @@ impl CheckpointEliminationTest {
         editor: *mut AdvancedReducer_Editor,
         node: *mut Node,
     ) -> Reduction {
-        let mut reducer = rt::room!(CheckpointElimination);
-        CheckpointElimination::ctor(&raw mut reducer, editor);
-        CheckpointElimination::Reduce(&raw mut reducer, node)
+        rt::local!(reducer, CheckpointElimination);
+        CheckpointElimination::ctor(reducer, editor);
+        CheckpointElimination::Reduce(reducer, node)
     }
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         Self::Reduce_Editor_ptr(this, editor as *mut AdvancedReducer_Editor, node)

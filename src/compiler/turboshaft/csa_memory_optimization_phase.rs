@@ -13,13 +13,13 @@ use crate::src::zone::zone::Zone;
 
 impl CsaMemoryOptimizationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
+        rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(
-            &raw mut scope,
+            scope,
             PipelineData::broker(data),
             FlagValues::turboshaft_trace_reduction.to_bool(),
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         CopyingPhase_2c98::Run(data, temp_zone);
     }
 }

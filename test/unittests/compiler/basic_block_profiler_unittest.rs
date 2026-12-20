@@ -173,7 +173,7 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BasicBlockProfilerTester);
+        rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -331,7 +331,7 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BasicBlockProfilerTester);
+        rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

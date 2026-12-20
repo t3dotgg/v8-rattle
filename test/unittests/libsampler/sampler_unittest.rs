@@ -156,7 +156,7 @@ impl TestSampler {
 
     #[inline]
     pub unsafe fn SampleStack(this: *mut Self, regs: *const RegisterState) {
-        rt::large!(frames, [*mut rt::c_void; 255]);
+        rt::local!(frames, [*mut rt::c_void; 255]);
         let mut sample_info = rt::room!(SampleInfo);
         Isolate::GetStackSample(
             Sampler::isolate(this as *const Sampler),
@@ -212,7 +212,7 @@ pub unsafe fn RunSampler(
     // handler.
     let mut sampler = make_unique_TestSampler_Isolate_ptr_0(Isolate::GetCurrent());
     let _sampler = rt::guard(&raw mut sampler);
-    rt::large!(thread, TestSamplingThread);
+    rt::local!(thread, TestSamplingThread);
     TestSamplingThread::ctor(thread, sampler.get() as *mut Sampler);
     let _thread = rt::guard(thread);
     Sampler::Start(sampler.op_arrow() as *mut Sampler);
@@ -525,26 +525,26 @@ impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let manager = SamplerManager::instance();
-        let mut sampler1 = rt::room!(CountingSampler);
-        CountingSampler::ctor(&raw mut sampler1, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _sampler1 = rt::guard(&raw mut sampler1);
-        CountingSampler::set_active(&raw mut sampler1, true);
-        CountingSampler::set_should_record_sample(&raw mut sampler1);
-        let _cmp = CmpEQImpl_i32_i32(0, CountingSampler::sample_count(&raw mut sampler1));
+        rt::local!(sampler1, CountingSampler);
+        CountingSampler::ctor(sampler1, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _sampler1 = rt::guard(sampler1);
+        CountingSampler::set_active(sampler1, true);
+        CountingSampler::set_should_record_sample(sampler1);
+        let _cmp = CmpEQImpl_i32_i32(0, CountingSampler::sample_count(sampler1));
         rt::check!(_cmp, V8_Fatal, c"0 == sampler1.sample_count()");
-        SamplerManager::AddSampler(manager, &raw mut sampler1 as *mut Sampler);
-        let mut state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut state);
-        let _state = rt::guard(&raw mut state);
-        SamplerManager::DoSample(manager, &raw const state);
-        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(&raw mut sampler1));
+        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
+        rt::local!(state, RegisterState);
+        RegisterState::ctor(state);
+        let _state = rt::guard(state);
+        SamplerManager::DoSample(manager, state);
+        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(sampler1));
         rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
-        CountingSampler::set_active(&raw mut sampler1, true);
-        CountingSampler::set_should_record_sample(&raw mut sampler1);
-        SamplerManager::RemoveSampler(manager, &raw mut sampler1 as *mut Sampler);
-        CountingSampler::set_active(&raw mut sampler1, false);
-        SamplerManager::DoSample(manager, &raw const state);
-        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(&raw mut sampler1));
+        CountingSampler::set_active(sampler1, true);
+        CountingSampler::set_should_record_sample(sampler1);
+        SamplerManager::RemoveSampler(manager, sampler1 as *mut Sampler);
+        CountingSampler::set_active(sampler1, false);
+        SamplerManager::DoSample(manager, state);
+        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(sampler1));
         rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
     }
 }
@@ -646,21 +646,21 @@ impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Add the same sampler twice, but check we only get one sample for it.
         let manager = SamplerManager::instance();
-        let mut sampler1 = rt::room!(CountingSampler);
-        CountingSampler::ctor(&raw mut sampler1, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _sampler1 = rt::guard(&raw mut sampler1);
-        CountingSampler::set_active(&raw mut sampler1, true);
-        CountingSampler::set_should_record_sample(&raw mut sampler1);
-        SamplerManager::AddSampler(manager, &raw mut sampler1 as *mut Sampler);
-        SamplerManager::AddSampler(manager, &raw mut sampler1 as *mut Sampler);
-        let mut state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut state);
-        let _state = rt::guard(&raw mut state);
-        SamplerManager::DoSample(manager, &raw const state);
-        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(&raw mut sampler1));
+        rt::local!(sampler1, CountingSampler);
+        CountingSampler::ctor(sampler1, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _sampler1 = rt::guard(sampler1);
+        CountingSampler::set_active(sampler1, true);
+        CountingSampler::set_should_record_sample(sampler1);
+        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
+        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
+        rt::local!(state, RegisterState);
+        RegisterState::ctor(state);
+        let _state = rt::guard(state);
+        SamplerManager::DoSample(manager, state);
+        let _cmp = CmpEQImpl_i32_i32(1, CountingSampler::sample_count(sampler1));
         rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
-        SamplerManager::RemoveSampler(manager, &raw mut sampler1 as *mut Sampler);
-        CountingSampler::set_active(&raw mut sampler1, false);
+        SamplerManager::RemoveSampler(manager, sampler1 as *mut Sampler);
+        CountingSampler::set_active(sampler1, false);
     }
 }
 
@@ -762,19 +762,19 @@ impl SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut atomic = atomic_bool::new_bool(false);
         {
-            let mut guard = rt::room!(AtomicGuard);
-            AtomicGuard::ctor(&raw mut guard, &raw mut atomic, false);
-            let _guard = rt::guard(&raw mut guard);
-            rt::check!(AtomicGuard::is_success(&raw const guard), V8_Fatal, c"guard.is_success()");
-            let mut guard2 = rt::room!(AtomicGuard);
-            AtomicGuard::ctor(&raw mut guard2, &raw mut atomic, false);
-            let _guard2 = rt::guard(&raw mut guard2);
-            rt::check!(!AtomicGuard::is_success(&raw const guard2), V8_Fatal, c"!guard2.is_success()");
+            rt::local!(guard, AtomicGuard);
+            AtomicGuard::ctor(guard, &raw mut atomic, false);
+            let _guard = rt::guard(guard);
+            rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
+            rt::local!(guard2, AtomicGuard);
+            AtomicGuard::ctor(guard2, &raw mut atomic, false);
+            let _guard2 = rt::guard(guard2);
+            rt::check!(!AtomicGuard::is_success(guard2), V8_Fatal, c"!guard2.is_success()");
         }
-        let mut guard = rt::room!(AtomicGuard);
-        AtomicGuard::ctor(&raw mut guard, &raw mut atomic, false);
-        let _guard_2 = rt::guard(&raw mut guard);
-        rt::check!(AtomicGuard::is_success(&raw const guard), V8_Fatal, c"guard.is_success()");
+        rt::local!(guard, AtomicGuard);
+        AtomicGuard::ctor(guard, &raw mut atomic, false);
+        let _guard_2 = rt::guard(guard);
+        rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
     }
 }
 
@@ -876,19 +876,19 @@ impl SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut atomic = atomic_bool::new_bool(false);
         {
-            let mut guard = rt::room!(AtomicGuard);
-            AtomicGuard::ctor(&raw mut guard, &raw mut atomic, true);
-            let _guard = rt::guard(&raw mut guard);
-            rt::check!(AtomicGuard::is_success(&raw const guard), V8_Fatal, c"guard.is_success()");
-            let mut guard2 = rt::room!(AtomicGuard);
-            AtomicGuard::ctor(&raw mut guard2, &raw mut atomic, false);
-            let _guard2 = rt::guard(&raw mut guard2);
-            rt::check!(!AtomicGuard::is_success(&raw const guard2), V8_Fatal, c"!guard2.is_success()");
+            rt::local!(guard, AtomicGuard);
+            AtomicGuard::ctor(guard, &raw mut atomic, true);
+            let _guard = rt::guard(guard);
+            rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
+            rt::local!(guard2, AtomicGuard);
+            AtomicGuard::ctor(guard2, &raw mut atomic, false);
+            let _guard2 = rt::guard(guard2);
+            rt::check!(!AtomicGuard::is_success(guard2), V8_Fatal, c"!guard2.is_success()");
         }
-        let mut guard = rt::room!(AtomicGuard);
-        AtomicGuard::ctor(&raw mut guard, &raw mut atomic, true);
-        let _guard_2 = rt::guard(&raw mut guard);
-        rt::check!(AtomicGuard::is_success(&raw const guard), V8_Fatal, c"guard.is_success()");
+        rt::local!(guard, AtomicGuard);
+        AtomicGuard::ctor(guard, &raw mut atomic, true);
+        let _guard_2 = rt::guard(guard);
+        rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
     }
 }
 
@@ -989,7 +989,7 @@ impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(old_sa, sigaction);
+        rt::local!(old_sa, sigaction);
         let _cmp =
             CmpEQImpl_i32_i32(0, rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), old_sa as *mut rt::c_void));
         rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &old_sa)");
@@ -1003,7 +1003,7 @@ impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
             ));
             let _sampler = rt::guard(&raw mut sampler);
             Sampler::Start(sampler.op_arrow() as *mut Sampler);
-            rt::large!(thread, SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread);
+            rt::local!(thread, SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread);
             SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::ctor(
                 thread,
                 sampler.get() as *mut Sampler,
@@ -1011,7 +1011,7 @@ impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
             let _thread = rt::guard(thread);
             rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
             Thread::Join(thread as *mut Thread);
-            rt::large!(current_sa, sigaction);
+            rt::local!(current_sa, sigaction);
             let _cmp = CmpEQImpl_i32_i32(
                 0,
                 rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), current_sa as *mut rt::c_void),
@@ -1212,8 +1212,8 @@ impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(original_sa, sigaction);
-        rt::large!(custom_sa, sigaction);
+        rt::local!(original_sa, sigaction);
+        rt::local!(custom_sa, sigaction);
         *(*custom_sa).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(CustomSigprofHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*custom_sa).sa_mask);
@@ -1232,7 +1232,7 @@ impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
             make_unique_CountingSampler_Isolate_ptr_0(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _sampler2 = rt::guard(&raw mut sampler2);
         Sampler::Start(sampler1.op_arrow() as *mut Sampler);
-        rt::large!(active_sa, sigaction);
+        rt::local!(active_sa, sigaction);
         let _cmp =
             CmpEQImpl_i32_i32(0, rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), active_sa as *mut rt::c_void));
         rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &active_sa)");
@@ -1245,8 +1245,8 @@ impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
         // Block SIGPROF while calling DoSample() on both samplers so the second call
         // deterministically coalesces with the first in-flight signal, then unblock
         // SIGPROF and verify that the single signal samples both samplers.
-        rt::large!(sigprof_set, __sigset_t);
-        rt::large!(old_sigset, __sigset_t);
+        rt::local!(sigprof_set, __sigset_t);
+        rt::local!(old_sigset, __sigset_t);
         sigemptyset(sigprof_set);
         sigaddset(sigprof_set, 27);
         let _cmp = CmpEQImpl_i32_i32(0, pthread_sigmask(0, sigprof_set, old_sigset));
@@ -1273,7 +1273,7 @@ impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"active_sa.__sigaction_handler.sa_sigaction != &CustomSigprofHandler");
         Sampler::Stop(sampler2.op_arrow() as *mut Sampler);
-        rt::large!(restored_sa, sigaction);
+        rt::local!(restored_sa, sigaction);
         let _cmp =
             CmpEQImpl_i32_i32(0, rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), restored_sa as *mut rt::c_void));
         rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &restored_sa)");

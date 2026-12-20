@@ -230,7 +230,7 @@ impl StatusRep {
             let range_1 = Self::GetSourceLocations(this);
             for loc in rt::values(range_1.begin(), range_1.end()) {
                 {
-                    rt::large!(t_2, AlphaNum);
+                    rt::local!(t_2, AlphaNum);
                     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b9791(
                         ret,
                         &AlphaNum::new(loc.file_name()),

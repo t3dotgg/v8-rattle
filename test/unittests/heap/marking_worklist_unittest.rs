@@ -82,10 +82,10 @@ impl MarkingWorklistTest_PushPop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
-        rt::large!(worklists, MarkingWorklists_Local);
+        rt::local!(worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
@@ -270,10 +270,10 @@ impl MarkingWorklistTest_PushPopOnHold_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
-        rt::large!(worklists, MarkingWorklists_Local);
+        rt::local!(worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
@@ -458,10 +458,10 @@ impl MarkingWorklistTest_MergeOnHold_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
-        rt::large!(main_worklists, MarkingWorklists_Local);
+        rt::local!(main_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
@@ -470,7 +470,7 @@ impl MarkingWorklistTest_MergeOnHold_Test {
             ),
         );
         let _main_worklists = rt::guard(main_worklists);
-        rt::large!(worker_worklists, MarkingWorklists_Local);
+        rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,
@@ -659,10 +659,10 @@ impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
-        rt::large!(main_worklists, MarkingWorklists_Local);
+        rt::local!(main_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
@@ -671,7 +671,7 @@ impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
             ),
         );
         let _main_worklists = rt::guard(main_worklists);
-        rt::large!(worker_worklists, MarkingWorklists_Local);
+        rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,
@@ -860,7 +860,7 @@ impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let context: usize = 0xabcdef;
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
         {
@@ -878,7 +878,7 @@ impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
             );
             MarkingWorklists::CreateContextWorklists(holder, t_1.live());
         }
-        rt::large!(worklists, MarkingWorklists_Local);
+        rt::local!(worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
@@ -1068,7 +1068,7 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let context: usize = 0xabcdef;
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
         {
@@ -1086,7 +1086,7 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
             );
             MarkingWorklists::CreateContextWorklists(holder, t_1.live());
         }
-        rt::large!(worklists, MarkingWorklists_Local);
+        rt::local!(worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
@@ -1385,7 +1385,7 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let context1: usize = 0x1abcdef;
         let context2: usize = 0x2abcdef;
-        rt::large!(holder, MarkingWorklists);
+        rt::local!(holder, MarkingWorklists);
         MarkingWorklists::ctor(holder);
         let _holder = rt::guard(holder);
         {
@@ -1403,7 +1403,7 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
             );
             MarkingWorklists::CreateContextWorklists(holder, t_1.live());
         }
-        rt::large!(main_worklists, MarkingWorklists_Local);
+        rt::local!(main_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
@@ -1412,7 +1412,7 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
             ),
         );
         let _main_worklists = rt::guard(main_worklists);
-        rt::large!(worker_worklists, MarkingWorklists_Local);
+        rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,

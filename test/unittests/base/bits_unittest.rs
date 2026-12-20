@@ -1290,11 +1290,11 @@ impl Bits_CountLeadingZeros16_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_65 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_65, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_65,
+                                gtest_trace_65,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 65,
                                 Message::op_shl_u16(
@@ -1312,7 +1312,7 @@ impl Bits_CountLeadingZeros16_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_65 = rt::guard(&raw mut gtest_trace_65);
+                        let _gtest_trace_65 = rt::guard(gtest_trace_65);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1526,11 +1526,11 @@ impl Bits_CountLeadingZeros32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_75, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_75,
+                                gtest_trace_75,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 75,
                                 Message::op_shl_u32(
@@ -1548,7 +1548,7 @@ impl Bits_CountLeadingZeros32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                        let _gtest_trace_75 = rt::guard(gtest_trace_75);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1762,11 +1762,11 @@ impl Bits_CountLeadingZeros64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_84 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_84, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_84,
+                                gtest_trace_84,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 84,
                                 Message::op_shl_u32(
@@ -1784,7 +1784,7 @@ impl Bits_CountLeadingZeros64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_84 = rt::guard(&raw mut gtest_trace_84);
+                        let _gtest_trace_84 = rt::guard(gtest_trace_84);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2025,11 +2025,11 @@ impl Bits_CountTrailingZeros16_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_94 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_94, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_94,
+                                gtest_trace_94,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 94,
                                 Message::op_shl_u16(
@@ -2047,7 +2047,7 @@ impl Bits_CountTrailingZeros16_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_94 = rt::guard(&raw mut gtest_trace_94);
+                        let _gtest_trace_94 = rt::guard(gtest_trace_94);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2261,11 +2261,11 @@ impl Bits_CountTrailingZerosu32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_103 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_103, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_103,
+                                gtest_trace_103,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 103,
                                 Message::op_shl_u32(
@@ -2283,7 +2283,7 @@ impl Bits_CountTrailingZerosu32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_103 = rt::guard(&raw mut gtest_trace_103);
+                        let _gtest_trace_103 = rt::guard(gtest_trace_103);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2470,11 +2470,11 @@ impl Bits_CountTrailingZerosi32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_111 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_111, ScopedTrace);
                         {
                             rt::temp!(t_4, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_111,
+                                gtest_trace_111,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 111,
                                 Message::op_shl_u32(
@@ -2492,7 +2492,7 @@ impl Bits_CountTrailingZerosi32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_111 = rt::guard(&raw mut gtest_trace_111);
+                        let _gtest_trace_111 = rt::guard(gtest_trace_111);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2760,11 +2760,11 @@ impl Bits_CountTrailingZeros64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_122, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_122,
+                                gtest_trace_122,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 122,
                                 Message::op_shl_u32(
@@ -2782,7 +2782,7 @@ impl Bits_CountTrailingZeros64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                        let _gtest_trace_122 = rt::guard(gtest_trace_122);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3002,11 +3002,11 @@ impl Bits_IsPowerOfTwo32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_131 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_131, ScopedTrace);
                         {
                             rt::temp!(t_5, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_131,
+                                gtest_trace_131,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 131,
                                 Message::op_shl_u32(
@@ -3024,7 +3024,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_131 = rt::guard(&raw mut gtest_trace_131);
+                        let _gtest_trace_131 = rt::guard(gtest_trace_131);
                         while !shift_done {
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -3154,11 +3154,11 @@ impl Bits_IsPowerOfTwo32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_136 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_136, ScopedTrace);
                         {
                             rt::temp!(t_18, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_136,
+                                gtest_trace_136,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 136,
                                 Message::op_shl_u32(
@@ -3176,7 +3176,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_136 = rt::guard(&raw mut gtest_trace_136);
+                        let _gtest_trace_136 = rt::guard(gtest_trace_136);
                         while !shift_done {
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -3386,11 +3386,11 @@ impl Bits_IsPowerOfTwo64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_144 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_144, ScopedTrace);
                         {
                             rt::temp!(t_5, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_144,
+                                gtest_trace_144,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 144,
                                 Message::op_shl_u32(
@@ -3408,7 +3408,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_144 = rt::guard(&raw mut gtest_trace_144);
+                        let _gtest_trace_144 = rt::guard(gtest_trace_144);
                         while !shift_done {
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -3538,11 +3538,11 @@ impl Bits_IsPowerOfTwo64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_149 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_149, ScopedTrace);
                         {
                             rt::temp!(t_18, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_149,
+                                gtest_trace_149,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 149,
                                 Message::op_shl_u32(
@@ -3560,7 +3560,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_149 = rt::guard(&raw mut gtest_trace_149);
+                        let _gtest_trace_149 = rt::guard(gtest_trace_149);
                         while !shift_done {
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -3737,11 +3737,11 @@ impl Bits_WhichPowerOfTwo32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_156 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_156, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_156,
+                                gtest_trace_156,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 156,
                                 Message::op_shl_i32(
@@ -3759,7 +3759,7 @@ impl Bits_WhichPowerOfTwo32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_156 = rt::guard(&raw mut gtest_trace_156);
+                        let _gtest_trace_156 = rt::guard(gtest_trace_156);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3802,11 +3802,11 @@ impl Bits_WhichPowerOfTwo32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_159 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_159, ScopedTrace);
                         {
                             rt::temp!(t_5, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_159,
+                                gtest_trace_159,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 159,
                                 Message::op_shl_i32(
@@ -3824,7 +3824,7 @@ impl Bits_WhichPowerOfTwo32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_159 = rt::guard(&raw mut gtest_trace_159);
+                        let _gtest_trace_159 = rt::guard(gtest_trace_159);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3957,11 +3957,11 @@ impl Bits_WhichPowerOfTwo64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_165 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_165, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_165,
+                                gtest_trace_165,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 165,
                                 Message::op_shl_i32(
@@ -3979,7 +3979,7 @@ impl Bits_WhichPowerOfTwo64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_165 = rt::guard(&raw mut gtest_trace_165);
+                        let _gtest_trace_165 = rt::guard(gtest_trace_165);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -4022,11 +4022,11 @@ impl Bits_WhichPowerOfTwo64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_168 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_168, ScopedTrace);
                         {
                             rt::temp!(t_5, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_168,
+                                gtest_trace_168,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 168,
                                 Message::op_shl_i32(
@@ -4044,7 +4044,7 @@ impl Bits_WhichPowerOfTwo64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_168 = rt::guard(&raw mut gtest_trace_168);
+                        let _gtest_trace_168 = rt::guard(gtest_trace_168);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -4177,11 +4177,11 @@ impl Bits_RotateRight32_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_175 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_175, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_175,
+                                gtest_trace_175,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 175,
                                 Message::op_shl_u32(
@@ -4199,7 +4199,7 @@ impl Bits_RotateRight32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_175 = rt::guard(&raw mut gtest_trace_175);
+                        let _gtest_trace_175 = rt::guard(gtest_trace_175);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -4413,11 +4413,11 @@ impl Bits_RotateRight64_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_185 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_185, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_185,
+                                gtest_trace_185,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 185,
                                 Message::op_shl_usize(
@@ -4435,7 +4435,7 @@ impl Bits_RotateRight64_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_185 = rt::guard(&raw mut gtest_trace_185);
+                        let _gtest_trace_185 = rt::guard(gtest_trace_185);
                         while !shift_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -4872,11 +4872,11 @@ impl Bits_SignedAddOverflow32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_207 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_207, ScopedTrace);
                         {
                             rt::temp!(t_29, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_207,
+                                gtest_trace_207,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 207,
                                 Message::op_shl_i32(
@@ -4894,7 +4894,7 @@ impl Bits_SignedAddOverflow32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_207 = rt::guard(&raw mut gtest_trace_207);
+                        let _gtest_trace_207 = rt::guard(gtest_trace_207);
                         while !i_done {
                             let mut j_i: i32 = 1;
                             while j_i <= i {
@@ -4903,11 +4903,11 @@ impl Bits_SignedAddOverflow32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_208 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_208, ScopedTrace);
                                             {
                                                 rt::temp!(t_30, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_208,
+                                                    gtest_trace_208,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     208,
                                                     Message::op_shl_i32(
@@ -4925,7 +4925,7 @@ impl Bits_SignedAddOverflow32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_208 = rt::guard(&raw mut gtest_trace_208);
+                                            let _gtest_trace_208 = rt::guard(gtest_trace_208);
                                             while !j_done {
                                                 {
                                                     let mut gtest_are_ = AssertionResultExpectation {
@@ -5280,11 +5280,11 @@ impl Bits_SignedSubOverflow32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_226 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_226, ScopedTrace);
                         {
                             rt::temp!(t_22, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_226,
+                                gtest_trace_226,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 226,
                                 Message::op_shl_i32(
@@ -5302,7 +5302,7 @@ impl Bits_SignedSubOverflow32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_226 = rt::guard(&raw mut gtest_trace_226);
+                        let _gtest_trace_226 = rt::guard(gtest_trace_226);
                         while !i_done {
                             let mut j_i: i32 = 1;
                             while j_i <= i {
@@ -5311,11 +5311,11 @@ impl Bits_SignedSubOverflow32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_227 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_227, ScopedTrace);
                                             {
                                                 rt::temp!(t_23, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_227,
+                                                    gtest_trace_227,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     227,
                                                     Message::op_shl_i32(
@@ -5333,7 +5333,7 @@ impl Bits_SignedSubOverflow32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_227 = rt::guard(&raw mut gtest_trace_227);
+                                            let _gtest_trace_227 = rt::guard(gtest_trace_227);
                                             while !j_done {
                                                 {
                                                     let mut gtest_are_ = AssertionResultExpectation {
@@ -5540,11 +5540,11 @@ impl Bits_SignedMulHigh32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_237 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_237, ScopedTrace);
                         {
                             rt::temp!(t_4, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_237,
+                                gtest_trace_237,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 237,
                                 Message::op_shl_i32(
@@ -5562,7 +5562,7 @@ impl Bits_SignedMulHigh32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_237 = rt::guard(&raw mut gtest_trace_237);
+                        let _gtest_trace_237 = rt::guard(gtest_trace_237);
                         while !i_done {
                             let mut j_i: i32 = 1;
                             while j_i <= i {
@@ -5571,11 +5571,11 @@ impl Bits_SignedMulHigh32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_238 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_238, ScopedTrace);
                                             {
                                                 rt::temp!(t_5, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_238,
+                                                    gtest_trace_238,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     238,
                                                     Message::op_shl_i32(
@@ -5593,7 +5593,7 @@ impl Bits_SignedMulHigh32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_238 = rt::guard(&raw mut gtest_trace_238);
+                                            let _gtest_trace_238 = rt::guard(gtest_trace_238);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -5841,11 +5841,11 @@ impl Bits_SignedMulHighAndAdd32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_250 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_250, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_250,
+                                gtest_trace_250,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 250,
                                 Message::op_shl_i32(
@@ -5863,7 +5863,7 @@ impl Bits_SignedMulHighAndAdd32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_250 = rt::guard(&raw mut gtest_trace_250);
+                        let _gtest_trace_250 = rt::guard(gtest_trace_250);
                         while !i_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -5899,11 +5899,11 @@ impl Bits_SignedMulHighAndAdd32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_252 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_252, ScopedTrace);
                                             {
                                                 rt::temp!(t_5, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_252,
+                                                    gtest_trace_252,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     252,
                                                     Message::op_shl_i32(
@@ -5921,7 +5921,7 @@ impl Bits_SignedMulHighAndAdd32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_252 = rt::guard(&raw mut gtest_trace_252);
+                                            let _gtest_trace_252 = rt::guard(gtest_trace_252);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -6142,11 +6142,11 @@ impl Bits_SignedDiv32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_265 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_265, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_265,
+                                gtest_trace_265,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 265,
                                 Message::op_shl_i32(
@@ -6164,7 +6164,7 @@ impl Bits_SignedDiv32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_265 = rt::guard(&raw mut gtest_trace_265);
+                        let _gtest_trace_265 = rt::guard(gtest_trace_265);
                         while !i_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -6200,11 +6200,11 @@ impl Bits_SignedDiv32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_267 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_267, ScopedTrace);
                                             {
                                                 rt::temp!(t_11, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_267,
+                                                    gtest_trace_267,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     267,
                                                     Message::op_shl_i32(
@@ -6222,7 +6222,7 @@ impl Bits_SignedDiv32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_267 = rt::guard(&raw mut gtest_trace_267);
+                                            let _gtest_trace_267 = rt::guard(gtest_trace_267);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -6470,11 +6470,11 @@ impl Bits_SignedMod32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_279 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_279, ScopedTrace);
                         {
                             rt::temp!(t_7, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_279,
+                                gtest_trace_279,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 279,
                                 Message::op_shl_i32(
@@ -6492,7 +6492,7 @@ impl Bits_SignedMod32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_279 = rt::guard(&raw mut gtest_trace_279);
+                        let _gtest_trace_279 = rt::guard(gtest_trace_279);
                         while !i_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -6528,11 +6528,11 @@ impl Bits_SignedMod32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_281 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_281, ScopedTrace);
                                             {
                                                 rt::temp!(t_11, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_281,
+                                                    gtest_trace_281,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     281,
                                                     Message::op_shl_i32(
@@ -6550,7 +6550,7 @@ impl Bits_SignedMod32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_281 = rt::guard(&raw mut gtest_trace_281);
+                                            let _gtest_trace_281 = rt::guard(gtest_trace_281);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -6886,11 +6886,11 @@ impl Bits_UnsignedAddOverflow32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_300 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_300, ScopedTrace);
                         {
                             rt::temp!(t_19, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_300,
+                                gtest_trace_300,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 300,
                                 Message::op_shl_u32(
@@ -6908,7 +6908,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_300 = rt::guard(&raw mut gtest_trace_300);
+                        let _gtest_trace_300 = rt::guard(gtest_trace_300);
                         while !i_done {
                             let mut j_i: u32 = 1;
                             while j_i <= i {
@@ -6917,11 +6917,11 @@ impl Bits_UnsignedAddOverflow32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_301 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_301, ScopedTrace);
                                             {
                                                 rt::temp!(t_20, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_301,
+                                                    gtest_trace_301,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     301,
                                                     Message::op_shl_u32(
@@ -6939,7 +6939,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_301 = rt::guard(&raw mut gtest_trace_301);
+                                            let _gtest_trace_301 = rt::guard(gtest_trace_301);
                                             while !j_done {
                                                 {
                                                     let mut gtest_are_ = AssertionResultExpectation {
@@ -7119,11 +7119,11 @@ impl Bits_UnsignedDiv32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_310 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_310, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_310,
+                                gtest_trace_310,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 310,
                                 Message::op_shl_u32(
@@ -7141,7 +7141,7 @@ impl Bits_UnsignedDiv32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_310 = rt::guard(&raw mut gtest_trace_310);
+                        let _gtest_trace_310 = rt::guard(gtest_trace_310);
                         while !i_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -7177,11 +7177,11 @@ impl Bits_UnsignedDiv32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_312 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_312, ScopedTrace);
                                             {
                                                 rt::temp!(t_5, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_312,
+                                                    gtest_trace_312,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     312,
                                                     Message::op_shl_u32(
@@ -7199,7 +7199,7 @@ impl Bits_UnsignedDiv32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_312 = rt::guard(&raw mut gtest_trace_312);
+                                            let _gtest_trace_312 = rt::guard(gtest_trace_312);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -7366,11 +7366,11 @@ impl Bits_UnsignedMod32_Test {
                 let i = i_i;
                 while !i_done {
                     {
-                        let mut gtest_trace_321 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_321, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_321,
+                                gtest_trace_321,
                                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                 321,
                                 Message::op_shl_u32(
@@ -7388,7 +7388,7 @@ impl Bits_UnsignedMod32_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_321 = rt::guard(&raw mut gtest_trace_321);
+                        let _gtest_trace_321 = rt::guard(gtest_trace_321);
                         while !i_done {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -7424,11 +7424,11 @@ impl Bits_UnsignedMod32_Test {
                                     let j = j_i;
                                     while !j_done {
                                         {
-                                            let mut gtest_trace_323 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_323, ScopedTrace);
                                             {
                                                 rt::temp!(t_5, Message);
                                                 ScopedTrace::ctor_Message(
-                                                    &raw mut gtest_trace_323,
+                                                    gtest_trace_323,
                                                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                                                     323,
                                                     Message::op_shl_u32(
@@ -7446,7 +7446,7 @@ impl Bits_UnsignedMod32_Test {
                                                     ),
                                                 );
                                             }
-                                            let _gtest_trace_323 = rt::guard(&raw mut gtest_trace_323);
+                                            let _gtest_trace_323 = rt::guard(gtest_trace_323);
                                             while !j_done {
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);

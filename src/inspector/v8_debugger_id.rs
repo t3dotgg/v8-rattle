@@ -64,15 +64,15 @@ impl V8DebuggerId {
 
     // static
     pub unsafe fn generate(inspector: *mut V8InspectorImpl) -> Self {
-        let mut v_1 = rt::room!(Self);
+        rt::local!(v_1, Self);
         Self::ctor_pair_isize_isize(
-            &raw mut v_1,
+            v_1,
             make_pair_isize_isize(
                 V8InspectorImpl::generateUniqueId(inspector),
                 V8InspectorImpl::generateUniqueId(inspector),
             ),
         );
-        v_1
+        *v_1
     }
 
     pub unsafe fn ctor(this: *mut Self, debuggerId: *const String16) {

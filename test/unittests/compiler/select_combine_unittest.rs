@@ -2876,7 +2876,7 @@ impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_i32);
+        rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2894,7 +2894,7 @@ impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
                     BufferedRawMachineAssemblerTester_u32::ctor_MachineType_7130(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3036,7 +3036,7 @@ impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_i32);
+        rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3054,7 +3054,7 @@ impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
                     BufferedRawMachineAssemblerTester_usize::ctor_MachineType_e5a9(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3199,7 +3199,7 @@ impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_u32);
+        rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3217,7 +3217,7 @@ impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
                     BufferedRawMachineAssemblerTester_f32::ctor_MachineType_223c(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3362,7 +3362,7 @@ impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_u32);
+        rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3380,7 +3380,7 @@ impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
                     BufferedRawMachineAssemblerTester_f64::ctor_MachineType_ed22(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3542,7 +3542,7 @@ impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_i32);
+        rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3560,7 +3560,7 @@ impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
                     BufferedRawMachineAssemblerTester_u32::ctor_MachineType_7130(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3702,7 +3702,7 @@ impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_u32);
+        rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3720,7 +3720,7 @@ impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
                     BufferedRawMachineAssemblerTester_usize::ctor_MachineType_e5a9(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3865,7 +3865,7 @@ impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_u32);
+        rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3883,7 +3883,7 @@ impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
                     BufferedRawMachineAssemblerTester_f32::ctor_MachineType_223c(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4029,7 +4029,7 @@ impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(features, RawMachineAssemblerTester_u32);
+        rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4047,7 +4047,7 @@ impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
                     BufferedRawMachineAssemblerTester_f64::ctor_MachineType_ed22(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

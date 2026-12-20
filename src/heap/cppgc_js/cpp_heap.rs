@@ -485,9 +485,9 @@ pub unsafe fn FatalOutOfMemoryHandlerImpl(reason: *const string, p2: SourceLocat
     if (*v8_flags.p()).heap_snapshot_on_oom.to_bool()
         && !crate::src::execution::isolate::Isolate::has_active_deserializer(isolate)
     {
-        let mut names_scope = rt::room!(ClassNameAsHeapObjectNameScope);
-        ClassNameAsHeapObjectNameScope::ctor(&raw mut names_scope, CppHeap::AsBase(cpp_heap));
-        let _names_scope = rt::guard(&raw mut names_scope);
+        rt::local!(names_scope, ClassNameAsHeapObjectNameScope);
+        ClassNameAsHeapObjectNameScope::ctor(names_scope, CppHeap::AsBase(cpp_heap));
+        let _names_scope = rt::guard(names_scope);
         HeapProfiler::WriteSnapshotToDiskAfterGC(
             Heap::heap_profiler(crate::src::execution::isolate::Isolate::heap(isolate)),
             HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
@@ -1520,8 +1520,8 @@ impl CppHeap {
                 HeapBase::stats_collector(this as *mut HeapBase),
                 StatsCollector::kUnmark,
             ));
-            let mut unmarker = rt::room!(SequentialUnmarker);
-            SequentialUnmarker::ctor(&raw mut unmarker, HeapBase::raw_heap(this as *mut HeapBase));
+            rt::local!(unmarker, SequentialUnmarker);
+            SequentialUnmarker::ctor(unmarker, HeapBase::raw_heap(this as *mut HeapBase));
         }
         if gc_flags.op_eq(Self::kNoFlags) {
             if Heap::is_current_gc_forced(Self::heap(this)) {
@@ -1747,12 +1747,9 @@ impl CppHeap {
             return;
         }
         {
-            let mut disallow_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(
-                &raw mut disallow_gc_scope,
-                &raw mut (*this).base_HeapBase.base_HeapHandle,
-            );
-            let _disallow_gc_scope = rt::guard(&raw mut disallow_gc_scope);
+            rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*this).base_HeapBase.base_HeapHandle);
+            let _disallow_gc_scope = rt::guard(disallow_gc_scope);
             let mut global_handles_scope = optional_4ad7::new();
             let _global_handles_scope = rt::guard(&raw mut global_handles_scope);
             if !(*this).isolate_.is_null() {
@@ -1811,9 +1808,9 @@ impl CppHeap {
         Self::ResetCrossHeapRememberedSet(this);
         HeapBase::FilterSampledObjects(this as *mut HeapBase);
         {
-            let mut no_gc = rt::room!(NoGarbageCollectionScope);
-            NoGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
-            let _no_gc = rt::guard(&raw mut no_gc);
+            rt::local!(no_gc, NoGarbageCollectionScope);
+            NoGarbageCollectionScope::ctor(no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
+            let _no_gc = rt::guard(no_gc);
             let mut compactable_space_handling: SweepingConfig_CompactableSpaceHandling = 0;
             {
                 let mut global_handles_scope = optional_3a38::new();

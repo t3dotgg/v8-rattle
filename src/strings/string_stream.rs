@@ -143,7 +143,7 @@ impl StringStream {
                 continue;
             }
             // Read this formatting directive into a temporary buffer
-            rt::large!(temp, array_i8_24);
+            rt::local!(temp, array_i8_24);
             let mut format_length: i32 = 0;
             // Skip over the whole control character sequence until the
             // format element type
@@ -201,7 +201,7 @@ impl StringStream {
                 }
                 b'i' | b'd' | b'u' | b'x' | b'c' | b'X' => {
                     let value = *current.data_.u_int_();
-                    rt::large!(formatted, array_i8_24);
+                    rt::local!(formatted, array_i8_24);
                     let length = SNPrintF(span_i8::new_i8_24(formatted), array_i8_24::data(temp), rt::va!(value));
                     Self::Add(this, string_view::new_i8_ptr_usize(array_i8_24::data(formatted), length as usize));
                 }
@@ -219,14 +219,14 @@ impl StringStream {
                     } else if isnan_f64(value) {
                         Self::Add(this, string_view { __data_: c"nan".as_ptr(), __size_: 3 });
                     } else {
-                        rt::large!(formatted, array_i8_28);
+                        rt::local!(formatted, array_i8_28);
                         SNPrintF(span_i8::new_i8_28(formatted), array_i8_24::data(temp), rt::va!(value));
                         Self::Add(this, string_view::__Cr_new_i8_ptr_1bb49(array_i8_28::data(formatted)));
                     }
                 }
                 b'p' => {
                     let value = *current.data_.u_pointer_();
-                    rt::large!(formatted, array_i8_20);
+                    rt::local!(formatted, array_i8_20);
                     SNPrintF(span_i8::new_i8_20(formatted), array_i8_24::data(temp), rt::va!(value));
                     Self::Add(this, string_view::__Cr_new_i8_ptr_1bb49(array_i8_20::data(formatted)));
                 }
@@ -341,7 +341,7 @@ impl StringStream {
     }
 
     pub unsafe fn Put_Tagged_String__i32_i32(this: *mut Self, str_: Tagged_String_, start: i32, end: i32) -> bool {
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, str_, start as u32);
         let _stream = rt::guard(stream);
         let mut i = start;
@@ -602,9 +602,9 @@ impl StringStream {
                 );
             }
             {
-                let mut iter = rt::room!(PrototypeIterator);
+                rt::local!(iter, PrototypeIterator);
                 PrototypeIterator::ctor(
-                    &raw mut iter,
+                    iter,
                     isolate,
                     Tagged_JSReceiver::new_JSObject(Cast_JSObject_Object_Tagged(
                         receiver,
@@ -613,12 +613,12 @@ impl StringStream {
                     kStartAtReceiver,
                     PrototypeIterator::END_AT_NULL,
                 );
-                while !PrototypeIterator::IsAtEnd(&raw const iter) {
-                    if !IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base) {
+                while !PrototypeIterator::IsAtEnd(iter) {
+                    if !IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(iter).base) {
                         break;
                     }
                     let key = JSObject::SlowReverseLookup(
-                        PrototypeIterator::GetCurrent_JSObject(&raw const iter).op_arrow(),
+                        PrototypeIterator::GetCurrent_JSObject(iter).op_arrow(),
                         Tagged_Object::new_TaggedImpl_1_usize(fun.base.base),
                     );
                     if !IsUndefined(key) {
@@ -641,7 +641,7 @@ impl StringStream {
                         name = key;
                         break;
                     }
-                    PrototypeIterator::Advance(&raw mut iter);
+                    PrototypeIterator::Advance(iter);
                 }
             }
         }

@@ -88,7 +88,7 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::sandbox::trusted_pointer::CodePointerMember;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
 use crate::src::utils::utils::BytecodeOffset;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl GcSafeCode {
     #[inline]
@@ -653,16 +653,16 @@ impl Code {
         let a_2 = Self::GetBaselineBytecodeArray(this);
         let _cmp: bool = CmpEQImpl_fae9(bytecodes, a_2);
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
-        let mut offset_iterator = rt::room!(BytecodeOffsetIterator);
+        rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut offset_iterator,
+            offset_iterator,
             Self::bytecode_offset_table(this),
             bytecodes,
         );
-        let _offset_iterator = rt::guard(&raw mut offset_iterator);
+        let _offset_iterator = rt::guard(offset_iterator);
         let pc_offset: usize = baseline_pc.wrapping_sub(Self::instruction_start(this));
-        BytecodeOffsetIterator::AdvanceToPCOffset(&raw mut offset_iterator, pc_offset);
-        BytecodeOffsetIterator::current_bytecode_offset(&raw const offset_iterator)
+        BytecodeOffsetIterator::AdvanceToPCOffset(offset_iterator, pc_offset);
+        BytecodeOffsetIterator::current_bytecode_offset(offset_iterator)
     }
 
     #[inline]
@@ -680,19 +680,19 @@ impl Code {
         let a_2 = Self::GetBaselineBytecodeArray(this);
         let _cmp: bool = CmpEQImpl_fae9(bytecodes, a_2);
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
-        let mut offset_iterator = rt::room!(BytecodeOffsetIterator);
+        rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut offset_iterator,
+            offset_iterator,
             Self::bytecode_offset_table(this),
             bytecodes,
         );
-        let _offset_iterator = rt::guard(&raw mut offset_iterator);
-        BytecodeOffsetIterator::AdvanceToBytecodeOffset(&raw mut offset_iterator, bytecode_offset);
+        let _offset_iterator = rt::guard(offset_iterator);
+        BytecodeOffsetIterator::AdvanceToBytecodeOffset(offset_iterator, bytecode_offset);
         let mut pc: usize = 0;
         if position == Self::kPcAtStartOfBytecode {
-            pc = BytecodeOffsetIterator::current_pc_start_offset(&raw const offset_iterator);
+            pc = BytecodeOffsetIterator::current_pc_start_offset(offset_iterator);
         } else {
-            pc = BytecodeOffsetIterator::current_pc_end_offset(&raw const offset_iterator);
+            pc = BytecodeOffsetIterator::current_pc_end_offset(offset_iterator);
         }
         pc
     }
@@ -723,22 +723,22 @@ impl Code {
     ) -> usize {
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() == CodeKind::BASELINE");
-        let mut offset_iterator = rt::room!(BytecodeOffsetIterator);
+        rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut offset_iterator,
+            offset_iterator,
             Self::bytecode_offset_table(this),
             bytecodes,
         );
-        let _offset_iterator = rt::guard(&raw mut offset_iterator);
+        let _offset_iterator = rt::guard(offset_iterator);
         let bytecodes_handle = Handle_BytecodeArray::new_usize_ptr(&raw mut bytecodes as *mut usize);
-        let mut bytecode_iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut bytecode_iterator, bytecodes_handle, bytecode_offset);
-        let _bytecode_iterator = rt::guard(&raw mut bytecode_iterator);
-        let bytecode = BytecodeArrayIterator::current_bytecode(&raw const bytecode_iterator);
+        rt::local!(bytecode_iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(bytecode_iterator, bytecodes_handle, bytecode_offset);
+        let _bytecode_iterator = rt::guard(bytecode_iterator);
+        let bytecode = BytecodeArrayIterator::current_bytecode(bytecode_iterator);
         if bytecode == bytecode::kJumpLoop {
             Self::GetBaselineStartPCForBytecodeOffset(
                 this,
-                BytecodeArrayIterator::GetJumpTargetOffset(&raw const bytecode_iterator),
+                BytecodeArrayIterator::GetJumpTargetOffset(bytecode_iterator),
                 bytecodes,
             )
         } else {
@@ -1326,31 +1326,25 @@ impl Code {
         let mut mode_mask = RelocInfo::EmbeddedObjectModeMask();
         mode_mask |= RelocInfo::JSDispatchHandleModeMask();
         {
-            let mut jit_allocation = rt::room!(WritableJitAllocation);
+            rt::local!(jit_allocation, WritableJitAllocation);
             ThreadIsolation::LookupJitAllocation(
-                &raw mut jit_allocation,
+                jit_allocation,
                 HeapObject::address(&raw const (*istream.op_arrow()).base.base),
                 InstructionStream::Size(istream.op_arrow()) as usize,
                 thread_isolation_jit_allocation_type::kInstructionStream,
                 true,
             );
-            let _jit_allocation = rt::guard(&raw mut jit_allocation);
+            let _jit_allocation = rt::guard(jit_allocation);
             {
-                let mut it = rt::room!(WritableRelocIterator);
-                WritableRelocIterator::ctor(
-                    &raw mut it,
-                    &raw mut jit_allocation,
-                    istream,
-                    Self::constant_pool(this),
-                    mode_mask,
-                );
-                while !RelocIteratorBase_WritableRelocInfo::done(&raw const it.base) {
-                    let mode = RelocInfo::rmode(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base) as *const RelocInfo
-                    );
+                rt::local!(it, WritableRelocIterator);
+                WritableRelocIterator::ctor(it, jit_allocation, istream, Self::constant_pool(this), mode_mask);
+                while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
+                    let mode = RelocInfo::rmode(RelocIteratorBase_WritableRelocInfo::rinfo(
+                        it as *mut RelocIteratorBase_WritableRelocInfo,
+                    ) as *const RelocInfo);
                     if RelocInfo::IsEmbeddedObjectMode(mode) {
                         WritableRelocInfo::set_target_object_Tagged_InstructionStream(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
                             istream,
                             undefined,
                             SKIP_WRITE_BARRIER,
@@ -1358,14 +1352,14 @@ impl Code {
                         );
                     } else {
                         WritableRelocInfo::set_js_dispatch_handle(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
                             istream,
                             kNullJSDispatchHandle,
                             SKIP_WRITE_BARRIER,
                             FLUSH_ICACHE_IF_NEEDED,
                         );
                     }
-                    RelocIteratorBase_WritableRelocInfo::next(&raw mut it.base);
+                    RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
                 }
             }
         }
@@ -1386,18 +1380,16 @@ impl Code {
             return position;
         }
         {
-            let mut it = rt::room!(SourcePositionTableIterator);
+            rt::local!(it, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut it,
+                it,
                 Self::source_position_table(this),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kDontSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const it)
-                && SourcePositionTableIterator::code_offset(&raw const it) <= offset
-            {
-                position = SourcePositionTableIterator::source_position(&raw const it).ScriptOffset();
-                SourcePositionTableIterator::Advance(&raw mut it);
+            while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
+                position = SourcePositionTableIterator::source_position(it).ScriptOffset();
+                SourcePositionTableIterator::Advance(it);
             }
         }
         position
@@ -1413,20 +1405,18 @@ impl Code {
             return position;
         }
         {
-            let mut it = rt::room!(SourcePositionTableIterator);
+            rt::local!(it, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut it,
+                it,
                 Self::source_position_table(this),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const it)
-                && SourcePositionTableIterator::code_offset(&raw const it) <= offset
-            {
-                if SourcePositionTableIterator::is_statement(&raw const it) {
-                    position = SourcePositionTableIterator::source_position(&raw const it).ScriptOffset();
+            while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
+                if SourcePositionTableIterator::is_statement(it) {
+                    position = SourcePositionTableIterator::source_position(it).ScriptOffset();
                 }
-                SourcePositionTableIterator::Advance(&raw mut it);
+                SourcePositionTableIterator::Advance(it);
             }
         }
         position
@@ -1434,23 +1424,20 @@ impl Code {
 
     pub unsafe fn IsIsolateIndependent(this: *mut Self, isolate: *mut Isolate) -> bool {
         {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_Code(
-                &raw mut it,
-                Tagged_Code::new_Code_ptr(this),
-                Code_IsIsolateIndependent_kModeMask,
-            );
-            while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_Code(it, Tagged_Code::new_Code_ptr(this), Code_IsIsolateIndependent_kModeMask);
+            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
                 'next: {
                     // On these platforms we emit relative builtin-to-builtin
                     // jumps for isolate independent builtins in the snapshot. They are later
                     // rewritten as pc-relative jumps to the off-heap instruction stream and are
                     // thus process-independent. See also: FinalizeEmbeddedCodeTargets.
                     if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(
-                        &raw mut it.base,
+                        it as *mut RelocIteratorBase_RelocInfo,
                     ))) {
-                        let target_address =
-                            RelocInfo::target_address(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base));
+                        let target_address = RelocInfo::target_address(RelocIteratorBase_RelocInfo::rinfo(
+                            it as *mut RelocIteratorBase_RelocInfo,
+                        ));
                         if OffHeapInstructionStream::PcIsOffHeap(isolate, target_address) {
                             break 'next;
                         }
@@ -1461,7 +1448,7 @@ impl Code {
                     }
                     return false;
                 }
-                RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
             }
         }
         true
@@ -1596,13 +1583,13 @@ impl Code {
                     end = start.wrapping_add(DeoptimizationData::DeoptExitStart(data.op_arrow()).value() as usize);
                 }
             }
-            let mut it = rt::room!(RelocIterator);
+            rt::local!(it, RelocIterator);
             RelocIterator::ctor_Tagged_InstructionStream(
-                &raw mut it,
+                it,
                 Self::instruction_stream(this),
                 RelocIteratorBase_RelocInfo::kAllModesMask,
             );
-            Deoptimizer::ZapCode(start, end, &raw mut it);
+            Deoptimizer::ZapCode(start, end, it);
         }
     }
 

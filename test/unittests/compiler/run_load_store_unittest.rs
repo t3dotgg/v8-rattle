@@ -121,7 +121,7 @@ impl RunLoadStoreTest {
 
     #[inline]
     pub unsafe fn RunLoadInt32(this: *mut Self, t: TestAlignment) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -167,7 +167,7 @@ impl RunLoadStoreTest {
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -218,7 +218,7 @@ impl RunLoadStoreTest {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let magic = AddWithWraparound_i32(0x2342AABB, MulWithWraparound_i32(i, 3));
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -291,7 +291,7 @@ impl RunLoadStoreTest {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let magic = AddWithWraparound_i32(0x2342AABB, MulWithWraparound_i32(i, 3));
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -805,13 +805,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_f64(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [f64; 16]);
+        rt::local!(buffer, [f64; 16]);
         Self::InitBuffer_f64(this, buffer as *mut f64, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+                rt::local!(m, BufferedRawMachineAssemblerTester_f64);
                 BufferedRawMachineAssemblerTester_f64::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -868,13 +868,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_f32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [f32; 16]);
+        rt::local!(buffer, [f32; 16]);
         Self::InitBuffer_f32(this, buffer as *mut f32, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+                rt::local!(m, BufferedRawMachineAssemblerTester_f32);
                 BufferedRawMachineAssemblerTester_f32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -931,13 +931,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_i32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [i32; 16]);
+        rt::local!(buffer, [i32; 16]);
         Self::InitBuffer_i32(this, buffer as *mut i32, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+                rt::local!(m, BufferedRawMachineAssemblerTester_i32);
                 BufferedRawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -994,13 +994,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_isize(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [isize; 16]);
+        rt::local!(buffer, [isize; 16]);
         Self::InitBuffer_isize(this, buffer as *mut isize, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+                rt::local!(m, BufferedRawMachineAssemblerTester_isize);
                 BufferedRawMachineAssemblerTester_isize::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1060,13 +1060,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_i16(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [i16; 16]);
+        rt::local!(buffer, [i16; 16]);
         Self::InitBuffer_i16(this, buffer as *mut i16, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_i16);
+                rt::local!(m, BufferedRawMachineAssemblerTester_i16);
                 BufferedRawMachineAssemblerTester_i16::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1123,13 +1123,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_i8(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [i8; 16]);
+        rt::local!(buffer, [i8; 16]);
         Self::InitBuffer_i8(this, buffer as *mut i8, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_i8);
+                rt::local!(m, BufferedRawMachineAssemblerTester_i8);
                 BufferedRawMachineAssemblerTester_i8::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1186,13 +1186,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_u8(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [u8; 16]);
+        rt::local!(buffer, [u8; 16]);
         Self::InitBuffer_u8(this, buffer as *mut u8, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_u8);
+                rt::local!(m, BufferedRawMachineAssemblerTester_u8);
                 BufferedRawMachineAssemblerTester_u8::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1249,13 +1249,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_u32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [u32; 16]);
+        rt::local!(buffer, [u32; 16]);
         Self::InitBuffer_u32(this, buffer as *mut u32, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+                rt::local!(m, BufferedRawMachineAssemblerTester_u32);
                 BufferedRawMachineAssemblerTester_u32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1312,13 +1312,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_u16(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [u16; 16]);
+        rt::local!(buffer, [u16; 16]);
         Self::InitBuffer_u16(this, buffer as *mut u16, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_u16);
+                rt::local!(m, BufferedRawMachineAssemblerTester_u16);
                 BufferedRawMachineAssemblerTester_u16::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1376,7 +1376,7 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadImmIndex_Tagged_HeapObject(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_1, [Tagged_HeapObject; 16]);
+            rt::local!(v_1, [Tagged_HeapObject; 16]);
             rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
             *v_1
         };
@@ -1385,7 +1385,7 @@ impl RunLoadStoreTest {
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_HeapObject);
+                rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_HeapObject);
                 BufferedRawMachineAssemblerTester_Tagged_HeapObject::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1446,7 +1446,7 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadImmIndex_Tagged_Object(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_Object; 16] = {
-            rt::large!(v_1, [Tagged_Object; 16]);
+            rt::local!(v_1, [Tagged_Object; 16]);
             rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
             *v_1
         };
@@ -1455,7 +1455,7 @@ impl RunLoadStoreTest {
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_Object);
+                rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_Object);
                 BufferedRawMachineAssemblerTester_Tagged_Object::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1516,7 +1516,7 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadImmIndex_Tagged_Smi(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_1, [Tagged_Smi; 16]);
+            rt::local!(v_1, [Tagged_Smi; 16]);
             rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
             *v_1
         };
@@ -1525,7 +1525,7 @@ impl RunLoadStoreTest {
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_Smi);
+                rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_Smi);
                 BufferedRawMachineAssemblerTester_Tagged_Smi::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1585,13 +1585,13 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_void_ptr(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(buffer, [*mut rt::c_void; 16]);
+        rt::local!(buffer, [*mut rt::c_void; 16]);
         Self::InitBuffer_void_ptr(this, buffer as *mut *mut rt::c_void, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
             for i in 0..kNumElems {
-                rt::large!(m, BufferedRawMachineAssemblerTester_void_ptr);
+                rt::local!(m, BufferedRawMachineAssemblerTester_void_ptr);
                 BufferedRawMachineAssemblerTester_void_ptr::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1651,8 +1651,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_f64(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [f64; 16]);
-        rt::large!(out_buffer, [f64; 16]);
+        rt::local!(in_buffer, [f64; 16]);
+        rt::local!(out_buffer, [f64; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = 0.0f64;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f64>());
@@ -1660,7 +1660,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1742,8 +1742,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_f32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [f32; 16]);
-        rt::large!(out_buffer, [f32; 16]);
+        rt::local!(in_buffer, [f32; 16]);
+        rt::local!(out_buffer, [f32; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = 0.0f32;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f32>());
@@ -1751,7 +1751,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1833,8 +1833,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_i32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [i32; 16]);
-        rt::large!(out_buffer, [i32; 16]);
+        rt::local!(in_buffer, [i32; 16]);
+        rt::local!(out_buffer, [i32; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: i32 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i32>());
@@ -1842,7 +1842,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1924,8 +1924,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_isize(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [isize; 16]);
-        rt::large!(out_buffer, [isize; 16]);
+        rt::local!(in_buffer, [isize; 16]);
+        rt::local!(out_buffer, [isize; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: isize = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<isize>());
@@ -1933,7 +1933,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2018,8 +2018,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_i16(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [i16; 16]);
-        rt::large!(out_buffer, [i16; 16]);
+        rt::local!(in_buffer, [i16; 16]);
+        rt::local!(out_buffer, [i16; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: i16 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i16>());
@@ -2027,7 +2027,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2109,8 +2109,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_i8(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [i8; 16]);
-        rt::large!(out_buffer, [i8; 16]);
+        rt::local!(in_buffer, [i8; 16]);
+        rt::local!(out_buffer, [i8; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: i8 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i8>());
@@ -2118,7 +2118,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2200,8 +2200,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_u8(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [u8; 16]);
-        rt::large!(out_buffer, [u8; 16]);
+        rt::local!(in_buffer, [u8; 16]);
+        rt::local!(out_buffer, [u8; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: u8 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u8>());
@@ -2209,7 +2209,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2291,8 +2291,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_u32(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [u32; 16]);
-        rt::large!(out_buffer, [u32; 16]);
+        rt::local!(in_buffer, [u32; 16]);
+        rt::local!(out_buffer, [u32; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: u32 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u32>());
@@ -2300,7 +2300,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2382,8 +2382,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_u16(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [u16; 16]);
-        rt::large!(out_buffer, [u16; 16]);
+        rt::local!(in_buffer, [u16; 16]);
+        rt::local!(out_buffer, [u16; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: u16 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u16>());
@@ -2391,7 +2391,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2474,12 +2474,12 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadStore_Tagged_HeapObject(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_1, [Tagged_HeapObject; 16]);
+            rt::local!(v_1, [Tagged_HeapObject; 16]);
             rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
             *v_1
         };
         let mut out_buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_3, [Tagged_HeapObject; 16]);
+            rt::local!(v_3, [Tagged_HeapObject; 16]);
             rt::construct_array(v_3 as *mut Tagged_HeapObject, 16usize, |e_4| *e_4 = Tagged_HeapObject::new());
             *v_3
         };
@@ -2499,7 +2499,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2586,12 +2586,12 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadStore_Tagged_Object(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_Object; 16] = {
-            rt::large!(v_1, [Tagged_Object; 16]);
+            rt::local!(v_1, [Tagged_Object; 16]);
             rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
             *v_1
         };
         let mut out_buffer: [Tagged_Object; 16] = {
-            rt::large!(v_3, [Tagged_Object; 16]);
+            rt::local!(v_3, [Tagged_Object; 16]);
             rt::construct_array(v_3 as *mut Tagged_Object, 16usize, |e_4| *e_4 = Tagged_Object::new());
             *v_3
         };
@@ -2606,7 +2606,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2693,12 +2693,12 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadStore_Tagged_Smi(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_1, [Tagged_Smi; 16]);
+            rt::local!(v_1, [Tagged_Smi; 16]);
             rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
             *v_1
         };
         let mut out_buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_3, [Tagged_Smi; 16]);
+            rt::local!(v_3, [Tagged_Smi; 16]);
             rt::construct_array(v_3 as *mut Tagged_Smi, 16usize, |e_4| *e_4 = Tagged_Smi::new());
             *v_3
         };
@@ -2709,7 +2709,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2797,8 +2797,8 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_void_ptr(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        rt::large!(in_buffer, [*mut rt::c_void; 16]);
-        rt::large!(out_buffer, [*mut rt::c_void; 16]);
+        rt::local!(in_buffer, [*mut rt::c_void; 16]);
+        rt::local!(out_buffer, [*mut rt::c_void; 16]);
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = std::ptr::null_mut::<rt::c_void>();
         MemCopy(
@@ -2810,7 +2810,7 @@ impl RunLoadStoreTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2899,8 +2899,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_f64(this: *mut Self, type_: MachineType) {
         let mut in_ = 0.0f64;
         let mut out = 0.0f64;
-        rt::large!(in_buffer, [u8; 16]);
-        rt::large!(out_buffer, [u8; 16]);
+        rt::local!(in_buffer, [u8; 16]);
+        rt::local!(out_buffer, [u8; 16]);
         Self::InitBuffer_f64(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<f64>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -2911,7 +2911,7 @@ impl RunLoadStoreTest {
                 size_of::<f64>(),
             );
             for y in 0..size_of::<f64>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2966,8 +2966,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_f32(this: *mut Self, type_: MachineType) {
         let mut in_ = 0.0f32;
         let mut out = 0.0f32;
-        rt::large!(in_buffer, [u8; 8]);
-        rt::large!(out_buffer, [u8; 8]);
+        rt::local!(in_buffer, [u8; 8]);
+        rt::local!(out_buffer, [u8; 8]);
         Self::InitBuffer_f32(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<f32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -2978,7 +2978,7 @@ impl RunLoadStoreTest {
                 size_of::<f32>(),
             );
             for y in 0..size_of::<f32>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3033,8 +3033,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_i32(this: *mut Self, type_: MachineType) {
         let mut in_: i32 = 0;
         let mut out: i32 = 0;
-        rt::large!(in_buffer, [u8; 8]);
-        rt::large!(out_buffer, [u8; 8]);
+        rt::local!(in_buffer, [u8; 8]);
+        rt::local!(out_buffer, [u8; 8]);
         Self::InitBuffer_i32(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<i32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -3045,7 +3045,7 @@ impl RunLoadStoreTest {
                 size_of::<i32>(),
             );
             for y in 0..size_of::<i32>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3100,8 +3100,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_isize(this: *mut Self, type_: MachineType) {
         let mut in_: isize = 0;
         let mut out: isize = 0;
-        rt::large!(in_buffer, [u8; 16]);
-        rt::large!(out_buffer, [u8; 16]);
+        rt::local!(in_buffer, [u8; 16]);
+        rt::local!(out_buffer, [u8; 16]);
         Self::InitBuffer_isize(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<isize>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -3112,7 +3112,7 @@ impl RunLoadStoreTest {
                 size_of::<isize>(),
             );
             for y in 0..size_of::<isize>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3179,7 +3179,7 @@ impl RunLoadStoreTest {
                 size_of::<i16>(),
             );
             for y in 0..size_of::<i16>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3234,8 +3234,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_u32(this: *mut Self, type_: MachineType) {
         let mut in_: u32 = 0;
         let mut out: u32 = 0;
-        rt::large!(in_buffer, [u8; 8]);
-        rt::large!(out_buffer, [u8; 8]);
+        rt::local!(in_buffer, [u8; 8]);
+        rt::local!(out_buffer, [u8; 8]);
         Self::InitBuffer_u32(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<u32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -3246,7 +3246,7 @@ impl RunLoadStoreTest {
                 size_of::<u32>(),
             );
             for y in 0..size_of::<u32>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3313,7 +3313,7 @@ impl RunLoadStoreTest {
                 size_of::<u16>(),
             );
             for y in 0..size_of::<u16>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3368,8 +3368,8 @@ impl RunLoadStoreTest {
     pub unsafe fn RunUnalignedLoadStoreUnalignedAccess_void_ptr(this: *mut Self, type_: MachineType) {
         let mut in_ = std::ptr::null_mut::<rt::c_void>();
         let mut out = std::ptr::null_mut::<rt::c_void>();
-        rt::large!(in_buffer, [u8; 16]);
-        rt::large!(out_buffer, [u8; 16]);
+        rt::local!(in_buffer, [u8; 16]);
+        rt::local!(out_buffer, [u8; 16]);
         Self::InitBuffer_void_ptr(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<*mut rt::c_void>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
@@ -3380,7 +3380,7 @@ impl RunLoadStoreTest {
                 size_of::<*mut rt::c_void>(),
             );
             for y in 0..size_of::<*mut rt::c_void>() as i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3434,7 +3434,7 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStoreSignExtend32(this: *mut Self, t: TestAlignment) {
         let mut buffer = rt::room!([i32; 4]);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3533,7 +3533,7 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStoreZeroExtend32(this: *mut Self, t: TestAlignment) {
         let mut buffer = rt::room!([u32; 4]);
-        rt::large!(m, RawMachineAssemblerTester_u32);
+        rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3632,8 +3632,8 @@ impl RunLoadStoreTest {
         if kSystemPointerSize < 8 {
             return;
         }
-        rt::large!(buffer, [usize; 5]);
-        rt::large!(m, RawMachineAssemblerTester_usize);
+        rt::local!(buffer, [usize; 5]);
+        rt::local!(m, RawMachineAssemblerTester_usize);
         RawMachineAssemblerTester_usize::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3755,7 +3755,7 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn LoadStoreTruncation_i16(this: *mut Self, kRepresentation: MachineType, t: TestAlignment) {
         let mut input: i16 = 0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3835,7 +3835,7 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn LoadStoreTruncation_i8(this: *mut Self, kRepresentation: MachineType, t: TestAlignment) {
         let mut input: i8 = 0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

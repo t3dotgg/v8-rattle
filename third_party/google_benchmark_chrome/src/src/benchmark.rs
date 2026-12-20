@@ -527,28 +527,23 @@ pub unsafe fn RunBenchmarks(
         name_field_width = name_field_width.wrapping_add(1usize.wrapping_add(stat_field_width));
     }
     // Print header here
-    let mut context = rt::room!(BenchmarkReporter_Context);
-    BenchmarkReporter_Context::ctor(&raw mut context);
-    context.name_field_width = name_field_width;
+    rt::local!(context, BenchmarkReporter_Context);
+    BenchmarkReporter_Context::ctor(context);
+    (*context).name_field_width = name_field_width;
     // Keep track of running times of all instances of each benchmark family.
-    let mut per_family_reports = rt::room!(map_i32_PerFamilyRunReports);
-    map_i32_PerFamilyRunReports::ctor(&raw mut per_family_reports);
-    let _per_family_reports = rt::guard(&raw mut per_family_reports);
-    if ((**(display_reporter as *const *const BenchmarkReporter_vtable)).ReportContext)(
-        display_reporter,
-        &raw const context,
-    ) && (file_reporter.is_null()
-        || ((**(file_reporter as *const *const BenchmarkReporter_vtable)).ReportContext)(
-            file_reporter,
-            &raw const context,
-        ))
+    rt::local!(per_family_reports, map_i32_PerFamilyRunReports);
+    map_i32_PerFamilyRunReports::ctor(per_family_reports);
+    let _per_family_reports = rt::guard(per_family_reports);
+    if ((**(display_reporter as *const *const BenchmarkReporter_vtable)).ReportContext)(display_reporter, context)
+        && (file_reporter.is_null()
+            || ((**(file_reporter as *const *const BenchmarkReporter_vtable)).ReportContext)(file_reporter, context))
     {
         FlushStreams(display_reporter);
         FlushStreams(file_reporter);
         let mut num_repetitions_total: usize = 0;
         // This perfcounters object needs to be created before the runners vector
         // below so it outlasts their lifetime.
-        rt::large!(perfcounters, PerfCountersMeasurement);
+        rt::local!(perfcounters, PerfCountersMeasurement);
         {
             rt::temp!(t_2, vector_string);
             StrSplit(t_2.p(), FLAGS_benchmark_perf_counters.p(), b',' as i8);
@@ -571,7 +566,7 @@ pub unsafe fn RunBenchmarks(
                 std::ptr::null_mut::<BenchmarkReporter_PerFamilyRunReports>();
             if BenchmarkInstance::complexity(benchmark) != oNone {
                 reports_for_family = map_i32_PerFamilyRunReports::op_index(
-                    &raw mut per_family_reports,
+                    per_family_reports,
                     &mut BenchmarkInstance::family_index(benchmark),
                 );
             }
@@ -611,11 +606,11 @@ pub unsafe fn RunBenchmarks(
             runner_index = runner_index.wrapping_add(1);
         }
         if *FLAGS_benchmark_enable_random_interleaving.p() {
-            let mut rd = rt::room!(random_device);
-            random_device::ctor(&raw mut rd);
-            let _rd = rt::guard(&raw mut rd);
-            rt::large!(g, mt19937);
-            mt19937::ctor(g, call(&raw mut rd) as usize);
+            rt::local!(rd, random_device);
+            random_device::ctor(rd);
+            let _rd = rt::guard(rd);
+            rt::local!(g, mt19937);
+            mt19937::ctor(g, call(rd) as usize);
             shuffle_e4f0(
                 vector_usize::__Cr_begin_0d1a4(&raw mut repetition_indices),
                 vector_usize::__Cr_end_cc3a1(&raw mut repetition_indices),
@@ -652,17 +647,17 @@ pub unsafe fn RunBenchmarks(
                 BenchmarkRunner::GetReportsForFamily(runner) as *const BenchmarkReporter_PerFamilyRunReports;
             if !reports_for_family.is_null() {
                 if (*reports_for_family).num_runs_done == (*reports_for_family).num_runs_total {
-                    let mut additional_run_stats = rt::room!(vector_Run);
-                    ComputeBigO(&raw mut additional_run_stats, &raw const (*reports_for_family).Runs);
-                    let _additional_run_stats = rt::guard(&raw mut additional_run_stats);
+                    rt::local!(additional_run_stats, vector_Run);
+                    ComputeBigO(additional_run_stats, &raw const (*reports_for_family).Runs);
+                    let _additional_run_stats = rt::guard(additional_run_stats);
                     vector_Run::insert___wrap_iter_Run_ptr_0(
                         &raw mut run_results.aggregates_only,
                         __wrap_iter_const_Run_ptr::new_Run_ptr_0(vector_Run::end(&raw mut run_results.aggregates_only)),
-                        vector_Run::begin(&raw mut additional_run_stats),
-                        vector_Run::end(&raw mut additional_run_stats),
+                        vector_Run::begin(additional_run_stats),
+                        vector_Run::end(additional_run_stats),
                     );
                     map_i32_PerFamilyRunReports::erase(
-                        &raw mut per_family_reports,
+                        per_family_reports,
                         &((*vector_Run::front(&raw const (*reports_for_family).Runs)).family_index as i32),
                     );
                 }
@@ -810,7 +805,7 @@ pub unsafe fn RunSpecifiedBenchmarks_BenchmarkReporter_ptr_BenchmarkReporter_ptr
         string::op_assign_i8_ptr(spec_, c".".as_ptr());
     }
     // Setup the reporters
-    rt::large!(output_file, ofstream);
+    rt::local!(output_file, ofstream);
     ofstream::ctor(output_file);
     let _output_file = rt::guard(output_file);
     let mut default_display_reporter = unique_ptr_BenchmarkReporter::new_d112();
@@ -1138,7 +1133,7 @@ pub unsafe fn ValidateNoASLRPersonalitySticks(argv0: *mut i8) -> bool {
         // Child: prepare to exec with test argument
         close(pipefd[0]);
         // Build test argument on stack (safe before exec)
-        rt::large!(test_arg, [i8; 64]);
+        rt::local!(test_arg, [i8; 64]);
         let test_arg_len: i32 = rt::snprintf(
             test_arg as *mut i8,
             size_of::<[i8; 64]>(),

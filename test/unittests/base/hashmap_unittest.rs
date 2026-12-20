@@ -131,40 +131,40 @@ pub unsafe fn Hash(key: u32) -> u32 { 23 }
 pub unsafe fn CollisionHash(key: u32) -> u32 { key & 3 }
 
 pub unsafe fn TestSet(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
-    let mut set = rt::room!(IntSet);
-    IntSet::ctor(&raw mut set, hash);
-    let _set = rt::guard(&raw mut set);
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(&raw const set));
+    rt::local!(set, IntSet);
+    IntSet::ctor(set, hash);
+    let _set = rt::guard(set);
+    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
-    IntSet::Insert(&raw mut set, 1);
-    IntSet::Insert(&raw mut set, 2);
-    IntSet::Insert(&raw mut set, 3);
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(&raw const set));
+    IntSet::Insert(set, 1);
+    IntSet::Insert(set, 2);
+    IntSet::Insert(set, 3);
+    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
-    IntSet::Insert(&raw mut set, 2);
-    IntSet::Insert(&raw mut set, 3);
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(&raw const set));
+    IntSet::Insert(set, 2);
+    IntSet::Insert(set, 3);
+    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
-    rt::check!(IntSet::Present(&raw mut set, 1), V8_Fatal, c"set.Present(1)");
-    rt::check!(IntSet::Present(&raw mut set, 2), V8_Fatal, c"set.Present(2)");
-    rt::check!(IntSet::Present(&raw mut set, 3), V8_Fatal, c"set.Present(3)");
-    rt::check!(!IntSet::Present(&raw mut set, 4), V8_Fatal, c"!set.Present(4)");
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(&raw const set));
+    rt::check!(IntSet::Present(set, 1), V8_Fatal, c"set.Present(1)");
+    rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
+    rt::check!(IntSet::Present(set, 3), V8_Fatal, c"set.Present(3)");
+    rt::check!(!IntSet::Present(set, 4), V8_Fatal, c"!set.Present(4)");
+    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
-    IntSet::Remove(&raw mut set, 1);
-    rt::check!(!IntSet::Present(&raw mut set, 1), V8_Fatal, c"!set.Present(1)");
-    rt::check!(IntSet::Present(&raw mut set, 2), V8_Fatal, c"set.Present(2)");
-    rt::check!(IntSet::Present(&raw mut set, 3), V8_Fatal, c"set.Present(3)");
-    let _cmp = CmpEQImpl_u32_u32(2, IntSet::occupancy(&raw const set));
+    IntSet::Remove(set, 1);
+    rt::check!(!IntSet::Present(set, 1), V8_Fatal, c"!set.Present(1)");
+    rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
+    rt::check!(IntSet::Present(set, 3), V8_Fatal, c"set.Present(3)");
+    let _cmp = CmpEQImpl_u32_u32(2, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"2u == set.occupancy()");
-    IntSet::Remove(&raw mut set, 3);
-    rt::check!(!IntSet::Present(&raw mut set, 1), V8_Fatal, c"!set.Present(1)");
-    rt::check!(IntSet::Present(&raw mut set, 2), V8_Fatal, c"set.Present(2)");
-    rt::check!(!IntSet::Present(&raw mut set, 3), V8_Fatal, c"!set.Present(3)");
-    let _cmp = CmpEQImpl_u32_u32(1, IntSet::occupancy(&raw const set));
+    IntSet::Remove(set, 3);
+    rt::check!(!IntSet::Present(set, 1), V8_Fatal, c"!set.Present(1)");
+    rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
+    rt::check!(!IntSet::Present(set, 3), V8_Fatal, c"!set.Present(3)");
+    let _cmp = CmpEQImpl_u32_u32(1, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"1u == set.occupancy()");
-    IntSet::Clear(&raw mut set);
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(&raw const set));
+    IntSet::Clear(set);
+    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
     // Insert a long series of values.
     let start: i32 = 453;
@@ -173,42 +173,42 @@ pub unsafe fn TestSet(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
     let n = size as u32;
     let mut x = start;
     for i in 0..n {
-        let _cmp = CmpEQImpl_u32_f64(i, IntSet::occupancy(&raw const set) as f64);
+        let _cmp = CmpEQImpl_u32_f64(i, IntSet::occupancy(set) as f64);
         rt::check!(_cmp, V8_Fatal, c"i == static_cast<double>(set.occupancy())");
-        IntSet::Insert(&raw mut set, x);
+        IntSet::Insert(set, x);
         x = AddWithWraparound_i32(MulWithWraparound_i32(x, factor), offset);
     }
-    let _cmp = CmpEQImpl_u32_f64(n, IntSet::occupancy(&raw const set) as f64);
+    let _cmp = CmpEQImpl_u32_f64(n, IntSet::occupancy(set) as f64);
     rt::check!(_cmp, V8_Fatal, c"n == static_cast<double>(set.occupancy())");
     // Verify the same sequence of values.
     x = start;
     for _ in 0..n {
-        rt::check!(IntSet::Present(&raw mut set, x), V8_Fatal, c"set.Present(x)");
+        rt::check!(IntSet::Present(set, x), V8_Fatal, c"set.Present(x)");
         x = AddWithWraparound_i32(MulWithWraparound_i32(x, factor), offset);
     }
-    let _cmp = CmpEQImpl_u32_f64(n, IntSet::occupancy(&raw const set) as f64);
+    let _cmp = CmpEQImpl_u32_f64(n, IntSet::occupancy(set) as f64);
     rt::check!(_cmp, V8_Fatal, c"n == static_cast<double>(set.occupancy())");
     // Remove all these values.
     x = start;
     for i in 0..n {
-        let _cmp = CmpEQImpl_u32_f64(n.wrapping_sub(i), IntSet::occupancy(&raw const set) as f64);
+        let _cmp = CmpEQImpl_u32_f64(n.wrapping_sub(i), IntSet::occupancy(set) as f64);
         rt::check!(_cmp, V8_Fatal, c"n - i == static_cast<double>(set.occupancy())");
-        rt::check!(IntSet::Present(&raw mut set, x), V8_Fatal, c"set.Present(x)");
-        IntSet::Remove(&raw mut set, x);
-        rt::check!(!IntSet::Present(&raw mut set, x), V8_Fatal, c"!set.Present(x)");
+        rt::check!(IntSet::Present(set, x), V8_Fatal, c"set.Present(x)");
+        IntSet::Remove(set, x);
+        rt::check!(!IntSet::Present(set, x), V8_Fatal, c"!set.Present(x)");
         x = AddWithWraparound_i32(MulWithWraparound_i32(x, factor), offset);
         // Verify the expected values are still there.
         let mut y = start;
         for j in 0..n {
             if j <= i {
-                rt::check!(!IntSet::Present(&raw mut set, y), V8_Fatal, c"!set.Present(y)");
+                rt::check!(!IntSet::Present(set, y), V8_Fatal, c"!set.Present(y)");
             } else {
-                rt::check!(IntSet::Present(&raw mut set, y), V8_Fatal, c"set.Present(y)");
+                rt::check!(IntSet::Present(set, y), V8_Fatal, c"set.Present(y)");
             }
             y = AddWithWraparound_i32(MulWithWraparound_i32(y, factor), offset);
         }
     }
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(&raw const set));
+    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
 }
 

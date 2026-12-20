@@ -45,7 +45,7 @@ use crate::src::heap::spaces::Space;
 use crate::src::objects::casting::SbxCast_MutablePage_BasePage;
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::VirtualMemory;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl MutablePage {
     // static

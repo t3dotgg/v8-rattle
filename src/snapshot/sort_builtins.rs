@@ -319,53 +319,49 @@ impl BuiltinsSorter {
         // execution count of block with call. The format is:
         //   literal kBuiltinCallBlockDensityMarker , caller , block ,
         //   normalized_count
-        let mut token = rt::room!(string);
-        string::ctor(&raw mut token);
-        let _token = rt::guard(&raw mut token);
-        let mut caller_name = rt::room!(string);
-        string::ctor(&raw mut caller_name);
-        let _caller_name = rt::guard(&raw mut caller_name);
+        rt::local!(token, string);
+        string::ctor(token);
+        let _token = rt::guard(token);
+        rt::local!(caller_name, string);
+        string::ctor(caller_name);
+        let _caller_name = rt::guard(caller_name);
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
-                getline_i8_char_traits_i8_allocator_i8_i8(
-                    line_stream as *mut istream,
-                    &raw mut caller_name,
-                    b',' as i8
-                ),
+                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, caller_name, b',' as i8),
                 -3
             )),
             V8_Fatal,
             c"std::getline(line_stream, caller_name, ',')"
         );
-        let mut caller_id = *unordered_map_string_Builtin::op_index(name2id, &raw const caller_name);
+        let mut caller_id = *unordered_map_string_Builtin::op_index(name2id, caller_name);
         let profiler = BuiltinsCallGraph::Get();
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         *__errno_location() = 0;
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
-                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, &raw mut token, b',' as i8),
+                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, token, b',' as i8),
                 -3
             )),
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let block_id = strtoul(string::c_str(&raw const token), &raw mut end, 0) as i32;
+        let block_id = strtoul(string::c_str(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(&raw const token),
+            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
-                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, &raw mut token, b',' as i8),
+                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, token, b',' as i8),
                 -3
             )),
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let normalized_count = strtoul(string::c_str(&raw const token), &raw mut end, 0) as i32;
+        let normalized_count = strtoul(string::c_str(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(&raw const token),
+            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -464,25 +460,21 @@ impl BuiltinsSorter {
         // for block 0 of a builtin, we take it as density of this builtin. The format
         // is:
         //   literal kBuiltinDensityMarker , builtin_name , density
-        let mut token = rt::room!(string);
-        string::ctor(&raw mut token);
-        let _token = rt::guard(&raw mut token);
-        let mut builtin_name = rt::room!(string);
-        string::ctor(&raw mut builtin_name);
-        let _builtin_name = rt::guard(&raw mut builtin_name);
+        rt::local!(token, string);
+        string::ctor(token);
+        let _token = rt::guard(token);
+        rt::local!(builtin_name, string);
+        string::ctor(builtin_name);
+        let _builtin_name = rt::guard(builtin_name);
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
-                getline_i8_char_traits_i8_allocator_i8_i8(
-                    line_stream as *mut istream,
-                    &raw mut builtin_name,
-                    b',' as i8
-                ),
+                getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, builtin_name, b',' as i8),
                 -3
             )),
             V8_Fatal,
             c"std::getline(line_stream, builtin_name, ',')"
         );
-        getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, &raw mut token, b',' as i8);
+        getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, token, b',' as i8);
         rt::check!(
             ios::eof(rt::virtual_base_const::<istringstream, ios>(line_stream, -3)),
             V8_Fatal,
@@ -490,13 +482,13 @@ impl BuiltinsSorter {
         );
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         *__errno_location() = 0;
-        let mut density = strtol(string::c_str(&raw const token), &raw mut end, 0) as i32;
+        let mut density = strtol(string::c_str(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(&raw const token),
+            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
-        let mut builtin_id = *unordered_map_string_Builtin::op_index(name2id, &raw const builtin_name);
+        let mut builtin_id = *unordered_map_string_Builtin::op_index(name2id, builtin_name);
         unordered_map_Builtin_u32::emplace_Builtin_ref_i32_ref(
             &raw mut (*this).builtin_density_map_,
             &raw mut builtin_id,
@@ -505,7 +497,7 @@ impl BuiltinsSorter {
     }
 
     pub unsafe fn InitializeCallGraph(this: *mut Self, profiling_file: *const i8, size: *const vector_u32) {
-        rt::large!(file, ifstream);
+        rt::local!(file, ifstream);
         ifstream::ctor(file, profiling_file, ios_base::in_);
         let _file = rt::guard(file);
         rt::check!(ios::good(rt::virtual_base_const::<ifstream, ios>(file, -3)), V8_Fatal, c"Can't read log file");
@@ -514,14 +506,10 @@ impl BuiltinsSorter {
         let mut i: Builtin = Builtins::kFirst;
         while i <= Builtins::kLast {
             {
-                let mut name = rt::room!(string);
-                string::ctor_0(&raw mut name, Builtins::name(i), rt::zeroed!(allocator_i8));
-                let _name = rt::guard(&raw mut name);
-                unordered_map_string_Builtin::emplace_string_ref_Builtin_ref(
-                    &raw mut name2id,
-                    &raw mut name,
-                    &raw mut i,
-                );
+                rt::local!(name, string);
+                string::ctor_0(name, Builtins::name(i), rt::zeroed!(allocator_i8));
+                let _name = rt::guard(name);
+                unordered_map_string_Builtin::emplace_string_ref_Builtin_ref(&raw mut name2id, name, &raw mut i);
                 vector_u32::__Cr_push_back_u32_ref_333f9(
                     &raw mut (*this).builtin_size_,
                     vector_u32::at(size, i as u32 as usize),
@@ -530,35 +518,35 @@ impl BuiltinsSorter {
             op_inc(&raw mut i);
         }
         {
-            let mut line = rt::room!(string);
-            string::ctor(&raw mut line);
-            let _line = rt::guard(&raw mut line);
+            rt::local!(line, string);
+            string::ctor(line);
+            let _line = rt::guard(line);
             while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-                getline_i8_char_traits_i8_allocator_i8(file as *mut istream, &raw mut line),
+                getline_i8_char_traits_i8_allocator_i8(file as *mut istream, line),
                 -3,
             )) {
-                let mut token = rt::room!(string);
-                string::ctor(&raw mut token);
-                let _token = rt::guard(&raw mut token);
-                rt::large!(line_stream, istringstream);
-                istringstream::__Cr_ctor_string_ref_u32_1dc80(line_stream, &raw const line, ios_base::in_);
+                rt::local!(token, string);
+                string::ctor(token);
+                let _token = rt::guard(token);
+                rt::local!(line_stream, istringstream);
+                istringstream::__Cr_ctor_string_ref_u32_1dc80(line_stream, line, ios_base::in_);
                 let _line_stream = rt::guard(line_stream);
                 // We must put lines start with kBuiltinDensityMarker before lines start
                 // with kBuiltinCallBlockDensityMarker, because we have to density to
                 // calculate call prob.
                 if ios::op_lnot(rt::virtual_base_const::<istream, ios>(
-                    getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, &raw mut token, b',' as i8),
+                    getline_i8_char_traits_i8_allocator_i8_i8(line_stream as *mut istream, token, b',' as i8),
                     -3,
                 )) {
                     continue;
                 }
                 if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                    &raw const token,
+                    token,
                     &raw const (*this).kBuiltinCallBlockDensityMarker,
                 ) {
                     Self::ProcessBlockCountLineInfo(this, line_stream, &raw mut name2id);
                 } else if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                    &raw const token,
+                    token,
                     &raw const (*this).kBuiltinDensityMarker,
                 ) {
                     Self::ProcessBuiltinDensityLineInfo(this, line_stream, &raw mut name2id);

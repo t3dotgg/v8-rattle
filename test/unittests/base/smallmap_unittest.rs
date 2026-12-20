@@ -1247,12 +1247,12 @@ impl SmallMapTest_CopyConstructor_Test {
         let mut src = SmallMap_a279::new();
         let _src = rt::guard(&raw mut src);
         {
-            let mut m = rt::room!(SmallMap_a279);
-            SmallMap_a279::ctor(&raw mut m, &raw const src);
-            let _m = rt::guard(&raw mut m);
+            rt::local!(m, SmallMap_a279);
+            SmallMap_a279::ctor(m, &raw const src);
+            let _m = rt::guard(m);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(m)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1289,12 +1289,12 @@ impl SmallMapTest_CopyConstructor_Test {
         }
         *SmallMap_a279::op_index(&raw mut src, &0) = 5;
         {
-            let mut m = rt::room!(SmallMap_a279);
-            SmallMap_a279::ctor(&raw mut m, &raw const src);
-            let _m_2 = rt::guard(&raw mut m);
+            rt::local!(m, SmallMap_a279);
+            SmallMap_a279::ctor(m, &raw const src);
+            let _m_2 = rt::guard(m);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(m)),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1334,7 +1334,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m.size()".as_ptr(),
                     c"1u".as_ptr(),
-                    &SmallMap_a279::size(&raw const m),
+                    &SmallMap_a279::size(m),
                     &1,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1358,12 +1358,12 @@ impl SmallMapTest_CopyConstructor_Test {
         }
         *SmallMap_a279::op_index(&raw mut src, &9) = 2;
         {
-            let mut m = rt::room!(SmallMap_a279);
-            SmallMap_a279::ctor(&raw mut m, &raw const src);
-            let _m_3 = rt::guard(&raw mut m);
+            rt::local!(m, SmallMap_a279);
+            SmallMap_a279::ctor(m, &raw const src);
+            let _m_3 = rt::guard(m);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(m)),
                     expected_result: false,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1403,7 +1403,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m.size()".as_ptr(),
                     c"2u".as_ptr(),
-                    &SmallMap_a279::size(&raw const m),
+                    &SmallMap_a279::size(m),
                     &2,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1430,7 +1430,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[9]".as_ptr(),
                     c"2".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &9),
+                    SmallMap_a279::op_index(m, &9),
                     &2,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1457,7 +1457,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[0]".as_ptr(),
                     c"5".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &0),
+                    SmallMap_a279::op_index(m, &0),
                     &5,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1480,7 +1480,7 @@ impl SmallMapTest_CopyConstructor_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::UsingFullMap(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::UsingFullMap(m)),
                     expected_result: false,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1519,16 +1519,16 @@ impl SmallMapTest_CopyConstructor_Test {
         *SmallMap_a279::op_index(&raw mut src, &1234) = 90;
         *SmallMap_a279::op_index(&raw mut src, &-5) = 6;
         {
-            let mut m = rt::room!(SmallMap_a279);
-            SmallMap_a279::ctor(&raw mut m, &raw const src);
-            let _m_4 = rt::guard(&raw mut m);
+            rt::local!(m, SmallMap_a279);
+            SmallMap_a279::ctor(m, &raw const src);
+            let _m_4 = rt::guard(m);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
                     &raw mut gtest_ar,
                     c"m[9]".as_ptr(),
                     c"2".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &9),
+                    SmallMap_a279::op_index(m, &9),
                     &2,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1555,7 +1555,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[0]".as_ptr(),
                     c"5".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &0),
+                    SmallMap_a279::op_index(m, &0),
                     &5,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1582,7 +1582,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[1234]".as_ptr(),
                     c"90".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &1234),
+                    SmallMap_a279::op_index(m, &1234),
                     &90,
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1609,7 +1609,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[8]".as_ptr(),
                     c"23".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &8),
+                    SmallMap_a279::op_index(m, &8),
                     &23,
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -1636,7 +1636,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m[-5]".as_ptr(),
                     c"6".as_ptr(),
-                    SmallMap_a279::op_index(&raw mut m, &-5),
+                    SmallMap_a279::op_index(m, &-5),
                     &6,
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -1663,7 +1663,7 @@ impl SmallMapTest_CopyConstructor_Test {
                     &raw mut gtest_ar,
                     c"m.size()".as_ptr(),
                     c"5u".as_ptr(),
-                    &SmallMap_a279::size(&raw const m),
+                    &SmallMap_a279::size(m),
                     &5,
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1686,7 +1686,7 @@ impl SmallMapTest_CopyConstructor_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::empty(m)),
                     expected_result: false,
                 };
                 let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1722,7 +1722,7 @@ impl SmallMapTest_CopyConstructor_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::UsingFullMap(&raw const m)),
+                    assertion_result: AssertionResult::new_bool_0(SmallMap_a279::UsingFullMap(m)),
                     expected_result: true,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -3142,7 +3142,7 @@ impl SmallMapTest_Erase_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, SmallMap_16a0);
+        rt::local!(m, SmallMap_16a0);
         SmallMap_16a0::ctor(m);
         let _m = rt::guard(m);
         let mut iter = SmallMap_16a0_iterator::new();
@@ -4723,7 +4723,7 @@ impl SmallMapTest_EraseReturnsIteratorFollowingRemovedElement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, SmallMap_16a0);
+        rt::local!(m, SmallMap_16a0);
         SmallMap_16a0::ctor(m);
         let _m = rt::guard(m);
         {

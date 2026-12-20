@@ -73,23 +73,23 @@ pub unsafe fn start_elements() {
 }
 
 pub unsafe fn CsvEscape(ret: *mut string, s: *const string) {
-    let mut tmp = rt::room!(string);
-    string::ctor(&raw mut tmp);
-    let _tmp = rt::guard(&raw mut tmp);
-    string::reserve(&raw mut tmp, string::size(s).wrapping_add(2));
+    rt::local!(tmp, string);
+    string::ctor(tmp);
+    let _tmp = rt::guard(tmp);
+    string::reserve(tmp, string::size(s).wrapping_add(2));
     for c in rt::values(string::begin_const(s).__i_, string::end_const(s).__i_) {
         match c as u8 {
             b'"' => {
-                string::op_add_assign_i8_ptr(&raw mut tmp, c"\"\"".as_ptr());
+                string::op_add_assign_i8_ptr(tmp, c"\"\"".as_ptr());
             }
             _ => {
-                string::op_add_assign(&raw mut tmp, c);
+                string::op_add_assign(tmp, c);
             }
         }
     }
     {
         rt::temp!(t_1, string);
-        op_add_i8_char_traits_i8_allocator_i8(t_1.p(), b'"' as i8, &raw const tmp);
+        op_add_i8_char_traits_i8_allocator_i8(t_1.p(), b'"' as i8, tmp);
         op_add_i8_char_traits_i8_allocator_i8_3759(ret, t_1.live(), b'"' as i8);
     }
 }

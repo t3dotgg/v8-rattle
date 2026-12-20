@@ -1823,9 +1823,9 @@ pub unsafe fn RenameAllBindings(
         if which == rename_scope::kVariables && is_function_like {
             continue;
         }
-        let mut candidate = rt::room!(string);
-        string::ctor(&raw mut candidate);
-        let _candidate = rt::guard(&raw mut candidate);
+        rt::local!(candidate, string);
+        string::ctor(candidate);
+        let _candidate = rt::guard(candidate);
         loop {
             {
                 rt::temp!(t_2, string);
@@ -1842,18 +1842,18 @@ pub unsafe fn RenameAllBindings(
                         t_3.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut candidate, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(candidate, t_1.live())
             };
             counter = counter.wrapping_add(1);
             if raw_hash_set_FlatHashSetPolicy_string_view::count_string(
                 ScopeAnalysis::all_names(analysis) as *const raw_hash_set_FlatHashSetPolicy_string_view,
-                &raw const candidate,
+                candidate,
             ) == 0
             {
                 break;
             }
         }
-        RenameBinding(tree, binding, string::to_string_view(&raw const candidate));
+        RenameBinding(tree, binding, string::to_string_view(candidate));
         renamed = renamed.wrapping_add(1);
     }
     renamed
@@ -1863,7 +1863,7 @@ impl ScopeAnalysis {
     pub unsafe fn Dump(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _out = rt::guard(ret);
-        rt::large!(dump, __Cr_function_fn_acf67);
+        rt::local!(dump, __Cr_function_fn_acf67);
         __Cr_function_fn_acf67::ctor_Lambda_void(dump, ScopeAnalysis_Dump_Lambda { out: ret, dump });
         let _dump = rt::guard(dump);
         if !(*this).root_.is_null() {

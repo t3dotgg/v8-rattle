@@ -119,9 +119,9 @@ impl TracedReferenceTest_ResetFromLocal_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut ref_ = TracedReference_Object::new();
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -380,9 +380,9 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -395,9 +395,9 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref_ = rt::room!(TracedReference_Object);
+            rt::local!(ref_, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref_,
+                ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -405,7 +405,7 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref_.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref_).base.base.base.IsEmpty()),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -441,13 +441,7 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_56f6(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    &raw const ref_,
-                    &raw const local,
-                );
+                EqHelper::Compare_56f6(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -576,9 +570,9 @@ impl TracedReferenceTest_Reset_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -591,9 +585,9 @@ impl TracedReferenceTest_Reset_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref_ = rt::room!(TracedReference_Object);
+            rt::local!(ref_, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref_,
+                ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -601,7 +595,7 @@ impl TracedReferenceTest_Reset_Test {
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref_.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref_).base.base.base.IsEmpty()),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -637,13 +631,7 @@ impl TracedReferenceTest_Reset_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_56f6(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    &raw const ref_,
-                    &raw const local,
-                );
+                EqHelper::Compare_56f6(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -662,10 +650,10 @@ impl TracedReferenceTest_Reset_Test {
                     }
                 }
             }
-            TracedReferenceBase::Reset(&raw mut ref_.base.base);
+            TracedReferenceBase::Reset(&raw mut (*ref_).base.base);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref_.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref_).base.base.base.IsEmpty()),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -701,13 +689,7 @@ impl TracedReferenceTest_Reset_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_3244(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    &raw const ref_,
-                    &raw const local,
-                );
+                CmpHelperNE_3244(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -836,9 +818,9 @@ impl TracedReferenceTest_Copy_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -851,27 +833,21 @@ impl TracedReferenceTest_Copy_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref_ = rt::room!(TracedReference_Object);
+            rt::local!(ref_, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref_,
+                ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local,
             );
-            let mut ref_copy1 = rt::room!(TracedReference_Object);
-            TracedReference_Object::v8_ctor_TracedReference_Object_ref_44ebd(&raw mut ref_copy1, &raw const ref_);
-            let mut ref_copy2 = rt::room!(TracedReference_Object);
-            TracedReference_Object::v8_ctor_TracedReference_Object_ref_44ebd(&raw mut ref_copy2, &raw const ref_);
+            rt::local!(ref_copy1, TracedReference_Object);
+            TracedReference_Object::v8_ctor_TracedReference_Object_ref_44ebd(ref_copy1, ref_);
+            rt::local!(ref_copy2, TracedReference_Object);
+            TracedReference_Object::v8_ctor_TracedReference_Object_ref_44ebd(ref_copy2, ref_);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_56f6(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    &raw const ref_,
-                    &raw const local,
-                );
+                EqHelper::Compare_56f6(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -896,7 +872,7 @@ impl TracedReferenceTest_Copy_Test {
                     &raw mut gtest_ar,
                     c"ref_copy1".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_copy1,
+                    ref_copy1,
                     &raw const local,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -923,7 +899,7 @@ impl TracedReferenceTest_Copy_Test {
                     &raw mut gtest_ar,
                     c"ref_copy2".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_copy2,
+                    ref_copy2,
                     &raw const local,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1055,9 +1031,9 @@ impl TracedReferenceTest_CopyHeterogenous_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1070,27 +1046,21 @@ impl TracedReferenceTest_CopyHeterogenous_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref_ = rt::room!(TracedReference_Object);
+            rt::local!(ref_, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref_,
+                ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local,
             );
-            let mut ref_copy1 = rt::room!(TracedReference_Value);
-            TracedReference_Value::ctor_Object_253(&raw mut ref_copy1, &raw const ref_);
-            let mut ref_copy2 = rt::room!(TracedReference_Value);
-            TracedReference_Value::ctor_Object_253(&raw mut ref_copy2, &raw const ref_);
+            rt::local!(ref_copy1, TracedReference_Value);
+            TracedReference_Value::ctor_Object_253(ref_copy1, ref_);
+            rt::local!(ref_copy2, TracedReference_Value);
+            TracedReference_Value::ctor_Object_253(ref_copy2, ref_);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_56f6(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    &raw const ref_,
-                    &raw const local,
-                );
+                EqHelper::Compare_56f6(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1115,7 +1085,7 @@ impl TracedReferenceTest_CopyHeterogenous_Test {
                     &raw mut gtest_ar,
                     c"ref_copy1".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_copy1,
+                    ref_copy1,
                     &raw const local,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1142,7 +1112,7 @@ impl TracedReferenceTest_CopyHeterogenous_Test {
                     &raw mut gtest_ar,
                     c"ref_copy2".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_copy2,
+                    ref_copy2,
                     &raw const local,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1273,9 +1243,9 @@ impl TracedReferenceTest_Move_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1288,21 +1258,21 @@ impl TracedReferenceTest_Move_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref_ = rt::room!(TracedReference_Object);
+            rt::local!(ref_, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref_,
+                ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local,
             );
-            let mut ref_moved1 = rt::room!(TracedReference_Object);
-            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(&raw mut ref_moved1, &raw mut ref_);
-            let mut ref_moved2 = rt::room!(TracedReference_Object);
-            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(&raw mut ref_moved2, &raw mut ref_moved1);
+            rt::local!(ref_moved1, TracedReference_Object);
+            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(ref_moved1, ref_);
+            rt::local!(ref_moved2, TracedReference_Object);
+            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(ref_moved2, ref_moved1);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref_.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref_).base.base.base.IsEmpty()),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1338,7 +1308,7 @@ impl TracedReferenceTest_Move_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref_moved1.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref_moved1).base.base.base.IsEmpty()),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1378,7 +1348,7 @@ impl TracedReferenceTest_Move_Test {
                     &raw mut gtest_ar,
                     c"ref_moved2".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_moved2,
+                    ref_moved2,
                     &raw const local,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1510,9 +1480,9 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1525,29 +1495,29 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref1 = rt::room!(TracedReference_Object);
+            rt::local!(ref1, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref1,
+                ref1,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local,
             );
-            let mut ref_moved1 = rt::room!(TracedReference_Value);
-            TracedReference_Value::ctor_Object(&raw mut ref_moved1, &raw mut ref1);
-            let mut ref2 = rt::room!(TracedReference_Object);
+            rt::local!(ref_moved1, TracedReference_Value);
+            TracedReference_Value::ctor_Object(ref_moved1, ref1);
+            rt::local!(ref2, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref2,
+                ref2,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local,
             );
-            let mut ref_moved2 = rt::room!(TracedReference_Object);
-            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(&raw mut ref_moved2, &raw mut ref2);
+            rt::local!(ref_moved2, TracedReference_Object);
+            TracedReference_Object::v8_ctor_TracedReference_Object_ref_266b2(ref_moved2, ref2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref1.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref1).base.base.base.IsEmpty()),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1587,7 +1557,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                     &raw mut gtest_ar,
                     c"ref_moved1".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_moved1,
+                    ref_moved1,
                     &raw const local,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1610,7 +1580,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(ref2.base.base.base.IsEmpty()),
+                    assertion_result: AssertionResult::new_bool_0((*ref2).base.base.base.IsEmpty()),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1650,7 +1620,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                     &raw mut gtest_ar,
                     c"ref_moved2".as_ptr(),
                     c"local".as_ptr(),
-                    &raw const ref_moved2,
+                    ref_moved2,
                     &raw const local,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1782,9 +1752,9 @@ impl TracedReferenceTest_Equality_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1797,17 +1767,17 @@ impl TracedReferenceTest_Equality_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref1 = rt::room!(TracedReference_Object);
+            rt::local!(ref1, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref1,
+                ref1,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local1,
             );
-            let mut ref2 = rt::room!(TracedReference_Object);
+            rt::local!(ref2, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref2,
+                ref2,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -1815,13 +1785,7 @@ impl TracedReferenceTest_Equality_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_2fc3(
-                    &raw mut gtest_ar,
-                    c"ref1".as_ptr(),
-                    c"ref2".as_ptr(),
-                    &raw const ref1,
-                    &raw const ref2,
-                );
+                EqHelper::Compare_2fc3(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1842,13 +1806,7 @@ impl TracedReferenceTest_Equality_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_2fc3(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref1".as_ptr(),
-                    &raw const ref2,
-                    &raw const ref1,
-                );
+                EqHelper::Compare_2fc3(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref1".as_ptr(), ref2, ref1);
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1875,9 +1833,9 @@ impl TracedReferenceTest_Equality_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref3 = rt::room!(TracedReference_Object);
+            rt::local!(ref3, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref3,
+                ref3,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -1885,13 +1843,7 @@ impl TracedReferenceTest_Equality_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_6b3b(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref3".as_ptr(),
-                    &raw const ref2,
-                    &raw const ref3,
-                );
+                CmpHelperNE_6b3b(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref3".as_ptr(), ref2, ref3);
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1912,13 +1864,7 @@ impl TracedReferenceTest_Equality_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_6b3b(
-                    &raw mut gtest_ar,
-                    c"ref3".as_ptr(),
-                    c"ref2".as_ptr(),
-                    &raw const ref3,
-                    &raw const ref2,
-                );
+                CmpHelperNE_6b3b(&raw mut gtest_ar, c"ref3".as_ptr(), c"ref2".as_ptr(), ref3, ref2);
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2048,9 +1994,9 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2063,17 +2009,17 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref1 = rt::room!(TracedReference_Object);
+            rt::local!(ref1, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref1,
+                ref1,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 local1,
             );
-            let mut ref2 = rt::room!(TracedReference_Value);
+            rt::local!(ref2, TracedReference_Value);
             TracedReference_Value::ctor_Object_Isolate_ptr(
-                &raw mut ref2,
+                ref2,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -2081,13 +2027,7 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_fae2(
-                    &raw mut gtest_ar,
-                    c"ref1".as_ptr(),
-                    c"ref2".as_ptr(),
-                    &raw const ref1,
-                    &raw const ref2,
-                );
+                EqHelper::Compare_fae2(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2108,13 +2048,7 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_4524(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref1".as_ptr(),
-                    &raw const ref2,
-                    &raw const ref1,
-                );
+                EqHelper::Compare_4524(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref1".as_ptr(), ref2, ref1);
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2141,9 +2075,9 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut ref3 = rt::room!(TracedReference_Object);
+            rt::local!(ref3, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut ref3,
+                ref3,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -2151,13 +2085,7 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_1485(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref3".as_ptr(),
-                    &raw const ref2,
-                    &raw const ref3,
-                );
+                CmpHelperNE_1485(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref3".as_ptr(), ref2, ref3);
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2178,13 +2106,7 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_ce8c(
-                    &raw mut gtest_ar,
-                    c"ref3".as_ptr(),
-                    c"ref2".as_ptr(),
-                    &raw const ref3,
-                    &raw const ref2,
-                );
+                CmpHelperNE_ce8c(&raw mut gtest_ar, c"ref3".as_ptr(), c"ref2".as_ptr(), ref3, ref2);
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2456,9 +2378,9 @@ impl TracedReferenceTest_TracedReferenceTrace_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2471,9 +2393,9 @@ impl TracedReferenceTest_TracedReferenceTrace_Test {
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 )),
             );
-            let mut js_member = rt::room!(TracedReference_Object);
+            rt::local!(js_member, TracedReference_Object);
             TracedReference_Object::ctor_Object(
-                &raw mut js_member,
+                js_member,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
@@ -2482,7 +2404,7 @@ impl TracedReferenceTest_TracedReferenceTrace_Test {
             let mut visitor = JSVisitorForTesting::new(local);
             // Cast to cppgc::Visitor to ensure that we dispatch through the base
             // visitor and use traits.
-            Visitor::Trace_TracedReference_Object(&raw mut visitor.base.base, &raw const js_member);
+            Visitor::Trace_TracedReference_Object(&raw mut visitor.base.base, js_member);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -2643,9 +2565,9 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2886,9 +2808,9 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -3130,9 +3052,9 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -3374,9 +3296,9 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -3658,9 +3580,9 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -3941,9 +3863,9 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4226,9 +4148,9 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             let _handles = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4586,17 +4508,17 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
                 return;
             }
         }
-        let mut ref1 = rt::room!(TracedReference_Object);
+        rt::local!(ref1, TracedReference_Object);
         TracedReference_Object::ctor_Object(
-            &raw mut ref1,
+            ref1,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             ),
             first,
         );
-        let mut ref2 = rt::room!(TracedReference_Object);
+        rt::local!(ref2, TracedReference_Object);
         TracedReference_Object::ctor_Object(
-            &raw mut ref2,
+            ref2,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             ),
@@ -4604,13 +4526,7 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_56f6(
-                &raw mut gtest_ar,
-                c"ref1".as_ptr(),
-                c"first".as_ptr(),
-                &raw const ref1,
-                &raw const first,
-            );
+            EqHelper::Compare_56f6(&raw mut gtest_ar, c"ref1".as_ptr(), c"first".as_ptr(), ref1, &raw const first);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4631,7 +4547,7 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_6b3b(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), &raw const ref1, &raw const ref2);
+            CmpHelperNE_6b3b(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4834,17 +4750,16 @@ impl TracedReferenceUnifiedHeapTest_Regress40059554_Test {
         let obj = Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));
-        let mut refs = rt::room!(vector_TracedReference_Object);
+        rt::local!(refs, vector_TracedReference_Object);
         vector_TracedReference_Object::ctor(
-            &raw mut refs,
+            refs,
             TracedReferenceUnifiedHeapTest_Regress40059554_Test_TestBody_kNumHandles,
         );
-        let _refs = rt::guard(&raw mut refs);
+        let _refs = rt::guard(refs);
         // Populate TracedNodeBlock free lists with zapped nodes.
-        for ref_ in rt::each(
-            vector_TracedReference_Object::begin(&raw mut refs).__i_,
-            vector_TracedReference_Object::end(&raw mut refs).__i_,
-        ) {
+        for ref_ in
+            rt::each(vector_TracedReference_Object::begin(refs).__i_, vector_TracedReference_Object::end(refs).__i_)
+        {
             TracedReference_Object::Reset_Object(
                 ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -4853,31 +4768,29 @@ impl TracedReferenceUnifiedHeapTest_Regress40059554_Test {
                 &raw const obj,
             );
         }
-        for ref_ in rt::each(
-            vector_TracedReference_Object::begin(&raw mut refs).__i_,
-            vector_TracedReference_Object::end(&raw mut refs).__i_,
-        ) {
+        for ref_ in
+            rt::each(vector_TracedReference_Object::begin(refs).__i_, vector_TracedReference_Object::end(refs).__i_)
+        {
             TracedReferenceBase::Reset(&raw mut (*ref_).base.base);
         }
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
         let mut stop = atomic_bool::new_bool(false);
-        rt::large!(marker_thread, ConcurrentMarkerThread);
+        rt::local!(marker_thread, ConcurrentMarkerThread);
         ConcurrentMarkerThread::ctor(
             marker_thread,
             MarkerBase::Visitor(HeapBase::marker(CppHeap::AsBase(UnifiedHeapTest::cpp_heap(
                 this as *const UnifiedHeapTest,
             )))),
-            &raw const refs,
+            refs,
             &raw mut stop,
         );
         let _marker_thread = rt::guard(marker_thread);
         rt::check!(Thread::Start(marker_thread as *mut Thread), V8_Fatal, c"marker_thread.Start()");
         // Create new references while the concurrent marker is already active. This
         // stress-tests the publication of the new traced handle's node.
-        for ref_ in rt::each(
-            vector_TracedReference_Object::begin(&raw mut refs).__i_,
-            vector_TracedReference_Object::end(&raw mut refs).__i_,
-        ) {
+        for ref_ in
+            rt::each(vector_TracedReference_Object::begin(refs).__i_, vector_TracedReference_Object::end(refs).__i_)
+        {
             TracedReference_Object::Reset_Object(
                 ref_,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -4890,10 +4803,9 @@ impl TracedReferenceUnifiedHeapTest_Regress40059554_Test {
         // ocurred before the concurrent thread is stopped.
         __atomic_base_bool_0::store(&raw mut stop.base, true, memory_order_relaxed);
         Thread::Join(marker_thread as *mut Thread);
-        for ref_ in rt::each(
-            vector_TracedReference_Object::begin(&raw mut refs).__i_,
-            vector_TracedReference_Object::end(&raw mut refs).__i_,
-        ) {
+        for ref_ in
+            rt::each(vector_TracedReference_Object::begin(refs).__i_, vector_TracedReference_Object::end(refs).__i_)
+        {
             TracedReferenceBase::Reset(&raw mut (*ref_).base.base);
         }
     }

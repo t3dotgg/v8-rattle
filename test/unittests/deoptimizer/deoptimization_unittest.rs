@@ -244,9 +244,9 @@ impl DeoptimizationTest_DeoptimizeSimple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // Test lazy deoptimization of a simple function.
         {
@@ -391,9 +391,9 @@ impl DeoptimizationTest_DeoptimizeSimpleWithArguments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // Test lazy deoptimization of a simple function with some arguments.
         {
@@ -539,9 +539,9 @@ impl DeoptimizationTest_DeoptimizeSimpleNested_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // Test lazy deoptimization of a simple function. Have a nested function call
         // do the deoptimization.
@@ -664,9 +664,9 @@ impl DeoptimizationTest_DeoptimizeRecursive_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
             // Test lazy deoptimization of a simple function called recursively. Call
@@ -787,9 +787,9 @@ impl DeoptimizationTest_DeoptimizeMultiple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
@@ -899,9 +899,9 @@ impl DeoptimizationTest_DeoptimizeConstructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
@@ -1038,9 +1038,9 @@ impl DeoptimizationTest_DeoptimizeConstructorMultiple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
@@ -1164,7 +1164,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
 
     #[inline]
     pub unsafe fn TestDeoptimizeBinaryOp(this: *mut Self, binary_op: *const i8) {
-        rt::large!(f_source_buffer, array_i8_80);
+        rt::local!(f_source_buffer, array_i8_80);
         SNPrintF(
             span_i8::new_i8_80(f_source_buffer),
             c"function f(x, y) { return x %s y; };".as_ptr(),
@@ -1274,9 +1274,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let f_source: *const i8 = c"function f(x, y) { return x + y; };".as_ptr();
@@ -1338,10 +1338,10 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
             )),
         ));
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), result);
-        let _utf8 = rt::guard(&raw mut utf8);
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"a+an X".as_ptr(), String__Utf8Value::op_deref(&raw mut utf8)));
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), result);
+        let _utf8 = rt::guard(utf8);
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"a+an X".as_ptr(), String__Utf8Value::op_deref(utf8)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"a+an X\", *utf8)");
     }
 }
@@ -1458,9 +1458,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
@@ -1583,9 +1583,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationS
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
@@ -1708,9 +1708,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
@@ -1833,9 +1833,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationD
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
@@ -1958,9 +1958,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
@@ -2081,9 +2081,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let f_source: *const i8 = c"function f(x, y) { return x < y; };".as_ptr();
         {
@@ -2265,9 +2265,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // Functions to generate load/store/keyed load/keyed store IC calls.
         let f1_source: *const i8 = c"function f1(x) { return x.y; };".as_ptr();
@@ -2528,9 +2528,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // Functions to generate load/store/keyed load/keyed store IC calls.
         let f1_source: *const i8 = c"function f1(x) { return x.y; };".as_ptr();

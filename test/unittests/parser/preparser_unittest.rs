@@ -299,7 +299,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let mut outers: [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer; 11] = [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { %s function skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { (%s) => { %s }; function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; var test2 = function test(%s) { %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test() { (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { 'use strict'; %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { 'use strict'; %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { 'use strict'; (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function get_method() {\n  class MyClass { test_method(%s) { %s function skippable() { } } }\n  var o = new MyClass(); return o.test_method;\n}\nget_method();".as_ptr(), strict_outer: true, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test = function arguments(%s) { %s function skippable() { } };\ntest;\n".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }];
-        rt::large!(inners, [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner; 369]);
+        rt::local!(inners, [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner; 369]);
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new(c"var1;".as_ptr());
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(1) =
@@ -1856,7 +1856,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     let _program = rt::guard(&raw mut program);
                     SNPrintF(UniqueArray_i8::as_span(&raw const program), code, rt::va!(inner.params, inner.source));
                     let _scope = rt::scoped(HandleScope::new(isolate));
-                    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                     let _reusable_state = rt::guard(reusable_state);
                     let source = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
@@ -1899,7 +1899,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     // Parse the lazy function using the scope data.
                     let mut using_scope_state = UnoptimizedCompileState::new();
                     let _using_scope_state = rt::guard(&raw mut using_scope_state);
-                    rt::large!(using_scope_data, ParseInfo);
+                    rt::local!(using_scope_data, ParseInfo);
                     ParseInfo::ctor(using_scope_data, isolate, flags, &raw mut using_scope_state, reusable_state);
                     let _using_scope_data = rt::guard(using_scope_data);
                     ParseInfo::set_consumed_preparse_data(
@@ -1917,7 +1917,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     // Parse the lazy function again eagerly to produce baseline data.
                     let mut not_using_scope_state = UnoptimizedCompileState::new();
                     let _not_using_scope_state = rt::guard(&raw mut not_using_scope_state);
-                    rt::large!(not_using_scope_data, ParseInfo);
+                    rt::local!(not_using_scope_data, ParseInfo);
                     ParseInfo::ctor(
                         not_using_scope_data,
                         isolate,
@@ -2187,11 +2187,11 @@ impl PreParserTest_Regress753896_Test {
         ));
         let mut state = UnoptimizedCompileState::new();
         let _state = rt::guard(&raw mut state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut state, reusable_state);
         let _info = rt::guard(info);
         // We don't assert that parsing succeeded or that it failed; currently the
@@ -2922,9 +2922,9 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let mut buffer = vector_u8::new();
         let _buffer = rt::guard(&raw mut buffer);
         let mut bytes = PreparseDataBuilder_ByteData::new();
@@ -2972,18 +2972,18 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), kBufferSize);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
-        let mut copied_buffer = rt::room!(vector_u8);
-        vector_u8::ctor_vector_u8_ref(&raw mut copied_buffer, &raw const buffer);
-        let _copied_buffer = rt::guard(&raw mut copied_buffer);
+        rt::local!(copied_buffer, vector_u8);
+        vector_u8::ctor_vector_u8_ref(copied_buffer, &raw const buffer);
+        let _copied_buffer = rt::guard(copied_buffer);
         // Move the data from the temporary buffer into the zone for later
         // serialization.
-        PreparseDataBuilder_ByteData::Finalize(&raw mut bytes, &raw mut zone);
+        PreparseDataBuilder_ByteData::Finalize(&raw mut bytes, zone);
         let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), 0);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == 0");
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const copied_buffer), kBufferSize);
+        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(copied_buffer), kBufferSize);
         rt::check!(_cmp, V8_Fatal, c"copied_buffer.size() == kBufferSize");
         // Serialize as a ZoneConsumedPreparseData, and read back data.
-        let data_in_zone = PreparseDataBuilder_ByteData::CopyToZone(&raw mut bytes, &raw mut zone, 0);
+        let data_in_zone = PreparseDataBuilder_ByteData::CopyToZone(&raw mut bytes, zone, 0);
         let mut bytes_for_reading = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::new();
         let wrapper = ZoneVectorWrapper::new_ZoneVector_u8_ptr(ZonePreparseData::byte_data(data_in_zone));
         let reading_scope = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new_ByteData_ptr(
@@ -2994,7 +2994,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         rt::check!(_cmp, V8_Fatal, c"wrapper->data_length() == kDataSize");
         for i in 0..kDataSize {
             let _cmp = CmpEQImpl_u8_u8(
-                *vector_u8::at(&raw mut copied_buffer, i as usize),
+                *vector_u8::at(copied_buffer, i as usize),
                 (*ZoneVectorWrapper::op_arrow(&raw const wrapper)).get(i),
             );
             rt::check!(_cmp, V8_Fatal, c"copied_buffer.at(i) == wrapper->get(i)");
@@ -3137,7 +3137,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         );
         for i in 0..kDataSize {
             let _cmp = CmpEQImpl_u8_u8(
-                *vector_u8::op_index(&raw mut copied_buffer, i as usize),
+                *vector_u8::op_index(copied_buffer, i as usize),
                 PreparseData::get(data_on_heap.op_arrow().op_arrow().op_arrow(), i),
             );
             rt::check!(_cmp, V8_Fatal, c"copied_buffer[i] == data_on_heap->get(i)");

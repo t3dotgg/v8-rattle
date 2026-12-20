@@ -222,20 +222,20 @@ pub unsafe fn MinimalLeastSq_BigO(n: *const vector_isize, time: *const vector_f6
     GetNullLogInstance();
     let mut best_fit = LeastSq::new();
     if complexity == oAuto {
-        let mut fit_curves = rt::room!(vector_BigO);
+        rt::local!(fit_curves, vector_BigO);
         vector_BigO::ctor(
-            &raw mut fit_curves,
+            fit_curves,
             initializer_list_BigO {
                 __begin_: &[oLogN, oN, oNLogN, oNSquared, oNCubed] as *const [BigO; 5] as *const BigO,
                 __size_: 5,
             },
         );
-        let _fit_curves = rt::guard(&raw mut fit_curves);
+        let _fit_curves = rt::guard(fit_curves);
         // Take o1 as default best fitting curve
         best_fit = MinimalLeastSq(n, time, FittingCurve(o1));
         best_fit.complexity = o1;
         // Compute all possible fitting curves and stick to the best one
-        for fit in rt::each(vector_BigO::begin(&raw mut fit_curves).__i_, vector_BigO::end(&raw mut fit_curves).__i_) {
+        for fit in rt::each(vector_BigO::begin(fit_curves).__i_, vector_BigO::end(fit_curves).__i_) {
             let current_fit = MinimalLeastSq(n, time, FittingCurve(*fit));
             if current_fit.rms < best_fit.rms {
                 best_fit = current_fit;
@@ -300,7 +300,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
         }
     }
     // Drop the 'args' when reporting complexity.
-    rt::large!(run_name, BenchmarkName);
+    rt::local!(run_name, BenchmarkName);
     BenchmarkName::benchmark_ctor_BenchmarkName_ref_d5280(
         run_name,
         &raw const (*vector_Run::op_index(reports, 0)).run_name,
@@ -308,7 +308,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     let _run_name = rt::guard(run_name);
     string::clear(&raw mut (*run_name).args);
     // Get the data from the accumulator to BenchmarkReporter::Run's.
-    rt::large!(big_o, BenchmarkReporter_Run);
+    rt::local!(big_o, BenchmarkReporter_Run);
     BenchmarkReporter_Run::ctor(big_o);
     let _big_o = rt::guard(big_o);
     BenchmarkName::benchmark_op_assign_BenchmarkName_ref_a7314(&raw mut (*big_o).run_name, run_name);
@@ -337,7 +337,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     // correct one.
     let multiplier = GetTimeUnitMultiplier((*vector_Run::op_index(reports, 0)).time_unit);
     // Only add label to mean/stddev if it is same for all runs
-    rt::large!(rms, BenchmarkReporter_Run);
+    rt::local!(rms, BenchmarkReporter_Run);
     BenchmarkReporter_Run::ctor(rms);
     let _rms = rt::guard(rms);
     BenchmarkName::benchmark_op_assign_BenchmarkName_ref_a7314(&raw mut (*rms).run_name, run_name);

@@ -142,7 +142,7 @@ impl GetLocalOffsetFromOSThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         rt::printf(c"GetLocalOffsetFromOSThread Start\n".as_ptr(), rt::va!());
-        rt::large!(date_cache, DateCache);
+        rt::local!(date_cache, DateCache);
         DateCache::ctor(date_cache);
         let _date_cache = rt::guard(date_cache);
         DateCache::GetLocalOffsetFromOS(date_cache, kStartTime, (*this).utc_);
@@ -200,7 +200,7 @@ impl LocalTimezoneThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         rt::printf(c"LocalTimezoneThread Start\n".as_ptr(), rt::va!());
-        rt::large!(date_cache, DateCache);
+        rt::local!(date_cache, DateCache);
         DateCache::ctor(date_cache);
         let _date_cache = rt::guard(date_cache);
         DateCache::LocalTimezone(date_cache, kStartTime);
@@ -250,16 +250,16 @@ impl DateCache_AdoptDefaultFirst_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t1, AdoptDefaultThread);
+        rt::local!(t1, AdoptDefaultThread);
         AdoptDefaultThread::ctor(t1);
         let _t1 = rt::guard(t1);
-        rt::large!(t2, GetLocalOffsetFromOSThread);
+        rt::local!(t2, GetLocalOffsetFromOSThread);
         GetLocalOffsetFromOSThread::ctor(t2, true);
         let _t2 = rt::guard(t2);
-        rt::large!(t3, GetLocalOffsetFromOSThread);
+        rt::local!(t3, GetLocalOffsetFromOSThread);
         GetLocalOffsetFromOSThread::ctor(t3, false);
         let _t3 = rt::guard(t3);
-        rt::large!(t4, LocalTimezoneThread);
+        rt::local!(t4, LocalTimezoneThread);
         LocalTimezoneThread::ctor(t4);
         let _t4 = rt::guard(t4);
         rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
@@ -366,16 +366,16 @@ impl DateCache_AdoptDefaultMixed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t1, AdoptDefaultThread);
+        rt::local!(t1, AdoptDefaultThread);
         AdoptDefaultThread::ctor(t1);
         let _t1 = rt::guard(t1);
-        rt::large!(t2, GetLocalOffsetFromOSThread);
+        rt::local!(t2, GetLocalOffsetFromOSThread);
         GetLocalOffsetFromOSThread::ctor(t2, true);
         let _t2 = rt::guard(t2);
-        rt::large!(t3, GetLocalOffsetFromOSThread);
+        rt::local!(t3, GetLocalOffsetFromOSThread);
         GetLocalOffsetFromOSThread::ctor(t3, false);
         let _t3 = rt::guard(t3);
-        rt::large!(t4, LocalTimezoneThread);
+        rt::local!(t4, LocalTimezoneThread);
         LocalTimezoneThread::ctor(t4);
         let _t4 = rt::guard(t4);
         rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");

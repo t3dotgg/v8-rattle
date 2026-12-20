@@ -973,11 +973,11 @@ impl UtilsTest_SaturateSub_Test_i32 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_49, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i32(
@@ -995,17 +995,17 @@ impl UtilsTest_SaturateSub_Test_i32 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_50, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i32(
@@ -1023,7 +1023,7 @@ impl UtilsTest_SaturateSub_Test_i32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1549,11 +1549,11 @@ impl UtilsTest_SaturateSub_Test_i64 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_49, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i64(
@@ -1571,17 +1571,17 @@ impl UtilsTest_SaturateSub_Test_i64 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_50, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i64(
@@ -1599,7 +1599,7 @@ impl UtilsTest_SaturateSub_Test_i64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2125,11 +2125,11 @@ impl UtilsTest_SaturateSub_Test_isize {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_49, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_isize(
@@ -2147,17 +2147,17 @@ impl UtilsTest_SaturateSub_Test_isize {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_50, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_isize(
@@ -2175,7 +2175,7 @@ impl UtilsTest_SaturateSub_Test_isize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2715,11 +2715,11 @@ impl UtilsTest_SaturateSub_Test_i16 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_49, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i16(
@@ -2737,17 +2737,17 @@ impl UtilsTest_SaturateSub_Test_i16 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_50, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i16(
@@ -2765,7 +2765,7 @@ impl UtilsTest_SaturateSub_Test_i16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3305,11 +3305,11 @@ impl UtilsTest_SaturateSub_Test_i8 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_49, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -3327,17 +3327,17 @@ impl UtilsTest_SaturateSub_Test_i8 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_50, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -3355,7 +3355,7 @@ impl UtilsTest_SaturateSub_Test_i8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3760,11 +3760,11 @@ impl UtilsTest_SaturateSub_Test_u8 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_34, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u8(
@@ -3782,17 +3782,17 @@ impl UtilsTest_SaturateSub_Test_u8 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_35, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u8(
@@ -3810,7 +3810,7 @@ impl UtilsTest_SaturateSub_Test_u8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4201,11 +4201,11 @@ impl UtilsTest_SaturateSub_Test_u32 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_34, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u32(
@@ -4223,17 +4223,17 @@ impl UtilsTest_SaturateSub_Test_u32 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_35, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u32(
@@ -4251,7 +4251,7 @@ impl UtilsTest_SaturateSub_Test_u32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4642,11 +4642,11 @@ impl UtilsTest_SaturateSub_Test_u64 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_34, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u64(
@@ -4664,17 +4664,17 @@ impl UtilsTest_SaturateSub_Test_u64 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_35, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u64(
@@ -4692,7 +4692,7 @@ impl UtilsTest_SaturateSub_Test_u64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5083,11 +5083,11 @@ impl UtilsTest_SaturateSub_Test_usize {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_34, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_usize(
@@ -5105,17 +5105,17 @@ impl UtilsTest_SaturateSub_Test_usize {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_35, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_usize(
@@ -5133,7 +5133,7 @@ impl UtilsTest_SaturateSub_Test_usize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5538,11 +5538,11 @@ impl UtilsTest_SaturateSub_Test_u16 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_86 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_86, ScopedTrace);
                     {
                         rt::temp!(t_34, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_86,
+                            gtest_trace_86,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u16(
@@ -5560,17 +5560,17 @@ impl UtilsTest_SaturateSub_Test_u16 {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(&raw mut gtest_trace_86);
+                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_87 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_87, ScopedTrace);
                                     {
                                         rt::temp!(t_35, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_87,
+                                            gtest_trace_87,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u16(
@@ -5588,7 +5588,7 @@ impl UtilsTest_SaturateSub_Test_u16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(&raw mut gtest_trace_87);
+                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5960,11 +5960,11 @@ impl UtilsTest_SaturateAdd_Test_i32 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i32(
@@ -5982,17 +5982,17 @@ impl UtilsTest_SaturateAdd_Test_i32 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i32(
@@ -6010,7 +6010,7 @@ impl UtilsTest_SaturateAdd_Test_i32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6347,11 +6347,11 @@ impl UtilsTest_SaturateAdd_Test_i64 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i64(
@@ -6369,17 +6369,17 @@ impl UtilsTest_SaturateAdd_Test_i64 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i64(
@@ -6397,7 +6397,7 @@ impl UtilsTest_SaturateAdd_Test_i64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6734,11 +6734,11 @@ impl UtilsTest_SaturateAdd_Test_isize {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_isize(
@@ -6756,17 +6756,17 @@ impl UtilsTest_SaturateAdd_Test_isize {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_isize(
@@ -6784,7 +6784,7 @@ impl UtilsTest_SaturateAdd_Test_isize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7135,11 +7135,11 @@ impl UtilsTest_SaturateAdd_Test_i16 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i16(
@@ -7157,17 +7157,17 @@ impl UtilsTest_SaturateAdd_Test_i16 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i16(
@@ -7185,7 +7185,7 @@ impl UtilsTest_SaturateAdd_Test_i16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7536,11 +7536,11 @@ impl UtilsTest_SaturateAdd_Test_i8 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -7558,17 +7558,17 @@ impl UtilsTest_SaturateAdd_Test_i8 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -7586,7 +7586,7 @@ impl UtilsTest_SaturateAdd_Test_i8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7937,11 +7937,11 @@ impl UtilsTest_SaturateAdd_Test_u8 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u8(
@@ -7959,17 +7959,17 @@ impl UtilsTest_SaturateAdd_Test_u8 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u8(
@@ -7987,7 +7987,7 @@ impl UtilsTest_SaturateAdd_Test_u8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8324,11 +8324,11 @@ impl UtilsTest_SaturateAdd_Test_u32 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u32(
@@ -8346,17 +8346,17 @@ impl UtilsTest_SaturateAdd_Test_u32 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u32(
@@ -8374,7 +8374,7 @@ impl UtilsTest_SaturateAdd_Test_u32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8711,11 +8711,11 @@ impl UtilsTest_SaturateAdd_Test_u64 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u64(
@@ -8733,17 +8733,17 @@ impl UtilsTest_SaturateAdd_Test_u64 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u64(
@@ -8761,7 +8761,7 @@ impl UtilsTest_SaturateAdd_Test_u64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9098,11 +9098,11 @@ impl UtilsTest_SaturateAdd_Test_usize {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_usize(
@@ -9120,17 +9120,17 @@ impl UtilsTest_SaturateAdd_Test_usize {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_usize(
@@ -9148,7 +9148,7 @@ impl UtilsTest_SaturateAdd_Test_usize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9499,11 +9499,11 @@ impl UtilsTest_SaturateAdd_Test_u16 {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_122 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_122, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_122,
+                            gtest_trace_122,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u16(
@@ -9521,17 +9521,17 @@ impl UtilsTest_SaturateAdd_Test_u16 {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(&raw mut gtest_trace_122);
+                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_123 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_123, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_123,
+                                            gtest_trace_123,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u16(
@@ -9549,7 +9549,7 @@ impl UtilsTest_SaturateAdd_Test_u16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(&raw mut gtest_trace_123);
+                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10358,30 +10358,27 @@ impl UtilsTest_PassesFilterTest_Test {
         // Copy the vectors to give ASan a chance to catch off-by-one OOB reads,
         // which are hidden when the string literal is embedded into the binary
         // and hence always null-terminated.
-        let mut name = rt::room!(UniqueArray_const_i8);
+        rt::local!(name, UniqueArray_const_i8);
         {
             rt::temp!(t_77, UniqueArray_i8);
             UniqueCopyOf_string_view(t_77.p(), string_view { __data_: c"abcdefgh".as_ptr(), __size_: 8 });
-            UniqueArray_const_i8::ctor_i8(&raw mut name, t_77.live());
+            UniqueArray_const_i8::ctor_i8(name, t_77.live());
         }
-        let _name = rt::guard(&raw mut name);
-        let mut filter = rt::room!(UniqueArray_const_i8);
+        let _name = rt::guard(name);
+        rt::local!(filter, UniqueArray_const_i8);
         {
             rt::temp!(t_78, UniqueArray_i8);
             UniqueCopyOf_string_view(t_78.p(), string_view { __data_: c"abcdefgh*".as_ptr(), __size_: 9 });
-            UniqueArray_const_i8::ctor_i8(&raw mut filter, t_78.live());
+            UniqueArray_const_i8::ctor_i8(filter, t_78.live());
         }
-        let _filter = rt::guard(&raw mut filter);
+        let _filter = rt::guard(filter);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
+                    string_view::new_i8_ptr_usize(UniqueArray_const_i8::begin(name), UniqueArray_const_i8::size(name)),
                     string_view::new_i8_ptr_usize(
-                        UniqueArray_const_i8::begin(&raw const name),
-                        UniqueArray_const_i8::size(&raw const name),
-                    ),
-                    string_view::new_i8_ptr_usize(
-                        UniqueArray_const_i8::begin(&raw const filter),
-                        UniqueArray_const_i8::size(&raw const filter),
+                        UniqueArray_const_i8::begin(filter),
+                        UniqueArray_const_i8::size(filter),
                     ),
                 )),
                 expected_result: true,
@@ -12975,19 +12972,19 @@ impl UtilsTest_CPlusPlus11Features_Test {
         };
         let _cmp = CmpEQImpl_i32_i32(2, s.t.z[1]);
         rt::check!(_cmp, V8_Fatal, c"2 == s.t.z[1]");
-        let mut vec = rt::room!(vector_i32);
+        rt::local!(vec, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut vec,
+            vec,
             initializer_list_i32 { __begin_: &[11i32, 22, 33, 44] as *const [i32; 4] as *const i32, __size_: 4 },
         );
-        let _vec = rt::guard(&raw mut vec);
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut vec, &mut 55);
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut vec, &mut 66);
-        for i in rt::each(vector_i32::begin(&raw mut vec).__i_, vector_i32::end(&raw mut vec).__i_) {
+        let _vec = rt::guard(vec);
+        vector_i32::__Cr_push_back_i32_ref_f0add(vec, &mut 55);
+        vector_i32::__Cr_push_back_i32_ref_f0add(vec, &mut 66);
+        for i in rt::each(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
             *i = (*i).wrapping_add(1);
         }
         let mut j: i32 = 12;
-        for i in rt::values(vector_i32::begin(&raw mut vec).__i_, vector_i32::end(&raw mut vec).__i_) {
+        for i in rt::values(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
             let _cmp = CmpEQImpl_i32_i32(j, i);
             rt::check!(_cmp, V8_Fatal, c"j == i");
             j = j.wrapping_add(11);

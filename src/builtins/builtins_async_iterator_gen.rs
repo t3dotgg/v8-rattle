@@ -56,7 +56,7 @@ use crate::src::objects::instance_type::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE;
 use crate::src::objects::js_objects::{JSAsyncFromSyncIterator, JSIteratorResult};
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -103,7 +103,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             name,
         };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ce11e);
+            rt::temp!(t_1, __Cr_function_fn_ce11e);
             __Cr_function_fn_ce11e::__Cr_ctor_Lambda_void_Lambda_647_b9c8a(t_1.p(), get_method);
             Self::Generate_AsyncFromSyncIteratorMethod_function_fn_ref(
                 this,
@@ -181,9 +181,9 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
             context,
         );
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
-            &raw mut var_exception,
+            var_exception,
             if initial_exception_value.to_bool() {
                 *optional_TNode_Object::op_deref(&raw mut initial_exception_value)
             } else {
@@ -193,22 +193,22 @@ impl AsyncFromSyncBuiltinsAssembler {
             },
             &raw mut (*this).base.base.base.base_CodeAssembler,
         );
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut maybe_close_sync_then_reject_promise = rt::room!(CodeAssemblerLabel);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(maybe_close_sync_then_reject_promise, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut maybe_close_sync_then_reject_promise,
+            maybe_close_sync_then_reject_promise,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             reject_label_type,
         );
-        let _maybe_close_sync_then_reject_promise = rt::guard(&raw mut maybe_close_sync_then_reject_promise);
-        let mut maybe_close_sync_if_not_done_then_reject_promise = rt::room!(CodeAssemblerLabel);
+        let _maybe_close_sync_then_reject_promise = rt::guard(maybe_close_sync_then_reject_promise);
+        rt::local!(maybe_close_sync_if_not_done_then_reject_promise, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut maybe_close_sync_if_not_done_then_reject_promise,
+            maybe_close_sync_if_not_done_then_reject_promise,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             reject_label_type,
         );
         let _maybe_close_sync_if_not_done_then_reject_promise =
-            rt::guard(&raw mut maybe_close_sync_if_not_done_then_reject_promise);
+            rt::guard(maybe_close_sync_if_not_done_then_reject_promise);
         CodeStubAssembler::FastCheck(
             &raw mut (*this).base.base.base,
             CodeStubAssembler::HasInstanceType(
@@ -236,20 +236,20 @@ impl AsyncFromSyncBuiltinsAssembler {
         );
         let method = __Cr_function_fn_ce11e::call(get_method, sync_iterator);
         if __Cr_function_fn_cb280::to_bool(if_method_undefined) {
-            let mut if_isnotundefined = rt::room!(CodeAssemblerLabel);
+            rt::local!(if_isnotundefined, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_isnotundefined,
+                if_isnotundefined,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_isnotundefined = rt::guard(&raw mut if_isnotundefined);
+            let _if_isnotundefined = rt::guard(if_isnotundefined);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNullOrUndefined(
                     &raw mut (*this).base.base.base,
                     method,
                 )),
-                &raw mut if_isnotundefined,
+                if_isnotundefined,
                 goto_hint::kNone,
             );
             __Cr_function_fn_cb280::call(
@@ -257,46 +257,43 @@ impl AsyncFromSyncBuiltinsAssembler {
                 native_context,
                 promise,
                 sync_iterator,
-                &raw mut maybe_close_sync_then_reject_promise,
+                maybe_close_sync_then_reject_promise,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut if_isnotundefined);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_isnotundefined);
         }
-        let mut iter_result = rt::room!(TypedCodeAssemblerVariable_JSAny);
-        TypedCodeAssemblerVariable_JSAny::ctor(
-            &raw mut iter_result,
-            &raw mut (*this).base.base.base.base_CodeAssembler,
-        );
-        let _iter_result = rt::guard(&raw mut iter_result);
+        rt::local!(iter_result, TypedCodeAssemblerVariable_JSAny);
+        TypedCodeAssemblerVariable_JSAny::ctor(iter_result, &raw mut (*this).base.base.base.base_CodeAssembler);
+        let _iter_result = rt::guard(iter_result);
         {
-            let mut has_sent_value = rt::room!(CodeAssemblerLabel);
+            rt::local!(has_sent_value, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut has_sent_value,
+                has_sent_value,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _has_sent_value = rt::guard(&raw mut has_sent_value);
-            let mut no_sent_value = rt::room!(CodeAssemblerLabel);
+            let _has_sent_value = rt::guard(has_sent_value);
+            rt::local!(no_sent_value, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut no_sent_value,
+                no_sent_value,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _no_sent_value = rt::guard(&raw mut no_sent_value);
-            let mut merge = rt::room!(CodeAssemblerLabel);
+            let _no_sent_value = rt::guard(no_sent_value);
+            rt::local!(merge, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut merge,
+                merge,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _merge = rt::guard(&raw mut merge);
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            let _merge = rt::guard(merge);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
-                &raw mut maybe_close_sync_then_reject_promise,
-                &raw mut var_exception,
+                maybe_close_sync_then_reject_promise,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThan(
@@ -307,13 +304,13 @@ impl AsyncFromSyncBuiltinsAssembler {
                         Self::kValueOrReasonArg as isize,
                     )),
                 )),
-                &raw mut has_sent_value,
-                &raw mut no_sent_value,
+                has_sent_value,
+                no_sent_value,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut has_sent_value);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, has_sent_value);
             TypedCodeAssemblerVariable_JSAny::op_assign(
-                &raw mut iter_result,
+                iter_result,
                 CodeStubAssembler::Call_Object_TNode_Object_TNode_JSReceiver(
                     &raw mut (*this).base.base.base,
                     context,
@@ -322,10 +319,10 @@ impl AsyncFromSyncBuiltinsAssembler {
                     sent_value,
                 ),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut merge);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut no_sent_value);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, merge);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, no_sent_value);
             TypedCodeAssemblerVariable_JSAny::op_assign(
-                &raw mut iter_result,
+                iter_result,
                 CodeStubAssembler::Call_Object_TNode_JSReceiver(
                     &raw mut (*this).base.base.base,
                     context,
@@ -333,8 +330,8 @@ impl AsyncFromSyncBuiltinsAssembler {
                     sync_iterator,
                 ),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut merge);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut merge);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, merge);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base.base, merge);
         }
         let mut value = TNode_Object::new();
         let mut done = TNode_Boolean::new();
@@ -342,9 +339,9 @@ impl AsyncFromSyncBuiltinsAssembler {
             this,
             context,
             native_context,
-            TypedCodeAssemblerVariable_JSAny::value(&raw const iter_result),
-            &raw mut maybe_close_sync_then_reject_promise,
-            &raw mut var_exception,
+            TypedCodeAssemblerVariable_JSAny::value(iter_result),
+            maybe_close_sync_then_reject_promise,
+            var_exception,
         );
         tuple_TNode_Object_ref_d666::op_assign_TNode_Object_TNode_Boolean_0(
             &mut tie_TNode_Object_TNode_Boolean(&raw mut value, &raw mut done),
@@ -364,14 +361,14 @@ impl AsyncFromSyncBuiltinsAssembler {
         //    IfAbruptRejectPromise(valueWrapper, promiseCapability).
         let mut value_wrapper = TNode_Object::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
-                &raw mut maybe_close_sync_if_not_done_then_reject_promise,
-                &raw mut var_exception,
+                maybe_close_sync_if_not_done_then_reject_promise,
+                var_exception,
             );
-            let _handler_2 = rt::guard(&raw mut handler);
+            let _handler_2 = rt::guard(handler);
             value_wrapper = CodeAssembler::CallBuiltin_Object_c77c(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 builtin::PromiseResolve,
@@ -391,8 +388,8 @@ impl AsyncFromSyncBuiltinsAssembler {
         let mut on_rejected = TNode_Object::new();
         if close_on_rejection == Self::kCloseOnRejection {
             {
-                rt::large_temp!(t_3, __Cr_function_fn_64ad2);
-                rt::large_temp!(t_4, __Cr_function_fn_64ad2);
+                rt::temp!(t_3, __Cr_function_fn_64ad2);
+                rt::temp!(t_4, __Cr_function_fn_64ad2);
                 on_rejected = CodeStubAssembler::Select_Object(
                     &raw mut (*this).base.base.base,
                     CodeStubAssembler::IsTrue(
@@ -444,17 +441,14 @@ impl AsyncFromSyncBuiltinsAssembler {
                 promise,
             ),
         );
-        let mut reject_promise = rt::room!(CodeAssemblerLabel);
+        rt::local!(reject_promise, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut reject_promise,
+            reject_promise,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _reject_promise = rt::guard(&raw mut reject_promise);
-        CodeStubAssembler::Bind(
-            &raw mut (*this).base.base.base,
-            &raw mut maybe_close_sync_if_not_done_then_reject_promise,
-        );
+        let _reject_promise = rt::guard(reject_promise);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, maybe_close_sync_if_not_done_then_reject_promise);
         if close_on_rejection == Self::kCloseOnRejection {
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -463,12 +457,12 @@ impl AsyncFromSyncBuiltinsAssembler {
                     TNode_Object::new_Boolean(done),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_16bcc.p() }),
                 )),
-                &raw mut maybe_close_sync_then_reject_promise,
+                maybe_close_sync_then_reject_promise,
                 goto_hint::kNone,
             );
         }
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut reject_promise);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut maybe_close_sync_then_reject_promise);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, reject_promise);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, maybe_close_sync_then_reject_promise);
         if close_on_rejection == Self::kCloseOnRejection {
             // 7. If valueWrapper is an abrupt completion, done is false, and
             //    closeOnRejection is true, then
@@ -481,9 +475,9 @@ impl AsyncFromSyncBuiltinsAssembler {
                 sync_iterator_record.object,
             );
         }
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut reject_promise);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut reject_promise);
-        let exception = TypedCodeAssemblerVariable_Object::value(&raw const var_exception);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, reject_promise);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, reject_promise);
+        let exception = TypedCodeAssemblerVariable_Object::value(var_exception);
         CodeAssembler::CallBuiltin_Object_803d(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             builtin::RejectPromise,
@@ -537,55 +531,55 @@ impl AsyncFromSyncBuiltinsAssembler {
         if_exception: *mut CodeAssemblerLabel,
         var_exception: *mut TypedCodeAssemblerVariable_Object,
     ) -> pair_TNode_Object_TNode_Boolean {
-        let mut if_fastpath = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_fastpath, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_fastpath,
+            if_fastpath,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_fastpath = rt::guard(&raw mut if_fastpath);
-        let mut if_slowpath = rt::room!(CodeAssemblerLabel);
+        let _if_fastpath = rt::guard(if_fastpath);
+        rt::local!(if_slowpath, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_slowpath,
+            if_slowpath,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_slowpath = rt::guard(&raw mut if_slowpath);
-        let mut merge = rt::room!(CodeAssemblerLabel);
+        let _if_slowpath = rt::guard(if_slowpath);
+        rt::local!(merge, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut merge,
+            merge,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _merge = rt::guard(&raw mut merge);
-        let mut to_boolean = rt::room!(CodeAssemblerLabel);
+        let _merge = rt::guard(merge);
+        rt::local!(to_boolean, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut to_boolean,
+            to_boolean,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _to_boolean = rt::guard(&raw mut to_boolean);
-        let mut done = rt::room!(CodeAssemblerLabel);
+        let _to_boolean = rt::guard(to_boolean);
+        rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut done,
+            done,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _done = rt::guard(&raw mut done);
-        let mut if_notanobject = rt::room!(CodeAssemblerLabel);
+        let _done = rt::guard(done);
+        rt::local!(if_notanobject, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_notanobject,
+            if_notanobject,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_notanobject = rt::guard(&raw mut if_notanobject);
+        let _if_notanobject = rt::guard(if_notanobject);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base.base,
                 TNode_MaybeObject::new_JSAny(iter_result),
             )),
-            &raw mut if_notanobject,
+            if_notanobject,
             goto_hint::kNone,
         );
         let iter_result_map = CodeStubAssembler::LoadMap(
@@ -602,7 +596,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                 &raw mut (*this).base.base.base,
                 iter_result_map,
             )),
-            &raw mut if_notanobject,
+            if_notanobject,
             goto_hint::kNone,
         );
         let fast_iter_result_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
@@ -610,12 +604,12 @@ impl AsyncFromSyncBuiltinsAssembler {
             TNode_Context::new_NativeContext(native_context),
             Context::ITERATOR_RESULT_MAP_INDEX as i32,
         );
-        let mut var_value = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_value, &raw mut (*this).base.base.base.base_CodeAssembler);
-        let _var_value = rt::guard(&raw mut var_value);
-        let mut var_done = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_done, &raw mut (*this).base.base.base.base_CodeAssembler);
-        let _var_done = rt::guard(&raw mut var_done);
+        rt::local!(var_value, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_value, &raw mut (*this).base.base.base.base_CodeAssembler);
+        let _var_value = rt::guard(var_value);
+        rt::local!(var_done, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_done, &raw mut (*this).base.base.base.base_CodeAssembler);
+        let _var_done = rt::guard(var_done);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -624,11 +618,11 @@ impl AsyncFromSyncBuiltinsAssembler {
                 TNode_0ae0::new_Object(fast_iter_result_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d61db.p() }),
             )),
-            &raw mut if_fastpath,
-            &raw mut if_slowpath,
+            if_fastpath,
+            if_slowpath,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut if_fastpath);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_fastpath);
         let fast_iter_result =
             CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_JSAny(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -636,7 +630,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_done,
+            var_done,
             CodeStubAssembler::LoadObjectField(
                 &raw mut (*this).base.base.base,
                 TNode_HeapObject::new_JSObject(fast_iter_result),
@@ -644,24 +638,24 @@ impl AsyncFromSyncBuiltinsAssembler {
             ),
         );
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_value,
+            var_value,
             CodeStubAssembler::LoadObjectField(
                 &raw mut (*this).base.base.base,
                 TNode_HeapObject::new_JSObject(fast_iter_result),
                 JSIteratorResult::kValueOffset as i32,
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut merge);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut if_slowpath);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, merge);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_slowpath);
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 if_exception,
                 var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             // Let nextDone be IteratorComplete(nextResult).
             // IfAbruptRejectPromise(nextDone, promiseCapability).
             let iter_result_done = TNode_Object::new_JSAny(CodeStubAssembler::GetProperty(
@@ -684,11 +678,11 @@ impl AsyncFromSyncBuiltinsAssembler {
                 )
                     as *mut FactoryBase_Factory)),
             ));
-            TypedCodeAssemblerVariable_Object::op_assign(&raw mut var_value, iter_result_value);
-            TypedCodeAssemblerVariable_Object::op_assign(&raw mut var_done, iter_result_done);
-            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut merge);
+            TypedCodeAssemblerVariable_Object::op_assign(var_value, iter_result_value);
+            TypedCodeAssemblerVariable_Object::op_assign(var_done, iter_result_done);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, merge);
         }
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut if_notanobject);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_notanobject);
         // Sync iterator result is not an object --- Produce a TypeError and jump
         // to the `if_exception` path.
         let error = TNode_Object::new_HeapObject(CodeStubAssembler::MakeTypeError_TNode_JSAny(
@@ -699,15 +693,15 @@ impl AsyncFromSyncBuiltinsAssembler {
         ));
         TypedCodeAssemblerVariable_Object::op_assign(var_exception, error);
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, if_exception);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut merge);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, merge);
         // Ensure `iterResult.done` is a Boolean.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base.base,
-                TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(&raw const var_done)),
+                TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_done)),
             )),
-            &raw mut to_boolean,
+            to_boolean,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -716,29 +710,29 @@ impl AsyncFromSyncBuiltinsAssembler {
                 &raw mut (*this).base.base.base,
                 CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_Object::value(&raw const var_done),
+                    TypedCodeAssemblerVariable_Object::value(var_done),
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut done,
-            &raw mut to_boolean,
+            done,
+            to_boolean,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut to_boolean);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, to_boolean);
         let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             builtin::ToBoolean,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_done),
+            TypedCodeAssemblerVariable_Object::value(var_done),
         );
-        TypedCodeAssemblerVariable_Object::op_assign(&raw mut var_done, result);
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut done);
+        TypedCodeAssemblerVariable_Object::op_assign(var_done, result);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, done);
         pair_TNode_Object_TNode_Boolean::new_TNode_Object_af3d(&mut make_pair_TNode_Object_af4d(
-            TypedCodeAssemblerVariable_Object::value(&raw const var_value),
+            TypedCodeAssemblerVariable_Object::value(var_value),
             CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_done),
+                TypedCodeAssemblerVariable_Object::value(var_done),
                 rt::EMPTY.as_ptr(),
             ),
         ))
@@ -810,15 +804,11 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
                 Builtin_AsyncFromSyncIteratorPrototypeNext_InterfaceDescriptor::kJSActualArgumentsCount,
             )),
         );
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
-            &raw mut args,
-            &raw mut (*this).base.base.base.base,
-            argc,
-        );
-        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(&raw const args));
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base.base.base, argc);
+        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
         let value = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(
-            &raw mut args,
+            args,
             AsyncFromSyncBuiltinsAssembler::kValueOrReasonArg,
         ));
         let context = Self::Parameter_Context(
@@ -832,12 +822,12 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
                 iterator,
             };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ce11e);
+            rt::temp!(t_1, __Cr_function_fn_ce11e);
             rt::temp!(t_2, __Cr_function_fn_cb280);
             __Cr_function_fn_ce11e::__Cr_ctor_Lambda_void_Lambda_647_0309f(t_1.p(), get_method);
             AsyncFromSyncBuiltinsAssembler::Generate_AsyncFromSyncIteratorMethod_function_fn_ref(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
-                &raw mut args,
+                args,
                 context,
                 iterator,
                 value,
@@ -879,9 +869,9 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeNext(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFromSyncIteratorPrototypeNextAssembler);
-        AsyncFromSyncIteratorPrototypeNextAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFromSyncIteratorPrototypeNextAssembler);
+        AsyncFromSyncIteratorPrototypeNextAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFromSyncIteratorPrototypeNext".as_ptr(),
@@ -889,10 +879,10 @@ impl Generate {
             325,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFromSyncIteratorPrototypeNext,
         );
-        AsyncFromSyncIteratorPrototypeNextAssembler::GenerateAsyncFromSyncIteratorPrototypeNextImpl(&raw mut assembler);
+        AsyncFromSyncIteratorPrototypeNextAssembler::GenerateAsyncFromSyncIteratorPrototypeNextImpl(assembler);
     }
 }
 
@@ -945,15 +935,11 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
                 Builtin_AsyncFromSyncIteratorPrototypeReturn_InterfaceDescriptor::kJSActualArgumentsCount,
             )),
         );
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
-            &raw mut args,
-            &raw mut (*this).base.base.base.base,
-            argc,
-        );
-        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(&raw const args));
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base.base.base, argc);
+        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
         let value = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(
-            &raw mut args,
+            args,
             AsyncFromSyncBuiltinsAssembler::kValueOrReasonArg,
         ));
         let context = Self::Parameter_Context(
@@ -964,15 +950,15 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
         let if_return_undefined =
             AsyncFromSyncIteratorPrototypeReturnAssembler_GenerateAsyncFromSyncIteratorPrototypeReturnImpl_Lambda {
                 this_: this,
-                args: &raw mut args,
+                args,
                 context,
                 value,
             };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_cb280);
+            rt::temp!(t_1, __Cr_function_fn_cb280);
             AsyncFromSyncBuiltinsAssembler::Generate_AsyncFromSyncIteratorMethod(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
-                &raw mut args,
+                args,
                 context,
                 iterator,
                 value,
@@ -1017,9 +1003,9 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeReturn(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFromSyncIteratorPrototypeReturnAssembler);
-        AsyncFromSyncIteratorPrototypeReturnAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFromSyncIteratorPrototypeReturnAssembler);
+        AsyncFromSyncIteratorPrototypeReturnAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFromSyncIteratorPrototypeReturn".as_ptr(),
@@ -1027,12 +1013,10 @@ impl Generate {
             345,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFromSyncIteratorPrototypeReturn,
         );
-        AsyncFromSyncIteratorPrototypeReturnAssembler::GenerateAsyncFromSyncIteratorPrototypeReturnImpl(
-            &raw mut assembler,
-        );
+        AsyncFromSyncIteratorPrototypeReturnAssembler::GenerateAsyncFromSyncIteratorPrototypeReturnImpl(assembler);
     }
 }
 
@@ -1104,15 +1088,11 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
                 Builtin_AsyncFromSyncIteratorPrototypeThrow_InterfaceDescriptor::kJSActualArgumentsCount,
             )),
         );
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
-            &raw mut args,
-            &raw mut (*this).base.base.base.base,
-            argc,
-        );
-        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(&raw const args));
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base.base.base, argc);
+        let iterator = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
         let reason = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(
-            &raw mut args,
+            args,
             AsyncFromSyncBuiltinsAssembler::kValueOrReasonArg,
         ));
         let context = Self::Parameter_Context(
@@ -1124,14 +1104,14 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
         let if_throw_undefined =
             AsyncFromSyncIteratorPrototypeThrowAssembler_GenerateAsyncFromSyncIteratorPrototypeThrowImpl_Lambda {
                 this_: this,
-                args: &raw mut args,
+                args,
                 context,
             };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_cb280);
+            rt::temp!(t_1, __Cr_function_fn_cb280);
             AsyncFromSyncBuiltinsAssembler::Generate_AsyncFromSyncIteratorMethod(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
-                &raw mut args,
+                args,
                 context,
                 iterator,
                 reason,
@@ -1176,9 +1156,9 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeThrow(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFromSyncIteratorPrototypeThrowAssembler);
-        AsyncFromSyncIteratorPrototypeThrowAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFromSyncIteratorPrototypeThrowAssembler);
+        AsyncFromSyncIteratorPrototypeThrowAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFromSyncIteratorPrototypeThrow".as_ptr(),
@@ -1186,12 +1166,10 @@ impl Generate {
             379,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFromSyncIteratorPrototypeThrow,
         );
-        AsyncFromSyncIteratorPrototypeThrowAssembler::GenerateAsyncFromSyncIteratorPrototypeThrowImpl(
-            &raw mut assembler,
-        );
+        AsyncFromSyncIteratorPrototypeThrowAssembler::GenerateAsyncFromSyncIteratorPrototypeThrowImpl(assembler);
     }
 }
 
@@ -1212,28 +1190,28 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler_GenerateAsyncFromSyncIteratorP
         sync_iterator: TNode_JSReceiver,
         if_exception: *mut CodeAssemblerLabel,
     ) {
-        let mut var_reject_value = rt::room!(TypedCodeAssemblerVariable_Object);
+        rt::local!(var_reject_value, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor(
-            &raw mut var_reject_value,
+            var_reject_value,
             &raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler,
         );
-        let _var_reject_value = rt::guard(&raw mut var_reject_value);
-        let mut done = rt::room!(CodeAssemblerLabel);
+        let _var_reject_value = rt::guard(var_reject_value);
+        rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut done,
+            done,
             &raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _done = rt::guard(&raw mut done);
+        let _done = rt::guard(done);
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler,
-                &raw mut done,
-                &raw mut var_reject_value,
+                done,
+                var_reject_value,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             let sync_iterator_record = TorqueStructIteratorRecord { object: sync_iterator, next: TNode_JSAny::new() };
             TorqueGeneratedExportedMacrosAssembler::IteratorClose(
                 &raw mut (*(*this).this_).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1249,21 +1227,21 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler_GenerateAsyncFromSyncIteratorP
         // g. Perform ! Call(promiseCapability.[[Reject]], *undefined*, « a
         //    newly created *TypeError* object »).
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_reject_value,
+            var_reject_value,
             TNode_Object::new_HeapObject(CodeStubAssembler::MakeTypeError(
                 &raw mut (*(*this).this_).base.base.base.base,
                 message_template::kThrowMethodMissing,
                 (*this).context,
             )),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base.base.base, &raw mut done);
+        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base.base.base, done);
         CodeAssembler::CallBuiltin_Object_803d(
             &raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler,
             builtin::RejectPromise,
             TNode_Object::new_Context((*this).context),
             promise,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_reject_value),
+            TypedCodeAssemblerVariable_Object::value(var_reject_value),
             CodeStubAssembler::TrueConstant(&raw mut (*(*this).this_).base.base.base.base),
         );
         CodeStubArguments::PopAndReturn((*this).args, TNode_JSAny::new_JSPromise(promise));
@@ -1355,9 +1333,9 @@ impl AsyncFromSyncIteratorCloseSyncAndRethrowAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorCloseSyncAndRethrow(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFromSyncIteratorCloseSyncAndRethrowAssembler);
-        AsyncFromSyncIteratorCloseSyncAndRethrowAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFromSyncIteratorCloseSyncAndRethrowAssembler);
+        AsyncFromSyncIteratorCloseSyncAndRethrowAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFromSyncIteratorCloseSyncAndRethrow".as_ptr(),
@@ -1365,11 +1343,11 @@ impl Generate {
             433,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFromSyncIteratorCloseSyncAndRethrow,
         );
         AsyncFromSyncIteratorCloseSyncAndRethrowAssembler::GenerateAsyncFromSyncIteratorCloseSyncAndRethrowImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }

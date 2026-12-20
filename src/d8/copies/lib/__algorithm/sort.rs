@@ -110,9 +110,9 @@ pub unsafe fn __insertion_sort_95d4(
         let mut j = i;
         j = j.sub(1);
         if (*__comp).call_e7a7(i, j) {
-            let mut t = rt::room!(pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(&raw mut t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
-            let ___t = rt::guard(&raw mut t);
+            rt::local!(t, pair_string_Counter_ptr);
+            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -121,12 +121,12 @@ pub unsafe fn __insertion_sort_95d4(
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_1 = k as *const pair_string_Counter_ptr;
-                    (*__comp).call_e7a7(&raw const t, a_1)
+                    (*__comp).call_e7a7(t, a_1)
                 }) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, &raw mut t);
+            pair_string_Counter_ptr::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -150,9 +150,9 @@ pub unsafe fn __insertion_sort_unguarded_a862(
     while i != __last {
         let mut j: *mut pair_string_Counter_ptr = i.sub(1);
         if (*__comp).call_e7a7(i, j) {
-            let mut t = rt::room!(pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(&raw mut t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
-            let ___t = rt::guard(&raw mut t);
+            rt::local!(t, pair_string_Counter_ptr);
+            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -161,11 +161,11 @@ pub unsafe fn __insertion_sort_unguarded_a862(
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
                 let a_1 = k as *const pair_string_Counter_ptr;
-                if !(*__comp).call_e7a7(&raw const t, a_1) {
+                if !(*__comp).call_e7a7(t, a_1) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, &raw mut t);
+            pair_string_Counter_ptr::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -234,9 +234,9 @@ pub unsafe fn __insertion_sort_incomplete_7b16(
     let mut i: *mut pair_string_Counter_ptr = j.add(1);
     while i != __last {
         if (*__comp).call_e7a7(i, j) {
-            let mut t = rt::room!(pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(&raw mut t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
-            let ___t = rt::guard(&raw mut t);
+            rt::local!(t, pair_string_Counter_ptr);
+            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -245,12 +245,12 @@ pub unsafe fn __insertion_sort_incomplete_7b16(
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_2 = k as *const pair_string_Counter_ptr;
-                    (*__comp).call_e7a7(&raw const t, a_2)
+                    (*__comp).call_e7a7(t, a_2)
                 }) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, &raw mut t);
+            pair_string_Counter_ptr::op_assign(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -275,16 +275,16 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
 ) -> pair_pair_string_Counter_ptr_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(pair_string_Counter_ptr);
-    pair_string_Counter_ptr::ctor(&raw mut pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    rt::local!(pivot, pair_string_Counter_ptr);
+    pair_string_Counter_ptr::ctor(pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
+    let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !(*__comp).call_e7a7(__first, &raw const pivot) {
+        if !(*__comp).call_e7a7(__first, pivot) {
             break;
         }
     }
@@ -294,7 +294,7 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
             && !{
                 __last = __last.sub(1);
                 let a_1 = __last as *const pair_string_Counter_ptr;
-                (*__comp).call_e7a7(a_1, &raw const pivot)
+                (*__comp).call_e7a7(a_1, pivot)
             }
         {}
     } else {
@@ -302,7 +302,7 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_e7a7(__last, &raw const pivot) {
+            if (*__comp).call_e7a7(__last, pivot) {
                 break;
             }
         }
@@ -319,14 +319,14 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !(*__comp).call_e7a7(__first, &raw const pivot) {
+            if !(*__comp).call_e7a7(__first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_e7a7(__last, &raw const pivot) {
+            if (*__comp).call_e7a7(__last, pivot) {
                 break;
             }
         }
@@ -336,7 +336,7 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
     if begin != pivot_pos {
         pair_string_Counter_ptr::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(pivot_pos));
     }
-    pair_string_Counter_ptr::op_assign(pivot_pos, &raw mut pivot);
+    pair_string_Counter_ptr::op_assign(pivot_pos, pivot);
     make_pair_5278(pivot_pos, already_partitioned)
 }
 
@@ -349,15 +349,15 @@ pub unsafe fn __partition_with_equals_on_left_732c(
 ) -> *mut pair_string_Counter_ptr {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(pair_string_Counter_ptr);
-    pair_string_Counter_ptr::ctor(&raw mut pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
-    if (*__comp).call_e7a7(&raw const pivot, __last.sub(1)) {
+    rt::local!(pivot, pair_string_Counter_ptr);
+    pair_string_Counter_ptr::ctor(pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
+    let ___pivot = rt::guard(pivot);
+    if (*__comp).call_e7a7(pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_e7a7(&raw const pivot, __first) {
+            if (*__comp).call_e7a7(pivot, __first) {
                 break;
             }
         }
@@ -366,7 +366,7 @@ pub unsafe fn __partition_with_equals_on_left_732c(
             __first = __first.add(1);
             __first
         } < __last
-            && !(*__comp).call_e7a7(&raw const pivot, __first)
+            && !(*__comp).call_e7a7(pivot, __first)
         {}
     }
     if __first < __last {
@@ -375,7 +375,7 @@ pub unsafe fn __partition_with_equals_on_left_732c(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_e7a7(&raw const pivot, __last) {
+            if !(*__comp).call_e7a7(pivot, __last) {
                 break;
             }
         }
@@ -385,14 +385,14 @@ pub unsafe fn __partition_with_equals_on_left_732c(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_e7a7(&raw const pivot, __first) {
+            if (*__comp).call_e7a7(pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_e7a7(&raw const pivot, __last) {
+            if !(*__comp).call_e7a7(pivot, __last) {
                 break;
             }
         }
@@ -401,7 +401,7 @@ pub unsafe fn __partition_with_equals_on_left_732c(
     if begin != pivot_pos {
         pair_string_Counter_ptr::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(pivot_pos));
     }
-    pair_string_Counter_ptr::op_assign(pivot_pos, &raw mut pivot);
+    pair_string_Counter_ptr::op_assign(pivot_pos, pivot);
     __first
 }
 

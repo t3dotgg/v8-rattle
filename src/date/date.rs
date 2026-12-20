@@ -896,7 +896,7 @@ pub unsafe fn ToDateString(
 // ES6 section 20.3.1.16 Date Time String Format
 pub unsafe fn ParseDateTimeString(isolate: *mut Isolate, mut str_: DirectHandle_String_) -> f64 {
     str_ = String_::Flatten_String__DirectHandle(isolate, str_, allocation_type::kYoung);
-    rt::large!(out, [f64; 8]);
+    rt::local!(out, [f64; 8]);
     let no_gc = DisallowGarbageCollection::new();
     let mut str_content = rt::room!(String__FlatContent);
     String_::GetFlatContent(&raw mut str_content, str_.op_arrow().op_arrow().op_arrow(), &raw const no_gc);

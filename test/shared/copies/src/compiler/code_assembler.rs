@@ -35,7 +35,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_TransitionArray(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_TransitionArray {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(

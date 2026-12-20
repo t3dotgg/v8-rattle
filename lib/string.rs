@@ -789,10 +789,10 @@ impl string {
             Self::__set_size(this, sz.wrapping_add(n));
             this
         } else {
-            let mut temp = rt::room!(Self);
-            rt::ok!(Self::ctor_const_i8_ptr_0(&raw mut temp, __first, __last, *(this as *mut allocator_i8)));
-            let ___temp = rt::guard(&raw mut temp);
-            rt::ok!(Self::append_i8_ptr_usize(this, Self::data_const(&raw const temp), Self::size(&raw const temp)))
+            rt::local!(temp, Self);
+            rt::ok!(Self::ctor_const_i8_ptr_0(temp, __first, __last, *(this as *mut allocator_i8)));
+            let ___temp = rt::guard(temp);
+            rt::ok!(Self::append_i8_ptr_usize(this, Self::data_const(temp), Self::size(temp)))
         }
     }
 
@@ -3468,9 +3468,9 @@ impl string {
         if __requested_capacity <= Self::capacity(this) {
             return;
         }
-        let mut g = rt::room!(string___annotation_guard);
-        string___annotation_guard::ctor(&raw mut g, this);
-        let ___g = rt::guard(&raw mut g);
+        rt::local!(g, string___annotation_guard);
+        string___annotation_guard::ctor(g, this);
+        let ___g = rt::guard(g);
         let buffer =
             Self::__allocate_long_buffer_usize(this as *mut allocator_i8, Self::size(this), __requested_capacity);
         char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(
@@ -3494,9 +3494,9 @@ impl wstring {
         if __requested_capacity <= Self::capacity(this) {
             return;
         }
-        let mut g = rt::room!(wstring___annotation_guard);
-        wstring___annotation_guard::ctor(&raw mut g, this);
-        let ___g = rt::guard(&raw mut g);
+        rt::local!(g, wstring___annotation_guard);
+        wstring___annotation_guard::ctor(g, this);
+        let ___g = rt::guard(g);
         let buffer =
             Self::__allocate_long_buffer_usize(this as *mut allocator_i32, Self::size(this), __requested_capacity);
         __char_traits_base_i32_u32_4294967295::copy(buffer.__data_, Self::data(this), buffer.__size_.wrapping_add(1));

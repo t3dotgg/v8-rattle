@@ -141,14 +141,14 @@ use crate::src::utils::allocation::Malloced;
 use crate::src::utils::utils::{FeedbackSlot, is_int32, is_uint16_i32, is_uint32_isize};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTable;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl StackArgumentsAccessor {
     pub unsafe fn GetArgumentOperand(this: *const Self, index: i32) -> Operand {
         // arg[0] = rsp + kPCOnStackSize;
         // arg[i] = arg[0] + i * kSystemPointerSize;
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, kPCOnStackSize.wrapping_add(index.wrapping_mul(kSystemPointerSize)));
             *v_1
         }
@@ -180,7 +180,7 @@ impl MacroAssembler {
             );
             if is_int32(delta) {
                 Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, kRootRegister, delta as i32);
                     *v_1
                 });
@@ -213,7 +213,7 @@ impl MacroAssembler {
                 Assembler::movq_Operand_Register(
                     this as *mut Assembler,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor_Register_i32(v_1, kRootRegister, delta as i32);
                         *v_1
                     },
@@ -250,7 +250,7 @@ impl MacroAssembler {
             Self::Move_Register_Register(this, destination, kRootRegister);
         } else {
             Assembler::leaq_Register_Operand(this as *mut Assembler, destination, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, kRootRegister, offset as i32);
                 *v_1
             });
@@ -259,7 +259,7 @@ impl MacroAssembler {
 
     pub unsafe fn LoadRootRelative(this: *mut Self, destination: Register, offset: i32) {
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kRootRegister, offset);
             *v_1
         });
@@ -269,7 +269,7 @@ impl MacroAssembler {
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, kRootRegister, offset);
                 *v_1
             },
@@ -281,7 +281,7 @@ impl MacroAssembler {
         if MacroAssemblerBase::root_array_available(this as *const MacroAssemblerBase) {
             if source.IsIsolateFieldId() {
                 Assembler::leaq_Register_Operand(this as *mut Assembler, destination, {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(
                         v_1,
                         kRootRegister,
@@ -298,7 +298,7 @@ impl MacroAssembler {
                 );
                 if is_int32(delta) {
                     Assembler::leaq_Register_Operand(this as *mut Assembler, destination, {
-                        rt::large!(v_2, Operand);
+                        rt::local!(v_2, Operand);
                         Operand::ctor_Register_i32(v_2, kRootRegister, delta as i32);
                         *v_2
                     });
@@ -320,7 +320,7 @@ impl MacroAssembler {
         if MacroAssemblerBase::root_array_available(this as *const MacroAssemblerBase) {
             if reference.IsIsolateFieldId() {
                 return {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(
                         v_1,
                         kRootRegister,
@@ -336,7 +336,7 @@ impl MacroAssembler {
                 );
                 if is_int32(delta) {
                     return {
-                        rt::large!(v_2, Operand);
+                        rt::local!(v_2, Operand);
                         Operand::ctor_Register_i32(v_2, kRootRegister, delta as i32);
                         *v_2
                     };
@@ -355,14 +355,14 @@ impl MacroAssembler {
                     );
                     rt::check!(is_int32(offset), V8_Fatal, c"is_int32(offset)");
                     return {
-                        rt::large!(v_3, Operand);
+                        rt::local!(v_3, Operand);
                         Operand::ctor_Register_i32(v_3, kRootRegister, offset as i32);
                         *v_3
                     };
                 } else {
                     // Otherwise, do a memory load from the external reference table.
                     Assembler::movq_Register_Operand(this as *mut Assembler, scratch, {
-                        rt::large!(v_4, Operand);
+                        rt::local!(v_4, Operand);
                         Operand::ctor_Register_i32(
                             v_4,
                             kRootRegister,
@@ -374,7 +374,7 @@ impl MacroAssembler {
                         *v_4
                     });
                     return {
-                        rt::large!(v_5, Operand);
+                        rt::local!(v_5, Operand);
                         Operand::ctor_Register_i32(v_5, scratch, 0);
                         *v_5
                     };
@@ -383,7 +383,7 @@ impl MacroAssembler {
         }
         Self::Move_Register_ExternalReference(this, scratch, reference);
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, scratch, 0);
             *v_6
         }
@@ -395,7 +395,7 @@ impl MacroAssembler {
     }
 
     pub unsafe fn RootAsOperand(this: *mut Self, index: RootIndex) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, kRootRegister, MacroAssemblerBase::RootRegisterOffsetForRootIndex(index));
         *v_1
     }
@@ -634,7 +634,7 @@ impl MacroAssembler {
 
     pub unsafe fn DecompressTagged(this: *mut Self, destination: Register, immediate: u32) {
         Assembler::leaq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kPtrComprCageBaseRegister, immediate as i32);
             *v_1
         });
@@ -643,7 +643,7 @@ impl MacroAssembler {
     pub unsafe fn DecompressProtected(this: *mut Self, destination: Register, field_operand: Operand) {
         Assembler::movl_Register_Operand(this as *mut Assembler, destination, field_operand);
         Assembler::orq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::trusted_cage_base_offset());
             *v_1
         });
@@ -757,7 +757,7 @@ impl MacroAssembler {
         if isolateRootLocation == macro_assembler_isolate_root_location::kInRootRegister {
             // TODO(saelo): consider using an ExternalReference here.
             Assembler::movq_Register_Operand(this as *mut Assembler, scratch, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(
                     v_1,
                     kRootRegister,
@@ -768,7 +768,7 @@ impl MacroAssembler {
             });
         } else {
             Assembler::movq_Register_Operand(this as *mut Assembler, scratch, {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(
                     v_2,
                     scratch,
@@ -785,7 +785,7 @@ impl MacroAssembler {
             Immediate::new(kExternalPointerIndexShift as i32),
         );
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, scratch, destination, times_8, 0);
             *v_3
         });
@@ -876,12 +876,12 @@ impl MacroAssembler {
     ) {
         Assembler::shrl_Register(this as *mut Assembler, handle, Immediate::new(kTrustedPointerHandleShift as i32));
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::trusted_pointer_table_offset());
             *v_1
         });
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, destination, handle, times_8, 0);
             *v_2
         });
@@ -945,7 +945,7 @@ impl MacroAssembler {
         Assembler::shrl_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchHandleShift as i32));
         Assembler::shll_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchTableEntrySizeLog2));
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_1,
                 kScratchRegister,
@@ -976,7 +976,7 @@ impl MacroAssembler {
         Assembler::shrl_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchHandleShift as i32));
         Assembler::shll_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchTableEntrySizeLog2));
         Assembler::movzxwq_Register_Operand(this as *mut Assembler, destination, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_1,
                 kScratchRegister,
@@ -1009,7 +1009,7 @@ impl MacroAssembler {
         Assembler::shrl_Register(this as *mut Assembler, offset, Immediate::new(kJSDispatchHandleShift as i32));
         Assembler::shll_Register(this as *mut Assembler, offset, Immediate::new(kJSDispatchTableEntrySizeLog2));
         Assembler::movq_Register_Operand(this as *mut Assembler, entrypoint, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_1,
                 kScratchRegister,
@@ -1020,7 +1020,7 @@ impl MacroAssembler {
             *v_1
         });
         Assembler::movzxwq_Register_Operand(this as *mut Assembler, parameter_count, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_2,
                 kScratchRegister,
@@ -1212,7 +1212,7 @@ impl MacroAssembler {
                     this,
                     value_in_slot,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor_Register_i32(v_1, slot_address, 0);
                         *v_1
                     },
@@ -1226,7 +1226,7 @@ impl MacroAssembler {
                 Self::Pop_Register(this, object);
             } else {
                 Assembler::cmp_tagged_Register_Operand(this as *mut Assembler, value, {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, slot_address, 0);
                     *v_2
                 });
@@ -1509,7 +1509,7 @@ impl MacroAssembler {
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     this as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor_Register_i32(v_1, rsp, slot);
                         *v_1
                     },
@@ -1519,7 +1519,7 @@ impl MacroAssembler {
                 SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                     this as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_2, Operand);
+                        rt::local!(v_2, Operand);
                         Operand::ctor_Register_i32(v_2, rsp, slot);
                         *v_2
                     },
@@ -1547,13 +1547,13 @@ impl MacroAssembler {
             let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
             if stack_slot_size == kDoubleSize {
                 SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(this as *mut SharedMacroAssemblerBase, reg, {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, slot);
                     *v_1
                 });
             } else {
                 SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(this as *mut SharedMacroAssemblerBase, reg, {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rsp, slot);
                     *v_2
                 });
@@ -3221,7 +3221,7 @@ impl MacroAssembler {
         if SmiValuesAre32Bits() {
             // Sign extend to 64-bit.
             Assembler::movsxlq(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor(v_1, src, Self::kSmiShift / kBitsPerByte);
                 *v_1
             });
@@ -3235,7 +3235,7 @@ impl MacroAssembler {
         if SmiValuesAre32Bits() {
             // Zero extend to 64-bit.
             Assembler::movl_Register_Operand(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor(v_1, src, Self::kSmiShift / kBitsPerByte);
                 *v_1
             });
@@ -3287,7 +3287,7 @@ impl MacroAssembler {
             Assembler::cmpl_Operand_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor(v_1, dst, Self::kSmiShift / kBitsPerByte);
                     *v_1
                 },
@@ -3365,7 +3365,7 @@ impl MacroAssembler {
                 Assembler::addl_Operand_Immediate(
                     this as *mut Assembler,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor(v_1, dst, Self::kSmiShift / kBitsPerByte);
                         *v_1
                     },
@@ -3452,7 +3452,7 @@ impl MacroAssembler {
         Assembler::jmp(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, table, reg, times_8, 0);
                 *v_1
             },
@@ -3481,7 +3481,7 @@ impl MacroAssembler {
             Assembler::movb_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, first_byte_set);
                     *v_1
                 },
@@ -3521,7 +3521,7 @@ impl MacroAssembler {
         if MacroAssemblerBase::root_array_available(this as *const MacroAssemblerBase) {
             if ext.IsIsolateFieldId() {
                 Assembler::leaq_Register_Operand(this as *mut Assembler, dst, {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(
                         v_1,
                         kRootRegister,
@@ -3762,7 +3762,7 @@ impl MacroAssembler {
     pub unsafe fn CompareRange(this: *mut Self, value: Register, lower_limit: u32, higher_limit: u32) {
         if lower_limit != 0 {
             Assembler::leal_Register_Operand(this as *mut Assembler, kScratchRegister, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, value, 0u32.wrapping_sub(lower_limit) as i32);
                 *v_1
             });
@@ -3808,7 +3808,7 @@ impl MacroAssembler {
             Assembler::jmp_Label_ptr(this as *mut Assembler, &raw mut entry, Label::kFar);
             Assembler::bind(this as *mut Assembler, &raw mut loop_);
             Self::Push(this, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, array, counter, times_system_pointer_size, 0);
                 *v_1
             });
@@ -3821,7 +3821,7 @@ impl MacroAssembler {
             Assembler::jmp_Label_ptr(this as *mut Assembler, &raw mut entry, Label::kFar);
             Assembler::bind(this as *mut Assembler, &raw mut loop_);
             Self::Push(this, {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_2, array, counter, times_system_pointer_size, 0);
                 *v_2
             });
@@ -3885,7 +3885,7 @@ impl MacroAssembler {
     pub unsafe fn DropUnderReturnAddress(this: *mut Self, stack_elements: i32, scratch: Register) {
         if stack_elements == 1 {
             Assembler::popq(this as *mut Assembler, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             });
@@ -3904,7 +3904,7 @@ impl MacroAssembler {
     pub unsafe fn DropStackPadding(this: *mut Self) {
         // leaq instead of addq to preserve EFLAGS.
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, kSystemPointerSize);
             *v_1
         });
@@ -3926,7 +3926,7 @@ impl MacroAssembler {
 
     pub unsafe fn DropArguments(this: *mut Self, count: Register) {
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rsp, count, times_system_pointer_size, 0);
             *v_1
         });
@@ -3990,7 +3990,7 @@ impl MacroAssembler {
         Assembler::jmp(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(
                     v_1,
                     kRootRegister,
@@ -4092,7 +4092,7 @@ impl MacroAssembler {
     }
 
     pub unsafe fn EntryFromBuiltinAsOperand(this: *mut Self, builtin: Builtin) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::BuiltinEntrySlotOffset(builtin));
         *v_1
     }
@@ -4103,7 +4103,7 @@ impl MacroAssembler {
             Self::Move_Register_Register(this, kScratchRegister, builtin_index);
             Self::SmiUntagUnsigned(this, kScratchRegister);
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(
                     v_1,
                     kRootRegister,
@@ -4118,7 +4118,7 @@ impl MacroAssembler {
             // Untagging is folded into the indexing operand below (we use
             // times_half_system_pointer_size since smis are already shifted by one).
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(
                     v_2,
                     kRootRegister,
@@ -4347,10 +4347,10 @@ impl MacroAssembler {
             ),
         );
         // `target_op` is overwritten for the `!is_int32(signature_hash)` case below.
-        rt::large!(target_op, Operand);
+        rt::local!(target_op, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(target_op, kScratchRegister, target, times_1, 0);
         if is_int32(signature_hash as isize) {
-            rt::large!(signature_hash_op, Operand);
+            rt::local!(signature_hash_op, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 signature_hash_op,
                 kScratchRegister,
@@ -4369,13 +4369,13 @@ impl MacroAssembler {
             // Add `target` and `kScratchRegister` early to free `kScratchRegister`
             // again.
             Assembler::addq_Register_Register(this as *mut Assembler, target, kScratchRegister);
-            rt::large!(signature_hash_op, Operand);
+            rt::local!(signature_hash_op, Operand);
             Operand::ctor_Register_i32(signature_hash_op, target, WasmCodePointerTable::kOffsetOfSignatureHash);
             Self::Move_Register_isize(this, kScratchRegister, signature_hash as isize);
             Assembler::cmpq_Register_Operand(this as *mut Assembler, kScratchRegister, *signature_hash_op);
             Self::SbxCheck(this, equal, abort_reason::kWasmSignatureMismatch);
             {
-                rt::large!(t_1, Operand);
+                rt::local!(t_1, Operand);
                 Operand::ctor_Register_i32(t_1, target, 0);
                 *target_op = *t_1;
             }
@@ -4418,7 +4418,7 @@ impl MacroAssembler {
             ),
         );
         Assembler::call(this as *mut Assembler, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, kScratchRegister, target, times_1, 0);
             *v_1
         });
@@ -5015,7 +5015,7 @@ impl MacroAssembler {
         } as isize;
         rt::check!(is_int32(offset), V8_Fatal, c"is_int32(offset)");
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kRootRegister, offset as i32);
             *v_1
         }
@@ -5076,7 +5076,7 @@ impl MacroAssembler {
         let current: Register = r11;
         Assembler::movq_Register_Register(this as *mut Assembler, src, rsp);
         Assembler::leaq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_ScaleFactor_i32(v_1, expected_parameter_count, times_system_pointer_size, 0);
             *v_1
         });
@@ -5084,7 +5084,7 @@ impl MacroAssembler {
         // Extra words are for the return address (if a jump).
         let extra_words: i32 = if type_ == invoke_type::kCall { 0 } else { kReturnAddressStackSlotCount };
         Assembler::leaq_Register_Operand(this as *mut Assembler, num, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rax, extra_words);
             *v_2
         });
@@ -5092,14 +5092,14 @@ impl MacroAssembler {
         // Fall-through to the loop body because there are non-zero words to copy.
         Assembler::bind(this as *mut Assembler, &raw mut copy);
         Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, src, current, times_system_pointer_size, 0);
             *v_3
         });
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_4, dest, current, times_system_pointer_size, 0);
                 *v_4
             },
@@ -5110,7 +5110,7 @@ impl MacroAssembler {
         Assembler::cmpq_Register_Register(this as *mut Assembler, current, num);
         Assembler::j_Label_ptr(this as *mut Assembler, less, &raw mut copy, Label::kFar);
         Assembler::leaq_Register_Operand(this as *mut Assembler, r8, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_5, rsp, num, times_system_pointer_size, 0);
             *v_5
         });
@@ -5122,7 +5122,7 @@ impl MacroAssembler {
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_6, Operand);
+                rt::local!(v_6, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(
                     v_6,
                     r8,
@@ -5165,7 +5165,7 @@ impl MacroAssembler {
         // construct frame), or after the return address if we do not yet have a
         // frame.
         Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(
                 v_1,
                 rsp,
@@ -5238,7 +5238,7 @@ impl MacroAssembler {
             Assembler::cmpq_Operand_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kContextOrFrameTypeOffset);
                     *v_1
                 },
@@ -5273,7 +5273,7 @@ impl MacroAssembler {
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, ExitFrameConstants::kSPOffset);
                 *v_1
             },
@@ -5303,7 +5303,7 @@ impl MacroAssembler {
         );
         // Load value from native context.
         Self::LoadTaggedField(this, dst, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, dst, Context::SlotOffset(index));
             *v_1
         });
@@ -5367,7 +5367,7 @@ impl MacroAssembler {
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, argument_slots_on_stack.wrapping_mul(kSystemPointerSize));
                 *v_1
             },
@@ -5443,7 +5443,7 @@ impl MacroAssembler {
         // Restoring the stack pointer has to happen right after the call. The
         // deoptimizer may overwrite everything after restoring the SP.
         Assembler::movq_Register_Operand(this as *mut Assembler, rsp, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, argument_slots_on_stack.wrapping_mul(kSystemPointerSize));
             *v_1
         });
@@ -5483,7 +5483,7 @@ impl MacroAssembler {
             Assembler::testb_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, scratch, MemoryChunk::FlagsOffset() as i32);
                     *v_1
                 },
@@ -5493,7 +5493,7 @@ impl MacroAssembler {
             Assembler::testl_Operand_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, scratch, MemoryChunk::FlagsOffset() as i32);
                     *v_2
                 },
@@ -5507,7 +5507,7 @@ impl MacroAssembler {
         Assembler::cmpb_Immediate(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::is_marking_flag_offset());
                 *v_1
             },
@@ -5520,7 +5520,7 @@ impl MacroAssembler {
         Assembler::cmpb_Immediate(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::is_marking_flag_offset());
                 *v_1
             },
@@ -5539,12 +5539,12 @@ impl MacroAssembler {
         // The most common case: Static write barrier elimination is allowed on the
         // last young allocation.
         Assembler::leaq_Register_Operand(this as *mut Assembler, scratch, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, object, -kHeapObjectTag);
             *v_1
         });
         Assembler::cmpq_Register_Operand(this as *mut Assembler, scratch, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, kRootRegister, IsolateData::last_young_allocation_offset());
             *v_2
         });
@@ -5553,12 +5553,12 @@ impl MacroAssembler {
         let mut not_ok = Label::new();
         // Check LAB start <= last_young_allocation_.
         Assembler::movq_Register_Operand(this as *mut Assembler, scratch, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, kRootRegister, IsolateData::last_young_allocation_offset());
             *v_3
         });
         Assembler::cmpq_Register_Operand(this as *mut Assembler, scratch, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, kRootRegister, IsolateData::new_allocation_info_start_offset());
             *v_4
         });
@@ -5568,7 +5568,7 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, kUnsignedGreaterThanEqual, &raw mut not_ok, Label::kFar);
         // Check (object address+1) < LAB top.
         Assembler::cmpq_Register_Operand(this as *mut Assembler, object, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, kRootRegister, IsolateData::new_allocation_info_top_offset());
             *v_5
         });
@@ -5589,7 +5589,7 @@ impl MacroAssembler {
         // Computing cell.
         Self::MemoryChunkHeaderFromObject(this, object, scratch0);
         Assembler::movl_Register_Operand(this as *mut Assembler, scratch0, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, scratch0, MemoryChunk::MetadataIndexOffset() as i32);
             *v_1
         });
@@ -5601,14 +5601,14 @@ impl MacroAssembler {
         Assembler::shll_Register(this as *mut Assembler, scratch0, Immediate::new(kSystemPointerSizeLog2));
         Self::LoadAddress(this, scratch1, ExternalReference::memory_chunk_metadata_table_address());
         Assembler::movq_Register_Operand(this as *mut Assembler, scratch0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, scratch1, scratch0, times_1, 0);
             *v_2
         });
         if FlagValues::slow_debug_code.to_bool() {
             Self::Push_Register(this, object);
             Assembler::movq_Register_Operand(this as *mut Assembler, scratch1, {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, scratch0, BasePage::AreaStartOffset() as i32);
                 *v_3
             });
@@ -5653,7 +5653,7 @@ impl MacroAssembler {
         Assembler::btq(
             this as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, scratch0, 0);
                 *v_4
             },
@@ -5677,7 +5677,7 @@ impl MacroAssembler {
     pub unsafe fn AssertNotDeoptimized(this: *mut Self, scratch: Register) {
         let offset: i32 = InstructionStream::kCodeOffset as i32 - InstructionStream::kHeaderSize as i32;
         Self::LoadProtectedPointerField(this, scratch, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kJavaScriptCallCodeStartRegister, offset);
             *v_1
         });
@@ -5837,7 +5837,7 @@ pub unsafe fn CallApiFunctionAndReturn(
         MacroAssembler::PopReturnAddressTo(masm, scratch);
         // {argc_operand} was loaded into {argc_reg} above.
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_1,
                 rsp,
@@ -6159,7 +6159,7 @@ impl MacroAssembler {
 
     #[inline]
     pub unsafe fn AsMemOperand(this: *mut Self, id: IsolateFieldId) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::GetOffset(id));
         *v_1
     }
@@ -6400,7 +6400,7 @@ impl MacroAssembler {
 // Generate an Operand for loading a field from an object.
 #[inline]
 pub unsafe fn FieldOperand(object: Register, offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_i32(v_1, object, offset.wrapping_sub(kHeapObjectTag));
     *v_1
 }
@@ -6408,7 +6408,7 @@ pub unsafe fn FieldOperand(object: Register, offset: i32) -> Operand {
 // For compatibility with platform-independent code.
 #[inline]
 pub unsafe fn FieldMemOperand(object: Register, offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_i32(v_1, object, offset.wrapping_sub(kHeapObjectTag));
     *v_1
 }
@@ -6417,7 +6417,7 @@ pub unsafe fn FieldMemOperand(object: Register, offset: i32) -> Operand {
 // compressed pointer when pointer compression is enabled.
 #[inline]
 pub unsafe fn FieldOperand_TaggedRegister(mut object: TaggedRegister, offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_Register_ScaleFactor_i32(
         v_1,
         kPtrComprCageBaseRegister,
@@ -6431,7 +6431,7 @@ pub unsafe fn FieldOperand_TaggedRegister(mut object: TaggedRegister, offset: i3
 // Generate an Operand for loading an indexed field from an object.
 #[inline]
 pub unsafe fn FieldOperand_Register(object: Register, index: Register, scale: ScaleFactor, offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_Register_ScaleFactor_i32(v_1, object, index, scale, offset.wrapping_sub(kHeapObjectTag));
     *v_1
 }
@@ -6439,7 +6439,7 @@ pub unsafe fn FieldOperand_Register(object: Register, index: Register, scale: Sc
 // Provides access to exit frame stack space (not GC-ed).
 #[inline]
 pub unsafe fn ExitFrameStackSlotOperand(offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_i32(v_1, rsp, offset);
     *v_1
 }

@@ -150,7 +150,7 @@ use crate::src::wasm::wasm_objects::{
 use crate::src::wasm::wasm_opcodes::IsJSCompatibleSignature;
 use crate::src::wasm::wasm_subtyping::IsSubtypeOf;
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl WasmWrapperTSGraphBuilder_f352 {
     pub unsafe fn AbortIfNot(this: *mut Self, condition: V_Word32, abort_reason: AbortReason) {
@@ -310,9 +310,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 .base,
             add,
         );
-        let mut result = rt::room!(ScopedVar_Number_7162);
-        ScopedVar_Number_7162::ctor(&raw mut result, this, V_Number::new_OpIndex(OpIndex::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Number_7162);
+        ScopedVar_Number_7162::ctor(result, this, V_Number::new_OpIndex(OpIndex::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -355,7 +355,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                     // If it didn't overflow, the result is {2 * value} as pointer-sized
                     // value.
                     Var_Number_abfe::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Number_abfe,
                         V_Number::new_Smi(AssemblerOpInterface_531a::BitcastWord32ToSmi(
                             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                 .base_GraphVisitor_6ba4
@@ -404,7 +404,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 {
                     // Otherwise, call builtin, to convert to a HeapNumber.
                     Var_Number_abfe::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Number_abfe,
                         V_Number::new_OpIndex(Self::CallBuiltin_aaae(
                             this,
                             builtin::WasmInt32ToHeapNumber,
@@ -433,7 +433,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Number_abfe::to_V_Number_Number(&raw const result.base)
+        Var_Number_abfe::to_V_Number_Number(result as *const Var_Number_abfe)
     }
 }
 
@@ -484,9 +484,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 .base,
             add,
         );
-        let mut result = rt::room!(ScopedVar_Number_2c74);
-        ScopedVar_Number_2c74::ctor(&raw mut result, this, V_Number::new_OpIndex(OpIndex::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Number_2c74);
+        ScopedVar_Number_2c74::ctor(result, this, V_Number::new_OpIndex(OpIndex::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -525,7 +525,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     // If it didn't overflow, the result is {2 * value} as pointer-sized
                     // value.
                     Var_Number_6525::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Number_6525,
                         V_Number::new_Smi(AssemblerOpInterface_5af8::BitcastWord32ToSmi(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -568,7 +568,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 {
                     // Otherwise, call builtin, to convert to a HeapNumber.
                     Var_Number_6525::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Number_6525,
                         V_Number::new_OpIndex(Self::CallBuiltin_87bd(
                             this,
                             builtin::WasmInt32ToHeapNumber,
@@ -595,7 +595,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Number_6525::to_V_Number_Number(&raw const result.base)
+        Var_Number_6525::to_V_Number_Number(result as *const Var_Number_6525)
     }
 }
 
@@ -623,9 +623,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             MemoryRepresentation::TaggedPointer(),
             offset_of!(WasmInternalFunction, external_) as i32,
         ));
-        let mut result = rt::room!(ScopedVar_Object_d565);
-        ScopedVar_Object_d565::ctor(&raw mut result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Object_d565);
+        ScopedVar_Object_d565::ctor(result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -695,7 +695,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 } != 0
                 {
                     Var_Object_84bb::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_84bb,
                         V_Object::new_OpIndex(Self::CallBuiltin_1864(
                             this,
                             builtin::WasmInternalFunctionCreateExternal,
@@ -722,7 +722,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                     bound
                 } != 0
                 {
-                    Var_Object_84bb::op_assign(&raw mut result.base, maybe_external);
+                    Var_Object_84bb::op_assign(result as *mut Var_Object_84bb, maybe_external);
                 }
                 if bound != 0 {
                     AssemblerOpInterface_531a::ControlFlowHelper_FinishIfBlock(
@@ -744,7 +744,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Object_84bb::to_V_Object_Object(&raw const result.base)
+        Var_Object_84bb::to_V_Object_Object(result as *const Var_Object_84bb)
     }
 }
 
@@ -770,9 +770,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
             MemoryRepresentation::TaggedPointer(),
             offset_of!(WasmInternalFunction, external_) as i32,
         ));
-        let mut result = rt::room!(ScopedVar_Object_151d);
-        ScopedVar_Object_151d::ctor(&raw mut result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Object_151d);
+        ScopedVar_Object_151d::ctor(result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -834,7 +834,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 } != 0
                 {
                     Var_Object_a6fe::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_a6fe,
                         V_Object::new_OpIndex(Self::CallBuiltin_1886(
                             this,
                             builtin::WasmInternalFunctionCreateExternal,
@@ -859,7 +859,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     bound
                 } != 0
                 {
-                    Var_Object_a6fe::op_assign(&raw mut result.base, maybe_external);
+                    Var_Object_a6fe::op_assign(result as *mut Var_Object_a6fe, maybe_external);
                 }
                 if bound != 0 {
                     AssemblerOpInterface_5af8::ControlFlowHelper_FinishIfBlock(
@@ -879,7 +879,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Object_a6fe::to_V_Object_Object(&raw const result.base)
+        Var_Object_a6fe::to_V_Object_Object(result as *const Var_Object_a6fe)
     }
 }
 
@@ -922,9 +922,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
         if type_.base.ref_type_kind() == ref_type_kind::kFunction {
             // Function reference. Extract the external function.
             if type_.base.is_nullable() {
-                let mut result = rt::room!(ScopedVar_Object_d565);
-                ScopedVar_Object_d565::ctor(&raw mut result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
-                let _result = rt::guard(&raw mut result);
+                rt::local!(result, ScopedVar_Object_d565);
+                ScopedVar_Object_d565::ctor(result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
+                let _result = rt::guard(result);
                 {
                     let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
                     let mut iteration: i32 = 0;
@@ -998,7 +998,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                         } != 0
                         {
                             Var_Object_84bb::op_assign(
-                                &raw mut result.base,
+                                result as *mut Var_Object_84bb,
                                 V_Object::new_Null(AssemblerOpInterface_531a::LoadRoot_2(
                                     &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                         .base_GraphVisitor_6ba4
@@ -1032,7 +1032,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                         } != 0
                         {
                             Var_Object_84bb::op_assign(
-                                &raw mut result.base,
+                                result as *mut Var_Object_84bb,
                                 Self::BuildToJSFunctionRef(this, V_WasmFuncRef::Cast(ret_), context),
                             );
                         }
@@ -1056,7 +1056,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                return Var_Object_84bb::to_V_Object_Object(&raw const result.base);
+                return Var_Object_84bb::to_V_Object_Object(result as *const Var_Object_84bb);
             } else {
                 // Non-nullable funcref.
                 return Self::BuildToJSFunctionRef(this, V_WasmFuncRef::Cast(ret_), context);
@@ -1078,7 +1078,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                     .base,
             ));
         }
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_fe41(
             done,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -1086,7 +1086,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
-        rt::large!(runtime, Label);
+        rt::local!(runtime, Label);
         Label::ctor_3c35(
             runtime,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -1488,7 +1488,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_209: *mut bool = get_0_bool_V_Object(&raw mut parts_2);
-        let mut result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
+        let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
         *result
     }
 }
@@ -1532,9 +1532,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
         if type_.base.ref_type_kind() == ref_type_kind::kFunction {
             // Function reference. Extract the external function.
             if type_.base.is_nullable() {
-                let mut result = rt::room!(ScopedVar_Object_151d);
-                ScopedVar_Object_151d::ctor(&raw mut result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
-                let _result = rt::guard(&raw mut result);
+                rt::local!(result, ScopedVar_Object_151d);
+                ScopedVar_Object_151d::ctor(result, this, V_Object::new_OpIndex(OpIndex::Invalid()));
+                let _result = rt::guard(result);
                 {
                     let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
                     let mut iteration: i32 = 0;
@@ -1600,7 +1600,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         } != 0
                         {
                             Var_Object_a6fe::op_assign(
-                                &raw mut result.base,
+                                result as *mut Var_Object_a6fe,
                                 V_Object::new_Null(AssemblerOpInterface_5af8::LoadRoot_2(
                                     &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                         .base_SelectLoweringReducer_a2e4
@@ -1630,7 +1630,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         } != 0
                         {
                             Var_Object_a6fe::op_assign(
-                                &raw mut result.base,
+                                result as *mut Var_Object_a6fe,
                                 Self::BuildToJSFunctionRef(this, V_WasmFuncRef::Cast(ret_), context),
                             );
                         }
@@ -1652,7 +1652,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                return Var_Object_a6fe::to_V_Object_Object(&raw const result.base);
+                return Var_Object_a6fe::to_V_Object_Object(result as *const Var_Object_a6fe);
             } else {
                 // Non-nullable funcref.
                 return Self::BuildToJSFunctionRef(this, V_WasmFuncRef::Cast(ret_), context);
@@ -1672,7 +1672,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     .base,
             ));
         }
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_fecf(
             done,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -1680,7 +1680,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
-        rt::large!(runtime, Label);
+        rt::local!(runtime, Label);
         Label::ctor_eae7(
             runtime,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -2032,7 +2032,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_209: *mut bool = get_0_bool_V_Object(&raw mut parts_2);
-        let mut result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
+        let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
         *result
     }
 }
@@ -2396,7 +2396,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let mut js_closure = V_JSFunction::new_OpIndex(OpIndex::Invalid());
-        rt::large!(params, SmallVector_OpIndex_16);
+        rt::local!(params, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(params, wasm_param_count as usize, rt::zeroed!(allocator_OpIndex));
         let _params = rt::guard(params);
         let param_offset: i32 = 1;
@@ -2550,7 +2550,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
         }
         // Convert JS parameters to Wasm values.
         let args_count: i32 = wasm_param_count.wrapping_add(1);
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(args, args_count as usize, rt::zeroed!(allocator_OpIndex));
         let _args = rt::guard(args);
         for i in 0..wasm_param_count {
@@ -2567,13 +2567,13 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             *SmallVector_OpIndex_16::op_index(args, i.wrapping_add(1) as usize) = arg.value();
         }
         // Inline the Wasm function body, if possible.
-        let mut returns = rt::room!(SmallVector_OpIndex_1);
+        rt::local!(returns, SmallVector_OpIndex_1);
         SmallVector_OpIndex_1::ctor(
-            &raw mut returns,
+            returns,
             Signature_CanonicalValueType::return_count((*this).sig_ as *const Signature_CanonicalValueType),
             rt::zeroed!(allocator_OpIndex),
         );
-        let _returns = rt::guard(&raw mut returns);
+        let _returns = rt::guard(returns);
         let mut inlining_result = WasmBodyInliningResult::new();
         if __optional_storage_base_WasmInlinedFunctionData::has_value(
             &raw const (*this).inlined_function_data_.base.base.base.base.base,
@@ -2615,7 +2615,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             )) {
                 return V_Any::new_OpIndex(OpIndex::Invalid());
             } else if inlining_result.result.base.base.valid() {
-                *SmallVector_OpIndex_1::op_index(&raw mut returns, 0) = inlining_result.result.value().base;
+                *SmallVector_OpIndex_1::op_index(returns, 0) = inlining_result.result.value().base;
             }
         }
         // If the Wasm function was not inlined, we need to call it. Even when we
@@ -2646,18 +2646,14 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 (*this).sig_,
                 *target,
                 VectorOf_SmallVector_OpIndex_16_ref(args),
-                VectorOf_SmallVector_OpIndex_1_ref(&raw mut returns),
+                VectorOf_SmallVector_OpIndex_1_ref(returns),
                 lazy_frame_state,
                 lazy_deopt_on_throw,
             );
         }
         // In either case (Wasm body was inlined or not), we need to convert the
         // result(s) to JavaScript value(s).
-        V_Any::new_Object(Self::ConvertWasmResultsToJS(
-            this,
-            VectorOf_SmallVector_OpIndex_1_ref(&raw mut returns),
-            js_context,
-        ))
+        V_Any::new_Object(Self::ConvertWasmResultsToJS(this, VectorOf_SmallVector_OpIndex_1_ref(returns), js_context))
     }
 }
 
@@ -2686,7 +2682,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let mut js_closure = V_JSFunction::new_OpIndex(OpIndex::Invalid());
-        rt::large!(params, SmallVector_OpIndex_16);
+        rt::local!(params, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(params, wasm_param_count as usize, rt::zeroed!(allocator_OpIndex));
         let _params = rt::guard(params);
         let param_offset: i32 = 1;
@@ -2824,7 +2820,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         }
         // Convert JS parameters to Wasm values.
         let args_count: i32 = wasm_param_count.wrapping_add(1);
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(args, args_count as usize, rt::zeroed!(allocator_OpIndex));
         let _args = rt::guard(args);
         for i in 0..wasm_param_count {
@@ -2841,13 +2837,13 @@ impl WasmWrapperTSGraphBuilder_f352 {
             *SmallVector_OpIndex_16::op_index(args, i.wrapping_add(1) as usize) = arg.value();
         }
         // Inline the Wasm function body, if possible.
-        let mut returns = rt::room!(SmallVector_OpIndex_1);
+        rt::local!(returns, SmallVector_OpIndex_1);
         SmallVector_OpIndex_1::ctor(
-            &raw mut returns,
+            returns,
             Signature_CanonicalValueType::return_count((*this).sig_ as *const Signature_CanonicalValueType),
             rt::zeroed!(allocator_OpIndex),
         );
-        let _returns = rt::guard(&raw mut returns);
+        let _returns = rt::guard(returns);
         let inlining_result = WasmBodyInliningResult::new();
         // If the Wasm function was not inlined, we need to call it. Even when we
         // don't inline the Wasm body, we may be inlining the wrapper. In that case,
@@ -2875,18 +2871,14 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 (*this).sig_,
                 *target,
                 VectorOf_SmallVector_OpIndex_16_ref(args),
-                VectorOf_SmallVector_OpIndex_1_ref(&raw mut returns),
+                VectorOf_SmallVector_OpIndex_1_ref(returns),
                 lazy_frame_state,
                 lazy_deopt_on_throw,
             );
         }
         // In either case (Wasm body was inlined or not), we need to convert the
         // result(s) to JavaScript value(s).
-        V_Any::new_Object(Self::ConvertWasmResultsToJS(
-            this,
-            VectorOf_SmallVector_OpIndex_1_ref(&raw mut returns),
-            js_context,
-        ))
+        V_Any::new_Object(Self::ConvertWasmResultsToJS(this, VectorOf_SmallVector_OpIndex_1_ref(returns), js_context))
     }
 
     pub unsafe fn BuildJSToWasmWrapper(this: *mut Self) {
@@ -2923,7 +2915,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             Assembler_3cdf::NewBlock(WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4)),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::large!(wasm_params, SmallVector_OpIndex_16);
+        rt::local!(wasm_params, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(wasm_params, wasm_count as usize, rt::zeroed!(allocator_OpIndex));
         let _wasm_params = rt::guard(wasm_params);
         let ref_ = AssemblerOpInterface_5af8::Parameter(
@@ -3535,7 +3527,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         // 5 extra arguments: receiver, new target, arg count, dispatch handle and
         // context.
         let has_dispatch_handle: bool = if kind == import_call_kind::kUseCallBuiltin { false } else { true };
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(
             args,
             pushed_count.wrapping_add(4).wrapping_add(if has_dispatch_handle { 1 } else { 0 }) as usize,
@@ -3556,7 +3548,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         // Position of the first wasm argument in the JS arguments.
         let mut pos: i32 = if kind == import_call_kind::kUseCallBuiltin { 3 } else { 1 };
         {
-            rt::large_temp!(t_2, SmallVector_OpIndex_16);
+            rt::temp!(t_2, SmallVector_OpIndex_16);
             pos = Self::AddArgumentNodes(
                 this,
                 VectorOf_SmallVector_OpIndex_16_ref(args),
@@ -3737,7 +3729,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         }
         // Convert the return value(s) back.
         let mut val = OpIndex::new();
-        rt::large!(wasm_values, SmallVector_OpIndex_8);
+        rt::local!(wasm_values, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(wasm_values);
         let _wasm_values = rt::guard(wasm_values);
         if Signature_CanonicalValueType::return_count((*this).sig_ as *const Signature_CanonicalValueType) == 0 {
@@ -4096,7 +4088,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             Assembler_3cdf::NewBlock(WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4)),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::large!(incoming_params, SmallVector_OpIndex_8);
+        rt::local!(incoming_params, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(incoming_params);
         let _incoming_params = rt::guard(incoming_params);
         // Instance.
@@ -4486,7 +4478,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 .base,
             );
         } else {
-            rt::large!(returns, SmallVector_OpIndex_8);
+            rt::local!(returns, SmallVector_OpIndex_8);
             SmallVector_OpIndex_8::ctor_usize(returns, return_count, rt::zeroed!(allocator_OpIndex));
             let _returns = rt::guard(returns);
             offset = 0;
@@ -4618,7 +4610,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         );
         let wasm_arg_count =
             Signature_CanonicalValueType::parameter_count((*this).sig_ as *const Signature_CanonicalValueType);
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(args, wasm_arg_count.wrapping_add(1), rt::zeroed!(allocator_OpIndex));
         let _args = rt::guard(args);
         let mut pos: usize = 0;
@@ -4794,7 +4786,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             RegisterRepresentation::Tagged(),
             std::ptr::null::<i8>(),
         ));
-        rt::large!(wasm_params, SmallVector_OpIndex_16);
+        rt::local!(wasm_params, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(wasm_params);
         let _wasm_params = rt::guard(wasm_params);
         let mut i: usize = 0;
@@ -4981,7 +4973,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             WasmGraphBuilderBase_e0c4::BuildSwitchToTheCentralStackIfNeeded(this as *mut WasmGraphBuilderBase_e0c4);
         let old_sp: *mut V_Word64 = get_0_V_Word64_V_Word64(&raw mut parts);
         let old_limit: *mut V_Word64 = get_1_V_Word64_V_Word64(&raw mut parts);
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(args);
         let _args = rt::guard(args);
         let mut i: u32 = 0;
@@ -5003,13 +4995,13 @@ impl WasmWrapperTSGraphBuilder_f352 {
         // It doesn't really matter what we put into {out_reps}, because we have the
         // FastApiCallLoweringReducer in the assembler stack, and it lowers the node
         // on the fly while ignoring the {out_reps} parameter.
-        let mut out_reps = rt::room!(SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::ctor(&raw mut out_reps);
-        let _out_reps = rt::guard(&raw mut out_reps);
-        SmallVector_RegisterRepresentation_2::push_back(&raw mut out_reps, RegisterRepresentation::Word32());
+        rt::local!(out_reps, SmallVector_RegisterRepresentation_2);
+        SmallVector_RegisterRepresentation_2::ctor(out_reps);
+        let _out_reps = rt::guard(out_reps);
+        SmallVector_RegisterRepresentation_2::push_back(out_reps, RegisterRepresentation::Word32());
         let return_type = *CFunctionInfo::ReturnInfo(c_function.signature);
         SmallVector_RegisterRepresentation_2::push_back(
-            &raw mut out_reps,
+            out_reps,
             RegisterRepresentation::FromCTypeInfo(return_type, (*(*params).c_signature()).GetInt64Representation()),
         );
         let fast_call_result = V_Tuple_Word32_Any::new_OpIndex(AssemblerOpInterface_5af8::FastApiCall(
@@ -5027,7 +5019,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             V_Context::new_NativeContext(native_context),
             VectorOf_SmallVector_OpIndex_16_ref(args).to_Vector_const_OpIndex_OpIndex(),
             params,
-            VectorOf_e655(&raw mut out_reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_e655(out_reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
         ));
         // Projection<0> indicates parameter conversion errors. For Wasm, we only
         // choose to use Fast API Calls when parameter conversion cannot fail, so
@@ -5138,7 +5130,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 .base
                 .base,
             fast_call_result,
-            *SmallVector_RegisterRepresentation_2::back(&raw mut out_reps),
+            *SmallVector_RegisterRepresentation_2::back(out_reps),
         )
         .base;
         WasmGraphBuilderBase_e0c4::BuildSwitchBackFromCentralStack(
@@ -5187,45 +5179,38 @@ pub unsafe fn BuildWasmWrapper(
     wrapper_info: WrapperCompilationInfo,
     callable: DirectHandle_JSReceiver,
 ) {
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, PipelineData::allocator(data), c"BuildWasmWrapper".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    rt::large!(assembler, Assembler_3cdf);
-    Assembler_3cdf::ctor(assembler, data, graph, graph, &raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, PipelineData::allocator(data), c"BuildWasmWrapper".as_ptr());
+    let _zone = rt::guard(zone);
+    rt::local!(assembler, Assembler_3cdf);
+    Assembler_3cdf::ctor(assembler, data, graph, graph, zone);
     let _assembler = rt::guard(assembler);
-    let mut builder = rt::room!(WasmWrapperTSGraphBuilder_f352);
-    WasmWrapperTSGraphBuilder_f352::ctor(
-        &raw mut builder,
-        &raw mut zone,
-        assembler,
-        sig,
-        false,
-        optional_WasmInlinedFunctionData::new(),
-    );
+    rt::local!(builder, WasmWrapperTSGraphBuilder_f352);
+    WasmWrapperTSGraphBuilder_f352::ctor(builder, zone, assembler, sig, false, optional_WasmInlinedFunctionData::new());
     match wrapper_info.code_kind {
         code_kind::JS_TO_WASM_FUNCTION => {
-            WasmWrapperTSGraphBuilder_f352::BuildJSToWasmWrapper(&raw mut builder);
+            WasmWrapperTSGraphBuilder_f352::BuildJSToWasmWrapper(builder);
         }
         code_kind::WASM_TO_JS_FUNCTION => {
             if wrapper_info.import_kind == import_call_kind::kWasmToJSFastApi {
-                WasmWrapperTSGraphBuilder_f352::BuildJSFastApiCallWrapper(&raw mut builder, callable);
+                WasmWrapperTSGraphBuilder_f352::BuildJSFastApiCallWrapper(builder, callable);
                 return;
             }
             WasmWrapperTSGraphBuilder_f352::BuildWasmToJSWrapper(
-                &raw mut builder,
+                builder,
                 wrapper_info.import_kind,
                 wrapper_info.expected_arity,
                 wrapper_info.suspend,
             );
         }
         code_kind::WASM_TO_CAPI_FUNCTION => {
-            WasmWrapperTSGraphBuilder_f352::BuildCapiCallWrapper(&raw mut builder);
+            WasmWrapperTSGraphBuilder_f352::BuildCapiCallWrapper(builder);
         }
         code_kind::C_WASM_ENTRY => {
-            WasmWrapperTSGraphBuilder_f352::BuildCWasmEntryWrapper(&raw mut builder);
+            WasmWrapperTSGraphBuilder_f352::BuildCWasmEntryWrapper(builder);
         }
         code_kind::WASM_STACK_ENTRY => {
-            WasmWrapperTSGraphBuilder_f352::BuildWasmStackEntryWrapper(&raw mut builder);
+            WasmWrapperTSGraphBuilder_f352::BuildWasmStackEntryWrapper(builder);
         }
         _ => {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -6243,7 +6228,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
     // range, otherwise falls through.
     #[inline]
     pub unsafe fn CanonicalizeHeapNumber(this: *mut Self, input: V_HeapNumber, done: *mut Label_Object) {
-        rt::large!(not_i31, Label);
+        rt::local!(not_i31, Label);
         Label::ctor_3c35(
             not_i31,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -6591,7 +6576,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
 impl WasmWrapperTSGraphBuilder_f352 {
     #[inline]
     pub unsafe fn CanonicalizeHeapNumber(this: *mut Self, input: V_HeapNumber, done: *mut Label_Object) {
-        rt::large!(not_i31, Label);
+        rt::local!(not_i31, Label);
         Label::ctor_eae7(
             not_i31,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -8207,9 +8192,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
     ) -> V_Float32 {
         let _cmp = CmpEQImpl_bool_bool((*this).is_inlining_into_js_, caller_frame_state.base.base.valid());
         rt::check!(_cmp, V8_Fatal, c"is_inlining_into_js_ == caller_frame_state.valid()");
-        let mut result = rt::room!(ScopedVar_Float32_5e7f);
-        ScopedVar_Float32_5e7f::ctor(&raw mut result, this, ConstOrV_Float32_f32::new_Float32(V_Float32::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Float32_5e7f);
+        ScopedVar_Float32_5e7f::ctor(result, this, ConstOrV_Float32_f32::new_Float32(V_Float32::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -8271,7 +8256,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                     // get rid of this separate function, but I am not 100% sure whether that
                     // is a valid optimization so we conservatively keep it.
                     Var_Float32_76c0::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Float32_76c0,
                         ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_531a::ChangeInt32ToFloat32(
                             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                 .base_GraphVisitor_6ba4
@@ -8356,7 +8341,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                             &FeedbackSource::new(),
                         );
                         Var_Float32_76c0::op_assign(
-                            &raw mut result.base,
+                            result as *mut Var_Float32_76c0,
                             ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_531a::TruncateFloat64ToFloat32(
                                 &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                     .base_GraphVisitor_6ba4
@@ -8420,7 +8405,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 } != 0
                                 {
                                     Var_Float32_76c0::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float32_76c0,
                                         ConstOrV_Float32_f32::new_Float32(
                                             AssemblerOpInterface_531a::TruncateFloat64ToFloat32(
                                                 &raw mut (*WasmGraphBuilderBase_9559::Asm(
@@ -8464,7 +8449,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 } != 0
                                 {
                                     Var_Float32_76c0::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float32_76c0,
                                         ConstOrV_Float32_f32::new_Float32(
                                             AssemblerOpInterface_531a::TruncateFloat64ToFloat32(
                                                 &raw mut (*WasmGraphBuilderBase_9559::Asm(
@@ -8535,7 +8520,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Float32_76c0::to_V_Float32_Float32(&raw const result.base)
+        Var_Float32_76c0::to_V_Float32_Float32(result as *const Var_Float32_76c0)
     }
 }
 
@@ -8549,9 +8534,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
     ) -> V_Float32 {
         let _cmp = CmpEQImpl_bool_bool((*this).is_inlining_into_js_, caller_frame_state.base.base.valid());
         rt::check!(_cmp, V8_Fatal, c"is_inlining_into_js_ == caller_frame_state.valid()");
-        let mut result = rt::room!(ScopedVar_Float32_23b4);
-        ScopedVar_Float32_23b4::ctor(&raw mut result, this, ConstOrV_Float32_f32::new_Float32(V_Float32::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Float32_23b4);
+        ScopedVar_Float32_23b4::ctor(result, this, ConstOrV_Float32_f32::new_Float32(V_Float32::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -8607,7 +8592,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     // get rid of this separate function, but I am not 100% sure whether that
                     // is a valid optimization so we conservatively keep it.
                     Var_Float32_c488::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Float32_c488,
                         ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_5af8::ChangeInt32ToFloat32(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -8682,7 +8667,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                             &FeedbackSource::new(),
                         );
                         Var_Float32_c488::op_assign(
-                            &raw mut result.base,
+                            result as *mut Var_Float32_c488,
                             ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_5af8::TruncateFloat64ToFloat32(
                                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                     .base_SelectLoweringReducer_a2e4
@@ -8740,7 +8725,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 } != 0
                                 {
                                     Var_Float32_c488::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float32_c488,
                                         ConstOrV_Float32_f32::new_Float32(
                                             AssemblerOpInterface_5af8::TruncateFloat64ToFloat32(
                                                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(
@@ -8780,7 +8765,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 } != 0
                                 {
                                     Var_Float32_c488::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float32_c488,
                                         ConstOrV_Float32_f32::new_Float32(
                                             AssemblerOpInterface_5af8::TruncateFloat64ToFloat32(
                                                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(
@@ -8845,7 +8830,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Float32_c488::to_V_Float32_Float32(&raw const result.base)
+        Var_Float32_c488::to_V_Float32_Float32(result as *const Var_Float32_c488)
     }
 }
 
@@ -8859,9 +8844,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
     ) -> V_Float64 {
         let _cmp = CmpEQImpl_bool_bool((*this).is_inlining_into_js_, caller_frame_state.base.base.valid());
         rt::check!(_cmp, V8_Fatal, c"is_inlining_into_js_ == caller_frame_state.valid()");
-        let mut result = rt::room!(ScopedVar_Float64_c933);
-        ScopedVar_Float64_c933::ctor(&raw mut result, this, ConstOrV_Float64_f64::new_Float64(V_Float64::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Float64_c933);
+        ScopedVar_Float64_c933::ctor(result, this, ConstOrV_Float64_f64::new_Float64(V_Float64::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -8918,7 +8903,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 } != 0
                 {
                     Var_Float64_2448::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Float64_2448,
                         ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_531a::ChangeInt32ToFloat64(
                             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                 .base_GraphVisitor_6ba4
@@ -9003,7 +8988,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                             &FeedbackSource::new(),
                         );
                         Var_Float64_2448::op_assign(
-                            &raw mut result.base,
+                            result as *mut Var_Float64_2448,
                             ConstOrV_Float64_f64::new_Float64(Self::HeapNumberToFloat64(
                                 this,
                                 V_HeapNumber::Cast_Object(value),
@@ -9054,7 +9039,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 } != 0
                                 {
                                     Var_Float64_2448::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float64_2448,
                                         ConstOrV_Float64_f64::new_Float64(Self::HeapNumberToFloat64(
                                             this,
                                             V_HeapNumber::Cast_Object(value),
@@ -9081,7 +9066,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 } != 0
                                 {
                                     Var_Float64_2448::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float64_2448,
                                         ConstOrV_Float64_f64::new_OpIndex(Self::CallBuiltin_950d(
                                             this,
                                             builtin::WasmTaggedToFloat64,
@@ -9135,7 +9120,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Float64_2448::to_V_Float64_Float64(&raw const result.base)
+        Var_Float64_2448::to_V_Float64_Float64(result as *const Var_Float64_2448)
     }
 }
 
@@ -9149,9 +9134,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
     ) -> V_Float64 {
         let _cmp = CmpEQImpl_bool_bool((*this).is_inlining_into_js_, caller_frame_state.base.base.valid());
         rt::check!(_cmp, V8_Fatal, c"is_inlining_into_js_ == caller_frame_state.valid()");
-        let mut result = rt::room!(ScopedVar_Float64_1dd7);
-        ScopedVar_Float64_1dd7::ctor(&raw mut result, this, ConstOrV_Float64_f64::new_Float64(V_Float64::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Float64_1dd7);
+        ScopedVar_Float64_1dd7::ctor(result, this, ConstOrV_Float64_f64::new_Float64(V_Float64::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -9202,7 +9187,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 } != 0
                 {
                     Var_Float64_d2c3::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Float64_d2c3,
                         ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_5af8::ChangeInt32ToFloat64(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -9277,7 +9262,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                             &FeedbackSource::new(),
                         );
                         Var_Float64_d2c3::op_assign(
-                            &raw mut result.base,
+                            result as *mut Var_Float64_d2c3,
                             ConstOrV_Float64_f64::new_Float64(Self::HeapNumberToFloat64(
                                 this,
                                 V_HeapNumber::Cast_Object(value),
@@ -9324,7 +9309,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 } != 0
                                 {
                                     Var_Float64_d2c3::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float64_d2c3,
                                         ConstOrV_Float64_f64::new_Float64(Self::HeapNumberToFloat64(
                                             this,
                                             V_HeapNumber::Cast_Object(value),
@@ -9349,7 +9334,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 } != 0
                                 {
                                     Var_Float64_d2c3::op_assign(
-                                        &raw mut result.base,
+                                        result as *mut Var_Float64_d2c3,
                                         ConstOrV_Float64_f64::new_OpIndex(Self::CallBuiltin_41ac(
                                             this,
                                             builtin::WasmTaggedToFloat64,
@@ -9399,7 +9384,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Float64_d2c3::to_V_Float64_Float64(&raw const result.base)
+        Var_Float64_d2c3::to_V_Float64_Float64(result as *const Var_Float64_d2c3)
     }
 }
 
@@ -9440,9 +9425,9 @@ impl WasmWrapperTSGraphBuilder_7f7d {
         }
         // We expect most integers at runtime to be Smis, so it is important for
         // wrapper performance that Smi conversion be inlined.
-        let mut result = rt::room!(ScopedVar_Word32_bfb1);
-        ScopedVar_Word32_bfb1::ctor(&raw mut result, this, ConstOrV_Word32_u32::new_Word32(V_Word32::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Word32_bfb1);
+        ScopedVar_Word32_bfb1::ctor(result, this, ConstOrV_Word32_u32::new_Word32(V_Word32::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_531a_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -9499,7 +9484,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 } != 0
                 {
                     Var_Word32_1714::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Word32_1714,
                         ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::UntagSmi(
                             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                                 .base_GraphVisitor_6ba4
@@ -9534,7 +9519,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 } != 0
                 {
                     Var_Word32_1714::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Word32_1714,
                         ConstOrV_Word32_u32::new_OpIndex(Self::CallBuiltin_07ed(
                             this,
                             builtin::WasmTaggedNonSmiToInt32,
@@ -9564,7 +9549,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Word32_1714::to_V_Word32_Word32(&raw const result.base)
+        Var_Word32_1714::to_V_Word32_Word32(result as *const Var_Word32_1714)
     }
 }
 
@@ -9603,9 +9588,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
         }
         // We expect most integers at runtime to be Smis, so it is important for
         // wrapper performance that Smi conversion be inlined.
-        let mut result = rt::room!(ScopedVar_Word32_e058);
-        ScopedVar_Word32_e058::ctor(&raw mut result, this, ConstOrV_Word32_u32::new_Word32(V_Word32::Invalid()));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Word32_e058);
+        ScopedVar_Word32_e058::ctor(result, this, ConstOrV_Word32_u32::new_Word32(V_Word32::Invalid()));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -9656,7 +9641,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 } != 0
                 {
                     Var_Word32_56bb::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Word32_56bb,
                         ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_5af8::UntagSmi(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -9687,7 +9672,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 } != 0
                 {
                     Var_Word32_56bb::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Word32_56bb,
                         ConstOrV_Word32_u32::new_OpIndex(Self::CallBuiltin_c720(
                             this,
                             builtin::WasmTaggedNonSmiToInt32,
@@ -9715,7 +9700,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Word32_56bb::to_V_Word32_Word32(&raw const result.base)
+        Var_Word32_56bb::to_V_Word32_Word32(result as *const Var_Word32_56bb)
     }
 }
 
@@ -10075,7 +10060,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 CanThrow::new(true),
             ));
         }
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_fe41(
             done,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10083,7 +10068,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
-        rt::large!(type_error, Label);
+        rt::local!(type_error, Label);
         Label::ctor_3c35(
             type_error,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10091,7 +10076,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _type_error = rt::guard(type_error);
-        rt::large!(runtime, Label);
+        rt::local!(runtime, Label);
         Label::ctor_3c35(
             runtime,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10099,7 +10084,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _runtime = rt::guard(runtime);
-        rt::large!(process_smi, Label);
+        rt::local!(process_smi, Label);
         Label::ctor_3c35(
             process_smi,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10107,7 +10092,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _process_smi = rt::guard(process_smi);
-        rt::large!(process_heap_number, Label);
+        rt::local!(process_heap_number, Label);
         Label::ctor_3c35(
             process_heap_number,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10115,7 +10100,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _process_heap_number = rt::guard(process_heap_number);
-        rt::large!(unwrap_custom_map, Label);
+        rt::local!(unwrap_custom_map, Label);
         Label::ctor_3c35(
             unwrap_custom_map,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -10123,7 +10108,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let _unwrap_custom_map = rt::guard(unwrap_custom_map);
-        rt::large!(check_sharedness, Label_HeapObject);
+        rt::local!(check_sharedness, Label_HeapObject);
         Label_HeapObject::ctor_aced(
             check_sharedness,
             WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559),
@@ -11050,7 +11035,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 CanThrow::new(true),
             ));
         }
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_fecf(
             done,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11058,7 +11043,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
-        rt::large!(type_error, Label);
+        rt::local!(type_error, Label);
         Label::ctor_eae7(
             type_error,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11066,7 +11051,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _type_error = rt::guard(type_error);
-        rt::large!(runtime, Label);
+        rt::local!(runtime, Label);
         Label::ctor_eae7(
             runtime,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11074,7 +11059,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _runtime = rt::guard(runtime);
-        rt::large!(process_smi, Label);
+        rt::local!(process_smi, Label);
         Label::ctor_eae7(
             process_smi,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11082,7 +11067,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _process_smi = rt::guard(process_smi);
-        rt::large!(process_heap_number, Label);
+        rt::local!(process_heap_number, Label);
         Label::ctor_eae7(
             process_heap_number,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11090,7 +11075,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _process_heap_number = rt::guard(process_heap_number);
-        rt::large!(unwrap_custom_map, Label);
+        rt::local!(unwrap_custom_map, Label);
         Label::ctor_eae7(
             unwrap_custom_map,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11098,7 +11083,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let _unwrap_custom_map = rt::guard(unwrap_custom_map);
-        rt::large!(check_sharedness, Label_HeapObject);
+        rt::local!(check_sharedness, Label_HeapObject);
         Label_HeapObject::ctor_2a68(
             check_sharedness,
             WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
@@ -11947,9 +11932,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
         )
         .base;
         // Load global receiver if sloppy else use undefined.
-        let mut strict_d = rt::room!(ScopedVar_Object_151d);
-        ScopedVar_Object_151d::ctor(&raw mut strict_d, this, V_Object::new_OpIndex(OpIndex::Invalid()));
-        let _strict_d = rt::guard(&raw mut strict_d);
+        rt::local!(strict_d, ScopedVar_Object_151d);
+        ScopedVar_Object_151d::ctor(strict_d, this, V_Object::new_OpIndex(OpIndex::Invalid()));
+        let _strict_d = rt::guard(strict_d);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -11985,7 +11970,10 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     bound
                 } != 0
                 {
-                    Var_Object_a6fe::op_assign(&raw mut strict_d.base, V_Object::new_Undefined(undefined_node));
+                    Var_Object_a6fe::op_assign(
+                        strict_d as *mut Var_Object_a6fe,
+                        V_Object::new_Undefined(undefined_node),
+                    );
                 } else if iteration == 1 && {
                     bound = AssemblerOpInterface_5af8::ControlFlowHelper_BindElse(
                         &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
@@ -12017,7 +12005,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         &AccessBuilder::ForMapNativeContext(),
                     );
                     Var_Object_a6fe::op_assign(
-                        &raw mut strict_d.base,
+                        strict_d as *mut Var_Object_a6fe,
                         AssemblerOpInterface_5af8::LoadField_Object(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -12051,7 +12039,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Object_a6fe::to_V_Object_Object(&raw const strict_d.base)
+        Var_Object_a6fe::to_V_Object_Object(strict_d as *const Var_Object_a6fe)
     }
 
     #[inline]
@@ -12082,16 +12070,16 @@ impl WasmWrapperTSGraphBuilder_f352 {
     ) -> V_Object {
         // If value is a promise, suspend to the js-to-wasm prompt, and resume later
         // with the promise's resolved value.
-        let mut result = rt::room!(ScopedVar_Object_151d);
-        ScopedVar_Object_151d::ctor(&raw mut result, this, value);
-        let _result = rt::guard(&raw mut result);
-        let mut old_sp_var = rt::room!(ScopedVar_Word64_6f5f);
+        rt::local!(result, ScopedVar_Object_151d);
+        ScopedVar_Object_151d::ctor(result, this, value);
+        let _result = rt::guard(result);
+        rt::local!(old_sp_var, ScopedVar_Word64_6f5f);
         ScopedVar_Word64_6f5f::ctor_WasmWrapperTSGraphBuilder_f352_ptr(
-            &raw mut old_sp_var,
+            old_sp_var,
             this,
             ConstOrV_Word64_usize::new_Word64(*old_sp),
         );
-        let _old_sp_var = rt::guard(&raw mut old_sp_var);
+        let _old_sp_var = rt::guard(old_sp_var);
         let native_context = AssemblerOpInterface_5af8::Load(
             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                 .base_SelectLoweringReducer_a2e4
@@ -12129,7 +12117,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             builtin::PromiseResolve,
             Assembler_3cdf::graph_zone(WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4)),
         );
-        rt::large!(resolve_args, SmallVector_OpIndex_16);
+        rt::local!(resolve_args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_initializer_list_OpIndex(
             resolve_args,
             initializer_list_OpIndex {
@@ -12237,9 +12225,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
             ConstOrV_Word32_u32::new_Word32(promise_hook_flags),
             ConstOrV_Word32_u32::new(kHookMask),
         );
-        let mut var_throwaway = rt::room!(ScopedVar_Object_151d);
+        rt::local!(var_throwaway, ScopedVar_Object_151d);
         ScopedVar_Object_151d::ctor(
-            &raw mut var_throwaway,
+            var_throwaway,
             this,
             V_Object::new_Undefined(AssemblerOpInterface_5af8::UndefinedConstant(
                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
@@ -12253,7 +12241,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     .base,
             )),
         );
-        let _var_throwaway = rt::guard(&raw mut var_throwaway);
+        let _var_throwaway = rt::guard(var_throwaway);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -12290,7 +12278,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 } != 0
                 {
                     Var_Object_a6fe::op_assign(
-                        &raw mut var_throwaway.base,
+                        var_throwaway as *mut Var_Object_a6fe,
                         V_Object::new_OpIndex(AssemblerOpInterface_5af8::WasmCallRuntime(
                             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                                 .base_SelectLoweringReducer_a2e4
@@ -12332,7 +12320,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_initializer_list_OpIndex(
             args,
             initializer_list_OpIndex {
@@ -12340,7 +12328,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     promise,
                     on_fulfilled.base,
                     on_rejected.base,
-                    Var_Object_a6fe::to_OpIndex(&raw const var_throwaway.base),
+                    Var_Object_a6fe::to_OpIndex(var_throwaway as *const Var_Object_a6fe),
                     native_context,
                 ] as *const [OpIndex; 5] as *const OpIndex,
                 __size_: 5,
@@ -12393,15 +12381,15 @@ impl WasmWrapperTSGraphBuilder_f352 {
             OpEffects::new().CanCallAnything(),
         );
         Var_Word64_4298::op_assign(
-            &raw mut old_sp_var.base,
+            old_sp_var as *mut Var_Word64_4298,
             ConstOrV_Word64_usize::new_Word64(WasmGraphBuilderBase_e0c4::BuildSwitchToTheCentralStack(
                 this as *mut WasmGraphBuilderBase_e0c4,
                 old_limit,
             )),
         );
-        Var_Object_a6fe::op_assign(&raw mut result.base, resolved);
-        *old_sp = Var_Word64_4298::to_V_Word64_Word64(&raw const old_sp_var.base);
-        Var_Object_a6fe::to_V_Object_Object(&raw const result.base)
+        Var_Object_a6fe::op_assign(result as *mut Var_Object_a6fe, resolved);
+        *old_sp = Var_Word64_4298::to_V_Word64_Word64(old_sp_var as *const Var_Word64_4298);
+        Var_Object_a6fe::to_V_Object_Object(result as *const Var_Object_a6fe)
     }
 
     #[inline]

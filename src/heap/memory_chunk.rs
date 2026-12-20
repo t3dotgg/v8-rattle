@@ -24,7 +24,7 @@ use crate::src::objects::tagged::{
     Tagged_TrustedObject,
 };
 use crate::src::utils::allocation::VirtualMemoryCage;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl MemoryChunk {
     // LINT.IfChange(BasePageFromMemoryChunk)

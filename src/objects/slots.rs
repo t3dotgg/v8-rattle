@@ -51,7 +51,7 @@ use crate::src::sandbox::trusted_pointer_tag::{
     kWasmSuspenderTrustedPointerTag, kWasmTrustedInstanceDataTrustedPointerTag,
 };
 use crate::src::utils::memcopy::Relaxed_Memset_u32;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl FullObjectSlot {
     #[inline]

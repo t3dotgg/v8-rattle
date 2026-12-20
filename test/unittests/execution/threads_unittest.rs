@@ -162,17 +162,17 @@ impl ThreadsTest_ThreadIdValidation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNThreads: i32 = 100;
         let mut threads: [unique_ptr_ThreadIdValidationThread; 100] = {
-            rt::large!(v_1, [unique_ptr_ThreadIdValidationThread; 100]);
+            rt::local!(v_1, [unique_ptr_ThreadIdValidationThread; 100]);
             rt::construct_array(v_1 as *mut unique_ptr_ThreadIdValidationThread, 100usize, |e_2| {
                 *e_2 = unique_ptr_ThreadIdValidationThread::new_e8bf()
             });
             *v_1
         };
         let _threads = rt::guard(&raw mut threads);
-        let mut refs = rt::room!(vector_ThreadId);
-        vector_ThreadId::ctor(&raw mut refs, kNThreads as usize, &ThreadId::Invalid());
-        let _refs = rt::guard(&raw mut refs);
-        rt::large!(semaphore, Semaphore);
+        rt::local!(refs, vector_ThreadId);
+        vector_ThreadId::ctor(refs, kNThreads as usize, &ThreadId::Invalid());
+        let _refs = rt::guard(refs);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         let mut i: i32 = kNThreads.wrapping_sub(1);
@@ -185,7 +185,7 @@ impl ThreadsTest_ThreadIdValidation_Test {
             };
             {
                 rt::temp!(t_4, unique_ptr_ThreadIdValidationThread);
-                *t_4.p() = make_unique_5459(prev, &raw mut refs, i, semaphore);
+                *t_4.p() = make_unique_5459(prev, refs, i, semaphore);
                 let a_3 = t_4.live();
                 unique_ptr_ThreadIdValidationThread::op_assign(
                     (&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i as isize),

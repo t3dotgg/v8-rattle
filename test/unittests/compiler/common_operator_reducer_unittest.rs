@@ -131,26 +131,26 @@ impl CommonOperatorReducerTest {
         branch_semantics: BranchSemantics,
         flags: EnumSet_Flag_usize,
     ) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             flags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut reducer = rt::room!(CommonOperatorReducer);
+        rt::local!(reducer, CommonOperatorReducer);
         CommonOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             editor,
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             branch_semantics,
         );
-        CommonOperatorReducer::Reduce(&raw mut reducer, node)
+        CommonOperatorReducer::Reduce(reducer, node)
     }
 
     #[inline]
@@ -160,7 +160,7 @@ impl CommonOperatorReducerTest {
         branch_semantics: BranchSemantics,
         flags: EnumSet_Flag_usize,
     ) -> Reduction {
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         Self::Reduce_Editor_ptr(this, editor as *mut AdvancedReducer_Editor, node, branch_semantics, flags)
@@ -254,11 +254,11 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_79 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_79, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_79,
+                            gtest_trace_79,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             79,
                             Message::op_shl_BranchHint(
@@ -276,7 +276,7 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_79 = rt::guard(&raw mut gtest_trace_79);
+                    let _gtest_trace_79 = rt::guard(gtest_trace_79);
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -300,7 +300,7 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
                                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                            rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                             StrictMock_MockAdvancedReducerEditor::ctor(editor);
                             let _editor = rt::guard(editor);
                             {
@@ -551,11 +551,11 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_96 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_96, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_96,
+                            gtest_trace_96,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             96,
                             Message::op_shl_BranchHint(
@@ -573,7 +573,7 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_96 = rt::guard(&raw mut gtest_trace_96);
+                    let _gtest_trace_96 = rt::guard(gtest_trace_96);
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -597,7 +597,7 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
                                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                            rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                             StrictMock_MockAdvancedReducerEditor::ctor(editor);
                             let _editor = rt::guard(editor);
                             {
@@ -848,11 +848,11 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_113 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_113, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_113,
+                            gtest_trace_113,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             113,
                             Message::op_shl_BranchHint(
@@ -870,7 +870,7 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_113 = rt::guard(&raw mut gtest_trace_113);
+                    let _gtest_trace_113 = rt::guard(gtest_trace_113);
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -894,7 +894,7 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
                                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                            rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                             StrictMock_MockAdvancedReducerEditor::ctor(editor);
                             let _editor = rt::guard(editor);
                             {
@@ -1145,11 +1145,11 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_130 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_130, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_130,
+                            gtest_trace_130,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             130,
                             Message::op_shl_BranchHint(
@@ -1167,7 +1167,7 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_130 = rt::guard(&raw mut gtest_trace_130);
+                    let _gtest_trace_130 = rt::guard(gtest_trace_130);
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1191,7 +1191,7 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
                                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                            rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                             StrictMock_MockAdvancedReducerEditor::ctor(editor);
                             let _editor = rt::guard(editor);
                             {
@@ -1442,11 +1442,11 @@ impl CommonOperatorReducerTest_BranchWithBooleanNot_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_148 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_148, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_148,
+                            gtest_trace_148,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             148,
                             Message::op_shl_BranchHint(
@@ -1464,7 +1464,7 @@ impl CommonOperatorReducerTest_BranchWithBooleanNot_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_148 = rt::guard(&raw mut gtest_trace_148);
+                    let _gtest_trace_148 = rt::guard(gtest_trace_148);
                     while !hint_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -1823,11 +1823,11 @@ impl CommonOperatorReducerTest_BranchWithSelect_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_167 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_167, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_167,
+                            gtest_trace_167,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             167,
                             Message::op_shl_BranchHint(
@@ -1845,7 +1845,7 @@ impl CommonOperatorReducerTest_BranchWithSelect_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_167 = rt::guard(&raw mut gtest_trace_167);
+                    let _gtest_trace_167 = rt::guard(gtest_trace_167);
                     while !hint_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -2667,7 +2667,7 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxInputs: i32 = 64;
-        rt::large!(inputs, [*mut Node; 64]);
+        rt::local!(inputs, [*mut Node; 64]);
         let input = TFGraph::NewNode(GraphTest::graph(this as *mut GraphTest), kOp0.p());
         let mut input_count_i: i32 = 2;
         while input_count_i <= kMaxInputs.wrapping_sub(1) {
@@ -2676,11 +2676,11 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_228 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_228, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_228,
+                                gtest_trace_228,
                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                 228,
                                 Message::op_shl_i32(
@@ -2698,7 +2698,7 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_228 = rt::guard(&raw mut gtest_trace_228);
+                        let _gtest_trace_228 = rt::guard(gtest_trace_228);
                         while !input_count_done {
                             {
                                 let value_input_count: i32 = input_count.wrapping_sub(1);
@@ -2720,7 +2720,7 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                                     *(inputs as *mut *mut Node).offset(i as isize) = input;
                                 }
                                 *(inputs as *mut *mut Node).offset(value_input_count as isize) = merge;
-                                rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                                rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                                 StrictMock_MockAdvancedReducerEditor::ctor(editor);
                                 let _editor = rt::guard(editor);
                                 {
@@ -2935,7 +2935,7 @@ impl CommonOperatorReducerTest_EffectPhiWithLoop_Test {
             loop_,
         );
         Node::ReplaceInput(ephi, 1, ephi);
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -3127,7 +3127,7 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxInputs: i32 = 64;
-        rt::large!(inputs, [*mut Node; 64]);
+        rt::local!(inputs, [*mut Node; 64]);
         let input = TFGraph::NewNode(GraphTest::graph(this as *mut GraphTest), kOp0.p());
         let mut input_count_i: i32 = 2;
         while input_count_i <= kMaxInputs.wrapping_sub(1) {
@@ -3136,11 +3136,11 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_275 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_275, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_275,
+                                gtest_trace_275,
                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                 275,
                                 Message::op_shl_i32(
@@ -3158,18 +3158,18 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_275 = rt::guard(&raw mut gtest_trace_275);
+                        let _gtest_trace_275 = rt::guard(gtest_trace_275);
                         while !input_count_done {
                             let value_input_count: i32 = input_count.wrapping_sub(1);
                             for rep in rt::values_in(kMachineRepresentations.p()) {
                                 let mut rep_done: bool = false;
                                 while !rep_done {
                                     {
-                                        let mut gtest_trace_277 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_277, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_277,
+                                                gtest_trace_277,
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 277,
@@ -3188,7 +3188,7 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_277 = rt::guard(&raw mut gtest_trace_277);
+                                        let _gtest_trace_277 = rt::guard(gtest_trace_277);
                                         while !rep_done {
                                             {
                                                 for i in 0..value_input_count {
@@ -3209,7 +3209,7 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                                     *(inputs as *mut *mut Node).offset(i as isize) = input;
                                                 }
                                                 *(inputs as *mut *mut Node).offset(value_input_count as isize) = merge;
-                                                rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+                                                rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
                                                 StrictMock_MockAdvancedReducerEditor::ctor(editor);
                                                 let _editor = rt::guard(editor);
                                                 {
@@ -3412,7 +3412,7 @@ impl CommonOperatorReducerTest_PhiWithLoop_Test {
             loop_,
         );
         Node::ReplaceInput(phi, 1, phi);
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -3656,7 +3656,7 @@ impl CommonOperatorReducerTest_PhiToFloat32Abs_Test {
             vfalse,
             merge,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -3911,7 +3911,7 @@ impl CommonOperatorReducerTest_PhiToFloat64Abs_Test {
             vfalse,
             merge,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -4181,7 +4181,7 @@ impl CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test {
                 ret_,
             ),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -4574,7 +4574,7 @@ impl CommonOperatorReducerTest_MultiReturnWithPhiAndEffectPhiAndMerge_Test {
                 ret_,
             ),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
@@ -4727,11 +4727,11 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_422 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_422, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_422,
+                            gtest_trace_422,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             422,
                             Message::op_shl_BranchHint(
@@ -4749,17 +4749,17 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_422 = rt::guard(&raw mut gtest_trace_422);
+                    let _gtest_trace_422 = rt::guard(gtest_trace_422);
                     while !hint_done {
                         for rep in rt::values_in(kMachineRepresentations.p()) {
                             let mut rep_done: bool = false;
                             while !rep_done {
                                 {
-                                    let mut gtest_trace_423 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_423, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_423,
+                                            gtest_trace_423,
                                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             423,
@@ -4778,7 +4778,7 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_423 = rt::guard(&raw mut gtest_trace_423);
+                                    let _gtest_trace_423 = rt::guard(gtest_trace_423);
                                     while !rep_done {
                                         let r = CommonOperatorReducerTest::Reduce(
                                             this as *mut CommonOperatorReducerTest,
@@ -6127,7 +6127,7 @@ impl CommonOperatorReducerTest_SwitchInputMatchesCaseWithDefault_Test {
             CommonOperatorBuilder::IfDefault(GraphTest::common(this as *mut GraphTest), branch_hint::kNone),
             sw,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -6355,7 +6355,7 @@ impl CommonOperatorReducerTest_SwitchInputMatchesDefaultWithCase_Test {
             CommonOperatorBuilder::IfDefault(GraphTest::common(this as *mut GraphTest), branch_hint::kNone),
             sw,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -6588,7 +6588,7 @@ impl CommonOperatorReducerTest_SwitchInputMatchesCaseExtraCaseWithDefault_Test {
             CommonOperatorBuilder::IfDefault(GraphTest::common(this as *mut GraphTest), branch_hint::kNone),
             sw,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {

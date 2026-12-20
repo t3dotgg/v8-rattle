@@ -8,7 +8,7 @@ use crate::src::common::globals::kObjectAlignmentMask;
 use crate::src::objects::bit_field_group::BitFieldGroup_TurboshaftFloatSpecialValues_u32;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TurboshaftWord32RangeType {
     #[inline]

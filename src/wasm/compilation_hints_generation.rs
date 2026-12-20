@@ -46,9 +46,9 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
     let mut func_index = (*module).num_imported_functions;
     while (func_index as usize) < vector_WasmFunction::size(&raw const (*module).functions) {
         {
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             let code = NativeModule::GetCode(native_module, func_index);
             if !code.is_null() {
                 if !WasmCode::is_liftoff(code) {
@@ -231,7 +231,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
 pub unsafe fn WriteCompilationHintsToFile(buffer: *mut ZoneBuffer, native_module: *mut NativeModule) {
     // Write compilation hints to file.
     let hash = GetWireBytesHash(NativeModule::wire_bytes(native_module)) as u32;
-    rt::large!(filename, array_i8_48);
+    rt::local!(filename, array_i8_48);
     SNPrintF(span_i8::new_i8_48(filename), c"compilation-hints-wasm-%08x.wasm-no-header".as_ptr(), rt::va!(hash));
     let mut data = rt::room!(UniqueArray_u8);
     UniqueCopyOf_ZoneBuffer(&raw mut data, buffer);

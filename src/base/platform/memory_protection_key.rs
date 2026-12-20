@@ -160,7 +160,7 @@ impl MemoryProtectionKey {
     }
 
     pub unsafe fn SetKeyForCurrentThreadsStack(key: i32, limit_address: *mut rt::c_void) -> bool {
-        rt::large!(attr, pthread_attr_t);
+        rt::local!(attr, pthread_attr_t);
         let mut stackaddr = std::ptr::null_mut::<rt::c_void>();
         let mut stacksize: usize = 0;
         let _cmp = CmpEQImpl_i32_i32(pthread_getattr_np(pthread_self(), attr), 0);

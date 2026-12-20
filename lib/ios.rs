@@ -287,6 +287,9 @@ impl rt::Destroy for ios {
     unsafe fn destroy(this: *mut ios) { ios::dtor(this) }
 }
 
+pub static ios_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"NSt4__Cr9basic_iosIcNS_11char_traitsIcEEEE", ios_base_TYPE_INFO.p()));
+
 impl ios {
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { !Self::fail(this) }

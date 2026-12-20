@@ -318,14 +318,14 @@ impl ValueParserHandler_ContainerState {
 impl Value {
     // static
     pub unsafe fn parseBinary(data: *const u8, size: usize) -> unique_ptr_Value {
-        let mut handler = rt::room!(ValueParserHandler);
-        ValueParserHandler::ctor(&raw mut handler);
-        let _handler = rt::guard(&raw mut handler);
-        ParseCBOR(span_const_u8::new_const_u8_ptr(data, size), &raw mut handler as *mut ParserHandler);
+        rt::local!(handler, ValueParserHandler);
+        ValueParserHandler::ctor(handler);
+        let _handler = rt::guard(handler);
+        ParseCBOR(span_const_u8::new_const_u8_ptr(data, size), handler as *mut ParserHandler);
         // TODO(johannes): We have decent error info in handler.status(); provide
         // a richer interface that makes this available to client code.
-        if ValueParserHandler::status(&raw const handler).ok() {
-            return ValueParserHandler::ReleaseRoot(&raw mut handler);
+        if ValueParserHandler::status(handler).ok() {
+            return ValueParserHandler::ReleaseRoot(handler);
         }
         unique_ptr_Value::new_default_delete_Value_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
@@ -589,19 +589,18 @@ impl DictionaryValue {
     }
 
     pub unsafe fn at(ret: *mut pair_String16_Value_ptr, this: *const Self, index: usize) {
-        let mut key = rt::room!(String16);
+        rt::local!(key, String16);
         String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut key,
+            key,
             vector_String16::op_index_const(&raw const (*this).m_order, index),
         );
-        let _key = rt::guard(&raw mut key);
+        let _key = rt::guard(key);
         make_pair_String16_ref_Value_ptr(
             ret,
-            &raw const key,
-            &mut (*unordered_map_String16_unique_ptr_Value::find_const(&raw const (*this).m_data, &raw const key)
-                .op_arrow())
-            .second
-            .get(),
+            key,
+            &mut (*unordered_map_String16_unique_ptr_Value::find_const(&raw const (*this).m_data, key).op_arrow())
+                .second
+                .get(),
         );
     }
 
@@ -651,15 +650,14 @@ impl DictionaryValue {
         let mut i: usize = 0;
         while i < vector_String16::size(&raw const (*this).m_order) {
             {
-                let mut key = rt::room!(String16);
+                rt::local!(key, String16);
                 String16::v8_inspector_ctor_String16_ref_58ce5(
-                    &raw mut key,
+                    key,
                     vector_String16::op_index_const(&raw const (*this).m_order, i),
                 );
-                let _key = rt::guard(&raw mut key);
-                let value =
-                    unordered_map_String16_unique_ptr_Value::find_const(&raw const (*this).m_data, &raw const key);
-                Self::setValue(result.op_arrow(), &raw const key, {
+                let _key = rt::guard(key);
+                let value = unordered_map_String16_unique_ptr_Value::find_const(&raw const (*this).m_data, key);
+                Self::setValue(result.op_arrow(), key, {
                     let this_1 = (*value.op_arrow()).second.op_arrow() as *const Value;
                     ((**(this_1 as *const *const Value_vtable)).clone)(this_1)
                 });

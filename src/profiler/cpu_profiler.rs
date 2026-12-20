@@ -121,21 +121,18 @@ impl CodeDeoptEventRecord {
             std::ptr::null_mut::<usize>(),
         );
         if !entry.is_null() {
-            let mut frames_vector = rt::room!(vector_CpuProfileDeoptFrame);
+            rt::local!(frames_vector, vector_CpuProfileDeoptFrame);
             vector_CpuProfileDeoptFrame::ctor_CpuProfileDeoptFrame_ptr_0(
-                &raw mut frames_vector,
+                frames_vector,
                 (*this).deopt_frames,
                 (*this).deopt_frames.offset((*this).deopt_frame_count as isize),
             );
-            let _frames_vector = rt::guard(&raw mut frames_vector);
+            let _frames_vector = rt::guard(frames_vector);
             CodeEntry::set_deopt_info(
                 entry,
                 (*this).deopt_reason,
                 (*this).deopt_id,
-                &mut rt::scoped(vector_CpuProfileDeoptFrame::new_vector_CpuProfileDeoptFrame_ref(
-                    &raw mut frames_vector,
-                ))
-                .0,
+                &mut rt::scoped(vector_CpuProfileDeoptFrame::new_vector_CpuProfileDeoptFrame_ref(frames_vector)).0,
             );
         }
         if !(*this).deopt_frames.is_null() {
@@ -445,22 +442,22 @@ impl ProfilerEventsProcessor {
     }
 
     pub unsafe fn AddDeoptStack(this: *mut Self, from: usize, fp_to_sp_delta: i32) {
-        rt::large!(record, TickSampleEventRecord);
+        rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
             __atomic_base_u32_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
         );
-        let mut regs = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut regs);
-        let _regs = rt::guard(&raw mut regs);
+        rt::local!(regs, RegisterState);
+        RegisterState::ctor(regs);
+        let _regs = rt::guard(regs);
         let fp = Isolate::c_entry_fp(Isolate::thread_local_top((*this).isolate_));
-        regs.sp = fp.wrapping_sub(fp_to_sp_delta as usize) as *mut rt::c_void;
-        regs.fp = fp as *mut rt::c_void;
-        regs.pc = from as *mut rt::c_void;
+        (*regs).sp = fp.wrapping_sub(fp_to_sp_delta as usize) as *mut rt::c_void;
+        (*regs).fp = fp as *mut rt::c_void;
+        (*regs).pc = from as *mut rt::c_void;
         TickSample::Init(
             &raw mut (*record).sample,
             (*this).isolate_,
-            &raw const regs,
+            regs,
             TickSample::kSkipCEntryFrame,
             false,
             false,
@@ -472,30 +469,30 @@ impl ProfilerEventsProcessor {
     }
 
     pub unsafe fn AddCurrentStack(this: *mut Self, update_stats: bool, trace_id: optional_usize) {
-        rt::large!(record, TickSampleEventRecord);
+        rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
             __atomic_base_u32_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
         );
-        let mut regs = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut regs);
-        let _regs = rt::guard(&raw mut regs);
-        let mut it = rt::room!(StackFrameIterator);
+        rt::local!(regs, RegisterState);
+        RegisterState::ctor(regs);
+        let _regs = rt::guard(regs);
+        rt::local!(it, StackFrameIterator);
         StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(
-            &raw mut it,
+            it,
             (*this).isolate_,
             Isolate::thread_local_top((*this).isolate_),
         );
-        if !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
-            regs.sp = StackFrame::sp(frame) as *mut rt::c_void;
-            regs.fp = StackFrame::fp(frame) as *mut rt::c_void;
-            regs.pc = StackFrame::pc(frame) as *mut rt::c_void;
+        if !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
+            (*regs).sp = StackFrame::sp(frame) as *mut rt::c_void;
+            (*regs).fp = StackFrame::fp(frame) as *mut rt::c_void;
+            (*regs).pc = StackFrame::pc(frame) as *mut rt::c_void;
         }
         TickSample::Init(
             &raw mut (*record).sample,
             (*this).isolate_,
-            &raw const regs,
+            regs,
             TickSample::kSkipCEntryFrame,
             update_stats,
             false,
@@ -507,7 +504,7 @@ impl ProfilerEventsProcessor {
     }
 
     pub unsafe fn AddSample(this: *mut Self, sample: TickSample) {
-        rt::large!(record, TickSampleEventRecord);
+        rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
             __atomic_base_u32_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
@@ -534,20 +531,20 @@ impl ProfilerEventsProcessor {
     }
 
     pub unsafe fn ProcessCodeEvent(this: *mut Self) -> bool {
-        let mut record = rt::room!(CodeEventsContainer);
-        CodeEventsContainer::ctor(&raw mut record, code_event_record_type::kNoEvent);
-        if LockedQueue_CodeEventsContainer::Dequeue(&raw mut (*this).events_buffer_, &raw mut record) {
-            if (*record.generic()).type_ == code_event_record_type::kNativeContextMove {
-                let nc_record: *mut NativeContextMoveEventRecord = record.NativeContextMoveEventRecord_();
+        rt::local!(record, CodeEventsContainer);
+        CodeEventsContainer::ctor(record, code_event_record_type::kNoEvent);
+        if LockedQueue_CodeEventsContainer::Dequeue(&raw mut (*this).events_buffer_, record) {
+            if (*(*record).generic()).type_ == code_event_record_type::kNativeContextMove {
+                let nc_record: *mut NativeContextMoveEventRecord = (*record).NativeContextMoveEventRecord_();
                 CpuProfilesCollection::UpdateNativeContextAddressForCurrentProfiles(
                     (*this).profiles_,
                     (*nc_record).from_address,
                     (*nc_record).to_address,
                 );
             } else {
-                ProfilerCodeObserver::CodeEventHandlerInternal((*this).code_observer_, &raw const record);
+                ProfilerCodeObserver::CodeEventHandlerInternal((*this).code_observer_, record);
             }
-            (*this).last_processed_code_event_id_ = (*record.generic()).order;
+            (*this).last_processed_code_event_id_ = (*(*record).generic()).order;
             return true;
         }
         false
@@ -580,14 +577,14 @@ impl ProfilerEventsProcessor {
 impl SamplingEventsProcessor {
     pub unsafe fn SymbolizeAndAddToProfiles(this: *mut Self, record: *const TickSampleEventRecord) {
         let tick_sample: *const TickSample = &raw const (*record).sample;
-        let mut symbolized = rt::room!(Symbolizer_SymbolizedSample);
-        Symbolizer::SymbolizeTickSample(&raw mut symbolized, (*this).base.symbolizer_, tick_sample);
-        let _symbolized = rt::guard(&raw mut symbolized);
+        rt::local!(symbolized, Symbolizer_SymbolizedSample);
+        Symbolizer::SymbolizeTickSample(symbolized, (*this).base.symbolizer_, tick_sample);
+        let _symbolized = rt::guard(symbolized);
         CpuProfilesCollection::AddPathToCurrentProfiles(
             (*this).base.profiles_,
             (*tick_sample).timestamp,
-            &raw const symbolized.stack_trace,
-            symbolized.src_pos,
+            &raw const (*symbolized).stack_trace,
+            (*symbolized).src_pos,
             (*tick_sample).update_stats_,
             (*tick_sample).sampling_interval_,
             (*tick_sample).state,
@@ -600,12 +597,12 @@ impl SamplingEventsProcessor {
     }
 
     pub unsafe fn ProcessOneSample(this: *mut Self) -> ProfilerEventsProcessor_SampleProcessingResult {
-        rt::large!(record1, TickSampleEventRecord);
+        rt::local!(record1, TickSampleEventRecord);
         TickSampleEventRecord::ctor(record1);
         if LockedQueue_TickSampleEventRecord::Peek(&raw const (*this).base.ticks_from_vm_buffer_, record1)
             && (*record1).order == (*this).base.last_processed_code_event_id_
         {
-            rt::large!(record, TickSampleEventRecord);
+            rt::local!(record, TickSampleEventRecord);
             TickSampleEventRecord::ctor(record);
             LockedQueue_TickSampleEventRecord::Dequeue(&raw mut (*this).base.ticks_from_vm_buffer_, record);
             Self::SymbolizeAndAddToProfiles(this, record);
@@ -786,26 +783,26 @@ impl ProfilerCodeObserver {
                 if builtin == builtin::WasmToJsWrapperCSA {
                     break 'next;
                 }
-                let mut evt_rec = rt::room!(CodeEventsContainer);
-                CodeEventsContainer::ctor(&raw mut evt_rec, code_event_record_type::kReportBuiltin);
-                let rec: *mut ReportBuiltinEventRecord = evt_rec.ReportBuiltinEventRecord_();
+                rt::local!(evt_rec, CodeEventsContainer);
+                CodeEventsContainer::ctor(evt_rec, code_event_record_type::kReportBuiltin);
+                let rec: *mut ReportBuiltinEventRecord = (*evt_rec).ReportBuiltinEventRecord_();
                 let code = Builtins::code(builtins, builtin);
                 (*rec).instruction_start = Code::instruction_start(code.op_arrow());
                 (*rec).instruction_size = Code::instruction_size(code.op_arrow()) as u32;
                 (*rec).builtin = builtin;
-                Self::CodeEventHandlerInternal(this, &raw const evt_rec);
+                Self::CodeEventHandlerInternal(this, evt_rec);
             }
             op_inc(&raw mut builtin);
         }
         // We can call the WasmToJS wrapper from the embedded blob
-        let mut evt_rec = rt::room!(CodeEventsContainer);
-        CodeEventsContainer::ctor(&raw mut evt_rec, code_event_record_type::kReportBuiltin);
-        let rec: *mut ReportBuiltinEventRecord = evt_rec.ReportBuiltinEventRecord_();
+        rt::local!(evt_rec, CodeEventsContainer);
+        CodeEventsContainer::ctor(evt_rec, code_event_record_type::kReportBuiltin);
+        let rec: *mut ReportBuiltinEventRecord = (*evt_rec).ReportBuiltinEventRecord_();
         (*rec).instruction_start = Builtins::EmbeddedEntryOf(builtin::WasmToJsWrapperCSA);
         (*rec).instruction_size =
             EmbeddedData::InstructionSizeOf(&EmbeddedData::FromBlob(), builtin::WasmToJsWrapperCSA);
         (*rec).builtin = builtin::WasmToJsWrapperCSA;
-        Self::CodeEventHandlerInternal(this, &raw const evt_rec);
+        Self::CodeEventHandlerInternal(this, evt_rec);
     }
 }
 

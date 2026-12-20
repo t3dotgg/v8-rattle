@@ -63,9 +63,9 @@ pub unsafe fn FormatMatcherDescription(
     param_names: *const vector_const_i8_ptr,
     param_values: *const vector_string,
 ) {
-    let mut result = rt::room!(string);
-    ConvertIdentifierNameToWords(&raw mut result, matcher_name);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, string);
+    ConvertIdentifierNameToWords(result, matcher_name);
+    let _result = rt::guard(result);
     if !vector_string::__Cr_empty_const_18faa(param_values) {
         {
             rt::temp!(t_2, string);
@@ -74,16 +74,16 @@ pub unsafe fn FormatMatcherDescription(
                 JoinAsKeyValueTuple(t_2.p(), param_names, param_values);
                 t_2.live()
             });
-            string::op_add_assign_string_ref(&raw mut result, t_1.live())
+            string::op_add_assign_string_ref(result, t_1.live())
         };
     }
     {
         rt::temp!(t_3, string);
         if negation {
-            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"not (".as_ptr(), &raw const result);
+            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"not (".as_ptr(), result);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_3.live(), c")".as_ptr());
         } else {
-            string::__Cr_ctor_string_ref_366d5(ret, &raw const result);
+            string::__Cr_ctor_string_ref_366d5(ret, result);
         }
     }
 }
@@ -403,7 +403,7 @@ impl MatchMatrix {
     }
 
     pub unsafe fn DebugString(ret: *mut string, this: *const Self) {
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
@@ -614,19 +614,19 @@ impl UnorderedElementsAreMatcherImplBase {
             }
         }
         let mut result: bool = !is_exact_match_with_size_discrepency;
-        let mut element_matched = rt::room!(vector_i8);
-        vector_i8::ctor_i8_ref(&raw mut element_matched, MatchMatrix::LhsSize(matrix), &0);
-        let _element_matched = rt::guard(&raw mut element_matched);
-        let mut matcher_matched = rt::room!(vector_i8);
-        vector_i8::ctor_i8_ref(&raw mut matcher_matched, MatchMatrix::RhsSize(matrix), &0);
-        let _matcher_matched = rt::guard(&raw mut matcher_matched);
+        rt::local!(element_matched, vector_i8);
+        vector_i8::ctor_i8_ref(element_matched, MatchMatrix::LhsSize(matrix), &0);
+        let _element_matched = rt::guard(element_matched);
+        rt::local!(matcher_matched, vector_i8);
+        vector_i8::ctor_i8_ref(matcher_matched, MatchMatrix::RhsSize(matrix), &0);
+        let _matcher_matched = rt::guard(matcher_matched);
         let mut ilhs: usize = 0;
         while ilhs < MatchMatrix::LhsSize(matrix) {
             let mut irhs: usize = 0;
             while irhs < MatchMatrix::RhsSize(matrix) {
                 let matched = MatchMatrix::HasEdge(matrix, ilhs, irhs) as i8;
-                *vector_i8::op_index(&raw mut element_matched, ilhs) |= matched;
-                *vector_i8::op_index(&raw mut matcher_matched, irhs) |= matched;
+                *vector_i8::op_index(element_matched, ilhs) |= matched;
+                *vector_i8::op_index(matcher_matched, irhs) |= matched;
                 irhs = irhs.wrapping_add(1);
             }
             ilhs = ilhs.wrapping_add(1);
@@ -634,9 +634,9 @@ impl UnorderedElementsAreMatcherImplBase {
         if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Superset as i32) != 0 {
             let mut sep: *const i8 = c"where the following matchers don't match any elements:\n".as_ptr();
             let mut mi: usize = 0;
-            while mi < vector_i8::size(&raw const matcher_matched) {
+            while mi < vector_i8::size(matcher_matched) {
                 'next: {
-                    if *vector_i8::op_index(&raw mut matcher_matched, mi) != 0 {
+                    if *vector_i8::op_index(matcher_matched, mi) != 0 {
                         break 'next;
                     }
                     result = false;
@@ -669,9 +669,9 @@ impl UnorderedElementsAreMatcherImplBase {
                 outer_sep = c"\nand ".as_ptr();
             }
             let mut ei: usize = 0;
-            while ei < vector_i8::size(&raw const element_matched) {
+            while ei < vector_i8::size(element_matched) {
                 'next: {
-                    if *vector_i8::op_index(&raw mut element_matched, ei) != 0 {
+                    if *vector_i8::op_index(element_matched, ei) != 0 {
                         break 'next;
                     }
                     result = false;
@@ -707,16 +707,16 @@ impl UnorderedElementsAreMatcherImplBase {
         matrix: *const MatchMatrix,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let mut matches = rt::room!(vector_pair_usize_usize);
-        FindMaxBipartiteMatching(&raw mut matches, matrix);
-        let _matches = rt::guard(&raw mut matches);
-        let max_flow = vector_pair_usize_usize::size(&raw const matches);
+        rt::local!(matches, vector_pair_usize_usize);
+        FindMaxBipartiteMatching(matches, matrix);
+        let _matches = rt::guard(matches);
+        let max_flow = vector_pair_usize_usize::size(matches);
         if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Superset as i32) != 0
             && max_flow < MatchMatrix::RhsSize(matrix)
         {
             if MatchResultListener::IsInterested(listener) {
                 MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_a9fe8(MatchResultListener::op_shl_usize(MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_68e39(MatchResultListener::op_shl_usize(MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5bf54(listener, c"where no permutation of the elements can satisfy all matchers, and the closest match is ".as_ptr() as *const [i8; 89]), &raw const max_flow), c" of ".as_ptr() as *const [i8; 5]), &MatchMatrix::RhsSize(matrix)), c" matchers with the pairings:\n".as_ptr() as *const [i8; 30]);
-                LogElementMatcherPairVec(&raw const matches, MatchResultListener::stream(listener));
+                LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
             }
             return false;
         }
@@ -741,15 +741,15 @@ impl UnorderedElementsAreMatcherImplBase {
                     ),
                     c" matchers with the pairings:\n".as_ptr() as *const [i8; 30],
                 );
-                LogElementMatcherPairVec(&raw const matches, MatchResultListener::stream(listener));
+                LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
             }
             return false;
         }
-        if vector_pair_usize_usize::size(&raw const matches) > 1 {
+        if vector_pair_usize_usize::size(matches) > 1 {
             if MatchResultListener::IsInterested(listener) {
                 let mut sep: *const i8 = c"where:\n".as_ptr();
                 let mut mi: usize = 0;
-                while mi < vector_pair_usize_usize::size(&raw const matches) {
+                while mi < vector_pair_usize_usize::size(matches) {
                     MatchResultListener::op_shl_usize(
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_ebd77(
                             MatchResultListener::op_shl_usize(
@@ -757,11 +757,11 @@ impl UnorderedElementsAreMatcherImplBase {
                                     MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
                                     c" - element #".as_ptr() as *const [i8; 13],
                                 ),
-                                &raw const (*vector_pair_usize_usize::op_index(&raw mut matches, mi)).first,
+                                &raw const (*vector_pair_usize_usize::op_index(matches, mi)).first,
                             ),
                             c" is matched by matcher #".as_ptr() as *const [i8; 25],
                         ),
-                        &raw const (*vector_pair_usize_usize::op_index(&raw mut matches, mi)).second,
+                        &raw const (*vector_pair_usize_usize::op_index(matches, mi)).second,
                     );
                     sep = c",\n".as_ptr();
                     mi = mi.wrapping_add(1);

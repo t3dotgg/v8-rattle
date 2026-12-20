@@ -25,17 +25,17 @@ pub unsafe fn __pop_heap_711a(
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref: *mut __less = __comp;
     if __len > 1 {
-        let mut top = rt::room!(pair_string_Counter_ptr);
-        pair_string_Counter_ptr::ctor(&raw mut top, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
-        let ___top = rt::guard(&raw mut top);
+        rt::local!(top, pair_string_Counter_ptr);
+        pair_string_Counter_ptr::ctor(top, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
+        let ___top = rt::guard(top);
         let mut hole = __floyd_sift_down_85e6(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            pair_string_Counter_ptr::op_assign(hole, &raw mut top);
+            pair_string_Counter_ptr::op_assign(hole, top);
         } else {
             pair_string_Counter_ptr::op_assign(hole, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__last));
             hole = hole.add(1);
-            pair_string_Counter_ptr::op_assign(__last, &raw mut top);
+            pair_string_Counter_ptr::op_assign(__last, top);
             __sift_up_97f4(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }

@@ -267,7 +267,7 @@ impl RandomRescheduler {
 
     #[inline]
     pub unsafe fn VisitAllBlocks(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -682,7 +682,7 @@ impl RandomRescheduler {
 impl RandomReschedulingPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let input_graph: *mut Graph = PipelineData::graph(data);
-        rt::large!(rescheduler, RandomRescheduler);
+        rt::local!(rescheduler, RandomRescheduler);
         RandomRescheduler::ctor(rescheduler, data, input_graph, Graph::GetOrCreateCompanion(input_graph), temp_zone);
         let _rescheduler = rt::guard(rescheduler);
         RandomRescheduler::Run(rescheduler);

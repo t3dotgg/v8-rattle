@@ -1185,9 +1185,9 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Finalizable types are left intact by concurrent sweeper.
-        let mut pages = rt::room!(set_BasePage_ptr);
-        set_BasePage_ptr::ctor(&raw mut pages);
-        let _pages = rt::guard(&raw mut pages);
+        rt::local!(pages, set_BasePage_ptr);
+        set_BasePage_ptr::ctor(pages);
+        let _pages = rt::guard(pages);
         let mut objects = vector_void_ptr::new();
         let _objects = rt::guard(&raw mut objects);
         let mut space: *mut BaseSpace = std::ptr::null_mut::<BaseSpace>();
@@ -1196,7 +1196,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
                 MakeGarbageCollected_NormalFinalizable(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
             vector_void_ptr::__Cr_push_back_void_ptr_ref_08a49(&raw mut objects, &mut (object as *mut rt::c_void));
             let page = BasePage::internal_FromPayload_void_ptr_18f29(object as *mut rt::c_void);
-            set_BasePage_ptr::insert(&raw mut pages, &raw const page);
+            set_BasePage_ptr::insert(pages, &raw const page);
             if space.is_null() {
                 space = BasePage::space(page);
             }
@@ -1205,8 +1205,8 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::WaitForConcurrentSweeping(this as *mut ConcurrentSweeperTest);
         // Check that pages are not returned right away.
-        let mut begin_1 = set_BasePage_ptr::begin(&raw mut pages);
-        let end_1 = set_BasePage_ptr::end(&raw mut pages);
+        let mut begin_1 = set_BasePage_ptr::begin(pages);
+        let end_1 = set_BasePage_ptr::end(pages);
         while op_ne___tree_const_iterator_BasePage_ptr_d6b5_ref(begin_1, end_1) {
             let page = *__tree_const_iterator_BasePage_ptr_d6b5::op_deref(&raw const begin_1);
             {
@@ -1860,12 +1860,12 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut disable_concurrent_sweeper = rt::room!(TestPlatform_DisableBackgroundTasksScope);
+        rt::local!(disable_concurrent_sweeper, TestPlatform_DisableBackgroundTasksScope);
         TestPlatform_DisableBackgroundTasksScope::ctor(
-            &raw mut disable_concurrent_sweeper,
+            disable_concurrent_sweeper,
             TestWithPlatform::GetPlatform(&raw const (*this).base.base.base),
         );
-        let _disable_concurrent_sweeper = rt::guard(&raw mut disable_concurrent_sweeper);
+        let _disable_concurrent_sweeper = rt::guard(disable_concurrent_sweeper);
         let this_1 = TestWithPlatform::GetPlatform(&raw const (*this).base.base.base) as *mut DefaultPlatform;
         let _task_runner = rt::scoped(DefaultPlatform::GetForegroundTaskRunner(this_1, task_priority::kUserBlocking));
         // Create two unmarked objects.

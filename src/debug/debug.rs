@@ -614,7 +614,7 @@ impl BreakLocation {
             return Self::new(Debug::kBreakAtEntryPosition, DEBUG_BREAK_AT_ENTRY);
         }
         let summary: FrameSummary_JavaScriptFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsJavaScript(t_1.live())
         };
@@ -622,18 +622,18 @@ impl BreakLocation {
         let abstract_code = DirectHandle_AbstractCode::new_AbstractCode(
             FrameSummary_JavaScriptFrameSummary::abstract_code(&raw const summary),
         );
-        let mut it = rt::room!(BreakIterator);
-        BreakIterator::ctor(&raw mut it, debug_info);
-        let _it = rt::guard(&raw mut it);
-        BreakIterator::SkipTo(&raw mut it, Self::BreakIndexFromCodeOffset(debug_info, abstract_code, offset));
-        if BreakIterator::Done(&raw const it) {
+        rt::local!(it, BreakIterator);
+        BreakIterator::ctor(it, debug_info);
+        let _it = rt::guard(it);
+        BreakIterator::SkipTo(it, Self::BreakIndexFromCodeOffset(debug_info, abstract_code, offset));
+        if BreakIterator::Done(it) {
             return Self::Invalid();
         }
-        BreakIterator::GetBreakLocation(&raw mut it)
+        BreakIterator::GetBreakLocation(it)
     }
 
     pub unsafe fn IsPausedInJsFunctionEntry(frame: *mut JavaScriptFrame) -> bool {
-        rt::large!(summary, FrameSummary);
+        rt::local!(summary, FrameSummary);
         FrameSummary::GetInnermost(summary, frame as *const CommonFrame);
         let _summary = rt::guard(summary);
         FrameSummary::code_offset(summary) == kFunctionEntryBytecodeOffset
@@ -707,7 +707,7 @@ impl BreakLocation {
         result_out: *mut __Cr_vector_BreakLocation_dc3ae,
     ) {
         let summary: FrameSummary_JavaScriptFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsJavaScript(t_1.live())
         };
@@ -720,24 +720,21 @@ impl BreakLocation {
         }
         let mut statement_position: i32 = 0;
         {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it = rt::guard(&raw mut it);
-            BreakIterator::SkipTo(&raw mut it, Self::BreakIndexFromCodeOffset(debug_info, abstract_code, offset));
-            statement_position = BreakIterator::statement_position(&raw const it);
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it = rt::guard(it);
+            BreakIterator::SkipTo(it, Self::BreakIndexFromCodeOffset(debug_info, abstract_code, offset));
+            statement_position = BreakIterator::statement_position(it);
         }
         {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it_2 = rt::guard(&raw mut it);
-            while !BreakIterator::Done(&raw const it) {
-                if BreakIterator::statement_position(&raw const it) == statement_position {
-                    __Cr_vector_BreakLocation_dc3ae::push_back(
-                        result_out,
-                        &mut BreakIterator::GetBreakLocation(&raw mut it),
-                    );
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it_2 = rt::guard(it);
+            while !BreakIterator::Done(it) {
+                if BreakIterator::statement_position(it) == statement_position {
+                    __Cr_vector_BreakLocation_dc3ae::push_back(result_out, &mut BreakIterator::GetBreakLocation(it));
                 }
-                BreakIterator::Next(&raw mut it);
+                BreakIterator::Next(it);
             }
         }
     }
@@ -769,22 +766,22 @@ impl BreakLocation {
         let mut closest_break: i32 = 0;
         let mut distance: i32 = kMaxInt;
         {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it = rt::guard(&raw mut it);
-            while !BreakIterator::Done(&raw const it) {
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it = rt::guard(it);
+            while !BreakIterator::Done(it) {
                 // Check if this break point is closer that what was previously found.
-                if BreakIterator::code_offset(&raw mut it) <= offset
-                    && offset.wrapping_sub(BreakIterator::code_offset(&raw mut it)) < distance
+                if BreakIterator::code_offset(it) <= offset
+                    && offset.wrapping_sub(BreakIterator::code_offset(it)) < distance
                 {
-                    closest_break = BreakIterator::break_index(&raw const it);
-                    distance = offset.wrapping_sub(BreakIterator::code_offset(&raw mut it));
+                    closest_break = BreakIterator::break_index(it);
+                    distance = offset.wrapping_sub(BreakIterator::code_offset(it));
                     // Check whether we can't get any closer.
                     if distance == 0 {
                         break;
                     }
                 }
-                BreakIterator::Next(&raw mut it);
+                BreakIterator::Next(it);
             }
         }
         closest_break
@@ -800,14 +797,14 @@ impl BreakLocation {
         if DebugInfo::CanBreakAtEntry(debug_info.op_arrow().op_arrow()) {
             DebugInfo::BreakAtEntry(debug_info.op_arrow().op_arrow())
         } else {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it = rt::guard(&raw mut it);
-            BreakIterator::SkipToPosition(&raw mut it, (*this).position_);
-            if BreakIterator::Done(&raw const it) {
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it = rt::guard(it);
+            BreakIterator::SkipToPosition(it, (*this).position_);
+            if BreakIterator::Done(it) {
                 return false;
             }
-            BreakIterator::code_offset(&raw mut it) == (*this).code_offset_
+            BreakIterator::code_offset(it) == (*this).code_offset_
         }
     }
 
@@ -960,10 +957,10 @@ impl BreakIterator {
     }
 
     pub unsafe fn SkipToPosition(this: *mut Self, position: i32) {
-        let mut it = rt::room!(Self);
-        Self::ctor(&raw mut it, (*this).debug_info_);
-        let _it = rt::guard(&raw mut it);
-        Self::SkipTo(this, Self::BreakIndexFromPosition(&raw mut it, position));
+        rt::local!(it, Self);
+        Self::ctor(it, (*this).debug_info_);
+        let _it = rt::guard(it);
+        Self::SkipTo(this, Self::BreakIndexFromPosition(it, position));
     }
 
     pub unsafe fn SetDebugBreak(this: *mut Self) {
@@ -1065,25 +1062,25 @@ impl Debug {
         let _isolate_scope =
             rt::scoped(Isolate_Scope::new((*this).isolate_ as *mut crate::include::v8_isolate::Isolate));
         // Enter the debugger.
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, this);
-        let _debug_scope = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, this);
+        let _debug_scope = rt::guard(debug_scope);
         // Clear any one-shot breakpoints that may have been set by the other
         // thread, and reapply breakpoints for this thread.
         Self::ClearOneShot(this);
         if (*this).thread_local_.last_step_action_ != StepNone {
             let mut current_frame_count = Self::CurrentFrameCount(this);
             let target_frame_count = (*this).thread_local_.target_frame_count_;
-            let mut frames_it = rt::room!(DebuggableStackFrameIterator);
-            DebuggableStackFrameIterator::ctor(&raw mut frames_it, (*this).isolate_);
+            rt::local!(frames_it, DebuggableStackFrameIterator);
+            DebuggableStackFrameIterator::ctor(frames_it, (*this).isolate_);
             while current_frame_count > target_frame_count {
-                current_frame_count = current_frame_count
-                    .wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(&raw const frames_it));
-                DebuggableStackFrameIterator::Advance(&raw mut frames_it);
+                current_frame_count =
+                    current_frame_count.wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(frames_it));
+                DebuggableStackFrameIterator::Advance(frames_it);
             }
             // Set frame to what it was at Step break
             (*this).thread_local_.break_frame_id_ =
-                StackFrame::id(DebuggableStackFrameIterator::frame(&raw const frames_it) as *const StackFrame);
+                StackFrame::id(DebuggableStackFrameIterator::frame(frames_it) as *const StackFrame);
             // Reset the previous step action for this thread.
             Self::PrepareStep(this, (*this).thread_local_.last_step_action_);
         }
@@ -1295,9 +1292,9 @@ impl Debug {
             return;
         }
         // Enter the debugger.
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, this);
-        let _debug_scope = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, this);
+        let _debug_scope = rt::guard(debug_scope);
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
         let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
             JSFunction::shared(break_target.op_arrow().op_arrow().op_arrow()),
@@ -1501,7 +1498,7 @@ impl Debug {
                     }
                     return;
                 }
-                rt::large!(summary, FrameSummary);
+                rt::local!(summary, FrameSummary);
                 FrameSummary::GetInnermost(summary, frame as *const CommonFrame);
                 let _summary = rt::guard(summary);
                 let frame_or_statement_changed: bool = current_frame_count != last_frame_count
@@ -1808,11 +1805,11 @@ impl Debug {
         if DebugInfo::CanBreakAtEntry(debug_info.op_arrow().op_arrow()) {
             Self::kBreakAtEntryPosition
         } else {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it = rt::guard(&raw mut it);
-            BreakIterator::SkipToPosition(&raw mut it, source_position);
-            BreakIterator::position(&raw const it)
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it = rt::guard(it);
+            BreakIterator::SkipToPosition(it, source_position);
+            BreakIterator::position(it)
         }
     }
 
@@ -1844,14 +1841,14 @@ impl Debug {
                 if BreakPointInfo::GetBreakPointCount(info.op_arrow(), (*this).isolate_) == 0 {
                     continue;
                 }
-                let mut it = rt::room!(BreakIterator);
-                BreakIterator::ctor(&raw mut it, debug_info);
-                let _it = rt::guard(&raw mut it);
-                BreakIterator::SkipToPosition(&raw mut it, BreakPointInfo::source_position(info.op_arrow()));
-                if BreakIterator::Done(&raw const it) {
+                rt::local!(it, BreakIterator);
+                BreakIterator::ctor(it, debug_info);
+                let _it = rt::guard(it);
+                BreakIterator::SkipToPosition(it, BreakPointInfo::source_position(info.op_arrow()));
+                if BreakIterator::Done(it) {
                     continue;
                 }
-                BreakIterator::SetDebugBreak(&raw mut it);
+                BreakIterator::SetDebugBreak(it);
             }
         }
         DebugInfo::SetDebugExecutionMode(debug_info.op_arrow().op_arrow(), DebugInfo::kBreakpoints);
@@ -1869,12 +1866,12 @@ impl Debug {
                 return;
             }
             {
-                let mut it = rt::room!(BreakIterator);
-                BreakIterator::ctor(&raw mut it, debug_info);
-                let _it = rt::guard(&raw mut it);
-                while !BreakIterator::Done(&raw const it) {
-                    BreakIterator::ClearDebugBreak(&raw mut it);
-                    BreakIterator::Next(&raw mut it);
+                rt::local!(it, BreakIterator);
+                BreakIterator::ctor(it, debug_info);
+                let _it = rt::guard(it);
+                while !BreakIterator::Done(it) {
+                    BreakIterator::ClearDebugBreak(it);
+                    BreakIterator::Next(it);
                 }
             }
         }
@@ -2053,7 +2050,7 @@ impl Debug {
     // Clear out all the debug break code.
     pub unsafe fn ClearAllBreakPoints(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_1f131);
+            rt::temp!(t_1, __Cr_function_fn_1f131);
             __Cr_function_fn_1f131::__Cr_ctor_Lambda_void_Lambda_647_258ae(
                 t_1.p(),
                 Debug_ClearAllBreakPoints_Lambda { this_: this },
@@ -2125,18 +2122,17 @@ impl Debug {
             (*this).isolate_,
         );
         {
-            let mut it = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut it, debug_info);
-            let _it = rt::guard(&raw mut it);
-            while !BreakIterator::Done(&raw const it) {
+            rt::local!(it, BreakIterator);
+            BreakIterator::ctor(it, debug_info);
+            let _it = rt::guard(it);
+            while !BreakIterator::Done(it) {
                 'next: {
-                    if returns_only && !BreakLocation::IsReturnOrSuspend(&BreakIterator::GetBreakLocation(&raw mut it))
-                    {
+                    if returns_only && !BreakLocation::IsReturnOrSuspend(&BreakIterator::GetBreakLocation(it)) {
                         break 'next;
                     }
-                    BreakIterator::SetDebugBreak(&raw mut it);
+                    BreakIterator::SetDebugBreak(it);
                 }
-                BreakIterator::Next(&raw mut it);
+                BreakIterator::Next(it);
             }
         }
     }
@@ -2335,11 +2331,11 @@ impl Debug {
         // target_frame_count_, iterate with DebuggableStackFrameIterator and
         // decrement by it.FrameFunctionCount() for every frame visited (including
         // Wasm frames, which cannot contain JS catch handlers).
-        let mut it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut it, (*this).isolate_);
-        while !DebuggableStackFrameIterator::done(&raw const it) {
-            if DebuggableStackFrameIterator::is_javascript(&raw const it) {
-                let frame = DebuggableStackFrameIterator::javascript_frame(&raw const it);
+        rt::local!(it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
+        while !DebuggableStackFrameIterator::done(it) {
+            if DebuggableStackFrameIterator::is_javascript(it) {
+                let frame = DebuggableStackFrameIterator::javascript_frame(it);
                 if ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).LookupExceptionHandlerInTable)(
                     frame as *mut CommonFrameWithJSLinkage,
                     std::ptr::null_mut::<i32>(),
@@ -2350,24 +2346,24 @@ impl Debug {
                 }
             }
             current_frame_count =
-                current_frame_count.wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(&raw const it));
-            DebuggableStackFrameIterator::Advance(&raw mut it);
+                current_frame_count.wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(it));
+            DebuggableStackFrameIterator::Advance(it);
         }
         // No handler found. Nothing to instrument.
-        if DebuggableStackFrameIterator::done(&raw const it) {
+        if DebuggableStackFrameIterator::done(it) {
             return;
         }
         let mut found_handler: bool = false;
         // Iterate frames, including inlined frames. First, find the handler frame.
         // Then skip to the frame we want to break in, then instrument for stepping.
-        while !DebuggableStackFrameIterator::done(&raw const it) {
+        while !DebuggableStackFrameIterator::done(it) {
             'next: {
-                if !DebuggableStackFrameIterator::is_javascript(&raw const it) {
-                    current_frame_count = current_frame_count
-                        .wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(&raw const it));
+                if !DebuggableStackFrameIterator::is_javascript(it) {
+                    current_frame_count =
+                        current_frame_count.wrapping_sub(DebuggableStackFrameIterator::FrameFunctionCount(it));
                     break 'next;
                 }
-                let frame = DebuggableStackFrameIterator::javascript_frame(&raw const it);
+                let frame = DebuggableStackFrameIterator::javascript_frame(it);
                 if Self::last_step_action(this) == StepInto || Self::step_over_enters_functions(this) {
                     // Deoptimize frame to ensure calls are checked for step-in.
                     Deoptimizer::DeoptimizeFunction(
@@ -2376,7 +2372,7 @@ impl Debug {
                         StackFrame::LookupCode(frame as *const StackFrame),
                     );
                 }
-                rt::large!(summaries, FrameSummaries);
+                rt::local!(summaries, FrameSummaries);
                 ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
                     summaries,
                     frame as *const CommonFrameWithJSLinkage,
@@ -2409,13 +2405,13 @@ impl Debug {
                                     AbstractCode::kind(code.op_arrow().op_arrow().op_arrow()),
                                 );
                                 rt::check!(_cmp, V8_Fatal, c"CodeKind::INTERPRETED_FUNCTION == code->kind()");
-                                let mut table = rt::room!(HandlerTable);
+                                rt::local!(table, HandlerTable);
                                 HandlerTable::ctor_Tagged_BytecodeArray(
-                                    &raw mut table,
+                                    table,
                                     AbstractCode::GetBytecodeArray(code.op_arrow().op_arrow().op_arrow()),
                                 );
                                 let code_offset = FrameSummary::code_offset(summary);
-                                found_handler = HandlerTable::LookupHandlerIndexForRange(&raw const table, code_offset)
+                                found_handler = HandlerTable::LookupHandlerIndexForRange(table, code_offset)
                                     != HandlerTable::kNoHandlerFound;
                             } else {
                                 found_handler = true;
@@ -2454,7 +2450,7 @@ impl Debug {
                     current_frame_count = current_frame_count.wrapping_sub(1);
                 }
             }
-            DebuggableStackFrameIterator::Advance(&raw mut it);
+            DebuggableStackFrameIterator::Advance(it);
         }
     }
 
@@ -2470,9 +2466,9 @@ impl Debug {
             return;
         }
         (*this).thread_local_.last_step_action_ = step_action;
-        let mut frames_it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor_StackFrameId(&raw mut frames_it, (*this).isolate_, frame_id);
-        let frame = DebuggableStackFrameIterator::frame(&raw const frames_it);
+        rt::local!(frames_it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor_StackFrameId(frames_it, (*this).isolate_, frame_id);
+        let frame = DebuggableStackFrameIterator::frame(frames_it);
         let mut location = BreakLocation::Invalid();
         let mut shared = Handle_SharedFunctionInfo::new();
         let mut current_frame_count = Self::CurrentFrameCount(this);
@@ -2480,7 +2476,7 @@ impl Debug {
             let mut js_frame = JavaScriptFrame::cast(frame as *mut StackFrame);
             // Get the debug info (create it if it does not exist).
             let summary: FrameSummary_JavaScriptFrameSummary = {
-                rt::large_temp!(t_1, FrameSummary);
+                rt::temp!(t_1, FrameSummary);
                 FrameSummary::GetInnermost(t_1.p(), frame);
                 *FrameSummary::AsJavaScript(t_1.live())
             };
@@ -2499,8 +2495,7 @@ impl Debug {
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared),
             );
             // PrepareFunctionForDebugExecution can invalidate Baseline frames
-            js_frame =
-                JavaScriptFrame::cast(DebuggableStackFrameIterator::Reframe(&raw mut frames_it) as *mut StackFrame);
+            js_frame = JavaScriptFrame::cast(DebuggableStackFrameIterator::Reframe(frames_it) as *mut StackFrame);
             let debug_info = Handle_DebugInfo::new_Tagged_DebugInfo(
                 *optional_Tagged_DebugInfo::__Cr_value_64084(&mut Self::TryGetDebugInfo(this, shared.op_deref())),
                 (*this).isolate_,
@@ -2638,19 +2633,16 @@ impl Debug {
                 // Skip the current frame, find the first frame we want to step out to
                 // and deoptimize every frame along the way.
                 let mut in_current_frame: bool = true;
-                while !DebuggableStackFrameIterator::done(&raw const frames_it) {
+                while !DebuggableStackFrameIterator::done(frames_it) {
                     'next: {
-                        if StackFrame::is_wasm(
-                            DebuggableStackFrameIterator::frame(&raw const frames_it) as *const StackFrame
-                        ) {
+                        if StackFrame::is_wasm(DebuggableStackFrameIterator::frame(frames_it) as *const StackFrame) {
                             if in_current_frame {
                                 in_current_frame = false;
                                 break 'next;
                             }
                             // Handle stepping out into Wasm.
-                            let wasm_frame = WasmFrame::cast(
-                                DebuggableStackFrameIterator::frame(&raw const frames_it) as *mut StackFrame
-                            );
+                            let wasm_frame =
+                                WasmFrame::cast(DebuggableStackFrameIterator::frame(frames_it) as *mut StackFrame);
                             let native_module = WasmFrame::native_module(wasm_frame);
                             let debug_info = NativeModule::GetDebugInfo(native_module);
                             if crate::src::wasm::wasm_debug::DebugInfo::IsFrameBlackboxed(debug_info, wasm_frame) {
@@ -2659,9 +2651,8 @@ impl Debug {
                             crate::src::wasm::wasm_debug::DebugInfo::PrepareStepOutTo(debug_info, wasm_frame);
                             return;
                         }
-                        let mut js_frame = JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(
-                            &raw const frames_it,
-                        ) as *mut StackFrame);
+                        let mut js_frame =
+                            JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(frames_it) as *mut StackFrame);
                         if Self::last_step_action(this) == StepInto || Self::step_over_enters_functions(this) {
                             // Deoptimize frame to ensure calls are checked for step-in.
                             Deoptimizer::DeoptimizeFunction(
@@ -2696,7 +2687,7 @@ impl Debug {
                             current_frame_count = current_frame_count.wrapping_sub(1);
                         }
                     }
-                    DebuggableStackFrameIterator::Advance(&raw mut frames_it);
+                    DebuggableStackFrameIterator::Advance(frames_it);
                 }
             }
             StepOver | StepInto => {
@@ -2873,15 +2864,14 @@ impl DiscardBaselineCodeVisitor {
     pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
         let deopt_all: bool = (*this).shared_.base.base.op_eq_1_usize(Tagged_SharedFunctionInfo::new().base.base);
         {
-            let mut it = rt::room!(JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(&raw mut it, isolate, top);
-            while !JavaScriptStackFrameIterator::done(&raw const it) {
+            rt::local!(it, JavaScriptStackFrameIterator);
+            JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(it, isolate, top);
+            while !JavaScriptStackFrameIterator::done(it) {
                 'next: {
                     if !deopt_all
                         && JSFunction::shared(
                             ({
-                                let this_1 =
-                                    JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                                let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
                                 JavaScriptFrame::function(this_1)
                             })
                             .op_arrow(),
@@ -2892,23 +2882,22 @@ impl DiscardBaselineCodeVisitor {
                     {
                         break 'next;
                     }
-                    let this_2 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                    let this_2 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
                     if ((**(this_2 as *const *const JavaScriptFrame_vtable)).type_)(this_2) != StackFrame::BASELINE && {
-                        let this_3 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                        let this_3 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
                         ((**(this_3 as *const *const JavaScriptFrame_vtable)).type_)(this_3)
                     }
                         != StackFrame::INTERPRETED
                     {
                         break 'next;
                     }
-                    let code =
-                        StackFrame::LookupCode(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame);
+                    let code = StackFrame::LookupCode(JavaScriptStackFrameIterator::frame(it) as *const StackFrame);
                     // We need to check CodeKind rather than StackFrame type here since
                     // previous iterations might already patched this baseline code,
                     // but we need to update remaining baseline stack frames as well.
                     if Code::kind(code.op_arrow()) == code_kind::BASELINE {
                         let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(
-                            JavaScriptStackFrameIterator::frame(&raw const it) as *mut StackFrame,
+                            JavaScriptStackFrameIterator::frame(it) as *mut StackFrame,
                         );
                         if (*v8_flags.p()).trace_baseline.to_bool() {
                             PrintF(c"[Sparkplug] discarding on-stack ".as_ptr(), rt::va!());
@@ -2953,20 +2942,19 @@ impl DiscardBaselineCodeVisitor {
                                 pc_addr,
                                 advance,
                                 kSystemPointerSize,
-                                StackFrame::iteration_depth(
-                                    JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame
-                                ) as i32,
+                                StackFrame::iteration_depth(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
+                                    as i32,
                             );
                         }
                         InterpretedFrame::PatchBytecodeOffset(
                             InterpretedFrame::internal_cast_StackFrame_ptr_833ac(
-                                JavaScriptStackFrameIterator::Reframe(&raw mut it) as *mut StackFrame,
+                                JavaScriptStackFrameIterator::Reframe(it) as *mut StackFrame,
                             ),
                             bytecode_offset,
                         );
                     }
                 }
-                JavaScriptStackFrameIterator::Advance(&raw mut it);
+                JavaScriptStackFrameIterator::Advance(it);
             }
         }
     }
@@ -2990,13 +2978,13 @@ impl Debug {
             &raw mut visitor as *mut ThreadVisitor,
         );
         // TODO(v8:11429): Avoid this heap walk somehow.
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, Isolate::heap((*this).isolate_), HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, Isolate::heap((*this).isolate_), HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
         let trampoline =
             Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline);
         SharedFunctionInfo::FlushBaselineCode(shared.op_arrow());
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             if IsJSFunction_Tagged_HeapObject(obj) {
                 let fun = Cast_JSFunction_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
@@ -3014,7 +3002,7 @@ impl Debug {
                     );
                 }
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
     }
 
@@ -3028,16 +3016,16 @@ impl Debug {
             (*this).isolate_,
             Isolate::thread_local_top((*this).isolate_),
         );
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, Isolate::heap((*this).isolate_), HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, Isolate::heap((*this).isolate_), HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
         let trampoline =
             Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline);
         ThreadManager::IterateArchivedThreads(
             Isolate::thread_manager((*this).isolate_),
             &raw mut visitor as *mut ThreadVisitor,
         );
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             if IsJSFunction_Tagged_HeapObject(obj) {
                 let fun = Cast_JSFunction_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
@@ -3055,7 +3043,7 @@ impl Debug {
                     SharedFunctionInfo::FlushBaselineCode(shared.op_arrow());
                 }
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
     }
 
@@ -3108,21 +3096,21 @@ impl Debug {
             Self::InstallDebugBreakTrampoline(this);
         } else {
             // Update PCs on the stack to point to recompiled code.
-            let mut redirect_visitor = rt::room!(RedirectActiveFunctions);
+            rt::local!(redirect_visitor, RedirectActiveFunctions);
             RedirectActiveFunctions::ctor(
-                &raw mut redirect_visitor,
+                redirect_visitor,
                 (*this).isolate_,
                 shared.op_deref(),
                 redirect_active_functions_mode::kUseDebugBytecode,
             );
             RedirectActiveFunctions::VisitThread(
-                &raw mut redirect_visitor,
+                redirect_visitor,
                 (*this).isolate_,
                 Isolate::thread_local_top((*this).isolate_),
             );
             ThreadManager::IterateArchivedThreads(
                 Isolate::thread_manager((*this).isolate_),
-                &raw mut redirect_visitor as *mut ThreadVisitor,
+                redirect_visitor as *mut ThreadVisitor,
             );
         }
         DebugInfo::set_flags(
@@ -3181,17 +3169,13 @@ impl Debug {
         let _needs_instantiate = rt::guard(&raw mut needs_instantiate);
         {
             // Deduplicate {needs_instantiate} by recording all collected AccessorPairs.
-            let mut recorded = rt::room!(set_Tagged_AccessorPair);
-            set_Tagged_AccessorPair::ctor(&raw mut recorded);
-            let _recorded = rt::guard(&raw mut recorded);
-            let mut iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(
-                &raw mut iterator,
-                Isolate::heap((*this).isolate_),
-                HeapObjectIterator::kNoFiltering,
-            );
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+            rt::local!(recorded, set_Tagged_AccessorPair);
+            set_Tagged_AccessorPair::ctor(recorded);
+            let _recorded = rt::guard(recorded);
+            rt::local!(iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(iterator, Isolate::heap((*this).isolate_), HeapObjectIterator::kNoFiltering);
+            let _iterator = rt::guard(iterator);
+            let mut obj = HeapObjectIterator::Next(iterator);
             while !obj.is_null() {
                 if needs_to_clear_ic && IsFeedbackVector_Tagged_HeapObject(obj) {
                     FeedbackVector::ClearSlots(
@@ -3244,8 +3228,8 @@ impl Debug {
                                     break 'next;
                                 }
                                 if op_ne___tree_const_iterator_0a46_ref(
-                                    set_Tagged_AccessorPair::find(&raw mut recorded, &raw const accessor_pair),
-                                    set_Tagged_AccessorPair::end(&raw mut recorded),
+                                    set_Tagged_AccessorPair::find(recorded, &raw const accessor_pair),
+                                    set_Tagged_AccessorPair::end(recorded),
                                 ) {
                                     break 'next;
                                 }
@@ -3259,13 +3243,13 @@ impl Debug {
                                         (*this).isolate_,
                                     ),
                                 );
-                                set_Tagged_AccessorPair::insert(&raw mut recorded, &raw const accessor_pair);
+                                set_Tagged_AccessorPair::insert(recorded, &raw const accessor_pair);
                             }
                         }
                         InternalIndex::op_inc(&raw mut begin_1);
                     }
                 }
-                obj = HeapObjectIterator::Next(&raw mut iterator);
+                obj = HeapObjectIterator::Next(iterator);
             }
         }
         // Forcibly instantiate all lazy accessor pairs to make sure that they
@@ -3336,17 +3320,17 @@ pub unsafe fn FindBreakablePositions(
     end_position: i32,
     locations: *mut __Cr_vector_BreakLocation_dc3ae,
 ) {
-    let mut it = rt::room!(BreakIterator);
-    BreakIterator::ctor(&raw mut it, debug_info);
-    let _it = rt::guard(&raw mut it);
-    while !BreakIterator::Done(&raw const it) {
-        if BreakIterator::GetDebugBreakType(&raw mut it) != DEBUG_BREAK_SLOT_AT_SUSPEND
-            && BreakIterator::position(&raw const it) >= start_position
-            && BreakIterator::position(&raw const it) < end_position
+    rt::local!(it, BreakIterator);
+    BreakIterator::ctor(it, debug_info);
+    let _it = rt::guard(it);
+    while !BreakIterator::Done(it) {
+        if BreakIterator::GetDebugBreakType(it) != DEBUG_BREAK_SLOT_AT_SUSPEND
+            && BreakIterator::position(it) >= start_position
+            && BreakIterator::position(it) < end_position
         {
-            __Cr_vector_BreakLocation_dc3ae::push_back(locations, &mut BreakIterator::GetBreakLocation(&raw mut it));
+            __Cr_vector_BreakLocation_dc3ae::push_back(locations, &mut BreakIterator::GetBreakLocation(it));
         }
-        BreakIterator::Next(&raw mut it);
+        BreakIterator::Next(it);
     }
 }
 
@@ -3360,12 +3344,12 @@ pub unsafe fn CompileTopLevel(
     }
     let mut compile_state = UnoptimizedCompileState::new();
     let _compile_state = rt::guard(&raw mut compile_state);
-    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
     let _reusable_state = rt::guard(reusable_state);
     let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
     UnoptimizedCompileFlags::set_is_reparse(&raw mut flags, true);
-    rt::large!(parse_info, ParseInfo);
+    rt::local!(parse_info, ParseInfo);
     ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
     let _parse_info = rt::guard(parse_info);
     let mut is_compiled_scope = IsCompiledScope::new();
@@ -3526,12 +3510,12 @@ pub unsafe fn FindSharedFunctionInfoCandidate(
     isolate: *mut Isolate,
 ) -> Tagged_SharedFunctionInfo {
     let mut finder = SharedFunctionInfoFinder::new(position);
-    let mut iterator = rt::room!(SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut iterator, isolate, script.op_deref());
-    let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+    rt::local!(iterator, SharedFunctionInfo_ScriptIterator);
+    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iterator, isolate, script.op_deref());
+    let mut info = SharedFunctionInfo_ScriptIterator::Next(iterator);
     while !info.base.is_null() {
         SharedFunctionInfoFinder::NewCandidate(&raw mut finder, info, Tagged_JSFunction::new());
-        info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+        info = SharedFunctionInfo_ScriptIterator::Next(iterator);
     }
     SharedFunctionInfoFinder::Result_(&raw mut finder)
 }
@@ -3623,13 +3607,9 @@ impl Debug {
             let mut compiled_scopes = vector_IsCompiledScope::new();
             let _compiled_scopes = rt::guard(&raw mut compiled_scopes);
             {
-                let mut iterator = rt::room!(SharedFunctionInfo_ScriptIterator);
-                SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(
-                    &raw mut iterator,
-                    (*this).isolate_,
-                    script.op_deref(),
-                );
-                let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+                rt::local!(iterator, SharedFunctionInfo_ScriptIterator);
+                SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iterator, (*this).isolate_, script.op_deref());
+                let mut info = SharedFunctionInfo_ScriptIterator::Next(iterator);
                 while !info.base.is_null() {
                     'next: {
                         if SharedFunctionInfo::EndPosition(info.op_arrow()) < start_position
@@ -3652,7 +3632,7 @@ impl Debug {
                             &mut handle_SharedFunctionInfo(info, (*this).isolate_),
                         );
                     }
-                    info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+                    info = SharedFunctionInfo_ScriptIterator::Next(iterator);
                 }
             }
             if !triedTopLevelCompile
@@ -3902,7 +3882,7 @@ impl Debug {
 
     pub unsafe fn RemoveAllCoverageInfos(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_1f131);
+            rt::temp!(t_1, __Cr_function_fn_1f131);
             __Cr_function_fn_1f131::__Cr_ctor_Lambda_void_Lambda_647_1a549(
                 t_1.p(),
                 Debug_RemoveAllCoverageInfos_Lambda { this_: this },
@@ -3928,7 +3908,7 @@ impl Debug_RemoveAllCoverageInfos_Lambda {
 impl Debug {
     pub unsafe fn ClearAllDebuggerHints(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_1f131);
+            rt::temp!(t_1, __Cr_function_fn_1f131);
             __Cr_function_fn_1f131::__Cr_ctor_Lambda_void_Lambda_647_15023(
                 t_1.p(),
                 Debug_ClearAllDebuggerHints_Lambda { _empty: 0 },
@@ -4018,7 +3998,7 @@ impl Debug {
         );
         let mut length: i32 = 0;
         {
-            rt::large!(iterator, Script_Iterator_);
+            rt::local!(iterator, Script_Iterator_);
             Script_Iterator_::ctor(iterator, (*this).isolate_);
             let mut script = Script_Iterator_::Next(iterator);
             while !script.base.is_null() {
@@ -4178,7 +4158,7 @@ impl Debug {
         let mut all_frames_ignored: bool = true;
         let mut is_debuggable: bool = false;
         let uncaught: bool = {
-            rt::large_temp!(t_1, __Cr_function_fn_e4756);
+            rt::temp!(t_1, __Cr_function_fn_e4756);
             !Isolate::WalkCallStackAndPromiseTree((*this).isolate_, promise, {
                 __Cr_function_fn_e4756::ctor_Lambda_void(
                     t_1.p(),
@@ -4202,13 +4182,13 @@ impl Debug {
             return;
         }
         {
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor(&raw mut it, (*this).isolate_);
-            'outer: while !StackFrameIteratorBase::done(&raw const it.base) {
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor(it, (*this).isolate_);
+            'outer: while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
                 'next: {
-                    if StackFrame::is_javascript(StackFrameIterator::frame(&raw const it)) {
-                        let frame = JavaScriptFrame::cast(StackFrameIterator::frame(&raw const it));
-                        rt::large!(summaries, FrameSummaries);
+                    if StackFrame::is_javascript(StackFrameIterator::frame(it)) {
+                        let frame = JavaScriptFrame::cast(StackFrameIterator::frame(it));
+                        rt::local!(summaries, FrameSummaries);
                         ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
                             summaries,
                             frame as *const CommonFrameWithJSLinkage,
@@ -4238,9 +4218,9 @@ impl Debug {
                             ) && DebugInfo::HasBreakInfo(debug_info.op_arrow().op_arrow())
                             {
                                 // Enter the debugger.
-                                let mut debug_scope = rt::room!(DebugScope);
-                                DebugScope::ctor(&raw mut debug_scope, this);
-                                let _debug_scope = rt::guard(&raw mut debug_scope);
+                                rt::local!(debug_scope, DebugScope);
+                                DebugScope::ctor(debug_scope, this);
+                                let _debug_scope = rt::guard(debug_scope);
                                 BreakLocation::AllAtCurrentStatement(debug_info, frame, &raw mut break_locations);
                             }
                             if Self::IsMutedAtAnyBreakLocation(this, shared, &raw const break_locations) {
@@ -4248,10 +4228,10 @@ impl Debug {
                             }
                             break 'outer;
                         }
-                    } else if StackFrame::is_wasm(StackFrameIterator::frame(&raw const it)) {
-                        let frame = WasmFrame::cast(StackFrameIterator::frame(&raw const it)) as *const WasmFrame;
+                    } else if StackFrame::is_wasm(StackFrameIterator::frame(it)) {
+                        let frame = WasmFrame::cast(StackFrameIterator::frame(it)) as *const WasmFrame;
                         let top_wasm_position: i32 = {
-                            rt::large_temp!(t_2, FrameSummary);
+                            rt::temp!(t_2, FrameSummary);
                             FrameSummary::GetInnermost(t_2.p(), frame as *const CommonFrame);
                             FrameSummary_WasmFrameSummary::SourcePosition(FrameSummary::AsWasm(t_2.live()))
                         };
@@ -4262,24 +4242,24 @@ impl Debug {
                         break 'outer;
                     }
                 }
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
-            if StackFrameIteratorBase::done(&raw const it.base) {
+            if StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
                 return;
             }
         }
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, this);
-        let _debug_scope_2 = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, this);
+        let _debug_scope_2 = rt::guard(debug_scope);
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
         // An API call inside a restricted API_INTERRUPT (e.g. v8::Script::Compile
         // syntax error) can throw with JS frames on the stack and pause here when
         // pause-on-exceptions is active. All optimized JS frames were already
         // lazy-deoptimized above, so re-allow side effects for ExceptionThrown /
         // pause inspection.
-        let mut allow_side_effects = rt::room!(AllowSideEffectsInInterruptHandler);
-        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(&raw mut allow_side_effects, (*this).isolate_);
-        let _allow_side_effects = rt::guard(&raw mut allow_side_effects);
+        rt::local!(allow_side_effects, AllowSideEffectsInInterruptHandler);
+        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(allow_side_effects, (*this).isolate_);
+        let _allow_side_effects = rt::guard(allow_side_effects);
         let mut promise_object = DirectHandle_Object::new();
         if !promise.ToHandle_Object(&raw mut promise_object) {
             promise_object = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -4407,9 +4387,9 @@ pub unsafe fn GetDebugLocation(script: DirectHandle_Script, source_position: i32
     // position blackboxing use function start position which is negative in
     // described case.
     {
-        let mut v_1 = rt::room!(Location);
-        Location::ctor_i32(&raw mut v_1, info.line.max(0), info.column.max(0));
-        v_1
+        rt::local!(v_1, Location);
+        Location::ctor_i32(v_1, info.line.max(0), info.column.max(0));
+        *v_1
     }
 }
 
@@ -4436,9 +4416,9 @@ impl Debug {
         }
         let _while_processing = rt::scoped(SuppressDebug::new(this));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
-        let _no_interrupts = rt::guard(&raw mut no_interrupts);
+        rt::local!(no_interrupts, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
+        let _no_interrupts = rt::guard(no_interrupts);
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
         let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
             Cast_Script_HeapObject_Tagged(
@@ -4469,9 +4449,9 @@ impl Debug {
             if !is_blackboxed {
                 let _while_processing = rt::scoped(SuppressDebug::new(this));
                 let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-                let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-                PostponeInterruptsScope::ctor(&raw mut no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
-                let _no_interrupts = rt::guard(&raw mut no_interrupts);
+                rt::local!(no_interrupts, PostponeInterruptsScope);
+                PostponeInterruptsScope::ctor(no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
+                let _no_interrupts = rt::guard(no_interrupts);
                 let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
                 let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
                     Cast_Script_HeapObject_Tagged(
@@ -4495,14 +4475,14 @@ impl Debug {
 
     pub unsafe fn ShouldBeSkipped(this: *mut Self) -> bool {
         let _while_processing = rt::scoped(SuppressDebug::new(this));
-        let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
-        let _no_interrupts = rt::guard(&raw mut no_interrupts);
+        rt::local!(no_interrupts, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(no_interrupts, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
+        let _no_interrupts = rt::guard(no_interrupts);
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
-        let mut iterator = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut iterator, (*this).isolate_);
-        rt::large!(summary, FrameSummary);
-        DebuggableStackFrameIterator::GetTopValidFrame(summary, &raw const iterator);
+        rt::local!(iterator, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(iterator, (*this).isolate_);
+        rt::local!(summary, FrameSummary);
+        DebuggableStackFrameIterator::GetTopValidFrame(summary, iterator);
         let _summary = rt::guard(summary);
         let script_obj = DirectHandle_Object::new_Object(FrameSummary::script(summary));
         if !IsScript(script_obj.op_deref()) {
@@ -4531,18 +4511,18 @@ impl Debug {
     pub unsafe fn AllFramesOnStackAreBlackboxed(this: *mut Self) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         {
-            let mut it = rt::room!(StackFrameIterator);
+            rt::local!(it, StackFrameIterator);
             StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(
-                &raw mut it,
+                it,
                 (*this).isolate_,
                 Isolate::thread_local_top((*this).isolate_),
             );
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                let frame = StackFrameIterator::frame(&raw const it);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                let frame = StackFrameIterator::frame(it);
                 if StackFrame::is_javascript(frame) && !Self::IsFrameBlackboxed(this, JavaScriptFrame::cast(frame)) {
                     return false;
                 }
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
         true
@@ -4589,17 +4569,17 @@ impl Debug {
             return;
         }
         let _while_processing = rt::scoped(SuppressDebug::new(this));
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, this);
-        let _debug_scope = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, this);
+        let _debug_scope = rt::guard(debug_scope);
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
-        let mut allow_script = rt::room!(AllowJavascriptExecution);
-        AllowJavascriptExecution::ctor_Isolate_ptr(&raw mut allow_script, (*this).isolate_);
-        let _allow_script = rt::guard(&raw mut allow_script);
-        let mut allow_side_effects = rt::room!(AllowSideEffectsInInterruptHandler);
-        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(&raw mut allow_side_effects, (*this).isolate_);
-        let _allow_side_effects = rt::guard(&raw mut allow_side_effects);
+        rt::local!(allow_script, AllowJavascriptExecution);
+        AllowJavascriptExecution::ctor_Isolate_ptr(allow_script, (*this).isolate_);
+        let _allow_script = rt::guard(allow_script);
+        rt::local!(allow_side_effects, AllowSideEffectsInInterruptHandler);
+        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(allow_side_effects, (*this).isolate_);
+        let _allow_side_effects = rt::guard(allow_side_effects);
         ((**((*this).debug_delegate_ as *const *const DebugDelegate_vtable)).ScriptCompiled)(
             (*this).debug_delegate_,
             rt::same_bytes(v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6(
@@ -4610,20 +4590,20 @@ impl Debug {
     }
 
     pub unsafe fn CurrentFrameCount(this: *mut Self) -> i32 {
-        let mut it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut it, (*this).isolate_);
+        rt::local!(it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
         if Self::break_frame_id(this) != NO_ID {
-            while !DebuggableStackFrameIterator::done(&raw const it)
-                && StackFrame::id(DebuggableStackFrameIterator::frame(&raw const it) as *const StackFrame)
+            while !DebuggableStackFrameIterator::done(it)
+                && StackFrame::id(DebuggableStackFrameIterator::frame(it) as *const StackFrame)
                     != Self::break_frame_id(this)
             {
-                DebuggableStackFrameIterator::Advance(&raw mut it);
+                DebuggableStackFrameIterator::Advance(it);
             }
         }
         let mut counter: i32 = 0;
-        while !DebuggableStackFrameIterator::done(&raw const it) {
-            counter = counter.wrapping_add(DebuggableStackFrameIterator::FrameFunctionCount(&raw const it));
-            DebuggableStackFrameIterator::Advance(&raw mut it);
+        while !DebuggableStackFrameIterator::done(it) {
+            counter = counter.wrapping_add(DebuggableStackFrameIterator::FrameFunctionCount(it));
+            DebuggableStackFrameIterator::Advance(it);
         }
         counter
     }
@@ -4683,15 +4663,15 @@ impl Debug {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let break_points = MaybeHandle_FixedArray::new();
         {
-            let mut it = rt::room!(DebuggableStackFrameIterator);
-            DebuggableStackFrameIterator::ctor(&raw mut it, (*this).isolate_);
+            rt::local!(it, DebuggableStackFrameIterator);
+            DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
             // We can get here when the early steps of processing microtasks find
             // a pending interrupt request for an OOM callback; in that case there
             // is no debuggable frame on the stack.
-            let frame: *mut JavaScriptFrame = if !DebuggableStackFrameIterator::done(&raw const it)
-                && StackFrame::is_javascript(DebuggableStackFrameIterator::frame(&raw const it) as *const StackFrame)
+            let frame: *mut JavaScriptFrame = if !DebuggableStackFrameIterator::done(it)
+                && StackFrame::is_javascript(DebuggableStackFrameIterator::frame(it) as *const StackFrame)
             {
-                JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame)
+                JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame)
             } else {
                 std::ptr::null_mut::<JavaScriptFrame>()
             };
@@ -4761,9 +4741,9 @@ impl Debug {
                     && DebugInfo::HasBreakInfo(debug_info.op_arrow().op_arrow())
                 {
                     // Enter the debugger.
-                    let mut debug_scope = rt::room!(DebugScope);
-                    DebugScope::ctor(&raw mut debug_scope, this);
-                    let _debug_scope = rt::guard(&raw mut debug_scope);
+                    rt::local!(debug_scope, DebugScope);
+                    DebugScope::ctor(debug_scope, this);
+                    let _debug_scope = rt::guard(debug_scope);
                     let mut break_locations = __Cr_vector_BreakLocation_dc3ae::new();
                     let _break_locations = rt::guard(&raw mut break_locations);
                     BreakLocation::AllAtCurrentStatement(debug_info, frame, &raw mut break_locations);
@@ -4779,15 +4759,14 @@ impl Debug {
                         return false;
                     }
                 }
-            } else if !DebuggableStackFrameIterator::done(&raw const it)
-                && StackFrame::is_wasm(DebuggableStackFrameIterator::frame(&raw const it) as *const StackFrame)
+            } else if !DebuggableStackFrameIterator::done(it)
+                && StackFrame::is_wasm(DebuggableStackFrameIterator::frame(it) as *const StackFrame)
             {
                 {
-                    let wasm_frame =
-                        WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame);
-                    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-                    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-                    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+                    let wasm_frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
+                    rt::local!(code_ref_scope, WasmCodeRefScope);
+                    WasmCodeRefScope::ctor(code_ref_scope);
+                    let _code_ref_scope = rt::guard(code_ref_scope);
                     // Optimized Wasm frames cannot be deoptimized on-stack at loop stack
                     // checks. Defer the pause to the next function call (or return to a
                     // debuggable caller frame) so that JavaScript executed during the
@@ -4802,15 +4781,12 @@ impl Debug {
                             break_reasons,
                         );
                         Self::SetBreakOnNextFunctionCall(this);
-                        DebuggableStackFrameIterator::Advance(&raw mut it);
-                        'outer: while !DebuggableStackFrameIterator::done(&raw const it) {
+                        DebuggableStackFrameIterator::Advance(it);
+                        'outer: while !DebuggableStackFrameIterator::done(it) {
                             'next: {
-                                if StackFrame::is_wasm(
-                                    DebuggableStackFrameIterator::frame(&raw const it) as *const StackFrame
-                                ) {
-                                    let caller_wasm = WasmFrame::cast(
-                                        DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame,
-                                    );
+                                if StackFrame::is_wasm(DebuggableStackFrameIterator::frame(it) as *const StackFrame) {
+                                    let caller_wasm =
+                                        WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
                                     if !WasmCode::is_inspectable(WasmFrame::wasm_code(caller_wasm)) {
                                         break 'next;
                                     }
@@ -4825,9 +4801,8 @@ impl Debug {
                                     crate::src::wasm::wasm_debug::DebugInfo::PrepareStepOutTo(debug_info, caller_wasm);
                                     break 'outer;
                                 }
-                                let js_frame = JavaScriptFrame::cast(
-                                    DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame,
-                                );
+                                let js_frame =
+                                    JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
                                 if JavaScriptFrame::is_optimized(js_frame) {
                                     Deoptimizer::DeoptimizeFunction(
                                         JavaScriptFrame::function(js_frame),
@@ -4859,7 +4834,7 @@ impl Debug {
                                     break 'outer;
                                 }
                             }
-                            DebuggableStackFrameIterator::Advance(&raw mut it);
+                            DebuggableStackFrameIterator::Advance(it);
                         }
                         return true;
                     }
@@ -4869,16 +4844,16 @@ impl Debug {
         let lastStepAction = Self::last_step_action(this);
         // Clear stepping to avoid duplicate breaks.
         Self::ClearStepping(this);
-        let mut debug_scope = rt::room!(DebugScope);
-        DebugScope::ctor(&raw mut debug_scope, this);
-        let _debug_scope_2 = rt::guard(&raw mut debug_scope);
+        rt::local!(debug_scope, DebugScope);
+        DebugScope::ctor(debug_scope, this);
+        let _debug_scope_2 = rt::guard(debug_scope);
         // Breaks scheduled through an API interrupt (Debugger.pause, OOM) arrive here
         // with interrupt-handler side effects disallowed. DeoptimizeTopmostFrame
         // above has already invalidated the interrupted frame's optimized
         // assumptions, so re-allow side effects for OnDebugBreak.
-        let mut allow_side_effects = rt::room!(AllowSideEffectsInInterruptHandler);
-        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(&raw mut allow_side_effects, (*this).isolate_);
-        let _allow_side_effects = rt::guard(&raw mut allow_side_effects);
+        rt::local!(allow_side_effects, AllowSideEffectsInInterruptHandler);
+        AllowSideEffectsInInterruptHandler::ctor_Isolate_ptr(allow_side_effects, (*this).isolate_);
+        let _allow_side_effects = rt::guard(allow_side_effects);
         Self::OnDebugBreak(
             this,
             DirectHandle_FixedArray::new_FixedArray(if break_points.base.is_null() {
@@ -4910,11 +4885,11 @@ impl DebugScope {
         (*this).break_frame_id_ = Debug::break_frame_id((*this).debug_);
         // Create the new break info. If there is no proper frames there is no break
         // frame id.
-        let mut it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut it, Isolate::Current());
-        let has_frames: bool = !DebuggableStackFrameIterator::done(&raw const it);
+        rt::local!(it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(it, Isolate::Current());
+        let has_frames: bool = !DebuggableStackFrameIterator::done(it);
         (*(*this).debug_).thread_local_.break_frame_id_ = if has_frames {
-            StackFrame::id(DebuggableStackFrameIterator::frame(&raw const it) as *const StackFrame)
+            StackFrame::id(DebuggableStackFrameIterator::frame(it) as *const StackFrame)
         } else {
             NO_ID
         };
@@ -5095,21 +5070,21 @@ impl Debug {
             (*this).isolate_,
         );
         {
-            let mut it = rt::room!(BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(&raw mut it, debug_bytecode, 0);
-            let _it = rt::guard(&raw mut it);
-            while !BytecodeArrayIterator::done(&raw const it) {
+            rt::local!(it, BytecodeArrayIterator);
+            BytecodeArrayIterator::ctor(it, debug_bytecode, 0);
+            let _it = rt::guard(it);
+            while !BytecodeArrayIterator::done(it) {
                 // Restore from original. This may copy only the scaling prefix, which is
                 // correct, since we patch scaling prefixes to debug breaks if exists.
                 BytecodeArray::set(
                     debug_bytecode.op_arrow().op_arrow(),
-                    BytecodeArrayIterator::current_offset(&raw const it),
+                    BytecodeArrayIterator::current_offset(it),
                     BytecodeArray::get(
                         original.op_arrow().op_arrow().op_arrow(),
-                        BytecodeArrayIterator::current_offset(&raw const it),
+                        BytecodeArrayIterator::current_offset(it),
                     ),
                 );
-                BytecodeArrayIterator::Advance(&raw mut it);
+                BytecodeArrayIterator::Advance(it);
             }
         }
     }
@@ -5119,9 +5094,9 @@ impl Debug {
         function: DirectHandle_JSFunction,
         receiver: DirectHandle_Object,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, (*this).isolate_);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, (*this).isolate_);
+        let _no_js = rt::guard(no_js);
         let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
             JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
             (*this).isolate_,
@@ -5348,19 +5323,15 @@ impl Debug {
             (*this).isolate_,
         );
         let offset: i32 = InterpretedFrame::GetBytecodeOffset(frame);
-        let mut bytecode_iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(
-            &raw mut bytecode_iterator,
-            handle_BytecodeArray(bytecode_array, (*this).isolate_),
-            offset,
-        );
-        let _bytecode_iterator = rt::guard(&raw mut bytecode_iterator);
-        let bytecode = BytecodeArrayIterator::current_bytecode(&raw const bytecode_iterator);
+        rt::local!(bytecode_iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(bytecode_iterator, handle_BytecodeArray(bytecode_array, (*this).isolate_), offset);
+        let _bytecode_iterator = rt::guard(bytecode_iterator);
+        let bytecode = BytecodeArrayIterator::current_bytecode(bytecode_iterator);
         if Bytecodes::IsCallRuntime(bytecode) {
             let id: Runtime_FunctionId = if bytecode == bytecode::kInvokeIntrinsic {
-                BytecodeArrayIterator::GetIntrinsicIdOperand(&raw const bytecode_iterator, 0)
+                BytecodeArrayIterator::GetIntrinsicIdOperand(bytecode_iterator, 0)
             } else {
-                BytecodeArrayIterator::GetRuntimeIdOperand(&raw const bytecode_iterator, 0)
+                BytecodeArrayIterator::GetRuntimeIdOperand(bytecode_iterator, 0)
             };
             if DebugEvaluate::IsSideEffectFreeIntrinsic(id) {
                 return true;
@@ -5376,7 +5347,7 @@ impl Debug {
                 reg = Register::current_context();
             }
             _ => {
-                reg = BytecodeArrayIterator::GetRegisterOperand(&raw const bytecode_iterator, 0);
+                reg = BytecodeArrayIterator::GetRegisterOperand(bytecode_iterator, 0);
             }
         }
         let object = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(

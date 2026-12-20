@@ -435,7 +435,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_iter
 use crate::third_party::abseil_cpp::absl::container::internal::btree_container::{
     btree_container_e68d, btree_map_container_2152,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl WasmGraphBuilderBase_9559 {
     #[inline]
@@ -1235,26 +1235,26 @@ impl WasmGraphBuilderBase_e0c4 {
             MemoryRepresentation::Uint8(),
             0,
         ));
-        let mut old_sp_var = rt::room!(ScopedVar_Word64_6f5f);
+        rt::local!(old_sp_var, ScopedVar_Word64_6f5f);
         ScopedVar_Word64_6f5f::ctor(
-            &raw mut old_sp_var,
+            old_sp_var,
             this,
             ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_5af8::IntPtrConstant(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
                 0,
             )),
         );
-        let _old_sp_var = rt::guard(&raw mut old_sp_var);
-        let mut old_limit_var = rt::room!(ScopedVar_Word64_6f5f);
+        let _old_sp_var = rt::guard(old_sp_var);
+        rt::local!(old_limit_var, ScopedVar_Word64_6f5f);
         ScopedVar_Word64_6f5f::ctor(
-            &raw mut old_limit_var,
+            old_limit_var,
             this,
             ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_5af8::IntPtrConstant(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
                 0,
             )),
         );
-        let _old_limit_var = rt::guard(&raw mut old_limit_var);
+        let _old_limit_var = rt::guard(old_limit_var);
         {
             let mut state = rt::room!(AssemblerOpInterface_5af8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -1286,9 +1286,12 @@ impl WasmGraphBuilderBase_e0c4 {
                         0,
                     ));
                     let old_sp = Self::BuildSwitchToTheCentralStack(this, old_limit);
-                    Var_Word64_4298::op_assign(&raw mut old_sp_var.base, ConstOrV_Word64_usize::new_Word64(old_sp));
                     Var_Word64_4298::op_assign(
-                        &raw mut old_limit_var.base,
+                        old_sp_var as *mut Var_Word64_4298,
+                        ConstOrV_Word64_usize::new_Word64(old_sp),
+                    );
+                    Var_Word64_4298::op_assign(
+                        old_limit_var as *mut Var_Word64_4298,
                         ConstOrV_Word64_usize::new_Word64(old_limit),
                     );
                 }
@@ -1302,7 +1305,7 @@ impl WasmGraphBuilderBase_e0c4 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        pair_V_Word64_V_Word64::new_6213(&raw mut old_sp_var, &raw mut old_limit_var)
+        pair_V_Word64_V_Word64::new_6213(old_sp_var, old_limit_var)
     }
 }
 
@@ -1320,26 +1323,26 @@ impl WasmGraphBuilderBase_a1a2 {
             MemoryRepresentation::Uint8(),
             0,
         ));
-        let mut old_sp_var = rt::room!(ScopedVar_Word64_0829);
+        rt::local!(old_sp_var, ScopedVar_Word64_0829);
         ScopedVar_Word64_0829::ctor(
-            &raw mut old_sp_var,
+            old_sp_var,
             this,
             ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_14cc::IntPtrConstant(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base,
                 0,
             )),
         );
-        let _old_sp_var = rt::guard(&raw mut old_sp_var);
-        let mut old_limit_var = rt::room!(ScopedVar_Word64_0829);
+        let _old_sp_var = rt::guard(old_sp_var);
+        rt::local!(old_limit_var, ScopedVar_Word64_0829);
         ScopedVar_Word64_0829::ctor(
-            &raw mut old_limit_var,
+            old_limit_var,
             this,
             ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_14cc::IntPtrConstant(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base,
                 0,
             )),
         );
-        let _old_limit_var = rt::guard(&raw mut old_limit_var);
+        let _old_limit_var = rt::guard(old_limit_var);
         {
             let mut state = rt::room!(AssemblerOpInterface_14cc_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -1371,9 +1374,12 @@ impl WasmGraphBuilderBase_a1a2 {
                         0,
                     ));
                     let old_sp = Self::BuildSwitchToTheCentralStack(this, old_limit);
-                    Var_Word64_50e4::op_assign(&raw mut old_sp_var.base, ConstOrV_Word64_usize::new_Word64(old_sp));
                     Var_Word64_50e4::op_assign(
-                        &raw mut old_limit_var.base,
+                        old_sp_var as *mut Var_Word64_50e4,
+                        ConstOrV_Word64_usize::new_Word64(old_sp),
+                    );
+                    Var_Word64_50e4::op_assign(
+                        old_limit_var as *mut Var_Word64_50e4,
                         ConstOrV_Word64_usize::new_Word64(old_limit),
                     );
                 }
@@ -1387,7 +1393,7 @@ impl WasmGraphBuilderBase_a1a2 {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        pair_V_Word64_V_Word64::new_845a(&raw mut old_sp_var, &raw mut old_limit_var)
+        pair_V_Word64_V_Word64::new_845a(old_sp_var, old_limit_var)
     }
 }
 
@@ -2987,7 +2993,7 @@ impl TurboshaftGraphBuildingInterface {
     ) {
         if (*imm).table_count < TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag::kMaxTableCount as u32
         {
-            rt::large!(table_analysis, TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag);
+            rt::local!(table_analysis, TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag);
             TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag::ctor(table_analysis);
             let _table_analysis = rt::guard(table_analysis);
             if TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag::LowerToBranches(
@@ -3103,7 +3109,7 @@ impl TurboshaftGraphBuildingInterface {
             (*imm).table_count as usize,
         );
         let mut new_block_iterator = BranchTableIterator_NoValidationTag::new(decoder as *mut Decoder, imm);
-        rt::large!(intermediate_blocks, SmallZoneVector_Block_ptr_16);
+        rt::local!(intermediate_blocks, SmallZoneVector_Block_ptr_16);
         SmallZoneVector_Block_ptr_16::ctor(intermediate_blocks, (*decoder).base.zone_);
         let mut default_case: *mut Block = std::ptr::null_mut::<Block>();
         while BranchTableIterator_NoValidationTag::has_next(&raw const new_block_iterator) {
@@ -3679,7 +3685,7 @@ impl TurboshaftGraphBuildingInterface {
     #[inline]
     pub unsafe fn DoReturn(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_cbac, drop_values: u32) {
         let return_count = FunctionSig::return_count((*decoder).base.sig_);
-        rt::large!(return_values, SmallZoneVector_OpIndex_16);
+        rt::local!(return_values, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(return_values, return_count, (*decoder).base.zone_);
         let stack_base: *mut Value = if return_count == 0 {
             std::ptr::null_mut::<Value>()
@@ -4884,7 +4890,7 @@ impl TurboshaftGraphBuildingInterface {
                 turboshaft_graph_building_interface_check_for_exception::kNo,
             ));
         } else {
-            rt::large!(done, Label_Word64);
+            rt::local!(done, Label_Word64);
             Label_Word64::ctor_34d1(
                 done,
                 (*this).base.asm_,
@@ -5183,7 +5189,7 @@ impl TurboshaftGraphBuildingInterface {
         mut start: V_Word32,
     ) -> V_Word32 {
         // Clamp the start index.
-        rt::large!(clamped_start_label, Label_Word32);
+        rt::local!(clamped_start_label, Label_Word32);
         Label_Word32::ctor_973c(
             clamped_start_label,
             (*this).base.asm_,
@@ -5736,13 +5742,13 @@ impl TurboshaftGraphBuildingInterface {
     // Converts a Smi or HeapNumber to an intptr. The input is not validated.
     #[inline]
     pub unsafe fn ChangeTaggedNumberToIntPtr(this: *mut Self, tagged: V_Object) -> V_Word64 {
-        rt::large!(smi_label, Label);
+        rt::local!(smi_label, Label);
         Label::ctor_90d7(smi_label, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _smi_label = rt::guard(smi_label);
-        rt::large!(heapnumber_label, Label);
+        rt::local!(heapnumber_label, Label);
         Label::ctor_90d7(heapnumber_label, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _heapnumber_label = rt::guard(heapnumber_label);
-        rt::large!(done_label, Label_Word64);
+        rt::local!(done_label, Label_Word64);
         Label_Word64::ctor_34d1(
             done_label,
             (*this).base.asm_,
@@ -5920,7 +5926,7 @@ impl TurboshaftGraphBuildingInterface {
         op_type: DataViewOp,
         check_for_exception: TurboshaftGraphBuildingInterface_CheckForException,
     ) -> V_Word64 {
-        rt::large!(done_label, Label_Word64);
+        rt::local!(done_label, Label_Word64);
         Label_Word64::ctor_34d1(
             done_label,
             (*this).base.asm_,
@@ -5928,7 +5934,7 @@ impl TurboshaftGraphBuildingInterface {
             SourceLocation::CurrentIfDebug(),
         );
         let _done_label = rt::guard(done_label);
-        rt::large!(type_error_label, Label);
+        rt::local!(type_error_label, Label);
         Label::ctor_90d7(type_error_label, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _type_error_label = rt::guard(type_error_label);
         AssemblerOpInterface_14cc::ControlFlowHelper_GotoIf_Label(
@@ -6255,13 +6261,13 @@ impl TurboshaftGraphBuildingInterface {
                                 bound
                             } != 0
                             {
-                                let mut final_length = rt::room!(ScopedVar_Word64_0829);
+                                rt::local!(final_length, ScopedVar_Word64_0829);
                                 ScopedVar_Word64_0829::ctor_TurboshaftGraphBuildingInterface_ptr(
-                                    &raw mut final_length,
+                                    final_length,
                                     this,
                                     ConstOrV_Word64_usize::new(0),
                                 );
-                                let _final_length = rt::guard(&raw mut final_length);
+                                let _final_length = rt::guard(final_length);
                                 {
                                     let mut state = rt::room!(AssemblerOpInterface_14cc_ControlFlowHelper_IfState);
                                     let mut iteration: i32 = 0;
@@ -6316,7 +6322,7 @@ impl TurboshaftGraphBuildingInterface {
                                         } != 0
                                         {
                                             Var_Word64_50e4::op_assign(
-                                                &raw mut final_length.base,
+                                                final_length as *mut Var_Word64_50e4,
                                                 ConstOrV_Word64_usize::new_Word64(
                                                     AssemblerOpInterface_14cc::WordPtrSub(
                                                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -6372,7 +6378,7 @@ impl TurboshaftGraphBuildingInterface {
                                         .base
                                         .base,
                                     done_label,
-                                    &tuple_ConstOrV_Word64_usize::new_896d(&raw mut final_length),
+                                    &tuple_ConstOrV_Word64_usize::new_896d(final_length),
                                 );
                             } else if iteration == 1 && {
                                 bound = AssemblerOpInterface_14cc::ControlFlowHelper_BindElse(
@@ -6495,13 +6501,13 @@ impl TurboshaftGraphBuildingInterface {
                         CanThrow::new(true),
                     ));
                     let gsab_length = Self::ChangeTaggedNumberToIntPtr(this, gsab_length_tagged);
-                    let mut gsab_buffer_byte_length = rt::room!(ScopedVar_Word64_0829);
+                    rt::local!(gsab_buffer_byte_length, ScopedVar_Word64_0829);
                     ScopedVar_Word64_0829::ctor_TurboshaftGraphBuildingInterface_ptr(
-                        &raw mut gsab_buffer_byte_length,
+                        gsab_buffer_byte_length,
                         this,
                         ConstOrV_Word64_usize::new(0),
                     );
-                    let _gsab_buffer_byte_length = rt::guard(&raw mut gsab_buffer_byte_length);
+                    let _gsab_buffer_byte_length = rt::guard(gsab_buffer_byte_length);
                     {
                         let mut state = rt::room!(AssemblerOpInterface_14cc_ControlFlowHelper_IfState);
                         let mut iteration: i32 = 0;
@@ -6552,7 +6558,7 @@ impl TurboshaftGraphBuildingInterface {
                             } != 0
                             {
                                 Var_Word64_50e4::op_assign(
-                                    &raw mut gsab_buffer_byte_length.base,
+                                    gsab_buffer_byte_length as *mut Var_Word64_50e4,
                                     ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_14cc::WordPtrSub(
                                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
                                             this as *mut WasmGraphBuilderBase_a1a2,
@@ -6596,7 +6602,7 @@ impl TurboshaftGraphBuildingInterface {
                             .base
                             .base,
                         done_label,
-                        &tuple_ConstOrV_Word64_usize::new_896d(&raw mut gsab_buffer_byte_length),
+                        &tuple_ConstOrV_Word64_usize::new_896d(gsab_buffer_byte_length),
                     );
                 }
                 if bound != 0 {
@@ -6899,10 +6905,10 @@ impl TurboshaftGraphBuildingInterface {
             MemoryRepresentation::TaggedPointer(),
             offset_of!(WasmFastApiCallData, cached_map_) as i32,
         ));
-        rt::large!(if_equal_maps, Label);
+        rt::local!(if_equal_maps, Label);
         Label::ctor_90d7(if_equal_maps, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _if_equal_maps = rt::guard(if_equal_maps);
-        rt::large!(if_unknown_receiver, Label);
+        rt::local!(if_unknown_receiver, Label);
         Label::ctor_90d7(
             if_unknown_receiver,
             (*this).base.asm_,
@@ -7115,11 +7121,11 @@ impl TurboshaftGraphBuildingInterface {
         }
         // Options object.
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
-        rt::large!(inputs, SmallVector_OpIndex_16);
+        rt::local!(inputs, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize(inputs, param_count.wrapping_add(1), rt::zeroed!(allocator_OpIndex));
         let _inputs = rt::guard(inputs);
         *SmallVector_OpIndex_16::op_index(inputs, 0) = receiver_handle;
-        rt::large!(value_out_of_range, Label);
+        rt::local!(value_out_of_range, Label);
         Label::ctor_90d7(
             value_out_of_range,
             (*this).base.asm_,
@@ -7864,7 +7870,7 @@ impl TurboshaftGraphBuildingInterface {
                 ret_val,
             );
         }
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_90d7(done, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_14cc::ControlFlowHelper_Goto_Label(
@@ -8626,7 +8632,7 @@ impl TurboshaftGraphBuildingInterface {
             }
             well_known_import::kParseFloat => {
                 if (*args.add(0)).base.type_.base.is_nullable() {
-                    rt::large!(done, Label_Float64);
+                    rt::local!(done, Label_Float64);
                     Label_Float64::ctor_87d1(
                         done,
                         (*this).base.asm_,
@@ -8812,7 +8818,7 @@ impl TurboshaftGraphBuildingInterface {
                 }
                 // If search is null, replace it with "null".
                 if (*args.add(1)).base.type_.base.is_nullable() {
-                    rt::large!(search_done_label, Label_String_);
+                    rt::local!(search_done_label, Label_String_);
                     Label_String_::ctor_2eab(
                         search_done_label,
                         (*this).base.asm_,
@@ -9597,13 +9603,13 @@ impl TurboshaftGraphBuildingInterface {
                 let implicit_arg: *mut V_ExposedTrustedObject = get_1_V_Word32_99a5(&raw mut parts);
                 let return_count = FunctionSig::return_count((*imm).sig);
                 let feedback_cases = Self::GetFeedbackCases(this, decoder);
-                let mut case_returns = rt::room!(vector_SmallVector_OpIndex_2);
-                vector_SmallVector_OpIndex_2::ctor(&raw mut case_returns, return_count);
-                let _case_returns = rt::guard(&raw mut case_returns);
+                rt::local!(case_returns, vector_SmallVector_OpIndex_2);
+                vector_SmallVector_OpIndex_2::ctor(case_returns, return_count);
+                let _case_returns = rt::guard(case_returns);
                 // The slow path is the non-inlined generic `call_indirect`,
                 // or a deopt node if that is enabled.
                 let kSlowpathCase: i32 = 1;
-                rt::large!(case_blocks, SmallVector_Block_ptr_5);
+                rt::local!(case_blocks, SmallVector_Block_ptr_5);
                 SmallVector_Block_ptr_5::ctor(case_blocks);
                 let _case_blocks = rt::guard(case_blocks);
                 for _ in 0..feedback_cases.size().wrapping_add(kSlowpathCase as usize) {
@@ -9820,7 +9826,7 @@ impl TurboshaftGraphBuildingInterface {
                             SourceLocation::CurrentIfDebug(),
                         );
                     }
-                    rt::large!(direct_returns, SmallZoneVector_Value_4);
+                    rt::local!(direct_returns, SmallZoneVector_Value_4);
                     SmallZoneVector_Value_4::ctor(direct_returns, (*decoder).base.zone_);
                     SmallVector_Value_4_ZoneAllocator_Value::resize_no_init(
                         direct_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
@@ -9871,7 +9877,7 @@ impl TurboshaftGraphBuildingInterface {
                             )
                         {
                             SmallVector_OpIndex_2::push_back(
-                                vector_SmallVector_OpIndex_2::op_index(&raw mut case_returns, ret_),
+                                vector_SmallVector_OpIndex_2::op_index(case_returns, ret_),
                                 (*SmallVector_Value_4_ZoneAllocator_Value::op_index(
                                     direct_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
                                     ret_,
@@ -9908,7 +9914,7 @@ impl TurboshaftGraphBuildingInterface {
                         Self::BuildIndirectCallTargetAndImplicitArg(this, decoder, index_wordptr, *imm, true);
                     let call_target: *mut V_Word32 = get_0_V_Word32_03e2(&raw mut parts_2);
                     let call_implicit_arg: *mut V_ExposedTrustedObject = get_1_V_Word32_99a5(&raw mut parts_2);
-                    rt::large!(indirect_returns, SmallZoneVector_Value_4);
+                    rt::local!(indirect_returns, SmallZoneVector_Value_4);
                     SmallZoneVector_Value_4::ctor(indirect_returns, (*decoder).base.zone_);
                     SmallVector_Value_4_ZoneAllocator_Value::resize_no_init(
                         indirect_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
@@ -9934,7 +9940,7 @@ impl TurboshaftGraphBuildingInterface {
                         )
                     {
                         SmallVector_OpIndex_2::push_back(
-                            vector_SmallVector_OpIndex_2::op_index(&raw mut case_returns, ret_),
+                            vector_SmallVector_OpIndex_2::op_index(case_returns, ret_),
                             (*SmallVector_Value_4_ZoneAllocator_Value::op_index(
                                 indirect_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
                                 ret_,
@@ -9962,7 +9968,7 @@ impl TurboshaftGraphBuildingInterface {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let mut i: usize = 0;
-                while i < vector_SmallVector_OpIndex_2::size(&raw const case_returns) {
+                while i < vector_SmallVector_OpIndex_2::size(case_returns) {
                     (*returns.add(i)).op = V_Any::new_OpIndex(AssemblerOpInterface_14cc::Phi(
                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                             .base_SelectLoweringReducer_49ed
@@ -9972,11 +9978,8 @@ impl TurboshaftGraphBuildingInterface {
                             .base
                             .base
                             .base,
-                        VectorOf_SmallVector_OpIndex_2_ref(vector_SmallVector_OpIndex_2::op_index(
-                            &raw mut case_returns,
-                            i,
-                        ))
-                        .to_Vector_const_OpIndex_OpIndex(),
+                        VectorOf_SmallVector_OpIndex_2_ref(vector_SmallVector_OpIndex_2::op_index(case_returns, i))
+                            .to_Vector_const_OpIndex_OpIndex(),
                         WasmGraphBuilderBase_a1a2::RepresentationFor(
                             this as *mut WasmGraphBuilderBase_a1a2,
                             FunctionSig::GetReturn((*imm).sig, i).base,
@@ -10045,7 +10048,7 @@ impl TurboshaftGraphBuildingInterface {
                 let implicit_arg: *mut V_ExposedTrustedObject = get_1_V_Word32_99a5(&raw mut parts);
                 let feedback_cases = Self::GetFeedbackCases(this, decoder);
                 let kSlowpathCase: i32 = 1;
-                rt::large!(case_blocks, SmallVector_Block_ptr_5);
+                rt::local!(case_blocks, SmallVector_Block_ptr_5);
                 SmallVector_Block_ptr_5::ctor(case_blocks);
                 let _case_blocks = rt::guard(case_blocks);
                 for _ in 0..feedback_cases.size().wrapping_add(kSlowpathCase as usize) {
@@ -10289,13 +10292,13 @@ impl TurboshaftGraphBuildingInterface {
             ));
             let return_count = FunctionSig::return_count(sig);
             let feedback_cases = Self::GetFeedbackCases(this, decoder);
-            let mut case_returns = rt::room!(vector_SmallVector_OpIndex_2);
-            vector_SmallVector_OpIndex_2::ctor(&raw mut case_returns, return_count);
-            let _case_returns = rt::guard(&raw mut case_returns);
+            rt::local!(case_returns, vector_SmallVector_OpIndex_2);
+            vector_SmallVector_OpIndex_2::ctor(case_returns, return_count);
+            let _case_returns = rt::guard(case_returns);
             // The slow path is the non-inlined generic `call_ref`,
             // or a deopt node if that is enabled.
             let kSlowpathCase: i32 = 1;
-            rt::large!(case_blocks, SmallVector_Block_ptr_5);
+            rt::local!(case_blocks, SmallVector_Block_ptr_5);
             SmallVector_Block_ptr_5::ctor(case_blocks);
             let _case_blocks = rt::guard(case_blocks);
             for _ in 0..feedback_cases.size().wrapping_add(kSlowpathCase as usize) {
@@ -10469,7 +10472,7 @@ impl TurboshaftGraphBuildingInterface {
                         SourceLocation::CurrentIfDebug(),
                     );
                 }
-                rt::large!(direct_returns, SmallZoneVector_Value_4);
+                rt::local!(direct_returns, SmallZoneVector_Value_4);
                 SmallZoneVector_Value_4::ctor(direct_returns, (*decoder).base.zone_);
                 SmallVector_Value_4_ZoneAllocator_Value::resize_no_init(
                     direct_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
@@ -10517,7 +10520,7 @@ impl TurboshaftGraphBuildingInterface {
                         )
                     {
                         SmallVector_OpIndex_2::push_back(
-                            vector_SmallVector_OpIndex_2::op_index(&raw mut case_returns, ret_),
+                            vector_SmallVector_OpIndex_2::op_index(case_returns, ret_),
                             (*SmallVector_Value_4_ZoneAllocator_Value::op_index(
                                 direct_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
                                 ret_,
@@ -10554,7 +10557,7 @@ impl TurboshaftGraphBuildingInterface {
                 );
                 let target: *mut V_Word32 = get_0_V_Word32_03e2(&raw mut parts);
                 let implicit_arg: *mut V_ExposedTrustedObject = get_1_V_Word32_99a5(&raw mut parts);
-                rt::large!(ref_returns, SmallZoneVector_Value_4);
+                rt::local!(ref_returns, SmallZoneVector_Value_4);
                 SmallZoneVector_Value_4::ctor(ref_returns, (*decoder).base.zone_);
                 SmallVector_Value_4_ZoneAllocator_Value::resize_no_init(
                     ref_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
@@ -10580,7 +10583,7 @@ impl TurboshaftGraphBuildingInterface {
                     )
                 {
                     SmallVector_OpIndex_2::push_back(
-                        vector_SmallVector_OpIndex_2::op_index(&raw mut case_returns, ret_),
+                        vector_SmallVector_OpIndex_2::op_index(case_returns, ret_),
                         (*SmallVector_Value_4_ZoneAllocator_Value::op_index(
                             ref_returns as *mut SmallVector_Value_4_ZoneAllocator_Value,
                             ret_,
@@ -10608,7 +10611,7 @@ impl TurboshaftGraphBuildingInterface {
                 SourceLocation::CurrentIfDebug(),
             );
             let mut i: usize = 0;
-            while i < vector_SmallVector_OpIndex_2::size(&raw const case_returns) {
+            while i < vector_SmallVector_OpIndex_2::size(case_returns) {
                 (*returns.add(i)).op = V_Any::new_OpIndex(AssemblerOpInterface_14cc::Phi(
                     &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                         .base_SelectLoweringReducer_49ed
@@ -10618,11 +10621,8 @@ impl TurboshaftGraphBuildingInterface {
                         .base
                         .base
                         .base,
-                    VectorOf_SmallVector_OpIndex_2_ref(vector_SmallVector_OpIndex_2::op_index(
-                        &raw mut case_returns,
-                        i,
-                    ))
-                    .to_Vector_const_OpIndex_OpIndex(),
+                    VectorOf_SmallVector_OpIndex_2_ref(vector_SmallVector_OpIndex_2::op_index(case_returns, i))
+                        .to_Vector_const_OpIndex_OpIndex(),
                     WasmGraphBuilderBase_a1a2::RepresentationFor(
                         this as *mut WasmGraphBuilderBase_a1a2,
                         FunctionSig::GetReturn(sig, i).base,
@@ -10678,7 +10678,7 @@ impl TurboshaftGraphBuildingInterface {
             ));
             let feedback_cases = Self::GetFeedbackCases(this, decoder);
             let kSlowpathCase: i32 = 1;
-            rt::large!(case_blocks, SmallVector_Block_ptr_5);
+            rt::local!(case_blocks, SmallVector_Block_ptr_5);
             SmallVector_Block_ptr_5::ctor(case_blocks);
             let _case_blocks = rt::guard(case_blocks);
             for _ in 0..feedback_cases.size().wrapping_add(kSlowpathCase as usize) {
@@ -15457,7 +15457,7 @@ impl TurboshaftGraphBuildingInterface {
         args: *const Value,
     ) -> V_FixedArray {
         let count = FunctionSig::parameter_count((*(*imm).tag).sig);
-        rt::large!(values, SmallZoneVector_OpIndex_16);
+        rt::local!(values, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(values, count, (*decoder).base.zone_);
         for index in 0..count {
             *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
@@ -15725,7 +15725,7 @@ impl TurboshaftGraphBuildingInterface {
                 V_Object::new_WasmExceptionTag(caught_tag),
                 root_index::kUndefinedValue,
             );
-            rt::large!(if_catch, Label_Object);
+            rt::local!(if_catch, Label_Object);
             Label_Object::ctor_6f9c(
                 if_catch,
                 (*this).base.asm_,
@@ -15733,7 +15733,7 @@ impl TurboshaftGraphBuildingInterface {
                 SourceLocation::CurrentIfDebug(),
             );
             let _if_catch = rt::guard(if_catch);
-            rt::large!(no_catch_merge, Label);
+            rt::local!(no_catch_merge, Label);
             Label::ctor_90d7(
                 no_catch_merge,
                 (*this).base.asm_,
@@ -16293,7 +16293,7 @@ impl TurboshaftGraphBuildingInterface {
                 V_Object::new_WasmExceptionTag(caught_tag),
                 root_index::kUndefinedValue,
             );
-            rt::large!(if_catch, Label_Object);
+            rt::local!(if_catch, Label_Object);
             Label_Object::ctor_6f9c(
                 if_catch,
                 (*this).base.asm_,
@@ -16301,7 +16301,7 @@ impl TurboshaftGraphBuildingInterface {
                 SourceLocation::CurrentIfDebug(),
             );
             let _if_catch = rt::guard(if_catch);
-            rt::large!(no_catch_merge, Label);
+            rt::local!(no_catch_merge, Label);
             Label::ctor_90d7(
                 no_catch_merge,
                 (*this).base.asm_,
@@ -17068,9 +17068,9 @@ impl TurboshaftGraphBuildingInterface {
             &AccessBuilder::ForMap(kNoWriteBarrier, SharedFlag::base_new_bool_ref_758fd(false)),
             V_Any::new_Map(map),
         );
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(WasmContinuationObject, stack_obj_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -17097,7 +17097,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base
                 .base,
             &raw mut uninitialized_cont,
-            &raw const access,
+            access,
             V_Any::new_WasmStackObject(stack_obj),
         );
         let cont = AssemblerOpInterface_14cc::FinishInitialization_WasmContinuationObject(
@@ -18918,7 +18918,7 @@ impl TurboshaftGraphBuildingInterface {
     ) {
         let dst_uintptr =
             Self::MemoryAddressToUintPtrOrOOBTrap(this, (*(*imm).memory.memory).address_type, dst.get_Word());
-        rt::large!(sig, FixedSizeSignature_MachineType_1_6);
+        rt::local!(sig, FixedSizeSignature_MachineType_1_6);
         {
             let mut t_1 = rt::room!(FixedSizeSignature_MachineType_1);
             FixedSizeSignature_MachineType::Returns_MachineType(&raw mut t_1, MachineType::Int32());
@@ -19223,13 +19223,13 @@ impl TurboshaftGraphBuildingInterface {
             ConstOrV_Word64_usize::new_Word64(dst_offset),
         );
         // Try to use the largest types first for the transfer.
-        rt::large!(memory_reps, SmallVector_MemoryRepresentation_5);
+        rt::local!(memory_reps, SmallVector_MemoryRepresentation_5);
         SmallVector_MemoryRepresentation_5::ctor(memory_reps);
         let _memory_reps = rt::guard(memory_reps);
         if CpuFeatures::SupportsSimd128() {
             {
                 let mut t_2 = rt::room!([MemoryRepresentation; 5]);
-                rt::large_temp!(t_1, SmallVector_MemoryRepresentation_5);
+                rt::temp!(t_1, SmallVector_MemoryRepresentation_5);
                 SmallVector_MemoryRepresentation_5::ctor_initializer_list_MemoryRepresentation(
                     t_1.p(),
                     initializer_list_MemoryRepresentation {
@@ -19252,7 +19252,7 @@ impl TurboshaftGraphBuildingInterface {
         } else {
             {
                 let mut t_4 = rt::room!([MemoryRepresentation; 4]);
-                rt::large_temp!(t_3, SmallVector_MemoryRepresentation_5);
+                rt::temp!(t_3, SmallVector_MemoryRepresentation_5);
                 SmallVector_MemoryRepresentation_5::ctor_initializer_list_MemoryRepresentation(
                     t_3.p(),
                     initializer_list_MemoryRepresentation {
@@ -19273,7 +19273,7 @@ impl TurboshaftGraphBuildingInterface {
             };
         }
         // Load all of the data into registers.
-        rt::large!(loads, SmallVector_OpIndex_16);
+        rt::local!(loads, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(loads);
         let _loads = rt::guard(loads);
         let mut load_bytes_remaining = bytes_to_copy;
@@ -19622,9 +19622,9 @@ impl TurboshaftGraphBuildingInterface {
             OpIndex::Invalid()
         };
         // Use Simd128 if possible and for the vast bulk of the work.
-        let mut memory_reps = rt::room!(SmallVector_MemoryRepresentation_4);
-        SmallVector_MemoryRepresentation_4::ctor(&raw mut memory_reps);
-        let _memory_reps = rt::guard(&raw mut memory_reps);
+        rt::local!(memory_reps, SmallVector_MemoryRepresentation_4);
+        SmallVector_MemoryRepresentation_4::ctor(memory_reps);
+        let _memory_reps = rt::guard(memory_reps);
         if CpuFeatures::SupportsSimd128() {
             {
                 let mut t_2 = rt::room!([MemoryRepresentation; 4]);
@@ -19645,7 +19645,7 @@ impl TurboshaftGraphBuildingInterface {
                     },
                     rt::zeroed!(allocator_MemoryRepresentation),
                 );
-                SmallVector_MemoryRepresentation_4::op_assign(&raw mut memory_reps, t_1.live())
+                SmallVector_MemoryRepresentation_4::op_assign(memory_reps, t_1.live())
             };
         } else {
             {
@@ -19666,15 +19666,15 @@ impl TurboshaftGraphBuildingInterface {
                     },
                     rt::zeroed!(allocator_MemoryRepresentation),
                 );
-                SmallVector_MemoryRepresentation_4::op_assign(&raw mut memory_reps, t_3.live())
+                SmallVector_MemoryRepresentation_4::op_assign(memory_reps, t_3.live())
             };
         }
         // Write to the destination.
         let mut store_bytes_remaining = bytes_to_copy;
         let mut store_offset: i32 = 0;
         for mem_rep in rt::values(
-            SmallVector_MemoryRepresentation_4::begin(&raw mut memory_reps),
-            SmallVector_MemoryRepresentation_4::end(&raw mut memory_reps),
+            SmallVector_MemoryRepresentation_4::begin(memory_reps),
+            SmallVector_MemoryRepresentation_4::end(memory_reps),
         ) {
             let store_kind = Self::GetMemoryAccessKind(this, mem_rep, strategy);
             let bytes_per_store: u8 = mem_rep.SizeInBytes();
@@ -19957,7 +19957,7 @@ impl TurboshaftGraphBuildingInterface {
         if (*(*imm).table).type_.base.ref_type_kind() == ref_type_kind::kFunction {
             // If the entry has map type Tuple2, call WasmFunctionTableGet which will
             // initialize the function table entry.
-            rt::large!(resolved, Label_Object);
+            rt::local!(resolved, Label_Object);
             Label_Object::ctor_6f9c(
                 resolved,
                 (*this).base.asm_,
@@ -19965,7 +19965,7 @@ impl TurboshaftGraphBuildingInterface {
                 SourceLocation::CurrentIfDebug(),
             );
             let _resolved = rt::guard(resolved);
-            rt::large!(call_runtime, Label);
+            rt::local!(call_runtime, Label);
             Label::ctor_90d7(call_runtime, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _call_runtime = rt::guard(call_runtime);
             AssemblerOpInterface_14cc::ControlFlowHelper_GotoIf_Label_Object(
@@ -20309,7 +20309,7 @@ impl TurboshaftGraphBuildingInterface {
         delta: *const Value,
         result: *mut Value,
     ) {
-        rt::large!(end, Label_Word32);
+        rt::local!(end, Label_Word32);
         Label_Word32::ctor_973c(end, (*this).base.asm_, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         let mut delta_wordptr = V_Word64::new();
@@ -20588,7 +20588,7 @@ impl TurboshaftGraphBuildingInterface {
         result: *mut Value,
     ) {
         let field_count = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
-        rt::large!(args_vector, SmallZoneVector_OpIndex_16);
+        rt::local!(args_vector, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(args_vector, field_count as usize, (*decoder).base.zone_);
         for i in 0..field_count {
             *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
@@ -20617,7 +20617,7 @@ impl TurboshaftGraphBuildingInterface {
         result: *mut Value,
     ) {
         let field_count = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
-        rt::large!(args, SmallZoneVector_OpIndex_16);
+        rt::local!(args, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(args, field_count as usize, (*decoder).base.zone_);
         for i in 0..field_count {
             let field_type = StructType::field((*imm).struct_type, i);
@@ -22266,24 +22266,24 @@ impl TurboshaftGraphBuildingInterface {
                                                 )),
                                                 ConstOrV_Word32_u32::new(1),
                                             );
-                                            let mut src_index_loop = rt::room!(ScopedVar_Word32_e4b5);
+                                            rt::local!(src_index_loop, ScopedVar_Word32_e4b5);
                                             ScopedVar_Word32_e4b5::ctor(
-                                                &raw mut src_index_loop,
+                                                src_index_loop,
                                                 this,
                                                 ConstOrV_Word32_u32::new_Word32(src_end_index),
                                             );
-                                            let _src_index_loop = rt::guard(&raw mut src_index_loop);
-                                            let mut dst_index_loop = rt::room!(ScopedVar_Word32_e4b5);
+                                            let _src_index_loop = rt::guard(src_index_loop);
+                                            rt::local!(dst_index_loop, ScopedVar_Word32_e4b5);
                                             ScopedVar_Word32_e4b5::ctor(
-                                                &raw mut dst_index_loop,
+                                                dst_index_loop,
                                                 this,
                                                 ConstOrV_Word32_u32::new_Word32(dst_end_index),
                                             );
-                                            let _dst_index_loop = rt::guard(&raw mut dst_index_loop);
+                                            let _dst_index_loop = rt::guard(dst_index_loop);
                                             {
-                                                rt::large!(parts, tuple_bool_LoopLabel_Label);
+                                                rt::local!(parts, tuple_bool_LoopLabel_Label);
                                                 {
-                                                    rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                                                    rt::temp!(t_1, __Cr_function_fn_f9fd1);
                                                     AssemblerOpInterface_14cc::ControlFlowHelper_While(
                                                         parts,
                                                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22320,7 +22320,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         .base,
                                                         src_array,
                                                         Var_Word32_427f::to_V_Word32_Word32(
-                                                            &raw const src_index_loop.base,
+                                                            src_index_loop as *const Var_Word32_427f,
                                                         ),
                                                         (*src_imm).array_type,
                                                         true,
@@ -22340,7 +22340,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         .base,
                                                         dst_array,
                                                         Var_Word32_427f::to_V_Word32_Word32(
-                                                            &raw const dst_index_loop.base,
+                                                            dst_index_loop as *const Var_Word32_427f,
                                                         ),
                                                         value,
                                                         element_type,
@@ -22372,7 +22372,7 @@ impl TurboshaftGraphBuildingInterface {
                                                                 );
                                                             } else if iteration == 0
                                                                 && {
-                                                                    bound = AssemblerOpInterface_14cc::ControlFlowHelper_BindIfNot(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_14cc::Uint32LessThan(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32((*src_index).get_Word32()), Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(&raw const src_index_loop.base)), branch_hint::kNone), &raw mut state) as i32;
+                                                                    bound = AssemblerOpInterface_14cc::ControlFlowHelper_BindIfNot(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_14cc::Uint32LessThan(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32((*src_index).get_Word32()), Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(src_index_loop as *const Var_Word32_427f)), branch_hint::kNone), &raw mut state) as i32;
                                                                     bound
                                                                 } != 0
                                                             {
@@ -22399,7 +22399,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         }
                                                     }
                                                     Var_Word32_427f::op_assign(
-                                                        &raw mut src_index_loop.base,
+                                                        src_index_loop as *mut Var_Word32_427f,
                                                         ConstOrV_Word32_u32::new_Word32(
                                                             AssemblerOpInterface_14cc::Word32Sub(
                                                                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22413,14 +22413,14 @@ impl TurboshaftGraphBuildingInterface {
                                                                 .base
                                                                 .base,
                                                                 Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(
-                                                                    &raw const src_index_loop.base,
+                                                                    src_index_loop as *const Var_Word32_427f,
                                                                 ),
                                                                 ConstOrV_Word32_u32::new(1),
                                                             ),
                                                         ),
                                                     );
                                                     Var_Word32_427f::op_assign(
-                                                        &raw mut dst_index_loop.base,
+                                                        dst_index_loop as *mut Var_Word32_427f,
                                                         ConstOrV_Word32_u32::new_Word32(
                                                             AssemblerOpInterface_14cc::Word32Sub(
                                                                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22434,7 +22434,7 @@ impl TurboshaftGraphBuildingInterface {
                                                                 .base
                                                                 .base,
                                                                 Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(
-                                                                    &raw const dst_index_loop.base,
+                                                                    dst_index_loop as *const Var_Word32_427f,
                                                                 ),
                                                                 ConstOrV_Word32_u32::new(1),
                                                             ),
@@ -22461,24 +22461,24 @@ impl TurboshaftGraphBuildingInterface {
                                             bound
                                         } != 0
                                         {
-                                            let mut src_index_loop = rt::room!(ScopedVar_Word32_e4b5);
+                                            rt::local!(src_index_loop, ScopedVar_Word32_e4b5);
                                             ScopedVar_Word32_e4b5::ctor(
-                                                &raw mut src_index_loop,
+                                                src_index_loop,
                                                 this,
                                                 ConstOrV_Word32_u32::new_Word32((*src_index).get_Word32()),
                                             );
-                                            let _src_index_loop_2 = rt::guard(&raw mut src_index_loop);
-                                            let mut dst_index_loop = rt::room!(ScopedVar_Word32_e4b5);
+                                            let _src_index_loop_2 = rt::guard(src_index_loop);
+                                            rt::local!(dst_index_loop, ScopedVar_Word32_e4b5);
                                             ScopedVar_Word32_e4b5::ctor(
-                                                &raw mut dst_index_loop,
+                                                dst_index_loop,
                                                 this,
                                                 ConstOrV_Word32_u32::new_Word32((*dst_index).get_Word32()),
                                             );
-                                            let _dst_index_loop_2 = rt::guard(&raw mut dst_index_loop);
+                                            let _dst_index_loop_2 = rt::guard(dst_index_loop);
                                             {
-                                                rt::large!(parts_2, tuple_bool_LoopLabel_Label);
+                                                rt::local!(parts_2, tuple_bool_LoopLabel_Label);
                                                 {
-                                                    rt::large_temp!(t_2, __Cr_function_fn_f9fd1);
+                                                    rt::temp!(t_2, __Cr_function_fn_f9fd1);
                                                     AssemblerOpInterface_14cc::ControlFlowHelper_While(
                                                         parts_2,
                                                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22516,7 +22516,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         .base,
                                                         src_array,
                                                         Var_Word32_427f::to_V_Word32_Word32(
-                                                            &raw const src_index_loop.base,
+                                                            src_index_loop as *const Var_Word32_427f,
                                                         ),
                                                         (*src_imm).array_type,
                                                         true,
@@ -22536,7 +22536,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         .base,
                                                         dst_array,
                                                         Var_Word32_427f::to_V_Word32_Word32(
-                                                            &raw const dst_index_loop.base,
+                                                            dst_index_loop as *const Var_Word32_427f,
                                                         ),
                                                         value,
                                                         element_type,
@@ -22568,7 +22568,7 @@ impl TurboshaftGraphBuildingInterface {
                                                                 );
                                                             } else if iteration == 0
                                                                 && {
-                                                                    bound = AssemblerOpInterface_14cc::ControlFlowHelper_BindIfNot(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_14cc::Uint32LessThan(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(&raw const src_index_loop.base), ConstOrV_Word32_u32::new_Word32(src_end_index)), branch_hint::kNone), &raw mut state) as i32;
+                                                                    bound = AssemblerOpInterface_14cc::ControlFlowHelper_BindIfNot(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_14cc::Uint32LessThan(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(src_index_loop as *const Var_Word32_427f), ConstOrV_Word32_u32::new_Word32(src_end_index)), branch_hint::kNone), &raw mut state) as i32;
                                                                     bound
                                                                 } != 0
                                                             {
@@ -22595,7 +22595,7 @@ impl TurboshaftGraphBuildingInterface {
                                                         }
                                                     }
                                                     Var_Word32_427f::op_assign(
-                                                        &raw mut src_index_loop.base,
+                                                        src_index_loop as *mut Var_Word32_427f,
                                                         ConstOrV_Word32_u32::new_Word32(
                                                             AssemblerOpInterface_14cc::Word32Add(
                                                                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22609,14 +22609,14 @@ impl TurboshaftGraphBuildingInterface {
                                                                 .base
                                                                 .base,
                                                                 Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(
-                                                                    &raw const src_index_loop.base,
+                                                                    src_index_loop as *const Var_Word32_427f,
                                                                 ),
                                                                 ConstOrV_Word32_u32::new(1),
                                                             ),
                                                         ),
                                                     );
                                                     Var_Word32_427f::op_assign(
-                                                        &raw mut dst_index_loop.base,
+                                                        dst_index_loop as *mut Var_Word32_427f,
                                                         ConstOrV_Word32_u32::new_Word32(
                                                             AssemblerOpInterface_14cc::Word32Add(
                                                                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(
@@ -22630,7 +22630,7 @@ impl TurboshaftGraphBuildingInterface {
                                                                 .base
                                                                 .base,
                                                                 Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(
-                                                                    &raw const dst_index_loop.base,
+                                                                    dst_index_loop as *const Var_Word32_427f,
                                                                 ),
                                                                 ConstOrV_Word32_u32::new(1),
                                                             ),
@@ -24235,7 +24235,7 @@ impl TurboshaftGraphBuildingInterface {
         a_type: ValueType,
         b_type: ValueType,
     ) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_973c(
             done,
             (*this).base.asm_,
@@ -24790,13 +24790,13 @@ impl TurboshaftGraphBuildingInterface {
             )),
             trap_id::kTrapStringOffsetOutOfBounds,
         );
-        rt::large!(onebyte, Label);
+        rt::local!(onebyte, Label);
         Label::ctor_90d7(onebyte, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _onebyte = rt::guard(onebyte);
-        rt::large!(bailout, Label);
+        rt::local!(bailout, Label);
         Label::ctor_90d7(bailout, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _bailout = rt::guard(bailout);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_973c(
             done,
             (*this).base.asm_,
@@ -25170,13 +25170,13 @@ impl TurboshaftGraphBuildingInterface {
             )),
             trap_id::kTrapStringOffsetOutOfBounds,
         );
-        rt::large!(onebyte, Label);
+        rt::local!(onebyte, Label);
         Label::ctor_90d7(onebyte, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _onebyte = rt::guard(onebyte);
-        rt::large!(bailout, Label);
+        rt::local!(bailout, Label);
         Label::ctor_90d7(bailout, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _bailout = rt::guard(bailout);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_973c(
             done,
             (*this).base.asm_,
@@ -25923,7 +25923,7 @@ impl TurboshaftGraphBuildingInterface {
         result: *mut Value,
     ) {
         let string_val = V_String_::Cast_Object(Self::NullCheck(this, string, trap_id::kTrapNullDereference));
-        rt::large!(runtime_label, Label);
+        rt::local!(runtime_label, Label);
         Label::ctor_90d7(
             runtime_label,
             WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2),
@@ -25931,7 +25931,7 @@ impl TurboshaftGraphBuildingInterface {
             SourceLocation::CurrentIfDebug(),
         );
         let _runtime_label = rt::guard(runtime_label);
-        rt::large!(end_label, Label_Word32);
+        rt::local!(end_label, Label_Word32);
         Label_Word32::ctor_973c(
             end_label,
             WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2),
@@ -26405,16 +26405,14 @@ impl TurboshaftGraphBuildingInterface {
         let mut block =
             Assembler_9a5c::NewBlock(WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2));
         {
-            let mut t_1 = rt::room!(TurboshaftGraphBuildingInterface_BlockPhis);
+            rt::local!(t_1, TurboshaftGraphBuildingInterface_BlockPhis);
             TurboshaftGraphBuildingInterface_BlockPhis::ctor_WasmFullDecoder_NoValidationTag_cbac_ptr(
-                &raw mut t_1,
-                decoder,
-                merge,
+                t_1, decoder, merge,
             );
             raw_hash_set_8d60::emplace_Block_ptr_ref_BlockPhis_0(
                 &raw mut (*this).block_phis_.base.base.base,
                 &raw mut block,
-                &raw mut t_1,
+                t_1,
             )
         };
         block
@@ -26555,7 +26553,7 @@ impl TurboshaftGraphBuildingInterface {
         func_ref_or_index: *const Value,
         args: *const Value,
     ) -> V_EagerFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if (*this).parent_frame_state_.base.base.valid() {
@@ -26803,7 +26801,7 @@ impl TurboshaftGraphBuildingInterface {
                 deopt_info_bytecode_offset: u32::MAX,
                 deopt_location_kind: location_kind_for_deopt::kNone,
             };
-            rt::large!(liftoff_result, WasmCompilationResult);
+            rt::local!(liftoff_result, WasmCompilationResult);
             ExecuteLiftoffCompilation(
                 liftoff_result,
                 (*this).env_,
@@ -27545,7 +27543,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     ConstOrV_Word32_u32::new_Word32(converted),
                 );
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_973c(
                     done,
                     (*this).base.asm_,
@@ -27955,7 +27953,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     ConstOrV_Word32_u32::new_Word32(converted),
                 );
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_973c(
                     done,
                     (*this).base.asm_,
@@ -28365,7 +28363,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     ConstOrV_Word32_u32::new_Word32(converted),
                 );
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_973c(
                     done,
                     (*this).base.asm_,
@@ -28775,7 +28773,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     ConstOrV_Word32_u32::new_Word32(converted),
                 );
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_973c(
                     done,
                     (*this).base.asm_,
@@ -29172,7 +29170,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     V_Float32::new_OpIndex(arg),
                 );
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_34d1(
                     done,
                     (*this).base.asm_,
@@ -29596,7 +29594,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     V_Float32::new_OpIndex(arg),
                 );
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_34d1(
                     done,
                     (*this).base.asm_,
@@ -30020,7 +30018,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     V_Float64::new_OpIndex(arg),
                 );
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_34d1(
                     done,
                     (*this).base.asm_,
@@ -30444,7 +30442,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base,
                     V_Float64::new_OpIndex(arg),
                 );
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_34d1(
                     done,
                     (*this).base.asm_,
@@ -31351,7 +31349,7 @@ impl TurboshaftGraphBuildingInterface {
                             MachineType::Uint32(),
                         );
                     }
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_973c(
                         done,
                         (*this).base.asm_,
@@ -32064,7 +32062,7 @@ impl TurboshaftGraphBuildingInterface {
                     )),
                     trap_id::kTrapRemByZero,
                 );
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_973c(
                     done,
                     (*this).base.asm_,
@@ -32819,7 +32817,7 @@ impl TurboshaftGraphBuildingInterface {
                     )),
                     trap_id::kTrapRemByZero,
                 );
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_34d1(
                     done,
                     (*this).base.asm_,
@@ -35081,7 +35079,7 @@ impl TurboshaftGraphBuildingInterface {
             );
             if !(*WasmModule::type_((*decoder).base.module_, sig_index)).is_final {
                 // In this case, a full type check is needed.
-                rt::large!(end, Label);
+                rt::local!(end, Label);
                 Label::ctor_90d7(end, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _end = rt::guard(end);
                 AssemblerOpInterface_14cc::ControlFlowHelper_GotoIf_Label(
@@ -35625,7 +35623,7 @@ impl TurboshaftGraphBuildingInterface {
             Assembler_9a5c::graph_zone(WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)),
             std::ptr::null::<JSWasmCallParameters>(),
         );
-        rt::large!(arg_indices, SmallZoneVector_OpIndex_16);
+        rt::local!(arg_indices, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(
             arg_indices,
             FunctionSig::parameter_count(sig).wrapping_add(1),
@@ -35708,7 +35706,7 @@ impl TurboshaftGraphBuildingInterface {
                 Assembler_9a5c::graph_zone(WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)),
                 std::ptr::null::<JSWasmCallParameters>(),
             );
-            rt::large!(arg_indices, SmallZoneVector_OpIndex_16);
+            rt::local!(arg_indices, SmallZoneVector_OpIndex_16);
             SmallZoneVector_OpIndex_16::ctor(
                 arg_indices,
                 FunctionSig::parameter_count(sig).wrapping_add(1),
@@ -35749,7 +35747,7 @@ impl TurboshaftGraphBuildingInterface {
             // Transform the tail call into a regular call, and return the return
             // values to the caller.
             let return_count = FunctionSig::return_count(sig);
-            rt::large!(returns, SmallZoneVector_Value_16);
+            rt::local!(returns, SmallZoneVector_Value_16);
             SmallZoneVector_Value_16::ctor(returns, (*decoder).base.zone_);
             SmallVector_Value_16_ZoneAllocator_Value::resize_no_init(
                 returns as *mut SmallVector_Value_16_ZoneAllocator_Value,
@@ -35815,7 +35813,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_ThrowDataViewDetachedError::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -35857,7 +35855,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -35899,7 +35897,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_ThrowDataViewTypeError::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -35941,7 +35939,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -35983,7 +35981,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36025,7 +36023,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36067,7 +36065,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmAllocateFixedArray::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36109,7 +36107,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmArrayInitSegment::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36151,7 +36149,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmArrayNewSegment::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36193,7 +36191,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFXResume::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36235,7 +36233,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFXResumeThrow::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36277,7 +36275,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFXResumeThrowRef::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36319,7 +36317,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFloat64ToString::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36361,7 +36359,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFunctionTableGet::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36403,7 +36401,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmGetOwnProperty::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36445,7 +36443,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmI32AtomicWait::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36487,7 +36485,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmI64AtomicWait::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36529,7 +36527,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmIntToString::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36571,7 +36569,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmManagedObjectWait32::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36613,7 +36611,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmManagedObjectWait64::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36655,7 +36653,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmManagedObjectWaitRef::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36697,7 +36695,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmMemoryGrow::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36739,7 +36737,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmPropagateException::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36781,7 +36779,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmRethrow::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36823,7 +36821,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36865,7 +36863,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringAsIter::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36907,7 +36905,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringAsWtf8::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36949,7 +36947,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringCodePointAt::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -36991,7 +36989,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringCompare::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37033,7 +37031,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringConst::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37075,7 +37073,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringEncodeWtf16::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37117,7 +37115,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37159,7 +37157,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringEncodeWtf8::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37201,7 +37199,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37243,7 +37241,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringFromCodePoint::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37285,7 +37283,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringFromDataSegment::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37327,7 +37325,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringHash::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37369,7 +37367,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringIndexOf::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37411,7 +37409,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringIsUSVSequence::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37453,7 +37451,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringMeasureUtf8::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37495,7 +37493,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringMeasureWtf8::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37537,7 +37535,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringNewWtf16::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37579,7 +37577,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringNewWtf16Array::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37621,7 +37619,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringNewWtf8::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37663,7 +37661,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringNewWtf8Array::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37705,7 +37703,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringSliceShared::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37747,7 +37745,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringToDouble::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37789,7 +37787,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringToUtf8Array::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37831,7 +37829,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewIterAdvance::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37873,7 +37871,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewIterNext::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37915,7 +37913,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewIterRewind::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37957,7 +37955,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewIterSlice::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -37999,7 +37997,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf16Encode::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38041,7 +38039,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38083,7 +38081,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf16Slice::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38125,7 +38123,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf8Advance::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38167,7 +38165,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf8Encode::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38209,7 +38207,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringViewWtf8Slice::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38251,7 +38249,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableCopy::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38293,7 +38291,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableFill::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38335,7 +38333,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableGrow::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38377,7 +38375,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableInit::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38419,7 +38417,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableSet::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38461,7 +38459,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmTableSetFuncRef::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38503,7 +38501,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmThrow::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38545,7 +38543,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmThrowRef::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38587,7 +38585,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmWaitqueueNew::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38630,7 +38628,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFXSuspend::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38674,7 +38672,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFXSwitch::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38718,7 +38716,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38762,7 +38760,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38806,7 +38804,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kFunction,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -38842,7 +38840,7 @@ impl TurboshaftGraphBuildingInterface {
             this as *mut WasmGraphBuilderBase_a1a2,
             BuiltinCallDescriptor_WasmJSStringEqual::kFunction,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         for arg in rt::values(args.begin(), args.end()) {
@@ -40370,7 +40368,7 @@ impl TurboshaftGraphBuildingInterface {
         // Initialize the array. Use an external function for large arrays with
         // null/number initializer. Use a loop for small arrays and reference arrays
         // with a non-null initial value.
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_90d7(done, (*this).base.asm_, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         // The builtin cannot handle s128 values other than 0.
@@ -40519,13 +40517,13 @@ impl TurboshaftGraphBuildingInterface {
                 }
             }
         }
-        let mut current_index = rt::room!(ScopedVar_Word32_e4b5);
-        ScopedVar_Word32_e4b5::ctor(&raw mut current_index, this, ConstOrV_Word32_u32::new_Word32(index));
-        let _current_index = rt::guard(&raw mut current_index);
+        rt::local!(current_index, ScopedVar_Word32_e4b5);
+        ScopedVar_Word32_e4b5::ctor(current_index, this, ConstOrV_Word32_u32::new_Word32(index));
+        let _current_index = rt::guard(current_index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_14cc::ControlFlowHelper_While(
                     parts,
                     &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
@@ -40541,7 +40539,7 @@ impl TurboshaftGraphBuildingInterface {
                             t_1.p(),
                             TurboshaftGraphBuildingInterface_ArrayFillImpl_Lambda {
                                 this_: this,
-                                current_index: &raw mut current_index,
+                                current_index,
                                 index: &raw mut index,
                                 length: &raw mut length,
                             },
@@ -40565,7 +40563,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base
                         .base,
                     V_Union_WasmArray_WasmNull::new_WasmArray(array),
-                    Var_Word32_427f::to_V_Word32_Word32(&raw const current_index.base),
+                    Var_Word32_427f::to_V_Word32_Word32(current_index as *const Var_Word32_427f),
                     value,
                     (*type_).element_type(),
                     (*type_).base.is_shared(),
@@ -40574,7 +40572,7 @@ impl TurboshaftGraphBuildingInterface {
                     kind,
                 );
                 Var_Word32_427f::op_assign(
-                    &raw mut current_index.base,
+                    current_index as *mut Var_Word32_427f,
                     ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_14cc::Word32Add(
                         &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                             .base_SelectLoweringReducer_49ed
@@ -40584,7 +40582,7 @@ impl TurboshaftGraphBuildingInterface {
                             .base
                             .base
                             .base,
-                        Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(&raw const current_index.base),
+                        Var_Word32_427f::to_ConstOrV_Word32_u32_Word32(current_index as *const Var_Word32_427f),
                         ConstOrV_Word32_u32::new(1),
                     )),
                 );
@@ -40905,7 +40903,7 @@ impl TurboshaftGraphBuildingInterface {
                 Self::disable_deopts(this);
             }
         }
-        rt::large!(inlinee_args, SmallZoneVector_OpIndex_16);
+        rt::local!(inlinee_args, SmallZoneVector_OpIndex_16);
         SmallZoneVector_OpIndex_16::ctor(
             inlinee_args,
             FunctionSig::parameter_count((*inlinee).sig).wrapping_add(1),
@@ -41040,7 +41038,7 @@ impl TurboshaftGraphBuildingInterface {
                 ))
             };
         }
-        rt::large!(inlinee_decoder, WasmFullDecoder_NoValidationTag_cbac);
+        rt::local!(inlinee_decoder, WasmFullDecoder_NoValidationTag_cbac);
         WasmFullDecoder_NoValidationTag_cbac::ctor_Zone_ptr_ref_313f(
             inlinee_decoder,
             (*decoder).base.zone_,
@@ -41376,21 +41374,21 @@ pub unsafe fn BuildTSGraph(
     mut coverage_data: *mut WasmFunctionCoverageData,
     mut counter_updates: *mut DelayedCounterUpdates,
 ) {
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, PipelineData::allocator(data), c"BuildTSGraph".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    rt::large!(assembler, Assembler_9a5c);
-    Assembler_9a5c::ctor(assembler, data, graph, graph, &raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, PipelineData::allocator(data), c"BuildTSGraph".as_ptr());
+    let _zone = rt::guard(zone);
+    rt::local!(assembler, Assembler_9a5c);
+    Assembler_9a5c::ctor(assembler, data, graph, graph, zone);
     let _assembler = rt::guard(assembler);
-    rt::large!(decoder, WasmFullDecoder_NoValidationTag_cbac);
+    rt::local!(decoder, WasmFullDecoder_NoValidationTag_cbac);
     WasmFullDecoder_NoValidationTag_cbac::ctor_Zone_ptr_bca7(
         decoder,
-        &raw mut zone,
+        zone,
         (*env).module,
         (*env).enabled_features,
         detected,
         func_body,
-        &mut &raw mut zone,
+        &mut { zone },
         &raw mut env,
         assembler,
         &raw mut assumptions,

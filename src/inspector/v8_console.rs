@@ -582,9 +582,9 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut v8Label) {
             return;
         }
-        let mut label = rt::room!(String16);
-        toProtocolString(&raw mut label, V8InspectorImpl::isolate((*this).m_inspector), v8Label);
-        let _label = rt::guard(&raw mut label);
+        rt::local!(label, String16);
+        toProtocolString(label, V8InspectorImpl::isolate((*this).m_inspector), v8Label);
+        let _label = rt::guard(label);
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
         let mut count: i32 = 0;
@@ -594,7 +594,7 @@ impl V8Console {
                 storage,
                 ConsoleHelper::contextId(&raw const helper),
                 (*consoleContext).id(),
-                &raw const label,
+                label,
             );
             {
                 rt::temp!(t_3, String16);
@@ -604,7 +604,7 @@ impl V8Console {
                 String16::op_add(
                     t_1.p(),
                     {
-                        String16::op_add(t_2.p(), &raw const label, {
+                        String16::op_add(t_2.p(), label, {
                             String16::ctor_i8_ptr(t_3.p(), c": ".as_ptr());
                             t_3.live()
                         });
@@ -631,9 +631,9 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut v8Label) {
             return;
         }
-        let mut label = rt::room!(String16);
-        toProtocolString(&raw mut label, V8InspectorImpl::isolate((*this).m_inspector), v8Label);
-        let _label = rt::guard(&raw mut label);
+        rt::local!(label, String16);
+        toProtocolString(label, V8InspectorImpl::isolate((*this).m_inspector), v8Label);
+        let _label = rt::guard(label);
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
         let storage = ConsoleHelper::consoleMessageStorage(&raw mut helper);
@@ -642,7 +642,7 @@ impl V8Console {
                 storage,
                 ConsoleHelper::contextId(&raw const helper),
                 (*consoleContext).id(),
-                &raw const label,
+                label,
             )
         {
             {
@@ -652,7 +652,7 @@ impl V8Console {
                 String16::op_add(
                     t_1.p(),
                     {
-                        op_add(t_2.p(), c"Count for '".as_ptr(), &raw const label);
+                        op_add(t_2.p(), c"Count for '".as_ptr(), label);
                         t_2.live()
                     },
                     {
@@ -707,15 +707,12 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut v8Title) {
             return;
         }
-        let mut title = rt::room!(String16);
-        toProtocolString(&raw mut title, V8InspectorImpl::isolate((*this).m_inspector), v8Title);
-        let _title = rt::guard(&raw mut title);
+        rt::local!(title, String16);
+        toProtocolString(title, V8InspectorImpl::isolate((*this).m_inspector), v8Title);
+        let _title = rt::guard(title);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
-            __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_05020(
-                t_1.p(),
-                V8Console_Profile_Lambda { title: &raw mut title },
-            );
+            rt::temp!(t_1, __Cr_function_fn_313fc);
+            __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_05020(t_1.p(), V8Console_Profile_Lambda { title });
             ConsoleHelper::forEachSession(&raw mut helper, t_1.live());
         }
     }
@@ -748,14 +745,14 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut v8Title) {
             return;
         }
-        let mut title = rt::room!(String16);
-        toProtocolString(&raw mut title, V8InspectorImpl::isolate((*this).m_inspector), v8Title);
-        let _title = rt::guard(&raw mut title);
+        rt::local!(title, String16);
+        toProtocolString(title, V8InspectorImpl::isolate((*this).m_inspector), v8Title);
+        let _title = rt::guard(title);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_b69ce(
                 t_1.p(),
-                V8Console_ProfileEnd_Lambda { title: &raw mut title },
+                V8Console_ProfileEnd_Lambda { title },
             );
             ConsoleHelper::forEachSession(&raw mut helper, t_1.live());
         }
@@ -785,9 +782,9 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut label) {
             return;
         }
-        let mut protocolLabel = rt::room!(String16);
-        toProtocolString(&raw mut protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
-        let _protocolLabel = rt::guard(&raw mut protocolLabel);
+        rt::local!(protocolLabel, String16);
+        toProtocolString(protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
+        let _protocolLabel = rt::guard(protocolLabel);
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
         let storage = ConsoleHelper::consoleMessageStorage(&raw mut helper);
@@ -798,7 +795,7 @@ impl V8Console {
             storage,
             ConsoleHelper::contextId(&raw const helper),
             (*consoleContext).id(),
-            &raw const protocolLabel,
+            protocolLabel,
         ) {
             {
                 rt::temp!(t_2, String16);
@@ -807,7 +804,7 @@ impl V8Console {
                 String16::op_add(
                     t_1.p(),
                     {
-                        op_add(t_2.p(), c"Timer '".as_ptr(), &raw const protocolLabel);
+                        op_add(t_2.p(), c"Timer '".as_ptr(), protocolLabel);
                         t_2.live()
                     },
                     {
@@ -834,9 +831,9 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut label) {
             return;
         }
-        let mut protocolLabel = rt::room!(String16);
-        toProtocolString(&raw mut protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
-        let _protocolLabel = rt::guard(&raw mut protocolLabel);
+        rt::local!(protocolLabel, String16);
+        toProtocolString(protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
+        let _protocolLabel = rt::guard(protocolLabel);
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
         let storage = ConsoleHelper::consoleMessageStorage(&raw mut helper);
@@ -847,7 +844,7 @@ impl V8Console {
             storage,
             ConsoleHelper::contextId(&raw const helper),
             (*consoleContext).id(),
-            &raw const protocolLabel,
+            protocolLabel,
         );
         if !elapsed.base.base.base.base.base.has_value() {
             {
@@ -857,7 +854,7 @@ impl V8Console {
                 String16::op_add(
                     t_1.p(),
                     {
-                        op_add(t_2.p(), c"Timer '".as_ptr(), &raw const protocolLabel);
+                        op_add(t_2.p(), c"Timer '".as_ptr(), protocolLabel);
                         t_2.live()
                     },
                     {
@@ -879,7 +876,7 @@ impl V8Console {
             String16::op_add(
                 t_4.p(),
                 {
-                    String16::op_add(t_5.p(), &raw const protocolLabel, {
+                    String16::op_add(t_5.p(), protocolLabel, {
                         String16::ctor_i8_ptr(t_6.p(), c": ".as_ptr());
                         t_6.live()
                     });
@@ -906,9 +903,9 @@ impl V8Console {
         if !MaybeLocal_String_::ToLocal_String_(&ConsoleHelper::firstArgToString(&raw mut helper), &raw mut label) {
             return;
         }
-        let mut protocolLabel = rt::room!(String16);
-        toProtocolString(&raw mut protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
-        let _protocolLabel = rt::guard(&raw mut protocolLabel);
+        rt::local!(protocolLabel, String16);
+        toProtocolString(protocolLabel, V8InspectorImpl::isolate((*this).m_inspector), label);
+        let _protocolLabel = rt::guard(protocolLabel);
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
         let storage = ConsoleHelper::consoleMessageStorage(&raw mut helper);
@@ -919,7 +916,7 @@ impl V8Console {
             storage,
             ConsoleHelper::contextId(&raw const helper),
             (*consoleContext).id(),
-            &raw const protocolLabel,
+            protocolLabel,
         );
         if !elapsed.base.base.base.base.base.has_value() {
             {
@@ -929,7 +926,7 @@ impl V8Console {
                 String16::op_add(
                     t_1.p(),
                     {
-                        op_add(t_2.p(), c"Timer '".as_ptr(), &raw const protocolLabel);
+                        op_add(t_2.p(), c"Timer '".as_ptr(), protocolLabel);
                         t_2.live()
                     },
                     {
@@ -957,7 +954,7 @@ impl V8Console {
             String16::op_add(
                 t_5.p(),
                 {
-                    String16::op_add(t_6.p(), &raw const protocolLabel, {
+                    String16::op_add(t_6.p(), protocolLabel, {
                         String16::ctor_i8_ptr(t_7.p(), c": ".as_ptr());
                         t_7.live()
                     });
@@ -1042,13 +1039,10 @@ impl V8Console {
         );
         let taskId = TaskInfo::Id(taskInfo);
         Object::Wrap_28417(isolate, &raw const task, taskInfo as *mut Object_Wrappable);
-        let mut nameArgument = rt::room!(String16);
-        toProtocolString(&raw mut nameArgument, isolate, FunctionCallbackInfo_Value::op_index(info, 0).As_String_());
-        let _nameArgument = rt::guard(&raw mut nameArgument);
-        let taskName = StringView::new_u16_ptr(
-            String16::characters16(&raw const nameArgument),
-            String16::length(&raw const nameArgument),
-        );
+        rt::local!(nameArgument, String16);
+        toProtocolString(nameArgument, isolate, FunctionCallbackInfo_Value::op_index(info, 0).As_String_());
+        let _nameArgument = rt::guard(nameArgument);
+        let taskName = StringView::new_u16_ptr(String16::characters16(nameArgument), String16::length(nameArgument));
         V8InspectorImpl::asyncTaskScheduled((*this).m_inspector, taskName, taskId, true);
         ReturnValue_Value::Set_Object(&mut FunctionCallbackInfo_Value::GetReturnValue(info), task);
     }
@@ -1180,9 +1174,9 @@ impl V8Console {
     pub unsafe fn keysCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         ReturnValue_Value::Set_Array(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Array::New(isolate, 0));
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut obj = Local_Object::new();
         if !MaybeLocal_Object::ToLocal_Object(&ConsoleHelper::firstArgAsObject(&raw mut helper), &raw mut obj) {
@@ -1201,9 +1195,9 @@ impl V8Console {
     pub unsafe fn valuesCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         ReturnValue_Value::Set_Array(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Array::New(isolate, 0));
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut obj = Local_Object::new();
         if !MaybeLocal_Object::ToLocal_Object(&ConsoleHelper::firstArgAsObject(&raw mut helper), &raw mut obj) {
@@ -1272,9 +1266,9 @@ pub unsafe fn setFunctionBreakpoint(
 
 impl V8Console {
     pub unsafe fn debugFunctionCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut function = Local_Function::new();
         let mut condition = Local_String_::new();
@@ -1284,10 +1278,10 @@ impl V8Console {
         ) {
             return;
         }
-        if ConsoleCallArguments::Length(&raw const args) > 1
-            && Value::IsString(Local_Value::op_arrow(&ConsoleCallArguments::op_index(&raw const args, 1)))
+        if ConsoleCallArguments::Length(args) > 1
+            && Value::IsString(Local_Value::op_arrow(&ConsoleCallArguments::op_index(args, 1)))
         {
-            condition = ConsoleCallArguments::op_index(&raw const args, 1).As_String_();
+            condition = ConsoleCallArguments::op_index(args, 1).As_String_();
         }
         setFunctionBreakpoint(
             &raw mut helper,
@@ -1300,9 +1294,9 @@ impl V8Console {
     }
 
     pub unsafe fn undebugFunctionCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut function = Local_Function::new();
         if !MaybeLocal_Function::ToLocal_Function(
@@ -1322,9 +1316,9 @@ impl V8Console {
     }
 
     pub unsafe fn monitorFunctionCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut function = Local_Function::new();
         if !MaybeLocal_Function::ToLocal_Function(
@@ -1339,30 +1333,30 @@ impl V8Console {
         {
             name = Function::GetInferredName(Local_Function::op_arrow(&raw const function));
         }
-        let mut functionName = rt::room!(String16);
-        toProtocolStringWithTypeCheck(&raw mut functionName, FunctionCallbackInfo_Value::GetIsolate(info), name);
-        let _functionName = rt::guard(&raw mut functionName);
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(functionName, String16);
+        toProtocolStringWithTypeCheck(functionName, FunctionCallbackInfo_Value::GetIsolate(info), name);
+        let _functionName = rt::guard(functionName);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, String16);
             String16::ctor_i8_ptr(t_1.p(), c"console.log(\"function ".as_ptr());
-            String16Builder::append_String16_ref(&raw mut builder, t_1.live());
+            String16Builder::append_String16_ref(builder, t_1.live());
         }
-        if String16::isEmpty(&raw const functionName) {
+        if String16::isEmpty(functionName) {
             {
                 rt::temp!(t_2, String16);
                 String16::ctor_i8_ptr(t_2.p(), c"(anonymous function)".as_ptr());
-                String16Builder::append_String16_ref(&raw mut builder, t_2.live());
+                String16Builder::append_String16_ref(builder, t_2.live());
             }
         } else {
-            String16Builder::append_String16_ref(&raw mut builder, &raw const functionName);
+            String16Builder::append_String16_ref(builder, functionName);
         }
         {
             rt::temp!(t_3, String16);
             String16::ctor_i8_ptr(t_3.p(), c" called\" + (typeof arguments !== \"undefined\" && arguments.length > 0 ? \" with arguments: \" + Array.prototype.join.call(arguments, \", \") : \"\")) && false".as_ptr());
-            String16Builder::append_String16_ref(&raw mut builder, t_3.live());
+            String16Builder::append_String16_ref(builder, t_3.live());
         }
         {
             rt::temp!(t_4, String16);
@@ -1372,7 +1366,7 @@ impl V8Console {
                 function,
                 V8DebuggerAgentImpl::MonitorCommandBreakpointSource,
                 toV8String(FunctionCallbackInfo_Value::GetIsolate(info), {
-                    String16Builder::toString(t_4.p(), &raw mut builder);
+                    String16Builder::toString(t_4.p(), builder);
                     t_4.live()
                 }),
                 true,
@@ -1381,9 +1375,9 @@ impl V8Console {
     }
 
     pub unsafe fn unmonitorFunctionCallback(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut function = Local_Function::new();
         if !MaybeLocal_Function::ToLocal_Function(
@@ -1407,9 +1401,9 @@ impl V8Console {
         info: *const FunctionCallbackInfo_Value,
         sessionId: i32,
     ) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let mut injectedScript = ConsoleHelper::injectedScript(&raw mut helper, sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
@@ -1434,9 +1428,9 @@ pub unsafe fn inspectImpl(
     if request == kRegular {
         ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), value);
     }
-    let mut args = rt::room!(ConsoleCallArguments);
-    ConsoleCallArguments::ctor(&raw mut args, info);
-    let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), inspector);
+    rt::local!(args, ConsoleCallArguments);
+    ConsoleCallArguments::ctor(args, info);
+    let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), inspector);
     let _helper = rt::guard(&raw mut helper);
     let mut injectedScript = ConsoleHelper::injectedScript(&raw mut helper, sessionId);
     let _injectedScript = rt::guard(&raw mut injectedScript);
@@ -1445,13 +1439,13 @@ pub unsafe fn inspectImpl(
     }
     let mut wrappedObject = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
     let _wrappedObject = rt::guard(&raw mut wrappedObject);
-    let mut response = rt::room!(DispatchResponse);
+    rt::local!(response, DispatchResponse);
     {
         rt::temp!(t_1, String16);
         rt::temp!(t_3, WrapOptions);
         rt::temp!(t_2, WrapOptions);
         InjectedScript::wrapObject(
-            &raw mut response,
+            response,
             injectedScript.op_arrow(),
             value,
             {
@@ -1474,8 +1468,8 @@ pub unsafe fn inspectImpl(
             &raw mut wrappedObject,
         );
     }
-    let _response = rt::guard(&raw mut response);
-    if !DispatchResponse::IsSuccess(&raw const response) {
+    let _response = rt::guard(response);
+    if !DispatchResponse::IsSuccess(response) {
         return;
     }
     let mut hints = DictionaryValue::create();
@@ -1587,9 +1581,9 @@ impl V8Console {
         let mut arg = FunctionCallbackInfo_Value::op_index(info, 0);
         if Value::IsFunction(Local_Value::op_arrow(&raw const arg)) {
             let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-            let mut tryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatch, isolate);
-            let _tryCatch = rt::guard(&raw mut tryCatch);
+            rt::local!(tryCatch, TryCatch);
+            TryCatch::ctor(tryCatch, isolate);
+            let _tryCatch = rt::guard(tryCatch);
             let mut prototype = Local_Value::new();
             if MaybeLocal_Value::ToLocal_Value(
                 &Object::Get_Local_Context_Local_Value(
@@ -1602,8 +1596,8 @@ impl V8Console {
             {
                 arg = prototype;
             }
-            if TryCatch::HasCaught(&raw const tryCatch) {
-                TryCatch::ReThrow(&raw mut tryCatch);
+            if TryCatch::HasCaught(tryCatch) {
+                TryCatch::ReThrow(tryCatch);
                 return;
             }
         }
@@ -1611,9 +1605,9 @@ impl V8Console {
     }
 
     pub unsafe fn inspectedObject(this: *mut Self, info: *const FunctionCallbackInfo_Value, sessionId: i32, num: u32) {
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        let mut helper = ConsoleHelper::new(&raw const args, &ConsoleContext::new(), (*this).m_inspector);
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        let mut helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector);
         let _helper = rt::guard(&raw mut helper);
         let session = ConsoleHelper::session(&raw mut helper, sessionId);
         if !session.is_null() {
@@ -1665,9 +1659,9 @@ impl V8Console {
     pub unsafe fn installAsyncStackTaggingAPI(this: *mut Self, context: Local_Context, console: Local_Object) {
         let isolate = Isolate::GetCurrent();
         let data = Local_Data::new_CppHeapExternal(CppHeapExternal::New_V8Console(isolate, this, Self::kPointerTag));
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         createBoundFunctionProperty(
             context,
             console,
@@ -1680,9 +1674,9 @@ impl V8Console {
 
     pub unsafe fn createCommandLineAPI(this: *mut Self, context: Local_Context, mut sessionId: i32) -> Local_Object {
         let isolate = Isolate::GetCurrent();
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         let commandLineAPI = Object::New(isolate);
         let success: bool = Object::SetPrototype(
             Local_Object::op_arrow(&raw const commandLineAPI),
@@ -1944,9 +1938,9 @@ impl V8Console_CommandLineAPIScope {
             );
             isCommandLineAPIGetter(t_1.live())
         } {
-            let mut microtasks = rt::room!(MicrotasksScope);
-            MicrotasksScope::ctor(&raw mut microtasks, context, MicrotasksScope::kDoNotRunMicrotasks);
-            let _microtasks = rt::guard(&raw mut microtasks);
+            rt::local!(microtasks, MicrotasksScope);
+            MicrotasksScope::ctor(microtasks, context, MicrotasksScope::kDoNotRunMicrotasks);
+            let _microtasks = rt::guard(microtasks);
             if MaybeLocal_Value::ToLocal_Value(
                 &Function::Call(
                     Local_Function::op_arrow(&value.As_Function()),
@@ -2061,14 +2055,14 @@ pub unsafe fn IsUnsafeCommandLineAPIFn(
     name: Local_Name,
     isolate: *mut Isolate,
 ) -> bool {
-    let mut nameStr = rt::room!(string);
+    rt::local!(nameStr, string);
     {
         rt::temp!(t_1, String16);
         toProtocolStringWithTypeCheck(t_1.p(), isolate, Local_Value::new_Name(name));
-        String16::utf8(&raw mut nameStr, t_1.live());
+        String16::utf8(nameStr, t_1.live());
     }
-    let _nameStr = rt::guard(&raw mut nameStr);
-    if set_string_view::count(UnsafeCommandLineAPIFns(), &string::to_string_view(&raw const nameStr)) > 0 {
+    let _nameStr = rt::guard(nameStr);
+    if set_string_view::count(UnsafeCommandLineAPIFns(), &string::to_string_view(nameStr)) > 0 {
         return true;
     }
     let mut descriptor_val = Local_Value::new();
@@ -2117,9 +2111,9 @@ impl V8Console_CommandLineAPIScope {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f4547.p() }),
         );
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         let mut names = Local_Array::new();
         if !MaybeLocal_Array::ToLocal_Array(
             &Object::GetOwnPropertyNames(Local_Object::op_arrow(&raw const commandLineAPI), context),
@@ -2195,9 +2189,9 @@ impl V8Console_CommandLineAPIScope {
             if Isolate::IsExecutionTerminating((*this).m_isolate) {
                 break 'body;
             }
-            let mut microtasksScope = rt::room!(MicrotasksScope);
-            MicrotasksScope::ctor(&raw mut microtasksScope, Self::context(this), MicrotasksScope::kDoNotRunMicrotasks);
-            let _microtasksScope = rt::guard(&raw mut microtasksScope);
+            rt::local!(microtasksScope, MicrotasksScope);
+            MicrotasksScope::ctor(microtasksScope, Self::context(this), MicrotasksScope::kDoNotRunMicrotasks);
+            let _microtasksScope = rt::guard(microtasksScope);
             let names = V8Console_CommandLineAPIScope_Data::installedMethods(
                 BasicPersistent_Data_StrongPersistentPolicy::op_arrow(&raw const (*this).m_data),
                 (*this).m_isolate,
@@ -2712,9 +2706,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::Clear(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::Clear(console, args, &ConsoleContext::new());
     }
 
     #[inline]
@@ -2726,9 +2720,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::Dir(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::Dir(console, args, &ConsoleContext::new());
     }
 
     #[inline]
@@ -2740,9 +2734,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::DirXml(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::DirXml(console, args, &ConsoleContext::new());
     }
 
     #[inline]
@@ -2754,9 +2748,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::Profile(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::Profile(console, args, &ConsoleContext::new());
     }
 
     #[inline]
@@ -2768,9 +2762,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::ProfileEnd(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::ProfileEnd(console, args, &ConsoleContext::new());
     }
 
     #[inline]
@@ -2782,9 +2776,9 @@ impl V8Console {
         );
         rt::check!(!console.is_null(), V8_Fatal, c"(console) != nullptr");
         rt::check!(!(*console).m_inspector.is_null(), V8_Fatal, c"(console->m_inspector) != nullptr");
-        let mut args = rt::room!(ConsoleCallArguments);
-        ConsoleCallArguments::ctor(&raw mut args, info);
-        Self::Table(console, &raw const args, &ConsoleContext::new());
+        rt::local!(args, ConsoleCallArguments);
+        ConsoleCallArguments::ctor(args, info);
+        Self::Table(console, args, &ConsoleContext::new());
     }
 
     #[inline]

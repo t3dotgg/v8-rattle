@@ -518,13 +518,11 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
 ) -> Handle_DebugScriptScopeInfo {
     let zone = Scope::zone(script_scope as *const Scope);
     let mut string_table = ZoneVector_const_AstRawString_ptr::new(zone);
-    let mut string_map = rt::room!(ZoneAbslFlatHashMap_1a57);
-    ZoneAbslFlatHashMap_1a57::ctor(&raw mut string_map, zone, 0);
-    let _string_map = rt::guard(&raw mut string_map);
-    let get_or_insert_string = SerializeDebugScriptScopeInfo_Lambda_462 {
-        string_map: &raw mut string_map,
-        string_table: &raw mut string_table,
-    };
+    rt::local!(string_map, ZoneAbslFlatHashMap_1a57);
+    ZoneAbslFlatHashMap_1a57::ctor(string_map, zone, 0);
+    let _string_map = rt::guard(string_map);
+    let get_or_insert_string =
+        SerializeDebugScriptScopeInfo_Lambda_462 { string_map, string_table: &raw mut string_table };
     let mut all_scopes = vector_Scope_ptr::new();
     let _all_scopes = rt::guard(&raw mut all_scopes);
     let mut scope_to_index = unordered_map_Scope_ptr_i32::new();
@@ -923,10 +921,10 @@ pub unsafe fn EnsureDebugScriptScopeInfo(
     }
     let mut compile_state = UnoptimizedCompileState::new();
     let _compile_state = rt::guard(&raw mut compile_state);
-    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
     let _reusable_state = rt::guard(reusable_state);
-    rt::large!(info, ParseInfo);
+    rt::local!(info, ParseInfo);
     ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
     let _info = rt::guard(info);
     if !ParseProgram_MaybeDirectHandle_ScopeInfo(

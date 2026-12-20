@@ -151,22 +151,22 @@ impl LoopPeelingTest {
     pub unsafe fn GetLoopTree(this: *mut Self) -> *mut LoopTree {
         if (*v8_flags.p()).trace_turbo_graph.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)))
             };
         }
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
             c"GetLoopTree".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         LoopFinder::BuildLoopTree(
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
-            &raw mut zone,
+            zone,
         )
     }
 
@@ -262,7 +262,7 @@ impl LoopPeelingTest {
         let peeled = LoopPeeler::Peel(&raw mut peeler, loop_);
         if (*v8_flags.p()).trace_turbo_graph.to_bool() {
             {
-                rt::large_temp!(t_5, StdoutStream);
+                rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
                 op_shl_StdoutStream_AsRPO_0(t_5.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)))
             };

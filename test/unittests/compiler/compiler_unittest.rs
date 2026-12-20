@@ -201,20 +201,20 @@ pub unsafe fn Compile(source: *const i8) -> DirectHandle_JSFunction {
     )
     .ToHandleChecked();
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             shared,
             DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(isolate)),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
     }
 }
 
 pub unsafe fn Inc(isolate: *mut crate::src::execution::isolate::Isolate, x: i32) -> f64 {
     let source: *const i8 = c"result = %d + 1;".as_ptr();
-    rt::large!(buffer, array_i8_512);
+    rt::local!(buffer, array_i8_512);
     SNPrintF(span_i8::new_i8_512(buffer), source, rt::va!(x));
     let fun = Compile(array_i8_512::data(buffer));
     if fun.is_null() {
@@ -913,9 +913,9 @@ impl CompilerTestWithPrintExtension_Print_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let source: *const i8 = c"for (n = 0; n < 100; ++n) print(n, 1, 2);".as_ptr();
         let fun = Compile(source);
         if fun.is_null() {
@@ -1449,9 +1449,9 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let source: *const i8 = c"function foo(a) { gc(), print(a); }".as_ptr();
         let fun0 = Compile(source);
         {
@@ -1875,7 +1875,7 @@ impl CompilerTest_GetScriptLineNumber_Test {
         );
         let max_rows: i32 = 1000;
         let buffer_size: i32 = max_rows.wrapping_add(size_of::<[i8; 16]>() as i32);
-        rt::large!(buffer, array_i8_1016);
+        rt::local!(buffer, array_i8_1016);
         rt::memset_inline(
             array_i8_1016::data(buffer) as *mut rt::c_void,
             b'\n' as i32,
@@ -3005,12 +3005,12 @@ impl CompilerTest_CompileFunction_Test {
                 }
             }
         }
-        let mut no_compile = rt::room!(DisallowCompilation);
+        rt::local!(no_compile, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(
-            &raw mut no_compile,
+            no_compile,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let _no_compile = rt::guard(&raw mut no_compile);
+        let _no_compile = rt::guard(no_compile);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
@@ -5024,9 +5024,9 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source_2 = rt::guard(&raw mut script_source);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -5078,7 +5078,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -5123,9 +5123,9 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source_3 = rt::guard(&raw mut script_source);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -5177,7 +5177,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -5323,9 +5323,9 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"test".as_ptr())),
             22,
             41,
@@ -5339,7 +5339,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"throw new Error()".as_ptr()),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -5477,9 +5477,9 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                 }
             }
         }
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         Isolate::SetCaptureStackTraceForUncaughtExceptions(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             true,
@@ -5535,7 +5535,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -5571,9 +5571,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    !TryCatch::Exception(&raw const try_catch).base.base.IsEmpty(),
-                ),
+                assertion_result: AssertionResult::new_bool_0(!TryCatch::Exception(try_catch).base.base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -5607,7 +5605,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                 }
             }
         }
-        let stack = Exception::GetStackTrace(TryCatch::Exception(&raw const try_catch));
+        let stack = Exception::GetStackTrace(TryCatch::Exception(try_catch));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!stack.base.base.IsEmpty()),
@@ -5833,9 +5831,9 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
             // Regression test for v8:6190
             {
-                let mut origin = rt::room!(ScriptOrigin);
+                rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
-                    &raw mut origin,
+                    origin,
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"test".as_ptr(),
@@ -5852,16 +5850,16 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                     v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"return event".as_ptr()),
-                    &raw const origin,
+                    origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source = rt::guard(&raw mut script_source);
                 let mut params: [Local_String_; 1] =
                     [v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"event".as_ptr())];
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
@@ -5873,20 +5871,20 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     ScriptCompiler::kNoCacheNoReason,
                 );
                 let op: *const i8 = c"v8::ScriptCompiler::CompileFunction".as_ptr();
-                if TryCatch::HasCaught(&raw const try_catch) {
-                    let mut error = rt::room!(String__Utf8Value);
+                if TryCatch::HasCaught(try_catch) {
+                    rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
-                        &raw mut error,
+                        error,
                         v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                         Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
-                            Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch)),
+                            Local_Value::op_arrow(&TryCatch::Exception(try_catch)),
                             TestWithContext::context(this as *const TestWithContext),
                         ))),
                     );
-                    let _error = rt::guard(&raw mut error);
+                    let _error = rt::guard(error);
                     V8_Fatal(
                         c"Unexpected exception thrown during %s:\n\t%s\n".as_ptr(),
-                        rt::va!(op, String__Utf8Value::op_deref(&raw mut error)),
+                        rt::va!(op, String__Utf8Value::op_deref(error)),
                     );
                 }
                 let fun = MaybeLocal_Function::ToLocalChecked(&raw mut maybe_fun);
@@ -5928,7 +5926,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(&raw const try_catch)),
+                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
                         expected_result: true,
                     };
                     let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -6013,9 +6011,9 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
             }
             // With no parameters:
             {
-                let mut origin = rt::room!(ScriptOrigin);
+                rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
-                    &raw mut origin,
+                    origin,
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"test".as_ptr(),
@@ -6032,14 +6030,14 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                     v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"return 0".as_ptr()),
-                    &raw const origin,
+                    origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source_2 = rt::guard(&raw mut script_source);
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch_2 = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch_2 = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
@@ -6051,20 +6049,20 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     ScriptCompiler::kNoCacheNoReason,
                 );
                 let op: *const i8 = c"v8::ScriptCompiler::CompileFunction".as_ptr();
-                if TryCatch::HasCaught(&raw const try_catch) {
-                    let mut error = rt::room!(String__Utf8Value);
+                if TryCatch::HasCaught(try_catch) {
+                    rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
-                        &raw mut error,
+                        error,
                         v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                         Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
-                            Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch)),
+                            Local_Value::op_arrow(&TryCatch::Exception(try_catch)),
                             TestWithContext::context(this as *const TestWithContext),
                         ))),
                     );
-                    let _error_2 = rt::guard(&raw mut error);
+                    let _error_2 = rt::guard(error);
                     V8_Fatal(
                         c"Unexpected exception thrown during %s:\n\t%s\n".as_ptr(),
-                        rt::va!(op, String__Utf8Value::op_deref(&raw mut error)),
+                        rt::va!(op, String__Utf8Value::op_deref(error)),
                     );
                 }
                 let fun = MaybeLocal_Function::ToLocalChecked(&raw mut maybe_fun);
@@ -6106,7 +6104,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(&raw const try_catch)),
+                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
                         expected_result: true,
                     };
                     let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -6191,9 +6189,9 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
             }
             // With a name:
             {
-                let mut origin = rt::room!(ScriptOrigin);
+                rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
-                    &raw mut origin,
+                    origin,
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"test".as_ptr(),
@@ -6210,14 +6208,14 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                     v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"return 0".as_ptr()),
-                    &raw const origin,
+                    origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source_3 = rt::guard(&raw mut script_source);
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch_3 = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch_3 = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
@@ -6229,20 +6227,20 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     ScriptCompiler::kNoCacheNoReason,
                 );
                 let op: *const i8 = c"v8::ScriptCompiler::CompileFunction".as_ptr();
-                if TryCatch::HasCaught(&raw const try_catch) {
-                    let mut error = rt::room!(String__Utf8Value);
+                if TryCatch::HasCaught(try_catch) {
+                    rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
-                        &raw mut error,
+                        error,
                         v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                         Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
-                            Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch)),
+                            Local_Value::op_arrow(&TryCatch::Exception(try_catch)),
                             TestWithContext::context(this as *const TestWithContext),
                         ))),
                     );
-                    let _error_3 = rt::guard(&raw mut error);
+                    let _error_3 = rt::guard(error);
                     V8_Fatal(
                         c"Unexpected exception thrown during %s:\n\t%s\n".as_ptr(),
-                        rt::va!(op, String__Utf8Value::op_deref(&raw mut error)),
+                        rt::va!(op, String__Utf8Value::op_deref(error)),
                     );
                 }
                 let fun = MaybeLocal_Function::ToLocalChecked(&raw mut maybe_fun);
@@ -6284,7 +6282,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(&raw const try_catch)),
+                        assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
                         expected_result: true,
                     };
                     let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -6713,12 +6711,12 @@ impl CompilerTest_ShallowEagerCompilation_Test {
             ScriptCompiler::kNoCacheNoReason,
         ));
         {
-            let mut no_compile_expected = rt::room!(DisallowCompilation);
+            rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(
-                &raw mut no_compile_expected,
+                no_compile_expected,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let _no_compile_expected = rt::guard(&raw mut no_compile_expected);
+            let _no_compile_expected = rt::guard(no_compile_expected);
             let result = MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 TestWithContext::context(this as *const TestWithContext),
@@ -6867,12 +6865,12 @@ impl CompilerTest_DeepEagerCompilation_Test {
             ScriptCompiler::kNoCacheNoReason,
         ));
         {
-            let mut no_compile_expected = rt::room!(DisallowCompilation);
+            rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(
-                &raw mut no_compile_expected,
+                no_compile_expected,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let _no_compile_expected = rt::guard(&raw mut no_compile_expected);
+            let _no_compile_expected = rt::guard(no_compile_expected);
             let result = MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 TestWithContext::context(this as *const TestWithContext),
@@ -7018,13 +7016,10 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
         CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         ));
-        let mut heap_statistics = rt::room!(HeapStatistics);
-        HeapStatistics::ctor(&raw mut heap_statistics);
-        Isolate::GetHeapStatistics(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut heap_statistics,
-        );
-        let peak_mem_after_init = HeapStatistics::peak_malloced_memory(&raw mut heap_statistics);
+        rt::local!(heap_statistics, HeapStatistics);
+        HeapStatistics::ctor(heap_statistics);
+        Isolate::GetHeapStatistics(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), heap_statistics);
+        let peak_mem_after_init = HeapStatistics::peak_malloced_memory(heap_statistics);
         rt::printf(c"peak memory after init:          %8zu\n".as_ptr(), rt::va!(peak_mem_after_init));
         // Peak memory during lazy compilation should converge to the same value
         // (usually after 1-2 iterations).
@@ -7038,11 +7033,8 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            Isolate::GetHeapStatistics(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                &raw mut heap_statistics,
-            );
-            let peak_mem = HeapStatistics::peak_malloced_memory(&raw mut heap_statistics);
+            Isolate::GetHeapStatistics(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), heap_statistics);
+            let peak_mem = HeapStatistics::peak_malloced_memory(heap_statistics);
             rt::printf(c"peak memory after lazy compile:  %8zu\n".as_ptr(), rt::va!(peak_mem));
             vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut peak_mem_after_lazy_compile, &raw const peak_mem);
         }
@@ -7062,11 +7054,8 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
             ScriptCompiler::kEagerCompile,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        Isolate::GetHeapStatistics(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut heap_statistics,
-        );
-        let peak_mem_after_eager_compile = HeapStatistics::peak_malloced_memory(&raw mut heap_statistics);
+        Isolate::GetHeapStatistics(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), heap_statistics);
+        let peak_mem_after_eager_compile = HeapStatistics::peak_malloced_memory(heap_statistics);
         rt::printf(c"peak memory after eager compile: %8zu\n".as_ptr(), rt::va!(peak_mem_after_eager_compile));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7296,7 +7285,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
         // with --turbo-instruction-scheduling), causing register allocation to bail
         // out while keeping bytecode small enough to enter concurrent compilation.
         // Build the source in C++ so no JS helper callbacks tier up concurrently.
-        rt::large!(js_stream, ostringstream);
+        rt::local!(js_stream, ostringstream);
         ostringstream::ctor(js_stream);
         let _js_stream = rt::guard(js_stream);
         op_shl_char_traits_i8_i8_ptr(js_stream as *mut ostream, c"{\n  function cb() { return arguments.length; }\n  %NeverOptimizeFunction(cb);\n  function wide_target(x, p) {\n    let result = 0;\n    for (let i = 0; i < 10; ++i) {\n      if (x < 0) {\n".as_ptr());
@@ -7331,18 +7320,18 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
             js_source: &raw const js_source,
         };
         {
-            let mut maglev = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut maglev, &raw mut (*v8_flags.p()).maglev, false);
-            let _maglev = rt::guard(&raw mut maglev);
+            rt::local!(maglev, FlagScope_bool);
+            FlagScope_bool::ctor(maglev, &raw mut (*v8_flags.p()).maglev, false);
+            let _maglev = rt::guard(maglev);
             {
                 let mut t_1 = rt::room!([bool; 2]);
                 *(&raw mut t_1 as *mut bool) = false;
                 *(&raw mut t_1 as *mut bool).add(1) = true;
                 let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
                 for turbolev in rt::values(range_1.begin(), range_1.end()) {
-                    let mut turbolev_scope = rt::room!(FlagScope_bool);
-                    FlagScope_bool::ctor(&raw mut turbolev_scope, &raw mut (*v8_flags.p()).turbolev, turbolev);
-                    let _turbolev_scope = rt::guard(&raw mut turbolev_scope);
+                    rt::local!(turbolev_scope, FlagScope_bool);
+                    FlagScope_bool::ctor(turbolev_scope, &raw mut (*v8_flags.p()).turbolev, turbolev);
+                    let _turbolev_scope = rt::guard(turbolev_scope);
                     let _scope =
                         rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
                     let wide = CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda::call(
@@ -7464,12 +7453,12 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                 this as *const v8_TestWithIsolate,
             )),
         ) {
-            let mut maglev = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut maglev, &raw mut (*v8_flags.p()).maglev, true);
-            let _maglev_2 = rt::guard(&raw mut maglev);
-            let mut destroy_sync = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut destroy_sync, &raw mut (*v8_flags.p()).maglev_destroy_on_background, false);
-            let _destroy_sync = rt::guard(&raw mut destroy_sync);
+            rt::local!(maglev, FlagScope_bool);
+            FlagScope_bool::ctor(maglev, &raw mut (*v8_flags.p()).maglev, true);
+            let _maglev_2 = rt::guard(maglev);
+            rt::local!(destroy_sync, FlagScope_bool);
+            FlagScope_bool::ctor(destroy_sync, &raw mut (*v8_flags.p()).maglev_destroy_on_background, false);
+            let _destroy_sync = rt::guard(destroy_sync);
             let _scope_2 = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
             let wide = CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda::call(
                 &raw const prepare_wide_target,
@@ -7675,12 +7664,12 @@ pub struct CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambd
 impl CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> DirectHandle_JSFunction {
-        let mut no_turbo = rt::room!(FlagScope_const_i8_ptr);
-        FlagScope_const_i8_ptr::ctor(&raw mut no_turbo, &raw mut (*v8_flags.p()).turbo_filter, c"~".as_ptr());
-        let _no_turbo = rt::guard(&raw mut no_turbo);
-        let mut no_maglev = rt::room!(FlagScope_const_i8_ptr);
-        FlagScope_const_i8_ptr::ctor(&raw mut no_maglev, &raw mut (*v8_flags.p()).maglev_filter, c"~".as_ptr());
-        let _no_maglev = rt::guard(&raw mut no_maglev);
+        rt::local!(no_turbo, FlagScope_const_i8_ptr);
+        FlagScope_const_i8_ptr::ctor(no_turbo, &raw mut (*v8_flags.p()).turbo_filter, c"~".as_ptr());
+        let _no_turbo = rt::guard(no_turbo);
+        rt::local!(no_maglev, FlagScope_const_i8_ptr);
+        FlagScope_const_i8_ptr::ctor(no_maglev, &raw mut (*v8_flags.p()).maglev_filter, c"~".as_ptr());
+        let _no_maglev = rt::guard(no_maglev);
         v8_TestWithIsolate::RunJS((*this).this_ as *mut v8_TestWithIsolate, string::c_str((*this).js_source));
         crate::src::execution::isolate::Isolate::WaitForConcurrentOptimizationJobs(v8_TestWithIsolate::i_isolate(
             (*this).this_ as *const v8_TestWithIsolate,
@@ -7810,18 +7799,18 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let source: *const i8 = c"var a = 0;".as_ptr();
-        let mut streamed_source = rt::room!(ScriptCompiler_StreamedSource);
+        rt::local!(streamed_source, ScriptCompiler_StreamedSource);
         ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-            &raw mut streamed_source,
+            streamed_source,
             unique_ptr_ExternalSourceStream::new_c4c6(
                 &mut rt::scoped(make_unique_DummySourceStream_i8_ptr_ref_0(source)).0,
             ),
             ScriptCompiler_StreamedSource::UTF8,
         );
-        let _streamed_source = rt::guard(&raw mut streamed_source);
+        let _streamed_source = rt::guard(streamed_source);
         let mut task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut streamed_source,
+            streamed_source,
             script_type::kClassic,
             ScriptCompiler::kNoCompileOptions,
             None,
@@ -7845,7 +7834,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
             let mut t_1 = rt::room!(ScriptOrigin);
             v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
                 Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
-                &raw mut streamed_source,
+                streamed_source,
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, source),
                 {
                     ScriptOrigin::ctor(
@@ -8051,14 +8040,14 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         for _ in 0..3i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 crate::src::execution::isolate::Isolate::heap(TestWithNativeContext::isolate(
                     this as *const TestWithNativeContext,
                 )),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             v8_TestWithIsolate::InvokeMajorGC(
                 this as *mut v8_TestWithIsolate,
                 std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
@@ -8131,20 +8120,20 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithNativeContext::isolate(
                 this as *const TestWithNativeContext,
             )));
-            let mut streamed_source = rt::room!(ScriptStreamingData);
+            rt::local!(streamed_source, ScriptStreamingData);
             ScriptStreamingData::ctor(
-                &raw mut streamed_source,
+                streamed_source,
                 unique_ptr_ExternalSourceStreamBase::new_c689(
                     &mut rt::scoped(make_unique_DummySourceStream_i8_ptr_ref_0(source)).0,
                 ),
                 ScriptCompiler_StreamedSource::UTF8,
             );
-            let _streamed_source = rt::guard(&raw mut streamed_source);
+            let _streamed_source = rt::guard(streamed_source);
             let mut details = ScriptCompiler_CompilationDetails::new();
             unique_ptr_BackgroundCompileTask::op_assign(
-                &raw mut streamed_source.task,
+                &raw mut (*streamed_source).task,
                 &mut rt::scoped(make_unique_9711(
-                    &raw mut streamed_source,
+                    streamed_source,
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                     script_type::kClassic,
                     ScriptCompiler::kNoCompileOptions,
@@ -8153,19 +8142,16 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 .0,
             );
             BackgroundCompileTask::RunOnMainThread(
-                streamed_source.task.op_arrow(),
+                (*streamed_source).task.op_arrow(),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
             let mut top_level_sfi = DirectHandle_SharedFunctionInfo::new();
             {
                 // Use a manual GC scope, because we want to test a GC in a very precise
                 // spot in the merge.
-                let mut manual_gc = rt::room!(ManualGCScope);
-                ManualGCScope::ctor(
-                    &raw mut manual_gc,
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                );
-                let _manual_gc = rt::guard(&raw mut manual_gc);
+                rt::local!(manual_gc, ManualGCScope);
+                ManualGCScope::ctor(manual_gc, TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+                let _manual_gc = rt::guard(manual_gc);
                 rt::check!(
                     !TaggedArrayBase_WeakFixedArray_MaybeObject::get(
                         Script::infos(old_script.op_arrow().op_arrow()).op_arrow()
@@ -8203,7 +8189,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 BackgroundMergeTask::ForceGCDuringNextMergeForTesting();
                 top_level_sfi = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                     BackgroundCompileTask::FinalizeScript(
-                        streamed_source.task.op_arrow(),
+                        (*streamed_source).task.op_arrow(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         DirectHandle_String_::new_String_(source_string),
                         &ScriptDetails::new(),
@@ -8229,16 +8215,16 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"top_level_sfi->script() == *old_script");
             let top_level: DirectHandle_JSFunction = {
-                let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                rt::local!(t_1, Factory_JSFunctionBuilder);
                 Factory_JSFunctionBuilder::ctor(
-                    &raw mut t_1,
+                    t_1,
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                     top_level_sfi,
                     DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                     )),
                 );
-                DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+                DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
             };
             let global = DirectHandle_JSObject::new_Tagged_JSObject(
                 Tagged_JSObject::new_JSGlobalObject(Context::global_object(
@@ -8560,16 +8546,16 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             c"Is<Undefined>(script->infos()->get(kHId))"
         );
         let top_level: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
                 top_level_sfi,
                 DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(
                     TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
                 )),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         let global = DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(Context::global_object(
@@ -8779,16 +8765,16 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         let top_level: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 top_level_sfi,
                 DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 )),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         let global = DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(Context::global_object(
@@ -8826,20 +8812,20 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             Vector_const_DirectHandle_Object::new(),
         )
         .Check();
-        let mut streamed_source = rt::room!(ScriptStreamingData);
+        rt::local!(streamed_source, ScriptStreamingData);
         ScriptStreamingData::ctor(
-            &raw mut streamed_source,
+            streamed_source,
             unique_ptr_ExternalSourceStreamBase::new_c689(
                 &mut rt::scoped(make_unique_DummySourceStream_i8_ptr_ref_0(source)).0,
             ),
             ScriptCompiler_StreamedSource::UTF8,
         );
-        let _streamed_source = rt::guard(&raw mut streamed_source);
+        let _streamed_source = rt::guard(streamed_source);
         let mut details = ScriptCompiler_CompilationDetails::new();
         unique_ptr_BackgroundCompileTask::op_assign(
-            &raw mut streamed_source.task,
+            &raw mut (*streamed_source).task,
             &mut rt::scoped(make_unique_9711(
-                &raw mut streamed_source,
+                streamed_source,
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 script_type::kClassic,
                 ScriptCompiler::kNoCompileOptions,
@@ -8848,11 +8834,11 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             .0,
         );
         BackgroundCompileTask::RunOnMainThread(
-            streamed_source.task.op_arrow(),
+            (*streamed_source).task.op_arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         BackgroundCompileTask::FinalizeScript(
-            streamed_source.task.op_arrow(),
+            (*streamed_source).task.op_arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             DirectHandle_String_::new_String_(source_string),
             &ScriptDetails::new(),

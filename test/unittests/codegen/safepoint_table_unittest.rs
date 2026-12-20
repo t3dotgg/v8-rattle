@@ -109,24 +109,20 @@ impl SafepointTableTest_CreatePatch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSize: i32 = 200;
-        let mut empty = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor_i32(&raw mut empty, 0, TestWithZone::zone(this as *mut TestWithZone));
-        let mut u = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor_i32(&raw mut u, kSize, TestWithZone::zone(this as *mut TestWithZone));
-        let mut v = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor_i32(&raw mut v, kSize, TestWithZone::zone(this as *mut TestWithZone));
-        let mut w = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor_i32(&raw mut w, kSize, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut u, 80, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut v, 80, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut w, 5, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(empty, GrowableBitVector);
+        GrowableBitVector::ctor_i32(empty, 0, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(u, GrowableBitVector);
+        GrowableBitVector::ctor_i32(u, kSize, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(v, GrowableBitVector);
+        GrowableBitVector::ctor_i32(v, kSize, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(w, GrowableBitVector);
+        GrowableBitVector::ctor_i32(w, kSize, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(u, 80, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(v, 80, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(w, 5, TestWithZone::zone(this as *mut TestWithZone));
         let mut common_prefix_bits: u32 = 0;
-        let mut patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const v,
-            &raw mut common_prefix_bits,
-        );
+        let mut patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), u, v, &raw mut common_prefix_bits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -184,8 +180,8 @@ impl SafepointTableTest_CreatePatch_Test {
         // Difference to empty vector.
         patch = CompareAndCreateXorPatch(
             TestWithZone::zone(this as *mut TestWithZone),
-            &raw const empty,
-            &raw const v,
+            empty,
+            v,
             &raw mut common_prefix_bits,
         );
         {
@@ -281,8 +277,8 @@ impl SafepointTableTest_CreatePatch_Test {
         // Empty vector's difference to a non-empty vector.
         patch = CompareAndCreateXorPatch(
             TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const empty,
+            u,
+            empty,
             &raw mut common_prefix_bits,
         );
         {
@@ -378,8 +374,8 @@ impl SafepointTableTest_CreatePatch_Test {
         // Difference 0->1 near the beginning.
         patch = CompareAndCreateXorPatch(
             TestWithZone::zone(this as *mut TestWithZone),
-            &raw const empty,
-            &raw const w,
+            empty,
+            w,
             &raw mut common_prefix_bits,
         );
         {
@@ -473,14 +469,10 @@ impl SafepointTableTest_CreatePatch_Test {
             }
         }
         // Difference in the middle of the second word.
-        GrowableBitVector::Add(&raw mut v, 81, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut v, 191, TestWithZone::zone(this as *mut TestWithZone));
-        patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const v,
-            &raw mut common_prefix_bits,
-        );
+        GrowableBitVector::Add(v, 81, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(v, 191, TestWithZone::zone(this as *mut TestWithZone));
+        patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), u, v, &raw mut common_prefix_bits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -608,14 +600,10 @@ impl SafepointTableTest_CreatePatch_Test {
             }
         }
         // Now with identical tails and only a small difference in the middle.
-        GrowableBitVector::Add(&raw mut v, 83, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut u, 191, TestWithZone::zone(this as *mut TestWithZone));
-        patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const v,
-            &raw mut common_prefix_bits,
-        );
+        GrowableBitVector::Add(v, 83, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(u, 191, TestWithZone::zone(this as *mut TestWithZone));
+        patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), u, v, &raw mut common_prefix_bits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -743,13 +731,9 @@ impl SafepointTableTest_CreatePatch_Test {
             }
         }
         // Difference 1->0 at the beginning of the second word.
-        GrowableBitVector::Add(&raw mut u, 64, TestWithZone::zone(this as *mut TestWithZone));
-        patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const v,
-            &raw mut common_prefix_bits,
-        );
+        GrowableBitVector::Add(u, 64, TestWithZone::zone(this as *mut TestWithZone));
+        patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), u, v, &raw mut common_prefix_bits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -949,14 +933,10 @@ impl SafepointTableTest_CreatePatch_Test {
             }
         }
         // Both contain a very high bit.
-        GrowableBitVector::Add(&raw mut u, 1023, TestWithZone::zone(this as *mut TestWithZone));
-        GrowableBitVector::Add(&raw mut v, 1023, TestWithZone::zone(this as *mut TestWithZone));
-        patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const u,
-            &raw const v,
-            &raw mut common_prefix_bits,
-        );
+        GrowableBitVector::Add(u, 1023, TestWithZone::zone(this as *mut TestWithZone));
+        GrowableBitVector::Add(v, 1023, TestWithZone::zone(this as *mut TestWithZone));
+        patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), u, v, &raw mut common_prefix_bits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1302,34 +1282,30 @@ impl SafepointTableFuzzTest {
 
     #[inline]
     pub unsafe fn TestXorPatch(this: *mut Self, bits_a: *const set_i32, bits_b: *const set_i32) {
-        let mut a = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor(&raw mut a);
+        rt::local!(a, GrowableBitVector);
+        GrowableBitVector::ctor(a);
         let mut begin_1 = set_i32::begin_const(bits_a);
         let end_1 = set_i32::end_const(bits_a);
         while op_ne___tree_const_iterator_i32_50d3_ref(begin_1, end_1) {
             let mut bit = *__tree_const_iterator_i32_50d3::op_deref(&raw const begin_1);
-            GrowableBitVector::Add(&raw mut a, bit, TestWithZone::zone(this as *mut TestWithZone));
+            GrowableBitVector::Add(a, bit, TestWithZone::zone(this as *mut TestWithZone));
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_1);
         }
-        let mut b = rt::room!(GrowableBitVector);
-        GrowableBitVector::ctor(&raw mut b);
+        rt::local!(b, GrowableBitVector);
+        GrowableBitVector::ctor(b);
         let mut begin_2 = set_i32::begin_const(bits_b);
         let end_2 = set_i32::end_const(bits_b);
         while op_ne___tree_const_iterator_i32_50d3_ref(begin_2, end_2) {
             let mut bit = *__tree_const_iterator_i32_50d3::op_deref(&raw const begin_2);
-            GrowableBitVector::Add(&raw mut b, bit, TestWithZone::zone(this as *mut TestWithZone));
+            GrowableBitVector::Add(b, bit, TestWithZone::zone(this as *mut TestWithZone));
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_2);
         }
         let mut common_prefix_bits: u32 = 0;
-        let xor_patch = CompareAndCreateXorPatch(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &raw const b,
-            &raw const a,
-            &raw mut common_prefix_bits,
-        );
-        let mut patched_a = rt::room!(set_i32);
-        set_i32::__Cr_ctor_set_i32_ref_90ec8(&raw mut patched_a, bits_a);
-        let _patched_a = rt::guard(&raw mut patched_a);
+        let xor_patch =
+            CompareAndCreateXorPatch(TestWithZone::zone(this as *mut TestWithZone), b, a, &raw mut common_prefix_bits);
+        rt::local!(patched_a, set_i32);
+        set_i32::__Cr_ctor_set_i32_ref_90ec8(patched_a, bits_a);
+        let _patched_a = rt::guard(patched_a);
         if !xor_patch.is_null() {
             // Apply patch to `patched_a`. That should result in `b`.
             let range_3: *mut BitVector = xor_patch;
@@ -1338,8 +1314,8 @@ impl SafepointTableFuzzTest {
             while !BitVector_IteratorBase::op_eq(&raw const begin_3.base, &raw const end_3.base) {
                 let mut bit = BitVector_IteratorBase::op_deref(&raw const begin_3.base);
                 bit = (bit as u32).wrapping_add(common_prefix_bits) as i32;
-                if set_i32::erase(&raw mut patched_a, &raw const bit) == 0 {
-                    set_i32::__Cr_insert_i32_ref_4ba5f(&raw mut patched_a, &raw const bit);
+                if set_i32::erase(patched_a, &raw const bit) == 0 {
+                    set_i32::__Cr_insert_i32_ref_4ba5f(patched_a, &raw const bit);
                 }
                 BitVector_Iterator_::op_inc(&raw mut begin_3);
             }
@@ -1378,7 +1354,7 @@ impl SafepointTableFuzzTest {
                 &raw mut gtest_ar,
                 c"patched_a".as_ptr(),
                 c"bits_b".as_ptr(),
-                &raw const patched_a,
+                patched_a,
                 bits_b,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1410,10 +1386,10 @@ pub unsafe fn start_fuzztest_reg___SafepointTableFuzzTest___TestXorPatch() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_5488);
-        rt::large_temp!(t_7, InRangeImpl_i32);
-        rt::large_temp!(t_6, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
-        rt::large_temp!(t_9, InRangeImpl_i32);
-        rt::large_temp!(t_8, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
+        rt::temp!(t_7, InRangeImpl_i32);
+        rt::temp!(t_6, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
+        rt::temp!(t_9, InRangeImpl_i32);
+        rt::temp!(t_8, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
         rt::temp!(t_1, Registration_a9a6);
         *RegistrationToken::op_assign_9ef5(&mut RegistrationToken { _empty: 0 }, {
             Registration_5488::WithDomains_6c8c(
@@ -1518,10 +1494,10 @@ impl SafepointTableTest_NoTaggedSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, SafepointTableBuilder);
+        rt::local!(builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(builder, TestWithZone::zone(this as *mut TestWithZone));
         let _builder = rt::guard(builder);
-        rt::large!(assembler, Assembler);
+        rt::local!(assembler, Assembler);
         Assembler::ctor(
             assembler,
             &AssemblerOptions {
@@ -1720,10 +1696,10 @@ impl SafepointTableTest_Basic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, SafepointTableBuilder);
+        rt::local!(builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(builder, TestWithZone::zone(this as *mut TestWithZone));
         let _builder = rt::guard(builder);
-        rt::large!(assembler, Assembler);
+        rt::local!(assembler, Assembler);
         Assembler::ctor(
             assembler,
             &AssemblerOptions {
@@ -1743,10 +1719,10 @@ impl SafepointTableTest_Basic_Test {
         );
         let _assembler = rt::guard(assembler);
         {
-            let mut sp = rt::room!(SafepointTableBuilder_Safepoint);
-            SafepointTableBuilder::DefineSafepoint(&raw mut sp, builder, assembler, 0x12f);
-            let _sp = rt::guard(&raw mut sp);
-            SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(&raw mut sp, 5);
+            rt::local!(sp, SafepointTableBuilder_Safepoint);
+            SafepointTableBuilder::DefineSafepoint(sp, builder, assembler, 0x12f);
+            let _sp = rt::guard(sp);
+            SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(sp, 5);
         }
         {
             rt::temp!(t_1, SafepointTableBuilder_Safepoint);
@@ -2028,10 +2004,10 @@ impl SafepointTableTest_Bigger_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, SafepointTableBuilder);
+        rt::local!(builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(builder, TestWithZone::zone(this as *mut TestWithZone));
         let _builder = rt::guard(builder);
-        rt::large!(assembler, Assembler);
+        rt::local!(assembler, Assembler);
         Assembler::ctor(
             assembler,
             &AssemblerOptions {
@@ -2054,7 +2030,7 @@ impl SafepointTableTest_Bigger_Test {
         let kNoDeopt: i32 = SafepointEntryBase::kNoDeoptIndex;
         let kNoTrampoline: i32 = SafepointEntryBase::kNoTrampolinePC;
         // Taken from an example somewhere in mjsunit tests that flushed out bugs:
-        rt::large!(test_data, [SafepointTableTest_Bigger_Test_TestBody_Data; 15]);
+        rt::local!(test_data, [SafepointTableTest_Bigger_Test_TestBody_Data; 15]);
         {
             let mut t_2 = rt::room!([i32; 1]);
             let mut t_3 = rt::room!([i32; 1]);
@@ -2271,10 +2247,10 @@ impl SafepointTableTest_Bigger_Test {
         }
         for data in rt::each_in(test_data) {
             {
-                let mut sp = rt::room!(SafepointTableBuilder_Safepoint);
-                SafepointTableBuilder::DefineSafepoint(&raw mut sp, builder, assembler, (*data).pc);
-                let _sp = rt::guard(&raw mut sp);
-                SafepointTableBuilder_Safepoint::DefineTaggedStackSlots(&raw mut sp, &raw const (*data).bits);
+                rt::local!(sp, SafepointTableBuilder_Safepoint);
+                SafepointTableBuilder::DefineSafepoint(sp, builder, assembler, (*data).pc);
+                let _sp = rt::guard(sp);
+                SafepointTableBuilder_Safepoint::DefineTaggedStackSlots(sp, &raw const (*data).bits);
             }
             if (*data).deopt != kNoDeopt {
                 last_updated = SafepointTableBuilder::UpdateDeoptimizationInfo(
@@ -2353,14 +2329,14 @@ impl SafepointTableTest_Bigger_Test {
             }
         }
         for data in rt::each_in(test_data) {
-            let mut gtest_trace_287 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_287, ScopedTrace);
             ScopedTrace::ctor_i32(
-                &raw mut gtest_trace_287,
+                gtest_trace_287,
                 c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                 287,
                 &raw const (*data).pc,
             );
-            let _gtest_trace_287 = rt::guard(&raw mut gtest_trace_287);
+            let _gtest_trace_287 = rt::guard(gtest_trace_287);
             let mut table = rt::room!(SafepointTable);
             SafepointTable::ForTest(&raw mut table, instruction_start, safepoint_table_start);
             let _table = rt::guard(&raw mut table);
@@ -2481,14 +2457,14 @@ impl SafepointTableTest_Bigger_Test {
             while !BitVector_IteratorBase::op_eq(&raw const begin_3.base, &raw const end_3.base) {
                 {
                     let bit = BitVector_IteratorBase::op_deref(&raw const begin_3.base);
-                    let mut gtest_trace_298 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_298, ScopedTrace);
                     ScopedTrace::ctor_i32(
-                        &raw mut gtest_trace_298,
+                        gtest_trace_298,
                         c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                         298,
                         &raw const bit,
                     );
-                    let _gtest_trace_298 = rt::guard(&raw mut gtest_trace_298);
+                    let _gtest_trace_298 = rt::guard(gtest_trace_298);
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(Contains(
@@ -3112,7 +3088,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
         result_bytes: initializer_list_u8,
         zone: *mut Zone,
     ) {
-        rt::large!(assembler, Assembler);
+        rt::local!(assembler, Assembler);
         Assembler::ctor(
             assembler,
             &AssemblerOptions {
@@ -3131,15 +3107,15 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
             unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
         );
         let _assembler = rt::guard(assembler);
-        let mut bits = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut bits, bits_length, zone);
+        rt::local!(bits, BitVector);
+        BitVector::ctor_i32(bits, bits_length, zone);
         for bit in rt::values(bit_list.begin(), bit_list.end()) {
-            BitVector::Add(&raw mut bits, bit);
+            BitVector::Add(bits, bit);
         }
-        let mut result = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut result, result_bytes);
-        let _result = rt::guard(&raw mut result);
-        EncodeSafepointEntry(stack_slot_count, common_prefix, &raw const bits, assembler);
+        rt::local!(result, vector_u8);
+        vector_u8::ctor_initializer_list_u8(result, result_bytes);
+        let _result = rt::guard(result);
+        EncodeSafepointEntry(stack_slot_count, common_prefix, bits, assembler);
         let num_bytes_generated = AssemblerBase::pc_offset(assembler as *const AssemblerBase) as usize;
         let mut output = AssemblerBase::ReleaseBuffer(assembler as *mut AssemblerBase);
         let _output = rt::guard(&raw mut output);
@@ -3150,7 +3126,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
                 c"num_bytes_generated".as_ptr(),
                 c"result.size()".as_ptr(),
                 &raw const num_bytes_generated,
-                &vector_u8::size(&raw const result),
+                &vector_u8::size(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3171,7 +3147,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
             }
         }
         let mut i: usize = 0;
-        while i < vector_u8::size(&raw const result) {
+        while i < vector_u8::size(result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u8_u8(
@@ -3183,7 +3159,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
                         ((**(this_4 as *const *const AssemblerBuffer_vtable)).start)(this_4)
                     })
                     .add(i),
-                    vector_u8::op_index(&raw mut result, i),
+                    vector_u8::op_index(result, i),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {

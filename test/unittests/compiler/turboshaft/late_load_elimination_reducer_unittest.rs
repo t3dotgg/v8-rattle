@@ -413,7 +413,7 @@ impl LateLoadEliminationReducerTest_Store_Int32_Load_Int32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         LateLoadEliminationReducerTest::CreateSimpleStoreLoadTest_Word32(
             test,
             this as *mut LateLoadEliminationReducerTest,
@@ -678,7 +678,7 @@ impl LateLoadEliminationReducerTest_Store_Int64_Load_Int64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         LateLoadEliminationReducerTest::CreateSimpleStoreLoadTest_Word64(
             test,
             this as *mut LateLoadEliminationReducerTest,
@@ -944,7 +944,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_5f092(
             test,
             this as *mut ReducerTest,
@@ -1325,7 +1325,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_e2a0b(
             test,
             this as *mut ReducerTest,
@@ -1639,7 +1639,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOthe
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_67dfc(
             test,
             this as *mut ReducerTest,
@@ -2090,7 +2090,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLo
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_2e820(
             test,
             this as *mut ReducerTest,
@@ -2641,7 +2641,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOth
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_3b6c6(
             test,
             this as *mut ReducerTest,
@@ -3143,7 +3143,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherL
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_9bc8c(
             test,
             this as *mut ReducerTest,
@@ -3695,7 +3695,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBit
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_70943(
             test,
             this as *mut ReducerTest,
@@ -4077,7 +4077,7 @@ impl LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Obj
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__06862(
             test,
             this as *mut ReducerTest,
@@ -4326,7 +4326,7 @@ impl LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_Firs
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(effects_test, TestInstance);
+            rt::local!(effects_test, TestInstance);
             ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_142cc(effects_test, this as *mut ReducerTest, 2, &LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537 { _empty: 0 });
             let _effects_test = rt::guard(effects_test);
             let map_op: *const Operation = {
@@ -4524,7 +4524,7 @@ impl LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_Firs
                 }
             }
         }
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_f55ce(test, this as *mut ReducerTest, 3, &LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564 { _empty: 0 });
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -4942,7 +4942,7 @@ pub static WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_V
 
 impl WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_2c188(
             test,
             this as *mut ReducerTest,
@@ -5163,7 +5163,7 @@ pub static WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test_VTAB
 
 impl WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_a905f(
             test,
             this as *mut ReducerTest,
@@ -5374,7 +5374,7 @@ pub static WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test
 
 impl WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_9aede(
             test,
             this as *mut ReducerTest,
@@ -5624,7 +5624,7 @@ pub static WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test_VT
 
 impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_5ea0b(
             test,
             this as *mut ReducerTest,
@@ -5862,7 +5862,7 @@ pub static WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test_VTA
 
 impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_c07a5(
             test,
             this as *mut ReducerTest,
@@ -6211,7 +6211,7 @@ impl WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test {
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(true),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_4e005(
             test,
             this as *mut ReducerTest,
@@ -6432,7 +6432,7 @@ impl WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test {
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(true),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_3fc82(
             test,
             this as *mut ReducerTest,
@@ -6644,7 +6644,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(true),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_45c02(
             test,
             this as *mut ReducerTest,
@@ -6884,7 +6884,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAto
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_ad68d(test, this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda { struct_type }, (*this).base.module_.get(), FunctionSig::Build_Zone(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone), initializer_list_ValueType { __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2] as *const ValueType, __size_: 2 }, initializer_list_ValueType { __begin_: &[ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index: 0 } }, SharedFlag::base_new_bool_ref_758fd(false), ref_type_kind::kStruct)] as *const [ValueType; 1] as *const ValueType, __size_: 1 }));
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -7104,7 +7104,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStru
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_16aea(
             test,
             this as *mut ReducerTest,
@@ -7396,7 +7396,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStru
             true,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_b286a(
             test,
             this as *mut ReducerTest,
@@ -7657,7 +7657,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtom
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_a4611(test, this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet_Test_TestBody_Lambda { struct_type }, (*this).base.module_.get(), FunctionSig::Build_Zone(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone), initializer_list_ValueType { __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list_ValueType { __begin_: &[ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index: 0 } }, SharedFlag::base_new_bool_ref_758fd(false), ref_type_kind::kStruct)] as *const [ValueType; 1] as *const ValueType, __size_: 1 }));
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -7899,7 +7899,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNo
             v_1.initializer_ends_with_struct_new = false;
             v_1
         };
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_e4b91(
             test,
             this as *mut ReducerTest,
@@ -8192,7 +8192,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnn
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_0901f(
             test,
             this as *mut ReducerTest,
@@ -8490,7 +8490,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test {
             this as *mut WasmLoadEliminationReducerTest,
             SharedFlag::base_new_bool_ref_758fd(true),
         );
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__289c3(
             test,
             this as *mut ReducerTest,

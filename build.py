@@ -4,6 +4,8 @@
   --dev             a quick build: no optimization, and debug assertions
   --profile FILE    how often each part of the code ran in a training (default: tools/profile/profile.txt; `no`: optimize without). The compiler optimizes by it,
                     and tools/layout puts the code into the order in which it runs. Not with --dev
+  --keep-builtins   the builtins and the snapshot stay as they are, if they are there. That saves half a minute after a change that can't matter to them. It is
+                    wrong after one of the layout of heap objects, of what the builtins call, or of a compiler that makes them
   --out FOLDER      where all goes (default: out)
   --rattle FOLDER   Rattle, with build/rattle and library/ ($RATTLE, default: ~/rattle/now)
   --clang FOLDER    LLVM with bin/clang, bin/clang++, bin/ld.lld and clang's runtime, for C and C++ and to link ($CLANG, default: the folder of the `clang` in $PATH)
@@ -88,20 +90,30 @@ class Build:
             os.makedirs(it, exist_ok=True)
         self.lock = open(f'{self.work}/lock', 'w')
         fcntl.flock(self.lock, fcntl.LOCK_EX)  # until this process ends
-        self.keys = {}
+        self.keys, self.contents = {}, {}  # of each step what it read, and of each file that a step wrote its size and time with a hash
         if os.path.exists(f'{self.work}/keys.json'):
             with open(f'{self.work}/keys.json') as f:
-                self.keys = json.load(f)
+                self.keys, self.contents = json.load(f)
 
     # ------------------------------------------------------------------------------------------------------------ steps
+
+    def state(self, path):
+        """What a file has to keep to count as the same: its size and time, or if a step of the build wrote it, its content. After a small change that is often as before."""
+        about = os.stat(path)
+        now = f'{about.st_size} {about.st_mtime_ns}'
+        if not path.startswith(f'{self.out}/'):
+            return now
+        if self.contents.get(path, [None])[0] != now:
+            with open(path, 'rb') as f:
+                self.contents[path] = now, hashlib.file_digest(f, 'sha256').hexdigest()
+        return self.contents[path][1]
 
     def step(self, name, reads, work, writes):
         """Calls `work` unless a run with the same `reads`, files or texts, ended well."""
         key = hashlib.blake2b(digest_size=16)
         for it in reads:
             for path in sorted(files_below(it)) if it.startswith('/') else []:
-                about = os.stat(path)
-                key.update(f'{path} {about.st_size} {about.st_mtime_ns}\n'.encode())
+                key.update(f'{path} {self.state(path)}\n'.encode())
             key.update(f'{it}\n'.encode())
         key = key.hexdigest()
         if self.keys.get(name) == key and all(map(os.path.exists, writes)):
@@ -112,7 +124,7 @@ class Build:
             note = work()
         print(f'{time.time() - start:7.1f} s {self.memory / 1e6:5.1f} GB  {name}{f": {note}" if note else ""}', flush=True)
         self.keys[name] = key
-        write(f'{self.work}/keys.json', json.dumps(self.keys, indent=0))
+        write(f'{self.work}/keys.json', json.dumps([self.keys, self.contents], indent=0))
         return True
 
     def run(self, command, cwd=source, env=None):
@@ -378,7 +390,6 @@ class Build:
 
         self.step('snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(self.plan['mksnapshot'])],
                   lambda: self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work) and '', [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin'])
-        shutil.copy2(f'{self.work}/snapshot_blob.bin', f'{self.together}/snapshot_blob.bin')
 
     def all(self, programs):
         self.libraries()
@@ -387,10 +398,15 @@ class Build:
         for it in self.tools, self.together:  # each program looks for it in its own folder
             shutil.copy2(f'{source}/third_party/icu/common/icudtl.dat', f'{it}/icudtl.dat')
         write(f'{self.together}/v8_build_config.json', json.dumps(self.plan['configuration'], indent=1))
-        if any(it not in self.plan['early'] for it in programs):
+        made = [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin']
+        if self.options.keep_builtins and all(map(os.path.exists, made)):
+            print(f'The builtins and the snapshot are of {time.ctime(os.path.getmtime(made[1]))}')
+        elif any(it not in self.plan['early'] for it in programs):
             self.generators()
-        if any(it in self.plan['with builtins'] for it in programs):
-            self.snapshot()
+            if any(it in self.plan['with builtins'] for it in programs):
+                self.snapshot()
+        if os.path.exists(made[1]):
+            shutil.copy2(made[1], f'{self.together}/snapshot_blob.bin')
         if self.profile:
             self.of_profile()
         for it in programs:
@@ -405,6 +421,7 @@ def arguments(words=None):
     p.add_argument('--out')
     p.add_argument('--dev', action='store_true')
     p.add_argument('--profile')
+    p.add_argument('--keep-builtins', action='store_true')
     p.add_argument('--rattle', default=os.environ.get('RATTLE', '~/rattle/now'))
     p.add_argument('--clang', default=os.environ.get('CLANG'))
     p.add_argument('--rustc', default=os.environ.get('RUSTC', 'rustc'))

@@ -75,18 +75,18 @@ impl Mutex_LockGuardMutex_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut mutex = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex);
-        let _mutex = rt::guard(&raw mut mutex);
+        rt::local!(mutex, Mutex);
+        Mutex::ctor(mutex);
+        let _mutex = rt::guard(mutex);
         {
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
         }
         {
-            let _lock_guard_2 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_2 = rt::scoped(MutexGuard::new(mutex));
         }
         {
             let mut lock_guard1 = rt::room!(optional_MutexGuard);
-            MutexGuard::TryLock(&raw mut lock_guard1, &raw mut mutex);
+            MutexGuard::TryLock(&raw mut lock_guard1, mutex);
             let _lock_guard1 = rt::guard(&raw mut lock_guard1);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -127,7 +127,7 @@ impl Mutex_LockGuardMutex_Test {
                 }
             }
             let mut lock_guard2 = rt::room!(optional_MutexGuard);
-            MutexGuard::TryLock(&raw mut lock_guard2, &raw mut mutex);
+            MutexGuard::TryLock(&raw mut lock_guard2, mutex);
             let _lock_guard2 = rt::guard(&raw mut lock_guard2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -170,7 +170,7 @@ impl Mutex_LockGuardMutex_Test {
         }
         {
             let mut lock_guard = rt::room!(optional_MutexGuard);
-            MutexGuard::TryLock_Mutex_ref(&raw mut lock_guard, &raw mut mutex);
+            MutexGuard::TryLock_Mutex_ref(&raw mut lock_guard, mutex);
             let _lock_guard_3 = rt::guard(&raw mut lock_guard);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -308,15 +308,15 @@ impl Mutex_LockGuardRecursiveMutex_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recursive_mutex = rt::room!(RecursiveMutex);
-        RecursiveMutex::ctor(&raw mut recursive_mutex);
-        let _recursive_mutex = rt::guard(&raw mut recursive_mutex);
+        rt::local!(recursive_mutex, RecursiveMutex);
+        RecursiveMutex::ctor(recursive_mutex);
+        let _recursive_mutex = rt::guard(recursive_mutex);
         {
-            let _lock_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut recursive_mutex));
+            let _lock_guard = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
         }
         {
-            let _lock_guard1 = rt::scoped(RecursiveMutexGuard::new(&raw mut recursive_mutex));
-            let _lock_guard2 = rt::scoped(RecursiveMutexGuard::new(&raw mut recursive_mutex));
+            let _lock_guard1 = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
+            let _lock_guard2 = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
         }
     }
 }
@@ -630,29 +630,29 @@ impl Mutex_MultipleMutexes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut mutex1 = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex1);
-        let _mutex1 = rt::guard(&raw mut mutex1);
-        let mut mutex2 = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex2);
-        let _mutex2 = rt::guard(&raw mut mutex2);
-        let mut mutex3 = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex3);
-        let _mutex3 = rt::guard(&raw mut mutex3);
+        rt::local!(mutex1, Mutex);
+        Mutex::ctor(mutex1);
+        let _mutex1 = rt::guard(mutex1);
+        rt::local!(mutex2, Mutex);
+        Mutex::ctor(mutex2);
+        let _mutex2 = rt::guard(mutex2);
+        rt::local!(mutex3, Mutex);
+        Mutex::ctor(mutex3);
+        let _mutex3 = rt::guard(mutex3);
         // Order 1
-        Mutex::Lock(&raw mut mutex1);
-        Mutex::Lock(&raw mut mutex2);
-        Mutex::Lock(&raw mut mutex3);
-        Mutex::Unlock(&raw mut mutex1);
-        Mutex::Unlock(&raw mut mutex2);
-        Mutex::Unlock(&raw mut mutex3);
+        Mutex::Lock(mutex1);
+        Mutex::Lock(mutex2);
+        Mutex::Lock(mutex3);
+        Mutex::Unlock(mutex1);
+        Mutex::Unlock(mutex2);
+        Mutex::Unlock(mutex3);
         // Order 2
-        Mutex::Lock(&raw mut mutex1);
-        Mutex::Lock(&raw mut mutex2);
-        Mutex::Lock(&raw mut mutex3);
-        Mutex::Unlock(&raw mut mutex3);
-        Mutex::Unlock(&raw mut mutex2);
-        Mutex::Unlock(&raw mut mutex1);
+        Mutex::Lock(mutex1);
+        Mutex::Lock(mutex2);
+        Mutex::Lock(mutex3);
+        Mutex::Unlock(mutex3);
+        Mutex::Unlock(mutex2);
+        Mutex::Unlock(mutex1);
     }
 }
 
@@ -750,18 +750,18 @@ impl Mutex_MultipleRecursiveMutexes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recursive_mutex1 = rt::room!(RecursiveMutex);
-        RecursiveMutex::ctor(&raw mut recursive_mutex1);
-        let _recursive_mutex1 = rt::guard(&raw mut recursive_mutex1);
-        let mut recursive_mutex2 = rt::room!(RecursiveMutex);
-        RecursiveMutex::ctor(&raw mut recursive_mutex2);
-        let _recursive_mutex2 = rt::guard(&raw mut recursive_mutex2);
+        rt::local!(recursive_mutex1, RecursiveMutex);
+        RecursiveMutex::ctor(recursive_mutex1);
+        let _recursive_mutex1 = rt::guard(recursive_mutex1);
+        rt::local!(recursive_mutex2, RecursiveMutex);
+        RecursiveMutex::ctor(recursive_mutex2);
+        let _recursive_mutex2 = rt::guard(recursive_mutex2);
         // Order 1
-        RecursiveMutex::Lock(&raw mut recursive_mutex1);
-        RecursiveMutex::Lock(&raw mut recursive_mutex2);
+        RecursiveMutex::Lock(recursive_mutex1);
+        RecursiveMutex::Lock(recursive_mutex2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(&raw mut recursive_mutex1)),
+                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(recursive_mutex1)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -797,7 +797,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(&raw mut recursive_mutex2)),
+                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(recursive_mutex2)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -831,15 +831,15 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                 }
             }
         }
-        RecursiveMutex::Unlock(&raw mut recursive_mutex1);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex1);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex2);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex2);
+        RecursiveMutex::Unlock(recursive_mutex1);
+        RecursiveMutex::Unlock(recursive_mutex1);
+        RecursiveMutex::Unlock(recursive_mutex2);
+        RecursiveMutex::Unlock(recursive_mutex2);
         // Order 2
-        RecursiveMutex::Lock(&raw mut recursive_mutex1);
+        RecursiveMutex::Lock(recursive_mutex1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(&raw mut recursive_mutex1)),
+                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(recursive_mutex1)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -873,10 +873,10 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                 }
             }
         }
-        RecursiveMutex::Lock(&raw mut recursive_mutex2);
+        RecursiveMutex::Lock(recursive_mutex2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(&raw mut recursive_mutex2)),
+                assertion_result: AssertionResult::new_bool_0(RecursiveMutex::TryLock(recursive_mutex2)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -910,10 +910,10 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                 }
             }
         }
-        RecursiveMutex::Unlock(&raw mut recursive_mutex2);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex1);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex2);
-        RecursiveMutex::Unlock(&raw mut recursive_mutex1);
+        RecursiveMutex::Unlock(recursive_mutex2);
+        RecursiveMutex::Unlock(recursive_mutex1);
+        RecursiveMutex::Unlock(recursive_mutex2);
+        RecursiveMutex::Unlock(recursive_mutex1);
     }
 }
 

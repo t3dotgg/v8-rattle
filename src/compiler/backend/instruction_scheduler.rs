@@ -330,7 +330,7 @@ impl InstructionScheduler_SchedulingQueue_1 {
                 SmallVector_d51e::end(&raw mut (*this).ready_.base),
             ) {
                 if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                    rt::large!(ss, stringstream);
+                    rt::local!(ss, stringstream);
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
@@ -360,7 +360,7 @@ impl InstructionScheduler_SchedulingQueue_1 {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::large!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
+        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
         SmallVector_ScheduleGraphNode_ptr_8::ctor(issuable);
         let _issuable = rt::guard(issuable);
         copy_if_5725(
@@ -411,7 +411,7 @@ impl InstructionScheduler_SchedulingQueue_1 {
             PrintF(c"Selected:\n".as_ptr(), rt::va!());
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(
@@ -461,7 +461,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
                 SmallVector_d51e::end(&raw mut (*this).ready_.base),
             ) {
                 if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                    rt::large!(ss, stringstream);
+                    rt::local!(ss, stringstream);
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
@@ -491,7 +491,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::large!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
+        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
         SmallVector_ScheduleGraphNode_ptr_8::ctor(issuable);
         let _issuable = rt::guard(issuable);
         copy_if_e9fa(
@@ -542,7 +542,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
             PrintF(c"Selected:\n".as_ptr(), rt::va!());
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(
@@ -590,7 +590,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
                 SmallVector_d51e::end(&raw mut (*this).ready_.base),
             ) {
                 if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                    rt::large!(ss, stringstream);
+                    rt::local!(ss, stringstream);
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
@@ -620,7 +620,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::large!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
+        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
         SmallVector_ScheduleGraphNode_ptr_8::ctor(issuable);
         let _issuable = rt::guard(issuable);
         copy_if_d76a(
@@ -671,7 +671,7 @@ impl InstructionScheduler_SchedulingQueue_0 {
             PrintF(c"Selected:\n".as_ptr(), rt::va!());
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(

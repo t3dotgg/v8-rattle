@@ -254,9 +254,9 @@ impl V8StackTraceId {
         if !dict.to_bool() {
             return;
         }
-        let mut s = rt::room!(String16);
-        String16::ctor(&raw mut s);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, String16);
+        String16::ctor(s);
+        let _s = rt::guard(s);
         if {
             rt::temp!(t_1, String16);
             !DictionaryValue::getString(
@@ -265,13 +265,13 @@ impl V8StackTraceId {
                     String16::ctor_i8_ptr(t_1.p(), kId.p() as *const i8);
                     t_1.live()
                 },
-                &raw mut s,
+                s,
             )
         } {
             return;
         }
         let mut isOk: bool = false;
-        let parsedId = String16::toInteger64(&raw const s, &raw mut isOk);
+        let parsedId = String16::toInteger64(s, &raw mut isOk);
         if !isOk || parsedId == 0 {
             return;
         }
@@ -283,14 +283,14 @@ impl V8StackTraceId {
                     String16::ctor_i8_ptr(t_2.p(), kDebuggerId.p() as *const i8);
                     t_2.live()
                 },
-                &raw mut s,
+                s,
             )
         } {
             return;
         }
-        let mut debuggerId = rt::room!(V8DebuggerId);
-        V8DebuggerId::ctor(&raw mut debuggerId, &raw const s);
-        if !V8DebuggerId::isValid(&raw const debuggerId) {
+        rt::local!(debuggerId, V8DebuggerId);
+        V8DebuggerId::ctor(debuggerId, s);
+        if !V8DebuggerId::isValid(debuggerId) {
             return;
         }
         if {
@@ -309,7 +309,7 @@ impl V8StackTraceId {
         (*this).id = parsedId as usize;
         pair_isize_isize::__Cr_op_assign_pair_isize_isize_ref_90f9e(
             &raw mut (*this).debugger_id,
-            &mut V8DebuggerId::pair(&raw const debuggerId),
+            &mut V8DebuggerId::pair(debuggerId),
         );
     }
 
@@ -415,9 +415,9 @@ impl StackFrame {
         this: *const Self,
         client: *mut V8InspectorClient,
     ) -> __Cr_unique_ptr_CallFrame_2b440 {
-        let mut frameUrl = rt::room!(String16);
-        String16::ctor(&raw mut frameUrl);
-        let _frameUrl = rt::guard(&raw mut frameUrl);
+        rt::local!(frameUrl, String16);
+        String16::ctor(frameUrl);
+        let _frameUrl = rt::guard(frameUrl);
         let dataURIPrefix: *const i8 = c"data:".as_ptr();
         if {
             rt::temp!(t_1, String16);
@@ -428,9 +428,9 @@ impl StackFrame {
                 t_2.live()
             })
         } {
-            String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut frameUrl, &raw const (*this).m_sourceURL);
+            String16::v8_inspector_op_assign_String16_ref_1bcf5(frameUrl, &raw const (*this).m_sourceURL);
         }
-        if !client.is_null() && !(*this).m_hasSourceURLComment && String16::length(&raw const frameUrl) > 0 {
+        if !client.is_null() && !(*this).m_hasSourceURLComment && String16::length(frameUrl) > 0 {
             let mut url: unique_ptr_StringBuffer = ((**(client as *const *const V8InspectorClient_vtable))
                 .resourceNameToUrl)(
                 client, &toStringView(&raw const (*this).m_sourceURL)
@@ -445,7 +445,7 @@ impl StackFrame {
                         t_5 = ((**(this_4 as *const *const StringBuffer_vtable)).string)(this_4);
                         &raw const t_5
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut frameUrl, t_3.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(frameUrl, t_3.live())
                 };
             }
         }
@@ -466,7 +466,7 @@ impl StackFrame {
                                 t_6.live()
                             },
                         ),
-                        &raw const frameUrl,
+                        frameUrl,
                     ),
                     (*this).m_lineNumber,
                 ),
@@ -505,19 +505,19 @@ impl V8StackTraceImpl {
         let maxAsyncDepth = V8Debugger::maxAsyncCallChainDepth(debugger);
         let mut asyncParent = shared_ptr_AsyncStackTrace::new();
         let _asyncParent = rt::guard(&raw mut asyncParent);
-        let mut externalParent = rt::room!(V8StackTraceId);
-        V8StackTraceId::ctor(&raw mut externalParent);
+        rt::local!(externalParent, V8StackTraceId);
+        V8StackTraceId::ctor(externalParent);
         if !v8StackTrace.base.base.IsEmpty() {
             V8Debugger::asyncParentFor(
                 debugger,
                 StackTrace::GetID(Local_StackTrace::op_arrow(&raw const v8StackTrace)),
                 &raw mut asyncParent,
-                &raw mut externalParent,
+                externalParent,
             );
         }
         if vector_shared_ptr_StackFrame::empty(&raw const frames)
             && !asyncParent.to_bool()
-            && V8StackTraceId::IsInvalid(&raw const externalParent)
+            && V8StackTraceId::IsInvalid(externalParent)
         {
             return unique_ptr_V8StackTraceImpl::new_8f04();
         }
@@ -530,7 +530,7 @@ impl V8StackTraceImpl {
                 t_3.live(),
                 maxAsyncDepth,
                 shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(asyncParent),
-                &raw const externalParent,
+                externalParent,
             );
             unique_ptr_V8StackTraceImpl::new_8653(p_2)
         }
@@ -571,29 +571,25 @@ impl V8StackTraceImpl {
     }
 
     pub unsafe fn clone(this: *mut Self) -> unique_ptr_V8StackTrace {
-        let mut t_3 = rt::room!(V8StackTraceId);
+        rt::local!(t_3, V8StackTraceId);
         rt::temp!(t_2, vector_shared_ptr_StackFrame);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         vector_shared_ptr_StackFrame::ctor_vector_shared_ptr_StackFrame_ref(t_2.p(), &raw const (*this).m_frames);
         Self::ctor(p_1, t_2.live(), 0, shared_ptr_AsyncStackTrace::new(), {
-            V8StackTraceId::ctor(&raw mut t_3);
-            &raw mut t_3
+            V8StackTraceId::ctor(t_3);
+            t_3
         });
         unique_ptr_V8StackTrace::new_default_delete_V8StackTrace_0_V8StackTrace_ptr(p_1 as *mut V8StackTrace)
     }
 
     pub unsafe fn firstNonEmptySourceURL(this: *const Self) -> StringView {
-        let mut current = rt::room!(V8StackTraceImpl_StackFrameIterator);
-        V8StackTraceImpl_StackFrameIterator::ctor(&raw mut current, this);
-        while !V8StackTraceImpl_StackFrameIterator::done(&raw mut current) {
-            if String16::length(StackFrame::sourceURL(V8StackTraceImpl_StackFrameIterator::frame(&raw mut current)))
-                != 0
-            {
-                return toStringView(StackFrame::sourceURL(V8StackTraceImpl_StackFrameIterator::frame(
-                    &raw mut current,
-                )));
+        rt::local!(current, V8StackTraceImpl_StackFrameIterator);
+        V8StackTraceImpl_StackFrameIterator::ctor(current, this);
+        while !V8StackTraceImpl_StackFrameIterator::done(current) {
+            if String16::length(StackFrame::sourceURL(V8StackTraceImpl_StackFrameIterator::frame(current))) != 0 {
+                return toStringView(StackFrame::sourceURL(V8StackTraceImpl_StackFrameIterator::frame(current)));
             }
-            V8StackTraceImpl_StackFrameIterator::next(&raw mut current);
+            V8StackTraceImpl_StackFrameIterator::next(current);
         }
         StringView::new()
     }
@@ -702,9 +698,9 @@ impl V8StackTraceImpl {
     }
 
     pub unsafe fn toString(this: *const Self) -> unique_ptr_StringBuffer {
-        let mut stackTrace = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut stackTrace);
-        let _stackTrace = rt::guard(&raw mut stackTrace);
+        rt::local!(stackTrace, String16Builder);
+        String16Builder::ctor(stackTrace);
+        let _stackTrace = rt::guard(stackTrace);
         let mut i: usize = 0;
         while i < vector_shared_ptr_StackFrame::size(&raw const (*this).m_frames) {
             let frame: *const StackFrame =
@@ -720,57 +716,55 @@ impl V8StackTraceImpl {
                     }
                     t_2.live()
                 });
-                String16Builder::append_String16_ref(&raw mut stackTrace, t_1.live());
+                String16Builder::append_String16_ref(stackTrace, t_1.live());
             }
             {
                 rt::temp!(t_3, String16);
                 String16::ctor_i8_ptr(t_3.p(), c" (".as_ptr());
-                String16Builder::append_String16_ref(&raw mut stackTrace, t_3.live());
+                String16Builder::append_String16_ref(stackTrace, t_3.live());
             }
-            String16Builder::append_String16_ref(&raw mut stackTrace, StackFrame::sourceURL(frame));
-            String16Builder::append(&raw mut stackTrace, b':' as i8);
+            String16Builder::append_String16_ref(stackTrace, StackFrame::sourceURL(frame));
+            String16Builder::append(stackTrace, b':' as i8);
             {
                 rt::temp!(t_4, String16);
                 String16::fromInteger(t_4.p(), StackFrame::lineNumber(frame).wrapping_add(1));
-                String16Builder::append_String16_ref(&raw mut stackTrace, t_4.live());
+                String16Builder::append_String16_ref(stackTrace, t_4.live());
             }
-            String16Builder::append(&raw mut stackTrace, b':' as i8);
+            String16Builder::append(stackTrace, b':' as i8);
             {
                 rt::temp!(t_5, String16);
                 String16::fromInteger(t_5.p(), StackFrame::columnNumber(frame).wrapping_add(1));
-                String16Builder::append_String16_ref(&raw mut stackTrace, t_5.live());
+                String16Builder::append_String16_ref(stackTrace, t_5.live());
             }
-            String16Builder::append(&raw mut stackTrace, b')' as i8);
+            String16Builder::append(stackTrace, b')' as i8);
             i = i.wrapping_add(1);
         }
         {
             rt::temp!(t_6, String16);
-            String16Builder::toString(t_6.p(), &raw mut stackTrace);
+            String16Builder::toString(t_6.p(), stackTrace);
             StringBufferFrom(t_6.live())
         }
     }
 
     pub unsafe fn isEqualIgnoringTopFrame(this: *const Self, stackTrace: *mut Self) -> bool {
-        let mut current = rt::room!(V8StackTraceImpl_StackFrameIterator);
-        V8StackTraceImpl_StackFrameIterator::ctor(&raw mut current, this);
-        let mut target = rt::room!(V8StackTraceImpl_StackFrameIterator);
-        V8StackTraceImpl_StackFrameIterator::ctor(&raw mut target, stackTrace);
-        V8StackTraceImpl_StackFrameIterator::next(&raw mut current);
-        V8StackTraceImpl_StackFrameIterator::next(&raw mut target);
-        while !V8StackTraceImpl_StackFrameIterator::done(&raw mut current)
-            && !V8StackTraceImpl_StackFrameIterator::done(&raw mut target)
+        rt::local!(current, V8StackTraceImpl_StackFrameIterator);
+        V8StackTraceImpl_StackFrameIterator::ctor(current, this);
+        rt::local!(target, V8StackTraceImpl_StackFrameIterator);
+        V8StackTraceImpl_StackFrameIterator::ctor(target, stackTrace);
+        V8StackTraceImpl_StackFrameIterator::next(current);
+        V8StackTraceImpl_StackFrameIterator::next(target);
+        while !V8StackTraceImpl_StackFrameIterator::done(current) && !V8StackTraceImpl_StackFrameIterator::done(target)
         {
             if !StackFrame::isEqual(
-                V8StackTraceImpl_StackFrameIterator::frame(&raw mut current),
-                V8StackTraceImpl_StackFrameIterator::frame(&raw mut target),
+                V8StackTraceImpl_StackFrameIterator::frame(current),
+                V8StackTraceImpl_StackFrameIterator::frame(target),
             ) {
                 return false;
             }
-            V8StackTraceImpl_StackFrameIterator::next(&raw mut current);
-            V8StackTraceImpl_StackFrameIterator::next(&raw mut target);
+            V8StackTraceImpl_StackFrameIterator::next(current);
+            V8StackTraceImpl_StackFrameIterator::next(target);
         }
-        V8StackTraceImpl_StackFrameIterator::done(&raw mut current)
-            == V8StackTraceImpl_StackFrameIterator::done(&raw mut target)
+        V8StackTraceImpl_StackFrameIterator::done(current) == V8StackTraceImpl_StackFrameIterator::done(target)
     }
 }
 
@@ -821,8 +815,8 @@ impl AsyncStackTrace {
         let _frames = rt::guard(&raw mut frames);
         let mut asyncParent = shared_ptr_AsyncStackTrace::new();
         let _asyncParent = rt::guard(&raw mut asyncParent);
-        let mut externalParent = rt::room!(V8StackTraceId);
-        V8StackTraceId::ctor(&raw mut externalParent);
+        rt::local!(externalParent, V8StackTraceId);
+        V8StackTraceId::ctor(externalParent);
         if Isolate::InContext(isolate) {
             let v8StackTrace = StackTrace::CurrentStackTrace(isolate, maxStackSize, stackTraceOptions);
             {
@@ -846,12 +840,12 @@ impl AsyncStackTrace {
                 debugger,
                 StackTrace::GetID(Local_StackTrace::op_arrow(&raw const v8StackTrace)),
                 &raw mut asyncParent,
-                &raw mut externalParent,
+                externalParent,
             );
         }
         if vector_shared_ptr_StackFrame::empty(&raw const frames)
             && !asyncParent.to_bool()
-            && V8StackTraceId::IsInvalid(&raw const externalParent)
+            && V8StackTraceId::IsInvalid(externalParent)
         {
             return shared_ptr_AsyncStackTrace::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
@@ -871,7 +865,7 @@ impl AsyncStackTrace {
                 description,
                 t_3.live(),
                 shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(asyncParent),
-                &raw const externalParent,
+                externalParent,
             );
             shared_ptr_AsyncStackTrace::new_AsyncStackTrace_0(p_2)
         }

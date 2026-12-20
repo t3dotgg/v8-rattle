@@ -143,18 +143,18 @@ pub static WeakReferencesTest_WeakReferencesBasic_Test_VTABLE: rt::Const<(
 
 impl WeakReferencesTest_WeakReferencesBasic_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let lh = CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kYoung,
@@ -182,7 +182,7 @@ impl WeakReferencesTest_WeakReferencesBasic_Test {
                 this as *const WithIsolateScopeMixin_0583,
             )));
             // Create a new Code.
-            rt::large!(assm, Assembler);
+            rt::local!(assm, Assembler);
             Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
                 assm,
                 &variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(
@@ -212,14 +212,14 @@ impl WeakReferencesTest_WeakReferencesBasic_Test {
                 &raw mut desc,
             );
             let code: Handle_Code = {
-                let mut t_3 = rt::room!(Factory_CodeBuilder);
+                rt::local!(t_3, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
-                    &raw mut t_3,
+                    t_3,
                     WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
-                Factory_CodeBuilder::Build(&raw mut t_3)
+                Factory_CodeBuilder::Build(t_3)
             };
             rt::check!(IsCode_Tagged_HeapObject(code.op_deref().base), V8_Fatal, c"IsCode(*code)");
             // We cannot store the Code object itself into the tagged field as it will
@@ -362,14 +362,14 @@ impl WeakReferencesTest_WeakReferencesOldToOld_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and referring to an old space object.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kOld,
@@ -530,12 +530,12 @@ impl WeakReferencesTest_WeakReferencesOldToNew_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kOld,
@@ -684,12 +684,12 @@ impl WeakReferencesTest_WeakReferencesOldToNewScavenged_Test {
         }
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and referring to an new space object, which is then scavenged.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kOld,
@@ -835,14 +835,14 @@ impl WeakReferencesTest_WeakReferencesOldToCleared_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and is cleared.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kOld,
@@ -970,12 +970,12 @@ impl WeakReferencesTest_ObjectWithWeakFieldDies_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         {
             let _outer_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
@@ -1125,12 +1125,12 @@ impl WeakReferencesTest_ObjectWithWeakReferencePromoted_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kYoung,
@@ -1291,12 +1291,12 @@ impl WeakReferencesTest_ObjectWithClearedWeakReferencePromoted_Test {
         if FlagValues::single_generation.to_bool() || (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kYoung,
@@ -1437,12 +1437,12 @@ impl WeakReferencesTest_WeakReferenceWriteBarrier_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = DirectHandle_LoadHandler::new_LoadHandler(CreateLoadHandlerForTest(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
             allocation_type::kYoung,
@@ -1722,18 +1722,18 @@ impl WeakReferencesTest_WeakArraysBasic_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let length: u32 = 4;
         let array = FactoryBase_Factory::NewWeakFixedArray(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
@@ -2129,18 +2129,18 @@ impl WeakReferencesTest_WeakArrayListBasic_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut array = Handle_WeakArrayList::new_Tagged_WeakArrayList_Isolate_ptr(
             Tagged_WeakArrayList::new_ReadOnly_WeakArrayList(
                 ReadOnlyRoots::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
@@ -2708,12 +2708,12 @@ pub static WeakReferencesTest_WeakArrayListRemove_Test_VTABLE: rt::Const<(
 
 impl WeakReferencesTest_WeakArrayListRemove_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut array = Handle_WeakArrayList::new_Tagged_WeakArrayList_Isolate_ptr(
             Tagged_WeakArrayList::new_ReadOnly_WeakArrayList(
                 ReadOnlyRoots::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
@@ -2979,12 +2979,12 @@ pub static WeakReferencesTest_ProtectedWeakFixedArray_Test_VTABLE: rt::Const<(
 
 impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let array = FactoryBase_Factory::NewProtectedWeakFixedArray(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
                 as *mut FactoryBase_Factory,
@@ -3094,12 +3094,12 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(4).GetHeapObjectAssumeWeak() == *elem4");
         }
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         rt::check!(
             TaggedArrayBase_0a70::get(array.op_arrow().op_arrow() as *const TaggedArrayBase_0a70, 0).base.IsCleared(),
@@ -3233,18 +3233,18 @@ impl WeakReferencesTest_Regress7768_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
-        let mut no_turbo_inlining = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_turbo_inlining, &raw mut (*v8_flags.p()).turbo_inlining, false);
-        let _no_turbo_inlining = rt::guard(&raw mut no_turbo_inlining);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        rt::local!(no_turbo_inlining, FlagScope_bool);
+        FlagScope_bool::ctor(no_turbo_inlining, &raw mut (*v8_flags.p()).turbo_inlining, false);
+        let _no_turbo_inlining = rt::guard(no_turbo_inlining);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // Create an optimized code which will contain a weak reference to another
         // function ("f"). The weak reference is the only reference to the function.
         WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"function myfunc(f) { f(); } %PrepareFunctionForOptimization(myfunc); (function wrapper() {    function f() {}; myfunc(f); myfunc(f);    %OptimizeFunctionOnNextCall(myfunc); myfunc(f);    %ClearFunctionFeedback(wrapper);})(); %ClearFunctionFeedback(myfunc);".as_ptr());
@@ -3650,18 +3650,18 @@ pub static WeakReferencesTest_PrototypeUsersCompacted_Test_VTABLE: rt::Const<(
 
 impl WeakReferencesTest_PrototypeUsersCompacted_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut array = Handle_WeakArrayList::new_Tagged_WeakArrayList_Isolate_ptr(
             Tagged_WeakArrayList::new_ReadOnly_WeakArrayList(
                 ReadOnlyRoots::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))

@@ -58,7 +58,7 @@ impl ProcessorImpl {
         // Calculate precision required at each step.
         // {k} is the number of fraction bits for the current iteration.
         let mut k: u32 = vn.wrapping_mul(kDigitBits as u32);
-        rt::large!(target_fraction_bits, [i32; 32]);
+        rt::local!(target_fraction_bits, [i32; 32]);
         let mut iteration: i32 = -1;
         while k > basecase_precision.wrapping_mul(kDigitBits as u32) {
             iteration = iteration.wrapping_add(1);

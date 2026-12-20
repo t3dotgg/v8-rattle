@@ -42,7 +42,7 @@ use crate::test_::inspector::task_runner::{TaskRunner, TaskRunner_Task, TaskRunn
 use crate::test_::inspector::utils::{ToV8String, ToV8String_string_ref, ToV8String_vector_u16_ref, ToVector};
 
 pub unsafe fn RunSyncTask(task_runner: *mut TaskRunner, callback: *mut function_fn) {
-    rt::large!(ready_semaphore, Semaphore);
+    rt::local!(ready_semaphore, Semaphore);
     Semaphore::ctor(ready_semaphore, 0);
     let _ready_semaphore = rt::guard(ready_semaphore);
     TaskRunner::Append(
@@ -193,12 +193,12 @@ impl RunSimpleAsyncTask_DispatchResponseTask {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
         let context =
             PersistentBase_Context::Get(&raw const (*this).context_.base, InspectorIsolateData::isolate(data));
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeLocal_Value(&mut Function::Call(
             Local_Function::op_arrow(&PersistentBase_Function::Get(
                 &raw const (*this).client_callback_.base,
@@ -285,15 +285,15 @@ impl ExecuteStringTask {
     pub unsafe fn Run(this: *mut Self, data: *mut InspectorIsolateData) {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
         let context = InspectorIsolateData::GetDefaultContext(data, (*this).context_group_id_);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(ToV8String_vector_u16_ref(
                 InspectorIsolateData::isolate(data),
                 &raw const (*this).name_,
@@ -316,7 +316,7 @@ impl ExecuteStringTask {
         }
         let mut scriptSource = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -356,15 +356,15 @@ impl ExecuteWrappedStringTask {
     pub unsafe fn Run(this: *mut Self, data: *mut InspectorIsolateData) {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
         let context = InspectorIsolateData::GetDefaultContext(data, (*this).context_group_id_);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(ToV8String_vector_u16_ref(
                 InspectorIsolateData::isolate(data),
                 &raw const (*this).name_,
@@ -382,7 +382,7 @@ impl ExecuteWrappedStringTask {
         let source = ToV8String_vector_u16_ref(InspectorIsolateData::isolate(data), &raw const (*this).expression_);
         let mut scriptSource = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -764,12 +764,12 @@ impl SetTimeoutTask {
     pub unsafe fn Run(this: *mut Self, data: *mut InspectorIsolateData) {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
         let context = InspectorIsolateData::GetDefaultContext(data, (*this).context_group_id_);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let function =
             PersistentBase_Function::Get(&raw const (*this).function_.base, InspectorIsolateData::isolate(data));
         let mut result = MaybeLocal_Value::new();

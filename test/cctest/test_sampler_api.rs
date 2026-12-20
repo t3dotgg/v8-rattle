@@ -140,15 +140,15 @@ impl SamplingTestHelper {
             )),
             None_,
         );
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut env,
+            env,
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             global,
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         Isolate::SetJitCodeEventHandler((*this).isolate_, kJitCodeEventEnumExisting, Some(Self::JitCodeEventHandler));
         CompileRun_Local_String_(v8_str(string::c_str(test_function)));
     }
@@ -198,16 +198,16 @@ impl SamplingTestHelper {
     // The JavaScript calls this function when on full stack depth.
     #[inline]
     pub unsafe fn DoCollectSample(this: *mut Self) {
-        let mut state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut state);
-        let _state = rt::guard(&raw mut state);
-        state.pc = std::ptr::null_mut::<rt::c_void>();
-        state.fp = &raw mut state as *mut rt::c_void;
-        state.sp = &raw mut state as *mut rt::c_void;
+        rt::local!(state, RegisterState);
+        RegisterState::ctor(state);
+        let _state = rt::guard(state);
+        (*state).pc = std::ptr::null_mut::<rt::c_void>();
+        (*state).fp = state as *mut rt::c_void;
+        (*state).sp = state as *mut rt::c_void;
         let mut info = rt::room!(SampleInfo);
         Isolate::GetStackSample(
             (*this).isolate_,
-            &raw const state,
+            state,
             array_void_ptr_255::data(Sample::data(&raw mut (*this).sample_)),
             Sample::size(&raw const (*this).sample_),
             &raw mut info,
@@ -226,9 +226,9 @@ impl SamplingTestHelper {
         }
         match (*event).type_ {
             JitCodeEvent::CODE_ADDED => {
-                let mut entry = rt::room!(SamplingTestHelper_CodeEventEntry);
-                SamplingTestHelper_CodeEventEntry::ctor(&raw mut entry);
-                let _entry = rt::guard(&raw mut entry);
+                rt::local!(entry, SamplingTestHelper_CodeEventEntry);
+                SamplingTestHelper_CodeEventEntry::ctor(entry);
+                let _entry = rt::guard(entry);
                 {
                     rt::temp!(t_1, string);
                     string::ctor_i8_ptr(
@@ -237,13 +237,13 @@ impl SamplingTestHelper {
                         (*(*event).name()).len,
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut entry.name, t_1.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_1.live())
                 };
-                entry.code_start = (*event).code_start;
-                entry.code_len = (*event).code_len;
+                (*entry).code_start = (*event).code_start;
+                (*entry).code_len = (*event).code_len;
                 {
                     rt::temp!(t_2, __Cr_pair_const_void_ptr_CodeEventEntry_9dfc6);
-                    make_pair_void_ptr_ref_CodeEventEntry_ref(t_2.p(), entry.code_start, &raw mut entry);
+                    make_pair_void_ptr_ref_CodeEventEntry_ref(t_2.p(), (*entry).code_start, entry);
                     map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_2.live())
                 };
             }
@@ -258,9 +258,9 @@ impl SamplingTestHelper {
                     c"it != code_entries_.end()"
                 );
                 map_const_void_ptr_CodeEventEntry::erase___map_iterator_da0a(&raw mut (*this).code_entries_, it);
-                let mut entry = rt::room!(SamplingTestHelper_CodeEventEntry);
-                SamplingTestHelper_CodeEventEntry::ctor(&raw mut entry);
-                let _entry_2 = rt::guard(&raw mut entry);
+                rt::local!(entry, SamplingTestHelper_CodeEventEntry);
+                SamplingTestHelper_CodeEventEntry::ctor(entry);
+                let _entry_2 = rt::guard(entry);
                 {
                     rt::temp!(t_3, string);
                     string::ctor_i8_ptr(
@@ -269,13 +269,13 @@ impl SamplingTestHelper {
                         (*(*event).name()).len,
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut entry.name, t_3.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_3.live())
                 };
-                entry.code_start = *(*event).new_code_start();
-                entry.code_len = (*event).code_len;
+                (*entry).code_start = *(*event).new_code_start();
+                (*entry).code_len = (*event).code_len;
                 {
                     rt::temp!(t_4, __Cr_pair_const_void_ptr_CodeEventEntry_9dfc6);
-                    make_pair_void_ptr_ref_CodeEventEntry_ref(t_4.p(), entry.code_start, &raw mut entry);
+                    make_pair_void_ptr_ref_CodeEventEntry_ref(t_4.p(), (*entry).code_start, entry);
                     map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_4.live())
                 };
             }
@@ -302,7 +302,7 @@ pub static test_function_: rt::Global<*const i8> = rt::Global::new(
 );
 
 pub unsafe fn TestStackDepthIsConsistent() {
-    rt::large!(helper, SamplingTestHelper);
+    rt::local!(helper, SamplingTestHelper);
     {
         rt::temp!(t_2, string);
         rt::temp!(t_1, string);
@@ -338,7 +338,7 @@ pub unsafe fn start_register_test_StackDepthIsConsistent() {
 }
 
 pub unsafe fn TestStackDepthDoesNotExceedMaxValue() {
-    rt::large!(helper, SamplingTestHelper);
+    rt::local!(helper, SamplingTestHelper);
     {
         rt::temp!(t_2, string);
         rt::temp!(t_1, string);
@@ -376,7 +376,7 @@ pub unsafe fn start_register_test_StackDepthDoesNotExceedMaxValue() {
 pub static test_function_call_builtin: rt::Global<*const i8> = rt::Global::new(c"function func(depth) {  if (depth == 2) CollectSample();  else return [0].forEach(function recurse() { func(depth - 1) });}".as_ptr());
 
 pub unsafe fn TestBuiltinsInSamples() {
-    rt::large!(helper, SamplingTestHelper);
+    rt::local!(helper, SamplingTestHelper);
     {
         rt::temp!(t_2, string);
         rt::temp!(t_1, string);
@@ -444,7 +444,7 @@ pub unsafe fn start_register_test_BuiltinsInSamples() {
 pub unsafe fn TestStackFramesConsistent() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let test_script: *const i8 = c"function test_sampler_api_inner() {  CollectSample();  return 0;}function test_sampler_api_outer() {  return test_sampler_api_inner();}%NeverOptimizeFunction(test_sampler_api_inner);%NeverOptimizeFunction(test_sampler_api_outer);test_sampler_api_outer();".as_ptr();
-    rt::large!(helper, SamplingTestHelper);
+    rt::local!(helper, SamplingTestHelper);
     {
         rt::temp!(t_1, string);
         string::ctor_0(t_1.p(), test_script, rt::zeroed!(allocator_i8));

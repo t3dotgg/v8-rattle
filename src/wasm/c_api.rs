@@ -766,9 +766,9 @@ impl Store {
             }
             Context::Enter(Local_Context::op_arrow(&raw const context));
             {
-                let mut t_2 = rt::room!(Eternal_Context);
-                Eternal_Context::ctor_Context(&raw mut t_2, isolate, context);
-                (*store.op_arrow()).context_ = t_2;
+                rt::local!(t_2, Eternal_Context);
+                Eternal_Context::ctor_Context(t_2, isolate, context);
+                (*store.op_arrow()).context_ = *t_2;
             }
             // Create weak map for Refs with host info.
             let i_isolate = isolate as *mut Isolate;
@@ -2480,9 +2480,9 @@ impl Module {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let bytes = VectorOf_const_u8(Name::get_const(binary) as *const u8, Name::size(binary));
         let features = WasmEnabledFeatures::FromIsolate(isolate);
-        let mut imports = rt::room!(CompileTimeImports);
-        CompileTimeImports::ctor(&raw mut imports);
-        let _imports = rt::guard(&raw mut imports);
+        rt::local!(imports, CompileTimeImports);
+        CompileTimeImports::ctor(imports);
+        let _imports = rt::guard(imports);
         {
             rt::temp!(t_1, CompileTimeImports);
             WasmEngine::SyncValidate(
@@ -2490,7 +2490,7 @@ impl Module {
                 isolate,
                 features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), &raw mut imports);
+                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), imports);
                     t_1.live()
                 },
                 bytes,
@@ -2504,20 +2504,20 @@ impl Module {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
         CheckAndHandleInterrupts(isolate);
-        let mut bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_u8(t_1.p(), Name::get_const(binary) as *const u8, Name::size(binary));
-            UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
         }
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         let features = WasmEnabledFeatures::FromIsolate(isolate);
-        let mut imports = rt::room!(CompileTimeImports);
-        CompileTimeImports::ctor(&raw mut imports);
-        let _imports = rt::guard(&raw mut imports);
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"ignored".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(imports, CompileTimeImports);
+        CompileTimeImports::ctor(imports);
+        let _imports = rt::guard(imports);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"ignored".as_ptr());
+        let _thrower = rt::guard(thrower);
         let mut module = DirectHandle_WasmModuleObject::new();
         if {
             rt::temp!(t_2, CompileTimeImports);
@@ -2527,12 +2527,12 @@ impl Module {
                 isolate,
                 features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), &raw mut imports);
+                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), imports);
                     t_2.live()
                 },
-                &raw mut thrower,
+                thrower,
                 {
-                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                     t_3.live()
                 },
                 string_view::__Cr_new_41bb1(),
@@ -2540,7 +2540,7 @@ impl Module {
             )
             .ToHandle_WasmModuleObject(&raw mut module)
         } {
-            ErrorThrower::Reset(&raw mut thrower);
+            ErrorThrower::Reset(thrower);
             return unique_ptr_Module_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         RefImpl_Module_WasmModuleObject::make(store, module)
@@ -2563,17 +2563,17 @@ impl Module {
         while (i as usize) < size {
             {
                 let imp: *const WasmImport = vector_WasmImport::op_index(import_table, i as usize);
-                let mut module_name = rt::room!(Name);
-                GetNameFromWireBytes(&raw mut module_name, (*imp).module_name, wire_bytes);
-                let _module_name = rt::guard(&raw mut module_name);
-                let mut name = rt::room!(Name);
-                GetNameFromWireBytes(&raw mut name, (*imp).field_name, wire_bytes);
-                let _name = rt::guard(&raw mut name);
+                rt::local!(module_name, Name);
+                GetNameFromWireBytes(module_name, (*imp).module_name, wire_bytes);
+                let _module_name = rt::guard(module_name);
+                rt::local!(name, Name);
+                GetNameFromWireBytes(name, (*imp).field_name, wire_bytes);
+                let _name = rt::guard(name);
                 let mut type_ = GetImportExportType(module, (*imp).kind, (*imp).index);
                 let _type = rt::guard(&raw mut type_);
                 {
                     rt::temp!(t_2, unique_ptr_ImportType_destroyer);
-                    *t_2.p() = ImportType::make(&raw mut module_name, &raw mut name, &raw mut type_);
+                    *t_2.p() = ImportType::make(module_name, name, &raw mut type_);
                     let a_1 = t_2.live();
                     unique_ptr_ImportType_destroyer::op_assign(
                         vec_unique_ptr_ImportType_destroyer::op_index(ret, i as usize),
@@ -2600,14 +2600,14 @@ pub unsafe fn ExportsImpl(ret: *mut vec_unique_ptr_ExportType_destroyer, module_
     while (i as usize) < size {
         {
             let exp: *const WasmExport = vector_WasmExport::op_index(export_table, i as usize);
-            let mut name = rt::room!(Name);
-            GetNameFromWireBytes(&raw mut name, (*exp).name, wire_bytes);
-            let _name = rt::guard(&raw mut name);
+            rt::local!(name, Name);
+            GetNameFromWireBytes(name, (*exp).name, wire_bytes);
+            let _name = rt::guard(name);
             let mut type_ = GetImportExportType(module, (*exp).kind, (*exp).index);
             let _type = rt::guard(&raw mut type_);
             {
                 rt::temp!(t_2, unique_ptr_ExportType_destroyer);
-                *t_2.p() = ExportType::make(&raw mut name, &raw mut type_);
+                *t_2.p() = ExportType::make(name, &raw mut type_);
                 let a_1 = t_2.live();
                 unique_ptr_ExportType_destroyer::op_assign(
                     vec_unique_ptr_ExportType_destroyer::op_index(ret, i as usize),
@@ -2639,10 +2639,10 @@ impl Module {
         )));
         let wire_bytes = NativeModule::wire_bytes(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
         let binary_size: usize = wire_bytes.size();
-        let mut serializer = rt::room!(WasmSerializer);
-        WasmSerializer::ctor(&raw mut serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
-        let _serializer = rt::guard(&raw mut serializer);
-        let serial_size = WasmSerializer::GetSerializedNativeModuleSize(&raw const serializer);
+        rt::local!(serializer, WasmSerializer);
+        WasmSerializer::ctor(serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
+        let _serializer = rt::guard(serializer);
+        let serial_size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
         let size_size = LEBHelper::sizeof_u64v(binary_size);
         Name::make_uninitialized(ret, size_size.wrapping_add(binary_size).wrapping_add(serial_size));
         let _buffer = rt::guard(ret);
@@ -2650,10 +2650,7 @@ impl Module {
         LEBHelper::write_u64v(&raw mut ptr as *mut *mut u8, binary_size);
         rt::memcpy(ptr as *mut rt::c_void, wire_bytes.begin() as *const rt::c_void, binary_size);
         ptr = ptr.add(binary_size);
-        if !WasmSerializer::SerializeNativeModule(
-            &raw const serializer,
-            Vector_u8::new_u8_ptr(ptr as *mut u8, serial_size),
-        ) {
+        if !WasmSerializer::SerializeNativeModule(serializer, Vector_u8::new_u8_ptr(ptr as *mut u8, serial_size)) {
             // Serialization fails if no TurboFan code is present. This may happen
             // because the module does not have any functions, or because another thread
             // modifies the {NativeModule} concurrently. In this case, the serialized
@@ -2679,28 +2676,28 @@ impl Module {
         let binary_size = ReadLebU64(&raw mut ptr);
         let size_size: isize = rt::ptr_diff(ptr, Name::get_const(serialized));
         let serial_size: usize = Name::size(serialized).wrapping_sub(size_size as usize).wrapping_sub(binary_size);
-        let mut wire_bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(wire_bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_u8(t_1.p(), ptr as *const u8, binary_size);
-            UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(wire_bytes, t_1.live());
         }
-        let _wire_bytes = rt::guard(&raw mut wire_bytes);
+        let _wire_bytes = rt::guard(wire_bytes);
         let mut module_obj = DirectHandle_WasmModuleObject::new();
         if serial_size > 0 {
             // The C-API does not allow passing compile imports.
             // We thus use an empty `CompileTimeImports` object, analogous to module
             // creation.
-            let mut compile_imports = rt::room!(CompileTimeImports);
-            CompileTimeImports::ctor(&raw mut compile_imports);
-            let _compile_imports = rt::guard(&raw mut compile_imports);
+            rt::local!(compile_imports, CompileTimeImports);
+            CompileTimeImports::ctor(compile_imports);
+            let _compile_imports = rt::guard(compile_imports);
             let features = WasmEnabledFeatures::FromIsolate(isolate);
             if !DeserializeNativeModule(
                 isolate,
                 features,
                 Vector_const_u8::new_u8_ptr(ptr.add(binary_size) as *const u8, serial_size),
-                &raw mut wire_bytes,
-                &raw const compile_imports,
+                wire_bytes,
+                compile_imports,
                 string_view::__Cr_new_41bb1(),
             )
             .ToHandle_WasmModuleObject(&raw mut module_obj)
@@ -3469,7 +3466,7 @@ impl Func {
             WasmFunctionData::internal(function_data.op_arrow().op_arrow().op_arrow() as *const WasmFunctionData)
                 .op_arrow(),
         );
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(
             packer,
             WasmExportedFunctionData::packed_args_size(function_data.op_arrow().op_arrow().op_arrow()) as usize,
@@ -4159,9 +4156,9 @@ impl Instance {
         if !trap.is_null() {
             unique_ptr_Trap_destroyer::op_assign(trap, std::ptr::null_mut::<rt::c_void>());
         }
-        let mut import_types = rt::room!(vec_unique_ptr_ImportType_destroyer);
-        Module::imports(&raw mut import_types, module_abs);
-        let _import_types = rt::guard(&raw mut import_types);
+        rt::local!(import_types, vec_unique_ptr_ImportType_destroyer);
+        Module::imports(import_types, module_abs);
+        let _import_types = rt::guard(import_types);
         let imports_obj = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
             Isolate::factory(isolate),
             DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
@@ -4169,24 +4166,23 @@ impl Instance {
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ImportType_destroyer::size(&raw const import_types) {
+        while i < vec_unique_ptr_ImportType_destroyer::size(import_types) {
             {
-                let type_: *mut ImportType =
-                    (*vec_unique_ptr_ImportType_destroyer::op_index(&raw mut import_types, i)).get();
+                let type_: *mut ImportType = (*vec_unique_ptr_ImportType_destroyer::op_index(import_types, i)).get();
                 let module_str = VecToString(isolate, ImportType::module(type_));
                 let name_str = VecToString(isolate, ImportType::name(type_));
                 let mut module_obj = DirectHandle_JSObject::new();
-                let mut module_it = rt::room!(LookupIterator);
+                rt::local!(module_it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                    &raw mut module_it,
+                    module_it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(imports_obj),
                     DirectHandle_Name::new_String__DirectHandle_String_(module_str),
                     LookupIterator::OWN_SKIP_INTERCEPTOR,
                 );
-                if Maybe_bool::ToChecked(&JSReceiver::HasProperty(&raw mut module_it)) {
+                if Maybe_bool::ToChecked(&JSReceiver::HasProperty(module_it)) {
                     module_obj = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
-                        Object::GetProperty(&raw mut module_it, false).ToHandleChecked(),
+                        Object::GetProperty(module_it, false).ToHandleChecked(),
                         SourceLocation::CurrentIfDebug(),
                     ));
                 } else {
@@ -4218,28 +4214,26 @@ impl Instance {
             }
             i = i.wrapping_add(1);
         }
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"instantiation".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"instantiation".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance_obj = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             isolate,
-            &raw mut thrower,
+            thrower,
             RefImpl_Module_WasmModuleObject::v8_object(module),
             MaybeDirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(imports_obj),
             MaybeDirectHandle_Map::new(),
         );
         if !trap.is_null() {
-            if ErrorThrower::error(&raw const thrower) {
+            if ErrorThrower::error(thrower) {
                 unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
                     trap,
                     &mut rt::scoped(RefImpl_Trap_JSReceiver::make(
                         store,
                         GetProperException(
                             isolate,
-                            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(
-                                &raw mut thrower,
-                            )),
+                            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(thrower)),
                         ),
                     ))
                     .0,
@@ -4258,7 +4252,7 @@ impl Instance {
             }
         } else if instance_obj.is_null() {
             // If no {trap} output is specified, silently swallow all errors.
-            ErrorThrower::Reset(&raw mut thrower);
+            ErrorThrower::Reset(thrower);
             Isolate::clear_exception(isolate);
             return unique_ptr_Instance_destroyer::new_destroyer_0();
         }
@@ -4293,13 +4287,13 @@ impl Instance {
             ),
             isolate,
         );
-        let mut export_types = rt::room!(vec_unique_ptr_ExportType_destroyer);
-        ExportsImpl(&raw mut export_types, module_obj);
-        let _export_types = rt::guard(&raw mut export_types);
+        rt::local!(export_types, vec_unique_ptr_ExportType_destroyer);
+        ExportsImpl(export_types, module_obj);
+        let _export_types = rt::guard(export_types);
         let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
         vec_unique_ptr_Extern_destroyer::make_uninitialized(
             &raw mut exports,
-            vec_unique_ptr_ExportType_destroyer::size(&raw const export_types),
+            vec_unique_ptr_ExportType_destroyer::size(export_types),
         );
         let _exports = rt::guard(&raw mut exports);
         if !vec_unique_ptr_Extern_destroyer::to_bool(&raw const exports) {
@@ -4307,9 +4301,9 @@ impl Instance {
             return;
         }
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ExportType_destroyer::size(&raw const export_types) {
+        while i < vec_unique_ptr_ExportType_destroyer::size(export_types) {
             let name: *const Name =
-                ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow());
+                ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow());
             let name_str = VecToString(isolate, name);
             let obj = DirectHandle_Object::new_Object(
                 Object::GetProperty_Isolate_ptr(
@@ -4319,9 +4313,7 @@ impl Instance {
                 )
                 .ToHandleChecked(),
             );
-            let type_ = ExportType::type_(
-                (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-            );
+            let type_ = ExportType::type_((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow());
             match ExternType::kind(type_) {
                 extern_kind::FUNC => {
                     {

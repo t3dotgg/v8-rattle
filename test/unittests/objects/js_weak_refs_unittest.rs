@@ -875,12 +875,12 @@ impl JSWeakRefsTest_TestWeakCellNullify1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = ConstructJSFinalizationRegistry(isolate);
@@ -1052,12 +1052,12 @@ impl JSWeakRefsTest_TestWeakCellNullify2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = ConstructJSFinalizationRegistry(isolate);
@@ -1231,12 +1231,12 @@ impl JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -1474,12 +1474,12 @@ impl JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that when all WeakCells for a key are popped, the key is removed from
         // the key map.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -1898,12 +1898,12 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = ConstructJSFinalizationRegistry(isolate);
@@ -2353,12 +2353,12 @@ impl JSWeakRefsTest_TestWeakCellUnregisterPopped_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -2663,12 +2663,12 @@ impl JSWeakRefsTest_TestJSWeakRef_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let mut weak_ref = Handle_JSWeakRef::new();
         {
@@ -2810,19 +2810,19 @@ impl JSWeakRefsTest_TestJSWeakRefMinorGC_Test {
         {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let mut weak_ref = Handle_JSWeakRef::new();
         {
@@ -2959,19 +2959,19 @@ impl JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let mut weak_ref = Handle_JSWeakRef::new();
         {
@@ -3108,12 +3108,12 @@ impl JSWeakRefsTest_TestJSWeakRefKeepDuringJob_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let mut weak_ref = MakeWeakRefAndKeepDuringJob(isolate);
         rt::check!(
@@ -3291,19 +3291,19 @@ impl JSWeakRefsTest_TestJSWeakRefKeepDuringJobIncrementalMarking_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let weak_ref = MakeWeakRefAndKeepDuringJob(isolate);
         rt::check!(
@@ -3432,12 +3432,12 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = ConstructJSFinalizationRegistry(isolate);
@@ -3680,21 +3680,21 @@ impl JSWeakRefsTest_UnregisterTokenHeapVerifier_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
         {
             // Make a new FinalizationRegistry and register two objects with the same
@@ -3827,21 +3827,21 @@ impl JSWeakRefsTest_UnregisteredAndUnclearedCellHeapVerifier_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
         {
             // Make a new FinalizationRegistry and register an object with a token.

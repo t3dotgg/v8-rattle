@@ -168,7 +168,7 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer_aef3;
 use crate::test_::unittests::copies::src::zone::zone_containers::internal_ZoneVector_Entry_ptr_8392b;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl DisableValueNumbering {
     #[inline]
@@ -6886,7 +6886,7 @@ impl ValueNumberingReducer_c194 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {

@@ -17,7 +17,7 @@ use crate::src::wasm::function_body_decoder_impl::{
     MemoryAccessImmediate, MemoryAccessImmediate_Kind, MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate,
     MemoryOrderImmediate, SelectTypeImmediate, SigIndexImmediate, Simd128Immediate, SimdLaneImmediate,
     StringConstImmediate, StructIndexImmediate, TableCopyImmediate, TableIndexImmediate, TableInitImmediate,
-    TagIndexImmediate, TryTableIterator_FullValidationTag, WasmDecoder_FullValidationTag,
+    TagIndexImmediate, TryTableIterator_FullValidationTag, TypeIndexImmediate, WasmDecoder_FullValidationTag,
 };
 use crate::src::wasm::value_type::{ValueType, kNonNullable, kNullable};
 use crate::src::wasm::wasm_features::WasmEnabledFeatures;
@@ -170,342 +170,250 @@ impl WasmDecoder_FullValidationTag {
             | kExprEnd
             | kExprReturn => return 1,
             kExprTry | kExprIf | kExprLoop | kExprBlock => {
-                let mut imm = rt::room!(BlockTypeImmediate);
+                rt::local!(imm, BlockTypeImmediate);
                 BlockTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     WasmEnabledFeatures::All(),
                     (*decoder).detected_,
                     decoder as *mut Decoder,
                     pc.add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprRethrow | kExprBr | kExprBrIf | kExprBrOnNull | kExprBrOnNonNull | kExprDelegate => {
-                let mut imm = rt::room!(BranchDepthImmediate);
-                BranchDepthImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, imm);
-                return 1u32.wrapping_add(imm.length);
+                rt::local!(imm, BranchDepthImmediate);
+                BranchDepthImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, *imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprBrTable => {
-                let mut imm = rt::room!(BranchTableImmediate);
-                BranchTableImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::BranchTable(ios, &raw mut imm);
-                let mut iterator = BranchTableIterator_FullValidationTag::new(decoder as *mut Decoder, &raw const imm);
+                rt::local!(imm, BranchTableImmediate);
+                BranchTableImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::BranchTable(ios, imm);
+                let mut iterator = BranchTableIterator_FullValidationTag::new(decoder as *mut Decoder, imm);
                 while BranchTableIterator_FullValidationTag::has_next(&raw const iterator) {
                     BranchTableIterator_FullValidationTag::next(&raw mut iterator);
                 }
                 return 1u32.wrapping_add(BranchTableIterator_FullValidationTag::length(&raw const iterator));
             }
             kExprTryTable => {
-                let mut block_type_imm = rt::room!(BlockTypeImmediate);
+                rt::local!(block_type_imm, BlockTypeImmediate);
                 BlockTypeImmediate::ctor_FullValidationTag(
-                    &raw mut block_type_imm,
+                    block_type_imm,
                     WasmEnabledFeatures::All(),
                     (*decoder).detected_,
                     decoder as *mut Decoder,
                     pc.add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, &raw mut block_type_imm);
-                let mut try_table_imm = rt::room!(BranchTableImmediate);
+                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, block_type_imm);
+                rt::local!(try_table_imm, BranchTableImmediate);
                 BranchTableImmediate::ctor_FullValidationTag(
-                    &raw mut try_table_imm,
+                    try_table_imm,
                     decoder as *mut Decoder,
-                    pc.add(1).offset(block_type_imm.length as isize),
+                    pc.add(1).offset((*block_type_imm).length as isize),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TryTable(ios, &raw mut try_table_imm);
-                let mut iterator =
-                    TryTableIterator_FullValidationTag::new(decoder as *mut Decoder, &raw const try_table_imm);
+                MjsunitImmediatesPrinter_FullValidationTag::TryTable(ios, try_table_imm);
+                let mut iterator = TryTableIterator_FullValidationTag::new(decoder as *mut Decoder, try_table_imm);
                 while TryTableIterator_FullValidationTag::has_next(&raw const iterator) {
                     TryTableIterator_FullValidationTag::next(&raw mut iterator);
                 }
                 return 1u32
-                    .wrapping_add(block_type_imm.length)
+                    .wrapping_add((*block_type_imm).length)
                     .wrapping_add(TryTableIterator_FullValidationTag::length(&raw const iterator));
             }
             kExprThrow | kExprCatch => {
-                let mut imm = rt::room!(TagIndexImmediate);
-                TagIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, TagIndexImmediate);
+                TagIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprThrowRef => return 1,
             kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
                 return 1;
             }
             kExprContNew => {
-                let mut imm = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, imm as *mut TypeIndexImmediate);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprContBind => {
-                let mut src = rt::room!(ContIndexImmediate);
+                rt::local!(src, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(src, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, src as *mut TypeIndexImmediate);
+                rt::local!(dst, ContIndexImmediate);
                 ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src,
+                    dst,
                     decoder as *mut Decoder,
-                    pc.add(1),
+                    pc.add(1).offset((*src).base.length as isize),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut dst = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut dst,
-                    decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut dst.base);
-                return 1u32.wrapping_add(src.base.length).wrapping_add(dst.base.length);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, dst as *mut TypeIndexImmediate);
+                return 1u32.wrapping_add((*src).base.length).wrapping_add((*dst).base.length);
             }
             kExprSuspend => {
-                let mut imm = rt::room!(TagIndexImmediate);
-                TagIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, TagIndexImmediate);
+                TagIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprResume => {
-                let mut src = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut handler_table = rt::room!(EffectHandlerTableImmediate);
+                rt::local!(src, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(src, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, src as *mut TypeIndexImmediate);
+                rt::local!(handler_table, EffectHandlerTableImmediate);
                 EffectHandlerTableImmediate::ctor_FullValidationTag(
-                    &raw mut handler_table,
+                    handler_table,
                     decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
+                    pc.add(1).offset((*src).base.length as isize),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator_FullValidationTag::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
+                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, handler_table);
+                let mut iterator =
+                    EffectHandlerTableIterator_FullValidationTag::new(decoder as *mut Decoder, handler_table);
                 while EffectHandlerTableIterator_FullValidationTag::has_next(&raw const iterator) {
                     EffectHandlerTableIterator_FullValidationTag::next(&raw mut iterator);
                 }
                 return 1u32
-                    .wrapping_add(src.base.length)
+                    .wrapping_add((*src).base.length)
                     .wrapping_add(EffectHandlerTableIterator_FullValidationTag::length(&raw const iterator));
             }
             kExprResumeThrow => {
-                let mut src = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut event = rt::room!(TagIndexImmediate);
+                rt::local!(src, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(src, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, src as *mut TypeIndexImmediate);
+                rt::local!(event, TagIndexImmediate);
                 TagIndexImmediate::ctor_FullValidationTag(
-                    &raw mut event,
+                    event,
                     decoder as *mut Decoder,
-                    pc.offset(src.base.length as isize).add(1),
+                    pc.offset((*src).base.length as isize).add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut event);
-                let mut handler_table = rt::room!(EffectHandlerTableImmediate);
+                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, event);
+                rt::local!(handler_table, EffectHandlerTableImmediate);
                 EffectHandlerTableImmediate::ctor_FullValidationTag(
-                    &raw mut handler_table,
+                    handler_table,
                     decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize).offset(event.base.length as isize),
+                    pc.add(1).offset((*src).base.length as isize).offset((*event).base.length as isize),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator_FullValidationTag::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
+                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, handler_table);
+                let mut iterator =
+                    EffectHandlerTableIterator_FullValidationTag::new(decoder as *mut Decoder, handler_table);
                 while EffectHandlerTableIterator_FullValidationTag::has_next(&raw const iterator) {
                     EffectHandlerTableIterator_FullValidationTag::next(&raw mut iterator);
                 }
                 return 1u32
-                    .wrapping_add(src.base.length)
-                    .wrapping_add(event.base.length)
+                    .wrapping_add((*src).base.length)
+                    .wrapping_add((*event).base.length)
                     .wrapping_add(EffectHandlerTableIterator_FullValidationTag::length(&raw const iterator));
             }
             kExprResumeThrowRef => {
-                let mut src = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut handler_table = rt::room!(EffectHandlerTableImmediate);
+                rt::local!(src, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(src, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, src as *mut TypeIndexImmediate);
+                rt::local!(handler_table, EffectHandlerTableImmediate);
                 EffectHandlerTableImmediate::ctor_FullValidationTag(
-                    &raw mut handler_table,
+                    handler_table,
                     decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
+                    pc.add(1).offset((*src).base.length as isize),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator_FullValidationTag::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
+                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, handler_table);
+                let mut iterator =
+                    EffectHandlerTableIterator_FullValidationTag::new(decoder as *mut Decoder, handler_table);
                 while EffectHandlerTableIterator_FullValidationTag::has_next(&raw const iterator) {
                     EffectHandlerTableIterator_FullValidationTag::next(&raw mut iterator);
                 }
                 return 1u32
-                    .wrapping_add(src.base.length)
+                    .wrapping_add((*src).base.length)
                     .wrapping_add(EffectHandlerTableIterator_FullValidationTag::length(&raw const iterator));
             }
             kExprSwitch => {
-                let mut src = rt::room!(ContIndexImmediate);
-                ContIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut tag = rt::room!(TagIndexImmediate);
+                rt::local!(src, ContIndexImmediate);
+                ContIndexImmediate::ctor_FullValidationTag(src, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, src as *mut TypeIndexImmediate);
+                rt::local!(tag, TagIndexImmediate);
                 TagIndexImmediate::ctor_FullValidationTag(
-                    &raw mut tag,
+                    tag,
                     decoder as *mut Decoder,
-                    pc.offset(src.base.length as isize).add(1),
+                    pc.offset((*src).base.length as isize).add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut tag);
-                return 1u32.wrapping_add(src.base.length).wrapping_add(tag.base.length);
+                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, tag);
+                return 1u32.wrapping_add((*src).base.length).wrapping_add((*tag).base.length);
             }
             kExprCallFunction | kExprReturnCall => {
-                let mut imm = rt::room!(CallFunctionImmediate);
-                CallFunctionImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, CallFunctionImmediate);
+                CallFunctionImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, imm as *mut IndexImmediate);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprCallIndirect | kExprReturnCallIndirect => {
-                let mut imm = rt::room!(CallIndirectImmediate);
-                CallIndirectImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::CallIndirect(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                rt::local!(imm, CallIndirectImmediate);
+                CallIndirectImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::CallIndirect(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprCallRef | kExprReturnCallRef => {
-                let mut imm = rt::room!(SigIndexImmediate);
-                SigIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, SigIndexImmediate);
+                SigIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, imm as *mut TypeIndexImmediate);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprDrop | kExprSelect | kExprCatchAll | kExprRefEq => return 1,
             kExprSelectWithType => {
-                let mut imm = rt::room!(SelectTypeImmediate);
+                rt::local!(imm, SelectTypeImmediate);
                 SelectTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     WasmEnabledFeatures::All(),
                     (*decoder).detected_,
                     decoder as *mut Decoder,
                     pc.add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::SelectType(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::SelectType(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprLocalGet | kExprLocalSet | kExprLocalTee => {
-                let mut imm = rt::room!(IndexImmediate);
+                rt::local!(imm, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     decoder as *mut Decoder,
                     pc.add(1),
                     c"local index".as_ptr(),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::LocalIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::LocalIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprGlobalGet | kExprGlobalSet => {
-                let mut imm = rt::room!(GlobalIndexImmediate);
-                GlobalIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::GlobalIndex(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, GlobalIndexImmediate);
+                GlobalIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::GlobalIndex(ios, imm as *mut IndexImmediate);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprTableGet | kExprTableSet => {
-                let mut imm = rt::room!(TableIndexImmediate);
-                TableIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, TableIndexImmediate);
+                TableIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kExprI32Const => {
-                let mut imm = rt::room!(ImmI32Immediate);
-                ImmI32Immediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::I32Const(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                rt::local!(imm, ImmI32Immediate);
+                ImmI32Immediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::I32Const(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprI64Const => {
-                let mut imm = rt::room!(ImmI64Immediate);
-                ImmI64Immediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::I64Const(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                rt::local!(imm, ImmI64Immediate);
+                ImmI64Immediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::I64Const(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprF32Const => {
                 let mut imm =
@@ -520,30 +428,30 @@ impl WasmDecoder_FullValidationTag {
                 return 9;
             }
             kExprRefNull => {
-                let mut imm = rt::room!(HeapTypeImmediate);
+                rt::local!(imm, HeapTypeImmediate);
                 HeapTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     WasmEnabledFeatures::All(),
                     (*decoder).detected_,
                     decoder as *mut Decoder,
                     pc.add(1),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, *imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprRefIsNull | kExprRefAsNonNull => return 1,
             kExprRefFunc => {
-                let mut imm = rt::room!(IndexImmediate);
+                rt::local!(imm, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     decoder as *mut Decoder,
                     pc.add(1),
                     c"function index".as_ptr(),
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprI32Add
             | kExprI32Sub
@@ -674,9 +582,9 @@ impl WasmDecoder_FullValidationTag {
             | kExprF32LoadMemF16 | kExprI32StoreMem | kExprI64StoreMem | kExprF32StoreMem | kExprF64StoreMem
             | kExprI32StoreMem8 | kExprI32StoreMem16 | kExprI64StoreMem8 | kExprI64StoreMem16 | kExprI64StoreMem32
             | kExprF32StoreMemF16 => {
-                let mut imm = rt::room!(MemoryAccessImmediate);
+                rt::local!(imm, MemoryAccessImmediate);
                 MemoryAccessImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     decoder as *mut Decoder,
                     pc.add(1),
                     u32::MAX,
@@ -684,19 +592,14 @@ impl WasmDecoder_FullValidationTag {
                     MemoryAccessImmediate::kNonAtomic,
                     Self::validate,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.length);
+                MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                return 1u32.wrapping_add((*imm).length);
             }
             kExprMemoryGrow | kExprMemorySize => {
-                let mut imm = rt::room!(MemoryIndexImmediate);
-                MemoryIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::validate,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                rt::local!(imm, MemoryIndexImmediate);
+                MemoryIndexImmediate::ctor_FullValidationTag(imm, decoder as *mut Decoder, pc.add(1), Self::validate);
+                MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, imm);
+                return 1u32.wrapping_add((*imm).base.length);
             }
             kNumericPrefix => {
                 let mut length: u32 = 0;
@@ -723,99 +626,99 @@ impl WasmDecoder_FullValidationTag {
                     | kExprI64MulWideS
                     | kExprI64MulWideU => return length,
                     kExprMemoryInit => {
-                        let mut imm = rt::room!(MemoryInitImmediate);
+                        rt::local!(imm, MemoryInitImmediate);
                         MemoryInitImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryInit(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryInit(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprDataDrop => {
-                        let mut imm = rt::room!(IndexImmediate);
+                        rt::local!(imm, IndexImmediate);
                         IndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             c"data segment index".as_ptr(),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprMemoryCopy => {
-                        let mut imm = rt::room!(MemoryCopyImmediate);
+                        rt::local!(imm, MemoryCopyImmediate);
                         MemoryCopyImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryCopy(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryCopy(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprMemoryFill => {
-                        let mut imm = rt::room!(MemoryIndexImmediate);
+                        rt::local!(imm, MemoryIndexImmediate);
                         MemoryIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, imm);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprTableInit => {
-                        let mut imm = rt::room!(TableInitImmediate);
+                        rt::local!(imm, TableInitImmediate);
                         TableInitImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableInit(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TableInit(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprElemDrop => {
-                        let mut imm = rt::room!(IndexImmediate);
+                        rt::local!(imm, IndexImmediate);
                         IndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             c"element segment index".as_ptr(),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprTableCopy => {
-                        let mut imm = rt::room!(TableCopyImmediate);
+                        rt::local!(imm, TableCopyImmediate);
                         TableCopyImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableCopy(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TableCopy(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprTableGrow | kExprTableSize | kExprTableFill => {
-                        let mut imm = rt::room!(TableIndexImmediate);
+                        rt::local!(imm, TableIndexImmediate);
                         TableIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, imm);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprF32LoadMemF16 | kExprF32StoreMemF16 => {
-                        let mut imm = rt::room!(MemoryAccessImmediate);
+                        rt::local!(imm, MemoryAccessImmediate);
                         MemoryAccessImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             u32::MAX,
@@ -823,8 +726,8 @@ impl WasmDecoder_FullValidationTag {
                             MemoryAccessImmediate::kNonAtomic,
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     _ => {
                         Self::DecodeError_const_u8_ptr_const_i8_ptr(decoder, pc, c"invalid numeric opcode".as_ptr());
@@ -1121,9 +1024,9 @@ impl WasmDecoder_FullValidationTag {
                     | kExprS128Load16x4U | kExprS128Load32x2S | kExprS128Load32x2U | kExprS128Load8Splat
                     | kExprS128Load16Splat | kExprS128Load32Splat | kExprS128Load64Splat | kExprS128StoreMem
                     | kExprS128Load32Zero | kExprS128Load64Zero => {
-                        let mut imm = rt::room!(MemoryAccessImmediate);
+                        rt::local!(imm, MemoryAccessImmediate);
                         MemoryAccessImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             u32::MAX,
@@ -1131,14 +1034,14 @@ impl WasmDecoder_FullValidationTag {
                             MemoryAccessImmediate::kNonAtomic,
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprS128Load8Lane | kExprS128Load16Lane | kExprS128Load32Lane | kExprS128Load64Lane
                     | kExprS128Store8Lane | kExprS128Store16Lane | kExprS128Store32Lane | kExprS128Store64Lane => {
-                        let mut imm = rt::room!(MemoryAccessImmediate);
+                        rt::local!(imm, MemoryAccessImmediate);
                         MemoryAccessImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             u32::MAX,
@@ -1148,13 +1051,13 @@ impl WasmDecoder_FullValidationTag {
                         );
                         let mut lane_imm = SimdLaneImmediate::new_FullValidationTag(
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(imm.length as isize),
+                            pc.offset(length as isize).offset((*imm).length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
                         MjsunitImmediatesPrinter_FullValidationTag::SimdLane(ios, &raw mut lane_imm);
                         // 1 more byte for lane index immediate.
-                        return length.wrapping_add(imm.length).wrapping_add(1);
+                        return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
                     kExprS128Const | kExprI8x16Shuffle => {
                         let mut imm = Simd128Immediate::new_FullValidationTag(
@@ -1255,9 +1158,9 @@ impl WasmDecoder_FullValidationTag {
                         } else {
                             MemoryAccessImmediate::kAtomic
                         };
-                        let mut imm = rt::room!(MemoryAccessImmediate);
+                        rt::local!(imm, MemoryAccessImmediate);
                         MemoryAccessImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             u32::MAX,
@@ -1265,18 +1168,18 @@ impl WasmDecoder_FullValidationTag {
                             kind,
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprAtomicFence => {
-                        let mut memory_order = rt::room!(MemoryOrderImmediate);
+                        rt::local!(memory_order, MemoryOrderImmediate);
                         MemoryOrderImmediate::ctor_FullValidationTag(
-                            &raw mut memory_order,
+                            memory_order,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, &raw const memory_order);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
                         return length.wrapping_add(MemoryOrderImmediate::length);
                     }
                     kExprPublish | kExprPause | kExprWaitqueueNew | kExprWaitqueueNotify => return length,
@@ -1291,45 +1194,45 @@ impl WasmDecoder_FullValidationTag {
                     | kExprStructAtomicXor
                     | kExprStructAtomicExchange
                     | kExprStructAtomicCompareExchange => {
-                        let mut memory_order = rt::room!(MemoryOrderImmediate);
+                        rt::local!(memory_order, MemoryOrderImmediate);
                         MemoryOrderImmediate::ctor_FullValidationTag(
-                            &raw mut memory_order,
+                            memory_order,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, &raw const memory_order);
-                        let mut field = rt::room!(FieldImmediate);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
+                        rt::local!(field, FieldImmediate);
                         FieldImmediate::ctor_FullValidationTag(
-                            &raw mut field,
+                            field,
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(MemoryOrderImmediate::length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut field);
-                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, field);
+                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
                     }
                     kExprStructWait => {
-                        let mut field = rt::room!(FieldImmediate);
+                        rt::local!(field, FieldImmediate);
                         FieldImmediate::ctor_FullValidationTag(
-                            &raw mut field,
+                            field,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut field);
-                        return length.wrapping_add(field.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, field);
+                        return length.wrapping_add((*field).length);
                     }
                     kExprArrayWait => {
-                        let mut array = rt::room!(ArrayIndexImmediate);
+                        rt::local!(array, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut array,
+                            array,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array.base);
-                        return length.wrapping_add(array.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, array as *mut TypeIndexImmediate);
+                        return length.wrapping_add((*array).base.length);
                     }
                     kExprArrayAtomicGet
                     | kExprArrayAtomicGetS
@@ -1342,23 +1245,23 @@ impl WasmDecoder_FullValidationTag {
                     | kExprArrayAtomicXor
                     | kExprArrayAtomicExchange
                     | kExprArrayAtomicCompareExchange => {
-                        let mut memory_order = rt::room!(MemoryOrderImmediate);
+                        rt::local!(memory_order, MemoryOrderImmediate);
                         MemoryOrderImmediate::ctor_FullValidationTag(
-                            &raw mut memory_order,
+                            memory_order,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, &raw const memory_order);
-                        let mut array = rt::room!(ArrayIndexImmediate);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
+                        rt::local!(array, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut array,
+                            array,
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(MemoryOrderImmediate::length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array.base);
-                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(array.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, array as *mut TypeIndexImmediate);
+                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*array).base.length);
                     }
                     _ => {
                         Self::DecodeError_const_u8_ptr_const_i8_ptr(decoder, pc, c"invalid Atomics opcode".as_ptr());
@@ -1380,115 +1283,121 @@ impl WasmDecoder_FullValidationTag {
                     | kExprStructNewDesc
                     | kExprStructNewDefaultDesc
                     | kExprRefGetDesc => {
-                        let mut imm = rt::room!(StructIndexImmediate);
+                        rt::local!(imm, StructIndexImmediate);
                         StructIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, imm as *mut TypeIndexImmediate);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprStructGet | kExprStructGetS | kExprStructGetU | kExprStructSet => {
-                        let mut imm = rt::room!(FieldImmediate);
+                        rt::local!(imm, FieldImmediate);
                         FieldImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprArrayNew | kExprArrayNewDefault | kExprArrayGet | kExprArrayGetS | kExprArrayGetU
                     | kExprArraySet => {
-                        let mut imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, imm as *mut TypeIndexImmediate);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprArrayNewFixed => {
-                        let mut array_imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(array_imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut array_imm,
+                            array_imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        let mut length_imm = rt::room!(IndexImmediate);
+                        rt::local!(length_imm, IndexImmediate);
                         IndexImmediate::ctor_FullValidationTag(
-                            &raw mut length_imm,
+                            length_imm,
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(array_imm.base.length as isize),
+                            pc.offset(length as isize).offset((*array_imm).base.length as isize),
                             c"array length".as_ptr(),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
-                        MjsunitImmediatesPrinter_FullValidationTag::Length(ios, length_imm);
-                        return length.wrapping_add(array_imm.base.length).wrapping_add(length_imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(
+                            ios,
+                            array_imm as *mut TypeIndexImmediate,
+                        );
+                        MjsunitImmediatesPrinter_FullValidationTag::Length(ios, *length_imm);
+                        return length.wrapping_add((*array_imm).base.length).wrapping_add((*length_imm).length);
                     }
                     kExprArrayCopy => {
-                        let mut dst_imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(dst_imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut dst_imm,
+                            dst_imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        let mut src_imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(src_imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut src_imm,
+                            src_imm,
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(dst_imm.base.length as isize),
+                            pc.offset(length as isize).offset((*dst_imm).base.length as isize),
                             Self::validate,
                         );
                         MjsunitImmediatesPrinter_FullValidationTag::ArrayCopy(
                             ios,
-                            &raw mut dst_imm.base,
-                            &raw mut src_imm.base,
+                            dst_imm as *mut TypeIndexImmediate,
+                            src_imm as *mut TypeIndexImmediate,
                         );
-                        return length.wrapping_add(dst_imm.base.length).wrapping_add(src_imm.base.length);
+                        return length.wrapping_add((*dst_imm).base.length).wrapping_add((*src_imm).base.length);
                     }
                     kExprArrayFill => {
-                        let mut imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, imm as *mut TypeIndexImmediate);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprArrayNewData | kExprArrayNewElem | kExprArrayInitData | kExprArrayInitElem => {
-                        let mut array_imm = rt::room!(ArrayIndexImmediate);
+                        rt::local!(array_imm, ArrayIndexImmediate);
                         ArrayIndexImmediate::ctor_FullValidationTag(
-                            &raw mut array_imm,
+                            array_imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        let mut data_imm = rt::room!(IndexImmediate);
+                        rt::local!(data_imm, IndexImmediate);
                         IndexImmediate::ctor_FullValidationTag(
-                            &raw mut data_imm,
+                            data_imm,
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(array_imm.base.length as isize),
+                            pc.offset(length as isize).offset((*array_imm).base.length as isize),
                             c"segment index".as_ptr(),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
+                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(
+                            ios,
+                            array_imm as *mut TypeIndexImmediate,
+                        );
                         if opcode == kExprArrayNewData || opcode == kExprArrayInitData {
-                            MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut data_imm);
+                            MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, data_imm);
                         } else {
-                            MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut data_imm);
+                            MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, data_imm);
                         }
-                        return length.wrapping_add(array_imm.base.length).wrapping_add(data_imm.length);
+                        return length.wrapping_add((*array_imm).base.length).wrapping_add((*data_imm).length);
                     }
                     kExprRefCast
                     | kExprRefCastNull
@@ -1497,17 +1406,17 @@ impl WasmDecoder_FullValidationTag {
                     | kExprRefCastDescEqNull
                     | kExprRefTest
                     | kExprRefTestNull => {
-                        let mut imm = rt::room!(HeapTypeImmediate);
+                        rt::local!(imm, HeapTypeImmediate);
                         HeapTypeImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             WasmEnabledFeatures::All(),
                             (*decoder).detected_,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, *imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprBrOnCast | kExprBrOnCastFail | kExprBrOnCastDescEq | kExprBrOnCastDescEqFail => {
                         let mut flags_imm = BrOnCastImmediate::new_FullValidationTag(
@@ -1515,55 +1424,57 @@ impl WasmDecoder_FullValidationTag {
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        let mut branch = rt::room!(BranchDepthImmediate);
+                        rt::local!(branch, BranchDepthImmediate);
                         BranchDepthImmediate::ctor_FullValidationTag(
-                            &raw mut branch,
+                            branch,
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(flags_imm.length as isize),
                             Self::validate,
                         );
-                        let mut source_imm = rt::room!(HeapTypeImmediate);
+                        rt::local!(source_imm, HeapTypeImmediate);
                         HeapTypeImmediate::ctor_FullValidationTag(
-                            &raw mut source_imm,
-                            WasmEnabledFeatures::All(),
-                            (*decoder).detected_,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(flags_imm.length as isize).offset(branch.length as isize),
-                            Self::validate,
-                        );
-                        let mut target_imm = rt::room!(HeapTypeImmediate);
-                        HeapTypeImmediate::ctor_FullValidationTag(
-                            &raw mut target_imm,
+                            source_imm,
                             WasmEnabledFeatures::All(),
                             (*decoder).detected_,
                             decoder as *mut Decoder,
                             pc.offset(length as isize)
                                 .offset(flags_imm.length as isize)
-                                .offset(branch.length as isize)
-                                .offset(source_imm.length as isize),
+                                .offset((*branch).length as isize),
+                            Self::validate,
+                        );
+                        rt::local!(target_imm, HeapTypeImmediate);
+                        HeapTypeImmediate::ctor_FullValidationTag(
+                            target_imm,
+                            WasmEnabledFeatures::All(),
+                            (*decoder).detected_,
+                            decoder as *mut Decoder,
+                            pc.offset(length as isize)
+                                .offset(flags_imm.length as isize)
+                                .offset((*branch).length as isize)
+                                .offset((*source_imm).length as isize),
                             Self::validate,
                         );
                         MjsunitImmediatesPrinter_FullValidationTag::BrOnCastFlags(ios, &raw mut flags_imm);
-                        MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, branch);
+                        MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, *branch);
                         MjsunitImmediatesPrinter_FullValidationTag::ValueType(
                             ios,
                             ValueType::RefMaybeNull(
-                                source_imm.type_,
+                                (*source_imm).type_,
                                 if flags_imm.flags.src_is_null { kNullable } else { kNonNullable },
                             ),
                         );
                         MjsunitImmediatesPrinter_FullValidationTag::ValueType(
                             ios,
                             ValueType::RefMaybeNull(
-                                target_imm.type_,
+                                (*target_imm).type_,
                                 if flags_imm.flags.res_is_null { kNullable } else { kNonNullable },
                             ),
                         );
                         return length
                             .wrapping_add(flags_imm.length)
-                            .wrapping_add(branch.length)
-                            .wrapping_add(source_imm.length)
-                            .wrapping_add(target_imm.length);
+                            .wrapping_add((*branch).length)
+                            .wrapping_add((*source_imm).length)
+                            .wrapping_add((*target_imm).length);
                     }
                     kExprRefI31
                     | kExprRefI31Shared
@@ -1585,26 +1496,26 @@ impl WasmDecoder_FullValidationTag {
                     | kExprStringNewWtf16
                     | kExprStringEncodeWtf16
                     | kExprStringViewWtf16Encode => {
-                        let mut imm = rt::room!(MemoryIndexImmediate);
+                        rt::local!(imm, MemoryIndexImmediate);
                         MemoryIndexImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, imm);
+                        return length.wrapping_add((*imm).base.length);
                     }
                     kExprStringConst => {
-                        let mut imm = rt::room!(StringConstImmediate);
+                        rt::local!(imm, StringConstImmediate);
                         StringConstImmediate::ctor_FullValidationTag(
-                            &raw mut imm,
+                            imm,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             Self::validate,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::StringConst(ios, &raw mut imm);
-                        return length.wrapping_add(imm.length);
+                        MjsunitImmediatesPrinter_FullValidationTag::StringConst(ios, imm);
+                        return length.wrapping_add((*imm).length);
                     }
                     kExprStringMeasureUtf8
                     | kExprStringMeasureWtf8

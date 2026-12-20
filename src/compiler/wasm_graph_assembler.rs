@@ -59,7 +59,7 @@ use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
 use crate::src::wasm::wasm_objects::{WasmArray, WasmInstanceObject, WasmStruct};
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // static
 pub unsafe fn GetBuiltinCallDescriptor(
@@ -454,7 +454,7 @@ impl WasmGraphAssembler {
                 entry,
                 GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kExternalPointerPayloadMask as isize),
             );
-            rt::large!(ok, GraphAssemblerLabel_0);
+            rt::local!(ok, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(ok, this as *mut GraphAssembler);
             GraphAssembler::GotoIf_BranchHint(
                 this as *mut GraphAssembler,

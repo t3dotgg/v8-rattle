@@ -170,31 +170,31 @@ impl JSTypedLoweringTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
+        rt::local!(simplified, SimplifiedOperatorBuilder);
         SimplifiedOperatorBuilder::ctor(
-            &raw mut simplified,
+            simplified,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             Self::javascript(this),
-            &raw mut simplified,
-            &raw mut machine,
+            simplified,
+            machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -205,15 +205,15 @@ impl JSTypedLoweringTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(JSTypedLowering);
+        rt::local!(reducer, JSTypedLowering);
         JSTypedLowering::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        JSTypedLowering::Reduce(&raw mut reducer, node)
+        JSTypedLowering::Reduce(reducer, node)
     }
 
     #[inline]
@@ -1529,16 +1529,16 @@ impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
 }
 
 pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut JSTypedLoweringTest) -> FeedbackSource {
-    let mut v_1 = rt::room!(FeedbackSource);
+    rt::local!(v_1, FeedbackSource);
     FeedbackSource::ctor_Handle_FeedbackVector(
-        &raw mut v_1,
+        v_1,
         FeedbackVector::NewWithOneBinarySlotForTesting(
             TestWithNativeContextAndZone::zone(R as *mut TestWithNativeContextAndZone),
             TestWithNativeContext::isolate(R as *const TestWithNativeContext),
         ),
         FeedbackSlot::new_i32(0),
     );
-    v_1
+    *v_1
 }
 
 #[repr(C)]
@@ -1600,11 +1600,11 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
             let mut type_done: bool = false;
             while !type_done {
                 {
-                    let mut gtest_trace_193 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_193, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_193,
+                            gtest_trace_193,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             193,
                             Message::op_shl_Type(
@@ -1622,7 +1622,7 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_193 = rt::guard(&raw mut gtest_trace_193);
+                    let _gtest_trace_193 = rt::guard(gtest_trace_193);
                     while !type_done {
                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, type_, 0);
                         let r = JSTypedLoweringTest::Reduce(
@@ -1997,11 +1997,11 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        let mut gtest_trace_226 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_226, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_226,
+                                gtest_trace_226,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 226,
                                 Message::op_shl_f64(
@@ -2019,7 +2019,7 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_226 = rt::guard(&raw mut gtest_trace_226);
+                        let _gtest_trace_226 = rt::guard(gtest_trace_226);
                         while !rhs_done {
                             let r = JSTypedLoweringTest::Reduce(
                                 this as *mut JSTypedLoweringTest,
@@ -2459,11 +2459,11 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        let mut gtest_trace_262 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_262, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_262,
+                                gtest_trace_262,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 262,
                                 Message::op_shl_f64(
@@ -2481,7 +2481,7 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_262 = rt::guard(&raw mut gtest_trace_262);
+                        let _gtest_trace_262 = rt::guard(gtest_trace_262);
                         while !rhs_done {
                             let r = JSTypedLoweringTest::Reduce(
                                 this as *mut JSTypedLoweringTest,
@@ -2921,11 +2921,11 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        let mut gtest_trace_300 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_300, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_300,
+                                gtest_trace_300,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 300,
                                 Message::op_shl_f64(
@@ -2943,7 +2943,7 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_300 = rt::guard(&raw mut gtest_trace_300);
+                        let _gtest_trace_300 = rt::guard(gtest_trace_300);
                         while !rhs_done {
                             let r = JSTypedLoweringTest::Reduce(
                                 this as *mut JSTypedLoweringTest,
@@ -3802,11 +3802,11 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
             let mut index_done: bool = false;
             while !index_done {
                 {
-                    let mut gtest_trace_378 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_378, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_378,
+                            gtest_trace_378,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             378,
                             Message::op_shl_usize(
@@ -3824,7 +3824,7 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_378 = rt::guard(&raw mut gtest_trace_378);
+                    let _gtest_trace_378 = rt::guard(gtest_trace_378);
                     while !index_done {
                         for immutable in
                             rt::values_in(JSTypedLoweringTest_JSLoadContextNoCell_Test_TestBody_kBooleans.p())
@@ -3832,11 +3832,11 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                             let mut immutable_done: bool = false;
                             while !immutable_done {
                                 {
-                                    let mut gtest_trace_379 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_379, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_379,
+                                            gtest_trace_379,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             379,
                                             Message::op_shl_bool(
@@ -3854,7 +3854,7 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_379 = rt::guard(&raw mut gtest_trace_379);
+                                    let _gtest_trace_379 = rt::guard(gtest_trace_379);
                                     while !immutable_done {
                                         let r1 = JSTypedLoweringTest::Reduce(
                                             this as *mut JSTypedLoweringTest,
@@ -4212,11 +4212,11 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
             let mut index_done: bool = false;
             while !index_done {
                 {
-                    let mut gtest_trace_412 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_412, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_412,
+                            gtest_trace_412,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             412,
                             Message::op_shl_usize(
@@ -4234,17 +4234,17 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_412 = rt::guard(&raw mut gtest_trace_412);
+                    let _gtest_trace_412 = rt::guard(gtest_trace_412);
                     while !index_done {
                         for type_ in rt::values_in(kJSTypes.p()) {
                             let mut type_done: bool = false;
                             while !type_done {
                                 {
-                                    let mut gtest_trace_413 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_413, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_413,
+                                            gtest_trace_413,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             413,
                                             Message::op_shl_Type(
@@ -4262,7 +4262,7 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_413 = rt::guard(&raw mut gtest_trace_413);
+                                    let _gtest_trace_413 = rt::guard(gtest_trace_413);
                                     while !type_done {
                                         let value = GraphTest::Parameter_Type(this as *mut GraphTest, type_, 0);
                                         let r1 = JSTypedLoweringTest::Reduce(
@@ -5124,7 +5124,7 @@ impl JSTypedLoweringTester {
 
     #[inline]
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             Self::main_isolate(this),
@@ -5135,7 +5135,7 @@ impl JSTypedLoweringTester {
             &raw mut (*this).machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             Self::main_zone(this),
@@ -5146,15 +5146,15 @@ impl JSTypedLoweringTester {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(JSTypedLowering);
+        rt::local!(reducer, JSTypedLowering);
         JSTypedLowering::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
             Self::main_zone(this),
         );
-        let reduction = JSTypedLowering::Reduce(&raw mut reducer, node);
+        let reduction = JSTypedLowering::Reduce(reducer, node);
         if reduction.Changed() {
             return reduction.replacement();
         }
@@ -5355,16 +5355,16 @@ pub unsafe fn NumberToI32(is_signed: bool) -> IrOpcode_Value {
 pub unsafe fn FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(
     R: *mut JSTypedLoweringTester,
 ) -> FeedbackSource {
-    let mut v_1 = rt::room!(FeedbackSource);
+    rt::local!(v_1, FeedbackSource);
     FeedbackSource::ctor_Handle_FeedbackVector(
-        &raw mut v_1,
+        v_1,
         FeedbackVector::NewWithOneBinarySlotForTesting(
             JSTypedLoweringTester::main_zone(R),
             JSTypedLoweringTester::main_isolate(R),
         ),
         FeedbackSlot::new_i32(0),
     );
-    v_1
+    *v_1
 }
 
 #[repr(C)]
@@ -5411,7 +5411,7 @@ impl JSTypedLoweringTesterTest_StringBinops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5544,7 +5544,7 @@ impl JSTypedLoweringTesterTest_AddNumber1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5673,7 +5673,7 @@ impl JSTypedLoweringTesterTest_NumberBinops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5898,7 +5898,7 @@ impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSBitwiseShiftTypedLoweringTester);
+        rt::local!(R, JSBitwiseShiftTypedLoweringTester);
         JSBitwiseShiftTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6122,7 +6122,7 @@ impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSBitwiseTypedLoweringTester);
+        rt::local!(R, JSBitwiseTypedLoweringTester);
         JSBitwiseTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6284,7 +6284,7 @@ impl JSTypedLoweringTesterTest_JSToNumber1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6406,7 +6406,7 @@ impl JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6552,7 +6552,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6685,7 +6685,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6807,7 +6807,7 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6959,7 +6959,7 @@ impl JSTypedLoweringTesterTest_JSToString_replacement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7105,7 +7105,7 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7270,7 +7270,7 @@ impl JSTypedLoweringTesterTest_NumberComparison_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7411,7 +7411,7 @@ impl JSTypedLoweringTesterTest_MixedComparison1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7560,7 +7560,7 @@ impl JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7912,7 +7912,7 @@ impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8037,7 +8037,7 @@ impl JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8156,7 +8156,7 @@ impl JSTypedLoweringTesterTest_StrictEqualityForUnique_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8269,7 +8269,7 @@ impl JSTypedLoweringTesterTest_StringEquality_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8383,7 +8383,7 @@ impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8413,7 +8413,7 @@ impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
         let mut j: usize = 0;
         while j < size_of::<[i8; 16]>() {
             {
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8537,7 +8537,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSBitwiseTypedLoweringTester);
+        rt::local!(R, JSBitwiseTypedLoweringTester);
         JSBitwiseTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8549,7 +8549,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
             {
                 let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
                 let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8576,7 +8576,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
             {
                 let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
                 let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8602,7 +8602,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
                 let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8623,7 +8623,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
                 let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8643,7 +8643,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
         let mut j: i32 = 0;
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
-                rt::large!(B, BinopEffectsTester);
+                rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8762,7 +8762,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(R, JSBitwiseTypedLoweringTester);
+            rt::local!(R, JSBitwiseTypedLoweringTester);
             JSBitwiseTypedLoweringTester::ctor(
                 R,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8821,7 +8821,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             }
         }
         {
-            rt::large!(R, JSBitwiseShiftTypedLoweringTester);
+            rt::local!(R, JSBitwiseShiftTypedLoweringTester);
             JSBitwiseShiftTypedLoweringTester::ctor(
                 R,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8880,7 +8880,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             }
         }
         {
-            rt::large!(R, JSBitwiseTypedLoweringTester);
+            rt::local!(R, JSBitwiseTypedLoweringTester);
             JSBitwiseTypedLoweringTester::ctor(
                 R,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9044,7 +9044,7 @@ impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, JSTypedLoweringTester);
+        rt::local!(R, JSTypedLoweringTester);
         JSTypedLoweringTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

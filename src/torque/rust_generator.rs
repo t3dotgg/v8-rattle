@@ -108,7 +108,7 @@ use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usiz
 pub static kIndent: rt::Const<*const i8> = rt::Const::new(c"    ".as_ptr());
 
 pub unsafe fn Join(ret: *mut string, items: *const vector_string) {
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     PrintCommaSeparatedList_vector_string((s as *mut u8).add(16) as *mut ostream, items);
@@ -126,21 +126,21 @@ pub mod constexpr_kind {
 }
 
 pub unsafe fn KindOf(type_: *const Type) -> ConstexprKind {
-    let mut name = rt::room!(string);
-    rt::ok!(((**(type_ as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(&raw mut name, type_));
-    let _name = rt::guard(&raw mut name);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"bool".as_ptr()) {
+    rt::local!(name, string);
+    rt::ok!(((**(type_ as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(name, type_));
+    let _name = rt::guard(name);
+    if op_eq_i8_char_traits_i8_allocator_i8(name, c"bool".as_ptr()) {
         return constexpr_kind::kBool;
     }
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"IntegerLiteral".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(name, c"IntegerLiteral".as_ptr()) {
         return constexpr_kind::kLiteral;
     }
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"double".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"float".as_ptr())
+    if op_eq_i8_char_traits_i8_allocator_i8(name, c"double".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(name, c"float".as_ptr())
     {
         return constexpr_kind::kFloat;
     }
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"const char*".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(name, c"const char*".as_ptr()) {
         return constexpr_kind::kString;
     }
     constexpr_kind::kInteger
@@ -179,19 +179,18 @@ pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string
     }
     if string::starts_with(type_, c"Union<".as_ptr()) {
         {
-            let mut range_1 = rt::room!(vector_string);
+            rt::local!(range_1, vector_string);
             {
                 rt::temp!(t_1, string);
-                SplitTypes(&raw mut range_1, {
+                SplitTypes(range_1, {
                     string::substr(t_1.p(), type_, 6, string::size(type_).wrapping_sub(7));
                     t_1.live()
                 });
             }
-            let ___range4 = rt::guard(&raw mut range_1);
-            for part in rt::each(
-                vector_string::__Cr_begin_723fd(&raw mut range_1).__i_,
-                vector_string::__Cr_end_98c2f(&raw mut range_1).__i_,
-            ) {
+            let ___range4 = rt::guard(range_1);
+            for part in
+                rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_)
+            {
                 if {
                     rt::temp!(t_2, string);
                     !op_eq_i8_char_traits_i8_allocator_i8(
@@ -437,11 +436,11 @@ pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *con
     ));
     for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
         {
-            let mut range_2 = rt::room!(vector_string);
+            rt::local!(range_2, vector_string);
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
-                rt::ok!(FieldNames(&raw mut range_2, (*field).name_and_type.type_, {
+                rt::ok!(FieldNames(range_2, (*field).name_and_type.type_, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_3.p(),
                         {
@@ -453,11 +452,10 @@ pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *con
                     t_3.live()
                 }));
             }
-            let ___range4 = rt::guard(&raw mut range_2);
-            for it in rt::each(
-                vector_string::__Cr_begin_723fd(&raw mut range_2).__i_,
-                vector_string::__Cr_end_98c2f(&raw mut range_2).__i_,
-            ) {
+            let ___range4 = rt::guard(range_2);
+            for it in
+                rt::each(vector_string::__Cr_begin_723fd(range_2).__i_, vector_string::__Cr_end_98c2f(range_2).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, it);
             }
         }
@@ -510,13 +508,12 @@ pub unsafe fn ParametersOf(
             }
             let _name = rt::guard(&raw mut name);
             {
-                let mut range_1 = rt::room!(vector_string);
-                rt::ok!(FieldNames(&raw mut range_1, type_, &raw const name));
-                let ___range4 = rt::guard(&raw mut range_1);
-                for it in rt::each(
-                    vector_string::__Cr_begin_723fd(&raw mut range_1).__i_,
-                    vector_string::__Cr_end_98c2f(&raw mut range_1).__i_,
-                ) {
+                rt::local!(range_1, vector_string);
+                rt::ok!(FieldNames(range_1, type_, &raw const name));
+                let ___range4 = rt::guard(range_1);
+                for it in
+                    rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_)
+                {
                     {
                         rt::temp!(t_5, string);
                         rt::temp!(t_4, pair_string_string);
@@ -705,32 +702,32 @@ pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values:
 // A name for a constant that C++ knows by the expression `cpp`. It must not be
 // a name that this expression, or another one, uses itself.
 pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
-    let mut kCast = rt::room!(string);
-    string::ctor_0(&raw mut kCast, c"static_cast<".as_ptr(), rt::zeroed!(allocator_i8));
-    let _kCast = rt::guard(&raw mut kCast);
-    let mut text = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut text, cpp);
-    let _text = rt::guard(&raw mut text);
-    if string::starts_with_string_view(&raw const text, string::to_string_view(&raw const kCast)) {
+    rt::local!(kCast, string);
+    string::ctor_0(kCast, c"static_cast<".as_ptr(), rt::zeroed!(allocator_i8));
+    let _kCast = rt::guard(kCast);
+    rt::local!(text, string);
+    string::__Cr_ctor_string_ref_366d5(text, cpp);
+    let _text = rt::guard(text);
+    if string::starts_with_string_view(text, string::to_string_view(kCast)) {
         {
             rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut text, {
-                string::substr(t_1.p(), &raw const text, string::size(&raw const kCast), usize::MAX);
+            string::__Cr_op_assign_string_ref_7549b(text, {
+                string::substr(t_1.p(), text, string::size(kCast), usize::MAX);
                 t_1.live()
             })
         };
     }
-    let mut name = rt::room!(string);
-    NameFor(&raw mut name, &raw const text);
-    let _name = rt::guard(&raw mut name);
-    if op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const name, cpp) {
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const name, c"_".as_ptr());
+    rt::local!(name, string);
+    NameFor(name, text);
+    let _name = rt::guard(name);
+    if op_eq_i8_char_traits_i8_allocator_i8_string_ref(name, cpp) {
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, name, c"_".as_ptr());
         return;
     }
-    if isdigit(*string::op_index_const(&raw const name, 0) as u8 as i32) != 0 {
-        op_add_i8_char_traits_i8_allocator_i8(ret, c"constant_".as_ptr(), &raw const name);
+    if isdigit(*string::op_index_const(name, 0) as u8 as i32) != 0 {
+        op_add_i8_char_traits_i8_allocator_i8(ret, c"constant_".as_ptr(), name);
     } else {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const name);
+        string::__Cr_ctor_string_ref_366d5(ret, name);
     }
 }
 
@@ -743,7 +740,7 @@ impl RustGenerator {
         result: *const VisitResult,
     ) {
         {
-            rt::large_temp!(t_2, Signature);
+            rt::temp!(t_2, Signature);
             rt::temp!(t_3, vector_Identifier_ptr);
             rt::temp!(t_1, vector_pair_string_string);
             rt::ok!(WriteFunctionHead(
@@ -772,7 +769,7 @@ impl RustGenerator {
             c"let ca_ = Assembler::of_constant(state_);\n".as_ptr(),
         );
         {
-            rt::large_temp!(t_5, Self);
+            rt::temp!(t_5, Self);
             rt::temp!(t_6, Stack_string);
             rt::temp!(t_4, optional_Stack_string);
             WriteResult(
@@ -805,20 +802,15 @@ impl RustGenerator {
         cpp_parameters: *const Stack_string,
         result: *const VisitResult,
     ) {
-        let mut parameters = rt::room!(vector_pair_string_string);
+        rt::local!(parameters, vector_pair_string_string);
         rt::ok!(ParametersOf(
-            &raw mut parameters,
+            parameters,
             Callable::signature(macro_ as *const Callable),
             Callable::parameter_names(macro_ as *const Callable)
         ));
-        let _parameters = rt::guard(&raw mut parameters);
+        let _parameters = rt::guard(parameters);
         let return_type = (*Callable::signature(macro_ as *const Callable)).return_type;
-        rt::ok!(WriteFunctionHead(
-            out,
-            Callable::ExternalName(macro_ as *const Callable),
-            &raw const parameters,
-            return_type
-        ));
+        rt::ok!(WriteFunctionHead(out, Callable::ExternalName(macro_ as *const Callable), parameters, return_type));
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(out, *kIndent.p()),
             c"let ca_ = Assembler::of_macro(state_);\n".as_ptr(),
@@ -826,29 +818,24 @@ impl RustGenerator {
         let mut nodes = Stack_string::new();
         let _nodes = rt::guard(&raw mut nodes);
         for at_1 in rt::each(Stack_string::begin(cpp_parameters), Stack_string::end(cpp_parameters)) {
-            let mut name = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut name, at_1);
-            let _name = rt::guard(&raw mut name);
-            replace___wrap_iter_i8_ptr_i8(
-                string::begin(&raw mut name),
-                string::end(&raw mut name),
-                &(b'.' as i8),
-                &(b'_' as i8),
-            );
+            rt::local!(name, string);
+            string::__Cr_ctor_string_ref_366d5(name, at_1);
+            let _name = rt::guard(name);
+            replace___wrap_iter_i8_ptr_i8(string::begin(name), string::end(name), &(b'.' as i8), &(b'_' as i8));
             {
                 rt::temp!(t_1, string);
                 Stack_string::Push(&raw mut nodes, {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut name);
+                    string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
                     t_1.live()
                 });
             }
         }
-        let mut values = rt::room!(optional_Stack_string);
+        rt::local!(values, optional_Stack_string);
         {
-            rt::large_temp!(t_2, Self);
+            rt::temp!(t_2, Self);
             rt::temp!(t_3, Stack_string);
             rt::ok!(Self::EmitGraph(
-                &raw mut values,
+                values,
                 {
                     Self::ctor(t_2.p(), cfg, out, optional_Kind::new(nullopt));
                     t_2.live()
@@ -859,9 +846,9 @@ impl RustGenerator {
                 }
             ));
         }
-        let _values = rt::guard(&raw mut values);
+        let _values = rt::guard(values);
         if !result.is_null() {
-            WriteResult(out, result, optional_Stack_string::op_deref_const(&raw const values));
+            WriteResult(out, result, optional_Stack_string::op_deref_const(values));
         }
         op_shl_char_traits_i8_i8_ptr(out, c"}\n\n".as_ptr());
         let torque_macro = TorqueMacro::torque_DynamicCast_Declarable_ptr_8f162(macro_ as *const Declarable);
@@ -876,7 +863,7 @@ impl RustGenerator {
         // C++ can call this one. It can't return an array.
         {
             rt::temp!(t_4, pair_string_string);
-            vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(&raw mut parameters, {
+            vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(parameters, {
                 pair_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_e61f5(
                     t_4.p(),
                     c"to".as_ptr() as *const [i8; 3],
@@ -897,15 +884,15 @@ impl RustGenerator {
                     );
                     t_5.live()
                 },
-                &raw const parameters,
+                parameters,
                 rt::ok!(TypeOracle::GetVoidType())
             ));
         }
         let mut arguments = vector_string::__Cr_new_47bef();
         let _arguments = rt::guard(&raw mut arguments);
         for it in rt::each(
-            vector_pair_string_string::__Cr_begin_0cd34(&raw mut parameters).__i_,
-            vector_pair_string_string::__Cr_end_dc4b3(&raw mut parameters).__i_,
+            vector_pair_string_string::__Cr_begin_0cd34(parameters).__i_,
+            vector_pair_string_string::__Cr_end_dc4b3(parameters).__i_,
         ) {
             vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut arguments, &raw const (*it).first);
         }
@@ -947,7 +934,7 @@ impl RustGenerator {
         // The list of all builtins finds it there by its name.
         op_shl_char_traits_i8_i8_ptr(out, c"impl Generate { ".as_ptr());
         {
-            rt::large_temp!(t_2, Signature);
+            rt::temp!(t_2, Signature);
             rt::temp!(t_3, vector_Identifier_ptr);
             rt::temp!(t_1, vector_pair_string_string);
             rt::ok!(WriteFunctionHead(
@@ -1067,9 +1054,9 @@ impl RustGenerator {
                     &raw const (**vector_Identifier_ptr::op_index_const(&raw const (*signature).parameter_names, i))
                         .value;
                 let is_implicit: bool = i < (*signature).implicit_count;
-                let mut value = rt::room!(string);
-                string::ctor(&raw mut value);
-                let _value = rt::guard(&raw mut value);
+                rt::local!(value, string);
+                string::ctor(value);
+                let _value = rt::guard(value);
                 if Builtin::HasCustomInterfaceDescriptor(builtin) {
                     {
                         rt::temp!(t_17, string);
@@ -1079,7 +1066,7 @@ impl RustGenerator {
                         rt::temp!(t_14, string);
                         rt::temp!(t_13, string);
                         rt::temp!(t_12, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut value, {
+                        string::__Cr_op_assign_string_ref_7549b(value, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_12.p(),
                                 {
@@ -1130,7 +1117,7 @@ impl RustGenerator {
                         rt::temp!(t_22, string);
                         rt::temp!(t_21, string);
                         rt::temp!(t_20, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut value, {
+                        string::__Cr_op_assign_string_ref_7549b(value, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_20.p(),
                                 {
@@ -1146,14 +1133,14 @@ impl RustGenerator {
                         })
                     };
                 } else if is_implicit && op_eq_i8_char_traits_i8_allocator_i8(parameter, c"context".as_ptr()) {
-                    string::op_assign_i8_ptr(&raw mut value, c"ca_.js_context()".as_ptr());
+                    string::op_assign_i8_ptr(value, c"ca_.js_context()".as_ptr());
                 } else if is_implicit && op_eq_i8_char_traits_i8_allocator_i8(parameter, c"newTarget".as_ptr()) {
-                    string::op_assign_i8_ptr(&raw mut value, c"ca_.js_new_target()".as_ptr());
+                    string::op_assign_i8_ptr(value, c"ca_.js_new_target()".as_ptr());
                 } else if is_implicit && op_eq_i8_char_traits_i8_allocator_i8(parameter, c"target".as_ptr()) {
-                    string::op_assign_i8_ptr(&raw mut value, c"ca_.js_target()".as_ptr());
+                    string::op_assign_i8_ptr(value, c"ca_.js_target()".as_ptr());
                 } else if is_implicit {
                     string::op_assign_i8_ptr(
-                        &raw mut value,
+                        value,
                         if Builtin::IsVarArgsJavaScript(builtin) {
                             c"arguments.receiver()".as_ptr()
                         } else {
@@ -1165,7 +1152,7 @@ impl RustGenerator {
                         rt::temp!(t_25, string);
                         rt::temp!(t_24, string);
                         rt::temp!(t_23, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut value, {
+                        string::__Cr_op_assign_string_ref_7549b(value, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_23.p(),
                                 {
@@ -1207,7 +1194,7 @@ impl RustGenerator {
                                     ),
                                     c" = ".as_ptr(),
                                 ),
-                                &raw const value,
+                                value,
                             ),
                             c"; // ".as_ptr(),
                         ),
@@ -1268,7 +1255,7 @@ impl RustGenerator {
             };
         }
         {
-            rt::large_temp!(t_34, Self);
+            rt::temp!(t_34, Self);
             rt::temp!(t_35, Stack_string);
             rt::temp!(t_33, optional_Stack_string);
             rt::ok!(Self::EmitGraph(
@@ -1345,18 +1332,18 @@ impl RustGenerator {
                         t_1.live()
                     });
                 }
-                let mut count = rt::room!(string);
-                to_string_usize(&raw mut count, phis);
-                let _count = rt::guard(&raw mut count);
+                rt::local!(count, string);
+                to_string_usize(count, phis);
+                let _count = rt::guard(count);
                 {
                     rt::temp!(t_2, string);
                     vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut kinds, {
                         if !Block::IsDeferred(block) {
-                            string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const count);
+                            string::__Cr_ctor_string_ref_366d5(t_2.p(), count);
                         } else if phis == 0 {
                             string::ctor_0(t_2.p(), c"D".as_ptr(), rt::zeroed!(allocator_i8));
                         } else {
-                            op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"D | ".as_ptr(), &raw const count);
+                            op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"D | ".as_ptr(), count);
                         }
                         t_2.live()
                     });
@@ -1431,7 +1418,7 @@ impl RustGenerator {
     // values.
     pub unsafe fn EmitBlockWithDeclarations(this: *mut Self, block: *const Block, values: *mut optional_Stack_string) {
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
-        rt::large!(code, stringstream);
+        rt::local!(code, stringstream);
         stringstream::ctor(code);
         let _code = rt::guard(code);
         let old_out = (*this).base.out_;
@@ -2091,17 +2078,13 @@ impl RustGenerator {
                 c"_skip);\n".as_ptr(),
             );
         }
-        let mut exception = rt::room!(string);
-        Self::DefineNode(
-            &raw mut exception,
-            this,
-            optional_DefinitionLocation::op_deref_const(exception_object_definition),
-        );
-        let _exception = rt::guard(&raw mut exception);
+        rt::local!(exception, string);
+        Self::DefineNode(exception, this, optional_DefinitionLocation::op_deref_const(exception_object_definition));
+        let _exception = rt::guard(exception);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), &raw const exception),
+                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), exception),
                     c" = ca_.bind_handler(".as_ptr(),
                 ),
                 catch_name,
@@ -2117,7 +2100,7 @@ impl RustGenerator {
                     initializer_list_string {
                         __begin_: {
                             let a_3 = t_2.p() as *mut string;
-                            string::__Cr_ctor_string_ref_366d5(a_3, &raw const exception);
+                            string::__Cr_ctor_string_ref_366d5(a_3, exception);
                             t_2.live()
                         } as *const string,
                         __size_: 1,
@@ -2237,11 +2220,11 @@ impl RustGenerator {
         let signature: *const Signature = Callable::signature((*instruction).intrinsic as *const Callable);
         let parameter_types: *const vector_const_Type_ptr = &raw const (*signature).parameter_types.types;
         let return_type = (*signature).return_type;
-        let mut args = rt::room!(vector_string);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArguments(
-                &raw mut args,
+                args,
                 this,
                 parameter_types,
                 {
@@ -2254,7 +2237,7 @@ impl RustGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
+        let _args = rt::guard(args);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallIntrinsicInstruction(
             &raw mut results,
@@ -2282,17 +2265,17 @@ impl RustGenerator {
                     op_shl_i8_char_traits_i8_allocator_i8(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         {
-                            if vector_string::__Cr_size_const_63bba(&raw const args) == 1 {
+                            if vector_string::__Cr_size_const_63bba(args) == 1 {
                                 string::__Cr_ctor_string_ref_366d5(
                                     t_3.p(),
-                                    vector_string::__Cr_op_index_usize_const_2ca33(&raw const args, 0),
+                                    vector_string::__Cr_op_index_usize_const_2ca33(args, 0),
                                 );
                             } else {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                     t_3.p(),
                                     {
                                         op_add_i8_char_traits_i8_allocator_i8_3740(t_4.p(), c"[".as_ptr(), {
-                                            Join(t_5.p(), &raw const args);
+                                            Join(t_5.p(), args);
                                             t_5.live()
                                         });
                                         t_4.live()
@@ -2436,12 +2419,12 @@ impl RustGenerator {
                                         t_10.p(),
                                         (*kind).constexpr_type,
                                         *vector_const_Type_ptr::op_index_const(parameter_types, 0),
-                                        vector_string::__Cr_op_index_usize_const_2ca33(&raw const args, 0)
+                                        vector_string::__Cr_op_index_usize_const_2ca33(args, 0)
                                     ));
                                 } else {
                                     string::__Cr_ctor_string_ref_366d5(
                                         t_10.p(),
-                                        vector_string::__Cr_op_index_usize_const_2ca33(&raw const args, 0),
+                                        vector_string::__Cr_op_index_usize_const_2ca33(args, 0),
                                     );
                                 }
                                 t_10.live()
@@ -2493,11 +2476,11 @@ impl RustGenerator {
         stack: *mut Stack_string,
     ) {
         let signature: *const Signature = Callable::signature((*instruction).macro_ as *const Callable);
-        let mut args = rt::room!(vector_string);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArguments(
-                &raw mut args,
+                args,
                 this,
                 &raw const (*signature).parameter_types.types,
                 {
@@ -2510,10 +2493,10 @@ impl RustGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        let _args = rt::guard(args);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallCsaMacroInstruction(
             &raw mut results,
@@ -2523,21 +2506,21 @@ impl RustGenerator {
         );
         let _results = rt::guard(&raw mut results);
         Stack_string::PushMany(stack, &raw const results);
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
         rt::ok!(Self::EmitMacroCall(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(&raw mut args)).0,
+            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(args)).0,
             &raw const results
         ));
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
+            catch_name,
             (*signature).return_type,
             (*instruction).catch_block,
-            &raw const pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallCsaMacroInstruction::GetExceptionObjectDefinition(instruction)),
         );
     }
@@ -2549,11 +2532,11 @@ impl RustGenerator {
     ) {
         let signature: *const Signature = Callable::signature((*instruction).macro_ as *const Callable);
         let return_type = (*signature).return_type;
-        let mut args = rt::room!(vector_string);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArguments(
-                &raw mut args,
+                args,
                 this,
                 &raw const (*signature).parameter_types.types,
                 {
@@ -2566,10 +2549,10 @@ impl RustGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        let _args = rt::guard(args);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallCsaMacroAndBranchInstruction(
             &raw mut results,
@@ -2594,7 +2577,7 @@ impl RustGenerator {
             }
             vector_vector_string::push_back(&raw mut label_values, &mut rt::scoped(vector_string::__Cr_new_47bef()).0);
             vector_string::__Cr_push_back_string_ref_4b0a3(
-                &raw mut args,
+                args,
                 vector_string::__Cr_op_index_usize_17402(&raw mut label_names, i),
             );
             let mut j: usize = 0;
@@ -2657,7 +2640,7 @@ impl RustGenerator {
                     };
                     {
                         rt::temp!(t_5, string);
-                        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut args, {
+                        vector_string::__Cr_push_back_string_ref_dcb97(args, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                 t_5.p(),
                                 &raw const variable,
@@ -2678,21 +2661,21 @@ impl RustGenerator {
             );
             i = i.wrapping_add(1);
         }
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
         rt::ok!(Self::EmitMacroCall(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(&raw mut args)).0,
+            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(args)).0,
             &raw const results
         ));
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
+            catch_name,
             return_type,
             (*instruction).catch_block,
-            &raw const pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallCsaMacroAndBranchInstruction::GetExceptionObjectDefinition(instruction)),
         );
         if (*instruction).return_continuation.to_bool() {
@@ -2730,11 +2713,11 @@ impl RustGenerator {
         instruction: *const MakeLazyNodeInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut args = rt::room!(vector_string);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArguments(
-                &raw mut args,
+                args,
                 this,
                 &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
                 {
@@ -2747,7 +2730,7 @@ impl RustGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
+        let _args = rt::guard(args);
         let mut result = rt::room!(string);
         TorqueCodeGenerator::DefinitionToVariable(
             &raw mut result,
@@ -2784,7 +2767,7 @@ impl RustGenerator {
                         c" = lazy(move || ".as_ptr(),
                     ),
                     {
-                        rt::ok!(Self::MacroCall(t_3.p(), (*instruction).macro_, &raw const args));
+                        rt::ok!(Self::MacroCall(t_3.p(), (*instruction).macro_, args));
                         t_3.live()
                     },
                 ),
@@ -2870,26 +2853,23 @@ impl RustGenerator {
             );
             return;
         }
-        let mut result_types = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(
-            &raw mut result_types,
-            (*Callable::signature((*instruction).builtin as *const Callable)).return_type
-        ));
-        let _result_types = rt::guard(&raw mut result_types);
+        rt::local!(result_types, vector_const_Type_ptr);
+        rt::ok!(LowerType(result_types, (*Callable::signature((*instruction).builtin as *const Callable)).return_type));
+        let _result_types = rt::guard(result_types);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallBuiltinInstruction(
             &raw mut results,
             this,
             instruction,
-            vector_const_Type_ptr::size(&raw const result_types),
+            vector_const_Type_ptr::size(result_types),
         );
         let _results = rt::guard(&raw mut results);
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         Stack_string::PushMany(stack, &raw const results);
         match vector_string::__Cr_size_const_63bba(&raw const results) {
             0 => {
@@ -2966,14 +2946,14 @@ impl RustGenerator {
         }
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
-            if vector_const_Type_ptr::empty(&raw const result_types) {
+            catch_name,
+            if vector_const_Type_ptr::empty(result_types) {
                 rt::ok!(TypeOracle::GetVoidType())
             } else {
-                *vector_const_Type_ptr::op_index_const(&raw const result_types, 0)
+                *vector_const_Type_ptr::op_index_const(result_types, 0)
             },
             (*instruction).catch_block,
-            &raw const pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallBuiltinInstruction::GetExceptionObjectDefinition(instruction)),
         );
     }
@@ -3004,13 +2984,13 @@ impl RustGenerator {
                 )
             };
         }
-        let mut result = rt::room!(string);
-        Self::DefineNode(&raw mut result, this, &CallBuiltinPointerInstruction::GetValueDefinition(instruction, 0));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, string);
+        Self::DefineNode(result, this, &CallBuiltinPointerInstruction::GetValueDefinition(instruction, 0));
+        let _result = rt::guard(result);
         {
             rt::temp!(t_2, string);
             Stack_string::Push(stack, {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const result);
+                string::__Cr_ctor_string_ref_366d5(t_2.p(), result);
                 t_2.live()
             });
         }
@@ -3023,7 +3003,7 @@ impl RustGenerator {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_usize(
                                     op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), &raw const result),
+                                        op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), result),
                                         c" = ca_.call_builtin_pointer(".as_ptr(),
                                     ),
                                     BuiltinPointerType::function_pointer_type_id((*instruction).type_),
@@ -3053,10 +3033,10 @@ impl RustGenerator {
         Stack_string::PopMany(&raw mut arguments, stack, (*instruction).argc);
         let _arguments = rt::guard(&raw mut arguments);
         let return_type = (*Callable::signature((*instruction).runtime_function as *const Callable)).return_type;
-        let mut id = rt::room!(string);
+        rt::local!(id, string);
         {
             rt::temp!(t_1, string);
-            rt::ok!(RustBorder::Enumerator(&raw mut id, {
+            rt::ok!(RustBorder::Enumerator(id, {
                 op_add_i8_char_traits_i8_allocator_i8(
                     t_1.p(),
                     c"Runtime::k".as_ptr(),
@@ -3065,7 +3045,7 @@ impl RustGenerator {
                 t_1.live()
             }));
         }
-        let _id = rt::guard(&raw mut id);
+        let _id = rt::guard(id);
         let mut call = rt::room!(string);
         {
             rt::temp!(t_4, string);
@@ -3081,7 +3061,7 @@ impl RustGenerator {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_3.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8(t_4.p(), c"(".as_ptr(), &raw const id);
+                                    op_add_i8_char_traits_i8_allocator_i8(t_4.p(), c"(".as_ptr(), id);
                                     t_4.live()
                                 },
                                 c", &[".as_ptr(),
@@ -3114,12 +3094,12 @@ impl RustGenerator {
             if Type::IsNever(return_type) { 0 } else { rt::ok!(LoweredSlotCount(return_type)) },
         );
         let _results = rt::guard(&raw mut results);
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         Stack_string::PushMany(stack, &raw const results);
         {
             rt::temp!(t_6, string);
@@ -3139,10 +3119,10 @@ impl RustGenerator {
         }
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
+            catch_name,
             return_type,
             (*instruction).catch_block,
-            &raw const pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallRuntimeInstruction::GetExceptionObjectDefinition(instruction)),
         );
     }
@@ -3304,20 +3284,20 @@ impl RustGenerator {
         instruction: *const ReturnInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut values = rt::room!(string);
+        rt::local!(values, string);
         {
             rt::temp!(t_1, vector_string);
-            Join(&raw mut values, {
+            Join(values, {
                 Stack_string::PopMany(t_1.p(), stack, (*instruction).count);
                 t_1.live()
             });
         }
-        let _values = rt::guard(&raw mut values);
+        let _values = rt::guard(values);
         if *optional_Kind::op_deref(&raw mut (*this).linkage_) == Builtin::kVarArgsJavaScript {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"arguments.pop_and_return(".as_ptr()),
-                    &raw const values,
+                    values,
                 ),
                 c");\n".as_ptr(),
             );
@@ -3325,7 +3305,7 @@ impl RustGenerator {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"ca_.return_(&[".as_ptr()),
-                    &raw const values,
+                    values,
                 ),
                 c"]);\n".as_ptr(),
             );
@@ -3439,9 +3419,9 @@ impl RustGenerator {
             V8_Fatal,
             c"!instruction.type->IsBuiltinPointerType()"
         );
-        let mut result = rt::room!(string);
-        Self::DefineNode(&raw mut result, this, &LoadReferenceInstruction::GetValueDefinition(instruction));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, string);
+        Self::DefineNode(result, this, &LoadReferenceInstruction::GetValueDefinition(instruction));
+        let _result = rt::guard(result);
         let mut offset = rt::room!(string);
         Stack_string::Pop(&raw mut offset, stack);
         let _offset = rt::guard(&raw mut offset);
@@ -3451,7 +3431,7 @@ impl RustGenerator {
         {
             rt::temp!(t_1, string);
             Stack_string::Push(stack, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const result);
+                string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
         }
@@ -3466,7 +3446,7 @@ impl RustGenerator {
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), &raw const result),
+                                        op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), result),
                                         c" = ".as_ptr(),
                                     ),
                                     {
@@ -3640,27 +3620,23 @@ impl RustGenerator {
         instruction: *const LoadBitFieldInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut place = rt::room!(BitFieldPlace);
-        rt::ok!(BitFieldPlace::ctor(
-            &raw mut place,
-            (*instruction).bit_field_struct_type,
-            &raw const (*instruction).bit_field
-        ));
-        let _place = rt::guard(&raw mut place);
-        let mut result = rt::room!(string);
-        Self::DefineNode(&raw mut result, this, &LoadBitFieldInstruction::GetValueDefinition(instruction));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(place, BitFieldPlace);
+        rt::ok!(BitFieldPlace::ctor(place, (*instruction).bit_field_struct_type, &raw const (*instruction).bit_field));
+        let _place = rt::guard(place);
+        rt::local!(result, string);
+        Self::DefineNode(result, this, &LoadBitFieldInstruction::GetValueDefinition(instruction));
+        let _result = rt::guard(result);
         let mut word = rt::room!(string);
         Stack_string::Pop(&raw mut word, stack);
         let _word = rt::guard(&raw mut word);
         {
             rt::temp!(t_1, string);
             Stack_string::Push(stack, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const result);
+                string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
         }
-        if place.is_smi {
+        if (*place).is_smi {
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
@@ -3688,16 +3664,16 @@ impl RustGenerator {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), &raw const result),
+                                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), result),
                                     c" = ca_.".as_ptr(),
                                 ),
-                                if place.is_word {
-                                    if place.is_field_word {
+                                if (*place).is_word {
+                                    if (*place).is_field_word {
                                         c"decode_word".as_ptr()
                                     } else {
                                         c"decode_word32_from_word".as_ptr()
                                     }
-                                } else if place.is_field_word {
+                                } else if (*place).is_field_word {
                                     c"decode_word_from_word32".as_ptr()
                                 } else {
                                     c"decode_word32".as_ptr()
@@ -3705,7 +3681,7 @@ impl RustGenerator {
                             ),
                             c"(".as_ptr(),
                         ),
-                        &raw const place.text,
+                        &raw const (*place).text,
                     ),
                     c", ".as_ptr(),
                 ),
@@ -3720,16 +3696,12 @@ impl RustGenerator {
         instruction: *const StoreBitFieldInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut place = rt::room!(BitFieldPlace);
-        rt::ok!(BitFieldPlace::ctor(
-            &raw mut place,
-            (*instruction).bit_field_struct_type,
-            &raw const (*instruction).bit_field
-        ));
-        let _place = rt::guard(&raw mut place);
-        let mut result = rt::room!(string);
-        Self::DefineNode(&raw mut result, this, &StoreBitFieldInstruction::GetValueDefinition(instruction));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(place, BitFieldPlace);
+        rt::ok!(BitFieldPlace::ctor(place, (*instruction).bit_field_struct_type, &raw const (*instruction).bit_field));
+        let _place = rt::guard(place);
+        rt::local!(result, string);
+        Self::DefineNode(result, this, &StoreBitFieldInstruction::GetValueDefinition(instruction));
+        let _result = rt::guard(result);
         let mut value = rt::room!(string);
         Stack_string::Pop(&raw mut value, stack);
         let _value = rt::guard(&raw mut value);
@@ -3739,11 +3711,11 @@ impl RustGenerator {
         {
             rt::temp!(t_1, string);
             Stack_string::Push(stack, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const result);
+                string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
         }
-        if place.is_smi {
+        if (*place).is_smi {
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
@@ -3800,13 +3772,13 @@ impl RustGenerator {
                                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_12.p(), {
                                                     string::ctor_0(t_13.p(), c"ca_.".as_ptr(), rt::zeroed!(allocator_i8));
                                                     t_13.live()
-                                                }, if place.is_word {
-                                                    if place.is_field_word { c"update_word".as_ptr() } else { c"update_word32_in_word".as_ptr() }
-                                                } else if place.is_field_word { c"update_word_in_word32".as_ptr() } else { c"update_word32".as_ptr() });
+                                                }, if (*place).is_word {
+                                                    if (*place).is_field_word { c"update_word".as_ptr() } else { c"update_word32_in_word".as_ptr() }
+                                                } else if (*place).is_field_word { c"update_word_in_word32".as_ptr() } else { c"update_word32".as_ptr() });
                                                 t_12.live()
                                             }, c"(".as_ptr());
                                             t_11.live()
-                                        }, &raw const place.text);
+                                        }, &raw const (*place).text);
                                         t_10.live()
                                     }, c", ".as_ptr());
                                                             t_9.live()
@@ -3835,7 +3807,7 @@ impl RustGenerator {
             );
         }
         let _update = rt::guard(&raw mut update);
-        if place.is_smi {
+        if (*place).is_smi {
             {
                 rt::temp!(t_15, string);
                 rt::temp!(t_14, string);
@@ -3859,7 +3831,7 @@ impl RustGenerator {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), &raw const result),
+                    op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), result),
                     c" = ".as_ptr(),
                 ),
                 &raw const update,
@@ -3951,12 +3923,12 @@ impl BorderSignature {
                 );
             }
             let _name = rt::guard(&raw mut name);
-            let mut type_name = rt::room!(string);
+            rt::local!(type_name, string);
             rt::ok!(Type::GetGeneratedTNodeTypeName(
-                &raw mut type_name,
+                type_name,
                 *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut result)
             ));
-            let _type_name = rt::guard(&raw mut type_name);
+            let _type_name = rt::guard(type_name);
             {
                 rt::temp!(t_12, string);
                 rt::temp!(t_11, string);
@@ -3982,11 +3954,11 @@ impl BorderSignature {
                                                     {
                                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(t_10.p(), {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_11.p(), {
-                                            op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"std::function<TNode<".as_ptr(), &raw const type_name);
+                                            op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"std::function<TNode<".as_ptr(), type_name);
                                             t_12.live()
                                         }, c">()>([=] { return TNode<".as_ptr());
                                         t_11.live()
-                                    }, &raw const type_name);
+                                    }, type_name);
                                                         t_10.live()
                                                     },
                                                     c">::UncheckedCast(".as_ptr(),
@@ -4287,14 +4259,14 @@ impl BorderSignature {
 
     #[inline]
     pub unsafe fn FromRust(ret: *mut string, type_: *const Type, value: *const string) {
-        let mut name = rt::room!(string);
-        rt::ok!(Type::TagglifiedCppTypeName(&raw mut name, type_));
-        let _name = rt::guard(&raw mut name);
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, rt::ok!(CType(type_))) {
+        rt::local!(name, string);
+        rt::ok!(Type::TagglifiedCppTypeName(name, type_));
+        let _name = rt::guard(name);
+        if op_eq_i8_char_traits_i8_allocator_i8(name, rt::ok!(CType(type_))) {
             string::__Cr_ctor_string_ref_366d5(ret, value);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const name, c"int31_t".as_ptr()) {
+        if op_eq_i8_char_traits_i8_allocator_i8(name, c"int31_t".as_ptr()) {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
@@ -4335,11 +4307,7 @@ impl BorderSignature {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_4.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8(
-                                        t_5.p(),
-                                        c"static_cast<".as_ptr(),
-                                        &raw const name,
-                                    );
+                                    op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"static_cast<".as_ptr(), name);
                                     t_5.live()
                                 },
                                 c">(".as_ptr(),
@@ -4419,11 +4387,11 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
     ));
     for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
         {
-            let mut range_2 = rt::room!(vector_string);
+            rt::local!(range_2, vector_string);
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
-                rt::ok!(NodesOf(&raw mut range_2, (*field).name_and_type.type_, {
+                rt::ok!(NodesOf(range_2, (*field).name_and_type.type_, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_3.p(),
                         {
@@ -4435,11 +4403,10 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
                     t_3.live()
                 }));
             }
-            let ___range4 = rt::guard(&raw mut range_2);
-            for node in rt::each(
-                vector_string::__Cr_begin_723fd(&raw mut range_2).__i_,
-                vector_string::__Cr_end_98c2f(&raw mut range_2).__i_,
-            ) {
+            let ___range4 = rt::guard(range_2);
+            for node in
+                rt::each(vector_string::__Cr_begin_723fd(range_2).__i_, vector_string::__Cr_end_98c2f(range_2).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, node);
             }
         }
@@ -4593,7 +4560,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
     }
     let _call = rt::guard(&raw mut call);
     let type_ = (*signature).return_type;
-    rt::large!(cc, stringstream);
+    rt::local!(cc, stringstream);
     stringstream::ctor(cc);
     let _cc = rt::guard(cc);
     if Type::IsVoidOrNever(type_) {
@@ -4658,16 +4625,16 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
     } else {
         let mut struct_type = Type::StructSupertype(type_);
         if struct_type.to_bool() {
-            let mut nodes = rt::room!(vector_string);
+            rt::local!(nodes, vector_string);
             {
                 rt::temp!(t_10, string);
-                rt::ok!(NodesOf(&raw mut nodes, type_, {
+                rt::ok!(NodesOf(nodes, type_, {
                     string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
                     t_10.live()
                 }));
             }
-            let _nodes = rt::guard(&raw mut nodes);
-            if vector_string::__Cr_size_const_63bba(&raw const nodes) > 1 {
+            let _nodes = rt::guard(nodes);
+            if vector_string::__Cr_size_const_63bba(nodes) > 1 {
                 {
                     rt::temp!(t_12, string);
                     rt::temp!(t_13, string);
@@ -4700,7 +4667,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
                                                     (cc as *mut u8).add(16) as *mut ostream,
-                                                    if vector_string::__Cr_size_const_63bba(&raw const nodes) == 1 {
+                                                    if vector_string::__Cr_size_const_63bba(nodes) == 1 {
                                                         *kNode.p()
                                                     } else {
                                                         c"void".as_ptr()
@@ -4733,17 +4700,17 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                     c";\n".as_ptr(),
                 )
             };
-            if vector_string::__Cr_size_const_63bba(&raw const nodes) == 1 {
+            if vector_string::__Cr_size_const_63bba(nodes) == 1 {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr((cc as *mut u8).add(16) as *mut ostream, c"  return ".as_ptr()),
-                        vector_string::__Cr_op_index_usize_const_2ca33(&raw const nodes, 0),
+                        vector_string::__Cr_op_index_usize_const_2ca33(nodes, 0),
                     ),
                     c";\n".as_ptr(),
                 );
             } else {
                 let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_63bba(&raw const nodes) {
+                while i < vector_string::__Cr_size_const_63bba(nodes) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -4756,7 +4723,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                                 ),
                                 c"] = ".as_ptr(),
                             ),
-                            vector_string::__Cr_op_index_usize_const_2ca33(&raw const nodes, i),
+                            vector_string::__Cr_op_index_usize_const_2ca33(nodes, i),
                         ),
                         c";\n".as_ptr(),
                     );
@@ -4848,21 +4815,17 @@ pub unsafe fn TypedFunctionDefinition(
         );
     }
     let _callee = rt::guard(&raw mut callee);
-    let mut reference = rt::room!(string);
+    rt::local!(reference, string);
     string::ctor_0(
-        &raw mut reference,
+        reference,
         c"CodeStubAssembler::Reference{TNode<Object>::UncheckedCast(object), TNode<IntPtrT>::UncheckedCast(offset)}"
             .as_ptr(),
         rt::zeroed!(allocator_i8),
     );
-    let _reference = rt::guard(&raw mut reference);
-    let mut place = rt::room!(string);
-    string::ctor_0(
-        &raw mut place,
-        c", compiler::Node* object, compiler::Node* offset".as_ptr(),
-        rt::zeroed!(allocator_i8),
-    );
-    let _place = rt::guard(&raw mut place);
+    let _reference = rt::guard(reference);
+    rt::local!(place, string);
+    string::ctor_0(place, c", compiler::Node* object, compiler::Node* offset".as_ptr(), rt::zeroed!(allocator_i8));
+    let _place = rt::guard(place);
     let mut head = rt::room!(string);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
         &raw mut head,
@@ -4907,7 +4870,7 @@ pub unsafe fn TypedFunctionDefinition(
                                     }, &raw const head);
                                                             t_9.live()
                                                         },
-                                                        &raw const place,
+                                                        place,
                                                     );
                                                     t_8.live()
                                                 },
@@ -4923,7 +4886,7 @@ pub unsafe fn TypedFunctionDefinition(
                             );
                             t_5.live()
                         },
-                        &raw const reference,
+                        reference,
                     );
                     t_4.live()
                 },
@@ -4964,7 +4927,7 @@ pub unsafe fn TypedFunctionDefinition(
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(t_18.p(), {
                                             op_add_i8_char_traits_i8_allocator_i8(t_19.p(), c"void ".as_ptr(), &raw const head);
                                             t_19.live()
-                                        }, &raw const place);
+                                        }, place);
                                         t_18.live()
                                     }, c", compiler::Node* value) {\n  ".as_ptr());
                                                             t_17.live()
@@ -4977,7 +4940,7 @@ pub unsafe fn TypedFunctionDefinition(
                                             );
                                             t_15.live()
                                         },
-                                        &raw const reference,
+                                        reference,
                                     );
                                     t_14.live()
                                 },
@@ -5156,11 +5119,11 @@ pub unsafe fn ConstantFunction(ret: *mut string, kind: ConstexprKind, name: *con
 pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
     let signature: *const Signature = Callable::signature(macro_ as *const Callable);
     // `declared`: the Rust function, as C++ sees it.
-    let mut declared = rt::room!(vector_string);
+    rt::local!(declared, vector_string);
     {
         rt::temp!(t_1, [string; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
-            &raw mut declared,
+            declared,
             initializer_list_string {
                 __begin_: {
                     let a_2 = t_1.p() as *mut string;
@@ -5171,14 +5134,14 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             },
         );
     }
-    let _declared = rt::guard(&raw mut declared);
+    let _declared = rt::guard(declared);
     let mut parameters = vector_string::__Cr_new_47bef();
     let _parameters = rt::guard(&raw mut parameters);
-    let mut arguments = rt::room!(vector_string);
+    rt::local!(arguments, vector_string);
     {
         rt::temp!(t_3, [string; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
-            &raw mut arguments,
+            arguments,
             initializer_list_string {
                 __begin_: {
                     let a_4 = t_3.p() as *mut string;
@@ -5189,7 +5152,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             },
         );
     }
-    let _arguments = rt::guard(&raw mut arguments);
+    let _arguments = rt::guard(arguments);
     let mut i: usize = 0;
     while i < vector_const_Type_ptr::size(Signature::types(signature)) {
         {
@@ -5229,14 +5192,14 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 }
                 {
                     rt::temp!(t_9, string);
-                    vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+                    vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                         string::ctor_0(t_9.p(), rt::ok!(CType(type_)), rt::zeroed!(allocator_i8));
                         t_9.live()
                     });
                 }
                 {
                     rt::temp!(t_10, string);
-                    vector_string::__Cr_push_back_string_ref_dcb97(&raw mut arguments, {
+                    vector_string::__Cr_push_back_string_ref_dcb97(arguments, {
                         rt::ok!(BorderSignature::ToRust(t_10.p(), type_, &raw const name));
                         t_10.live()
                     });
@@ -5244,12 +5207,12 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             } else {
                 let mut result = rt::ok!(MatchLazy(type_));
                 if result.to_bool() {
-                    let mut type_name = rt::room!(string);
+                    rt::local!(type_name, string);
                     rt::ok!(Type::GetGeneratedTNodeTypeName(
-                        &raw mut type_name,
+                        type_name,
                         *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut result)
                     ));
-                    let _type_name = rt::guard(&raw mut type_name);
+                    let _type_name = rt::guard(type_name);
                     {
                         rt::temp!(t_13, string);
                         rt::temp!(t_12, string);
@@ -5275,7 +5238,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     }
                     {
                         rt::temp!(t_14, string);
-                        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+                        vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                             string::ctor_0(
                                 t_14.p(),
                                 c"const torque_runtime::LazyNode*".as_ptr(),
@@ -5290,7 +5253,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         rt::temp!(t_17, string);
                         rt::temp!(t_16, string);
                         rt::temp!(t_15, string);
-                        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut arguments, {
+                        vector_string::__Cr_push_back_string_ref_dcb97(arguments, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_15.p(),
                                 {
@@ -5303,7 +5266,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                     op_add_i8_char_traits_i8_allocator_i8(
                                                         t_18.p(),
                                                         c"torque_runtime::LazyFunction<".as_ptr(),
-                                                        &raw const type_name,
+                                                        type_name,
                                                     );
                                                     t_18.live()
                                                 },
@@ -5345,21 +5308,21 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         });
                     }
                     {
-                        let mut range_1 = rt::room!(vector_string);
-                        rt::ok!(NodesOf(&raw mut range_1, type_, &raw const name));
-                        let ___range6 = rt::guard(&raw mut range_1);
+                        rt::local!(range_1, vector_string);
+                        rt::ok!(NodesOf(range_1, type_, &raw const name));
+                        let ___range6 = rt::guard(range_1);
                         for node in rt::each(
-                            vector_string::__Cr_begin_723fd(&raw mut range_1).__i_,
-                            vector_string::__Cr_end_98c2f(&raw mut range_1).__i_,
+                            vector_string::__Cr_begin_723fd(range_1).__i_,
+                            vector_string::__Cr_end_98c2f(range_1).__i_,
                         ) {
                             {
                                 rt::temp!(t_22, string);
-                                vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+                                vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                                     string::ctor_0(t_22.p(), *kNode.p(), rt::zeroed!(allocator_i8));
                                     t_22.live()
                                 });
                             }
-                            vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut arguments, node);
+                            vector_string::__Cr_push_back_string_ref_4b0a3(arguments, node);
                         }
                     }
                 }
@@ -5387,12 +5350,12 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
         }
         {
             rt::temp!(t_24, string);
-            vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+            vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                 string::ctor_0(t_24.p(), c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator_i8));
                 t_24.live()
             });
         }
-        vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut arguments, &raw const name);
+        vector_string::__Cr_push_back_string_ref_4b0a3(arguments, &raw const name);
         let mut i: usize = 0;
         while i < vector_const_Type_ptr::size(&raw const (*label).types) {
             {
@@ -5456,7 +5419,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 }
                 {
                     rt::temp!(t_31, string);
-                    vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+                    vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                         string::ctor_0(
                             t_31.p(),
                             c"compiler::CodeAssemblerVariable*".as_ptr(),
@@ -5465,24 +5428,24 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         t_31.live()
                     });
                 }
-                vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut arguments, &raw const variable);
+                vector_string::__Cr_push_back_string_ref_4b0a3(arguments, &raw const variable);
             }
             i = i.wrapping_add(1);
         }
     }
     let type_ = (*signature).return_type;
-    let mut rust_name = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut rust_name, Callable::ExternalName(macro_ as *const Callable));
-    let _rust_name = rt::guard(&raw mut rust_name);
-    let mut rust_type = rt::room!(string);
-    string::ctor_0(&raw mut rust_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
-    let _rust_type = rt::guard(&raw mut rust_type);
-    let mut return_type = rt::room!(string);
-    string::ctor_0(&raw mut return_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
-    let _return_type = rt::guard(&raw mut return_type);
-    let mut body = rt::room!(string);
-    string::ctor(&raw mut body);
-    let _body = rt::guard(&raw mut body);
+    rt::local!(rust_name, string);
+    string::__Cr_ctor_string_ref_366d5(rust_name, Callable::ExternalName(macro_ as *const Callable));
+    let _rust_name = rt::guard(rust_name);
+    rt::local!(rust_type, string);
+    string::ctor_0(rust_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
+    let _rust_type = rt::guard(rust_type);
+    rt::local!(return_type, string);
+    string::ctor_0(return_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
+    let _return_type = rt::guard(return_type);
+    rt::local!(body, string);
+    string::ctor(body);
+    let _body = rt::guard(body);
     if Type::IsVoidOrNever(type_) {
         {
             rt::temp!(t_35, string);
@@ -5490,7 +5453,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             rt::temp!(t_36, string);
             rt::temp!(t_33, string);
             rt::temp!(t_32, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut body, {
+            string::__Cr_op_assign_string_ref_7549b(body, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_32.p(),
                     {
@@ -5503,7 +5466,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                         op_add_i8_char_traits_i8_allocator_i8(
                                             t_35.p(),
                                             c"  torque_rust::".as_ptr(),
-                                            &raw const rust_name,
+                                            rust_name,
                                         );
                                         t_35.live()
                                     },
@@ -5512,7 +5475,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                 t_34.live()
                             },
                             {
-                                Join(t_36.p(), &raw const arguments);
+                                Join(t_36.p(), arguments);
                                 t_36.live()
                             },
                         );
@@ -5524,10 +5487,10 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             })
         };
     } else if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
-        string::op_assign_i8_ptr(&raw mut rust_type, rt::ok!(CType(type_)));
+        string::op_assign_i8_ptr(rust_type, rt::ok!(CType(type_)));
         {
             rt::temp!(t_37, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut return_type, {
+            string::__Cr_op_assign_string_ref_7549b(return_type, {
                 rt::ok!(Type::TagglifiedCppTypeName(t_37.p(), type_));
                 t_37.live()
             })
@@ -5541,7 +5504,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             rt::temp!(t_40, string);
             rt::temp!(t_39, string);
             rt::temp!(t_38, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut body, {
+            string::__Cr_op_assign_string_ref_7549b(body, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_38.p(),
                     {
@@ -5559,7 +5522,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                         op_add_i8_char_traits_i8_allocator_i8(
                                                             t_44.p(),
                                                             c"torque_rust::".as_ptr(),
-                                                            &raw const rust_name,
+                                                            rust_name,
                                                         );
                                                         t_44.live()
                                                     },
@@ -5568,7 +5531,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                 t_43.live()
                                             },
                                             {
-                                                Join(t_45.p(), &raw const arguments);
+                                                Join(t_45.p(), arguments);
                                                 t_45.live()
                                             },
                                         );
@@ -5590,26 +5553,26 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
     } else {
         {
             rt::temp!(t_46, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut return_type, {
+            string::__Cr_op_assign_string_ref_7549b(return_type, {
                 rt::ok!(Type::GetGeneratedTypeName(t_46.p(), type_));
                 t_46.live()
             })
         };
-        let mut lowered = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(&raw mut lowered, type_));
-        let _lowered = rt::guard(&raw mut lowered);
-        if vector_const_Type_ptr::size(&raw const lowered) > 1 {
-            string::op_add_assign_i8_ptr(&raw mut rust_name, c"_to".as_ptr());
+        rt::local!(lowered, vector_const_Type_ptr);
+        rt::ok!(LowerType(lowered, type_));
+        let _lowered = rt::guard(lowered);
+        if vector_const_Type_ptr::size(lowered) > 1 {
+            string::op_add_assign_i8_ptr(rust_name, c"_to".as_ptr());
             {
                 rt::temp!(t_47, string);
-                vector_string::__Cr_push_back_string_ref_dcb97(&raw mut declared, {
+                vector_string::__Cr_push_back_string_ref_dcb97(declared, {
                     string::ctor_0(t_47.p(), c"compiler::Node**".as_ptr(), rt::zeroed!(allocator_i8));
                     t_47.live()
                 });
             }
             {
                 rt::temp!(t_48, string);
-                vector_string::__Cr_push_back_string_ref_dcb97(&raw mut arguments, {
+                vector_string::__Cr_push_back_string_ref_dcb97(arguments, {
                     string::ctor_0(t_48.p(), c"nodes".as_ptr(), rt::zeroed!(allocator_i8));
                     t_48.live()
                 });
@@ -5623,7 +5586,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 rt::temp!(t_56, string);
                 rt::temp!(t_50, string);
                 rt::temp!(t_49, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut body, {
+                string::__Cr_op_assign_string_ref_7549b(body, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_49.p(),
                         {
@@ -5645,7 +5608,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                                 {
                                                                     to_string_usize(
                                                                         t_55.p(),
-                                                                        vector_const_Type_ptr::size(&raw const lowered),
+                                                                        vector_const_Type_ptr::size(lowered),
                                                                     );
                                                                     t_55.live()
                                                                 },
@@ -5656,7 +5619,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                     );
                                                     t_53.live()
                                                 },
-                                                &raw const rust_name,
+                                                rust_name,
                                             );
                                             t_52.live()
                                         },
@@ -5665,7 +5628,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                     t_51.live()
                                 },
                                 {
-                                    Join(t_56.p(), &raw const arguments);
+                                    Join(t_56.p(), arguments);
                                     t_56.live()
                                 },
                             );
@@ -5681,7 +5644,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 rt::temp!(t_59, string);
                 rt::temp!(t_58, string);
                 rt::temp!(t_57, string);
-                string::op_add_assign_string_ref(&raw mut body, {
+                string::op_add_assign_string_ref(body, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_57.p(),
                         {
@@ -5697,7 +5660,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 })
             };
         } else if Type::StructSupertype(type_).to_bool() {
-            string::op_assign_i8_ptr(&raw mut rust_type, *kNode.p());
+            string::op_assign_i8_ptr(rust_type, *kNode.p());
             let mut next: usize = 0;
             {
                 rt::temp!(t_65, string);
@@ -5708,7 +5671,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 rt::temp!(t_67, string);
                 rt::temp!(t_61, string);
                 rt::temp!(t_60, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut body, {
+                string::__Cr_op_assign_string_ref_7549b(body, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_60.p(),
                         {
@@ -5727,7 +5690,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                             op_add_i8_char_traits_i8_allocator_i8(
                                                                 t_65.p(),
                                                                 c"  compiler::Node* nodes[] = {torque_rust::".as_ptr(),
-                                                                &raw const rust_name,
+                                                                rust_name,
                                                             );
                                                             t_65.live()
                                                         },
@@ -5736,7 +5699,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                     t_64.live()
                                                 },
                                                 {
-                                                    Join(t_66.p(), &raw const arguments);
+                                                    Join(t_66.p(), arguments);
                                                     t_66.live()
                                                 },
                                             );
@@ -5759,7 +5722,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 })
             };
         } else {
-            string::op_assign_i8_ptr(&raw mut rust_type, *kNode.p());
+            string::op_assign_i8_ptr(rust_type, *kNode.p());
             {
                 rt::temp!(t_74, string);
                 rt::temp!(t_73, string);
@@ -5769,7 +5732,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 rt::temp!(t_70, string);
                 rt::temp!(t_69, string);
                 rt::temp!(t_68, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut body, {
+                string::__Cr_op_assign_string_ref_7549b(body, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_68.p(),
                         {
@@ -5787,7 +5750,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                             op_add_i8_char_traits_i8_allocator_i8(
                                                                 t_74.p(),
                                                                 c"torque_rust::".as_ptr(),
-                                                                &raw const rust_name,
+                                                                rust_name,
                                                             );
                                                             t_74.live()
                                                         },
@@ -5796,7 +5759,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                     t_73.live()
                                                 },
                                                 {
-                                                    Join(t_75.p(), &raw const arguments);
+                                                    Join(t_75.p(), arguments);
                                                     t_75.live()
                                                 },
                                             );
@@ -5838,22 +5801,22 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                                                                     cc,
                                                                     c"namespace torque_rust {\n".as_ptr(),
                                                                 ),
-                                                                &raw const rust_type,
+                                                                rust_type,
                                                             ),
                                                             c" ".as_ptr(),
                                                         ),
-                                                        &raw const rust_name,
+                                                        rust_name,
                                                     ),
                                                     c"(".as_ptr(),
                                                 ),
                                                 {
-                                                    Join(t_76.p(), &raw const declared);
+                                                    Join(t_76.p(), declared);
                                                     t_76.live()
                                                 },
                                             ),
                                             c");\n}\n".as_ptr(),
                                         ),
-                                        &raw const return_type,
+                                        return_type,
                                     ),
                                     c" TorqueGeneratedExportedMacrosAssembler::".as_ptr(),
                                 ),
@@ -5868,7 +5831,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     ),
                     c") {\n".as_ptr(),
                 ),
-                &raw const body,
+                body,
             ),
             c"}\n".as_ptr(),
         )
@@ -5931,21 +5894,21 @@ impl RustBorder {
             || kind == constexpr_kind::kLiteral
             || string::find_i8_ptr_usize_const(cpp, c"ca_".as_ptr(), 0) != usize::MAX
             || string::find_i8_ptr_usize_const(cpp, c"state_".as_ptr(), 0) != usize::MAX;
-        let mut base_name = rt::room!(string);
-        NameOfConstant(&raw mut base_name, cpp);
-        let _base_name = rt::guard(&raw mut base_name);
-        let mut name = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut name, &raw const base_name);
-        let _name = rt::guard(&raw mut name);
+        rt::local!(base_name, string);
+        NameOfConstant(base_name, cpp);
+        let _base_name = rt::guard(base_name);
+        rt::local!(name, string);
+        string::__Cr_ctor_string_ref_366d5(name, base_name);
+        let _name = rt::guard(name);
         let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
         let mut i: i32 = 2;
         loop {
             {
                 let mut definition = rt::room!(string);
                 if is_function {
-                    ConstantFunction(&raw mut definition, kind, &raw const name, cpp);
+                    ConstantFunction(&raw mut definition, kind, name, cpp);
                 } else {
-                    ConstantDefinition(&raw mut definition, kind, &raw const name, cpp);
+                    ConstantDefinition(&raw mut definition, kind, name, cpp);
                 }
                 let _definition = rt::guard(&raw mut definition);
                 let mut parts: pair_36a0 = {
@@ -5955,7 +5918,7 @@ impl RustBorder {
                         {
                             pair_const_string_string::__Cr_ctor_string_ref_string_ref_0_string_ref_string_ref_155_66183(
                                 t_1.p(),
-                                &raw mut name,
+                                name,
                                 &raw mut definition,
                             );
                             t_1.live()
@@ -5976,13 +5939,13 @@ impl RustBorder {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_2, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut name, {
+                    string::__Cr_op_assign_string_ref_7549b(name, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                             t_2.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_3.p(),
-                                    &raw const base_name,
+                                    base_name,
                                     c"_".as_ptr(),
                                 );
                                 t_3.live()
@@ -6003,7 +5966,7 @@ impl RustBorder {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 ret,
                 {
-                    op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"border::".as_ptr(), &raw const name);
+                    op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"border::".as_ptr(), name);
                     t_5.live()
                 },
                 if is_function { c"(state_)".as_ptr() } else { rt::EMPTY.as_ptr() },
@@ -6038,7 +6001,7 @@ impl RustBorder {
 
     // static
     pub unsafe fn Literal(ret: *mut string, value: f64) {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         ostream::op_shl_f64(
@@ -6144,9 +6107,9 @@ impl RustBorder {
 
     // static
     pub unsafe fn StaticCast(ret: *mut string, to: *const Type, from: *const Type, rust: *const string) {
-        let mut converted = rt::room!(string);
-        rt::ok!(Self::Convert(&raw mut converted, to, from, rust));
-        let _converted = rt::guard(&raw mut converted);
+        rt::local!(converted, string);
+        rt::ok!(Self::Convert(converted, to, from, rust));
+        let _converted = rt::guard(converted);
         for at_1 in rt::each_in(RustBorder_StaticCast_kNarrow.p()) {
             let parts: *const pair_string_view_const_i8_ptr = at_1;
             let name: *const string_view = get_0_string_view_const_i8_ptr(parts);
@@ -6174,11 +6137,7 @@ impl RustBorder {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_3.p(),
                                         {
-                                            op_add_i8_char_traits_i8_allocator_i8(
-                                                t_4.p(),
-                                                c"(".as_ptr(),
-                                                &raw const converted,
-                                            );
+                                            op_add_i8_char_traits_i8_allocator_i8(t_4.p(), c"(".as_ptr(), converted);
                                             t_4.live()
                                         },
                                         c" as ".as_ptr(),
@@ -6195,7 +6154,7 @@ impl RustBorder {
                 return;
             }
         }
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const converted);
+        string::__Cr_ctor_string_ref_366d5(ret, converted);
     }
 }
 
@@ -6276,12 +6235,12 @@ pub unsafe fn NameOverloads(
         vector_const_ExternMacro_ptr::end(&raw mut overloads).__i_,
     ) {
         let own: *const vector_const_Type_ptr = NameOverloads_Lambda_1453::call(&raw const types, overload);
-        let mut other_types = rt::room!(string);
-        string::ctor(&raw mut other_types);
-        let _other_types = rt::guard(&raw mut other_types);
-        let mut all_types = rt::room!(string);
-        string::ctor(&raw mut all_types);
-        let _all_types = rt::guard(&raw mut all_types);
+        rt::local!(other_types, string);
+        string::ctor(other_types);
+        let _other_types = rt::guard(other_types);
+        rt::local!(all_types, string);
+        string::ctor(all_types);
+        let _all_types = rt::guard(all_types);
         let mut i: usize = 0;
         while i < vector_const_Type_ptr::size(own) {
             if i >= vector_const_Type_ptr::size(first)
@@ -6289,7 +6248,7 @@ pub unsafe fn NameOverloads(
             {
                 {
                     rt::temp!(t_1, string);
-                    string::op_add_assign_string_ref(&raw mut other_types, {
+                    string::op_add_assign_string_ref(other_types, {
                         rt::ok!(NameOverloads_Lambda_1460::call(
                             t_1.p(),
                             &raw const name_of,
@@ -6301,7 +6260,7 @@ pub unsafe fn NameOverloads(
             }
             {
                 rt::temp!(t_2, string);
-                string::op_add_assign_string_ref(&raw mut all_types, {
+                string::op_add_assign_string_ref(all_types, {
                     rt::ok!(NameOverloads_Lambda_1460::call(
                         t_2.p(),
                         &raw const name_of,
@@ -6317,9 +6276,9 @@ pub unsafe fn NameOverloads(
             vector_const_ExternMacro_ptr::end(&raw mut overloads),
             NameOverloads_Lambda_1489 { types: &raw mut types, own },
         ) == 1;
-        let mut full_name = rt::room!(string);
-        string::ctor(&raw mut full_name);
-        let _full_name = rt::guard(&raw mut full_name);
+        rt::local!(full_name, string);
+        string::ctor(full_name);
+        let _full_name = rt::guard(full_name);
         {
             rt::temp!(t_3, [string; 3]);
             let range_3: initializer_list_string = {
@@ -6336,17 +6295,17 @@ pub unsafe fn NameOverloads(
                             t_5.live()
                         });
                     } else {
-                        string::__Cr_ctor_string_ref_366d5(a_4, &raw const other_types);
+                        string::__Cr_ctor_string_ref_366d5(a_4, other_types);
                     }
                     let _part = rt::part(a_4);
-                    string::__Cr_ctor_string_ref_366d5(a_4.add(1), &raw const all_types);
+                    string::__Cr_ctor_string_ref_366d5(a_4.add(1), all_types);
                     let _part_2 = rt::part(a_4.add(1));
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         a_4.add(2),
                         {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                 t_6.p(),
-                                &raw const all_types,
+                                all_types,
                                 c"_to".as_ptr(),
                             );
                             t_6.live()
@@ -6366,12 +6325,12 @@ pub unsafe fn NameOverloads(
             for what in rt::each(range_3.begin(), range_3.end()) {
                 {
                     rt::temp!(t_8, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut full_name, {
+                    string::__Cr_op_assign_string_ref_7549b(full_name, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_8.p(), name, what);
                         t_8.live()
                     })
                 };
-                if unordered_set_string::__Cr_insert_string_ref_1e412(&raw mut taken, &raw const full_name).second {
+                if unordered_set_string::__Cr_insert_string_ref_1e412(&raw mut taken, full_name).second {
                     break;
                 }
             }
@@ -6382,7 +6341,7 @@ pub unsafe fn NameOverloads(
             if NameOverloads_Lambda_1456::call(&raw const are_same, macro_, overload) {
                 string::__Cr_op_assign_string_ref_d0e05(
                     map_const_ExternMacro_ptr_string::op_index(names, &raw const macro_),
-                    &raw const full_name,
+                    full_name,
                 );
             }
         }
@@ -6495,9 +6454,9 @@ impl RustBorder {
     pub unsafe fn ExternMacroName(ret: *mut string, macro_: *const ExternMacro) {
         let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
         if map_const_ExternMacro_ptr_string::empty(&raw const (*border).extern_macro_names_) {
-            let mut overloads = rt::room!(map_string_a747);
-            map_string_a747::ctor(&raw mut overloads);
-            let _overloads = rt::guard(&raw mut overloads);
+            rt::local!(overloads, map_string_a747);
+            map_string_a747::ctor(overloads);
+            let _overloads = rt::guard(overloads);
             let range_1: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
             for declarable in rt::each(
                 vector_unique_ptr_Declarable::begin(range_1).__i_,
@@ -6506,13 +6465,13 @@ impl RustBorder {
                 let it = ExternMacro::torque_DynamicCast_Declarable_ptr_cf544((*declarable).get());
                 if !it.is_null() {
                     vector_const_ExternMacro_ptr::push_back(
-                        map_string_a747::op_index(&raw mut overloads, Callable::ExternalName(it as *const Callable)),
+                        map_string_a747::op_index(overloads, Callable::ExternalName(it as *const Callable)),
                         &raw const it as *const *const ExternMacro,
                     );
                 }
             }
-            let mut begin_2 = map_string_a747::begin(&raw mut overloads);
-            let end_2 = map_string_a747::end(&raw mut overloads);
+            let mut begin_2 = map_string_a747::begin(overloads);
+            let end_2 = map_string_a747::end(overloads);
             while op_ne___map_iterator_f29f_ref(begin_2, end_2) {
                 let parts: *mut pair_const_string_7ce9 = __map_iterator_f29f::op_deref(&raw const begin_2);
                 let name: *const string = get_0_const_string_9f06(parts);
@@ -6575,41 +6534,36 @@ impl RustBorder {
 // `src/builtins/array-at.tq` is `builtins/array_at.rs`, the module
 // `builtins::array_at`.
 pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
-    let mut path = rt::room!(string);
-    rt::ok!(SourceFileMap::PathFromV8RootWithoutExtension(&raw mut path, source));
-    let _path = rt::guard(&raw mut path);
-    if string::starts_with(&raw const path, c"src/".as_ptr()) {
+    rt::local!(path, string);
+    rt::ok!(SourceFileMap::PathFromV8RootWithoutExtension(path, source));
+    let _path = rt::guard(path);
+    if string::starts_with(path, c"src/".as_ptr()) {
         {
             rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut path, {
-                string::substr(t_1.p(), &raw const path, 4, usize::MAX);
+            string::__Cr_op_assign_string_ref_7549b(path, {
+                string::substr(t_1.p(), path, 4, usize::MAX);
                 t_1.live()
             })
         };
     }
-    replace___wrap_iter_i8_ptr_i8(
-        string::begin(&raw mut path),
-        string::end(&raw mut path),
-        &(b'-' as i8),
-        &(b'_' as i8),
-    );
+    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
     *ret = vector_string::__Cr_new_47bef();
     let _parts = rt::guard(ret);
-    rt::large!(s, stringstream);
-    stringstream::__Cr_ctor_string_ref_u32_e9045(s, &raw const path, ios_base::in_ | ios_base::out);
+    rt::local!(s, stringstream);
+    stringstream::__Cr_ctor_string_ref_u32_e9045(s, path, ios_base::in_ | ios_base::out);
     let _s = rt::guard(s);
     {
-        let mut part = rt::room!(string);
-        string::ctor(&raw mut part);
-        let _part = rt::guard(&raw mut part);
+        rt::local!(part, string);
+        string::ctor(part);
+        let _part = rt::guard(part);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-            rt::ok!(getline_i8_char_traits_i8_allocator_i8_i8(s as *mut istream, &raw mut part, b'/' as i8)),
+            rt::ok!(getline_i8_char_traits_i8_allocator_i8_i8(s as *mut istream, part, b'/' as i8)),
             -3,
         )) {
             // The keywords of Rust that are no keywords of Torque.
             if ModulePath_kKeywords_guard.begin() {
                 {
-                    rt::large_temp!(t_2, [string; 23]);
+                    rt::temp!(t_2, [string; 23]);
                     unordered_set_string::ctor(
                         ModulePath_kKeywords.start(),
                         initializer_list_string {
@@ -6652,14 +6606,10 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
             {
                 rt::temp!(t_4, string);
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, {
-                    if unordered_set_string::contains(ModulePath_kKeywords.p(), &raw const part) {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                            t_4.p(),
-                            &raw const part,
-                            c"_".as_ptr(),
-                        );
+                    if unordered_set_string::contains(ModulePath_kKeywords.p(), part) {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), part, c"_".as_ptr());
                     } else {
-                        string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const part);
+                        string::__Cr_ctor_string_ref_366d5(t_4.p(), part);
                     }
                     t_4.live()
                 });
@@ -6705,9 +6655,9 @@ impl RustBorder {
     // static
     pub unsafe fn AddFile(source: SourceId, code: *const string) {
         let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
-        let mut path = rt::room!(vector_string);
-        rt::ok!(ModulePath(&raw mut path, source));
-        let _path = rt::guard(&raw mut path);
+        rt::local!(path, vector_string);
+        rt::ok!(ModulePath(path, source));
+        let _path = rt::guard(path);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -6740,7 +6690,7 @@ impl RustBorder {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_5.p(),
                         {
-                            Joined(t_6.p(), &raw const path, vector_string::__Cr_size_const_63bba(&raw const path), {
+                            Joined(t_6.p(), path, vector_string::__Cr_size_const_63bba(path), {
                                 string::ctor_0(t_7.p(), c"/".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_7.live()
                             });
@@ -6754,7 +6704,7 @@ impl RustBorder {
             )
         };
         // Its place in the tree of modules.
-        let mut i = vector_string::__Cr_size_const_63bba(&raw const path);
+        let mut i = vector_string::__Cr_size_const_63bba(path);
         while {
             let v_8 = i;
             i = v_8.wrapping_sub(1);
@@ -6769,7 +6719,7 @@ impl RustBorder {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_9.p(),
                         {
-                            Joined(t_10.p(), &raw const path, i, {
+                            Joined(t_10.p(), path, i, {
                                 string::ctor_0(t_11.p(), c"/".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_11.live()
                             });
@@ -6789,7 +6739,7 @@ impl RustBorder {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_12.p(),
                             c"pub mod ".as_ptr(),
-                            vector_string::__Cr_op_index_usize_const_2ca33(&raw const path, i),
+                            vector_string::__Cr_op_index_usize_const_2ca33(path, i),
                         );
                         t_12.live()
                     },
@@ -6812,7 +6762,7 @@ impl RustBorder {
                 t_13.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_14.p(), c"pub use ".as_ptr(), {
-                        Joined(t_15.p(), &raw const path, vector_string::__Cr_size_const_63bba(&raw const path), {
+                        Joined(t_15.p(), path, vector_string::__Cr_size_const_63bba(path), {
                             string::ctor_0(t_16.p(), c"::".as_ptr(), rt::zeroed!(allocator_i8));
                             t_16.live()
                         });
@@ -6831,12 +6781,12 @@ impl RustBorder {
                 a_17,
             )
         };
-        let mut kPrefix = rt::room!(string);
-        string::ctor_0(&raw mut kPrefix, c"border::".as_ptr(), rt::zeroed!(allocator_i8));
-        let _kPrefix = rt::guard(&raw mut kPrefix);
-        let mut at = string::find_string_ref(code, &raw const kPrefix, 0);
+        rt::local!(kPrefix, string);
+        string::ctor_0(kPrefix, c"border::".as_ptr(), rt::zeroed!(allocator_i8));
+        let _kPrefix = rt::guard(kPrefix);
+        let mut at = string::find_string_ref(code, kPrefix, 0);
         while at != usize::MAX {
-            at = at.wrapping_add(string::size(&raw const kPrefix));
+            at = at.wrapping_add(string::size(kPrefix));
             let mut end = at;
             while isalnum(*string::op_index_const(code, end) as u8 as i32) != 0
                 || *string::op_index_const(code, end) as u8 == b'_'
@@ -6850,7 +6800,7 @@ impl RustBorder {
                     t_19.live()
                 })
             };
-            at = string::find_string_ref(code, &raw const kPrefix, at);
+            at = string::find_string_ref(code, kPrefix, at);
         }
     }
 }
@@ -6896,7 +6846,7 @@ pub unsafe fn MachineTypeName(ret: *mut string, type_: *const Type) {
     }
     if MachineTypeName_kUntagged_guard.begin() {
         {
-            rt::large_temp!(t_1, [pair_const_string_string; 17]);
+            rt::temp!(t_1, [pair_const_string_string; 17]);
             unordered_map_string_string::ctor(
                 MachineTypeName_kUntagged.start(),
                 initializer_list_pair_const_string_string {
@@ -6959,10 +6909,10 @@ pub static MachineTypeName_kUntagged_guard: rt::StaticGuard = rt::StaticGuard::n
 // What Torque adds to the lists of all builtins and all descriptors, like
 // builtin-definitions.h.
 pub unsafe fn BuiltinLists(ret: *mut string) {
-    rt::large!(builtins, stringstream);
+    rt::local!(builtins, stringstream);
     stringstream::ctor(builtins);
     let _builtins = rt::guard(builtins);
-    rt::large!(descriptors, stringstream);
+    rt::local!(descriptors, stringstream);
     stringstream::ctor(descriptors);
     let _descriptors = rt::guard(descriptors);
     let mut kLine = rt::room!(string);
@@ -7017,9 +6967,9 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
             if !Builtin::HasCustomInterfaceDescriptor(builtin) {
                 let signature: *const Signature = Callable::signature(builtin as *const Callable);
                 let has_context = rt::ok!(Signature::HasContextParameter(signature));
-                let mut results = rt::room!(vector_const_Type_ptr);
-                rt::ok!(LowerType(&raw mut results, (*signature).return_type));
-                let _results = rt::guard(&raw mut results);
+                rt::local!(results, vector_const_Type_ptr);
+                rt::ok!(LowerType(results, (*signature).return_type));
+                let _results = rt::guard(results);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
@@ -7028,7 +6978,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
                                     (descriptors as *mut u8).add(16) as *mut ostream,
                                     c"(".as_ptr(),
                                 ),
-                                vector_const_Type_ptr::size(&raw const results),
+                                vector_const_Type_ptr::size(results),
                             ),
                             c", ".as_ptr(),
                         ),
@@ -7037,8 +6987,8 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
                     c",".as_ptr(),
                 );
                 for type_ in rt::values(
-                    vector_const_Type_ptr::begin_const(&raw const results).__i_,
-                    vector_const_Type_ptr::end_const(&raw const results).__i_,
+                    vector_const_Type_ptr::begin_const(results).__i_,
+                    vector_const_Type_ptr::end_const(results).__i_,
                 ) {
                     {
                         rt::temp!(t_2, string);
@@ -7097,7 +7047,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
         }
         op_shl_char_traits_i8_i8_ptr((builtins as *mut u8).add(16) as *mut ostream, c")\n".as_ptr());
     }
-    rt::large!(out, stringstream);
+    rt::local!(out, stringstream);
     stringstream::ctor(out);
     let _out = rt::guard(out);
     op_shl_char_traits_i8_i8_ptr((out as *mut u8).add(16) as *mut ostream, c"//! The builtins that are written in Torque, and the descriptors of those that JavaScript\n//! can't call. Written by Torque.\n".as_ptr());
@@ -7138,10 +7088,10 @@ impl RustBorder {
     // static
     pub unsafe fn Files(ret: *mut map_string_string) {
         let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
-        rt::large!(h, stringstream);
+        rt::local!(h, stringstream);
         stringstream::ctor(h);
         let _h = rt::guard(h);
-        rt::large!(cc, stringstream);
+        rt::local!(cc, stringstream);
         stringstream::ctor(cc);
         let _cc = rt::guard(cc);
         op_shl_char_traits_i8_i8_ptr(
@@ -7149,15 +7099,15 @@ impl RustBorder {
             c"// The constants of V8 that Torque's Rust code names, and the functions that it calls.\n".as_ptr(),
         );
         {
-            let mut include_guard = rt::room!(IncludeGuardScope);
+            rt::local!(include_guard, IncludeGuardScope);
             {
                 rt::temp!(t_1, string);
-                IncludeGuardScope::ctor(&raw mut include_guard, (h as *mut u8).add(16) as *mut ostream, {
+                IncludeGuardScope::ctor(include_guard, (h as *mut u8).add(16) as *mut ostream, {
                     string::ctor_0(t_1.p(), c"torque-border.h".as_ptr(), rt::zeroed!(allocator_i8));
                     t_1.live()
                 });
             }
-            let _include_guard = rt::guard(&raw mut include_guard);
+            let _include_guard = rt::guard(include_guard);
             let range_1: *const set_CppInclude = GlobalContext::CppIncludes();
             let mut begin_1 = set_CppInclude::begin(range_1);
             let end_1 = set_CppInclude::end(range_1);
@@ -7184,11 +7134,11 @@ impl RustBorder {
                 __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
             op_shl_char_traits_i8_i8_ptr((h as *mut u8).add(16) as *mut ostream, c"#include \"src/builtins/torque-runtime.h\"\n#include \"src/codegen/code-stub-assembler-inl.h\"\n#include \"torque-generated/csa-types.h\"\n#include \"torque-generated/exported-macros-assembler.h\"\n\n".as_ptr());
-            let mut namespaces = rt::room!(NamespaceScope);
+            rt::local!(namespaces, NamespaceScope);
             {
                 rt::temp!(t_3, [string; 3]);
                 NamespaceScope::ctor(
-                    &raw mut namespaces,
+                    namespaces,
                     (h as *mut u8).add(16) as *mut ostream,
                     initializer_list_string {
                         __begin_: {
@@ -7204,7 +7154,7 @@ impl RustBorder {
                     },
                 );
             }
-            let _namespaces = rt::guard(&raw mut namespaces);
+            let _namespaces = rt::guard(namespaces);
             let mut begin_2 = map_string_string::__Cr_begin_9e3db(&raw mut (*border).constants_);
             let end_2 = map_string_string::__Cr_end_16cc6(&raw mut (*border).constants_);
             while op_ne___map_iterator_5ad6_ref(begin_2, end_2) {
@@ -7220,11 +7170,11 @@ impl RustBorder {
         }
         op_shl_char_traits_i8_i8_ptr((cc as *mut u8).add(16) as *mut ostream, c"// The functions of V8 that Torque's Rust code calls.\n#include \"torque_generated/torque-border.h\"\n\n#include \"src/builtins/builtins.h\"\n\n".as_ptr());
         {
-            let mut namespaces = rt::room!(NamespaceScope);
+            rt::local!(namespaces, NamespaceScope);
             {
                 rt::temp!(t_5, [string; 3]);
                 NamespaceScope::ctor(
-                    &raw mut namespaces,
+                    namespaces,
                     (cc as *mut u8).add(16) as *mut ostream,
                     initializer_list_string {
                         __begin_: {
@@ -7240,7 +7190,7 @@ impl RustBorder {
                     },
                 );
             }
-            let _namespaces_2 = rt::guard(&raw mut namespaces);
+            let _namespaces_2 = rt::guard(namespaces);
             let mut begin_3 = map_string_string::__Cr_begin_9e3db(&raw mut (*border).functions_);
             let end_3 = map_string_string::__Cr_end_16cc6(&raw mut (*border).functions_);
             while op_ne___map_iterator_5ad6_ref(begin_3, end_3) {
@@ -7255,11 +7205,11 @@ impl RustBorder {
             }
         }
         {
-            let mut namespaces = rt::room!(NamespaceScope);
+            rt::local!(namespaces, NamespaceScope);
             {
                 rt::temp!(t_7, [string; 2]);
                 NamespaceScope::ctor(
-                    &raw mut namespaces,
+                    namespaces,
                     (cc as *mut u8).add(16) as *mut ostream,
                     initializer_list_string {
                         __begin_: {
@@ -7274,7 +7224,7 @@ impl RustBorder {
                     },
                 );
             }
-            let _namespaces_3 = rt::guard(&raw mut namespaces);
+            let _namespaces_3 = rt::guard(namespaces);
             let range_4: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
             for declarable in rt::each(
                 vector_unique_ptr_Declarable::begin(range_4).__i_,
@@ -7282,12 +7232,12 @@ impl RustBorder {
             ) {
                 let macro_ = TorqueMacro::torque_DynamicCast_Declarable_ptr_33d36((*declarable).get());
                 if !macro_.is_null() && TorqueMacro::IsExportedToCSA(macro_) {
-                    let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+                    rt::local!(position_activator, ContextualVariable_e4cb_Scope);
                     ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-                        &raw mut position_activator,
+                        position_activator,
                         &mut Declarable::Position(macro_ as *const Declarable),
                     );
-                    let _position_activator = rt::guard(&raw mut position_activator);
+                    let _position_activator = rt::guard(position_activator);
                     rt::ok!(WriteExportedMacro((cc as *mut u8).add(16) as *mut ostream, macro_));
                 }
             }

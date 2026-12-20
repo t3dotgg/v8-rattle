@@ -1352,7 +1352,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
         );
         {
             let mut t_10 = rt::room!(DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda);
-            rt::large_temp!(t_9, testing_OnceAction_fn_b2a95);
+            rt::temp!(t_9, testing_OnceAction_fn_b2a95);
             internal_TypedExpectation_fn_f1f5f::WillOnce(
                 internal_MockSpec_fn_eaeeb::InternalExpectedAt(
                     &mut MockTask::gmock_Run_WithoutMatchers_ref(
@@ -2946,7 +2946,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(platform, DefaultPlatform);
+        rt::local!(platform, DefaultPlatform);
         DefaultPlatform::ctor(
             platform,
             1,
@@ -2955,7 +2955,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
-        rt::large!(sem, Semaphore);
+        rt::local!(sem, Semaphore);
         Semaphore::ctor(sem, 0);
         let _sem = rt::guard(sem);
         let mut task_executed: bool = false;
@@ -3157,7 +3157,7 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
         let mut foreground_taskrunner = shared_ptr_TaskRunner::new();
         let _foreground_taskrunner = rt::guard(&raw mut foreground_taskrunner);
         {
-            rt::large!(platform, DefaultPlatformWithMockTime);
+            rt::local!(platform, DefaultPlatformWithMockTime);
             DefaultPlatformWithMockTime::ctor(platform, 1);
             let _platform = rt::guard(platform);
             let mut dummy: i32 = 0;

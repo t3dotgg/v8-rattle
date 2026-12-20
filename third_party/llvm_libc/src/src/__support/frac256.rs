@@ -39,21 +39,21 @@ impl Frac256 {
     pub unsafe fn to_frac128(this: *const Self) -> Frac128 {
         let mut t_2 = rt::room!([usize; 2]);
         {
-            let mut v_1 = rt::room!(Frac128);
+            rt::local!(v_1, Frac128);
             t_2 = [
                 *array_usize_4::op_index_const(&raw const (*this).base.val, 2),
                 *array_usize_4::op_index_const(&raw const (*this).base.val, 3),
             ];
-            Frac128::ctor_usize_array_ref(&raw mut v_1, &raw const t_2);
-            v_1
+            Frac128::ctor_usize_array_ref(v_1, &raw const t_2);
+            *v_1
         }
     }
 
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        let mut v_1 = rt::room!(Frac64);
-        Frac64::ctor(&raw mut v_1, *array_usize_4::op_index_const(&raw const (*this).base.val, 3));
-        v_1
+        rt::local!(v_1, Frac64);
+        Frac64::ctor(v_1, *array_usize_4::op_index_const(&raw const (*this).base.val, 3));
+        *v_1
     }
 
     #[inline]

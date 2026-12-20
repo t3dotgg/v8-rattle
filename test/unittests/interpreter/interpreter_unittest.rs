@@ -392,17 +392,17 @@ impl InterpreterTest {
         bytecode_array: Handle_BytecodeArray,
         feedback_metadata: MaybeHandle_FeedbackMetadata,
     ) -> DirectHandle_Object {
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             feedback_metadata,
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         DirectHandle_Object::new_Object(InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked())
     }
 }
@@ -457,7 +457,7 @@ impl InterpreterTest_InterpreterReturn_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -584,7 +584,7 @@ impl InterpreterTest_InterpreterLoadUndefined_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -711,7 +711,7 @@ impl InterpreterTest_InterpreterLoadNull_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -834,7 +834,7 @@ impl InterpreterTest_InterpreterLoadTheHole_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -961,7 +961,7 @@ impl InterpreterTest_InterpreterLoadTrue_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1084,7 +1084,7 @@ impl InterpreterTest_InterpreterLoadFalse_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         )
             as *mut FactoryBase_Factory));
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1209,7 +1209,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Small Smis.
         for i in -128..128i32 {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1237,7 +1237,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
         }
         // Large Smis.
         {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1268,15 +1268,15 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
         }
         // Heap numbers.
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory = rt::guard(&raw mut ast_factory);
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory = rt::guard(ast_factory);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1288,7 +1288,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             let _builder_3 = rt::guard(builder);
             BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral(builder, -2.1e19));
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -1310,15 +1310,15 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
         }
         // Strings.
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory_2 = rt::guard(&raw mut ast_factory);
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory_2 = rt::guard(ast_factory);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1328,10 +1328,10 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
                 SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
             );
             let _builder_4 = rt::guard(builder);
-            let raw_string = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"String".as_ptr());
+            let raw_string = AstValueFactory::GetOneByteString(ast_factory, c"String".as_ptr());
             BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(builder, raw_string));
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -1458,7 +1458,7 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
         let mut i: i32 = 0;
         while i <= kMaxInt8 {
             {
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1645,7 +1645,7 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
                     {
                         let factory =
                             Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1674,17 +1674,17 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -1813,7 +1813,7 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
                     {
                         let factory =
                             Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1842,17 +1842,17 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -1982,7 +1982,7 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
                     {
                         let factory =
                             Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2011,17 +2011,17 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -2154,7 +2154,7 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                         if *(kArithmeticOperators.p() as *const Token_Value).add(o) == Token::kShr {
                             break 'next;
                         }
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2185,23 +2185,23 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
                         rt::check!(IsBigInt(return_value.op_deref()), V8_Fatal, c"IsBigInt(*return_value)");
                         let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                            &raw mut tester,
+                            tester,
                             *(kArithmeticOperators.p() as *const Token_Value).add(o),
                             bytecode_offset,
                             2,
@@ -2396,19 +2396,19 @@ impl InterpreterTest_InterpreterStringAdd_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let mut test_cases: [InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase; 8] = [
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"a".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"a".as_ptr()),
                 rhs: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"b".as_ptr(),
                 )),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_3(
@@ -2419,9 +2419,9 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kString as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"aaaaaa".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"aaaaaa".as_ptr()),
                 rhs: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"b".as_ptr(),
                 )),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_8(
@@ -2432,9 +2432,9 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kString as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"aaa".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"aaa".as_ptr()),
                 rhs: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"bbbbb".as_ptr(),
                 )),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_9(
@@ -2445,9 +2445,9 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kString as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, rt::EMPTY.as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, rt::EMPTY.as_ptr()),
                 rhs: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"b".as_ptr(),
                 )),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_2(
@@ -2458,9 +2458,9 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kString as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"a".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"a".as_ptr()),
                 rhs: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     rt::EMPTY.as_ptr(),
                 )),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_2(
@@ -2471,7 +2471,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kString as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"1.11".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"1.11".as_ptr()),
                 rhs: LiteralForTest::new(2.5),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_8(
                     factory,
@@ -2481,7 +2481,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, c"-1.11".as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, c"-1.11".as_ptr()),
                 rhs: LiteralForTest::new(2.56),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_10(
                     factory,
@@ -2491,7 +2491,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
             },
             InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase {
-                lhs: AstValueFactory::GetOneByteString(&raw mut ast_factory, rt::EMPTY.as_ptr()),
+                lhs: AstValueFactory::GetOneByteString(ast_factory, rt::EMPTY.as_ptr()),
                 rhs: LiteralForTest::new(2.5),
                 expected_value: Handle_Object::new_String_(Factory::NewStringFromStaticChars_4(
                     factory,
@@ -2502,13 +2502,13 @@ impl InterpreterTest_InterpreterStringAdd_Test {
             },
         ];
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2546,17 +2546,17 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                     builder,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 );
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor_Handle_BytecodeArray(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     bytecode_array,
                     MaybeHandle_FeedbackMetadata::new(),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -2572,7 +2572,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                     c"Object::SameValue(*return_value, *test_cases[i].expected_value)"
                 );
                 let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                    &raw mut tester,
+                    tester,
                     Token::kAdd,
                     bytecode_offset,
                     2,
@@ -2694,7 +2694,7 @@ impl InterpreterTest_InterpreterReceiverParameter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2713,17 +2713,17 @@ impl InterpreterTest_InterpreterReceiverParameter_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let object = InterpreterTester::NewObject(c"({ val : 123 })".as_ptr());
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableWithReceiver::call(&raw mut callable, DirectHandle_Object::new_JSAny(object))
                 .ToHandleChecked(),
@@ -2827,7 +2827,7 @@ impl InterpreterTest_InterpreterParameter0_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2845,17 +2845,17 @@ impl InterpreterTest_InterpreterParameter0_Test {
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
         // Check for heap objects.
         let true_value = Handle_Object::new_True(FactoryBase_Factory::true_value(Isolate::factory(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2979,15 +2979,15 @@ impl InterpreterTest_InterpreterParameter8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        rt::large!(builder, BytecodeArrayBuilder);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -3037,24 +3037,24 @@ impl InterpreterTest_InterpreterParameter8_Test {
             kFeedbackIsEmbedded,
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver_Handle_Object_fe05);
-        InterpreterTester::GetCallableWithReceiver_Handle_Object_39da(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver_Handle_Object_39da(&raw mut callable, tester);
         let arg1 = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(1),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3206,14 +3206,14 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let kTestCases: [InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_TestBody_BinaryOpExpectation; 26] = [
             InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
@@ -3265,11 +3265,11 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"foo".as_ptr(),
                 )),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"bar".as_ptr(),
                 )),
                 result: Handle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
@@ -3284,7 +3284,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 op: Token::kAdd,
                 arg1: LiteralForTest::new_i32(2),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 result: Handle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
@@ -3342,7 +3342,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 op: Token::kSub,
                 arg1: LiteralForTest::new_i32(2),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"1".as_ptr(),
                 )),
                 result: Handle_Object::new_Smi(Handle_Smi::new_Tagged_Smi_Isolate_ptr(
@@ -3398,7 +3398,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 op: Token::kMul,
                 arg1: LiteralForTest::new_i32(2),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"1".as_ptr(),
                 )),
                 result: Handle_Object::new_Smi(Handle_Smi::new_Tagged_Smi_Isolate_ptr(
@@ -3454,7 +3454,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 op: Token::kDiv,
                 arg1: LiteralForTest::new_i32(2),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"1".as_ptr(),
                 )),
                 result: Handle_Object::new_Smi(Handle_Smi::new_Tagged_Smi_Isolate_ptr(
@@ -3510,7 +3510,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 op: Token::kMod,
                 arg1: LiteralForTest::new_i32(3),
                 arg2: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"-2".as_ptr(),
                 )),
                 result: Handle_Object::new_Smi(Handle_Smi::new_Tagged_Smi_Isolate_ptr(
@@ -3521,11 +3521,11 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
             },
         ];
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         for test_case in rt::each_in(&raw const kTestCases) {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -3550,22 +3550,22 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-            InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallable(&raw mut callable, tester);
             let return_val = DirectHandle_Object::new_Object(
                 InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
             );
             let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 bytecode_offset,
                 2,
@@ -3693,14 +3693,14 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let kTestCases: [InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation; 20] = [
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
@@ -3741,7 +3741,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 2,
@@ -3788,7 +3788,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kSub,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 2,
@@ -3821,7 +3821,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kBitOr,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 1,
@@ -3854,7 +3854,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kBitAnd,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 1,
@@ -3887,7 +3887,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kShl,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 1,
@@ -3920,7 +3920,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kSar,
                 arg1: LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     c"2".as_ptr(),
                 )),
                 arg2: 1,
@@ -3932,11 +3932,11 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             },
         ];
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         for test_case in rt::each_in(&raw const kTestCases) {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -3963,22 +3963,22 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-            InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallable(&raw mut callable, tester);
             let return_val = DirectHandle_Object::new_Object(
                 InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
             );
             let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 bytecode_offset,
                 2,
@@ -4160,7 +4160,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             },
         ];
         for test_case in rt::each_in(&raw const kTestCases) {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -4214,38 +4214,37 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             // the register optimizer may defer Ldar emissions so
             // `current_bytecode_size()` at build time doesn't always match the final
             // layout.
-            rt::large!(unary_bytecode_offsets, [usize; 5]);
+            rt::local!(unary_bytecode_offsets, [usize; 5]);
             let mut unary_bytecode_count: i32 = 0;
             {
-                let mut it = rt::room!(BytecodeArrayIterator);
-                BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-                let _it = rt::guard(&raw mut it);
-                while !BytecodeArrayIterator::done(&raw const it) {
-                    if Bytecodes::IsUnaryOpWithEmbeddedFeedback(BytecodeArrayIterator::current_bytecode(&raw const it))
-                    {
+                rt::local!(it, BytecodeArrayIterator);
+                BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+                let _it = rt::guard(it);
+                while !BytecodeArrayIterator::done(it) {
+                    if Bytecodes::IsUnaryOpWithEmbeddedFeedback(BytecodeArrayIterator::current_bytecode(it)) {
                         let _cmp = CmpLTImpl_i32_i32(unary_bytecode_count, 5);
                         rt::check!(_cmp, V8_Fatal, c"unary_bytecode_count < 5");
                         let v_1 = unary_bytecode_count;
                         unary_bytecode_count = v_1.wrapping_add(1);
                         *(unary_bytecode_offsets as *mut usize).offset(v_1 as isize) =
-                            BytecodeArrayIterator::current_offset(&raw const it) as usize;
+                            BytecodeArrayIterator::current_offset(it) as usize;
                     }
-                    BytecodeArrayIterator::Advance(&raw mut it);
+                    BytecodeArrayIterator::Advance(it);
                 }
             }
             let _cmp = CmpEQImpl_i32_i32(unary_bytecode_count, 5);
             rt::check!(_cmp, V8_Fatal, c"unary_bytecode_count == 5");
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_e599);
-            InterpreterTester::GetCallable_Handle_Object_7c4f(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallable_Handle_Object_7c4f(&raw mut callable, tester);
             let return_val: Handle_Object = InterpreterCallableUndefinedReceiver_Handle_Object_e599::call(
                 &raw mut callable,
                 Handle_Object::new_Smi((*test_case).smi_feedback_value),
@@ -4256,7 +4255,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             )
             .ToHandleChecked();
             let feedback0 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[0],
                 1,
@@ -4264,7 +4263,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kSignedSmall, feedback0);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kSignedSmall == feedback0");
             let feedback1 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[1],
                 1,
@@ -4272,7 +4271,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kNumber, feedback1);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback1");
             let feedback2 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[2],
                 1,
@@ -4280,7 +4279,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kNumber, feedback2);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback2");
             let feedback3 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[3],
                 1,
@@ -4288,7 +4287,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kBigInt, feedback3);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kBigInt == feedback3");
             let feedback4 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
-                &raw mut tester,
+                tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[4],
                 1,
@@ -4409,7 +4408,7 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
         for op in
             rt::values_in(InterpreterTest_InterpreterBitwiseTypeFeedback_Test_TestBody_kBitwiseBinaryOperators.p())
         {
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -4448,35 +4447,34 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
             let mut offsets = rt::room!([usize; 3]);
             let mut found: i32 = 0;
             {
-                let mut it = rt::room!(BytecodeArrayIterator);
-                BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-                let _it = rt::guard(&raw mut it);
-                while !BytecodeArrayIterator::done(&raw const it) {
-                    if Bytecodes::IsBinaryOpWithEmbeddedFeedback(BytecodeArrayIterator::current_bytecode(&raw const it))
-                    {
+                rt::local!(it, BytecodeArrayIterator);
+                BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+                let _it = rt::guard(it);
+                while !BytecodeArrayIterator::done(it) {
+                    if Bytecodes::IsBinaryOpWithEmbeddedFeedback(BytecodeArrayIterator::current_bytecode(it)) {
                         let _cmp = CmpLTImpl_i32_i32(found, 3);
                         rt::check!(_cmp, V8_Fatal, c"found < 3");
                         let v_1 = found;
                         found = v_1.wrapping_add(1);
                         *(&raw mut offsets as *mut usize).offset(v_1 as isize) =
-                            BytecodeArrayIterator::current_offset(&raw const it) as usize;
+                            BytecodeArrayIterator::current_offset(it) as usize;
                     }
-                    BytecodeArrayIterator::Advance(&raw mut it);
+                    BytecodeArrayIterator::Advance(it);
                 }
             }
             let _cmp = CmpEQImpl_i32_i32(found, 3);
             rt::check!(_cmp, V8_Fatal, c"found == 3");
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_7bc5);
-            InterpreterTester::GetCallable_Handle_Object_f317(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallable_Handle_Object_f317(&raw mut callable, tester);
             let arg1 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(
                 Smi::FromInt(2),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4504,16 +4502,13 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
                 Handle_Object::new_String_(arg4),
             )
             .ToHandleChecked();
-            let feedback0 =
-                InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(&raw mut tester, op, offsets[0], 2);
+            let feedback0 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[0], 2);
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kSignedSmall, feedback0);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kSignedSmall == feedback0");
-            let feedback1 =
-                InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(&raw mut tester, op, offsets[1], 2);
+            let feedback1 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[1], 2);
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kNumber, feedback1);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback1");
-            let feedback2 =
-                InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(&raw mut tester, op, offsets[2], 2);
+            let feedback2 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[2], 2);
             let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_e106d(BinaryOperationFeedback::kAny, feedback2);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kAny == feedback2");
         }
@@ -4620,7 +4615,7 @@ impl InterpreterTest_InterpreterParameter1Assign_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -4641,17 +4636,17 @@ impl InterpreterTest_InterpreterParameter1Assign_Test {
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableWithReceiver::call(
                 &raw mut callable,
@@ -4781,16 +4776,16 @@ impl InterpreterTest_InterpreterLoadGlobal_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -4914,16 +4909,16 @@ impl InterpreterTest_InterpreterStoreGlobal_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked();
         let name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
             factory,
@@ -5062,16 +5057,16 @@ impl InterpreterTest_InterpreterCallGlobal_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -5195,16 +5190,16 @@ impl InterpreterTest_InterpreterLoadUnallocated_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -5329,16 +5324,16 @@ impl InterpreterTest_InterpreterStoreUnallocated_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked();
         let name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
             factory,
@@ -5458,32 +5453,29 @@ impl InterpreterTest_InterpreterLoadNamedProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"val".as_ptr());
-        rt::large!(builder, BytecodeArrayBuilder);
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             0,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
@@ -5494,24 +5486,24 @@ impl InterpreterTest_InterpreterLoadNamedProperty_Test {
             GetIndex(slot),
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(c"({ val : 123 })".as_ptr()));
         // Test IC miss.
         let mut return_val = DirectHandle_Object::new_Object(
@@ -5682,32 +5674,29 @@ impl InterpreterTest_InterpreterLoadKeyedProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let slot = FeedbackVectorSpec::AddKeyedLoadICSlot(&raw mut feedback_spec);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let slot = FeedbackVectorSpec::AddKeyedLoadICSlot(feedback_spec);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
-        let key = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"key".as_ptr());
-        rt::large!(builder, BytecodeArrayBuilder);
+        let key = AstValueFactory::GetOneByteString(ast_factory, c"key".as_ptr());
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             1,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
@@ -5717,24 +5706,24 @@ impl InterpreterTest_InterpreterLoadKeyedProperty_Test {
             GetIndex(slot),
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(c"({ key : 123 })".as_ptr()));
         // Test IC miss.
         let mut return_val = DirectHandle_Object::new_Object(
@@ -5876,32 +5865,29 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let slot = FeedbackVectorSpec::AddStoreICSlot(&raw mut feedback_spec, language_mode::kStrict);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kStrict);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"val".as_ptr());
-        rt::large!(builder, BytecodeArrayBuilder);
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             0,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
@@ -5913,24 +5899,24 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             language_mode::kStrict,
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(c"({ val : 123 })".as_ptr()));
         // Test IC miss.
         let mut result = DirectHandle_Object::new();
@@ -6142,32 +6128,29 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let slot = FeedbackVectorSpec::AddKeyedStoreICSlot(&raw mut feedback_spec, language_mode::kSloppy);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kSloppy);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"val".as_ptr());
-        rt::large!(builder, BytecodeArrayBuilder);
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             1,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
@@ -6185,24 +6168,24 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
             language_mode::kSloppy,
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             bytecode_array,
             MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableWithReceiver);
-        InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
         let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(c"({ val : 123 })".as_ptr()));
         // Test IC miss.
         let mut result = DirectHandle_Object::new();
@@ -6375,37 +6358,34 @@ impl InterpreterTest_InterpreterCall_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec);
-        let call_slot = FeedbackVectorSpec::AddCallICSlot(&raw mut feedback_spec);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
+        let call_slot = FeedbackVectorSpec::AddCallICSlot(feedback_spec);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
         let slot_index = GetIndex(slot);
         let call_slot_index: i32 = GetIndex(call_slot);
         // Check with no args.
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory = rt::guard(&raw mut ast_factory);
-            let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"func".as_ptr());
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory = rt::guard(ast_factory);
+            let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 1,
                 1,
-                &raw mut feedback_spec,
+                feedback_spec,
                 SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
             );
             let _builder = rt::guard(builder);
@@ -6427,24 +6407,24 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::CallProperty(builder, reg, args, call_slot_index);
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableWithReceiver);
-            InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
             let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(
                 c"new (function Obj() { this.func = function() { return 0x265; }})()".as_ptr(),
             ));
@@ -6463,22 +6443,22 @@ impl InterpreterTest_InterpreterCall_Test {
         }
         // Check that receiver is passed properly.
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory_2 = rt::guard(&raw mut ast_factory);
-            let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"func".as_ptr());
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory_2 = rt::guard(ast_factory);
+            let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 1,
                 1,
-                &raw mut feedback_spec,
+                feedback_spec,
                 SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
             );
             let _builder_2 = rt::guard(builder);
@@ -6500,24 +6480,24 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::CallProperty(builder, reg, args, call_slot_index);
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester_2 = rt::guard(&raw mut tester);
+            let _tester_2 = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableWithReceiver);
-            InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
             let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(
                 c"new (function Obj() {  this.val = 1234;  this.func = function() { return this.val; };})()".as_ptr(),
             ));
@@ -6536,22 +6516,22 @@ impl InterpreterTest_InterpreterCall_Test {
         }
         // Check with two parameters (+ receiver).
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory_3 = rt::guard(&raw mut ast_factory);
-            let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"func".as_ptr());
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory_3 = rt::guard(ast_factory);
+            let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 1,
                 4,
-                &raw mut feedback_spec,
+                feedback_spec,
                 SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
             );
             let _builder_3 = rt::guard(builder);
@@ -6587,24 +6567,24 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::CallProperty(builder, reg, args, call_slot_index);
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester_3 = rt::guard(&raw mut tester);
+            let _tester_3 = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableWithReceiver);
-            InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
             let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(
                 c"new (function Obj() {   this.func = function(a, b) { return a - b; }})()".as_ptr(),
             ));
@@ -6623,50 +6603,50 @@ impl InterpreterTest_InterpreterCall_Test {
         }
         // Check with 10 parameters (+ receiver).
         {
-            let mut ast_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_factory,
+                ast_factory,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _ast_factory_4 = rt::guard(&raw mut ast_factory);
-            let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"func".as_ptr());
-            rt::large!(builder, BytecodeArrayBuilder);
+            let _ast_factory_4 = rt::guard(ast_factory);
+            let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 1,
                 12,
-                &raw mut feedback_spec,
+                feedback_spec,
                 SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
             );
             let _builder_4 = rt::guard(builder);
             let reg = BytecodeRegisterAllocator::NewRegister(BytecodeArrayBuilder::register_allocator(builder));
             let args =
                 BytecodeRegisterAllocator::NewRegisterList(BytecodeArrayBuilder::register_allocator(builder), 11);
-            BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadNamedProperty(builder, BytecodeArrayBuilder::Receiver(builder), name, slot_index), reg), BytecodeArrayBuilder::Receiver(builder)), args.op_index(0)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"a".as_ptr())), args.op_index(1)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"b".as_ptr())), args.op_index(2)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"c".as_ptr())), args.op_index(3)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"d".as_ptr())), args.op_index(4)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"e".as_ptr())), args.op_index(5)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"f".as_ptr())), args.op_index(6)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"g".as_ptr())), args.op_index(7)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"h".as_ptr())), args.op_index(8)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"i".as_ptr())), args.op_index(9)), AstValueFactory::GetOneByteString(&raw mut ast_factory, c"j".as_ptr())), args.op_index(10));
+            BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadNamedProperty(builder, BytecodeArrayBuilder::Receiver(builder), name, slot_index), reg), BytecodeArrayBuilder::Receiver(builder)), args.op_index(0)), AstValueFactory::GetOneByteString(ast_factory, c"a".as_ptr())), args.op_index(1)), AstValueFactory::GetOneByteString(ast_factory, c"b".as_ptr())), args.op_index(2)), AstValueFactory::GetOneByteString(ast_factory, c"c".as_ptr())), args.op_index(3)), AstValueFactory::GetOneByteString(ast_factory, c"d".as_ptr())), args.op_index(4)), AstValueFactory::GetOneByteString(ast_factory, c"e".as_ptr())), args.op_index(5)), AstValueFactory::GetOneByteString(ast_factory, c"f".as_ptr())), args.op_index(6)), AstValueFactory::GetOneByteString(ast_factory, c"g".as_ptr())), args.op_index(7)), AstValueFactory::GetOneByteString(ast_factory, c"h".as_ptr())), args.op_index(8)), AstValueFactory::GetOneByteString(ast_factory, c"i".as_ptr())), args.op_index(9)), AstValueFactory::GetOneByteString(ast_factory, c"j".as_ptr())), args.op_index(10));
             BytecodeArrayBuilder::CallProperty(builder, reg, args, call_slot_index);
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
-                &raw mut ast_factory,
+                ast_factory,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 bytecode_array,
                 MaybeHandle_FeedbackMetadata::new_FeedbackMetadata(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
             );
-            let _tester_4 = rt::guard(&raw mut tester);
+            let _tester_4 = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableWithReceiver);
-            InterpreterTester::GetCallableWithReceiver(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallableWithReceiver(&raw mut callable, tester);
             let object = DirectHandle_JSAny::new_JSAny(InterpreterTester::NewObject(c"new (function Obj() {   this.prefix = \"prefix_\";  this.func = function(a, b, c, d, e, f, g, h, i, j) {      return this.prefix + a + b + c + d + e + f + g + h + i + j;  }})()".as_ptr()));
             let return_val = DirectHandle_Object::new_Object(
                 InterpreterCallableWithReceiver::call(
@@ -6828,25 +6808,22 @@ impl InterpreterTest_InterpreterJumps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             2,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let slot2 = FeedbackVectorSpec::AddJumpLoopSlot(&raw mut feedback_spec);
+        let slot2 = FeedbackVectorSpec::AddJumpLoopSlot(feedback_spec);
         let metadata = FeedbackMetadata::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw const feedback_spec,
+            feedback_spec,
         );
         let reg = Register::new(0);
         let scratch = Register::new(1);
@@ -6990,7 +6967,7 @@ impl InterpreterTest_InterpreterConditionalJumps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -7153,7 +7130,7 @@ impl InterpreterTest_InterpreterConditionalJumps2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -7318,15 +7295,15 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        rt::large!(builder, BytecodeArrayBuilder);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -7369,7 +7346,7 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg);
         BytecodeArrayBuilder::Return(builder);
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -7377,18 +7354,18 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         {
-            let mut iterator = rt::room!(BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(&raw mut iterator, bytecode_array, 0);
-            let _iterator = rt::guard(&raw mut iterator);
+            rt::local!(iterator, BytecodeArrayIterator);
+            BytecodeArrayIterator::ctor(iterator, bytecode_array, 0);
+            let _iterator = rt::guard(iterator);
             let mut found_16bit_constant_jump: bool = false;
-            while !BytecodeArrayIterator::done(&raw const iterator) {
-                if BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kJumpConstant
-                    && BytecodeArrayIterator::current_operand_scale(&raw const iterator) == operand_scale::kDouble
+            while !BytecodeArrayIterator::done(iterator) {
+                if BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kJumpConstant
+                    && BytecodeArrayIterator::current_operand_scale(iterator) == operand_scale::kDouble
                 {
                     found_16bit_constant_jump = true;
                     break;
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
             rt::check!(found_16bit_constant_jump, V8_Fatal, c"found_16bit_constant_jump");
         }
@@ -7507,15 +7484,15 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        rt::large!(builder, BytecodeArrayBuilder);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -7541,7 +7518,7 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
         BytecodeArrayBuilder::Bind(builder, &raw mut done);
         BytecodeArrayBuilder::Return(builder);
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -7549,18 +7526,18 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         {
-            let mut iterator = rt::room!(BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(&raw mut iterator, bytecode_array, 0);
-            let _iterator = rt::guard(&raw mut iterator);
+            rt::local!(iterator, BytecodeArrayIterator);
+            BytecodeArrayIterator::ctor(iterator, bytecode_array, 0);
+            let _iterator = rt::guard(iterator);
             let mut found_32bit_jump: bool = false;
-            while !BytecodeArrayIterator::done(&raw const iterator) {
-                if BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kJump
-                    && BytecodeArrayIterator::current_operand_scale(&raw const iterator) == operand_scale::kQuadruple
+            while !BytecodeArrayIterator::done(iterator) {
+                if BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kJump
+                    && BytecodeArrayIterator::current_operand_scale(iterator) == operand_scale::kQuadruple
                 {
                     found_32bit_jump = true;
                     break;
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
             rt::check!(found_32bit_jump, V8_Fatal, c"found_32bit_jump");
         }
@@ -7767,18 +7744,18 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                 let mut j: usize = 0;
                 while j < size_of::<[i8; 14]>() {
                     {
-                        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                        rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         );
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             1,
                             1,
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                         );
                         let _builder = rt::guard(builder);
@@ -7804,17 +7781,17 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -7833,7 +7810,7 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                         );
                         rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(comparison, inputs[i], inputs[j])");
                         let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_CompareOperationFeedback(
-                            &raw mut tester,
+                            tester,
                             comparison,
                             comparison_bytecode_offset,
                             2,
@@ -7959,28 +7936,28 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                 let mut j: usize = 0;
                 while j < size_of::<[i8; 7]>() {
                     {
-                        let mut ast_factory = rt::room!(AstValueFactory);
+                        rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
-                            &raw mut ast_factory,
+                            ast_factory,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                                 this as *const v8_TestWithIsolate,
                             )),
                             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                         );
-                        let _ast_factory = rt::guard(&raw mut ast_factory);
-                        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                        let _ast_factory = rt::guard(ast_factory);
+                        rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         );
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             1,
                             1,
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                         );
                         let _builder = rt::guard(builder);
@@ -8000,24 +7977,24 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                             kFeedbackIsEmbedded,
                         ));
                         AstValueFactory::Internalize_Isolate(
-                            &raw mut ast_factory,
+                            ast_factory,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -8036,7 +8013,7 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                         );
                         rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(comparison, inputs[i], inputs[j])");
                         let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_CompareOperationFeedback(
-                            &raw mut tester,
+                            tester,
                             comparison,
                             comparison_bytecode_offset,
                             2,
@@ -8167,28 +8144,28 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                 let mut j: usize = 0;
                 while j < size_of::<[i8; 3]>() {
                     {
-                        let mut ast_factory = rt::room!(AstValueFactory);
+                        rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
-                            &raw mut ast_factory,
+                            ast_factory,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                                 this as *const v8_TestWithIsolate,
                             )),
                             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                         );
-                        let _ast_factory = rt::guard(&raw mut ast_factory);
-                        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                        let _ast_factory = rt::guard(ast_factory);
+                        rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         );
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             1,
                             1,
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                         );
                         let _builder = rt::guard(builder);
@@ -8211,30 +8188,30 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                             kFeedbackIsEmbedded,
                         ));
                         AstValueFactory::Internalize_Isolate(
-                            &raw mut ast_factory,
+                            ast_factory,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
                         rt::check!(IsBoolean(return_value.op_deref()), V8_Fatal, c"IsBoolean(*return_value)");
                         let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_CompareOperationFeedback(
-                            &raw mut tester,
+                            tester,
                             comparison,
                             comparison_bytecode_offset,
                             2,
@@ -8346,7 +8323,7 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [string; 6]);
+        rt::local!(inputs, [string; 6]);
         string::ctor_0(inputs as *mut string, c"A".as_ptr(), rt::zeroed!(allocator_i8));
         string::ctor_0((inputs as *mut string).add(1), c"abc".as_ptr(), rt::zeroed!(allocator_i8));
         string::ctor_0((inputs as *mut string).add(2), c"z".as_ptr(), rt::zeroed!(allocator_i8));
@@ -8362,30 +8339,30 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                 let mut j: usize = 0;
                 while j < size_of::<[i8; 6]>() {
                     {
-                        let mut ast_factory = rt::room!(AstValueFactory);
+                        rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
-                            &raw mut ast_factory,
+                            ast_factory,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                                 this as *const v8_TestWithIsolate,
                             )),
                             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                         );
-                        let _ast_factory = rt::guard(&raw mut ast_factory);
+                        let _ast_factory = rt::guard(ast_factory);
                         let lhs = string::c_str((inputs as *mut string).add(i));
                         let rhs = string::c_str((inputs as *mut string).add(j));
-                        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                        rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         );
-                        rt::large!(builder, BytecodeArrayBuilder);
+                        rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
                             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             1,
                             1,
-                            &raw mut feedback_spec,
+                            feedback_spec,
                             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                         );
                         let _builder = rt::guard(builder);
@@ -8394,11 +8371,11 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                             BytecodeArrayBuilder::StoreAccumulatorInRegister(
                                 BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                                     builder,
-                                    AstValueFactory::GetOneByteString(&raw mut ast_factory, lhs),
+                                    AstValueFactory::GetOneByteString(ast_factory, lhs),
                                 ),
                                 r0,
                             ),
-                            AstValueFactory::GetOneByteString(&raw mut ast_factory, rhs),
+                            AstValueFactory::GetOneByteString(ast_factory, rhs),
                         );
                         let comparison_bytecode_offset: usize = BytecodeArrayBuilder::current_bytecode_size(builder);
                         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::CompareOperation(
@@ -8408,24 +8385,24 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                             kFeedbackIsEmbedded,
                         ));
                         AstValueFactory::Internalize_Isolate(
-                            &raw mut ast_factory,
+                            ast_factory,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         );
-                        let mut tester = rt::room!(InterpreterTester);
+                        rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
-                            &raw mut tester,
+                            tester,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                             bytecode_array,
                             MaybeHandle_FeedbackMetadata::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
                         );
-                        let _tester = rt::guard(&raw mut tester);
+                        let _tester = rt::guard(tester);
                         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                        InterpreterTester::GetCallable(&raw mut callable, tester);
                         let return_value = DirectHandle_Object::new_Object(
                             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                         );
@@ -8454,7 +8431,7 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                         };
                         rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(comparison, inputs[i], inputs[j])");
                         let embedded_feedback = InterpreterTester::GetEmbeddedFeedback_CompareOperationFeedback(
-                            &raw mut tester,
+                            tester,
                             comparison,
                             comparison_bytecode_offset,
                             2,
@@ -8645,9 +8622,9 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     let rhs_cstr = *(&raw mut inputs as *mut *const i8).add(j);
                                     let lhs = StringToDouble(lhs_cstr, NO_CONVERSION_FLAG, 0.0);
                                     let rhs = StringToDouble(rhs_cstr, NO_CONVERSION_FLAG, 0.0);
-                                    let mut ast_factory = rt::room!(AstValueFactory);
+                                    rt::local!(ast_factory, AstValueFactory);
                                     AstValueFactory::ctor(
-                                        &raw mut ast_factory,
+                                        ast_factory,
                                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                                         Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                                             this as *const v8_TestWithIsolate,
@@ -8656,8 +8633,8 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                             this as *const v8_TestWithIsolate,
                                         )),
                                     );
-                                    let _ast_factory = rt::guard(&raw mut ast_factory);
-                                    rt::large!(builder, BytecodeArrayBuilder);
+                                    let _ast_factory = rt::guard(ast_factory);
+                                    rt::local!(builder, BytecodeArrayBuilder);
                                     BytecodeArrayBuilder::ctor(
                                         builder,
                                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8680,13 +8657,13 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                             // rhs string is internalized.
                                             BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                                                 builder,
-                                                AstValueFactory::GetOneByteString(&raw mut ast_factory, rhs_cstr),
+                                                AstValueFactory::GetOneByteString(ast_factory, rhs_cstr),
                                             );
                                         } else {
                                             let _cmp = CmpEQImpl_StringType_StringType(string_type, kComputedString);
                                             rt::check!(_cmp, V8_Fatal, c"string_type == kComputedString");
                                             // rhs string is not internalized (append a space to the end).
-                                            LoadStringAndAddSpace(builder, &raw mut ast_factory, rhs_cstr);
+                                            LoadStringAndAddSpace(builder, ast_factory, rhs_cstr);
                                         }
                                     } else {
                                         let _cmp = CmpEQImpl_WhichSideString_WhichSideString(which_side, kLhsIsString);
@@ -8695,13 +8672,13 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                             // lhs string is internalized
                                             BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                                                 builder,
-                                                AstValueFactory::GetOneByteString(&raw mut ast_factory, lhs_cstr),
+                                                AstValueFactory::GetOneByteString(ast_factory, lhs_cstr),
                                             );
                                         } else {
                                             let _cmp = CmpEQImpl_StringType_StringType(string_type, kComputedString);
                                             rt::check!(_cmp, V8_Fatal, c"string_type == kComputedString");
                                             // lhs string is not internalized (append a space to the end).
-                                            LoadStringAndAddSpace(builder, &raw mut ast_factory, lhs_cstr);
+                                            LoadStringAndAddSpace(builder, ast_factory, lhs_cstr);
                                         }
                                         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, lhs_reg);
                                         BytecodeArrayBuilder::LoadLiteral(builder, rhs);
@@ -8715,24 +8692,24 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                         kFeedbackIsEmbedded,
                                     ));
                                     AstValueFactory::Internalize_Isolate(
-                                        &raw mut ast_factory,
+                                        ast_factory,
                                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                                     );
                                     let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                                         builder,
                                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                                     );
-                                    let mut tester = rt::room!(InterpreterTester);
+                                    rt::local!(tester, InterpreterTester);
                                     InterpreterTester::ctor_Handle_BytecodeArray(
-                                        &raw mut tester,
+                                        tester,
                                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                                         bytecode_array,
                                         MaybeHandle_FeedbackMetadata::new(),
                                         InterpreterTester_kFunctionName.p() as *const i8,
                                     );
-                                    let _tester = rt::guard(&raw mut tester);
+                                    let _tester = rt::guard(tester);
                                     let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                                    InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                                    InterpreterTester::GetCallable(&raw mut callable, tester);
                                     let return_value = DirectHandle_Object::new_Object(
                                         InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                                     );
@@ -8751,7 +8728,7 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(comparison, lhs, rhs, true)");
                                     let embedded_feedback =
                                         InterpreterTester::GetEmbeddedFeedback_CompareOperationFeedback(
-                                            &raw mut tester,
+                                            tester,
                                             comparison,
                                             comparison_bytecode_offset,
                                             2,
@@ -8880,16 +8857,16 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let code_snippet: *const i8 = c"function f(lhs, rhs) {\n  return lhs !== rhs;\n}\nf(0, 0);\n".as_ptr();
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             code_snippet,
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object);
-        InterpreterTester::GetCallable_Handle_Object_Handle_Object(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable_Handle_Object_Handle_Object(&raw mut callable, tester);
         // Test passing different types.
         let mut inputs: [*const i8; 5] =
             [c"-1.77".as_ptr(), c"-40.333".as_ptr(), c"0.01".as_ptr(), c"55.77e5".as_ptr(), c"2.01".as_ptr()];
@@ -9188,7 +9165,7 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                 if literal_flag == test_type_of_flags_literal_flag::kOther {
                     break 'next;
                 }
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -9211,17 +9188,17 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                     builder,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 );
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor_Handle_BytecodeArray(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     bytecode_array,
                     MaybeHandle_FeedbackMetadata::new(),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                 let mut i: usize = 0;
                 while i < size_of::<[i8; 12]>() {
                     let return_value = DirectHandle_Object::new_Object(
@@ -9382,18 +9359,18 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
         while i < size_of::<[i8; 2]>() {
             {
                 let expected_value: bool = i == 0;
-                let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                rt::local!(feedback_spec, FeedbackVectorSpec);
                 FeedbackVectorSpec::ctor(
-                    &raw mut feedback_spec,
+                    feedback_spec,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     1,
                     1,
-                    &raw mut feedback_spec,
+                    feedback_spec,
                     SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                 );
                 let _builder = rt::guard(builder);
@@ -9408,10 +9385,10 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                     BytecodeArrayBuilder::LoadConstantPoolEntry(builder, case_entry),
                     r0,
                 );
-                let slot = FeedbackVectorSpec::AddInstanceOfSlot(&raw mut feedback_spec);
+                let slot = FeedbackVectorSpec::AddInstanceOfSlot(feedback_spec);
                 let metadata = FeedbackMetadata::New_Isolate(
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    &raw const feedback_spec,
+                    feedback_spec,
                 );
                 let func_entry = BytecodeArrayBuilder::AllocateDeferredConstantPoolEntry(builder);
                 BytecodeArrayBuilder::SetDeferredConstantPoolEntry(
@@ -9552,27 +9529,27 @@ impl InterpreterTest_InterpreterTestIn_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                let mut ast_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_factory,
+                    ast_factory,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                     HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 );
-                let _ast_factory = rt::guard(&raw mut ast_factory);
+                let _ast_factory = rt::guard(ast_factory);
                 let expected_value: bool = i == 0;
-                let mut feedback_spec = rt::room!(FeedbackVectorSpec);
+                rt::local!(feedback_spec, FeedbackVectorSpec);
                 FeedbackVectorSpec::ctor(
-                    &raw mut feedback_spec,
+                    feedback_spec,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     1,
                     1,
-                    &raw mut feedback_spec,
+                    feedback_spec,
                     SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                 );
                 let _builder = rt::guard(builder);
@@ -9580,17 +9557,14 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 BytecodeArrayBuilder::StoreAccumulatorInRegister(
                     BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                         builder,
-                        AstValueFactory::GetOneByteString(
-                            &raw mut ast_factory,
-                            *(&raw mut properties as *mut *const i8).add(i),
-                        ),
+                        AstValueFactory::GetOneByteString(ast_factory, *(&raw mut properties as *mut *const i8).add(i)),
                     ),
                     r0,
                 );
-                let slot = FeedbackVectorSpec::AddKeyedHasICSlot(&raw mut feedback_spec);
+                let slot = FeedbackVectorSpec::AddKeyedHasICSlot(feedback_spec);
                 let metadata = FeedbackMetadata::New_Isolate(
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    &raw const feedback_spec,
+                    feedback_spec,
                 );
                 let array_entry = BytecodeArrayBuilder::AllocateDeferredConstantPoolEntry(builder);
                 BytecodeArrayBuilder::SetDeferredConstantPoolEntry(
@@ -9605,7 +9579,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
                     GetIndex(slot),
                 ));
                 AstValueFactory::Internalize_Isolate(
-                    &raw mut ast_factory,
+                    ast_factory,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 );
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -9729,7 +9703,7 @@ impl InterpreterTest_InterpreterUnaryNot_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 1..10usize {
             let expected_value: bool = (i & 1) == 1;
-            rt::large!(builder, BytecodeArrayBuilder);
+            rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -9862,14 +9836,14 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let mut object_type_tuples: [pair_LiteralForTest_bool; 8] = [
             make_pair_LiteralForTest_bool(LiteralForTest::new_Type(LiteralForTest::kUndefined), true),
             make_pair_LiteralForTest_bool(LiteralForTest::new_Type(LiteralForTest::kNull), true),
@@ -9878,28 +9852,25 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
             make_pair_LiteralForTest_bool(LiteralForTest::new(9.1), false),
             make_pair_LiteralForTest_bool(LiteralForTest::new_i32(0), true),
             make_pair_LiteralForTest_bool(
-                LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
-                    c"hello".as_ptr(),
-                )),
+                LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(ast_factory, c"hello".as_ptr())),
                 false,
             ),
             make_pair_LiteralForTest_bool(
                 LiteralForTest::new_AstRawString_ptr(AstValueFactory::GetOneByteString(
-                    &raw mut ast_factory,
+                    ast_factory,
                     rt::EMPTY.as_ptr(),
                 )),
                 true,
             ),
         ];
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -10077,22 +10048,22 @@ impl InterpreterTest_InterpreterTypeof_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut typeof_vals as *mut pair_const_i8_ptr_const_i8_ptr).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_String_::new_String_(Cast_String__Object_Handle(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                     SourceLocation::CurrentIfDebug(),
@@ -10209,7 +10180,7 @@ impl InterpreterTest_InterpreterCallRuntime_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -10363,16 +10334,16 @@ impl InterpreterTest_InterpreterFunctionLiteral_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver_Handle_Object::call(
                 &raw mut callable,
@@ -10539,22 +10510,22 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -10721,22 +10692,22 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -10855,22 +10826,22 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 14]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -11002,16 +10973,16 @@ impl InterpreterTest_InterpreterConstruct_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -11139,16 +11110,16 @@ impl InterpreterTest_InterpreterConstructWithArgument_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -11278,16 +11249,16 @@ impl InterpreterTest_InterpreterConstructWithArguments_Test {
             );
         }
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_val = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -11396,7 +11367,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(unique_vars, ostringstream);
+        rt::local!(unique_vars, ostringstream);
         ostringstream::ctor(unique_vars);
         let _unique_vars = rt::guard(unique_vars);
         for i in 0..250i32 {
@@ -11405,7 +11376,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 c" = 0;".as_ptr(),
             );
         }
-        rt::large!(context_vars, [pair_string_Handle_Object; 6]);
+        rt::local!(context_vars, [pair_string_Handle_Object; 6]);
         {
             let mut t_6 = rt::room!(pair_const_i8_ptr_Handle_Smi);
             let mut t_7 = rt::room!(pair_const_i8_ptr_Handle_Smi);
@@ -11503,22 +11474,22 @@ impl InterpreterTest_InterpreterContextVariables_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     string::c_str(&raw const (*(context_vars as *mut pair_string_Handle_Object).add(i)).first),
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -11686,16 +11657,16 @@ impl InterpreterTest_InterpreterContextParameters_Test {
                     );
                 }
                 let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_aa7c);
-                InterpreterTester::GetCallable_Handle_Object_9e5b(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object_9e5b(&raw mut callable, tester);
                 let a1 = Handle_Object::new_Smi(handle_Smi(
                     Smi::FromInt(1),
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11837,17 +11808,17 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
                 ),
             ),
         ];
-        let mut header = rt::room!(string);
+        rt::local!(header, string);
         string::ctor_0(
-            &raw mut header,
+            header,
             c"function Outer() {  var outerVar = 10;  function Inner(innerArg) {    this.innerFunc = function() { "
                 .as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _header = rt::guard(&raw mut header);
-        let mut footer = rt::room!(string);
-        string::ctor_0(&raw mut footer, c"  }}  this.getInnerFunc = function() { return new Inner(20).innerFunc; }}var f = new Outer().getInnerFunc();".as_ptr(), rt::zeroed!(allocator_i8));
-        let _footer = rt::guard(&raw mut footer);
+        let _header = rt::guard(header);
+        rt::local!(footer, string);
+        string::ctor_0(footer, c"  }}  this.getInnerFunc = function() { return new Inner(20).innerFunc; }}var f = new Outer().getInnerFunc();".as_ptr(), rt::zeroed!(allocator_i8));
+        let _footer = rt::guard(footer);
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
@@ -11856,26 +11827,26 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
                     rt::temp!(t_1, string);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_1.p(),
-                        &raw const header,
+                        header,
                         (*(&raw mut context_vars as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         &raw mut source,
                         t_1.live(),
-                        &raw const footer,
+                        footer,
                     );
                 }
                 let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const source),
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -12035,22 +12006,22 @@ impl InterpreterTest_InterpreterComma_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -12213,22 +12184,22 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -12403,22 +12374,22 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -12535,22 +12506,22 @@ impl InterpreterTest_InterpreterTryCatch_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut catches as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -12669,23 +12640,23 @@ impl InterpreterTest_InterpreterTryFinally_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 9]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut finallies as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 {
                     rt::temp!(t_1, InterpreterCallableUndefinedReceiver);
-                    InterpreterTester::GetCallable(t_1.p(), &raw mut tester);
+                    InterpreterTester::GetCallable(t_1.p(), tester);
                     t_1.live()
                 };
                 let wrapped = Utils::OpenDirectHandle_Data_ptr(
@@ -12856,23 +12827,23 @@ impl InterpreterTest_InterpreterThrow_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut throws as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 {
                     rt::temp!(t_1, InterpreterCallableUndefinedReceiver);
-                    InterpreterTester::GetCallable(t_1.p(), &raw mut tester);
+                    InterpreterTester::GetCallable(t_1.p(), tester);
                     t_1.live()
                 };
                 let thrown_obj = Utils::OpenDirectHandle_Data_ptr(
@@ -13122,22 +13093,22 @@ impl InterpreterTest_InterpreterCountOperators_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 21]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut count_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -13292,16 +13263,16 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut count_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -13460,22 +13431,22 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut compound_expr as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -13610,16 +13581,16 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut compound_expr as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -13809,16 +13780,16 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 17]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut create_args as *mut pair_const_i8_ptr_i32).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -13836,16 +13807,16 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 17]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut create_args as *mut pair_const_i8_ptr_i32).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_2 = rt::guard(&raw mut tester);
+                let _tester_2 = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver_Handle_Object::call(
                         &raw mut callable,
@@ -13892,16 +13863,16 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     )),
                 ];
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut create_args as *mut pair_const_i8_ptr_i32).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_3 = rt::guard(&raw mut tester);
+                let _tester_3 = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_aa7c);
-                InterpreterTester::GetCallable_Handle_Object_9e5b(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object_9e5b(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver_Handle_Object_aa7c::call(
                         &raw mut callable,
@@ -14075,22 +14046,22 @@ impl InterpreterTest_InterpreterConditional_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut conditional as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14271,22 +14242,22 @@ impl InterpreterTest_InterpreterDelete_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut test_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14318,19 +14289,19 @@ impl InterpreterTest_InterpreterDelete_Test {
                     });
                 }
                 let _strict_test = rt::guard(&raw mut strict_test);
-                let mut source = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut source, string::c_str(&raw const strict_test));
-                let _source_2 = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(source, string);
+                InterpreterTester::SourceForBody(source, string::c_str(&raw const strict_test));
+                let _source_2 = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_2 = rt::guard(&raw mut tester);
+                let _tester_2 = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14453,22 +14424,22 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut test_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14587,16 +14558,16 @@ impl InterpreterTest_InterpreterGlobalDelete_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut test_global_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14716,22 +14687,22 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 11]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut loops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -14868,7 +14839,7 @@ impl InterpreterTest_InterpreterForIn_Test {
         // operands are employed, and on the 16-bit register operands are
         // used.
         for pass in 0..2i32 {
-            rt::large!(wide_os, ostringstream);
+            rt::local!(wide_os, ostringstream);
             ostringstream::ctor(wide_os);
             let _wide_os = rt::guard(wide_os);
             if pass == 1 {
@@ -14885,7 +14856,7 @@ impl InterpreterTest_InterpreterForIn_Test {
             let mut i: usize = 0;
             while i < size_of::<[i8; 18]>() {
                 {
-                    rt::large!(body_os, ostringstream);
+                    rt::local!(body_os, ostringstream);
                     ostringstream::ctor(body_os);
                     let _body_os = rt::guard(body_os);
                     {
@@ -14899,19 +14870,19 @@ impl InterpreterTest_InterpreterForIn_Test {
                     let mut body = rt::room!(string);
                     ostringstream::str__const(&raw mut body, body_os);
                     let _body = rt::guard(&raw mut body);
-                    let mut function = rt::room!(string);
-                    InterpreterTester::SourceForBody(&raw mut function, string::c_str(&raw const body));
-                    let _function = rt::guard(&raw mut function);
-                    let mut tester = rt::room!(InterpreterTester);
+                    rt::local!(function, string);
+                    InterpreterTester::SourceForBody(function, string::c_str(&raw const body));
+                    let _function = rt::guard(function);
+                    rt::local!(tester, InterpreterTester);
                     InterpreterTester::ctor(
-                        &raw mut tester,
+                        tester,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        string::c_str(&raw const function),
+                        string::c_str(function),
                         InterpreterTester_kFunctionName.p() as *const i8,
                     );
-                    let _tester = rt::guard(&raw mut tester);
+                    let _tester = rt::guard(tester);
                     let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                    InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                    InterpreterTester::GetCallable(&raw mut callable, tester);
                     let return_val = DirectHandle_Object::new_Object(
                         InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                     );
@@ -15027,16 +14998,16 @@ impl InterpreterTest_InterpreterForOf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut for_of as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -15154,22 +15125,22 @@ impl InterpreterTest_InterpreterSwitch_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut switch_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -15287,16 +15258,16 @@ impl InterpreterTest_InterpreterSloppyThis_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut sloppy_this as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -15410,16 +15381,16 @@ impl InterpreterTest_InterpreterThisFunction_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"var f;\n f = function f() { return f.name; }".as_ptr(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         let return_value = DirectHandle_Object::new_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
         );
@@ -15541,16 +15512,16 @@ impl InterpreterTest_InterpreterNewTarget_Test {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         // TODO(rmcilroy): Add tests that we get the original constructor for
         // superclass constructors once we have class support.
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"function f() { this.a = new.target; }".as_ptr(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable(&raw mut callable, tester);
         InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked();
         let new_target_name = Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&CompileRun(c"(function() { return (new f()).a.name; })();".as_ptr())) as *const Data,
@@ -15700,16 +15671,16 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 21]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut samples as *mut pair_const_i8_ptr_i32).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver_Handle_Object::call(
                         &raw mut callable,
@@ -15832,22 +15803,22 @@ impl InterpreterTest_InterpreterToName_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut to_name_tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -15966,16 +15937,16 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut reg_tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -16123,16 +16094,16 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
                     });
                 }
                 let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const script),
                     c"t".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -16343,19 +16314,19 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                     });
                 }
                 let _body = rt::guard(&raw mut body);
-                let mut script = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut script, string::c_str(&raw const body));
-                let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(script, string);
+                InterpreterTester::SourceForBody(script, string::c_str(&raw const body));
+                let _script = rt::guard(script);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const script),
+                    string::c_str(script),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -16567,19 +16538,19 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                     });
                 }
                 let _body = rt::guard(&raw mut body);
-                let mut script = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut script, string::c_str(&raw const body));
-                let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(script, string);
+                InterpreterTester::SourceForBody(script, string::c_str(&raw const body));
+                let _script = rt::guard(script);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const script),
+                    string::c_str(script),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -16713,22 +16684,22 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut call_lookup as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -16845,7 +16816,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let function_prologue: *const i8 = c"var f;var x = 1;function f1() {  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t;\");}f1();".as_ptr();
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"var y = 2.3;".as_ptr());
@@ -16962,16 +16933,16 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                     });
                 }
                 let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const script),
                     c"t".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -17143,16 +17114,16 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
                     });
                 }
                 let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const script),
                     c"t".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -17274,7 +17245,7 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
         let mut constants: i32 = 11;
         while constants < 256i32.wrapping_add(3i32.wrapping_mul(kStep)) {
             {
-                rt::large!(filler_os, ostringstream);
+                rt::local!(filler_os, ostringstream);
                 ostringstream::ctor(filler_os);
                 let _filler_os = rt::guard(filler_os);
                 // Generate a string that consumes constant pool entries and
@@ -17291,7 +17262,7 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                 let mut filler = rt::room!(string);
                 ostringstream::str__const(&raw mut filler, filler_os);
                 let _filler = rt::guard(&raw mut filler);
-                rt::large!(script_os, ostringstream);
+                rt::local!(script_os, ostringstream);
                 ostringstream::ctor(script_os);
                 let _script_os = rt::guard(script_os);
                 {
@@ -17344,16 +17315,16 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                 ostringstream::str__const(&raw mut script, script_os);
                 let _script = rt::guard(&raw mut script);
                 for a in 0..3i32 {
-                    let mut tester = rt::room!(InterpreterTester);
+                    rt::local!(tester, InterpreterTester);
                     InterpreterTester::ctor(
-                        &raw mut tester,
+                        tester,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         string::c_str(&raw const script),
                         InterpreterTester_kFunctionName.p() as *const i8,
                     );
-                    let _tester = rt::guard(&raw mut tester);
+                    let _tester = rt::guard(tester);
                     let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-                    InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+                    InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                     let argument = Handle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(
                         factory as *mut FactoryBase_Factory,
                         a,
@@ -17479,22 +17450,22 @@ impl InterpreterTest_InterpreterEval_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 16]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut eval as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -17655,16 +17626,16 @@ impl InterpreterTest_InterpreterEvalParams_Test {
                     );
                 }
                 let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver_Handle_Object::call(
                         &raw mut callable,
@@ -17789,16 +17760,16 @@ impl InterpreterTest_InterpreterEvalGlobal_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut eval_global as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"test".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -17917,16 +17888,16 @@ impl InterpreterTest_InterpreterEvalVariableDecl_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut eval_global as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -18044,16 +18015,16 @@ impl InterpreterTest_InterpreterEvalFunctionDecl_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 1]>() {
             {
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     (*(&raw mut eval_func_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -18168,7 +18139,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         {
@@ -18269,16 +18240,16 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
         let mut source = rt::room!(string);
         ostringstream::str__const(&raw mut source, os);
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest {
             let arg = Handle_Object::new_Smi(handle_Smi(
                 Smi::FromInt(i as i32),
@@ -18398,7 +18369,7 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
         let mut pass: i32 = 0;
         while pass < 3 {
             {
-                rt::large!(os, ostringstream);
+                rt::local!(os, ostringstream);
                 ostringstream::ctor(os);
                 let _os = rt::guard(os);
                 let mut i: i32 = 0;
@@ -18433,23 +18404,23 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
                     i = i.wrapping_add(1);
                 }
                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 {
                     rt::temp!(t_1, string);
                     ostringstream::str__const(t_1.p(), os);
-                    InterpreterTester::SourceForBody(&raw mut source, string::c_str(t_1.live()));
+                    InterpreterTester::SourceForBody(source, string::c_str(t_1.live()));
                 }
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_val = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -18578,7 +18549,7 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for parameter in 0..10i32 {
-            rt::large!(os, ostringstream);
+            rt::local!(os, ostringstream);
             ostringstream::ctor(os);
             let _os = rt::guard(os);
             {
@@ -18622,16 +18593,16 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
             let mut source = rt::room!(string);
             ostringstream::str__const(&raw mut source, os);
             let _source = rt::guard(&raw mut source);
-            let mut tester = rt::room!(InterpreterTester);
+            rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 string::c_str(&raw const source),
                 c"*".as_ptr(),
             );
-            let _tester = rt::guard(&raw mut tester);
+            let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-            InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+            InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
             let arg = Handle_Object::new_Smi(handle_Smi(
                 Smi::FromInt(0xAA55),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18746,7 +18717,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         {
@@ -18817,16 +18788,16 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
         let mut source = rt::room!(string);
         ostringstream::str__const(&raw mut source, os);
         let _source = rt::guard(&raw mut source);
-        let mut tester = rt::room!(InterpreterTester);
+        rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
-            &raw mut tester,
+            tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             string::c_str(&raw const source),
             c"*".as_ptr(),
         );
-        let _tester = rt::guard(&raw mut tester);
+        let _tester = rt::guard(tester);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
-        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, &raw mut tester);
+        InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
         let mut i: i32 = 0;
         while i < *InterpreterTest_InterpreterWideParametersSummation_Test_TestBody_kParameterCount.p() {
             let arg = Handle_Object::new_Smi(handle_Smi(
@@ -18971,22 +18942,22 @@ impl InterpreterTest_InterpreterWithStatement_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut with_stmt as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19103,22 +19074,22 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut examples as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19236,22 +19207,22 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut examples as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19371,22 +19342,22 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19418,19 +19389,19 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                let mut source = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut source, string::c_str(&raw const strict_body));
-                let _source_2 = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(source, string);
+                InterpreterTester::SourceForBody(source, string::c_str(&raw const strict_body));
+                let _source_2 = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_2 = rt::guard(&raw mut tester);
+                let _tester_2 = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19551,22 +19522,22 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19598,19 +19569,19 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                let mut source = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut source, string::c_str(&raw const strict_body));
-                let _source_2 = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(source, string);
+                InterpreterTester::SourceForBody(source, string::c_str(&raw const strict_body));
+                let _source_2 = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_2 = rt::guard(&raw mut tester);
+                let _tester_2 = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19784,16 +19755,16 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
                     });
                 }
                 let _script = rt::guard(&raw mut script);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     string::c_str(&raw const script),
                     c"*".as_ptr(),
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -19939,23 +19910,22 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_const_i8_ptr).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
-                let message = Message::Get(Local_Message::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(
-                    &raw mut tester,
-                )));
+                let _tester = rt::guard(tester);
+                let message =
+                    Message::Get(Local_Message::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(tester)));
                 let expected_string = v8_TestWithIsolate::NewString(
                     this as *mut v8_TestWithIsolate,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_const_i8_ptr).add(i)).second,
@@ -19991,20 +19961,19 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                let mut source = rt::room!(string);
-                InterpreterTester::SourceForBody(&raw mut source, string::c_str(&raw const strict_body));
-                let _source_2 = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                rt::local!(source, string);
+                InterpreterTester::SourceForBody(source, string::c_str(&raw const strict_body));
+                let _source_2 = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester_2 = rt::guard(&raw mut tester);
-                let message = Message::Get(Local_Message::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(
-                    &raw mut tester,
-                )));
+                let _tester_2 = rt::guard(tester);
+                let message =
+                    Message::Get(Local_Message::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(tester)));
                 let expected_string = v8_TestWithIsolate::NewString(
                     this as *mut v8_TestWithIsolate,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_const_i8_ptr).add(i)).second,
@@ -20127,22 +20096,22 @@ impl InterpreterTest_InterpreterGenerators_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                let mut source = rt::room!(string);
+                rt::local!(source, string);
                 InterpreterTester::SourceForBody(
-                    &raw mut source,
+                    source,
                     (*(&raw mut tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                 );
-                let _source = rt::guard(&raw mut source);
-                let mut tester = rt::room!(InterpreterTester);
+                let _source = rt::guard(source);
+                rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
-                    &raw mut tester,
+                    tester,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    string::c_str(&raw const source),
+                    string::c_str(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
-                let _tester = rt::guard(&raw mut tester);
+                let _tester = rt::guard(tester);
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-                InterpreterTester::GetCallable(&raw mut callable, &raw mut tester);
+                InterpreterTester::GetCallable(&raw mut callable, tester);
                 let return_value = DirectHandle_Object::new_Object(
                     InterpreterCallableUndefinedReceiver::call(&raw mut callable).ToHandleChecked(),
                 );
@@ -20260,17 +20229,14 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
         if (*v8_flags.p()).always_sparkplug.to_bool() {
             return;
         }
-        let mut code_event_logger = rt::room!(FakeCodeEventLogger);
-        FakeCodeEventLogger::ctor(
-            &raw mut code_event_logger,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-        );
-        let _code_event_logger = rt::guard(&raw mut code_event_logger);
+        rt::local!(code_event_logger, FakeCodeEventLogger);
+        FakeCodeEventLogger::ctor(code_event_logger, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _code_event_logger = rt::guard(code_event_logger);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).interpreted_frames_native_stack, true);
         rt::check!(
             Logger::AddListener(
                 Isolate::logger(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-                &raw mut code_event_logger.base.base
+                &raw mut (*code_event_logger).base.base
             ),
             V8_Fatal,
             c"i_isolate()->logger()->AddListener(&code_event_logger)"
@@ -20324,7 +20290,7 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
         rt::check!(
             Logger::RemoveListener(
                 Isolate::logger(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-                &raw mut code_event_logger.base.base
+                &raw mut (*code_event_logger).base.base
             ),
             V8_Fatal,
             c"i_isolate()->logger()->RemoveListener(&code_event_logger)"
@@ -20886,13 +20852,13 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test {
             c"!bytecode_array->HasSourcePositionTable()"
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
+            rt::local!(try_catch, TryCatch);
             TryCatch::ctor(
-                &raw mut try_catch,
+                try_catch,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)
                     as *mut crate::include::v8_isolate::Isolate,
             );
-            let _try_catch = rt::guard(&raw mut try_catch);
+            let _try_catch = rt::guard(try_catch);
             let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Execution::Call(
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
@@ -20903,7 +20869,7 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test {
                 Vector_const_DirectHandle_Object::new(),
             ));
             rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
@@ -21041,13 +21007,13 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
             c"!bytecode_array->HasSourcePositionTable()"
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
+            rt::local!(try_catch, TryCatch);
             TryCatch::ctor(
-                &raw mut try_catch,
+                try_catch,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)
                     as *mut crate::include::v8_isolate::Isolate,
             );
-            let _try_catch = rt::guard(&raw mut try_catch);
+            let _try_catch = rt::guard(try_catch);
             let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Execution::Call(
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
@@ -21058,7 +21024,7 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
                 Vector_const_DirectHandle_Object::new(),
             ));
             rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
@@ -21124,28 +21090,28 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
 pub unsafe fn CheckStringEqual(expected_ptr: *const i8, actual_ptr: *const i8) {
     rt::check!(!expected_ptr.is_null(), V8_Fatal, c"(expected_ptr) != nullptr");
     rt::check!(!actual_ptr.is_null(), V8_Fatal, c"(actual_ptr) != nullptr");
-    let mut expected = rt::room!(string);
-    string::ctor_0(&raw mut expected, expected_ptr, rt::zeroed!(allocator_i8));
-    let _expected = rt::guard(&raw mut expected);
-    let mut actual = rt::room!(string);
-    string::ctor_0(&raw mut actual, actual_ptr, rt::zeroed!(allocator_i8));
-    let _actual = rt::guard(&raw mut actual);
-    let _cmp = CmpEQImpl_string_ref_string_ref(&raw const expected, &raw const actual);
+    rt::local!(expected, string);
+    string::ctor_0(expected, expected_ptr, rt::zeroed!(allocator_i8));
+    let _expected = rt::guard(expected);
+    rt::local!(actual, string);
+    string::ctor_0(actual, actual_ptr, rt::zeroed!(allocator_i8));
+    let _actual = rt::guard(actual);
+    let _cmp = CmpEQImpl_string_ref_string_ref(expected, actual);
     rt::check!(_cmp, V8_Fatal, c"expected == actual");
 }
 
 pub unsafe fn CheckStringEqual_DirectHandle_Object(expected_ptr: *const i8, actual_handle: DirectHandle_Object) {
-    let mut utf8 = rt::room!(String__Utf8Value);
+    rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut utf8,
+        utf8,
         crate::include::v8_isolate::Isolate::GetCurrent(),
         Local_Value::new_String_(Utils::ToLocal_DirectHandle_String_(Cast_String__Object_DirectHandle(
             actual_handle,
             SourceLocation::CurrentIfDebug(),
         ))),
     );
-    let _utf8 = rt::guard(&raw mut utf8);
-    CheckStringEqual(expected_ptr, String__Utf8Value::op_deref(&raw mut utf8));
+    let _utf8 = rt::guard(utf8);
+    CheckStringEqual(expected_ptr, String__Utf8Value::op_deref(utf8));
 }
 
 #[repr(C)]
@@ -21468,7 +21434,7 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
         if (*v8_flags.p()).jitless.to_bool() {
             return;
         }
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).always_sparkplug, false);
@@ -21671,10 +21637,10 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-        rt::check!(!JavaScriptStackFrameIterator::done(&raw const it), V8_Fatal, c"!it.done()");
-        let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, isolate);
+        rt::check!(!JavaScriptStackFrameIterator::done(it), V8_Fatal, c"!it.done()");
+        let frame = JavaScriptStackFrameIterator::frame(it);
         let _cmp = CmpEQImpl_Type_Type(
             ((**(frame as *const *const JavaScriptFrame_vtable)).type_)(frame),
             *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_expected_frame_type.p(),

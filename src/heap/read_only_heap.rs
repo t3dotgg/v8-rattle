@@ -113,7 +113,7 @@ impl ReadOnlyHeap {
         read_only_snapshot_data: *mut SnapshotData,
         can_rehash: bool,
     ) {
-        rt::large!(des, ReadOnlyDeserializer);
+        rt::local!(des, ReadOnlyDeserializer);
         ReadOnlyDeserializer::ctor(des, isolate, read_only_snapshot_data, can_rehash);
         let _des = rt::guard(des);
         ReadOnlyDeserializer::DeserializeIntoIsolate(des);

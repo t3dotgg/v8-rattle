@@ -287,15 +287,10 @@ impl regex_traits_i8 {
     pub unsafe fn translate_nocase(this: *const Self, __c: i8) -> i8 { ctype_i8::tolower((*this).__ct_, __c) }
 
     pub unsafe fn transform_i8_ptr(ret: *mut string, this: *const Self, __f: *mut i8, __l: *mut i8) {
-        let mut s = rt::room!(string);
-        string::ctor_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        collate_i8::transform(
-            ret,
-            (*this).__col_,
-            string::data(&raw mut s),
-            string::data(&raw mut s).add(string::size(&raw const s)),
-        );
+        rt::local!(s, string);
+        string::ctor_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        collate_i8::transform(ret, (*this).__col_, string::data(s), string::data(s).add(string::size(s)));
     }
 
     pub unsafe fn transform___wrap_iter_i8_ptr(
@@ -304,15 +299,10 @@ impl regex_traits_i8 {
         __f: __wrap_iter_i8_ptr,
         __l: __wrap_iter_i8_ptr,
     ) {
-        let mut s = rt::room!(string);
-        string::ctor___wrap_iter_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        collate_i8::transform(
-            ret,
-            (*this).__col_,
-            string::data(&raw mut s),
-            string::data(&raw mut s).add(string::size(&raw const s)),
-        );
+        rt::local!(s, string);
+        string::ctor___wrap_iter_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        collate_i8::transform(ret, (*this).__col_, string::data(s), string::data(s).add(string::size(s)));
     }
 
     pub unsafe fn __init(this: *mut Self) {
@@ -321,15 +311,10 @@ impl regex_traits_i8 {
     }
 
     pub unsafe fn __transform_primary_i8_ptr(ret: *mut string, this: *const Self, __f: *mut i8, __l: *mut i8, p3: i8) {
-        let mut s = rt::room!(string);
-        string::ctor_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        collate_i8::transform(
-            ret,
-            (*this).__col_,
-            string::data_const(&raw const s),
-            string::data_const(&raw const s).add(string::size(&raw const s)),
-        );
+        rt::local!(s, string);
+        string::ctor_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        collate_i8::transform(ret, (*this).__col_, string::data_const(s), string::data_const(s).add(string::size(s)));
         let ___d = rt::guard(ret);
         // glibc's strxfrm() likewise writes the whole primary level first, then a
         // '\1' level separator (and a trailing '\0' after the last level); real
@@ -348,15 +333,10 @@ impl regex_traits_i8 {
         __l: __wrap_iter_i8_ptr,
         p3: i8,
     ) {
-        let mut s = rt::room!(string);
-        string::ctor___wrap_iter_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        collate_i8::transform(
-            ret,
-            (*this).__col_,
-            string::data_const(&raw const s),
-            string::data_const(&raw const s).add(string::size(&raw const s)),
-        );
+        rt::local!(s, string);
+        string::ctor___wrap_iter_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        collate_i8::transform(ret, (*this).__col_, string::data_const(s), string::data_const(s).add(string::size(s)));
         let ___d = rt::guard(ret);
         // glibc's strxfrm() likewise writes the whole primary level first, then a
         // '\1' level separator (and a trailing '\0' after the last level); real
@@ -369,30 +349,30 @@ impl regex_traits_i8 {
     }
 
     pub unsafe fn __lookup_collatename_i8_ptr(ret: *mut string, this: *const Self, __f: *mut i8, __l: *mut i8, p3: i8) {
-        let mut s = rt::room!(string);
-        string::ctor_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
+        rt::local!(s, string);
+        string::ctor_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
         string::ctor(ret);
         let ___r = rt::guard(ret);
-        if !string::empty(&raw const s) {
+        if !string::empty(s) {
             {
                 rt::temp!(t_1, string);
-                __get_collation_name(t_1.p(), string::c_str(&raw const s));
+                __get_collation_name(t_1.p(), string::c_str(s));
                 string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
             };
-            if string::empty(ret) && string::size(&raw const s) <= 2 {
+            if string::empty(ret) && string::size(s) <= 2 {
                 {
                     rt::temp!(t_2, string);
                     collate_i8::transform(
                         t_2.p(),
                         (*this).__col_,
-                        string::data(&raw mut s),
-                        string::data(&raw mut s).add(string::size(&raw const s)),
+                        string::data(s),
+                        string::data(s).add(string::size(s)),
                     );
                     string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
                 };
                 if string::size(ret) == 1 || string::size(ret) == 12 {
-                    string::__Cr_op_assign_string_ref_d0e05(ret, &raw const s);
+                    string::__Cr_op_assign_string_ref_d0e05(ret, s);
                 } else {
                     string::clear(ret);
                 }
@@ -408,30 +388,30 @@ impl regex_traits_i8 {
         __l: *const i8,
         p3: i8,
     ) {
-        let mut s = rt::room!(string);
-        string::ctor_const_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
+        rt::local!(s, string);
+        string::ctor_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
         string::ctor(ret);
         let ___r = rt::guard(ret);
-        if !string::empty(&raw const s) {
+        if !string::empty(s) {
             {
                 rt::temp!(t_1, string);
-                __get_collation_name(t_1.p(), string::c_str(&raw const s));
+                __get_collation_name(t_1.p(), string::c_str(s));
                 string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
             };
-            if string::empty(ret) && string::size(&raw const s) <= 2 {
+            if string::empty(ret) && string::size(s) <= 2 {
                 {
                     rt::temp!(t_2, string);
                     collate_i8::transform(
                         t_2.p(),
                         (*this).__col_,
-                        string::data(&raw mut s),
-                        string::data(&raw mut s).add(string::size(&raw const s)),
+                        string::data(s),
+                        string::data(s).add(string::size(s)),
                     );
                     string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
                 };
                 if string::size(ret) == 1 || string::size(ret) == 12 {
-                    string::__Cr_op_assign_string_ref_d0e05(ret, &raw const s);
+                    string::__Cr_op_assign_string_ref_d0e05(ret, s);
                 } else {
                     string::clear(ret);
                 }
@@ -447,15 +427,11 @@ impl regex_traits_i8 {
         __icase: bool,
         p4: i8,
     ) -> u16 {
-        let mut s = rt::room!(string);
-        string::ctor_const_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        ctype_i8::tolower_i8_ptr(
-            (*this).__ct_,
-            string::op_index(&raw mut s, 0),
-            string::op_index(&raw mut s, 0).add(string::size(&raw const s)),
-        );
-        __get_classname(string::c_str(&raw const s), __icase)
+        rt::local!(s, string);
+        string::ctor_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        ctype_i8::tolower_i8_ptr((*this).__ct_, string::op_index(s, 0), string::op_index(s, 0).add(string::size(s)));
+        __get_classname(string::c_str(s), __icase)
     }
 
     pub unsafe fn isctype(this: *const Self, __c: i8, __m: u16) -> bool {
@@ -3402,9 +3378,9 @@ impl regex {
     ) -> *const i8 {
         if __first != __last && *__first as u8 != b']' {
             let mut temp = next_const_i8_ptr_0(__first, 1);
-            let mut start_range = rt::room!(string);
-            string::ctor(&raw mut start_range);
-            let ___start_range = rt::guard(&raw mut start_range);
+            rt::local!(start_range, string);
+            string::ctor(start_range);
+            let ___start_range = rt::guard(start_range);
             if temp != __last && *__first as u8 == b'[' {
                 if *temp as u8 == b'=' {
                     temp = temp.add(1);
@@ -3414,22 +3390,21 @@ impl regex {
                     return Self::__parse_character_class_const_i8_ptr(this, temp, __last, __ml);
                 } else if *temp as u8 == b'.' {
                     temp = temp.add(1);
-                    __first = Self::__parse_collating_symbol_const_i8_ptr(this, temp, __last, &raw mut start_range);
+                    __first = Self::__parse_collating_symbol_const_i8_ptr(this, temp, __last, start_range);
                 }
             }
             let grammar = __get_grammar((*this).__flags_);
-            if string::empty(&raw const start_range) {
+            if string::empty(start_range) {
                 if (grammar == 512 || grammar == 64) && *__first == 92 {
                     if grammar == 512 {
                         __first = __first.add(1);
-                        __first =
-                            Self::__parse_class_escape_const_i8_ptr(this, __first, __last, &raw mut start_range, __ml);
+                        __first = Self::__parse_class_escape_const_i8_ptr(this, __first, __last, start_range, __ml);
                     } else {
                         __first = __first.add(1);
-                        __first = Self::__parse_awk_escape_const_i8_ptr(this, __first, __last, &raw mut start_range);
+                        __first = Self::__parse_awk_escape_const_i8_ptr(this, __first, __last, start_range);
                     }
                 } else {
-                    string::op_assign(&raw mut start_range, *__first);
+                    string::op_assign(start_range, *__first);
                     __first = __first.add(1);
                 }
             }
@@ -3437,66 +3412,54 @@ impl regex {
                 temp = next_const_i8_ptr_0(__first, 1);
                 if temp != __last && *__first as u8 == b'-' && *temp as u8 != b']' {
                     // parse a range
-                    let mut end_range = rt::room!(string);
-                    string::ctor(&raw mut end_range);
-                    let ___end_range = rt::guard(&raw mut end_range);
+                    rt::local!(end_range, string);
+                    string::ctor(end_range);
+                    let ___end_range = rt::guard(end_range);
                     __first = temp;
                     temp = temp.add(1);
                     if temp != __last && *__first as u8 == b'[' && *temp as u8 == b'.' {
                         temp = temp.add(1);
-                        __first = Self::__parse_collating_symbol_const_i8_ptr(this, temp, __last, &raw mut end_range);
+                        __first = Self::__parse_collating_symbol_const_i8_ptr(this, temp, __last, end_range);
                     } else if (grammar == 512 || grammar == 64) && *__first == 92 {
                         if grammar == 512 {
                             __first = __first.add(1);
-                            __first = Self::__parse_class_escape_const_i8_ptr(
-                                this,
-                                __first,
-                                __last,
-                                &raw mut end_range,
-                                __ml,
-                            );
+                            __first = Self::__parse_class_escape_const_i8_ptr(this, __first, __last, end_range, __ml);
                         } else {
                             __first = __first.add(1);
-                            __first = Self::__parse_awk_escape_const_i8_ptr(this, __first, __last, &raw mut end_range);
+                            __first = Self::__parse_awk_escape_const_i8_ptr(this, __first, __last, end_range);
                         }
                     } else {
-                        string::op_assign(&raw mut end_range, *__first);
+                        string::op_assign(end_range, *__first);
                         __first = __first.add(1);
                     }
                     {
                         rt::temp!(t_1, string);
                         rt::temp!(t_2, string);
-                        string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut start_range);
+                        string::__Cr_ctor_string_ref_c350e(t_1.p(), start_range);
                         __bracket_expression_i8_regex_traits_i8::__add_range(__ml, t_1.live(), {
-                            string::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut end_range);
+                            string::__Cr_ctor_string_ref_c350e(t_2.p(), end_range);
                             t_2.live()
                         });
                     }
-                } else if !string::empty(&raw const start_range) {
-                    if string::size(&raw const start_range) == 1 {
-                        __bracket_expression_i8_regex_traits_i8::__add_char(
-                            __ml,
-                            *string::op_index(&raw mut start_range, 0),
-                        );
+                } else if !string::empty(start_range) {
+                    if string::size(start_range) == 1 {
+                        __bracket_expression_i8_regex_traits_i8::__add_char(__ml, *string::op_index(start_range, 0));
                     } else {
                         __bracket_expression_i8_regex_traits_i8::__add_digraph(
                             __ml,
-                            *string::op_index(&raw mut start_range, 0),
-                            *string::op_index(&raw mut start_range, 1),
+                            *string::op_index(start_range, 0),
+                            *string::op_index(start_range, 1),
                         );
                     }
                 }
-            } else if !string::empty(&raw const start_range) {
-                if string::size(&raw const start_range) == 1 {
-                    __bracket_expression_i8_regex_traits_i8::__add_char(
-                        __ml,
-                        *string::op_index(&raw mut start_range, 0),
-                    );
+            } else if !string::empty(start_range) {
+                if string::size(start_range) == 1 {
+                    __bracket_expression_i8_regex_traits_i8::__add_char(__ml, *string::op_index(start_range, 0));
                 } else {
                     __bracket_expression_i8_regex_traits_i8::__add_digraph(
                         __ml,
-                        *string::op_index(&raw mut start_range, 0),
-                        *string::op_index(&raw mut start_range, 1),
+                        *string::op_index(start_range, 0),
+                        *string::op_index(start_range, 1),
                     );
                 }
             }
@@ -3925,14 +3888,14 @@ impl regex {
                         if temp_2 != __last {
                             match *temp_2 as u8 {
                                 b'=' => {
-                                    let mut exp = rt::room!(Self);
-                                    Self::ctor(&raw mut exp);
-                                    let ___exp = rt::guard(&raw mut exp);
-                                    exp.__flags_ = (*this).__flags_;
+                                    rt::local!(exp, Self);
+                                    Self::ctor(exp);
+                                    let ___exp = rt::guard(exp);
+                                    (*exp).__flags_ = (*this).__flags_;
                                     temp_2 = temp_2.add(1);
-                                    temp_2 = Self::__parse_const_i8_ptr(&raw mut exp, temp_2, __last);
-                                    let mexp = exp.__marked_count_;
-                                    Self::__push_lookahead(this, &raw const exp, false, (*this).__marked_count_);
+                                    temp_2 = Self::__parse_const_i8_ptr(exp, temp_2, __last);
+                                    let mexp = (*exp).__marked_count_;
+                                    Self::__push_lookahead(this, exp, false, (*this).__marked_count_);
                                     (*this).__marked_count_ = (*this).__marked_count_.wrapping_add(mexp);
                                     if temp_2 == __last || *temp_2 as u8 != b')' {
                                         __throw_regex_error_6();
@@ -3941,14 +3904,14 @@ impl regex {
                                     __first = temp_2;
                                 }
                                 b'!' => {
-                                    let mut exp_2 = rt::room!(Self);
-                                    Self::ctor(&raw mut exp_2);
-                                    let ___exp_2 = rt::guard(&raw mut exp_2);
-                                    exp_2.__flags_ = (*this).__flags_;
+                                    rt::local!(exp_2, Self);
+                                    Self::ctor(exp_2);
+                                    let ___exp_2 = rt::guard(exp_2);
+                                    (*exp_2).__flags_ = (*this).__flags_;
                                     temp_2 = temp_2.add(1);
-                                    temp_2 = Self::__parse_const_i8_ptr(&raw mut exp_2, temp_2, __last);
-                                    let mexp_2 = exp_2.__marked_count_;
-                                    Self::__push_lookahead(this, &raw const exp_2, true, (*this).__marked_count_);
+                                    temp_2 = Self::__parse_const_i8_ptr(exp_2, temp_2, __last);
+                                    let mexp_2 = (*exp_2).__marked_count_;
+                                    Self::__push_lookahead(this, exp_2, true, (*this).__marked_count_);
                                     (*this).__marked_count_ = (*this).__marked_count_.wrapping_add(mexp_2);
                                     if temp_2 == __last || *temp_2 as u8 != b')' {
                                         __throw_regex_error_6();
@@ -5135,16 +5098,16 @@ impl regex {
                     }
                     __state_i8::__accept_and_consume | __state_i8::__repeat | __state_i8::__accept_but_not_consume => {}
                     __state_i8::__split => {
-                        let mut snext = rt::room!(__state_i8);
-                        __state_i8::ctor(&raw mut snext, s);
-                        let ___snext = rt::guard(&raw mut snext);
+                        rt::local!(snext, __state_i8);
+                        __state_i8::ctor(snext, s);
+                        let ___snext = rt::guard(snext);
                         ((**((*s).__node_ as *const *const __node_i8_vtable)).__exec_split)((*s).__node_, true, s);
-                        ((**(snext.__node_ as *const *const __node_i8_vtable)).__exec_split)(
-                            snext.__node_,
+                        ((**((*snext).__node_ as *const *const __node_i8_vtable)).__exec_split)(
+                            (*snext).__node_,
                             false,
-                            &raw mut snext,
+                            snext,
                         );
-                        vector___state_i8::push_back(&raw mut states, &raw mut snext);
+                        vector___state_i8::push_back(&raw mut states, snext);
                     }
                     __state_i8::__reject => {
                         vector___state_i8::pop_back(&raw mut states);
@@ -5226,16 +5189,16 @@ impl regex {
                     }
                     __state_i8::__repeat | __state_i8::__accept_but_not_consume => {}
                     __state_i8::__split => {
-                        let mut snext = rt::room!(__state_i8);
-                        __state_i8::ctor(&raw mut snext, s);
-                        let ___snext = rt::guard(&raw mut snext);
+                        rt::local!(snext, __state_i8);
+                        __state_i8::ctor(snext, s);
+                        let ___snext = rt::guard(snext);
                         ((**((*s).__node_ as *const *const __node_i8_vtable)).__exec_split)((*s).__node_, true, s);
-                        ((**(snext.__node_ as *const *const __node_i8_vtable)).__exec_split)(
-                            snext.__node_,
+                        ((**((*snext).__node_ as *const *const __node_i8_vtable)).__exec_split)(
+                            (*snext).__node_,
                             false,
-                            &raw mut snext,
+                            snext,
                         );
-                        deque___state_i8::push_back(&raw mut states, &raw mut snext);
+                        deque___state_i8::push_back(&raw mut states, snext);
                     }
                     __state_i8::__reject => {
                         deque___state_i8::pop_back(&raw mut states);
@@ -5331,16 +5294,16 @@ impl regex {
                     }
                     __state_i8::__accept_and_consume | __state_i8::__repeat | __state_i8::__accept_but_not_consume => {}
                     __state_i8::__split => {
-                        let mut snext = rt::room!(__state_i8);
-                        __state_i8::ctor(&raw mut snext, s);
-                        let ___snext = rt::guard(&raw mut snext);
+                        rt::local!(snext, __state_i8);
+                        __state_i8::ctor(snext, s);
+                        let ___snext = rt::guard(snext);
                         ((**((*s).__node_ as *const *const __node_i8_vtable)).__exec_split)((*s).__node_, true, s);
-                        ((**(snext.__node_ as *const *const __node_i8_vtable)).__exec_split)(
-                            snext.__node_,
+                        ((**((*snext).__node_ as *const *const __node_i8_vtable)).__exec_split)(
+                            (*snext).__node_,
                             false,
-                            &raw mut snext,
+                            snext,
                         );
-                        vector___state_i8::push_back(&raw mut states, &raw mut snext);
+                        vector___state_i8::push_back(&raw mut states, snext);
                     }
                     __state_i8::__reject => {
                         vector___state_i8::pop_back(&raw mut states);
@@ -5601,10 +5564,10 @@ pub unsafe fn regex_replace_2de1(
     __fmt: *const i8,
     __flags: match_flag_type,
 ) -> back_insert_iterator_string {
-    rt::large!(i, sregex_iterator);
+    rt::local!(i, sregex_iterator);
     sregex_iterator::ctor___wrap_iter_const_i8_ptr(i, __first, __last, __e, __flags);
     let ___i = rt::guard(i);
-    rt::large!(eof, sregex_iterator);
+    rt::local!(eof, sregex_iterator);
     sregex_iterator::ctor(eof);
     let ___eof = rt::guard(eof);
     if sregex_iterator::op_eq(i, eof) {

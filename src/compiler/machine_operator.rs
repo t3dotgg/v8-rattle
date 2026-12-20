@@ -84900,7 +84900,7 @@ pub unsafe fn S128ImmediateParameterOf(op: *const Operator) -> *const S128Immedi
 
 impl MachineOperatorBuilder {
     pub unsafe fn S128Const(this: *mut Self, value: *const u8) -> *const Operator {
-        rt::large!(t_1, S128ImmediateParameter);
+        rt::local!(t_1, S128ImmediateParameter);
         Zone::New_827a(
             (*this).zone_,
             &mut IrOpcode::kS128Const,
@@ -84920,7 +84920,7 @@ impl MachineOperatorBuilder {
     }
 
     pub unsafe fn I8x16Shuffle(this: *mut Self, shuffle: *const u8) -> *const Operator {
-        rt::large!(t_1, S128ImmediateParameter);
+        rt::local!(t_1, S128ImmediateParameter);
         Zone::New_77af(
             (*this).zone_,
             &mut IrOpcode::kI8x16Shuffle,

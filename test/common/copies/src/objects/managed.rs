@@ -29,7 +29,7 @@ use crate::test_::common::copies::src::handles::handles::{
     handle_CppGCManaged_ManagedData,
 };
 use crate::test_::common::copies::src::objects::casting::{Cast_7fed, Cast_ac25};
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
 // to actually delete the shared pointer and decrement the shared refcount.

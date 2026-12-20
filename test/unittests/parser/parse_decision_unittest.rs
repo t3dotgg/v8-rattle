@@ -104,16 +104,16 @@ pub unsafe fn GetTopLevelFunctionInfo(
     // The API object 'wraps' the compiled top-level function, not the i::Script.
     let toplevel_fn =
         Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(v8_Local_Script_c65f6::op_deref(&raw const script), false);
-    let mut iterator = rt::room!(SharedFunctionInfo_ScriptIterator);
+    rt::local!(iterator, SharedFunctionInfo_ScriptIterator);
     SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(
-        &raw mut iterator,
+        iterator,
         isolate,
         Cast_Script_HeapObject_Tagged(
             SharedFunctionInfo::script(JSFunction::shared(toplevel_fn.op_arrow().op_arrow().op_arrow()).op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
     );
-    let mut shared = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+    let mut shared = SharedFunctionInfo_ScriptIterator::Next(iterator);
     while !shared.base.is_null() {
         {
             let mut name = crate::src::objects::string::String_::ToCString(
@@ -130,7 +130,7 @@ pub unsafe fn GetTopLevelFunctionInfo(
                 &mut make_pair_i8_ptr_bool(name.get(), SharedFunctionInfo::is_compiled(shared.op_arrow())),
             );
         }
-        shared = SharedFunctionInfo_ScriptIterator::Next(&raw mut iterator);
+        shared = SharedFunctionInfo_ScriptIterator::Next(iterator);
     }
 }
 

@@ -126,9 +126,9 @@ impl HeapStatisticsCollector {
         let _stats = rt::guard(ret);
         (*ret).detail_level = HeapStatistics::kDetailed;
         (*this).current_stats_ = ret;
-        let mut class_names_scope = rt::room!(ClassNameAsHeapObjectNameScope);
-        ClassNameAsHeapObjectNameScope::ctor(&raw mut class_names_scope, heap);
-        let _class_names_scope = rt::guard(&raw mut class_names_scope);
+        rt::local!(class_names_scope, ClassNameAsHeapObjectNameScope);
+        ClassNameAsHeapObjectNameScope::ctor(class_names_scope, heap);
+        let _class_names_scope = rt::guard(class_names_scope);
         HeapVisitor_HeapStatisticsCollector::Traverse(
             this as *mut HeapVisitor_HeapStatisticsCollector,
             HeapBase::raw_heap(heap),

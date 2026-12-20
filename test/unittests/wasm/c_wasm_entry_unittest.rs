@@ -205,13 +205,13 @@ impl CWasmEntryArgTester_f64_f64_f64 {
         (*this).sig_ =
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_f64_f64(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -232,13 +232,13 @@ impl CWasmEntryArgTester_f64_f32 {
         (*this).sig_ =
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_f32(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -260,13 +260,13 @@ impl CWasmEntryArgTester_f64_i32_isize_f32_f64 {
             &raw mut (*this).runner_.base.base,
         ));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -287,13 +287,13 @@ impl CWasmEntryArgTester_f64_isize {
         (*this).sig_ =
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_isize(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -314,13 +314,13 @@ impl CWasmEntryArgTester_i32_i32 {
         (*this).sig_ =
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_i32_i32(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -341,13 +341,13 @@ impl CWasmEntryArgTester_isize_f64 {
         (*this).sig_ =
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_isize_f64(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle_Code::new();
-        let mut code = rt::room!(vector_u8);
-        vector_u8::ctor_initializer_list_u8(&raw mut code, wasm_function_bytes);
-        let _code = rt::guard(&raw mut code);
+        rt::local!(code, vector_u8);
+        vector_u8::ctor_initializer_list_u8(code, wasm_function_bytes);
+        let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
-            vector_u8::data(&raw mut code),
-            vector_u8::data(&raw mut code).add(vector_u8::size(&raw const code)),
+            vector_u8::data(code),
+            vector_u8::data(code).add(vector_u8::size(code)),
         );
         (*this).wasm_code_ =
             TestingModuleBuilder::GetFunctionCode(WasmRunnerBase::builder(&raw mut (*this).runner_.base.base), 0);
@@ -438,7 +438,7 @@ impl CWasmEntryArgTester_isize_f64 {
 impl CWasmEntryArgTester_f64_f64_f64 {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: f64, args_2: f64) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_f64_f64(this, packer, args, args_2);
@@ -475,7 +475,7 @@ impl CWasmEntryArgTester_f64_f64_f64 {
 impl CWasmEntryArgTester_f64_f32 {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: f32) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_f32(this, packer, args);
@@ -512,7 +512,7 @@ impl CWasmEntryArgTester_f64_f32 {
 impl CWasmEntryArgTester_f64_i32_isize_f32_f64 {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: i32, args_2: isize, args_3: f32, args_4: f64) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_i32_isize_f32_f64(this, packer, args, args_2, args_3, args_4);
@@ -549,7 +549,7 @@ impl CWasmEntryArgTester_f64_i32_isize_f32_f64 {
 impl CWasmEntryArgTester_f64_isize {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: isize) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_isize(this, packer, args);
@@ -586,7 +586,7 @@ impl CWasmEntryArgTester_f64_isize {
 impl CWasmEntryArgTester_i32_i32 {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: i32) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_i32(this, packer, args);
@@ -623,7 +623,7 @@ impl CWasmEntryArgTester_i32_i32 {
 impl CWasmEntryArgTester_isize_f64 {
     #[inline]
     pub unsafe fn CheckCall(this: *mut Self, args: f64) {
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize((*this).sig_) as usize);
         let _packer = rt::guard(packer);
         Self::WriteToBuffer_f64(this, packer, args);
@@ -702,9 +702,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_i32_i32);
+        rt::local!(tester, CWasmEntryArgTester_i32_i32);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_41395);
+            rt::temp!(t_1, __Cr_function_fn_41395);
             CWasmEntryArgTester_i32_i32::ctor(
                 tester,
                 initializer_list_u8 {
@@ -845,9 +845,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_int64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_f64_isize);
+        rt::local!(tester, CWasmEntryArgTester_f64_isize);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_bc234);
+            rt::temp!(t_1, __Cr_function_fn_bc234);
             CWasmEntryArgTester_f64_isize::ctor(
                 tester,
                 initializer_list_u8 {
@@ -980,9 +980,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int64_double_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_isize_f64);
+        rt::local!(tester, CWasmEntryArgTester_isize_f64);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_75312);
+            rt::temp!(t_1, __Cr_function_fn_75312);
             CWasmEntryArgTester_isize_f64::ctor(
                 tester,
                 initializer_list_u8 {
@@ -1117,9 +1117,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_float_double_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_f64_f32);
+        rt::local!(tester, CWasmEntryArgTester_f64_f32);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_f2caa);
+            rt::temp!(t_1, __Cr_function_fn_f2caa);
             CWasmEntryArgTester_f64_f32::ctor(
                 tester,
                 initializer_list_u8 {
@@ -1276,9 +1276,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_double_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_f64_f64_f64);
+        rt::local!(tester, CWasmEntryArgTester_f64_f64_f64);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+            rt::temp!(t_1, __Cr_function_fn_1fac5);
             CWasmEntryArgTester_f64_f64_f64::ctor(
                 tester,
                 initializer_list_u8 {
@@ -1415,9 +1415,9 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_AllTypes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, CWasmEntryArgTester_f64_i32_isize_f32_f64);
+        rt::local!(tester, CWasmEntryArgTester_f64_i32_isize_f32_f64);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_7f912);
+            rt::temp!(t_1, __Cr_function_fn_7f912);
             CWasmEntryArgTester_f64_i32_isize_f32_f64::ctor(
                 tester,
                 initializer_list_u8 {

@@ -82,16 +82,16 @@ pub unsafe fn ToEmbeddedTargetArch(s: *const i8) -> EmbeddedTargetArch {
     if s.is_null() {
         return DefaultEmbeddedTargetArch();
     }
-    let mut string = rt::room!(string);
-    string::ctor_0(&raw mut string, s, rt::zeroed!(allocator_i8));
-    let _string = rt::guard(&raw mut string);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"arm".as_ptr()) {
+    rt::local!(string, string);
+    string::ctor_0(string, s, rt::zeroed!(allocator_i8));
+    let _string = rt::guard(string);
+    if op_eq_i8_char_traits_i8_allocator_i8(string, c"arm".as_ptr()) {
         embedded_target_arch::kArm
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"arm64".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"arm64".as_ptr()) {
         embedded_target_arch::kArm64
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"ia32".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"ia32".as_ptr()) {
         embedded_target_arch::kIA32
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"x64".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"x64".as_ptr()) {
         embedded_target_arch::kX64
     } else {
         embedded_target_arch::kGeneric
@@ -104,29 +104,29 @@ pub unsafe fn ToEmbeddedTargetOs(s: *const i8) -> EmbeddedTargetOs {
     if s.is_null() {
         return DefaultEmbeddedTargetOs();
     }
-    let mut string = rt::room!(string);
-    string::ctor_0(&raw mut string, s, rt::zeroed!(allocator_i8));
-    let _string = rt::guard(&raw mut string);
+    rt::local!(string, string);
+    string::ctor_0(string, s, rt::zeroed!(allocator_i8));
+    let _string = rt::guard(string);
     // Python 3.9+ on IBM i returns os400 as sys.platform instead of aix
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"aix".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"os400".as_ptr())
+    if op_eq_i8_char_traits_i8_allocator_i8(string, c"aix".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(string, c"os400".as_ptr())
     {
         embedded_target_os::kAIX
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"android".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"android".as_ptr()) {
         embedded_target_os::kAndroid
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"chromeos".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"chromeos".as_ptr()) {
         embedded_target_os::kChromeOS
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"fuchsia".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"fuchsia".as_ptr()) {
         embedded_target_os::kFuchsia
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"ios".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"mac".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"ios".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(string, c"mac".as_ptr())
     {
         embedded_target_os::kMac
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"win".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"win".as_ptr()) {
         embedded_target_os::kWin
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"starboard".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"starboard".as_ptr()) {
         embedded_target_os::kStarboard
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const string, c"zos".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(string, c"zos".as_ptr()) {
         embedded_target_os::kZOS
     } else {
         embedded_target_os::kGeneric

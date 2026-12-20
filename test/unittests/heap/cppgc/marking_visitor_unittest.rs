@@ -562,19 +562,19 @@ impl MarkingVisitorTest_MarkMember_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut object = rt::room!(BasicMember_GCed_96c5);
+        rt::local!(object, BasicMember_GCed_96c5);
         BasicMember_GCed_96c5::ctor(
-            &raw mut object,
+            object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            BasicMember_GCed_96c5::to_GCed_ptr(&raw const object) as *mut rt::c_void,
+            BasicMember_GCed_96c5::to_GCed_ptr(object) as *mut rt::c_void,
         );
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -611,7 +611,7 @@ impl MarkingVisitorTest_MarkMember_Test {
                 }
             }
         }
-        Visitor::Trace_GCed_BasicMember_GCed_96c5_ref(&raw mut visitor.base.base.base.base, &raw const object);
+        Visitor::Trace_GCed_BasicMember_GCed_96c5_ref(&raw mut (*visitor).base.base.base.base, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -749,13 +749,13 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
         let object = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_f9891(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut mixin = rt::room!(BasicMember_Mixin_5322);
-        BasicMember_Mixin_5322::ctor(&raw mut mixin, object as *mut Mixin);
+        rt::local!(mixin, BasicMember_Mixin_5322);
+        BasicMember_Mixin_5322::ctor(mixin, object as *mut Mixin);
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -792,7 +792,7 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
                 }
             }
         }
-        Visitor::Trace_Mixin_BasicMember_Mixin_5322_ref(&raw mut visitor.base.base.base.base, &raw const mixin);
+        Visitor::Trace_Mixin_BasicMember_Mixin_5322_ref(&raw mut (*visitor).base.base.base.base, mixin);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -927,22 +927,21 @@ impl MarkingVisitorTest_MarkPersistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut object = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_67feb);
+        rt::local!(object, internal_BasicPersistent_GCed_StrongPersistentPolicy_67feb);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_67feb::ctor(
-            &raw mut object,
+            object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f091c.p() }),
         );
-        let _object = rt::guard(&raw mut object);
+        let _object = rt::guard(object);
         let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_67feb::to_GCed_ptr(&raw const object)
-                as *mut rt::c_void,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_67feb::to_GCed_ptr(object) as *mut rt::c_void,
         );
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -979,7 +978,7 @@ impl MarkingVisitorTest_MarkPersistent_Test {
                 }
             }
         }
-        RootVisitor::Trace_3206(&raw mut visitor.base.base.base, &raw const object);
+        RootVisitor::Trace_3206(&raw mut (*visitor).base.base.base, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1117,18 +1116,18 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
         let object = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_f9891(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut mixin = rt::room!(BasicPersistent_Mixin_StrongPersistentPolicy);
+        rt::local!(mixin, BasicPersistent_Mixin_StrongPersistentPolicy);
         BasicPersistent_Mixin_StrongPersistentPolicy::ctor(
-            &raw mut mixin,
+            mixin,
             object as *mut Mixin,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_846a4.p() }),
         );
-        let _mixin = rt::guard(&raw mut mixin);
+        let _mixin = rt::guard(mixin);
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1165,7 +1164,7 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
                 }
             }
         }
-        RootVisitor::Trace_e9ae(&raw mut visitor.base.base.base, &raw const mixin);
+        RootVisitor::Trace_e9ae(&raw mut (*visitor).base.base.base, mixin);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1300,19 +1299,19 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut object = rt::room!(BasicMember_GCed_5bc5);
+        rt::local!(object, BasicMember_GCed_5bc5);
         BasicMember_GCed_5bc5::ctor(
-            &raw mut object,
+            object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            BasicMember_GCed_5bc5::to_GCed_ptr(&raw const object) as *mut rt::c_void,
+            BasicMember_GCed_5bc5::to_GCed_ptr(object) as *mut rt::c_void,
         );
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1349,7 +1348,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
                 }
             }
         }
-        Visitor::Trace_GCed_BasicMember_GCed_5bc5_ref(&raw mut visitor.base.base.base.base, &raw const object);
+        Visitor::Trace_GCed_BasicMember_GCed_5bc5_ref(&raw mut (*visitor).base.base.base.base, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1488,13 +1487,13 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
         let object = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_f9891(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut mixin = rt::room!(BasicMember_Mixin_4200);
-        BasicMember_Mixin_4200::ctor(&raw mut mixin, object as *mut Mixin);
+        rt::local!(mixin, BasicMember_Mixin_4200);
+        BasicMember_Mixin_4200::ctor(mixin, object as *mut Mixin);
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1531,7 +1530,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
                 }
             }
         }
-        Visitor::Trace_Mixin_BasicMember_Mixin_4200_ref(&raw mut visitor.base.base.base.base, &raw const mixin);
+        Visitor::Trace_Mixin_BasicMember_Mixin_4200_ref(&raw mut (*visitor).base.base.base.base, mixin);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1667,21 +1666,21 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut object = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_f4bba);
+        rt::local!(object, internal_BasicPersistent_GCed_WeakPersistentPolicy_f4bba);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_f4bba::ctor(
-            &raw mut object,
+            object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_018a3.p() }),
         );
-        let _object = rt::guard(&raw mut object);
+        let _object = rt::guard(object);
         let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_f4bba::to_GCed_ptr(&raw const object) as *mut rt::c_void,
+            internal_BasicPersistent_GCed_WeakPersistentPolicy_f4bba::to_GCed_ptr(object) as *mut rt::c_void,
         );
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1718,7 +1717,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
                 }
             }
         }
-        RootVisitor::Trace_2267(&raw mut visitor.base.base.base, &raw const object);
+        RootVisitor::Trace_2267(&raw mut (*visitor).base.base.base, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1857,18 +1856,18 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
         let object = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_f9891(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut mixin = rt::room!(BasicPersistent_Mixin_WeakPersistentPolicy);
+        rt::local!(mixin, BasicPersistent_Mixin_WeakPersistentPolicy);
         BasicPersistent_Mixin_WeakPersistentPolicy::ctor(
-            &raw mut mixin,
+            mixin,
             object as *mut Mixin,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bb7ca.p() }),
         );
-        let _mixin = rt::guard(&raw mut mixin);
+        let _mixin = rt::guard(mixin);
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1905,7 +1904,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
                 }
             }
         }
-        RootVisitor::Trace_80fb(&raw mut visitor.base.base.base, &raw const mixin);
+        RootVisitor::Trace_80fb(&raw mut (*visitor).base.base.base, mixin);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -2190,12 +2189,12 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_d313(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda { visitor: &raw mut visitor },
+            &mut MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
@@ -2203,7 +2202,7 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
                     MarkingStateBase::not_fully_constructed_worklist(
-                        TestMarkingVisitor::marking_state(&raw mut visitor) as *mut MarkingStateBase,
+                        TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                     ),
                     header,
                 )),
@@ -2339,12 +2338,9 @@ pub struct MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda {
 impl MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithInConstructionCallback) {
-        let mut object = rt::room!(BasicMember_4353);
-        BasicMember_4353::ctor(&raw mut object, obj);
-        Visitor::Trace_GCedWithInConstructionCallback(
-            &raw mut (*(*this).visitor).base.base.base.base,
-            &raw const object,
-        );
+        rt::local!(object, BasicMember_4353);
+        BasicMember_4353::ctor(object, obj);
+        Visitor::Trace_GCedWithInConstructionCallback(&raw mut (*(*this).visitor).base.base.base.base, object);
     }
 }
 
@@ -2394,12 +2390,12 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_f1c1(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda { visitor: &raw mut visitor },
+            &mut MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
@@ -2407,7 +2403,7 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
                     MarkingStateBase::not_fully_constructed_worklist(
-                        TestMarkingVisitor::marking_state(&raw mut visitor) as *mut MarkingStateBase,
+                        TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                     ),
                     header,
                 )),
@@ -2544,12 +2540,9 @@ pub struct MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda
 impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut MixinWithInConstructionCallback) {
-        let mut mixin = rt::room!(BasicMember_b783);
-        BasicMember_b783::ctor(&raw mut mixin, obj);
-        Visitor::Trace_MixinWithInConstructionCallback(
-            &raw mut (*(*this).visitor).base.base.base.base,
-            &raw const mixin,
-        );
+        rt::local!(mixin, BasicMember_b783);
+        BasicMember_b783::ctor(mixin, obj);
+        Visitor::Trace_MixinWithInConstructionCallback(&raw mut (*(*this).visitor).base.base.base.base, mixin);
     }
 }
 
@@ -2599,12 +2592,12 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_4aa4(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lambda { visitor: &raw mut visitor },
+            &mut MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
@@ -2612,7 +2605,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
                     MarkingStateBase::not_fully_constructed_worklist(
-                        TestMarkingVisitor::marking_state(&raw mut visitor) as *mut MarkingStateBase,
+                        TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                     ),
                     header,
                 )),
@@ -2749,11 +2742,11 @@ pub struct MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lam
 impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithInConstructionCallback) {
-        let mut object = rt::room!(BasicMember_3dfe);
-        BasicMember_3dfe::ctor(&raw mut object, obj);
+        rt::local!(object, BasicMember_3dfe);
+        BasicMember_3dfe::ctor(object, obj);
         Visitor::Trace_GCedWithInConstructionCallback_BasicMember_3dfe_ref(
             &raw mut (*(*this).visitor).base.base.base.base,
-            &raw const object,
+            object,
         );
     }
 }
@@ -2805,14 +2798,12 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_9c63(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBody_Lambda {
-                visitor: &raw mut visitor,
-            },
+            &mut MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
@@ -2820,7 +2811,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
                     MarkingStateBase::not_fully_constructed_worklist(
-                        TestMarkingVisitor::marking_state(&raw mut visitor) as *mut MarkingStateBase,
+                        TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                     ),
                     header,
                 )),
@@ -2957,11 +2948,11 @@ pub struct MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBod
 impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut MixinWithInConstructionCallback) {
-        let mut mixin = rt::room!(BasicMember_b5a8);
-        BasicMember_b5a8::ctor(&raw mut mixin, obj);
+        rt::local!(mixin, BasicMember_b5a8);
+        BasicMember_b5a8::ctor(mixin, obj);
         Visitor::Trace_MixinWithInConstructionCallback_BasicMember_b5a8_ref(
             &raw mut (*(*this).visitor).base.base.base.base,
-            &raw const mixin,
+            mixin,
         );
     }
 }
@@ -3011,21 +3002,21 @@ impl MarkingVisitorTest_MarkPersistentInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_5415(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda { visitor: &raw mut visitor },
+            &mut MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
-                    MarkingStateBase::not_fully_constructed_worklist(TestRootMarkingVisitor::marking_state(
-                        &raw mut visitor,
-                    ) as *mut MarkingStateBase),
+                    MarkingStateBase::not_fully_constructed_worklist(
+                        TestRootMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
+                    ),
                     header,
                 )),
                 expected_result: true,
@@ -3161,14 +3152,14 @@ pub struct MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda 
 impl MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithInConstructionCallback) {
-        let mut object = rt::room!(BasicPersistent_fa03);
+        rt::local!(object, BasicPersistent_fa03);
         BasicPersistent_fa03::ctor(
-            &raw mut object,
+            object,
             obj,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9948d.p() }),
         );
-        let _object = rt::guard(&raw mut object);
-        RootVisitor::Trace_02bf(&raw mut (*(*this).visitor).base.base.base, &raw const object);
+        let _object = rt::guard(object);
+        RootVisitor::Trace_02bf(&raw mut (*(*this).visitor).base.base.base, object);
     }
 }
 
@@ -3218,23 +3209,21 @@ impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut visitor = rt::room!(TestRootMarkingVisitor);
-        TestRootMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestRootMarkingVisitor);
+        TestRootMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         let gced = MakeGarbageCollected_90a8(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda {
-                visitor: &raw mut visitor,
-            },
+            &mut MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda { visitor },
         );
         let header: *mut HeapObjectHeader =
             HeapObjectHeader::internal_FromObject_void_ptr_e86a1(gced as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MarkingWorklists_ExternalMarkingWorklist::Contains_0(
-                    MarkingStateBase::not_fully_constructed_worklist(TestRootMarkingVisitor::marking_state(
-                        &raw mut visitor,
-                    ) as *mut MarkingStateBase),
+                    MarkingStateBase::not_fully_constructed_worklist(
+                        TestRootMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
+                    ),
                     header,
                 )),
                 expected_result: true,
@@ -3370,14 +3359,14 @@ pub struct MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_La
 impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut MixinWithInConstructionCallback) {
-        let mut mixin = rt::room!(BasicPersistent_a65b);
+        rt::local!(mixin, BasicPersistent_a65b);
         BasicPersistent_a65b::ctor(
-            &raw mut mixin,
+            mixin,
             obj,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0a73f.p() }),
         );
-        let _mixin = rt::guard(&raw mut mixin);
-        RootVisitor::Trace_84ff(&raw mut (*(*this).visitor).base.base.base, &raw const mixin);
+        let _mixin = rt::guard(mixin);
+        RootVisitor::Trace_84ff(&raw mut (*(*this).visitor).base.base.base, mixin);
     }
 }
 
@@ -3426,19 +3415,19 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut object = rt::room!(BasicMember_GCed_5bc5);
+        rt::local!(object, BasicMember_GCed_5bc5);
         BasicMember_GCed_5bc5::ctor(
-            &raw mut object,
+            object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            BasicMember_GCed_5bc5::to_GCed_ptr(&raw const object) as *mut rt::c_void,
+            BasicMember_GCed_5bc5::to_GCed_ptr(object) as *mut rt::c_void,
         );
-        let mut visitor = rt::room!(TestMarkingVisitor);
-        TestMarkingVisitor::ctor(&raw mut visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, TestMarkingVisitor);
+        TestMarkingVisitor::ctor(visitor, MarkingVisitorTest::GetMarker(this as *mut MarkingVisitorTest));
+        let _visitor = rt::guard(visitor);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -3475,7 +3464,7 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
                 }
             }
         }
-        Visitor::TraceStrongly_GCed_BasicMember_GCed_5bc5_ref(&raw mut visitor.base.base.base.base, &raw const object);
+        Visitor::TraceStrongly_GCed_BasicMember_GCed_5bc5_ref(&raw mut (*visitor).base.base.base.base, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -3971,8 +3960,8 @@ impl ConservativeTracerTest_TraceConservativelyStack_Test {
         }
         // Call into HoH::GetGCInfoIndex to prevent the compiler to optimize away the
         // stack variable.
-        let mut member = rt::room!(BasicMember_df47);
-        BasicMember_df47::ctor_BasicMember_df47_ref(&raw mut member, array_4c83::op_index(&raw mut members, 0));
+        rt::local!(member, BasicMember_df47);
+        BasicMember_df47::ctor_BasicMember_df47_ref(member, array_4c83::op_index(&raw mut members, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -3980,7 +3969,7 @@ impl ConservativeTracerTest_TraceConservativelyStack_Test {
                 c"HeapObjectHeader::FromObject(member.Get()).GetGCInfoIndex()".as_ptr(),
                 c"GCInfoTrait<GCedWithDestructor>::Index()".as_ptr(),
                 &HeapObjectHeader::GetGCInfoIndex_0(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicMember_df47::Get(&raw const member) as *mut rt::c_void,
+                    BasicMember_df47::Get(member) as *mut rt::c_void,
                 )),
                 &GCInfoTrait_GCedWithDestructor::Index(),
             );

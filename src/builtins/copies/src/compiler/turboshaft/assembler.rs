@@ -2746,7 +2746,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_AllocateOp(this: *mut Self, op: *const AllocateOp, idx: V_Any) -> V_Any {
         if AllocateOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = AllocateOp::outputs_rep(op);
@@ -2781,7 +2781,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_BranchOp(this: *mut Self, op: *const BranchOp, idx: V_Any) -> V_Any {
         if BranchOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = BranchOp::outputs_rep(op);
@@ -2816,7 +2816,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ChangeOp(this: *mut Self, op: *const ChangeOp, idx: V_Any) -> V_Any {
         if ChangeOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ChangeOp::outputs_rep(op);
@@ -2851,7 +2851,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_CommentOp(this: *mut Self, op: *const CommentOp, idx: V_Any) -> V_Any {
         if CommentOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = CommentOp::outputs_rep(op);
@@ -2886,7 +2886,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ComparisonOp(this: *mut Self, op: *const ComparisonOp, idx: V_Any) -> V_Any {
         if ComparisonOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ComparisonOp::outputs_rep(op);
@@ -2921,7 +2921,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ConstantOp(this: *mut Self, op: *const ConstantOp, idx: V_Any) -> V_Any {
         if ConstantOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ConstantOp::outputs_rep(op);
@@ -2956,7 +2956,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_DidntThrowOp(this: *mut Self, op: *const DidntThrowOp, idx: V_Any) -> V_Any {
         if DidntThrowOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = DidntThrowOp::outputs_rep(op);
@@ -2991,7 +2991,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_FloatBinopOp(this: *mut Self, op: *const FloatBinopOp, idx: V_Any) -> V_Any {
         if FloatBinopOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = FloatBinopOp::outputs_rep(op);
@@ -3026,7 +3026,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_FloatUnaryOp(this: *mut Self, op: *const FloatUnaryOp, idx: V_Any) -> V_Any {
         if FloatUnaryOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = FloatUnaryOp::outputs_rep(op);
@@ -3065,7 +3065,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if FrameConstantOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = FrameConstantOp::outputs_rep(op);
@@ -3100,7 +3100,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_FrameStateOp(this: *mut Self, op: *const FrameStateOp, idx: V_Any) -> V_Any {
         if FrameStateOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = FrameStateOp::outputs_rep(op);
@@ -3135,7 +3135,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_GotoOp(this: *mut Self, op: *const GotoOp, idx: V_Any) -> V_Any {
         if GotoOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = GotoOp::outputs_rep(op);
@@ -3174,7 +3174,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if LoadExternalPointerOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = LoadExternalPointerOp::outputs_rep(op);
@@ -3209,7 +3209,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_LoadOp(this: *mut Self, op: *const LoadOp, idx: V_Any) -> V_Any {
         if LoadOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = LoadOp::outputs_rep(op);
@@ -3248,7 +3248,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if LoadRootRegisterOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = LoadRootRegisterOp::outputs_rep(op);
@@ -3283,7 +3283,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_MakeTupleOp(this: *mut Self, op: *const MakeTupleOp, idx: V_Any) -> V_Any {
         if MakeTupleOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = MakeTupleOp::outputs_rep(op);
@@ -3322,7 +3322,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if OverflowCheckedBinopOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = OverflowCheckedBinopOp::outputs_rep(op);
@@ -3357,7 +3357,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ParameterOp(this: *mut Self, op: *const ParameterOp, idx: V_Any) -> V_Any {
         if ParameterOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ParameterOp::outputs_rep(op);
@@ -3396,7 +3396,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if PendingLoopPhiOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = PendingLoopPhiOp::outputs_rep(op);
@@ -3431,7 +3431,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_PhiOp(this: *mut Self, op: *const PhiOp, idx: V_Any) -> V_Any {
         if PhiOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = PhiOp::outputs_rep(op);
@@ -3466,7 +3466,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ProjectionOp(this: *mut Self, op: *const ProjectionOp, idx: V_Any) -> V_Any {
         if ProjectionOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ProjectionOp::outputs_rep(op);
@@ -3501,7 +3501,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_RttCanonOp(this: *mut Self, op: *const RttCanonOp, idx: V_Any) -> V_Any {
         if RttCanonOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = RttCanonOp::outputs_rep(op);
@@ -3536,7 +3536,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_ShiftOp(this: *mut Self, op: *const ShiftOp, idx: V_Any) -> V_Any {
         if ShiftOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = ShiftOp::outputs_rep(op);
@@ -3571,7 +3571,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_StoreOp(this: *mut Self, op: *const StoreOp, idx: V_Any) -> V_Any {
         if StoreOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = StoreOp::outputs_rep(op);
@@ -3610,7 +3610,7 @@ impl EmitProjectionReducer_5904 {
         idx: V_Any,
     ) -> V_Any {
         if TaggedBitcastOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = TaggedBitcastOp::outputs_rep(op);
@@ -3645,7 +3645,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_TailCallOp(this: *mut Self, op: *const TailCallOp, idx: V_Any) -> V_Any {
         if TailCallOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = TailCallOp::outputs_rep(op);
@@ -3680,7 +3680,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_UnreachableOp(this: *mut Self, op: *const UnreachableOp, idx: V_Any) -> V_Any {
         if UnreachableOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = UnreachableOp::outputs_rep(op);
@@ -3715,7 +3715,7 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn WrapInTupleIfNeeded_WordBinopOp(this: *mut Self, op: *const WordBinopOp, idx: V_Any) -> V_Any {
         if WordBinopOp::outputs_rep(op).size() > 1 {
-            rt::large!(projections, SmallVector_V_Any_8);
+            rt::local!(projections, SmallVector_V_Any_8);
             SmallVector_V_Any_8::ctor(projections);
             let _projections = rt::guard(projections);
             let reps = WordBinopOp::outputs_rep(op);
@@ -5629,11 +5629,11 @@ impl ReducerBase_d13f {
                 ));
             return V_Object::new_OpIndex(GraphEmitter_b11c::ReduceCatchBlockBegin(this as *mut GraphEmitter_b11c));
         }
-        rt::large!(phi_inputs, SmallVector_OpIndex_8);
+        rt::local!(phi_inputs, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, current_block);
             let ___range4 = rt::guard(range_1);
             for predecessor in
@@ -7469,7 +7469,7 @@ impl AssemblerOpInterface_4a7d {
         }
         let compiling_builtins: bool =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::large!(arguments, SmallVector_OpIndex_8);
+        rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_af725(arguments, args);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_8::push_back(arguments, context.base);
@@ -7504,7 +7504,7 @@ impl AssemblerOpInterface_4a7d {
         let result_size = (*Runtime::FunctionForId(runtime_BigIntUnaryOp::kFunction)).result_size as i32;
         let compiling_builtins: bool =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::large!(arguments, SmallVector_OpIndex_8);
+        rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_a8d28(arguments, args);
         let _arguments = rt::guard(arguments);
         let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
@@ -7545,7 +7545,7 @@ impl AssemblerOpInterface_4a7d {
         let result_size = (*Runtime::FunctionForId(runtime_ReThrow::kFunction)).result_size as i32;
         let compiling_builtins: bool =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::large!(arguments, SmallVector_OpIndex_8);
+        rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_ac1a4(arguments, args);
         let _arguments = rt::guard(arguments);
         let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
@@ -7957,7 +7957,7 @@ impl AssemblerOpInterface_4a7d {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -8302,10 +8302,10 @@ impl AssemblerOpInterface_4a7d {
         this: *mut Self,
         cond_builder: *mut __Cr_function_fn_f9fd1,
     ) {
-        rt::large!(loop_header, LoopLabel);
+        rt::local!(loop_header, LoopLabel);
         LoopLabel::ctor_f3b8(loop_header, this, SourceLocation::CurrentIfDebug());
         let _loop_header = rt::guard(loop_header);
-        rt::large!(loop_exit, Label);
+        rt::local!(loop_exit, Label);
         Label::ctor_f7af(loop_exit, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _loop_exit = rt::guard(loop_exit);
         Self::ControlFlowHelper_Goto_LoopLabel(this, loop_header, rt::zeroed!(tuple));

@@ -3205,10 +3205,10 @@ impl GCTracerTest_MultithreadedBackgroundScope_Test {
             return;
         }
         let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        rt::large!(thread1, ThreadWithBackgroundScope);
+        rt::local!(thread1, ThreadWithBackgroundScope);
         ThreadWithBackgroundScope::ctor(thread1, tracer);
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, ThreadWithBackgroundScope);
+        rt::local!(thread2, ThreadWithBackgroundScope);
         ThreadWithBackgroundScope::ctor(thread2, tracer);
         let _thread2 = rt::guard(thread2);
         GCTracer::ResetForTesting(tracer);

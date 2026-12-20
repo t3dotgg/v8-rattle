@@ -1232,11 +1232,11 @@ pub unsafe fn __estimate_column_width_grapheme_clustering___wrap_iter_const_i8_p
     __maximum: usize,
     __rounding: __column_width_rounding,
 ) -> __column_width_result___wrap_iter_const_i8_ptr {
-    let mut view = rt::room!(__extended_grapheme_cluster_view_i8);
-    __extended_grapheme_cluster_view_i8::ctor(&raw mut view, __first, __last);
+    rt::local!(view, __extended_grapheme_cluster_view_i8);
+    __extended_grapheme_cluster_view_i8::ctor(view, __first, __last);
     let mut result = __column_width_result___wrap_iter_const_i8_ptr { __width_: 0, __last_: __first };
     while !op_eq___wrap_iter_const_i8_ptr_ref(result.__last_, __last) && result.__width_ <= __maximum {
-        let cluster = __extended_grapheme_cluster_view_i8::__consume(&raw mut view);
+        let cluster = __extended_grapheme_cluster_view_i8::__consume(view);
         let width = __estimated_width(cluster.__code_point_);
         // When the next entry would exceed the maximum width the previous width
         // might be returned. For example when a width of 100 is requested the

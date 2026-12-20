@@ -108,14 +108,14 @@ impl PreParser {
             scope = ParserBase_PreParser::NewModuleScope(this as *const ParserBase_PreParser, scope)
                 as *mut DeclarationScope;
         }
-        let mut top_scope = rt::room!(ParserBase_PreParser_FunctionState);
+        rt::local!(top_scope, ParserBase_PreParser_FunctionState);
         ParserBase_PreParser_FunctionState::ctor(
-            &raw mut top_scope,
+            top_scope,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
             scope,
         );
-        let _top_scope = rt::guard(&raw mut top_scope);
+        let _top_scope = rt::guard(top_scope);
         (*this).base.original_scope_ = (*this).base.scope_;
         let start_position = ParserBase_PreParser::peek_position(this as *const ParserBase_PreParser);
         let mut body =
@@ -165,14 +165,14 @@ impl PreParser {
         (*this).use_counts_ = use_counts;
         let mut formals = PreParserFormalParameters::new(function_scope);
         ParserBase_PreParser::ResetInfoId(this as *mut ParserBase_PreParser, function_literal_id);
-        let mut function_state = rt::room!(ParserBase_PreParser_FunctionState);
+        rt::local!(function_state, ParserBase_PreParser_FunctionState);
         ParserBase_PreParser_FunctionState::ctor(
-            &raw mut function_state,
+            function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
             function_scope,
         );
-        let _function_state = rt::guard(&raw mut function_state);
+        let _function_state = rt::guard(function_state);
         // Start collecting data for a new function which might contain skippable
         // functions.
         let mut preparse_data_builder_scope = PreparseDataBuilder_DataGatheringScope::new(this);
@@ -183,13 +183,13 @@ impl PreParser {
             PreparseDataBuilder_DataGatheringScope::Start(&raw mut preparse_data_builder_scope, function_scope);
             // Parse non-arrow function parameters. For arrow functions, the parameters
             // have already been parsed.
-            let mut formals_scope = rt::room!(ParameterDeclarationParsingScope_ParserTypes_PreParser);
-            ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(&raw mut formals_scope, this);
-            let _formals_scope = rt::guard(&raw mut formals_scope);
+            rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_PreParser);
+            ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(formals_scope, this);
+            let _formals_scope = rt::guard(formals_scope);
             // We return kPreParseSuccess in failure cases too - errors are retrieved
             // separately by Parser::SkipLazyFunctionBody.
             ParserBase_PreParser::ParseFormalParameterList(this as *mut ParserBase_PreParser, &raw mut formals);
-            if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(&raw const formals_scope) {
+            if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(formals_scope) {
                 PreParserFormalParameters::set_has_duplicate(&raw mut formals);
             }
             if !formals.is_simple {
@@ -349,24 +349,24 @@ impl PreParser {
             if skippable_function {
                 PreparseDataBuilder_DataGatheringScope::Start(&raw mut preparse_data_builder_scope, function_scope);
             }
-            let mut function_state = rt::room!(ParserBase_PreParser_FunctionState);
+            rt::local!(function_state, ParserBase_PreParser_FunctionState);
             ParserBase_PreParser_FunctionState::ctor(
-                &raw mut function_state,
+                function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
                 function_scope,
             );
-            let _function_state = rt::guard(&raw mut function_state);
+            let _function_state = rt::guard(function_state);
             ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kLeftParen);
             let start_position = ParserBase_PreParser::position(this as *const ParserBase_PreParser);
             Scope::set_start_position(function_scope as *mut Scope, start_position);
             let mut formals = PreParserFormalParameters::new(function_scope);
             {
-                let mut formals_scope = rt::room!(ParameterDeclarationParsingScope_ParserTypes_PreParser);
-                ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(&raw mut formals_scope, this);
-                let _formals_scope = rt::guard(&raw mut formals_scope);
+                rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_PreParser);
+                ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(formals_scope, this);
+                let _formals_scope = rt::guard(formals_scope);
                 ParserBase_PreParser::ParseFormalParameterList(this as *mut ParserBase_PreParser, &raw mut formals);
-                if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(&raw const formals_scope) {
+                if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(formals_scope) {
                     PreParserFormalParameters::set_has_duplicate(&raw mut formals);
                 }
             }
@@ -1974,14 +1974,14 @@ impl PreParser {
         Self::SetLanguageMode(this, function_scope as *mut Scope, language_mode::kStrict);
         Scope::set_start_position(function_scope as *mut Scope, pos);
         Scope::set_end_position(function_scope as *mut Scope, pos);
-        let mut function_state = rt::room!(ParserBase_PreParser_FunctionState);
+        rt::local!(function_state, ParserBase_PreParser_FunctionState);
         ParserBase_PreParser_FunctionState::ctor(
-            &raw mut function_state,
+            function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
             function_scope,
         );
-        let _function_state = rt::guard(&raw mut function_state);
+        let _function_state = rt::guard(function_state);
         ParserBase_PreParser::GetNextInfoId(this as *mut ParserBase_PreParser);
     }
 

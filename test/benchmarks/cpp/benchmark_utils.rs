@@ -51,7 +51,7 @@ impl BenchmarkWithIsolate {
             &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0)).0,
         );
         let _heap = rt::guard(&raw mut heap);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = *BenchmarkWithIsolate_v8_ab_allocator_.p();

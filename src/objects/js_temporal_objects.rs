@@ -4061,14 +4061,14 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
         Maybe_string::ctor_NullMaybeType(ret, kNullMaybe);
         return;
     }
-    let mut month_code = rt::room!(string);
+    rt::local!(month_code, string);
     String_::ToStdString(
-        &raw mut month_code,
+        month_code,
         Cast_String__Object_Tagged(mc_prim.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
     );
-    let _month_code = rt::guard(&raw mut month_code);
+    let _month_code = rt::guard(month_code);
     // 3. If the length of monthCode is not 3 or 4, throw a RangeError exception.
-    if string::size(&raw const month_code) != 3 && string::size(&raw const month_code) != 4 {
+    if string::size(month_code) != 3 && string::size(month_code) != 4 {
         let isolate___2 = isolate;
         Isolate::Throw(
             isolate___2,
@@ -4094,7 +4094,7 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
     }
     // 4. If the first code unit of monthCode is not 0x004D (LATIN CAPITAL LETTER
     // M), throw a RangeError exception.
-    if *string::op_index(&raw mut month_code, 0) as u8 != b'M' {
+    if *string::op_index(month_code, 0) as u8 != b'M' {
         let isolate___3 = isolate;
         Isolate::Throw(
             isolate___3,
@@ -4121,8 +4121,7 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
     // 5. If the second code unit of monthCode is not in the inclusive interval
     // from 0x0030 (DIGIT ZERO) to 0x0039 (DIGIT NINE), throw a RangeError
     // exception.
-    if *string::op_index(&raw mut month_code, 1) < b'0' as i8 || *string::op_index(&raw mut month_code, 1) > b'9' as i8
-    {
+    if *string::op_index(month_code, 1) < b'0' as i8 || *string::op_index(month_code, 1) > b'9' as i8 {
         let isolate___4 = isolate;
         Isolate::Throw(
             isolate___4,
@@ -4149,8 +4148,7 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
     // 6. If the third code unit of monthCode is not in the inclusive interval
     // from 0x0030 (DIGIT ZERO) to 0x0039 (DIGIT NINE), throw a RangeError
     // exception.
-    if *string::op_index(&raw mut month_code, 2) < b'0' as i8 || *string::op_index(&raw mut month_code, 2) > b'9' as i8
-    {
+    if *string::op_index(month_code, 2) < b'0' as i8 || *string::op_index(month_code, 2) > b'9' as i8 {
         let isolate___5 = isolate;
         Isolate::Throw(
             isolate___5,
@@ -4176,7 +4174,7 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
     }
     // 7. If the length of monthCode is 4 and the fourth code unit of monthCode is
     // not 0x004C (LATIN CAPITAL LETTER L), throw a RangeError exception.
-    if string::size(&raw const month_code) == 4 && *string::op_index(&raw mut month_code, 3) as u8 != b'L' {
+    if string::size(month_code) == 4 && *string::op_index(month_code, 3) as u8 != b'L' {
         let isolate___6 = isolate;
         Isolate::Throw(
             isolate___6,
@@ -4204,9 +4202,9 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
     // 9. Let monthCodeInteger be ℝ(StringToNumber(monthCodeDigits)).
     // 10. If monthCodeInteger is 0 and the length of monthCode is not 4, throw a
     // RangeError exception.
-    if *string::op_index(&raw mut month_code, 1) as u8 == b'0'
-        && *string::op_index(&raw mut month_code, 2) as u8 == b'0'
-        && string::size(&raw const month_code) != 4
+    if *string::op_index(month_code, 1) as u8 == b'0'
+        && *string::op_index(month_code, 2) as u8 == b'0'
+        && string::size(month_code) != 4
     {
         let isolate___7 = isolate;
         Isolate::Throw(
@@ -4232,7 +4230,7 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe_string, isolate: *mut Isolate, argumen
         return;
     }
     // 11. Return monthCode.
-    Just_string(ret, &raw const month_code);
+    Just_string(ret, month_code);
 }
 
 pub static ToMonthCode_kMonthCodeOutOfRange: rt::Const<[i8; 25]> =
@@ -4586,9 +4584,9 @@ pub unsafe fn GetTemporalUnitValuedOption(
             span_const_string_view::new_string_view_21(GetTemporalUnitValuedOption_strs.p()),
             span_const_optional_Value::new_optional_Value_21(GetTemporalUnitValuedOption_enums.p()),
             {
-                let mut v_1 = rt::room!(optional_optional_Value);
-                optional_optional_Value::ctor_optional_Unit_0(&raw mut v_1, &raw const wrapped_default);
-                v_1
+                rt::local!(v_1, optional_optional_Value);
+                optional_optional_Value::ctor_optional_Unit_0(v_1, &raw const wrapped_default);
+                *v_1
             },
         ),
         &raw mut value,
@@ -5077,13 +5075,13 @@ pub unsafe fn ValidateTemporalUnitValue(
 
 // https://tc39.es/proposal-temporal/#sec-temporal-canonicalizecalendar
 pub unsafe fn CanonicalizeCalendar(isolate: *mut Isolate, calendar: DirectHandle_String_) -> Maybe_AnyCalendarKind {
-    let mut s = rt::room!(string);
-    String_::ToStdString(&raw mut s, calendar.op_arrow().op_arrow().op_arrow());
-    let _s = rt::guard(&raw mut s);
+    rt::local!(s, string);
+    String_::ToStdString(s, calendar.op_arrow().op_arrow().op_arrow());
+    let _s = rt::guard(s);
     // 2. If calendars does not contain the ASCII-lowercase of id, throw a
     // RangeError exception.
-    transform_3898(string::begin(&raw mut s), string::end(&raw mut s), string::begin(&raw mut s), Some(tolower));
-    let mut cal = temporal_rs_AnyCalendarKind::get_for_str(string::to_string_view(&raw const s));
+    transform_3898(string::begin(s), string::end(s), string::begin(s), Some(tolower));
+    let mut cal = temporal_rs_AnyCalendarKind::get_for_str(string::to_string_view(s));
     if !cal.base.base.base.base.base.has_value() {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -5502,19 +5500,18 @@ pub unsafe fn ToTemporalCalendarIdentifier(
         );
         return Maybe_AnyCalendarKind::new(kNullMaybe);
     }
-    let mut stdstr = rt::room!(string);
+    rt::local!(stdstr, string);
     String_::ToStdString(
-        &raw mut stdstr,
+        stdstr,
         Cast_String__Object_DirectHandle(calendar_like, SourceLocation::CurrentIfDebug())
             .op_arrow()
             .op_arrow()
             .op_arrow(),
     );
-    let _stdstr = rt::guard(&raw mut stdstr);
+    let _stdstr = rt::guard(stdstr);
     // 3. Let identifier be ?ParseTemporalCalendarString(temporalCalendarLike).
     // 4. Return ?CanonicalizeCalendar(identifier).
-    let mut kind =
-        temporal_rs_AnyCalendarKind::parse_temporal_calendar_string(string::to_string_view(&raw const stdstr));
+    let mut kind = temporal_rs_AnyCalendarKind::parse_temporal_calendar_string(string::to_string_view(stdstr));
     if kind.base.base.base.base.base.has_value() {
         Just_AnyCalendarKind(*optional_AnyCalendarKind::value(&raw mut kind))
     } else {
@@ -5616,11 +5613,11 @@ pub unsafe fn GenericTemporalToString_1fc9(
         rt::same_bytes(args),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5642,11 +5639,11 @@ pub unsafe fn GenericTemporalToString_8343(
         rt::same_bytes(temporal_rs_DisplayCalendar::new_Value(args)),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5668,11 +5665,11 @@ pub unsafe fn GenericTemporalToString_2edc(
         rt::same_bytes(args),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5694,11 +5691,11 @@ pub unsafe fn GenericTemporalToString_6644(
         rt::same_bytes(temporal_rs_DisplayCalendar::new_Value(args)),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5720,11 +5717,11 @@ pub unsafe fn GenericTemporalToString_5ad2(
         rt::same_bytes(args),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5746,11 +5743,11 @@ pub unsafe fn GenericTemporalToString_60c8(
         rt::same_bytes(temporal_rs_DisplayCalendar::new_Value(args)),
     );
     let _output = rt::guard(&raw mut output);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5763,9 +5760,9 @@ pub unsafe fn GenericTemporalToString_1aa5(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalDuration::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5774,15 +5771,15 @@ pub unsafe fn GenericTemporalToString_1aa5(
             method.get::<unsafe fn(*mut result_string_TemporalError, *const Duration, temporal_rs_ToStringRoundingOptions), _>(this_3)(t_2.p(), method.adjust(this_3), args);
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5796,9 +5793,9 @@ pub unsafe fn GenericTemporalToString_095c(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalInstant::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5819,15 +5816,15 @@ pub unsafe fn GenericTemporalToString_095c(
             );
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5841,9 +5838,9 @@ pub unsafe fn GenericTemporalToString_409c(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalInstant::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5858,15 +5855,15 @@ pub unsafe fn GenericTemporalToString_409c(
             ), _>(this_3)(t_2.p(), method.adjust(this_3), args, args_5, args_6.to_Provider_ref());
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5879,9 +5876,9 @@ pub unsafe fn GenericTemporalToString_3319(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalPlainDateTime::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5895,15 +5892,15 @@ pub unsafe fn GenericTemporalToString_3319(
             ), _>(this_3)(t_2.p(), method.adjust(this_3), args, rt::same_bytes(args_5));
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5916,9 +5913,9 @@ pub unsafe fn GenericTemporalToString_64f6(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalPlainDateTime::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5937,15 +5934,15 @@ pub unsafe fn GenericTemporalToString_64f6(
             );
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5957,9 +5954,9 @@ pub unsafe fn GenericTemporalToString_4620(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalPlainTime::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -5968,15 +5965,15 @@ pub unsafe fn GenericTemporalToString_4620(
             method.get::<unsafe fn(*mut result_string_TemporalError, *const PlainTime, temporal_rs_ToStringRoundingOptions), _>(this_3)(t_2.p(), method.adjust(this_3), args);
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -5992,9 +5989,9 @@ pub unsafe fn GenericTemporalToString_88e3(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalZonedDateTime::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -6019,15 +6016,15 @@ pub unsafe fn GenericTemporalToString_88e3(
             );
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -6043,9 +6040,9 @@ pub unsafe fn GenericTemporalToString_e001(
 ) -> MaybeDirectHandle_String_ {
     let mut rust_object = JSTemporalZonedDateTime::wrapped_rust(val.op_arrow().op_arrow().op_arrow());
     let _rust_object = rt::guard(&raw mut rust_object);
-    let mut output = rt::room!(string);
-    string::ctor(&raw mut output);
-    let _output = rt::guard(&raw mut output);
+    rt::local!(output, string);
+    string::ctor(output);
+    let _output = rt::guard(output);
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe_string);
@@ -6070,15 +6067,15 @@ pub unsafe fn GenericTemporalToString_e001(
             );
             t_2.live()
         });
-        !Maybe_string::MoveTo(t_1.live(), &raw mut output)
+        !Maybe_string::MoveTo(t_1.live(), output)
     } {
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const output));
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(output));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 
@@ -6914,17 +6911,17 @@ pub unsafe fn ToOffsetString(ret: *mut Maybe_string, isolate: *mut Isolate, argu
     }
     // 3. Perform ?ParseDateTimeUTCOffset(offset).
     let offset_str = Cast_String__Object_DirectHandle(offset_prim, SourceLocation::CurrentIfDebug());
-    let mut offset = rt::room!(string);
-    String_::ToStdString(&raw mut offset, offset_str.op_arrow().op_arrow().op_arrow());
-    let _offset = rt::guard(&raw mut offset);
+    rt::local!(offset, string);
+    String_::ToStdString(offset, offset_str.op_arrow().op_arrow().op_arrow());
+    let _offset = rt::guard(offset);
     if Maybe_TimeZone::IsEmpty(&ExtractRustResult_TimeZone(
         isolate,
-        &mut temporal_rs_TimeZone::try_from_offset_str(string::to_string_view(&raw const offset)),
+        &mut temporal_rs_TimeZone::try_from_offset_str(string::to_string_view(offset)),
     )) {
         Maybe_string::ctor_NullMaybeType(ret, kNullMaybe);
         return;
     }
-    Just_string_148(ret, &raw mut offset);
+    Just_string_148(ret, offset);
 }
 
 pub unsafe fn ToTemporalTimeZoneIdentifier(isolate: *mut Isolate, tz_like: DirectHandle_Object) -> Maybe_TimeZone {
@@ -6965,15 +6962,12 @@ pub unsafe fn ToTemporalTimeZoneIdentifier(isolate: *mut Isolate, tz_like: Direc
         return Maybe_TimeZone::new_NullMaybeType(kNullMaybe);
     }
     let str_ = Cast_String__Object_DirectHandle(tz_like, SourceLocation::CurrentIfDebug());
-    let mut std_str = rt::room!(string);
-    String_::ToStdString(&raw mut std_str, str_.op_arrow().op_arrow().op_arrow());
-    let _std_str = rt::guard(&raw mut std_str);
+    rt::local!(std_str, string);
+    String_::ToStdString(std_str, str_.op_arrow().op_arrow().op_arrow());
+    let _std_str = rt::guard(std_str);
     ExtractRustResult_TimeZone(
         isolate,
-        &mut temporal_rs_TimeZone::try_from_str_with_provider(
-            string::to_string_view(&raw const std_str),
-            TimeZoneProvider(),
-        ),
+        &mut temporal_rs_TimeZone::try_from_str_with_provider(string::to_string_view(std_str), TimeZoneProvider()),
     )
 }
 
@@ -7010,7 +7004,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
             false,
         );
         return {
-            rt::large!(v_1, Maybe_PartialDuration);
+            rt::local!(v_1, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_1, kNullMaybe);
             *v_1
         };
@@ -7041,7 +7035,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.days,
     ) {
         return {
-            rt::large!(v_2, Maybe_PartialDuration);
+            rt::local!(v_2, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_2, kNullMaybe);
             *v_2
         };
@@ -7057,7 +7051,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.hours,
     ) {
         return {
-            rt::large!(v_3, Maybe_PartialDuration);
+            rt::local!(v_3, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_3, kNullMaybe);
             *v_3
         };
@@ -7073,7 +7067,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.microseconds,
     ) {
         return {
-            rt::large!(v_4, Maybe_PartialDuration);
+            rt::local!(v_4, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_4, kNullMaybe);
             *v_4
         };
@@ -7089,7 +7083,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.milliseconds,
     ) {
         return {
-            rt::large!(v_5, Maybe_PartialDuration);
+            rt::local!(v_5, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_5, kNullMaybe);
             *v_5
         };
@@ -7105,7 +7099,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.minutes,
     ) {
         return {
-            rt::large!(v_6, Maybe_PartialDuration);
+            rt::local!(v_6, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_6, kNullMaybe);
             *v_6
         };
@@ -7121,7 +7115,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.months,
     ) {
         return {
-            rt::large!(v_7, Maybe_PartialDuration);
+            rt::local!(v_7, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_7, kNullMaybe);
             *v_7
         };
@@ -7137,7 +7131,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.nanoseconds,
     ) {
         return {
-            rt::large!(v_8, Maybe_PartialDuration);
+            rt::local!(v_8, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_8, kNullMaybe);
             *v_8
         };
@@ -7153,7 +7147,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.seconds,
     ) {
         return {
-            rt::large!(v_9, Maybe_PartialDuration);
+            rt::local!(v_9, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_9, kNullMaybe);
             *v_9
         };
@@ -7169,7 +7163,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.weeks,
     ) {
         return {
-            rt::large!(v_10, Maybe_PartialDuration);
+            rt::local!(v_10, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_10, kNullMaybe);
             *v_10
         };
@@ -7185,7 +7179,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         &raw mut result.years,
     ) {
         return {
-            rt::large!(v_11, Maybe_PartialDuration);
+            rt::local!(v_11, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_11, kNullMaybe);
             *v_11
         };
@@ -7222,7 +7216,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
             false,
         );
         return {
-            rt::large!(v_12, Maybe_PartialDuration);
+            rt::local!(v_12, Maybe_PartialDuration);
             Maybe_PartialDuration::ctor(v_12, kNullMaybe);
             *v_12
         };
@@ -7707,7 +7701,7 @@ impl CombinedRecord {
             &raw mut regulated_date,
         ) {
             return {
-                rt::large!(v_1, Maybe_PartialZonedDateTime);
+                rt::local!(v_1, Maybe_PartialZonedDateTime);
                 Maybe_PartialZonedDateTime::ctor(v_1, kNullMaybe);
                 *v_1
             };
@@ -7718,7 +7712,7 @@ impl CombinedRecord {
             &raw mut regulated_time,
         ) {
             return {
-                rt::large!(v_2, Maybe_PartialZonedDateTime);
+                rt::local!(v_2, Maybe_PartialZonedDateTime);
                 Maybe_PartialZonedDateTime::ctor(v_2, kNullMaybe);
                 *v_2
             };
@@ -7920,7 +7914,7 @@ pub unsafe fn PrepareCalendarFields(
         && kind.to_Value() != temporal_rs_AnyCalendarKind::Chinese
         && kind.to_Value() != temporal_rs_AnyCalendarKind::Dangi;
     // 6. Let result be a Calendar Fields Record with all fields equal to unset.
-    rt::large!(result, CombinedRecord);
+    rt::local!(result, CombinedRecord);
     CombinedRecord::ctor(result);
     let _result = rt::guard(result);
     // This is not explicitly specced, but CombinedRecord contains the calendar
@@ -8129,9 +8123,9 @@ pub unsafe fn PrepareCalendarFields(
     }
     if op_and_CalendarFieldsFlags_ref_CalendarFieldsFlag(which_fields, calendar_fields_flag::kMonthFields).to_u8() != 0
     {
-        let mut monthCode = rt::room!(string);
-        string::ctor(&raw mut monthCode);
-        let _monthCode = rt::guard(&raw mut monthCode);
+        rt::local!(monthCode, string);
+        string::ctor(monthCode);
+        let _monthCode = rt::guard(monthCode);
         let mut found: bool = false;
         if !Maybe_bool::To(
             &GetSingleCalendarField_string(
@@ -8142,7 +8136,7 @@ pub unsafe fn PrepareCalendarFields(
                 )
                     as *mut FactoryBase_Factory)),
                 &raw mut any,
-                &raw mut monthCode,
+                monthCode,
                 Some(ToMonthCode_plain),
             ),
             &raw mut found,
@@ -8153,7 +8147,7 @@ pub unsafe fn PrepareCalendarFields(
         if found {
             optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(
                 &raw mut (*result).date.month_code,
-                &raw mut monthCode,
+                monthCode,
             );
         }
     }
@@ -8182,9 +8176,9 @@ pub unsafe fn PrepareCalendarFields(
         }
     }
     if op_and_CalendarFieldsFlags_ref_CalendarFieldsFlag(which_fields, calendar_fields_flag::kOffset).to_u8() != 0 {
-        let mut offset = rt::room!(string);
-        string::ctor(&raw mut offset);
-        let _offset = rt::guard(&raw mut offset);
+        rt::local!(offset, string);
+        string::ctor(offset);
+        let _offset = rt::guard(offset);
         let mut found: bool = false;
         if !Maybe_bool::To(
             &GetSingleCalendarField_string(
@@ -8195,7 +8189,7 @@ pub unsafe fn PrepareCalendarFields(
                 )
                     as *mut FactoryBase_Factory)),
                 &raw mut any,
-                &raw mut offset,
+                offset,
                 Some(ToOffsetString_plain),
             ),
             &raw mut found,
@@ -8204,7 +8198,7 @@ pub unsafe fn PrepareCalendarFields(
             return;
         }
         if found {
-            optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(&raw mut (*result).offset, &raw mut offset);
+            optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(&raw mut (*result).offset, offset);
         }
     }
     if op_and_CalendarFieldsFlags_ref_CalendarFieldsFlag(which_fields, calendar_fields_flag::kTimeFields).to_u8() != 0 {
@@ -8355,12 +8349,12 @@ pub static UTCTimeZone_UTC_TZ: rt::Global<temporal_rs_TimeZone> = rt::Global::ze
 pub static UTCTimeZone_UTC_TZ_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn SystemTimeZoneIdentifier() -> temporal_rs_TimeZone {
-    let mut tz_str = rt::room!(string);
-    Intl::DefaultTimeZone(&raw mut tz_str);
-    let _tz_str = rt::guard(&raw mut tz_str);
+    rt::local!(tz_str, string);
+    Intl::DefaultTimeZone(tz_str);
+    let _tz_str = rt::guard(tz_str);
     let mut tz =
         result_TimeZone_TemporalError::ok_TimeZone(&mut temporal_rs_TimeZone::try_from_identifier_str_with_provider(
-            string::to_string_view(&raw const tz_str),
+            string::to_string_view(tz_str),
             TimeZoneProvider(),
         ));
     if __optional_storage_base_TimeZone::has_value(&raw const tz.base.base.base.base.base) {
@@ -8617,8 +8611,8 @@ pub unsafe fn ToTemporalDurationRust(
         // b. Let result be ? ParseTemporalDurationString(string).
         let mut rust_result = rt::room!(result_c981);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_0a004);
-            rt::large_temp!(t_2, __Cr_function_fn_2711a);
+            rt::temp!(t_1, __Cr_function_fn_0a004);
+            rt::temp!(t_2, __Cr_function_fn_2711a);
             __Cr_function_fn_0a004::ctor_Lambda_void(t_1.p(), ToTemporalDurationRust_Lambda_2305 { _empty: 0 });
             HandleStringEncodings_c514(&raw mut rust_result, isolate, str_, t_1.live(), {
                 __Cr_function_fn_2711a::ctor_Lambda_void(t_2.p(), ToTemporalDurationRust_Lambda_2309 { _empty: 0 });
@@ -8628,7 +8622,7 @@ pub unsafe fn ToTemporalDurationRust(
         let _rust_result = rt::guard(&raw mut rust_result);
         return ExtractRustResult_unique_ptr_Duration(isolate, &raw mut rust_result);
     }
-    rt::large!(partial, temporal_rs_PartialDuration);
+    rt::local!(partial, temporal_rs_PartialDuration);
     temporal_rs_PartialDuration::ctor(partial);
     if !Maybe_PartialDuration::To(&ToTemporalPartialDurationRecord(isolate, item), partial) {
         return Maybe_unique_ptr_Duration::new(kNullMaybe);
@@ -8785,8 +8779,8 @@ pub unsafe fn ToTemporalInstant(
     let item_string = Cast_String__Object_DirectHandle(item_prim, SourceLocation::CurrentIfDebug());
     let mut rust_result = rt::room!(result_unique_ptr_Instant_TemporalError);
     {
-        rt::large_temp!(t_2, __Cr_function_fn_775db);
-        rt::large_temp!(t_3, __Cr_function_fn_6c840);
+        rt::temp!(t_2, __Cr_function_fn_775db);
+        rt::temp!(t_3, __Cr_function_fn_6c840);
         __Cr_function_fn_775db::ctor_Lambda_void(t_2.p(), ToTemporalInstant_Lambda_2402 { _empty: 0 });
         HandleStringEncodings_2ddc(&raw mut rust_result, isolate, item_string, t_2.live(), {
             __Cr_function_fn_6c840::ctor_Lambda_void(t_3.p(), ToTemporalInstant_Lambda_2406 { _empty: 0 });
@@ -8965,8 +8959,8 @@ pub unsafe fn ToTemporalTime(
         let str_ = Cast_String__Object_DirectHandle(item, SourceLocation::CurrentIfDebug());
         let mut rust_result = rt::room!(result_a136);
         {
-            rt::large_temp!(t_3, __Cr_function_fn_a7b04);
-            rt::large_temp!(t_4, __Cr_function_fn_86e41);
+            rt::temp!(t_3, __Cr_function_fn_a7b04);
+            rt::temp!(t_4, __Cr_function_fn_86e41);
             __Cr_function_fn_a7b04::ctor_Lambda_void(t_3.p(), ToTemporalTime_Lambda_2508 { _empty: 0 });
             HandleStringEncodings_817b(&raw mut rust_result, isolate, str_, t_3.live(), {
                 __Cr_function_fn_86e41::ctor_Lambda_void(t_4.p(), ToTemporalTime_Lambda_2512 { _empty: 0 });
@@ -9115,11 +9109,11 @@ pub unsafe fn ToTemporalDate(
             }
             // e. Let fields be ?PrepareCalendarFields(calendar, item, « year, month,
             // month-code, day», «», «»).
-            rt::large!(fields, CombinedRecord);
+            rt::local!(fields, CombinedRecord);
             CombinedRecord::ctor(fields);
             let _fields = rt::guard(fields);
             if {
-                rt::large_temp!(t_1, Maybe_CombinedRecord);
+                rt::temp!(t_1, Maybe_CombinedRecord);
                 PrepareCalendarFields(t_1.p(), isolate, kind, item_recvr, kAllDateFlags, required_fields::kNone);
                 !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
             } {
@@ -9186,8 +9180,8 @@ pub unsafe fn ToTemporalDate(
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
         {
-            rt::large_temp!(t_4, __Cr_function_fn_56624);
-            rt::large_temp!(t_5, __Cr_function_fn_beb4f);
+            rt::temp!(t_4, __Cr_function_fn_56624);
+            rt::temp!(t_5, __Cr_function_fn_beb4f);
             __Cr_function_fn_56624::__Cr_ctor_Lambda_void_Lambda_647_3483d(
                 t_4.p(),
                 ToTemporalDate_Lambda_2640 { _empty: 0 },
@@ -9323,11 +9317,11 @@ pub unsafe fn ToTemporalDateTime(
             // e. Let fields be ?PrepareCalendarFields(calendar, item, « year, month,
             // month-code, day», « hour, minute, second, millisecond, microsecond,
             // nanosecond», «»).
-            rt::large!(fields, CombinedRecord);
+            rt::local!(fields, CombinedRecord);
             CombinedRecord::ctor(fields);
             let _fields = rt::guard(fields);
             if {
-                rt::large_temp!(t_1, Maybe_CombinedRecord);
+                rt::temp!(t_1, Maybe_CombinedRecord);
                 PrepareCalendarFields(
                     t_1.p(),
                     isolate,
@@ -9409,8 +9403,8 @@ pub unsafe fn ToTemporalDateTime(
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_a482);
         {
-            rt::large_temp!(t_4, __Cr_function_fn_edfd8);
-            rt::large_temp!(t_5, __Cr_function_fn_a0937);
+            rt::temp!(t_4, __Cr_function_fn_edfd8);
+            rt::temp!(t_5, __Cr_function_fn_a0937);
             __Cr_function_fn_edfd8::ctor_Lambda_void(t_4.p(), ToTemporalDateTime_Lambda_2760 { _empty: 0 });
             HandleStringEncodings_7b76(&raw mut rust_result, isolate, str_, t_4.live(), {
                 __Cr_function_fn_a0937::ctor_Lambda_void(t_5.p(), ToTemporalDateTime_Lambda_2764 { _empty: 0 });
@@ -9526,11 +9520,11 @@ pub unsafe fn ToTemporalYearMonth(
             }
             // c. Let fields be ?PrepareCalendarFields(calendar, item, « year, month,
             // month-code», «», «»).
-            rt::large!(fields, CombinedRecord);
+            rt::local!(fields, CombinedRecord);
             CombinedRecord::ctor(fields);
             let _fields = rt::guard(fields);
             if {
-                rt::large_temp!(t_1, Maybe_CombinedRecord);
+                rt::temp!(t_1, Maybe_CombinedRecord);
                 PrepareCalendarFields(
                     t_1.p(),
                     isolate,
@@ -9601,8 +9595,8 @@ pub unsafe fn ToTemporalYearMonth(
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
         {
-            rt::large_temp!(t_3, __Cr_function_fn_56624);
-            rt::large_temp!(t_4, __Cr_function_fn_beb4f);
+            rt::temp!(t_3, __Cr_function_fn_56624);
+            rt::temp!(t_4, __Cr_function_fn_beb4f);
             __Cr_function_fn_56624::__Cr_ctor_Lambda_void_Lambda_647_a5718(
                 t_3.p(),
                 ToTemporalYearMonth_Lambda_2861 { _empty: 0 },
@@ -9795,11 +9789,11 @@ pub unsafe fn ToTemporalZonedDateTime(
             // c. Let fields be ? PrepareCalendarFields(calendar, item, « year,
             // month, month-code, day», « hour, minute, second, millisecond,
             // microsecond, nanosecond, offset, time-zone», « time-zone»).
-            rt::large!(fields, CombinedRecord);
+            rt::local!(fields, CombinedRecord);
             CombinedRecord::ctor(fields);
             let _fields = rt::guard(fields);
             if {
-                rt::large_temp!(t_1, Maybe_CombinedRecord);
+                rt::temp!(t_1, Maybe_CombinedRecord);
                 PrepareCalendarFields(
                     t_1.p(),
                     isolate,
@@ -9882,8 +9876,8 @@ pub unsafe fn ToTemporalZonedDateTime(
         let _parsed = rt::guard(&raw mut parsed);
         let mut rust_result = rt::room!(result_03af);
         {
-            rt::large_temp!(t_3, __Cr_function_fn_d9d6f);
-            rt::large_temp!(t_4, __Cr_function_fn_d40d8);
+            rt::temp!(t_3, __Cr_function_fn_d9d6f);
+            rt::temp!(t_4, __Cr_function_fn_d40d8);
             __Cr_function_fn_d9d6f::ctor_Lambda_void(t_3.p(), ToTemporalZonedDateTime_Lambda_3024 { _empty: 0 });
             HandleStringEncodings_96c5(&raw mut rust_result, isolate, str_, t_3.live(), {
                 __Cr_function_fn_d40d8::ctor_Lambda_void(t_4.p(), ToTemporalZonedDateTime_Lambda_3029 { _empty: 0 });
@@ -10010,11 +10004,11 @@ pub unsafe fn ToTemporalMonthDay(
             }
             // c. Let fields be ?PrepareCalendarFields(calendar, item, « year, month,
             // month-code, day», «», «»).
-            rt::large!(fields, CombinedRecord);
+            rt::local!(fields, CombinedRecord);
             CombinedRecord::ctor(fields);
             let _fields = rt::guard(fields);
             if {
-                rt::large_temp!(t_1, Maybe_CombinedRecord);
+                rt::temp!(t_1, Maybe_CombinedRecord);
                 PrepareCalendarFields(
                     t_1.p(),
                     isolate,
@@ -10088,8 +10082,8 @@ pub unsafe fn ToTemporalMonthDay(
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
         {
-            rt::large_temp!(t_3, __Cr_function_fn_56624);
-            rt::large_temp!(t_4, __Cr_function_fn_beb4f);
+            rt::temp!(t_3, __Cr_function_fn_56624);
+            rt::temp!(t_4, __Cr_function_fn_beb4f);
             __Cr_function_fn_56624::__Cr_ctor_Lambda_void_Lambda_647_6c4af(
                 t_3.p(),
                 ToTemporalMonthDay_Lambda_3138 { _empty: 0 },
@@ -10442,11 +10436,11 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
         // e. Let fields be ? PrepareCalendarFields(calendar, value, « year, month,
         // month-code, day », « hour, minute, second, millisecond, microsecond,
         // nanosecond, offset, time-zone », «»).
-        rt::large!(fields, CombinedRecord);
+        rt::local!(fields, CombinedRecord);
         CombinedRecord::ctor(fields);
         let _fields = rt::guard(fields);
         if {
-            rt::large_temp!(t_3, Maybe_CombinedRecord);
+            rt::temp!(t_3, Maybe_CombinedRecord);
             PrepareCalendarFields(
                 t_3.p(),
                 isolate,
@@ -10568,8 +10562,8 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
         let _relative_to = rt::guard(&raw mut relative_to);
         let mut rust_result = rt::room!(result_OwnedRelativeTo_TemporalError);
         {
-            rt::large_temp!(t_8, __Cr_function_fn_b016a);
-            rt::large_temp!(t_9, __Cr_function_fn_c0bde);
+            rt::temp!(t_8, __Cr_function_fn_b016a);
+            rt::temp!(t_9, __Cr_function_fn_c0bde);
             __Cr_function_fn_b016a::ctor_Lambda_void(
                 t_8.p(),
                 GetTemporalRelativeToOptionHandleUndefined_Lambda_3399 { _empty: 0 },
@@ -11475,11 +11469,11 @@ pub unsafe fn GenericWith_JSTemporalPlainDate_PartialDate(
     let _rust_object = rt::guard(&raw mut rust_object);
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind = Calendar::kind(PlainDate::calendar(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust_object)));
-    rt::large!(fields, CombinedRecord);
+    rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
     if {
-        rt::large_temp!(t_1, Maybe_CombinedRecord);
+        rt::temp!(t_1, Maybe_CombinedRecord);
         PrepareCalendarFields(t_1.p(), isolate, kind, options_recvr, flags, required_fields::kPartial);
         !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
     } {
@@ -11529,11 +11523,11 @@ pub unsafe fn GenericWith_ede6(
     let _rust_object = rt::guard(&raw mut rust_object);
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind = Calendar::kind(PlainDateTime::calendar(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust_object)));
-    rt::large!(fields, CombinedRecord);
+    rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
     if {
-        rt::large_temp!(t_1, Maybe_CombinedRecord);
+        rt::temp!(t_1, Maybe_CombinedRecord);
         PrepareCalendarFields(t_1.p(), isolate, kind, options_recvr, flags, required_fields::kPartial);
         !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
     } {
@@ -11583,11 +11577,11 @@ pub unsafe fn GenericWith_99f6(
     let _rust_object = rt::guard(&raw mut rust_object);
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind = Calendar::kind(PlainMonthDay::calendar(CppGCManaged_PlainMonthDay_Ptr::op_arrow(&raw mut rust_object)));
-    rt::large!(fields, CombinedRecord);
+    rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
     if {
-        rt::large_temp!(t_1, Maybe_CombinedRecord);
+        rt::temp!(t_1, Maybe_CombinedRecord);
         PrepareCalendarFields(t_1.p(), isolate, kind, options_recvr, flags, required_fields::kPartial);
         !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
     } {
@@ -11638,11 +11632,11 @@ pub unsafe fn GenericWith_54ce(
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind =
         Calendar::kind(PlainYearMonth::calendar(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust_object)));
-    rt::large!(fields, CombinedRecord);
+    rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
     if {
-        rt::large_temp!(t_1, Maybe_CombinedRecord);
+        rt::temp!(t_1, Maybe_CombinedRecord);
         PrepareCalendarFields(t_1.p(), isolate, kind, options_recvr, flags, required_fields::kPartial);
         !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
     } {
@@ -11692,11 +11686,11 @@ pub unsafe fn GenericWith_e48c(
     let _rust_object = rt::guard(&raw mut rust_object);
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind = Calendar::kind(ZonedDateTime::calendar(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust_object)));
-    rt::large!(fields, CombinedRecord);
+    rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
     if {
-        rt::large_temp!(t_1, Maybe_CombinedRecord);
+        rt::temp!(t_1, Maybe_CombinedRecord);
         PrepareCalendarFields(t_1.p(), isolate, kind, options_recvr, flags, required_fields::kPartial);
         !Maybe_CombinedRecord::MoveTo(t_1.live(), fields)
     } {
@@ -12212,7 +12206,7 @@ impl JSTemporalDuration {
         duration: DirectHandle_JSTemporalDuration,
         temporal_duration_like: DirectHandle_Object,
     ) -> MaybeDirectHandle_JSTemporalDuration {
-        rt::large!(partial, temporal_rs_PartialDuration);
+        rt::local!(partial, temporal_rs_PartialDuration);
         temporal_rs_PartialDuration::ctor(partial);
         if !Maybe_PartialDuration::To(&ToTemporalPartialDurationRecord(isolate, temporal_duration_like), partial) {
             return MaybeDirectHandle_JSTemporalDuration::new(kNullMaybe);
@@ -14306,11 +14300,11 @@ impl JSTemporalPlainMonthDay {
         let calendar = Calendar::kind(PlainMonthDay::calendar(CppGCManaged_PlainMonthDay_Ptr::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(month_day.op_arrow().op_arrow().op_arrow())).0,
         )));
-        rt::large!(fields, CombinedRecord);
+        rt::local!(fields, CombinedRecord);
         CombinedRecord::ctor(fields);
         let _fields = rt::guard(fields);
         if {
-            rt::large_temp!(t_1, Maybe_CombinedRecord);
+            rt::temp!(t_1, Maybe_CombinedRecord);
             PrepareCalendarFields(
                 t_1.p(),
                 isolate,
@@ -14854,11 +14848,11 @@ impl JSTemporalPlainYearMonth {
         let calendar = Calendar::kind(PlainYearMonth::calendar(CppGCManaged_PlainYearMonth_Ptr::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(year_month.op_arrow().op_arrow().op_arrow())).0,
         )));
-        rt::large!(fields, CombinedRecord);
+        rt::local!(fields, CombinedRecord);
         CombinedRecord::ctor(fields);
         let _fields = rt::guard(fields);
         if {
-            rt::large_temp!(t_1, Maybe_CombinedRecord);
+            rt::temp!(t_1, Maybe_CombinedRecord);
             PrepareCalendarFields(
                 t_1.p(),
                 isolate,
@@ -15785,9 +15779,9 @@ impl JSTemporalZonedDateTime {
             return MaybeDirectHandle_JSTemporalZonedDateTime::new(kNullMaybe);
         }
         let tz_str = Cast_String__Object_DirectHandle(time_zone_like, SourceLocation::CurrentIfDebug());
-        let mut tz_stdstr = rt::room!(string);
-        String_::ToStdString(&raw mut tz_stdstr, tz_str.op_arrow().op_arrow().op_arrow());
-        let _tz_stdstr = rt::guard(&raw mut tz_stdstr);
+        rt::local!(tz_stdstr, string);
+        String_::ToStdString(tz_stdstr, tz_str.op_arrow().op_arrow().op_arrow());
+        let _tz_stdstr = rt::guard(tz_stdstr);
         // 5. Let timeZoneParse be ? ParseTimeZoneIdentifier(timeZone).
         // 6. If timeZoneParse.[[OffsetMinutes]] is empty, then
         //   a. Let identifierRecord be
@@ -15802,7 +15796,7 @@ impl JSTemporalZonedDateTime {
             &mut ExtractRustResult_TimeZone(
                 isolate,
                 &mut temporal_rs_TimeZone::try_from_identifier_str_with_provider(
-                    string::to_string_view(&raw const tz_stdstr),
+                    string::to_string_view(tz_stdstr),
                     TimeZoneProvider(),
                 ),
             ),
@@ -16635,9 +16629,9 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle_JSTemporalZonedDateTime,
     ) -> MaybeDirectHandle_String_ {
-        let mut id = rt::room!(string);
-        string::ctor(&raw mut id);
-        let _id = rt::guard(&raw mut id);
+        rt::local!(id, string);
+        string::ctor(id);
+        let _id = rt::guard(id);
         if {
             rt::temp!(t_3, CppGCManaged_ZonedDateTime_Ptr);
             let mut t_4 = rt::room!(temporal_rs_TimeZone);
@@ -16655,15 +16649,15 @@ impl JSTemporalZonedDateTime {
                 );
                 t_2.live()
             });
-            !Maybe_string::MoveTo(t_1.live(), &raw mut id)
+            !Maybe_string::MoveTo(t_1.live(), id)
         } {
             return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const id));
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendString(builder, string::to_string_view(id));
         MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-            IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+            IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
         )
     }
 
@@ -16672,9 +16666,9 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle_JSTemporalZonedDateTime,
     ) -> MaybeDirectHandle_String_ {
-        let mut offset = rt::room!(string);
-        string::ctor(&raw mut offset);
-        let _offset = rt::guard(&raw mut offset);
+        rt::local!(offset, string);
+        string::ctor(offset);
+        let _offset = rt::guard(offset);
         if {
             rt::temp!(t_3, CppGCManaged_ZonedDateTime_Ptr);
             rt::temp!(t_2, result_string_TemporalError);
@@ -16689,15 +16683,15 @@ impl JSTemporalZonedDateTime {
                 );
                 t_2.live()
             });
-            !Maybe_string::MoveTo(t_1.live(), &raw mut offset)
+            !Maybe_string::MoveTo(t_1.live(), offset)
         } {
             return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const offset));
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendString(builder, string::to_string_view(offset));
         MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-            IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+            IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
         )
     }
 
@@ -17565,14 +17559,14 @@ pub static JSTemporalInstant_Since_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.since"));
 
 pub unsafe fn JSTemporalNowTimeZoneId(isolate: *mut Isolate) -> MaybeDirectHandle_String_ {
-    let mut tz_str = rt::room!(string);
-    Intl::DefaultTimeZone(&raw mut tz_str);
-    let _tz_str = rt::guard(&raw mut tz_str);
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendString(&raw mut builder, string::to_string_view(&raw const tz_str));
+    rt::local!(tz_str, string);
+    Intl::DefaultTimeZone(tz_str);
+    let _tz_str = rt::guard(tz_str);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendString(builder, string::to_string_view(tz_str));
     MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
 

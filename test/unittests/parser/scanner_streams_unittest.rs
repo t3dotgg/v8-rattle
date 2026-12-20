@@ -653,11 +653,11 @@ impl ScannerStreamsTest_Utf8StreamAsciiOnly_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut chunks: [*const i8; 4] = [c"abc".as_ptr(), c"def".as_ptr(), c"ghi".as_ptr(), rt::EMPTY.as_ptr()];
-        let mut chunk_source = rt::room!(ChunkSource);
-        ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-        let _chunk_source = rt::guard(&raw mut chunk_source);
+        rt::local!(chunk_source, ChunkSource);
+        ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+        let _chunk_source = rt::guard(chunk_source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut chunk_source.base.base,
+            &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -770,11 +770,11 @@ impl ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut chunks: [*const i8; 2] = [c"\xef\xbf\xbf\xef\xbf\xbf".as_ptr(), rt::EMPTY.as_ptr()];
-        let mut chunk_source = rt::room!(ChunkSource);
-        ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-        let _chunk_source = rt::guard(&raw mut chunk_source);
+        rt::local!(chunk_source, ChunkSource);
+        ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+        let _chunk_source = rt::guard(chunk_source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut chunk_source.base.base,
+            &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -890,11 +890,11 @@ impl ScannerStreamsTest_Utf8StreamBOM_Test {
         let mut data: [i8; 19] = [-17, -69, -65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         strncpy((&raw mut data as *mut i8).add(3), unicode_utf8.p() as *const i8, size_of::<[i8; 16]>());
         let mut chunks: [*const i8; 2] = [&raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
-        let mut chunk_source = rt::room!(ChunkSource);
-        ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-        let _chunk_source = rt::guard(&raw mut chunk_source);
+        rt::local!(chunk_source, ChunkSource);
+        ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+        let _chunk_source = rt::guard(chunk_source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut chunk_source.base.base,
+            &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -1037,12 +1037,12 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
         {
             let mut chunks: [*const i8; 3] =
                 [&raw mut partial_bom as *const i8, &raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -1067,12 +1067,12 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
                 &raw mut data as *const i8,
                 b"\0\0".as_ptr() as *const i8,
             ];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source_2 = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source_2 = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream_2 = rt::guard(&raw mut stream);
@@ -1188,11 +1188,11 @@ impl ScannerStreamsTest_Utf8SplitMultiBOM_Test {
         // Construct chunks with a split BOM followed by another split BOM.
         let mut chunks: [*const i8; 4] =
             [c"\xef\xbb".as_ptr(), c"\xbf\xef\xbb".as_ptr(), c"\xbf".as_ptr(), rt::EMPTY.as_ptr()];
-        let mut chunk_source = rt::room!(ChunkSource);
-        ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-        let _chunk_source = rt::guard(&raw mut chunk_source);
+        rt::local!(chunk_source, ChunkSource);
+        ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+        let _chunk_source = rt::guard(chunk_source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut chunk_source.base.base,
+            &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -1301,18 +1301,18 @@ impl ScannerStreamsTest_Utf8AdvanceUntil_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let line_term = b'\n' as i8;
         let kLen: usize = size_of::<[i8; 16]>();
-        rt::large!(data, [i8; 17]);
+        rt::local!(data, [i8; 17]);
         strncpy(data as *mut i8, unicode_utf8.p() as *const i8, kLen);
         (*data)[15] = line_term;
         (*data)[16] = 0;
         {
             let mut chunks: [*const i8; 2] = [data as *const i8, b"\0\0".as_ptr() as *const i8];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -1436,21 +1436,21 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
         let mut data: [i8; 5] = [b'a' as i8, b'b' as i8, b'\n' as i8, b'c' as i8, 0];
         {
             let mut chunks: [*const i8; 2] = [&raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
-            let mut chunk_source_a = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source_a, &raw mut chunks as *mut *const i8);
-            let _chunk_source_a = rt::guard(&raw mut chunk_source_a);
+            rt::local!(chunk_source_a, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source_a, &raw mut chunks as *mut *const i8);
+            let _chunk_source_a = rt::guard(chunk_source_a);
             let mut stream_advance =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source_a.base.base,
+                    &raw mut (*chunk_source_a).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream_advance = rt::guard(&raw mut stream_advance);
-            let mut chunk_source_au = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source_au, &raw mut chunks as *mut *const i8);
-            let _chunk_source_au = rt::guard(&raw mut chunk_source_au);
+            rt::local!(chunk_source_au, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source_au, &raw mut chunks as *mut *const i8);
+            let _chunk_source_au = rt::guard(chunk_source_au);
             let mut stream_advance_until =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source_au.base.base,
+                    &raw mut (*chunk_source_au).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream_advance_until = rt::guard(&raw mut stream_advance_until);
@@ -1585,7 +1585,7 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::large!(buffer, [i8; 20]);
+        rt::local!(buffer, [i8; 20]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1604,12 +1604,12 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
                 (buffer as *mut i8).add(i).add(1) as *const i8,
                 (buffer as *mut i8).add(len).add(2) as *const i8,
             ];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -1733,7 +1733,7 @@ impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::large!(buffer, [i8; 19]);
+        rt::local!(buffer, [i8; 19]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1751,12 +1751,12 @@ impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
                 (buffer as *mut i8).add(i).add(1) as *const i8,
                 (buffer as *mut i8).add(len).add(2) as *const i8,
             ];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -1873,7 +1873,7 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Have each byte as a single-byte chunk.
         let len: usize = 15;
-        rt::large!(buffer, [i8; 20]);
+        rt::local!(buffer, [i8; 20]);
         for i in 1..len.wrapping_sub(1) {
             // Copy source string into buffer, make a single-byte chunk at i.
             rt::memcpy(buffer as *mut rt::c_void, unicode_utf8.p() as *const rt::c_void, i);
@@ -1893,12 +1893,12 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
                 (buffer as *mut i8).add(i).add(3) as *const i8,
                 (buffer as *mut i8).add(len).add(3) as *const i8,
             ];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -2183,23 +2183,23 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     {
         let data: *const u8 = one_byte_vector.begin();
         let data_end: *const u8 = one_byte_vector.end();
-        let mut single_chunk = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut single_chunk, data, 1, rt::ptr_diff(data_end, data) as usize, false);
-        let _single_chunk = rt::guard(&raw mut single_chunk);
+        rt::local!(single_chunk, ChunkSource);
+        ChunkSource::ctor_u8_ptr(single_chunk, data, 1, rt::ptr_diff(data_end, data) as usize, false);
+        let _single_chunk = rt::guard(single_chunk);
         let mut one_byte_streaming_stream =
             unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut single_chunk.base.base,
+                &raw mut (*single_chunk).base.base,
                 ScriptCompiler_StreamedSource::ONE_BYTE,
             ));
         let _one_byte_streaming_stream = rt::guard(&raw mut one_byte_streaming_stream);
         TestCharacterStream(one_byte_source, one_byte_streaming_stream.get(), length, start, end);
-        let mut many_chunks = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
-        let _many_chunks = rt::guard(&raw mut many_chunks);
+        rt::local!(many_chunks, ChunkSource);
+        ChunkSource::ctor_u8_ptr(many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
+        let _many_chunks = rt::guard(many_chunks);
         unique_ptr_Utf16CharacterStream::reset(
             &raw mut one_byte_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut many_chunks.base.base,
+                &raw mut (*many_chunks).base.base,
                 ScriptCompiler_StreamedSource::ONE_BYTE,
             ),
         );
@@ -2209,23 +2209,23 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     {
         let data: *const u8 = one_byte_vector.begin();
         let data_end: *const u8 = one_byte_vector.end();
-        let mut chunks = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut chunks, data, 1, rt::ptr_diff(data_end, data) as usize, false);
-        let _chunks = rt::guard(&raw mut chunks);
+        rt::local!(chunks, ChunkSource);
+        ChunkSource::ctor_u8_ptr(chunks, data, 1, rt::ptr_diff(data_end, data) as usize, false);
+        let _chunks = rt::guard(chunks);
         let mut utf8_streaming_stream =
             unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut chunks.base.base,
+                &raw mut (*chunks).base.base,
                 ScriptCompiler_StreamedSource::UTF8,
             ));
         let _utf8_streaming_stream = rt::guard(&raw mut utf8_streaming_stream);
         TestCharacterStream(one_byte_source, utf8_streaming_stream.get(), length, start, end);
-        let mut many_chunks = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
-        let _many_chunks_2 = rt::guard(&raw mut many_chunks);
+        rt::local!(many_chunks, ChunkSource);
+        ChunkSource::ctor_u8_ptr(many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
+        let _many_chunks_2 = rt::guard(many_chunks);
         unique_ptr_Utf16CharacterStream::reset(
             &raw mut utf8_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut many_chunks.base.base,
+                &raw mut (*many_chunks).base.base,
                 ScriptCompiler_StreamedSource::UTF8,
             ),
         );
@@ -2235,23 +2235,23 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     {
         let data = two_byte_vector.begin() as *const u8;
         let data_end = two_byte_vector.end() as *const u8;
-        let mut chunks = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut chunks, data, 2, rt::ptr_diff(data_end, data) as usize, false);
-        let _chunks_2 = rt::guard(&raw mut chunks);
+        rt::local!(chunks, ChunkSource);
+        ChunkSource::ctor_u8_ptr(chunks, data, 2, rt::ptr_diff(data_end, data) as usize, false);
+        let _chunks_2 = rt::guard(chunks);
         let mut two_byte_streaming_stream =
             unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut chunks.base.base,
+                &raw mut (*chunks).base.base,
                 ScriptCompiler_StreamedSource::TWO_BYTE,
             ));
         let _two_byte_streaming_stream = rt::guard(&raw mut two_byte_streaming_stream);
         TestCharacterStream(one_byte_source, two_byte_streaming_stream.get(), length, start, end);
-        let mut many_chunks = rt::room!(ChunkSource);
-        ChunkSource::ctor_u8_ptr(&raw mut many_chunks, data, 2, rt::ptr_diff(data_end, data) as usize, true);
-        let _many_chunks_3 = rt::guard(&raw mut many_chunks);
+        rt::local!(many_chunks, ChunkSource);
+        ChunkSource::ctor_u8_ptr(many_chunks, data, 2, rt::ptr_diff(data_end, data) as usize, true);
+        let _many_chunks_3 = rt::guard(many_chunks);
         unique_ptr_Utf16CharacterStream::reset(
             &raw mut two_byte_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut many_chunks.base.base,
+                &raw mut (*many_chunks).base.base,
                 ScriptCompiler_StreamedSource::TWO_BYTE,
             ),
         );
@@ -2272,15 +2272,15 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        let mut single_chunk = rt::room!(FlexibleChunkSource);
+        rt::local!(single_chunk, FlexibleChunkSource);
         {
             rt::temp!(t_2, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_2.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut single_chunk, t_2.live());
+            FlexibleChunkSource::ctor(single_chunk, t_2.live());
         }
-        let _single_chunk_2 = rt::guard(&raw mut single_chunk);
+        let _single_chunk_2 = rt::guard(single_chunk);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut single_chunk.base.base,
+            &raw mut (*single_chunk).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -2303,17 +2303,17 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
             i = i.wrapping_add(chunk_size);
             chunk_size = chunk_size.wrapping_add(1);
         }
-        let mut many_chunks = rt::room!(FlexibleChunkSource);
+        rt::local!(many_chunks, FlexibleChunkSource);
         {
             rt::temp!(t_3, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_3.p(), &raw const many_chunks_vec);
-            FlexibleChunkSource::ctor(&raw mut many_chunks, t_3.live());
+            FlexibleChunkSource::ctor(many_chunks, t_3.live());
         }
-        let _many_chunks_4 = rt::guard(&raw mut many_chunks);
+        let _many_chunks_4 = rt::guard(many_chunks);
         unique_ptr_Utf16CharacterStream::reset(
             &raw mut stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
-                &raw mut many_chunks.base.base,
+                &raw mut (*many_chunks).base.base,
                 ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
             ),
         );
@@ -2332,15 +2332,15 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
                 script_compiler_flexible_external_source_stream_chunk_encoding::kTwoByte,
             ),
         );
-        let mut single_chunk = rt::room!(FlexibleChunkSource);
+        rt::local!(single_chunk, FlexibleChunkSource);
         {
             rt::temp!(t_4, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_4.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut single_chunk, t_4.live());
+            FlexibleChunkSource::ctor(single_chunk, t_4.live());
         }
-        let _single_chunk_3 = rt::guard(&raw mut single_chunk);
+        let _single_chunk_3 = rt::guard(single_chunk);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut single_chunk.base.base,
+            &raw mut (*single_chunk).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream_2 = rt::guard(&raw mut stream);
@@ -2370,15 +2370,15 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
             );
             i = i.wrapping_add(chunk_len);
         }
-        let mut mixed_chunks = rt::room!(FlexibleChunkSource);
+        rt::local!(mixed_chunks, FlexibleChunkSource);
         {
             rt::temp!(t_5, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_5.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut mixed_chunks, t_5.live());
+            FlexibleChunkSource::ctor(mixed_chunks, t_5.live());
         }
-        let _mixed_chunks = rt::guard(&raw mut mixed_chunks);
+        let _mixed_chunks = rt::guard(mixed_chunks);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut mixed_chunks.base.base,
+            &raw mut (*mixed_chunks).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream_3 = rt::guard(&raw mut stream);
@@ -2441,15 +2441,15 @@ impl ScannerStreamsTest_CharacterStreams_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         TestCharacterStreams(c"abcdefghi".as_ptr(), 9, 0, 0);
         TestCharacterStreams(b"abc\0\n\r\x7f\0".as_ptr() as *const i8, 7, 0, 0);
         TestCharacterStreams(b"\0\0".as_ptr() as *const i8, 1, 0, 0);
         TestCharacterStreams(rt::EMPTY.as_ptr(), 0, 0, 0);
         // 4k large buffer.
-        rt::large!(buffer, [i8; 4097]);
+        rt::local!(buffer, [i8; 4097]);
         let mut i: u32 = 0;
         while (i as usize) < size_of::<[i8; 4097]>() {
             *(buffer as *mut i8).offset(i as isize) = (i & 0x7F) as i8;
@@ -2564,18 +2564,18 @@ impl ScannerStreamsTest_Regress651333_Test {
                 // Read len bytes from bytes, and compare against the expected unicode
                 // characters. Expect kBadChar ( == Unicode replacement char == code point
                 // 65533) instead of the incorrectly coded Latin1 char.
-                let mut chunks = rt::room!(ChunkSource);
+                rt::local!(chunks, ChunkSource);
                 ChunkSource::ctor_u8_ptr(
-                    &raw mut chunks,
+                    chunks,
                     ScannerStreamsTest_Regress651333_Test_TestBody_bytes.p() as *const u8,
                     1,
                     len,
                     false,
                 );
-                let _chunks = rt::guard(&raw mut chunks);
+                let _chunks = rt::guard(chunks);
                 let mut stream =
                     unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                        &raw mut chunks.base.base,
+                        &raw mut (*chunks).base.base,
                         ScriptCompiler_StreamedSource::UTF8,
                     ));
                 let _stream = rt::guard(&raw mut stream);
@@ -2658,12 +2658,12 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
     let mut c: usize = 0;
     while c < vector_vector_u16::size(unicode_expected) {
         {
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor(&raw mut chunk_source, *cases.add(c));
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor(chunk_source, *cases.add(c));
+            let _chunk_source = rt::guard(chunk_source);
             let mut stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _stream = rt::guard(&raw mut stream);
@@ -2747,7 +2747,7 @@ impl ScannerStreamsTest_Regress6377_Test {
             b"\xc3\0\xbfa\0\0".as_ptr() as *const i8,
             b"\xf0\x90\x80\0\x80a\xc3\0\xbf\0\0".as_ptr() as *const i8,
         ];
-        let mut unicode_expected = rt::room!(vector_vector_u16);
+        rt::local!(unicode_expected, vector_vector_u16);
         {
             let mut t_4 = rt::room!([u16; 2]);
             let mut t_5 = rt::room!([u16; 2]);
@@ -2790,14 +2790,14 @@ impl ScannerStreamsTest_Regress6377_Test {
                 },
             );
             vector_vector_u16::ctor_initializer_list_vector_u16(
-                &raw mut unicode_expected,
+                unicode_expected,
                 initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 4 },
             );
         }
-        let _unicode_expected = rt::guard(&raw mut unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(&raw const unicode_expected), size_of::<[i8; 4]>());
+        let _unicode_expected = rt::guard(unicode_expected);
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 4]>());
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
-        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, &raw const unicode_expected);
+        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
 }
 
@@ -2901,7 +2901,7 @@ impl ScannerStreamsTest_Regress6836_Test {
             b"X\xc2\0\0".as_ptr() as *const i8,
             b"X\xe0\xbf\0\0".as_ptr() as *const i8,
         ];
-        let mut unicode_expected = rt::room!(vector_vector_u16);
+        rt::local!(unicode_expected, vector_vector_u16);
         {
             let mut t_4 = rt::room!([u16; 2]);
             let mut t_5 = rt::room!([u16; 2]);
@@ -2933,14 +2933,14 @@ impl ScannerStreamsTest_Regress6836_Test {
                 },
             );
             vector_vector_u16::ctor_initializer_list_vector_u16(
-                &raw mut unicode_expected,
+                unicode_expected,
                 initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 3 },
             );
         }
-        let _unicode_expected = rt::guard(&raw mut unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(&raw const unicode_expected), size_of::<[i8; 3]>());
+        let _unicode_expected = rt::guard(unicode_expected);
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 3]>());
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
-        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, &raw const unicode_expected);
+        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
 }
 
@@ -3049,14 +3049,14 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
             b"X\xed\xa0\x80Y\0\0".as_ptr() as *const i8,
             b"X\xf4\x90\x80\x80Y\0\0".as_ptr() as *const i8,
         ];
-        let mut unicode_expected = rt::room!(vector_vector_u16);
+        rt::local!(unicode_expected, vector_vector_u16);
         {
             let mut t_4 = rt::room!([u16; 4]);
             let mut t_5 = rt::room!([u16; 5]);
             let mut t_6 = rt::room!([u16; 6]);
             let mut t_7 = rt::room!([u16; 5]);
             let mut t_8 = rt::room!([u16; 6]);
-            rt::large_temp!(t_1, [__Cr_vector_u16_afb8d; 6]);
+            rt::temp!(t_1, [__Cr_vector_u16_afb8d; 6]);
             let a_2 = t_1.p() as *mut __Cr_vector_u16_afb8d;
             let t_3: [u16; 4] = [0x58, 0xFFFD, 0xFFFD, 0x59];
             __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
@@ -3114,14 +3114,14 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                 },
             );
             vector_vector_u16::ctor_initializer_list_vector_u16(
-                &raw mut unicode_expected,
+                unicode_expected,
                 initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 6 },
             );
         }
-        let _unicode_expected = rt::guard(&raw mut unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(&raw const unicode_expected), size_of::<[i8; 6]>());
+        let _unicode_expected = rt::guard(unicode_expected);
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 6]>());
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
-        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, &raw const unicode_expected);
+        TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
 }
 
@@ -3227,9 +3227,9 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let string: *const i8 = c"abcd".as_ptr();
         let length = rt::strlen(string) as i32;
         let mut two_byte_string_global = Global_String_::new();
@@ -3283,14 +3283,14 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
                 HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base);
         }
         // We need to invoke GC without stack, otherwise no compaction is performed.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         // 1st GC moves `two_byte_string` to old space and 2nd GC evacuates it within
         // old space.
         v8_TestWithIsolate::InvokeMajorGC(
@@ -3452,9 +3452,9 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let string: *const u16 = (const { &rt::utf16::<5>("abc☃") }).as_ptr();
         let length = char_traits_u16::length(string) as i32;
         let mut two_byte_string_global = Global_String_::new();
@@ -3505,14 +3505,14 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
                 HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base);
         }
         // We need to invoke GC without stack, otherwise no compaction is performed.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         // 1st GC moves `two_byte_string` to old space and 2nd GC evacuates it within
         // old space.
         v8_TestWithIsolate::InvokeMajorGC(
@@ -3676,9 +3676,9 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let factory = crate::src::execution::isolate::Isolate::factory(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         ));
@@ -3798,12 +3798,12 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
         // Chunk sources are cloneable.
         {
             let mut chunks: [*const i8; 3] = [c"1234".as_ptr(), c"5678".as_ptr(), rt::EMPTY.as_ptr()];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source = rt::guard(chunk_source);
             let mut one_byte_streaming_stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::ONE_BYTE,
                 ));
             let _one_byte_streaming_stream = rt::guard(&raw mut one_byte_streaming_stream);
@@ -3811,12 +3811,12 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
         }
         {
             let mut chunks: [*const i8; 3] = [c"1234".as_ptr(), c"5678".as_ptr(), rt::EMPTY.as_ptr()];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_i8(&raw mut chunk_source, &raw mut chunks as *mut *const i8);
-            let _chunk_source_2 = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
+            let _chunk_source_2 = rt::guard(chunk_source);
             let mut utf8_streaming_stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
             let _utf8_streaming_stream = rt::guard(&raw mut utf8_streaming_stream);
@@ -3834,12 +3834,12 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
                 (const { &rt::utf16::<5>("5678") }).as_ptr(),
                 (const { &rt::utf16::<1>("") }).as_ptr(),
             ];
-            let mut chunk_source = rt::room!(ChunkSource);
-            ChunkSource::ctor_u16(&raw mut chunk_source, &raw mut chunks as *mut *const u16);
-            let _chunk_source_3 = rt::guard(&raw mut chunk_source);
+            rt::local!(chunk_source, ChunkSource);
+            ChunkSource::ctor_u16(chunk_source, &raw mut chunks as *mut *const u16);
+            let _chunk_source_3 = rt::guard(chunk_source);
             let mut two_byte_streaming_stream =
                 unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut chunk_source.base.base,
+                    &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::TWO_BYTE,
                 ));
             let _two_byte_streaming_stream = rt::guard(&raw mut two_byte_streaming_stream);
@@ -4187,10 +4187,10 @@ impl ScannerStreamsTest_Regress523440299_Test {
         let mut c1 = vector_u8::new();
         let _c1 = rt::guard(&raw mut c1);
         vector_u8::reserve(&raw mut c1, kChunkSize);
-        let mut head = rt::room!(string);
-        string::ctor_0(&raw mut head, c"*/\nfunction f(arguments){\"use strict\";".as_ptr(), rt::zeroed!(allocator_i8));
-        let _head = rt::guard(&raw mut head);
-        for c in rt::values(string::begin(&raw mut head).__i_, string::end(&raw mut head).__i_) {
+        rt::local!(head, string);
+        string::ctor_0(head, c"*/\nfunction f(arguments){\"use strict\";".as_ptr(), rt::zeroed!(allocator_i8));
+        let _head = rt::guard(head);
+        for c in rt::values(string::begin(head).__i_, string::end(head).__i_) {
             vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut (c as u8));
         }
         let M: usize = 50;
@@ -4211,7 +4211,7 @@ impl ScannerStreamsTest_Regress523440299_Test {
         }
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c2, &mut b'}');
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c2, &mut b'\n');
-        let mut chunks = rt::room!(vector_vector_u8);
+        rt::local!(chunks, vector_vector_u8);
         {
             rt::temp!(t_1, [vector_u8; 3]);
             let a_2 = t_1.p() as *mut vector_u8;
@@ -4219,16 +4219,16 @@ impl ScannerStreamsTest_Regress523440299_Test {
             vector_u8::ctor_vector_u8_ref(a_2.add(1), &raw const c1);
             vector_u8::ctor_vector_u8_ref(a_2.add(2), &raw const c2);
             vector_vector_u8::ctor_initializer_list_vector_u8(
-                &raw mut chunks,
+                chunks,
                 initializer_list_vector_u8 { __begin_: t_1.live() as *const vector_u8, __size_: 3 },
             );
         }
-        let _chunks = rt::guard(&raw mut chunks);
-        let mut chunk_source = rt::room!(ChunkSource);
-        ChunkSource::ctor_vector_vector_u8_ref(&raw mut chunk_source, &raw const chunks);
-        let _chunk_source = rt::guard(&raw mut chunk_source);
+        let _chunks = rt::guard(chunks);
+        rt::local!(chunk_source, ChunkSource);
+        ChunkSource::ctor_vector_vector_u8_ref(chunk_source, chunks);
+        let _chunk_source = rt::guard(chunk_source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut chunk_source.base.base,
+            &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -4365,15 +4365,15 @@ impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        let mut source = rt::room!(FlexibleChunkSource);
+        rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_2, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_2.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut source, t_2.live());
+            FlexibleChunkSource::ctor(source, t_2.live());
         }
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut source.base.base,
+            &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -4518,15 +4518,15 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        let mut source = rt::room!(FlexibleChunkSource);
+        rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut source, t_1.live());
+            FlexibleChunkSource::ctor(source, t_1.live());
         }
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut source.base.base,
+            &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -4736,15 +4736,15 @@ impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kTwoByte,
             ),
         );
-        let mut source = rt::room!(FlexibleChunkSource);
+        rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut source, t_1.live());
+            FlexibleChunkSource::ctor(source, t_1.live());
         }
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut source.base.base,
+            &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
@@ -4873,15 +4873,15 @@ impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        let mut source = rt::room!(FlexibleChunkSource);
+        rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
             __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
-            FlexibleChunkSource::ctor(&raw mut source, t_1.live());
+            FlexibleChunkSource::ctor(source, t_1.live());
         }
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-            &raw mut source.base.base,
+            &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);

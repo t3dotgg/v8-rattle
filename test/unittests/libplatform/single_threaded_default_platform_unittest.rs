@@ -219,9 +219,9 @@ impl SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope = rt::guard(context_scope);
             WithIsolateScopeMixin_af6f::RunJS(
                 this as *mut WithIsolateScopeMixin_af6f,
                 c"function f() {  for (let i = 0; i < 10; i++)    (new Array(10)).fill(0);  return 0;}f();".as_ptr(),

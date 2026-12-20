@@ -142,7 +142,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -438,7 +438,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -734,7 +734,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -1030,7 +1030,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -1326,7 +1326,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -1622,7 +1622,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -1918,7 +1918,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -2214,7 +2214,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::large!(test_buf, array_i8_1024);
+    rt::local!(test_buf, array_i8_1024);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
@@ -2431,15 +2431,15 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -2467,7 +2467,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2489,7 +2489,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2509,8 +2509,8 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
         *data.offset(i as isize) = i as f64;
     }
     ObjectWithExternalArrayTestHelper_f64(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Float64Array(ta),
         kElementCount,
         array_type,
@@ -2534,15 +2534,15 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -2573,7 +2573,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2595,7 +2595,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2615,8 +2615,8 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
         *data.offset(i as isize) = i as f64;
     }
     ObjectWithExternalArrayTestHelper_f64(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Float64Array(ta),
         kElementCount,
         array_type,
@@ -2644,15 +2644,15 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -2680,7 +2680,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2702,7 +2702,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2722,8 +2722,8 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
         *data.offset(i as isize) = i as f32;
     }
     ObjectWithExternalArrayTestHelper_f32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Float32Array(ta),
         kElementCount,
         array_type,
@@ -2747,15 +2747,15 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -2786,7 +2786,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2808,7 +2808,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2828,8 +2828,8 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
         *data.offset(i as isize) = i as f32;
     }
     ObjectWithExternalArrayTestHelper_f32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Float32Array(ta),
         kElementCount,
         array_type,
@@ -2853,15 +2853,15 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
 
 pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -2888,7 +2888,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2910,7 +2910,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -2930,8 +2930,8 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
         *data.offset(i as isize) = i;
     }
     ObjectWithExternalArrayTestHelper_i32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int32Array(ta),
         kElementCount,
         array_type,
@@ -2959,15 +2959,15 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -2995,7 +2995,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3017,7 +3017,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3037,8 +3037,8 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
         *data.offset(i as isize) = i;
     }
     ObjectWithExternalArrayTestHelper_i32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int32Array(ta),
         kElementCount,
         array_type,
@@ -3062,15 +3062,15 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -3097,7 +3097,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3119,7 +3119,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3139,8 +3139,8 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
         *data.offset(i as isize) = i as i16;
     }
     ObjectWithExternalArrayTestHelper_i16(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int16Array(ta),
         kElementCount,
         array_type,
@@ -3168,15 +3168,15 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -3204,7 +3204,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3226,7 +3226,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3246,8 +3246,8 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
         *data.offset(i as isize) = i as i16;
     }
     ObjectWithExternalArrayTestHelper_i16(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int16Array(ta),
         kElementCount,
         array_type,
@@ -3271,15 +3271,15 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -3306,7 +3306,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3328,7 +3328,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3348,8 +3348,8 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
         *data.offset(i as isize) = i as i8;
     }
     ObjectWithExternalArrayTestHelper_i8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int8Array(ta),
         kElementCount,
         array_type,
@@ -3377,15 +3377,15 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -3413,7 +3413,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3435,7 +3435,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3455,8 +3455,8 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
         *data.offset(i as isize) = i as i8;
     }
     ObjectWithExternalArrayTestHelper_i8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Int8Array(ta),
         kElementCount,
         array_type,
@@ -3480,15 +3480,15 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -3515,7 +3515,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3537,7 +3537,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3557,8 +3557,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
         *data.offset(i as isize) = i as u8;
     }
     ObjectWithExternalArrayTestHelper_u8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint8Array(ta),
         kElementCount,
         array_type,
@@ -3586,15 +3586,15 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -3622,7 +3622,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3644,7 +3644,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3664,8 +3664,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
         *data.offset(i as isize) = i as u8;
     }
     ObjectWithExternalArrayTestHelper_u8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint8Array(ta),
         kElementCount,
         array_type,
@@ -3693,15 +3693,15 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     high: isize,
 ) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -3729,7 +3729,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3751,7 +3751,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3771,8 +3771,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
         *data.offset(i as isize) = i as u8;
     }
     ObjectWithExternalArrayTestHelper_u8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint8ClampedArray(ta),
         kElementCount,
         array_type,
@@ -3796,15 +3796,15 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
 
 pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -3835,7 +3835,7 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3857,7 +3857,7 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3877,8 +3877,8 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
         *data.offset(i as isize) = i as u8;
     }
     ObjectWithExternalArrayTestHelper_u8(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint8ClampedArray(ta),
         kElementCount,
         array_type,
@@ -3902,15 +3902,15 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
 
 pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -3937,7 +3937,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3959,7 +3959,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -3979,8 +3979,8 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
         *data.offset(i as isize) = i as u32;
     }
     ObjectWithExternalArrayTestHelper_u32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint32Array(ta),
         kElementCount,
         array_type,
@@ -4004,15 +4004,15 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
 
 pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -4043,7 +4043,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4065,7 +4065,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4085,8 +4085,8 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
         *data.offset(i as isize) = i as u32;
     }
     ObjectWithExternalArrayTestHelper_u32(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint32Array(ta),
         kElementCount,
         array_type,
@@ -4110,15 +4110,15 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
 
 pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -4145,7 +4145,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4167,7 +4167,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4187,8 +4187,8 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
         *data.offset(i as isize) = i as u16;
     }
     ObjectWithExternalArrayTestHelper_u16(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint16Array(ta),
         kElementCount,
         array_type,
@@ -4212,15 +4212,15 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
 
 pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArrayType, low: isize, high: isize) {
     let kElementCount: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -4251,7 +4251,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4273,7 +4273,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
@@ -4293,8 +4293,8 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
         *data.offset(i as isize) = i as u16;
     }
     ObjectWithExternalArrayTestHelper_u16(
-        LocalContext::isolate(&raw const env),
-        LocalContext::local(&raw const env),
+        LocalContext::isolate(env),
+        LocalContext::local(env),
         Local_TypedArray::new_Uint16Array(ta),
         kElementCount,
         array_type,
@@ -4556,15 +4556,15 @@ pub unsafe fn start_register_test_Uint8ClampedArray() {
 
 pub unsafe fn TestDataView() {
     let kSize: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
@@ -4586,7 +4586,7 @@ pub unsafe fn TestDataView() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
@@ -4597,7 +4597,7 @@ pub unsafe fn TestDataView() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
@@ -4898,15 +4898,15 @@ pub unsafe fn start_register_test_SharedUint8ClampedArray() {
 
 pub unsafe fn TestSharedDataView() {
     let kSize: i32 = 50;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
@@ -4928,7 +4928,7 @@ pub unsafe fn TestSharedDataView() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
                 Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
@@ -4939,7 +4939,7 @@ pub unsafe fn TestSharedDataView() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
                 Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
@@ -4985,15 +4985,15 @@ pub unsafe fn start_register_test_SharedDataView() {
 }
 
 pub unsafe fn TestIsUint8Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint8Array(ab)".as_ptr());
     rt::check!(
@@ -5028,15 +5028,15 @@ pub unsafe fn start_register_test_IsUint8Array() {
 }
 
 pub unsafe fn TestIsInt8Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int8Array(ab)".as_ptr());
     rt::check!(
@@ -5071,15 +5071,15 @@ pub unsafe fn start_register_test_IsInt8Array() {
 }
 
 pub unsafe fn TestIsUint16Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint16Array(ab)".as_ptr());
     rt::check!(
@@ -5114,15 +5114,15 @@ pub unsafe fn start_register_test_IsUint16Array() {
 }
 
 pub unsafe fn TestIsInt16Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int16Array(ab)".as_ptr());
     rt::check!(
@@ -5157,15 +5157,15 @@ pub unsafe fn start_register_test_IsInt16Array() {
 }
 
 pub unsafe fn TestIsUint32Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint32Array(ab)".as_ptr());
     rt::check!(
@@ -5200,15 +5200,15 @@ pub unsafe fn start_register_test_IsUint32Array() {
 }
 
 pub unsafe fn TestIsInt32Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int32Array(ab)".as_ptr());
     rt::check!(
@@ -5243,15 +5243,15 @@ pub unsafe fn start_register_test_IsInt32Array() {
 }
 
 pub unsafe fn TestIsFloat32Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Float32Array(ab)".as_ptr());
     rt::check!(
@@ -5286,15 +5286,15 @@ pub unsafe fn start_register_test_IsFloat32Array() {
 }
 
 pub unsafe fn TestIsFloat64Array() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Float64Array(ab)".as_ptr());
     rt::check!(
@@ -5329,15 +5329,15 @@ pub unsafe fn start_register_test_IsFloat64Array() {
 }
 
 pub unsafe fn TestIsUint8ClampedArray() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint8ClampedArray(ab)".as_ptr());
     rt::check!(
@@ -5382,15 +5382,15 @@ pub unsafe fn start_register_test_IsUint8ClampedArray() {
 }
 
 pub unsafe fn TestIsDataView() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new DataView(ab)".as_ptr());
     rt::check!(
@@ -5425,20 +5425,20 @@ pub unsafe fn start_register_test_IsDataView() {
 }
 
 pub unsafe fn TestInternalFieldsOnTypedArray() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    let context = LocalContext::local(env);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let buffer = ArrayBuffer::New_usize(isolate, 1, backing_store_initialization_mode::kZeroInitialized);
     let array = Uint8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 0, 1);
     for i in 0..ArrayBufferView::kInternalFieldCount {
@@ -5471,20 +5471,20 @@ pub unsafe fn start_register_test_InternalFieldsOnTypedArray() {
 }
 
 pub unsafe fn TestInternalFieldsOnDataView() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    let context = LocalContext::local(env);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let buffer = ArrayBuffer::New_usize(isolate, 1, backing_store_initialization_mode::kZeroInitialized);
     let array = DataView::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 0, 1);
     for i in 0..ArrayBufferView::kInternalFieldCount {
@@ -5517,20 +5517,20 @@ pub unsafe fn start_register_test_InternalFieldsOnDataView() {
 }
 
 pub unsafe fn TestDetachedArrayBufferViewsPretendOffsetAndLengthAreZero() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    let context = LocalContext::local(env);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let buffer =
         Local_ArrayBuffer::Cast_Value(CompileRun(c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr()));
     let fixed_length_ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 2, 1);
@@ -5660,20 +5660,20 @@ pub unsafe fn start_register_test_DetachedArrayBufferViewsPretendOffsetAndLength
 }
 
 pub unsafe fn TestOutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    let context = LocalContext::local(env);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let buffer =
         Local_ArrayBuffer::Cast_Value(CompileRun(c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr()));
     let fixed_length_ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 2, 1);
@@ -5803,17 +5803,17 @@ pub unsafe fn start_register_test_OutOfBoundsArrayBufferViewsPretendOffsetAndLen
 }
 
 pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::large!(source, array_i8_128);
+    rt::local!(source, array_i8_128);
     // Test on-heap sizes.
     let mut size: usize = 0;
     while size <= JSTypedArray::kMaxSizeInHeap {
@@ -5831,10 +5831,8 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
         // Get the buffer and check its length.
         let i_typed_array =
             Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const typed_array), false);
-        let i_array_buffer1 = JSTypedArray::GetBuffer(
-            i_typed_array.op_arrow().op_arrow().op_arrow(),
-            LocalContext::i_isolate(&raw const env),
-        );
+        let i_array_buffer1 =
+            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
         let _cmp = CmpEQImpl_usize_usize(size, JSArrayBuffer::byte_length(i_array_buffer1.op_arrow().op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"size == i_array_buffer1->byte_length()");
         rt::check!(
@@ -5843,10 +5841,8 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
             c"typed_array->HasBuffer()"
         );
         // Should have the same buffer each time.
-        let i_array_buffer2 = JSTypedArray::GetBuffer(
-            i_typed_array.op_arrow().op_arrow().op_arrow(),
-            LocalContext::i_isolate(&raw const env),
-        );
+        let i_array_buffer2 =
+            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
         rt::check!(
             i_array_buffer1.base.is_identical_to(i_array_buffer2.base),
             V8_Fatal,
@@ -5857,17 +5853,17 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
 }
 
 pub unsafe fn TestOffHeapHasBuffer(array_name: *const i8, elem_size: usize) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::large!(source, array_i8_128);
+    rt::local!(source, array_i8_128);
     // Test off-heap sizes.
     let mut size: usize = JSTypedArray::kMaxSizeInHeap;
     for _ in 0..3i32 {
@@ -5885,10 +5881,8 @@ pub unsafe fn TestOffHeapHasBuffer(array_name: *const i8, elem_size: usize) {
         // Get the buffer and check its length.
         let i_typed_array =
             Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const typed_array), false);
-        let i_array_buffer1 = JSTypedArray::GetBuffer(
-            i_typed_array.op_arrow().op_arrow().op_arrow(),
-            LocalContext::i_isolate(&raw const env),
-        );
+        let i_array_buffer1 =
+            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
         let _cmp = CmpEQImpl_usize_usize(
             length.wrapping_mul(elem_size),
             JSArrayBuffer::byte_length(i_array_buffer1.op_arrow().op_arrow()),

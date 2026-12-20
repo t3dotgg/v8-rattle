@@ -13,13 +13,13 @@ use crate::src::zone::zone::Zone;
 
 impl WasmLoweringPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
+        rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(
-            &raw mut scope,
+            scope,
             PipelineData::broker(data),
             FlagValues::turboshaft_trace_reduction.to_bool(),
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         // Also run the MachineOptimizationReducer as it can help the late load
         // elimination that follows this phase eliminate more loads.
         CopyingPhase_d581::Run(data, temp_zone);

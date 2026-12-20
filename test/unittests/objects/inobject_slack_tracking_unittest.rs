@@ -121,7 +121,7 @@ pub unsafe fn GetDoubleFieldValue(obj: Tagged_JSObject, property_index: i32) -> 
 }
 
 pub unsafe fn GetClassName(ret: *mut string, class_index: i32) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"A".as_ptr()), class_index);
@@ -267,7 +267,7 @@ impl InObjectSlackTrackingTest {
     // with the number of fields at i'th level equal to |hierarchy_desc[i]|.
     #[inline]
     pub unsafe fn CreateClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"'use strict';\n\n".as_ptr());
@@ -317,7 +317,7 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn GetNewObjectScript(this: *mut Self, class_name: *const string) -> v8_Local_Script_c65f6 {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -342,16 +342,16 @@ impl InObjectSlackTrackingTest {
     pub unsafe fn TestClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32, n: i32) {
         let mut fields_count: i32 = 0;
         for cur_class in 0..n {
-            let mut class_name = rt::room!(string);
-            GetClassName(&raw mut class_name, cur_class);
-            let _class_name = rt::guard(&raw mut class_name);
+            rt::local!(class_name, string);
+            GetClassName(class_name, cur_class);
+            let _class_name = rt::guard(class_name);
             let fields_count_at_current_level = *vector_i32::op_index_const(hierarchy_desc, cur_class as usize);
             fields_count = fields_count.wrapping_add(fields_count_at_current_level);
             let _cmp = CmpLTImpl_i32_i32(fields_count, kMaxInobjectProperties);
             rt::check!(_cmp, V8_Fatal, c"fields_count < kMaxInobjectProperties");
             // Create |class_name| objects and check slack tracking.
-            let new_script = Self::GetNewObjectScript(this, &raw const class_name);
-            let func = Self::GetLexical_JSFunction_string_ref(this, &raw const class_name);
+            let new_script = Self::GetNewObjectScript(this, class_name);
+            let func = Self::GetLexical_JSFunction_string_ref(this, class_name);
             let obj = DirectHandle_JSObject::new_JSObject(Self::RunI_JSObject(this, new_script));
             rt::check!(
                 JSFunction::has_initial_map(func.op_arrow().op_arrow().op_arrow()),
@@ -459,7 +459,7 @@ impl InObjectSlackTrackingTest {
         builtin_properties_count: i32,
     ) {
         {
-            rt::large!(os, ostringstream);
+            rt::local!(os, ostringstream);
             ostringstream::ctor(os);
             let _os = rt::guard(os);
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"'use strict';\nclass ".as_ptr()), subclass_name), c" extends ".as_ptr()), builtin_name), c" {\n  constructor(...args) {\n    super(...args);\n    this.a = 42;\n    this.d = 4.2;\n    this.o = this;\n  }\n};\n".as_ptr());
@@ -477,7 +477,7 @@ impl InObjectSlackTrackingTest {
         );
         let mut new_script = v8_Local_Script_c65f6::new();
         {
-            rt::large!(os, ostringstream);
+            rt::local!(os, ostringstream);
             ostringstream::ctor(os);
             let _os_2 = rt::guard(os);
             op_shl_char_traits_i8_i8_ptr(
@@ -1582,9 +1582,9 @@ impl InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSObjectBasic(this as *mut InObjectSlackTrackingTest);
     }
@@ -1788,9 +1788,9 @@ impl InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSObjectComplex(this as *mut InObjectSlackTrackingTest);
     }
@@ -1997,9 +1997,9 @@ impl InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSGeneratorObjectBasic(this as *mut InObjectSlackTrackingTest);
     }
@@ -2207,9 +2207,9 @@ impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBasicNoBaseClassInstances(this as *mut InObjectSlackTrackingTest);
     }
@@ -2413,9 +2413,9 @@ impl InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBasic(this as *mut InObjectSlackTrackingTest);
     }
@@ -2955,17 +2955,15 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
         // For the last class in the hierarchy we need different checks.
         {
             let cur_class = kNoOverflowCount;
-            let mut class_name = rt::room!(string);
-            GetClassName(&raw mut class_name, cur_class);
-            let _class_name = rt::guard(&raw mut class_name);
+            rt::local!(class_name, string);
+            GetClassName(class_name, cur_class);
+            let _class_name = rt::guard(class_name);
             // Create |class_name| objects and check slack tracking.
-            let new_script = InObjectSlackTrackingTest::GetNewObjectScript(
-                this as *mut InObjectSlackTrackingTest,
-                &raw const class_name,
-            );
+            let new_script =
+                InObjectSlackTrackingTest::GetNewObjectScript(this as *mut InObjectSlackTrackingTest, class_name);
             let func = InObjectSlackTrackingTest::GetLexical_JSFunction_string_ref(
                 this as *mut InObjectSlackTrackingTest,
-                &raw const class_name,
+                class_name,
             );
             let obj = DirectHandle_JSObject::new_JSObject(InObjectSlackTrackingTest::RunI_JSObject(
                 this as *mut InObjectSlackTrackingTest,
@@ -3150,7 +3148,7 @@ impl InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         // An index key does not require space in the property backing store.
@@ -3293,17 +3291,15 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
         // For the last class in the hierarchy we need different checks.
         {
             let cur_class = kNoOverflowCount;
-            let mut class_name = rt::room!(string);
-            GetClassName(&raw mut class_name, cur_class);
-            let _class_name = rt::guard(&raw mut class_name);
+            rt::local!(class_name, string);
+            GetClassName(class_name, cur_class);
+            let _class_name = rt::guard(class_name);
             // Create |class_name| objects and check slack tracking.
-            let new_script = InObjectSlackTrackingTest::GetNewObjectScript(
-                this as *mut InObjectSlackTrackingTest,
-                &raw const class_name,
-            );
+            let new_script =
+                InObjectSlackTrackingTest::GetNewObjectScript(this as *mut InObjectSlackTrackingTest, class_name);
             let func = InObjectSlackTrackingTest::GetLexical_JSFunction_string_ref(
                 this as *mut InObjectSlackTrackingTest,
-                &raw const class_name,
+                class_name,
             );
             let obj = DirectHandle_JSObject::new_JSObject(InObjectSlackTrackingTest::RunI_JSObject(
                 this as *mut InObjectSlackTrackingTest,
@@ -3595,9 +3591,9 @@ impl InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassObjectBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -3804,9 +3800,9 @@ impl InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassFunctionBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -4013,9 +4009,9 @@ impl InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBooleanBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -4220,9 +4216,9 @@ impl InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassErrorBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -4428,9 +4424,9 @@ impl InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassNumberBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -4635,9 +4631,9 @@ impl InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassDateBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -4843,9 +4839,9 @@ impl InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassStringBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -5051,9 +5047,9 @@ impl InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassRegExpBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -5258,9 +5254,9 @@ impl InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassArrayBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -5467,9 +5463,9 @@ impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassTypedArrayBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -5676,9 +5672,9 @@ impl InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassCollectionBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -5885,9 +5881,9 @@ impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassArrayBufferBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -6094,9 +6090,9 @@ impl InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_inline_new = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(&raw mut no_inline_new);
+        rt::local!(no_inline_new, FlagScope_bool);
+        FlagScope_bool::ctor(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
+        let _no_inline_new = rt::guard(no_inline_new);
         Heap::DisableInlineAllocation(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassPromiseBuiltin(this as *mut InObjectSlackTrackingTest);
     }
@@ -6552,14 +6548,14 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
         // For class hierarchies without any this.prop assignments in their
         // constructors we reserve 2 inobject properties per constructor plus
         // 8 inobject properties slack on top.
-        let mut base = rt::room!(string);
-        string::ctor_0(&raw mut base, c"(class {})".as_ptr(), rt::zeroed!(allocator_i8));
-        let _base = rt::guard(&raw mut base);
+        rt::local!(base, string);
+        string::ctor_0(base, c"(class {})".as_ptr(), rt::zeroed!(allocator_i8));
+        let _base = rt::guard(base);
         for i in 1..10i32 {
             let mut script = rt::room!(string);
             {
                 rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"new ".as_ptr(), &raw const base);
+                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"new ".as_ptr(), base);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut script,
                     t_1.live(),
@@ -6596,12 +6592,12 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_2.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"(class extends ".as_ptr(), &raw const base);
+                        op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"(class extends ".as_ptr(), base);
                         t_3.live()
                     },
                     c" {})".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut base, t_2.live())
+                string::__Cr_op_assign_string_ref_7549b(base, t_2.live())
             };
         }
     }
@@ -7081,9 +7077,9 @@ impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEage
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_lazy = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_lazy, &raw mut (*v8_flags.p()).lazy, false);
-        let _no_lazy = rt::guard(&raw mut no_lazy);
+        rt::local!(no_lazy, FlagScope_bool);
+        FlagScope_bool::ctor(no_lazy, &raw mut (*v8_flags.p()).lazy, false);
+        let _no_lazy = rt::guard(no_lazy);
         let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n});\n".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(
             11 + 8,
@@ -7197,9 +7193,9 @@ impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEa
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_lazy = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_lazy, &raw mut (*v8_flags.p()).lazy, false);
-        let _no_lazy = rt::guard(&raw mut no_lazy);
+        rt::local!(no_lazy, FlagScope_bool);
+        FlagScope_bool::ctor(no_lazy, &raw mut (*v8_flags.p()).lazy, false);
+        let _no_lazy = rt::guard(no_lazy);
         let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n  constructor() {\n    this.x11 = null;\n    this.x12 = null;\n    this.x12 = null;\n    this.x14 = null;\n    this.x15 = null;\n    this.x16 = null;\n    this.x17 = null;\n    this.x18 = null;\n    this.x19 = null;\n    this.x20 = null;\n  }\n});\n".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(
             21 + 8,

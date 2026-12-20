@@ -86,9 +86,9 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         // One char strings are canonical on the v8 heap so use a 2 char string here.
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
@@ -96,13 +96,11 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
             c"xy".as_ptr(),
             allocation_type::kYoung,
         ));
-        let stored_str =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str_.op_deref()));
+        let stored_str = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str_.op_deref()));
         rt::check!(StringEq(c"xy".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"xy\", stored_str)");
         // The storage should de-duplicate the underlying char arrays and return the
         // exact same pointer for equivalent input strings.
-        let stored_str_twice =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str_.op_deref()));
+        let stored_str_twice = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str_.op_deref()));
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(stored_str, stored_str_twice);
         rt::check!(_cmp, V8_Fatal, c"stored_str == stored_str_twice");
         // Even if the input string was a different one on the v8 heap, if the char
@@ -115,8 +113,7 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
         ));
         let _cmp = CmpNEImpl_3cd4(str_.op_deref(), str2.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*str != *str2");
-        let stored_str_thrice =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str2.op_deref()));
+        let stored_str_thrice = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str2.op_deref()));
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(stored_str_twice, stored_str_thrice);
         rt::check!(_cmp, V8_Fatal, c"stored_str_twice == stored_str_thrice");
     }
@@ -218,15 +215,14 @@ impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         let symbol = DirectHandle_Symbol::new_Symbol(Factory::NewSymbol(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             allocation_type::kOld,
         ));
-        let stored_symbol =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_Symbol(symbol.op_deref()));
+        let stored_symbol = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_Symbol(symbol.op_deref()));
         rt::check!(StringEq(c"<symbol>".as_ptr(), stored_symbol), V8_Fatal, c"StringEq(\"<symbol>\", stored_symbol)");
         let symbol2 = DirectHandle_Symbol::new_Symbol(Factory::NewSymbol(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
@@ -234,8 +230,7 @@ impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
         ));
         let _cmp = CmpNEImpl_1989(symbol.op_deref(), symbol2.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*symbol != *symbol2");
-        let stored_symbol2 =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_Symbol(symbol2.op_deref()));
+        let stored_symbol2 = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_Symbol(symbol2.op_deref()));
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(stored_symbol, stored_symbol2);
         rt::check!(_cmp, V8_Fatal, c"stored_symbol == stored_symbol2");
     }
@@ -336,23 +331,19 @@ impl StringsStorageWithIsolate_GetConsName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                 as *mut FactoryBase_Factory,
             c"xy".as_ptr(),
             allocation_type::kYoung,
         ));
-        let empty_prefix_str = StringsStorage::GetConsName(
-            &raw mut storage,
-            rt::EMPTY.as_ptr(),
-            Tagged_Name::new_String_(str_.op_deref()),
-        );
+        let empty_prefix_str =
+            StringsStorage::GetConsName(storage, rt::EMPTY.as_ptr(), Tagged_Name::new_String_(str_.op_deref()));
         rt::check!(StringEq(c"xy".as_ptr(), empty_prefix_str), V8_Fatal, c"StringEq(\"xy\", empty_prefix_str)");
-        let get_str =
-            StringsStorage::GetConsName(&raw mut storage, c"get ".as_ptr(), Tagged_Name::new_String_(str_.op_deref()));
+        let get_str = StringsStorage::GetConsName(storage, c"get ".as_ptr(), Tagged_Name::new_String_(str_.op_deref()));
         rt::check!(StringEq(c"get xy".as_ptr(), get_str), V8_Fatal, c"StringEq(\"get xy\", get_str)");
     }
 }
@@ -452,15 +443,15 @@ impl StringsStorageWithIsolate_GetNameFromInt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
-        let mut stored_str = StringsStorage::GetName(&raw mut storage, 0);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
+        let mut stored_str = StringsStorage::GetName(storage, 0);
         rt::check!(StringEq(c"0".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"0\", stored_str)");
-        stored_str = StringsStorage::GetName(&raw mut storage, i32::MAX);
+        stored_str = StringsStorage::GetName(storage, i32::MAX);
         rt::check!(StringEq(c"2147483647".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"2147483647\", stored_str)");
-        stored_str = StringsStorage::GetName(&raw mut storage, i32::MIN);
-        rt::large!(str_negative_int, [i8; 12]);
+        stored_str = StringsStorage::GetName(storage, i32::MIN);
+        rt::local!(str_negative_int, [i8; 12]);
         rt::snprintf(str_negative_int as *mut i8, size_of::<[i8; 12]>(), c"%d".as_ptr(), rt::va!(i32::MIN));
         rt::check!(
             StringEq(str_negative_int as *const i8, stored_str),
@@ -565,20 +556,19 @@ impl StringsStorageWithIsolate_Format_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         let xy: *const i8 = c"xy".as_ptr();
-        let stored_str = StringsStorage::GetFormatted(&raw mut storage, c"%s".as_ptr(), rt::va!(xy));
+        let stored_str = StringsStorage::GetFormatted(storage, c"%s".as_ptr(), rt::va!(xy));
         rt::check!(StringEq(c"xy".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"xy\", stored_str)");
         let _cmp = CmpNEImpl_const_i8_ptr_const_i8_ptr(xy, stored_str);
         rt::check!(_cmp, V8_Fatal, c"xy != stored_str");
-        let formatted_str = StringsStorage::GetFormatted(&raw mut storage, c"%s / %s".as_ptr(), rt::va!(xy, xy));
+        let formatted_str = StringsStorage::GetFormatted(storage, c"%s / %s".as_ptr(), rt::va!(xy, xy));
         rt::check!(StringEq(c"xy / xy".as_ptr(), formatted_str), V8_Fatal, c"StringEq(\"xy / xy\", formatted_str)");
         // A different format specifier that results in the same string should share
         // the string in storage.
-        let formatted_str2 =
-            StringsStorage::GetFormatted(&raw mut storage, c"%s".as_ptr(), rt::va!(c"xy / xy".as_ptr()));
+        let formatted_str2 = StringsStorage::GetFormatted(storage, c"%s".as_ptr(), rt::va!(c"xy / xy".as_ptr()));
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(formatted_str, formatted_str2);
         rt::check!(_cmp, V8_Fatal, c"formatted_str == formatted_str2");
     }
@@ -681,18 +671,17 @@ impl StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                 as *mut FactoryBase_Factory,
             c"xy".as_ptr(),
             allocation_type::kYoung,
         ));
-        let stored_str =
-            StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str_.op_deref()));
-        let formatted_str = StringsStorage::GetFormatted(&raw mut storage, c"%s".as_ptr(), rt::va!(c"xy".as_ptr()));
+        let stored_str = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str_.op_deref()));
+        let formatted_str = StringsStorage::GetFormatted(storage, c"%s".as_ptr(), rt::va!(c"xy".as_ptr()));
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(stored_str, formatted_str);
         rt::check!(_cmp, V8_Fatal, c"stored_str == formatted_str");
     }
@@ -794,56 +783,56 @@ impl StringsStorageWithIsolate_Refcounting_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
-        let a = StringsStorage::GetCopy(&raw mut storage, c"12".as_ptr());
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
+        let a = StringsStorage::GetCopy(storage, c"12".as_ptr());
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
-        let b = StringsStorage::GetCopy(&raw mut storage, c"12".as_ptr());
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        let b = StringsStorage::GetCopy(storage, c"12".as_ptr());
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(a, b);
         rt::check!(_cmp, V8_Fatal, c"a == b");
-        rt::check!(StringsStorage::Release(&raw mut storage, a), V8_Fatal, c"storage.Release(a)");
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        rt::check!(StringsStorage::Release(storage, a), V8_Fatal, c"storage.Release(a)");
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
-        rt::check!(StringsStorage::Release(&raw mut storage, b), V8_Fatal, c"storage.Release(b)");
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 0);
+        rt::check!(StringsStorage::Release(storage, b), V8_Fatal, c"storage.Release(b)");
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 0);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 0");
-        let _cmp = CmpEQImpl_i32_usize(0, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(0, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"0 == storage.GetStringSize()");
-        rt::check!(!StringsStorage::Release(&raw mut storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
+        rt::check!(!StringsStorage::Release(storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
         // Verify that other constructors refcount as intended.
-        let c = StringsStorage::GetFormatted(&raw mut storage, c"%d".as_ptr(), rt::va!(12i32));
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        let c = StringsStorage::GetFormatted(storage, c"%d".as_ptr(), rt::va!(12i32));
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
-        let d = StringsStorage::GetName(&raw mut storage, 12);
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        let d = StringsStorage::GetName(storage, 12);
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(c, d);
         rt::check!(_cmp, V8_Fatal, c"c == d");
-        rt::check!(StringsStorage::Release(&raw mut storage, c), V8_Fatal, c"storage.Release(c)");
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+        rt::check!(StringsStorage::Release(storage, c), V8_Fatal, c"storage.Release(c)");
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
-        rt::check!(StringsStorage::Release(&raw mut storage, d), V8_Fatal, c"storage.Release(d)");
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 0);
+        rt::check!(StringsStorage::Release(storage, d), V8_Fatal, c"storage.Release(d)");
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 0);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 0");
-        let _cmp = CmpEQImpl_i32_usize(0, StringsStorage::GetStringSize(&raw mut storage));
+        let _cmp = CmpEQImpl_i32_usize(0, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"0 == storage.GetStringSize()");
-        rt::check!(!StringsStorage::Release(&raw mut storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
+        rt::check!(!StringsStorage::Release(storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
     }
 }
 
@@ -942,10 +931,10 @@ impl StringsStorageWithIsolate_InvalidRelease_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
-        rt::check!(!StringsStorage::Release(&raw mut storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
+        rt::check!(!StringsStorage::Release(storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
     }
 }
 
@@ -1046,19 +1035,19 @@ impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
+        let _storage = rt::guard(storage);
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                 as *mut FactoryBase_Factory,
             c"foo".as_ptr(),
             allocation_type::kYoung,
         ));
-        let copy_str = StringsStorage::GetCopy(&raw mut storage, c"get foo".as_ptr());
+        let copy_str = StringsStorage::GetCopy(storage, c"get foo".as_ptr());
         let cons_str =
-            StringsStorage::GetConsName(&raw mut storage, c"get ".as_ptr(), Tagged_Name::new_String_(str_.op_deref()));
-        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(&raw const storage), 1);
+            StringsStorage::GetConsName(storage, c"get ".as_ptr(), Tagged_Name::new_String_(str_.op_deref()));
+        let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = CmpEQImpl_const_i8_ptr_const_i8_ptr(copy_str, cons_str);
         rt::check!(_cmp, V8_Fatal, c"copy_str == cons_str");
@@ -1162,31 +1151,29 @@ impl StringsStorageWithIsolate_Truncation_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut storage = rt::room!(StringsStorage);
-            StringsStorage::ctor(&raw mut storage, 2);
-            let _storage = rt::guard(&raw mut storage);
+            rt::local!(storage, StringsStorage);
+            StringsStorage::ctor(storage, 2);
+            let _storage = rt::guard(storage);
             let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                     as *mut FactoryBase_Factory,
                 c"foobar".as_ptr(),
                 allocation_type::kYoung,
             ));
-            let stored_str =
-                StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str_.op_deref()));
+            let stored_str = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str_.op_deref()));
             rt::check!(StringEq(c"fo".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"fo\", stored_str)");
         }
         {
-            let mut storage = rt::room!(StringsStorage);
-            StringsStorage::ctor(&raw mut storage, 0);
-            let _storage_2 = rt::guard(&raw mut storage);
+            rt::local!(storage, StringsStorage);
+            StringsStorage::ctor(storage, 0);
+            let _storage_2 = rt::guard(storage);
             let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                     as *mut FactoryBase_Factory,
                 c"foobar".as_ptr(),
                 allocation_type::kYoung,
             ));
-            let stored_str =
-                StringsStorage::GetName_Tagged_Name(&raw mut storage, Tagged_Name::new_String_(str_.op_deref()));
+            let stored_str = StringsStorage::GetName_Tagged_Name(storage, Tagged_Name::new_String_(str_.op_deref()));
             rt::check!(StringEq(c"foobar".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"foobar\", stored_str)");
         }
     }
@@ -1287,16 +1274,16 @@ impl StringsStorageWithIsolate_Untruncated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut storage = rt::room!(StringsStorage);
-        StringsStorage::ctor(&raw mut storage, 2);
-        let _storage = rt::guard(&raw mut storage);
+        rt::local!(storage, StringsStorage);
+        StringsStorage::ctor(storage, 2);
+        let _storage = rt::guard(storage);
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
                 as *mut FactoryBase_Factory,
             c"foobar".as_ptr(),
             allocation_type::kYoung,
         ));
-        let stored_str = StringsStorage::GetUntruncated(&raw mut storage, str_.op_deref());
+        let stored_str = StringsStorage::GetUntruncated(storage, str_.op_deref());
         rt::check!(StringEq(c"foobar".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"foobar\", stored_str)");
     }
 }

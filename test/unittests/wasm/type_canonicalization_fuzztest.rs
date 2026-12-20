@@ -1052,7 +1052,7 @@ impl SubType {
             // Collect all valid non-final earlier types of the same kind and within
             // the maximum subtyping depth.
             let kind = Self::ref_type_kind(this);
-            rt::large!(candidates, SmallVector_u32_16);
+            rt::local!(candidates, SmallVector_u32_16);
             SmallVector_u32_16::ctor(candidates);
             let _candidates = rt::guard(candidates);
             let mut i: u32 = 0;
@@ -1289,7 +1289,7 @@ impl RefType {
         let super_heap: HeapType = Self::value_type(super_ref).heap_type();
         let sub_idx = get_if_u32_GenericKind_u32(&raw mut (*this).heap_type);
         if !sub_idx.is_null() {
-            rt::large!(candidates, SmallVector_u32_8);
+            rt::local!(candidates, SmallVector_u32_8);
             SmallVector_u32_8::ctor(candidates);
             let _candidates = rt::guard(candidates);
             let super_idx = get_if_u32_GenericKind_u32_1445(&raw const (*super_ref).heap_type);
@@ -1363,7 +1363,7 @@ impl RefType {
         } else {
             Self::value_type(this).base.standard_type() as u32
         };
-        rt::large!(generic_candidates, SmallVector_GenericKind_8);
+        rt::local!(generic_candidates, SmallVector_GenericKind_8);
         SmallVector_GenericKind_8::ctor(generic_candidates);
         let _generic_candidates = rt::guard(generic_candidates);
         for cand in rt::values(
@@ -1761,14 +1761,14 @@ impl TypeCanonicalizerTest {
 
 pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     // absheaptype
-    rt::large!(abs_heap_type_domain, ElementOfImpl_GenericKind);
+    rt::local!(abs_heap_type_domain, ElementOfImpl_GenericKind);
     ElementOf_GenericKind_12(abs_heap_type_domain, *kAllGenericKinds.p());
     let _abs_heap_type_domain = rt::guard(abs_heap_type_domain);
     // heaptype ::= absheaptype | typeidx
-    rt::large!(heap_type_domain, VariantOfImpl_53a7);
+    rt::local!(heap_type_domain, VariantOfImpl_53a7);
     {
-        rt::large_temp!(t_1, ElementOfImpl_GenericKind);
-        rt::large_temp!(t_2, InRangeImpl_u32);
+        rt::temp!(t_1, ElementOfImpl_GenericKind);
+        rt::temp!(t_2, InRangeImpl_u32);
         ElementOfImpl_GenericKind::ctor_ElementOfImpl_GenericKind_ref(t_1.p(), abs_heap_type_domain);
         VariantOf_91ad(heap_type_domain, t_1.live(), {
             InRange_u32(t_2.p(), 0, kMaxInt as u32);
@@ -1777,12 +1777,12 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _heap_type_domain = rt::guard(heap_type_domain);
     // reftype ::= ref null? heaptype
-    rt::large!(ref_type_domain, MapImpl_Lambda_3383);
+    rt::local!(ref_type_domain, MapImpl_Lambda_3383);
     {
-        rt::large_temp!(t_3, VariantOfImpl_53a7);
-        rt::large_temp!(t_4, ElementOfImpl_SharedFlag);
+        rt::temp!(t_3, VariantOfImpl_53a7);
+        rt::temp!(t_4, ElementOfImpl_SharedFlag);
         let mut t_6 = rt::room!([Nullability; 2]);
-        rt::large_temp!(t_5, ElementOfImpl_Nullability);
+        rt::temp!(t_5, ElementOfImpl_Nullability);
         VariantOfImpl_53a7::internal_ctor_VariantOfImpl_53a7_ref_21026(t_3.p(), heap_type_domain);
         ConstructorOf_RefType_d3ff(
             ref_type_domain,
@@ -1809,10 +1809,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     let _ref_type_domain = rt::guard(ref_type_domain);
     // numtype ::= i32 | i64 | f32 | f64
     // vectype ::= v128
-    rt::large!(num_type_domain, AggregateOfImpl_NumType_1_7ad2);
+    rt::local!(num_type_domain, AggregateOfImpl_NumType_1_7ad2);
     {
         let mut t_8 = rt::room!([ValueType; 5]);
-        rt::large_temp!(t_7, ElementOfImpl_ValueType);
+        rt::temp!(t_7, ElementOfImpl_ValueType);
         ElementOf_ValueType(
             t_7.p(),
             initializer_list_ValueType {
@@ -1833,11 +1833,11 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _num_type_domain = rt::guard(num_type_domain);
     // valtype ::= numtype | vectype | reftype
-    rt::large!(val_type_domain, MapImpl_Lambda_5faa);
+    rt::local!(val_type_domain, MapImpl_Lambda_5faa);
     {
-        rt::large_temp!(t_10, AggregateOfImpl_NumType_1_7ad2);
-        rt::large_temp!(t_11, MapImpl_Lambda_3383);
-        rt::large_temp!(t_9, VariantOfImpl_8c94);
+        rt::temp!(t_10, AggregateOfImpl_NumType_1_7ad2);
+        rt::temp!(t_11, MapImpl_Lambda_3383);
+        rt::temp!(t_9, VariantOfImpl_8c94);
         VariantOf_35d3(
             t_9.p(),
             {
@@ -1856,19 +1856,19 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _val_type_domain = rt::guard(val_type_domain);
     // resulttype ::= [vec(valtype)]
-    rt::large!(result_type_domain, SequenceContainerOfImpl_vector_ValType_dc8a);
+    rt::local!(result_type_domain, SequenceContainerOfImpl_vector_ValType_dc8a);
     {
-        rt::large_temp!(t_12, MapImpl_Lambda_5faa);
+        rt::temp!(t_12, MapImpl_Lambda_5faa);
         MapImpl_Lambda_5faa::internal_ctor_MapImpl_Lambda_5faa_ref_aae81(t_12.p(), val_type_domain);
         VectorOf_b376(result_type_domain, t_12.live());
     }
     let _result_type_domain = rt::guard(result_type_domain);
     // packedtype ::= i8 | i16
-    rt::large!(packed_type_domain, MapImpl_Lambda_e38c);
+    rt::local!(packed_type_domain, MapImpl_Lambda_e38c);
     {
         let mut t_15 = rt::room!([ValueType; 2]);
-        rt::large_temp!(t_14, ElementOfImpl_ValueType);
-        rt::large_temp!(t_13, AggregateOfImpl_NumType_1_7ad2);
+        rt::temp!(t_14, ElementOfImpl_ValueType);
+        rt::temp!(t_13, AggregateOfImpl_NumType_1_7ad2);
         StructOf_NumType_ElementOfImpl_ValueType(t_13.p(), {
             ElementOf_ValueType(
                 t_14.p(),
@@ -1886,10 +1886,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _packed_type_domain = rt::guard(packed_type_domain);
     // storagetype ::= valtype | packedtype
-    rt::large!(storage_type_domain, OneOfImpl_a0e3);
+    rt::local!(storage_type_domain, OneOfImpl_a0e3);
     {
-        rt::large_temp!(t_16, MapImpl_Lambda_5faa);
-        rt::large_temp!(t_17, MapImpl_Lambda_e38c);
+        rt::temp!(t_16, MapImpl_Lambda_5faa);
+        rt::temp!(t_17, MapImpl_Lambda_e38c);
         MapImpl_Lambda_5faa::internal_ctor_MapImpl_Lambda_5faa_ref_aae81(t_16.p(), val_type_domain);
         OneOf_aafc(storage_type_domain, t_16.live(), {
             MapImpl_Lambda_e38c::internal_ctor_MapImpl_Lambda_e38c_ref_13540(t_17.p(), packed_type_domain);
@@ -1898,10 +1898,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _storage_type_domain = rt::guard(storage_type_domain);
     // fieldtype ::= mut storagetype
-    rt::large!(field_type_domain, AggregateOfImpl_FieldType_1_661c);
+    rt::local!(field_type_domain, AggregateOfImpl_FieldType_1_661c);
     {
-        rt::large_temp!(t_18, OneOfImpl_a0e3);
-        rt::large_temp!(t_19, ArbitraryImpl_bool);
+        rt::temp!(t_18, OneOfImpl_a0e3);
+        rt::temp!(t_19, ArbitraryImpl_bool);
         OneOfImpl_a0e3::internal_ctor_OneOfImpl_a0e3_ref_a0537(t_18.p(), storage_type_domain);
         StructOf_FieldType_6cef(field_type_domain, t_18.live(), {
             Arbitrary_bool(t_19.p());
@@ -1910,10 +1910,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _field_type_domain = rt::guard(field_type_domain);
     // structtype ::= fieldtype*
-    rt::large!(struct_type_domain, AggregateOfImpl_StructType_1_323a);
+    rt::local!(struct_type_domain, AggregateOfImpl_StructType_1_323a);
     {
-        rt::large_temp!(t_21, AggregateOfImpl_FieldType_1_661c);
-        rt::large_temp!(t_20, SequenceContainerOfImpl_vector_FieldType_ad7d);
+        rt::temp!(t_21, AggregateOfImpl_FieldType_1_661c);
+        rt::temp!(t_20, SequenceContainerOfImpl_vector_FieldType_ad7d);
         VectorOf_6f17(t_20.p(), {
             AggregateOfImpl_FieldType_1_661c::internal_ctor_AggregateOfImpl_FieldType_1_661c_ref_7b8e5(
                 t_21.p(),
@@ -1925,9 +1925,9 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _struct_type_domain = rt::guard(struct_type_domain);
     // arraytype ::= fieldtype
-    rt::large!(array_type_domain, AggregateOfImpl_ArrayType_1_e6c3);
+    rt::local!(array_type_domain, AggregateOfImpl_ArrayType_1_e6c3);
     {
-        rt::large_temp!(t_22, AggregateOfImpl_FieldType_1_661c);
+        rt::temp!(t_22, AggregateOfImpl_FieldType_1_661c);
         AggregateOfImpl_FieldType_1_661c::internal_ctor_AggregateOfImpl_FieldType_1_661c_ref_7b8e5(
             t_22.p(),
             field_type_domain,
@@ -1936,10 +1936,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _array_type_domain = rt::guard(array_type_domain);
     // functype ::= resulttype -> resulttype
-    rt::large!(function_type_domain, AggregateOfImpl_FunctionType_1_8b68);
+    rt::local!(function_type_domain, AggregateOfImpl_FunctionType_1_8b68);
     {
-        rt::large_temp!(t_23, SequenceContainerOfImpl_vector_ValType_dc8a);
-        rt::large_temp!(t_24, SequenceContainerOfImpl_vector_ValType_dc8a);
+        rt::temp!(t_23, SequenceContainerOfImpl_vector_ValType_dc8a);
+        rt::temp!(t_24, SequenceContainerOfImpl_vector_ValType_dc8a);
         SequenceContainerOfImpl_vector_ValType_dc8a::internal_ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref_47469(t_23.p(), result_type_domain);
         StructOf_FunctionType_cc7a(function_type_domain, t_23.live(), {
             SequenceContainerOfImpl_vector_ValType_dc8a::internal_ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref_47469(t_24.p(), result_type_domain);
@@ -1948,11 +1948,11 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _function_type_domain = rt::guard(function_type_domain);
     // comptype ::= func functype | struct structtype | array arraytype
-    rt::large!(comptype_domain, VariantOfImpl_fd79);
+    rt::local!(comptype_domain, VariantOfImpl_fd79);
     {
-        rt::large_temp!(t_25, AggregateOfImpl_FunctionType_1_8b68);
-        rt::large_temp!(t_26, AggregateOfImpl_StructType_1_323a);
-        rt::large_temp!(t_27, AggregateOfImpl_ArrayType_1_e6c3);
+        rt::temp!(t_25, AggregateOfImpl_FunctionType_1_8b68);
+        rt::temp!(t_26, AggregateOfImpl_StructType_1_323a);
+        rt::temp!(t_27, AggregateOfImpl_ArrayType_1_e6c3);
         AggregateOfImpl_FunctionType_1_8b68::internal_ctor_AggregateOfImpl_FunctionType_1_8b68_ref_f2847(
             t_25.p(),
             function_type_domain,
@@ -1978,13 +1978,13 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _comptype_domain = rt::guard(comptype_domain);
     // subtype ::= sub final? typeidx* comptype
-    rt::large!(subtype_domain, MapImpl_Lambda_4042);
+    rt::local!(subtype_domain, MapImpl_Lambda_4042);
     {
-        rt::large_temp!(t_28, VariantOfImpl_fd79);
-        rt::large_temp!(t_29, ArbitraryImpl_bool);
-        rt::large_temp!(t_31, ElementOfImpl_u32);
-        rt::large_temp!(t_32, InRangeImpl_u32);
-        rt::large_temp!(t_30, OneOfImpl_bebd);
+        rt::temp!(t_28, VariantOfImpl_fd79);
+        rt::temp!(t_29, ArbitraryImpl_bool);
+        rt::temp!(t_31, ElementOfImpl_u32);
+        rt::temp!(t_32, InRangeImpl_u32);
+        rt::temp!(t_30, OneOfImpl_bebd);
         VariantOfImpl_fd79::internal_ctor_VariantOfImpl_fd79_ref_83479(t_28.p(), comptype_domain);
         ConstructorOf_SubType_ccc0(
             subtype_domain,
@@ -2011,17 +2011,17 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
     }
     let _subtype_domain = rt::guard(subtype_domain);
     // rectype ::= rec subtype*
-    rt::large!(recgroup_domain, OneOfImpl_8399);
+    rt::local!(recgroup_domain, OneOfImpl_8399);
     {
-        rt::large_temp!(t_36, MapImpl_Lambda_4042);
-        rt::large_temp!(t_35, SequenceContainerOfImpl_vector_SubType_db79);
-        rt::large_temp!(t_34, SequenceContainerOfImpl_vector_SubType_db79);
-        rt::large_temp!(t_37, ElementOfImpl_bool);
-        rt::large_temp!(t_33, AggregateOfImpl_RecursionGroup_1_5817);
-        rt::large_temp!(t_40, MapImpl_Lambda_4042);
-        rt::large_temp!(t_39, SequenceContainerOfImpl_vector_SubType_db79);
-        rt::large_temp!(t_41, ElementOfImpl_bool);
-        rt::large_temp!(t_38, AggregateOfImpl_RecursionGroup_1_5817);
+        rt::temp!(t_36, MapImpl_Lambda_4042);
+        rt::temp!(t_35, SequenceContainerOfImpl_vector_SubType_db79);
+        rt::temp!(t_34, SequenceContainerOfImpl_vector_SubType_db79);
+        rt::temp!(t_37, ElementOfImpl_bool);
+        rt::temp!(t_33, AggregateOfImpl_RecursionGroup_1_5817);
+        rt::temp!(t_40, MapImpl_Lambda_4042);
+        rt::temp!(t_39, SequenceContainerOfImpl_vector_SubType_db79);
+        rt::temp!(t_41, ElementOfImpl_bool);
+        rt::temp!(t_38, AggregateOfImpl_RecursionGroup_1_5817);
         StructOf_RecursionGroup_5901(
             t_33.p(),
             {
@@ -2058,10 +2058,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain_Module) {
         });
     }
     let _recgroup_domain = rt::guard(recgroup_domain);
-    rt::large!(module_domain, AggregateOfImpl_Module_1_7774);
+    rt::local!(module_domain, AggregateOfImpl_Module_1_7774);
     {
-        rt::large_temp!(t_43, OneOfImpl_8399);
-        rt::large_temp!(t_42, SequenceContainerOfImpl_6df2);
+        rt::temp!(t_43, OneOfImpl_8399);
+        rt::temp!(t_42, SequenceContainerOfImpl_6df2);
         VectorOf_ab0d(t_42.p(), {
             OneOfImpl_8399::internal_ctor_OneOfImpl_8399_ref_e181f(t_43.p(), recgroup_domain);
             t_43.live()
@@ -2080,9 +2080,9 @@ impl TypeCanonicalizerTest {
         // Keep a map of all recgroups in all modules to check that canonicalization
         // works as expected. The key is a text representation of the respective type
         // or recursion group; we expect same text to mean identical group.
-        let mut canonical_types = rt::room!(map_string_CanonicalTypeIndex);
-        map_string_CanonicalTypeIndex::ctor(&raw mut canonical_types);
-        let _canonical_types = rt::guard(&raw mut canonical_types);
+        rt::local!(canonical_types, map_string_CanonicalTypeIndex);
+        map_string_CanonicalTypeIndex::ctor(canonical_types);
+        let _canonical_types = rt::guard(canonical_types);
         // Also remember all seen canonical type IDs so we can check that we don't
         // accidentally canonicalize different types to the same index.
         let mut seen_canonical_indexes = unordered_set_2a82::new();
@@ -2094,9 +2094,9 @@ impl TypeCanonicalizerTest {
         let end_1 = vector_Module::end_const(test_modules);
         while !op_eq___wrap_iter_const_Module_ptr_ref(begin_1, end_1) {
             {
-                let mut test_module = rt::room!(Module);
-                Module::ctor(&raw mut test_module, begin_1.op_deref());
-                let _test_module = rt::guard(&raw mut test_module);
+                rt::local!(test_module, Module);
+                Module::ctor(test_module, begin_1.op_deref());
+                let _test_module = rt::guard(test_module);
                 // The `canonical_indexes` vector will be populated when processing the
                 // individual rec groups. It contains the canonical IDs of all previously
                 // processed types.
@@ -2108,29 +2108,27 @@ impl TypeCanonicalizerTest {
                 let _canonical_indexes = rt::guard(&raw mut canonical_indexes);
                 // After module generation by the fuzzer, fix up ref types and supertypes
                 // to restrict indexes to the valid index space and ensure valid subtyping.
-                Module::Fixup(&raw mut test_module);
-                rt::large!(builder, WasmModuleBuilder);
+                Module::Fixup(test_module);
+                rt::local!(builder, WasmModuleBuilder);
                 WasmModuleBuilder::ctor(builder, &raw mut (*this).zone_);
                 let _builder = rt::guard(builder);
-                Module::BuildTypes(&raw const test_module, &raw mut (*this).zone_, builder);
+                Module::BuildTypes(test_module, &raw mut (*this).zone_, builder);
                 let mut buffer = ZoneBuffer::new(&raw mut (*this).zone_, ZoneBuffer::kInitialSize);
                 WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
                 let mut detected_features = WasmDetectedFeatures::new();
                 let kValidateModule: bool = true;
-                let mut result = rt::room!(Result__shared_ptr_WasmModule);
+                rt::local!(result, Result__shared_ptr_WasmModule);
                 DecodeWasmModule(
-                    &raw mut result,
+                    result,
                     (*this).enabled_features_,
                     VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
                     kValidateModule,
                     &raw mut detected_features,
                 );
-                let _result = rt::guard(&raw mut result);
+                let _result = rt::guard(result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
-                            &raw const result,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
                         expected_result: true,
                     };
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2142,7 +2140,7 @@ impl TypeCanonicalizerTest {
                             Message::ctor(t_1.p());
                             let a_2 = Message::op_shl_string(
                                 t_1.live(),
-                                WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)),
+                                WasmError::message(Result__shared_ptr_WasmModule::error_const(result)),
                             ) as *const Message;
                             AssertHelper::ctor_string_view(
                                 t_3.p(),
@@ -2169,13 +2167,13 @@ impl TypeCanonicalizerTest {
                     }
                 }
                 let mut module = shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_4aa13(
-                    Result__shared_ptr_WasmModule::value(&raw mut result),
+                    Result__shared_ptr_WasmModule::value(result),
                 );
                 let _module = rt::guard(&raw mut module);
                 let mut total_types: usize = 0;
                 for rec_group in rt::each(
-                    vector_RecursionGroup::begin(&raw mut test_module.rec_groups).__i_,
-                    vector_RecursionGroup::end(&raw mut test_module.rec_groups).__i_,
+                    vector_RecursionGroup::begin(&raw mut (*test_module).rec_groups).__i_,
+                    vector_RecursionGroup::end(&raw mut (*test_module).rec_groups).__i_,
                 ) {
                     total_types = total_types.wrapping_add(vector_SubType::size(&raw const (*rec_group).types));
                 }
@@ -2209,8 +2207,8 @@ impl TypeCanonicalizerTest {
                 }
                 let mut num_previous_types: usize = 0;
                 for rec_group in rt::each(
-                    vector_RecursionGroup::begin(&raw mut test_module.rec_groups).__i_,
-                    vector_RecursionGroup::end(&raw mut test_module.rec_groups).__i_,
+                    vector_RecursionGroup::begin(&raw mut (*test_module).rec_groups).__i_,
+                    vector_RecursionGroup::end(&raw mut (*test_module).rec_groups).__i_,
                 ) {
                     // Skip empty recursion groups; they do not get a canonical ID assigned,
                     // so we cannot check anything for them (except that they do not confuse
@@ -2394,7 +2392,7 @@ impl TypeCanonicalizerTest {
                     }
                     let mut recgroup_str = rt::room!(string);
                     {
-                        rt::large_temp!(t_22, ostringstream);
+                        rt::temp!(t_22, ostringstream);
                         ostringstream::ctor(t_22.p());
                         ostringstream::str_(
                             &raw mut recgroup_str,
@@ -2406,7 +2404,7 @@ impl TypeCanonicalizerTest {
                         rt::temp!(t_23, pair_string_CanonicalTypeIndex);
                         make_pair_string_ref_c1ad(t_23.p(), &raw mut recgroup_str, &raw mut first_canonical_id);
                         map_string_CanonicalTypeIndex::insert_pair_string_CanonicalTypeIndex_0(
-                            &raw mut canonical_types,
+                            canonical_types,
                             t_23.live(),
                         )
                     };
@@ -2449,7 +2447,7 @@ impl TypeCanonicalizerTest {
                                         ),
                                         {
                                             t_28 = PrintRecgroupsWithSameId {
-                                                canonical_types: &raw const canonical_types,
+                                                canonical_types: canonical_types,
                                                 index: first_canonical_id,
                                             };
                                             &raw const t_28
@@ -2534,7 +2532,7 @@ pub unsafe fn start_fuzztest_reg___TypeCanonicalizerTest___TestCanonicalization(
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_a3a5);
         rt::temp!(t_7, Domain_Module);
-        rt::large_temp!(t_6, SequenceContainerOfImpl_vector_Module_Domain_Module);
+        rt::temp!(t_6, SequenceContainerOfImpl_vector_Module_Domain_Module);
         rt::temp!(t_1, Registration_53ff);
         *RegistrationToken::op_assign_c24b(&mut RegistrationToken { _empty: 0 }, {
             Registration_a3a5::WithDomains_6e39(

@@ -453,7 +453,7 @@ impl ScopeIterator {
         let mut declares_local: bool = false;
         let visitor = ScopeIterator_DeclaresLocals_Lambda { declares_local: &raw mut declares_local };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a6b8c);
+            rt::temp!(t_1, __Cr_function_fn_a6b8c);
             __Cr_function_fn_a6b8c::__Cr_ctor_Lambda_void_Lambda_647_ea003(t_1.p(), visitor);
             Self::VisitScope(this, t_1.live(), mode);
         }
@@ -495,7 +495,7 @@ impl ScopeIterator {
         let mut result: ScopeIterator_VariableInfo = scope_iterator_variable_info::kEmpty;
         let visitor = ScopeIterator_GetVariableInfo_Lambda { result: &raw mut result };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a6b8c);
+            rt::temp!(t_1, __Cr_function_fn_a6b8c);
             __Cr_function_fn_a6b8c::__Cr_ctor_Lambda_void_Lambda_647_f473f(t_1.p(), visitor);
             Self::VisitScope(this, t_1.live(), mode);
         }
@@ -802,7 +802,7 @@ impl ScopeIterator {
         let scope = Factory::NewSlowJSObjectWithNullProto(Isolate::factory((*this).isolate_));
         let visitor = ScopeIterator_ScopeObject_Lambda { this_: this, scope };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a6b8c);
+            rt::temp!(t_1, __Cr_function_fn_a6b8c);
             __Cr_function_fn_a6b8c::__Cr_ctor_Lambda_void_Lambda_647_704af(t_1.p(), visitor);
             Self::VisitScope(this, t_1.live(), mode);
         }
@@ -1847,20 +1847,20 @@ impl ScopeIterator {
             Context::extension_object((*this).context_.op_arrow().op_arrow()),
             (*this).isolate_,
         );
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             (*this).isolate_,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(ext),
             DirectHandle_Name::new_String__DirectHandle_String_(variable_name),
             LookupIterator::OWN,
         );
-        let maybe = JSReceiver::HasProperty(&raw mut it);
+        let maybe = JSReceiver::HasProperty(it);
         if !Maybe_bool::FromJust_const(&raw const maybe) {
             return false;
         }
         rt::check!(
-            Maybe_bool::ToChecked(&Object::SetDataProperty(&raw mut it, new_value)),
+            Maybe_bool::ToChecked(&Object::SetDataProperty(it, new_value)),
             V8_Fatal,
             c"Object::SetDataProperty(&it, new_value).ToChecked()"
         );

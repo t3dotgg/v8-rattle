@@ -406,9 +406,9 @@ pub unsafe fn GetSourcePositionInfo(
     if Code::is_turbofanned(code.op_arrow()) {
         SourcePosition::FirstInfo(&raw const pos, isolate, code)
     } else {
-        let mut v_1 = rt::room!(SourcePositionInfo);
-        SourcePositionInfo::ctor(&raw mut v_1, isolate, pos, function);
-        v_1
+        rt::local!(v_1, SourcePositionInfo);
+        SourcePositionInfo::ctor(v_1, isolate, pos, function);
+        *v_1
     }
 }
 
@@ -439,19 +439,19 @@ impl PerfJitLogger {
         let mut name_storages = vector_unique_ptr_i8_array::new();
         let _name_storages = rt::guard(&raw mut name_storages);
         {
-            let mut iterator = rt::room!(SourcePositionTableIterator);
+            rt::local!(iterator, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut iterator,
+                iterator,
                 source_position_table,
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const iterator) {
+            while !SourcePositionTableIterator::done(iterator) {
                 let info = GetSourcePositionInfo(
                     (*this).base.isolate_,
                     code,
                     shared,
-                    SourcePositionTableIterator::source_position(&raw const iterator),
+                    SourcePositionTableIterator::source_position(iterator),
                 );
                 let current_script = Tagged_Object::new_TaggedImpl_1_usize(info.script.op_deref().base.base);
                 if current_script.base.op_ne_1_usize(last_script.base) {
@@ -470,7 +470,7 @@ impl PerfJitLogger {
                     size = size.wrapping_add(last_script_name_size as u32);
                 }
                 entry_count = entry_count.wrapping_add(1);
-                SourcePositionTableIterator::Advance(&raw mut iterator);
+                SourcePositionTableIterator::Advance(iterator);
             }
         }
         if entry_count == 0 {
@@ -489,20 +489,20 @@ impl PerfJitLogger {
         Tagged_Object::op_assign(&raw mut last_script, Smi::zero().base);
         let mut script_names_index: i32 = -1;
         {
-            let mut iterator = rt::room!(SourcePositionTableIterator);
+            rt::local!(iterator, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut iterator,
+                iterator,
                 source_position_table,
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const iterator) {
+            while !SourcePositionTableIterator::done(iterator) {
                 {
                     let info = GetSourcePositionInfo(
                         (*this).base.isolate_,
                         code,
                         shared,
-                        SourcePositionTableIterator::source_position(&raw const iterator),
+                        SourcePositionTableIterator::source_position(iterator),
                     );
                     let current_script = Tagged_Object::new_TaggedImpl_1_usize(info.script.op_deref().base.base);
                     // Advance to this entry's script name *before* writing it, so that each
@@ -516,7 +516,7 @@ impl PerfJitLogger {
                     // header when processed by "perf inject". Adjust the position addresses
                     // accordingly.
                     entry.address_ = code_start
-                        .wrapping_add(SourcePositionTableIterator::code_offset(&raw const iterator) as usize)
+                        .wrapping_add(SourcePositionTableIterator::code_offset(iterator) as usize)
                         .wrapping_add(Self::kElfHeaderSize as usize);
                     entry.line_number_ = info.line.wrapping_add(1);
                     entry.column_ = info.column.wrapping_add(1);
@@ -526,7 +526,7 @@ impl PerfJitLogger {
                     Self::LogWriteBytes(this, name_string.begin(), name_string.size());
                     Self::LogWriteBytes(this, kStringTerminator.p() as *const i8, size_of::<[i8; 1]>());
                 }
-                SourcePositionTableIterator::Advance(&raw mut iterator);
+                SourcePositionTableIterator::Advance(iterator);
             }
         }
         let mut padding_bytes: [i8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -554,17 +554,16 @@ impl PerfJitLogger {
             return;
         }
         {
-            let mut iterator = rt::room!(SourcePositionTableIterator);
+            rt::local!(iterator, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor(
-                &raw mut iterator,
+                iterator,
                 WasmCode::source_positions(code),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const iterator) {
+            while !SourcePositionTableIterator::done(iterator) {
                 'next: {
-                    let offset: u32 = (SourcePositionTableIterator::source_position(&raw const iterator).ScriptOffset()
-                        as u32)
+                    let offset: u32 = (SourcePositionTableIterator::source_position(iterator).ScriptOffset() as u32)
                         .wrapping_add(code_offset);
                     if !WasmModuleSourceMap::HasValidEntry(source_map, code_offset as usize, offset as usize) {
                         break 'next;
@@ -581,7 +580,7 @@ impl PerfJitLogger {
                         );
                     }
                 }
-                SourcePositionTableIterator::Advance(&raw mut iterator);
+                SourcePositionTableIterator::Advance(iterator);
             }
         }
         if entry_count == 0 {
@@ -600,17 +599,16 @@ impl PerfJitLogger {
         Self::LogWriteBytes(this, &raw mut debug_info as *const i8, size_of::<PerfJitCodeDebugInfo>());
         let code_begin = WasmCode::instructions(code).begin() as usize;
         {
-            let mut iterator = rt::room!(SourcePositionTableIterator);
+            rt::local!(iterator, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor(
-                &raw mut iterator,
+                iterator,
                 WasmCode::source_positions(code),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const iterator) {
+            while !SourcePositionTableIterator::done(iterator) {
                 'next: {
-                    let offset: u32 = (SourcePositionTableIterator::source_position(&raw const iterator).ScriptOffset()
-                        as u32)
+                    let offset: u32 = (SourcePositionTableIterator::source_position(iterator).ScriptOffset() as u32)
                         .wrapping_add(code_offset);
                     if !WasmModuleSourceMap::HasValidEntry(source_map, code_offset as usize, offset as usize) {
                         break 'next;
@@ -620,23 +618,19 @@ impl PerfJitLogger {
                     // header when processed by "perf inject". Adjust the position addresses
                     // accordingly.
                     entry.address_ = code_begin
-                        .wrapping_add(SourcePositionTableIterator::code_offset(&raw const iterator) as usize)
+                        .wrapping_add(SourcePositionTableIterator::code_offset(iterator) as usize)
                         .wrapping_add(Self::kElfHeaderSize as usize);
                     entry.line_number_ =
                         (WasmModuleSourceMap::GetSourceLine(source_map, offset as usize) as i32).wrapping_add(1);
                     entry.column_ = 1;
                     Self::LogWriteBytes(this, &raw mut entry as *const i8, size_of::<PerfJitDebugEntry>());
-                    let mut name_string = rt::room!(string);
-                    WasmModuleSourceMap::GetFilename(&raw mut name_string, source_map, offset as usize);
-                    let _name_string = rt::guard(&raw mut name_string);
-                    Self::LogWriteBytes(
-                        this,
-                        string::c_str(&raw const name_string),
-                        string::size(&raw const name_string),
-                    );
+                    rt::local!(name_string, string);
+                    WasmModuleSourceMap::GetFilename(name_string, source_map, offset as usize);
+                    let _name_string = rt::guard(name_string);
+                    Self::LogWriteBytes(this, string::c_str(name_string), string::size(name_string));
                     Self::LogWriteBytes(this, kStringTerminator.p() as *const i8, size_of::<[i8; 1]>());
                 }
-                SourcePositionTableIterator::Advance(&raw mut iterator);
+                SourcePositionTableIterator::Advance(iterator);
             }
         }
         let mut padding_bytes: [i8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -667,7 +661,7 @@ impl PerfJitLogger {
                 Code::unwinding_info_size(code.op_arrow()) as usize,
             );
         } else {
-            rt::large!(perf_output_stream, OFStream);
+            rt::local!(perf_output_stream, OFStream);
             OFStream::ctor(perf_output_stream, *PerfJitLogger_perf_output_handle_.p());
             let _perf_output_stream = rt::guard(perf_output_stream);
             EhFrameWriter::WriteEmptyEhFrame(perf_output_stream as *mut ostream);

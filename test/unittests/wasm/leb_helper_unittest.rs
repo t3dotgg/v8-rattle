@@ -922,16 +922,16 @@ pub const CheckEncodeDecode_i32v_kSize: i32 = 16;
 pub unsafe fn CheckEncodeDecode_i32v(val: i32) {
     let mut ptr = CheckEncodeDecode_i32v_buffer.p() as *mut u8;
     LEBHelper::write_i32v(&raw mut ptr, val);
-    let mut decoder = rt::room!(Decoder);
+    rt::local!(decoder, Decoder);
     Decoder::ctor_u8_ptr_u8_ptr_u32(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_i32v_buffer.p() as *const u8,
         (CheckEncodeDecode_i32v_buffer.p() as *mut u8).offset(CheckEncodeDecode_i32v_kSize as isize),
         0,
     );
-    let _decoder = rt::guard(&raw mut decoder);
+    let _decoder = rt::guard(decoder);
     let mut parts = Decoder::read_i32v_NoValidationTag(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_i32v_buffer.p() as *const u8,
         Decoder_NoName::new(c"signed LEB32".as_ptr()),
     );
@@ -967,16 +967,16 @@ pub const CheckEncodeDecode_u32v_kSize: i32 = 16;
 pub unsafe fn CheckEncodeDecode_u32v(val: u32) {
     let mut ptr = CheckEncodeDecode_u32v_buffer.p() as *mut u8;
     LEBHelper::write_u32v(&raw mut ptr, val);
-    let mut decoder = rt::room!(Decoder);
+    rt::local!(decoder, Decoder);
     Decoder::ctor_u8_ptr_u8_ptr_u32(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_u32v_buffer.p() as *const u8,
         (CheckEncodeDecode_u32v_buffer.p() as *mut u8).offset(CheckEncodeDecode_u32v_kSize as isize),
         0,
     );
-    let _decoder = rt::guard(&raw mut decoder);
+    let _decoder = rt::guard(decoder);
     let mut parts = Decoder::read_u32v_NoValidationTag(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_u32v_buffer.p() as *const u8,
         Decoder_NoName::new(c"LEB32".as_ptr()),
     );
@@ -1012,16 +1012,16 @@ pub const CheckEncodeDecode_i64v_kSize: i32 = 16;
 pub unsafe fn CheckEncodeDecode_i64v(val: isize) {
     let mut ptr = CheckEncodeDecode_i64v_buffer.p() as *mut u8;
     LEBHelper::write_i64v(&raw mut ptr, val);
-    let mut decoder = rt::room!(Decoder);
+    rt::local!(decoder, Decoder);
     Decoder::ctor_u8_ptr_u8_ptr_u32(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_i64v_buffer.p() as *const u8,
         (CheckEncodeDecode_i64v_buffer.p() as *mut u8).offset(CheckEncodeDecode_i64v_kSize as isize),
         0,
     );
-    let _decoder = rt::guard(&raw mut decoder);
+    let _decoder = rt::guard(decoder);
     let mut parts = Decoder::read_i64v_NoValidationTag(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_i64v_buffer.p() as *const u8,
         Decoder_NoName::new(c"signed LEB64".as_ptr()),
     );
@@ -1057,16 +1057,16 @@ pub const CheckEncodeDecode_u64v_kSize: i32 = 16;
 pub unsafe fn CheckEncodeDecode_u64v(val: usize) {
     let mut ptr = CheckEncodeDecode_u64v_buffer.p() as *mut u8;
     LEBHelper::write_u64v(&raw mut ptr, val);
-    let mut decoder = rt::room!(Decoder);
+    rt::local!(decoder, Decoder);
     Decoder::ctor_u8_ptr_u8_ptr_u32(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_u64v_buffer.p() as *const u8,
         (CheckEncodeDecode_u64v_buffer.p() as *mut u8).offset(CheckEncodeDecode_u64v_kSize as isize),
         0,
     );
-    let _decoder = rt::guard(&raw mut decoder);
+    let _decoder = rt::guard(decoder);
     let mut parts = Decoder::read_u64v_NoValidationTag(
-        &raw mut decoder,
+        decoder,
         CheckEncodeDecode_u64v_buffer.p() as *const u8,
         Decoder_NoName::new(c"LEB64".as_ptr()),
     );

@@ -370,7 +370,7 @@ impl BasicBlockProfiler {
         let mut builtin_names = unordered_set_string::__Cr_new_ceb98();
         let _builtin_names = rt::guard(&raw mut builtin_names);
         for i in 0..list_length {
-            rt::large!(data, BasicBlockProfilerData);
+            rt::local!(data, BasicBlockProfilerData);
             BasicBlockProfilerData::ctor_DirectHandle_OnHeapBasicBlockProfilerData(
                 data,
                 direct_handle_OnHeapBasicBlockProfilerData(
@@ -411,7 +411,7 @@ impl BasicBlockProfiler {
         let mut builtin_names = unordered_set_string::__Cr_new_ceb98();
         let _builtin_names = rt::guard(&raw mut builtin_names);
         for i in 0..list_length {
-            rt::large!(data, BasicBlockProfilerData);
+            rt::local!(data, BasicBlockProfilerData);
             BasicBlockProfilerData::ctor_DirectHandle_OnHeapBasicBlockProfilerData(
                 data,
                 direct_handle_OnHeapBasicBlockProfilerData(

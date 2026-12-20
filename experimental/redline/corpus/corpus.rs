@@ -986,7 +986,7 @@ impl RarityState {
             return false;
         }
         {
-            rt::large!(t_1, [f64; 5]);
+            rt::local!(t_1, [f64; 5]);
             *(t_1 as *mut f64) = (*p).age_exponent;
             *(t_1 as *mut f64).add(1) = (*p).size_exponent;
             *(t_1 as *mut f64).add(2) = (*p).rarity_exponent;
@@ -1093,45 +1093,45 @@ impl RarityState {
         let program: *const Program = *vector_const_Program_ptr::op_index(candidates, index);
         // Without the full edge set (e.g. imports that were not re-run), fall
         // back to the program's new edges.
-        let mut edges = rt::room!(vector_u32);
+        rt::local!(edges, vector_u32);
         vector_u32::ctor_vector_u32_ref(
-            &raw mut edges,
+            edges,
             if vector_u32::empty(&raw const (*(program as *mut Program)).hit_edges) {
                 &raw const (*program).edges
             } else {
                 &raw const (*(program as *mut Program)).hit_edges
             },
         );
-        let _edges = rt::guard(&raw mut edges);
+        let _edges = rt::guard(edges);
         for edge in rt::values(
             vector_u32::begin_const(&raw const (*program).edges).__i_,
             vector_u32::end_const(&raw const (*program).edges).__i_,
         ) {
-            vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut edges, &raw const edge);
+            vector_u32::__Cr_push_back_u32_ref_333f9(edges, &raw const edge);
         }
-        sort___wrap_iter_u32_ptr(vector_u32::begin(&raw mut edges), vector_u32::end(&raw mut edges));
+        sort___wrap_iter_u32_ptr(vector_u32::begin(edges), vector_u32::end(edges));
         vector_u32::erase(
-            &raw mut edges,
+            edges,
             __wrap_iter_const_u32_ptr::new_u32_ptr_0(unique___wrap_iter_u32_ptr(
-                vector_u32::begin(&raw mut edges),
-                vector_u32::end(&raw mut edges),
+                vector_u32::begin(edges),
+                vector_u32::end(edges),
             )),
-            __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(&raw mut edges)),
+            __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(edges)),
         );
         let limit = (*this).params_.rare_edge_limit as u16;
-        if !vector_u32::empty(&raw const edges)
-            && *vector_u32::back(&raw mut edges) as usize >= __Cr_vector_u16_afb8d::size(&raw const (*this).counts_)
+        if !vector_u32::empty(edges)
+            && *vector_u32::back(edges) as usize >= __Cr_vector_u16_afb8d::size(&raw const (*this).counts_)
         {
             __Cr_vector_u16_afb8d::resize_u16_ref(
                 &raw mut (*this).counts_,
-                (*vector_u32::back(&raw mut edges) as usize).wrapping_add(4096),
+                (*vector_u32::back(edges) as usize).wrapping_add(4096),
                 &0,
             );
         }
         let mut weights = FeatureWeights::Active();
         let mut rare = vector_u32::new();
         let _rare = rt::guard(&raw mut rare);
-        for edge in rt::values(vector_u32::begin(&raw mut edges).__i_, vector_u32::end(&raw mut edges).__i_) {
+        for edge in rt::values(vector_u32::begin(edges).__i_, vector_u32::end(edges).__i_) {
             let is_target: bool = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
             let count: *mut u16 = __Cr_vector_u16_afb8d::op_index(&raw mut (*this).counts_, edge as usize);
@@ -1169,7 +1169,7 @@ impl RarityState {
                 (*this).imports_ = (*this).imports_.wrapping_add(1);
             }
             let mut reaches_target: bool = false;
-            for edge in rt::values(vector_u32::begin(&raw mut edges).__i_, vector_u32::end(&raw mut edges).__i_) {
+            for edge in rt::values(vector_u32::begin(edges).__i_, vector_u32::end(edges).__i_) {
                 if FeatureWeights::IsTarget(weights, edge) {
                     reaches_target = true;
                     Self::AddFavored(this, candidates, edge, index);
@@ -2231,9 +2231,9 @@ impl Corpus {
     }
 
     pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_u32) {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         let this_1 = (*this).seeds_.op_arrow();
         ((**(this_1 as *const *const Selector_const_Program_vtable)).OnCrashEdges)(this_1, edges);
         let this_2 = (*this).partners_.op_arrow();
@@ -2250,9 +2250,9 @@ impl Corpus {
 
     pub unsafe fn Add(this: *mut Self, mut program: shared_ptr_Program) -> ProgramPtr {
         let _program = rt::guard(&raw mut program);
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         (*program.op_arrow()).id = vector_ProgramPtr::size(&raw const (*this).programs_).wrapping_add(1) as u32;
         if (*program.op_arrow()).added_at_ms == 0 {
             (*program.op_arrow()).added_at_ms = WallClockNowMs();
@@ -2292,9 +2292,9 @@ impl Corpus {
     }
 
     pub unsafe fn Pick(this: *mut Self, rng: *mut Random) -> ProgramPtr {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         if vector_ProgramPtr::empty(&raw const (*this).programs_) {
             return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
@@ -2303,7 +2303,7 @@ impl Corpus {
             0,
         );
         let index: usize = {
-            rt::large_temp!(t_2, __Cr_function_fn_8027d);
+            rt::temp!(t_2, __Cr_function_fn_8027d);
             let this_1 = (*this).seeds_.op_arrow();
             ((**(this_1 as *const *const Selector_const_Program_vtable)).Pick)(
                 this_1,
@@ -2345,9 +2345,9 @@ impl Corpus_Pick_Lambda {
 
 impl Corpus {
     pub unsafe fn PickPartner(this: *mut Self, parent: *const Program, rng: *mut Random) -> ProgramPtr {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         // The anchor is the parent's position in the corpus; an intermediate
         // program of a mutation chain is not in the corpus, so nothing is
         // excluded for it (anchor past the end).
@@ -2360,7 +2360,7 @@ impl Corpus {
             anchor = (*parent).id.wrapping_sub(1) as usize;
         }
         let index: usize = {
-            rt::large_temp!(t_2, __Cr_function_fn_8027d);
+            rt::temp!(t_2, __Cr_function_fn_8027d);
             let this_1 = (*this).partners_.op_arrow();
             ((**(this_1 as *const *const Selector_const_Program_vtable)).PickRelated)(
                 this_1,
@@ -2404,9 +2404,9 @@ impl Corpus {
                 0,
             );
         }
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         let mut outcome = SelectionOutcome::new();
         outcome.kind = selection_outcome_kind::kSucceeded;
         outcome.interesting = interesting;
@@ -2415,16 +2415,16 @@ impl Corpus {
     }
 
     pub unsafe fn size(this: *const Self) -> usize {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*(this as *mut Self)).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*(this as *mut Self)).mutex_);
+        let _lock = rt::guard(lock);
         vector_ProgramPtr::size(&raw const (*this).programs_)
     }
 
     pub unsafe fn Get(this: *const Self, id: u32) -> ProgramPtr {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*(this as *mut Self)).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*(this as *mut Self)).mutex_);
+        let _lock = rt::guard(lock);
         if id == 0 || id as usize > vector_ProgramPtr::size(&raw const (*this).programs_) {
             return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
@@ -2435,9 +2435,9 @@ impl Corpus {
     }
 
     pub unsafe fn Snapshot(ret: *mut vector_ProgramPtr, this: *const Self) {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*(this as *mut Self)).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*(this as *mut Self)).mutex_);
+        let _lock = rt::guard(lock);
         vector_ProgramPtr::ctor(ret, &raw const (*this).programs_);
     }
 }

@@ -285,7 +285,7 @@ impl JSCollator {
             &raw mut status,
         ) == UCOL_SHIFTED;
         status = U_ZERO_ERROR;
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         let this_6 = Managed_Collator_Ptr::op_arrow(&raw mut icu_collator) as *const Collator;
         ((**(this_6 as *const *const Collator_vtable)).getLocale)(
             icu_locale,
@@ -303,16 +303,16 @@ impl JSCollator {
             &raw mut collation_value,
             icu_locale,
             {
-                let mut v_7 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, collation_key);
-                v_7
+                rt::local!(v_7, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_7, collation_key);
+                *v_7
             },
             &raw mut status,
         );
         let _collation_value = rt::guard(&raw mut collation_value);
-        let mut locale = rt::room!(string);
-        string::ctor(&raw mut locale);
-        let _locale = rt::guard(&raw mut locale);
+        rt::local!(locale, string);
+        string::ctor(locale);
+        let _locale = rt::guard(locale);
         if U_SUCCESS(status) != 0 {
             if op_eq_i8_char_traits_i8_allocator_i8(&raw const collation_value, c"search".as_ptr()) {
                 usage = c"search".as_ptr();
@@ -324,7 +324,7 @@ impl JSCollator {
                 // We clone the icu::Locale because we don't want the
                 // icu_collator to be affected when we remove the collation key
                 // below.
-                rt::large!(new_icu_locale, Locale);
+                rt::local!(new_icu_locale, Locale);
                 icu_78_ctor_Locale_ref_4c688(new_icu_locale, icu_locale);
                 let _new_icu_locale = rt::guard(new_icu_locale);
                 // The spec forbids the search as a collation value in the
@@ -333,9 +333,9 @@ impl JSCollator {
                 setUnicodeKeywordValue(
                     new_icu_locale,
                     {
-                        let mut v_8 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_8, collation_key);
-                        v_8
+                        rt::local!(v_8, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_8, collation_key);
+                        *v_8
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -347,7 +347,7 @@ impl JSCollator {
                         Intl::ToLanguageTag(t_10.p(), new_icu_locale);
                         t_10.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut locale, t_9.live())
+                    string::__Cr_op_assign_string_ref_7549b(locale, t_9.live())
                 };
             } else {
                 collation = string::c_str(&raw const collation_value);
@@ -358,7 +358,7 @@ impl JSCollator {
                         Intl::ToLanguageTag(t_12.p(), icu_locale);
                         t_12.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut locale, t_11.live())
+                    string::__Cr_op_assign_string_ref_7549b(locale, t_11.live())
                 };
             }
         } else {
@@ -392,7 +392,7 @@ impl JSCollator {
                     Intl::ToLanguageTag(t_15.p(), icu_locale);
                     t_15.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(&raw mut locale, t_14.live())
+                string::__Cr_op_assign_string_ref_7549b(locale, t_14.live())
             };
         }
         // If the collator return the locale differ from what got requested, we stored
@@ -424,7 +424,7 @@ impl JSCollator {
                     isolate,
                 )
                     as *mut FactoryBase_Factory)),
-                string::c_str(&raw const locale),
+                string::c_str(locale),
             );
         }
         CreateDataPropertyForOptions_i8_ptr(
@@ -533,14 +533,14 @@ impl JSCollator {
         service: *const i8,
     ) -> MaybeHandle_JSCollator {
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeHandle_JSCollator::new_JSCollator(Handle_JSCollator::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle_JSReceiver::new();
@@ -591,19 +591,19 @@ impl JSCollator {
             return MaybeHandle_JSCollator::new();
         }
         // Unfortunately needs to be a std::string because of Intl::IsValidCollation
-        let mut collation_stdstr = rt::room!(string);
-        string::ctor(&raw mut collation_stdstr);
-        let _collation_stdstr = rt::guard(&raw mut collation_stdstr);
+        rt::local!(collation_stdstr, string);
+        string::ctor(collation_stdstr);
+        let _collation_stdstr = rt::guard(collation_stdstr);
         // x. If _collation_ is not *undefined*, then
         if Maybe_bool::FromJust_const(&raw const maybe_collation) {
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), collation_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(&raw mut collation_stdstr, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(collation_stdstr, t_1.live())
             };
             // 1. If _collation_ does not match the Unicode Locale Identifier `type`
             // nonterminal, throw a *RangeError* exception.
-            if !JSLocale::Is38AlphaNumList(string::to_string_view(&raw const collation_stdstr)) {
+            if !JSLocale::Is38AlphaNumList(string::to_string_view(collation_stdstr)) {
                 let isolate__ = isolate;
                 Isolate::Throw(isolate__, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError_b341(Isolate::factory(isolate__), message_template::kInvalid, FactoryBase_Factory::collation_string(Isolate::factory(isolate) as *mut FactoryBase_Factory), collation_str).op_deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeHandle_JSCollator::new_NullMaybeType(kNullMaybe);
@@ -642,13 +642,13 @@ impl JSCollator {
         // 17. Let r be ResolveLocale(%Collator%.[[AvailableLocales]],
         // requestedLocales, opt, %Collator%.[[RelevantExtensionKeys]],
         // localeData).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_4, [string; 3]);
             rt::temp!(t_3, set_string);
-            rt::large_temp!(t_2, Maybe_ResolvedLocale);
+            rt::temp!(t_2, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_2.p(),
                 isolate,
@@ -690,7 +690,7 @@ impl JSCollator {
             return MaybeHandle_JSCollator::new_NullMaybeType(kNullMaybe);
         }
         // 18. Set collator.[[Locale]] to r.[[locale]].
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         // 19. Let collation be r.[[co]].
@@ -705,15 +705,15 @@ impl JSCollator {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const co_extension_it)).second,
-                &raw const collation_stdstr,
-            ) && Intl::IsValidCollation(icu_locale, &raw const collation_stdstr)
+                collation_stdstr,
+            ) && Intl::IsValidCollation(icu_locale, collation_stdstr)
             {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_6 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, c"co".as_ptr());
-                        v_6
+                        rt::local!(v_6, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_6, c"co".as_ptr());
+                        *v_6
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -736,7 +736,7 @@ impl JSCollator {
         //
         // This will need to be filtered out when creating the
         // resolvedOptions object.
-        rt::large!(data_locale, Locale);
+        rt::local!(data_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(data_locale, icu_locale);
         let _data_locale = rt::guard(data_locale);
         if usage == usage::SEARCH {
@@ -744,28 +744,28 @@ impl JSCollator {
             setUnicodeKeywordValue(
                 data_locale,
                 {
-                    let mut v_7 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, c"co".as_ptr());
-                    v_7
+                    rt::local!(v_7, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_7, c"co".as_ptr());
+                    *v_7
                 },
                 {
-                    let mut v_8 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_8, c"search".as_ptr());
-                    v_8
+                    rt::local!(v_8, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_8, c"search".as_ptr());
+                    *v_8
                 },
                 &raw mut set_status,
             );
         } else if Maybe_bool::FromJust_const(&raw const maybe_collation)
-            && Intl::IsValidCollation(icu_locale, &raw const collation_stdstr)
+            && Intl::IsValidCollation(icu_locale, collation_stdstr)
         {
             setUnicodeKeywordValue(
                 data_locale,
                 {
-                    let mut v_9 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_9, c"co".as_ptr());
-                    v_9
+                    rt::local!(v_9, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_9, c"co".as_ptr());
+                    *v_9
                 },
-                StringPiece::new_string_ref(&raw const collation_stdstr),
+                StringPiece::new_string_ref(collation_stdstr),
                 &raw mut status,
             );
             if op_eq___map_iterator_5ad6_ref(
@@ -778,11 +778,11 @@ impl JSCollator {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_10 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_10, c"co".as_ptr());
-                        v_10
+                        rt::local!(v_10, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_10, c"co".as_ptr());
+                        *v_10
                     },
-                    StringPiece::new_string_ref(&raw const collation_stdstr),
+                    StringPiece::new_string_ref(collation_stdstr),
                     &raw mut status,
                 );
             }
@@ -796,7 +796,7 @@ impl JSCollator {
         {
             status = U_ZERO_ERROR;
             // Remove extensions and try again.
-            rt::large!(no_extension_locale, Locale);
+            rt::local!(no_extension_locale, Locale);
             ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                 no_extension_locale,
                 getBaseName(data_locale),
@@ -827,7 +827,7 @@ impl JSCollator {
                 return MaybeHandle_JSCollator::new_NullMaybeType(kNullMaybe);
             }
         }
-        rt::large!(collator_locale, Locale);
+        rt::local!(collator_locale, Locale);
         let this_11 = icu_collator.op_arrow() as *const Collator;
         ((**(this_11 as *const *const Collator_vtable)).getLocale)(
             collator_locale,
@@ -858,9 +858,9 @@ impl JSCollator {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_12 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_12, c"kn".as_ptr());
-                        v_12
+                        rt::local!(v_12, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_12, c"kn".as_ptr());
+                        *v_12
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -899,9 +899,9 @@ impl JSCollator {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_13 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_13, c"kf".as_ptr());
-                        v_13
+                        rt::local!(v_13, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_13, c"kf".as_ptr());
+                        *v_13
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -1028,10 +1028,10 @@ impl JSCollator {
             shared_ptr_Collator::new_Collator_d3ae(&raw mut icu_collator),
             allocation_type::kYoung,
         );
-        let mut maybe_locale_str = rt::room!(Maybe_string);
-        Intl::ToLanguageTag(&raw mut maybe_locale_str, icu_locale);
-        let _maybe_locale_str = rt::guard(&raw mut maybe_locale_str);
-        if Maybe_string::IsEmpty(&raw const maybe_locale_str) {
+        rt::local!(maybe_locale_str, Maybe_string);
+        Intl::ToLanguageTag(maybe_locale_str, icu_locale);
+        let _maybe_locale_str = rt::guard(maybe_locale_str);
+        if Maybe_string::IsEmpty(maybe_locale_str) {
             return MaybeHandle_JSCollator::new();
         }
         let locale_str: DirectHandle_String_ = {
@@ -1039,7 +1039,7 @@ impl JSCollator {
             DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 string::c_str({
-                    Maybe_string::FromJust_const(t_21.p(), &raw const maybe_locale_str);
+                    Maybe_string::FromJust_const(t_21.p(), maybe_locale_str);
                     t_21.live()
                 }),
                 allocation_type::kYoung,

@@ -69,15 +69,15 @@ impl TestCompiler {
 
     #[inline]
     pub unsafe fn Compile(this: *mut Self, source: *const string) {
-        rt::large!(options, TorqueCompilerOptions);
+        rt::local!(options, TorqueCompilerOptions);
         TorqueCompilerOptions::ctor(options);
         let _options = rt::guard(options);
         string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
         (*options).collect_language_server_data = true;
         (*options).force_assert_statements = true;
-        rt::large!(result, TorqueCompilerResult);
+        rt::local!(result, TorqueCompilerResult);
         {
-            rt::large_temp!(t_1, TorqueCompilerOptions);
+            rt::temp!(t_1, TorqueCompilerOptions);
             TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_1.p(), options);
             CompileTorque(result, source, t_1.live());
         }
@@ -133,13 +133,13 @@ impl LanguageServer_GotoTypeDefinition_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"type void;\ntype never;\ntype T1 generates 'TNode<Object>';\ntype T2 generates 'TNode<Object>';\nmacro SomeMacro(a: T1, b: T2): T1 { return a; }".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"type void;\ntype never;\ntype T1 generates 'TNode<Object>';\ntype T2 generates 'TNode<Object>';\nmacro SomeMacro(a: T1, b: T2): T1 { return a; }".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for type 'T1' of argument 'a' on line 4.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -393,18 +393,18 @@ impl LanguageServer_GotoTypeDefinitionExtends_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        rt::local!(source, string);
         string::ctor_0(
-            &raw mut source,
+            source,
             c"type void;\ntype never;\ntype T1 generates 'TNode<T1>';\ntype T2 extends T1 generates 'TNode<T2>';"
                 .as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'T1' of the extends clause on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -584,15 +584,15 @@ impl LanguageServer_GotoTypeDefinitionNoDataForFile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
-        let mut file_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
+        rt::local!(file_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut file_scope,
+            file_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _file_scope = rt::guard(&raw mut file_scope);
+        let _file_scope = rt::guard(file_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"test.tq".as_ptr(), rt::zeroed!(allocator_i8));
@@ -736,13 +736,13 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void labels Bailout {\n  Foo() otherwise Bailout;\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void labels Bailout {\n  Foo() otherwise Bailout;\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -911,13 +911,13 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -1086,13 +1086,13 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"type void;\ntype never;\ntype Tagged generates 'TNode<Object>' constexpr 'ObjectPtr';\nextern class HeapObject extends Tagged {}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"type void;\ntype never;\ntype Tagged generates 'TNode<Object>' constexpr 'ObjectPtr';\nextern class HeapObject extends Tagged {}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Tagged' of the 'extends' on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -1262,17 +1262,17 @@ impl LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        rt::local!(source, string);
         string::ctor_0(
-            &raw mut source,
+            source,
             c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\n".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Fail' of the goto statement on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -1443,17 +1443,17 @@ impl LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        rt::local!(source, string);
         string::ctor_0(
-            &raw mut source,
+            source,
             c"type void;\ntype never;\nmacro Bar(): void {\n  try { goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Bailout' of the goto statement on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -1624,13 +1624,13 @@ impl LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
@@ -1801,13 +1801,13 @@ impl LanguageServer_SymbolsArePopulated_Test {
         // Small test to ensure that the GlobalContext is correctly set in
         // the LanguageServerData class and declarables are sorted into the
         // SymbolsMap.
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"\n      type void;\n      type never;\n\n      macro Foo(): never labels Fail {\n        goto Fail;\n      }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
-        let mut compiler = rt::room!(TestCompiler);
-        TestCompiler::ctor(&raw mut compiler);
-        let _compiler = rt::guard(&raw mut compiler);
-        TestCompiler::Compile(&raw mut compiler, &raw const source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"\n      type void;\n      type never;\n\n      macro Foo(): never labels Fail {\n        goto Fail;\n      }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
+        rt::local!(compiler, TestCompiler);
+        TestCompiler::ctor(compiler);
+        let _compiler = rt::guard(compiler);
+        TestCompiler::Compile(compiler, source);
         let id: SourceId = {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));

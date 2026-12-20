@@ -721,9 +721,9 @@ impl SourceTextModule {
             Self::GetScript(linking_module.op_arrow().op_arrow() as *const Self),
             isolate,
         );
-        let mut new_loc = rt::room!(MessageLocation);
+        rt::local!(new_loc, MessageLocation);
         MessageLocation::ctor_Handle_Script_i32_i32(
-            &raw mut new_loc,
+            new_loc,
             script,
             SourceTextModuleInfoEntry::beg_pos(entry.op_arrow().op_arrow()),
             SourceTextModuleInfoEntry::end_pos(entry.op_arrow().op_arrow()),
@@ -734,7 +734,7 @@ impl SourceTextModule {
             DirectHandle_a0a7::new_InState_SourceTextModule_1_2(linking_module),
             import_name,
             SourceTextModuleInfoEntry::module_request(entry.op_arrow().op_arrow()),
-            new_loc,
+            *new_loc,
             must_resolve,
             resolve_set,
         )
@@ -895,9 +895,9 @@ impl SourceTextModule {
                     Self::GetScript(module.op_arrow().op_arrow().op_arrow() as *const Self),
                     isolate,
                 );
-                let mut new_loc = rt::room!(MessageLocation);
+                rt::local!(new_loc, MessageLocation);
                 MessageLocation::ctor_Handle_Script_i32_i32(
-                    &raw mut new_loc,
+                    new_loc,
                     script,
                     SourceTextModuleInfoEntry::beg_pos(entry.op_arrow().op_arrow().op_arrow()),
                     SourceTextModuleInfoEntry::end_pos(entry.op_arrow().op_arrow().op_arrow()),
@@ -908,7 +908,7 @@ impl SourceTextModule {
                     module,
                     MaybeHandle_String_::new_String_(export_name),
                     SourceTextModuleInfoEntry::module_request(entry.op_arrow().op_arrow().op_arrow()),
-                    new_loc,
+                    *new_loc,
                     false,
                     resolve_set,
                 )
@@ -1198,14 +1198,14 @@ impl SourceTextModule {
             isolate,
         );
         let function: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 shared,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         Self::set_code(
             module.op_arrow().op_arrow() as *mut Self,
@@ -1342,7 +1342,7 @@ impl SourceTextModule {
         // RunInitializationCode can fail (e.g. stack overflow or termination), it
         // must complete for every module in the SCC before any module in the SCC
         // transitions to kLinked below.
-        rt::large!(generators, DirectHandleSmallVector_JSGeneratorObject_4);
+        rt::local!(generators, DirectHandleSmallVector_JSGeneratorObject_4);
         DirectHandleSmallVector_JSGeneratorObject_4::ctor_Isolate(generators, isolate);
         let _generators = rt::guard(generators);
         if Module_InState_SourceTextModule_2::dfs_ancestor_index(module.op_arrow().op_arrow().op_arrow())
@@ -1549,25 +1549,25 @@ impl SourceTextModule {
                 ),
                 isolate,
             );
-            let mut loc = rt::room!(MessageLocation);
+            rt::local!(loc, MessageLocation);
             MessageLocation::ctor_Handle_Script_i32_i32(
-                &raw mut loc,
+                loc,
                 script,
                 SourceTextModuleInfoEntry::beg_pos(entry.op_arrow().op_arrow().op_arrow()),
                 SourceTextModuleInfoEntry::end_pos(entry.op_arrow().op_arrow().op_arrow()),
             );
-            let mut resolve_set = rt::room!(Module_ResolveSet);
-            Module_ResolveSet::ctor(&raw mut resolve_set, zone);
-            let _resolve_set = rt::guard(&raw mut resolve_set);
+            rt::local!(resolve_set, Module_ResolveSet);
+            Module_ResolveSet::ctor(resolve_set, zone);
+            let _resolve_set = rt::guard(resolve_set);
             let mut cell = DirectHandle_Cell::new();
             if !Self::ResolveImport(
                 isolate,
                 DirectHandle_a0a7::new_InState_SourceTextModule_2(module),
                 MaybeHandle_String_::new_String_(name),
                 SourceTextModuleInfoEntry::module_request(entry.op_arrow().op_arrow().op_arrow()),
-                loc,
+                *loc,
                 true,
-                &raw mut resolve_set,
+                resolve_set,
             )
             .ToHandle_Cell_DirectHandle_Cell_ptr(&raw mut cell)
             {
@@ -1609,24 +1609,24 @@ impl SourceTextModule {
             if IsUndefined(name.op_deref()) {
                 continue;
             }
-            let mut loc = rt::room!(MessageLocation);
+            rt::local!(loc, MessageLocation);
             MessageLocation::ctor_Handle_Script_i32_i32(
-                &raw mut loc,
+                loc,
                 script,
                 SourceTextModuleInfoEntry::beg_pos(entry.op_arrow().op_arrow().op_arrow()),
                 SourceTextModuleInfoEntry::end_pos(entry.op_arrow().op_arrow().op_arrow()),
             );
-            let mut resolve_set = rt::room!(Module_ResolveSet);
-            Module_ResolveSet::ctor(&raw mut resolve_set, zone);
-            let _resolve_set_2 = rt::guard(&raw mut resolve_set);
+            rt::local!(resolve_set, Module_ResolveSet);
+            Module_ResolveSet::ctor(resolve_set, zone);
+            let _resolve_set_2 = rt::guard(resolve_set);
             if Self::ResolveExport(
                 isolate,
                 Handle_338b::new_InState_SourceTextModule_2(module),
                 DirectHandle_String_::new(),
                 Cast_String__Object_Handle(name, SourceLocation::CurrentIfDebug()),
-                loc,
+                *loc,
                 true,
-                &raw mut resolve_set,
+                resolve_set,
             )
             .base
             .is_null()
@@ -1691,9 +1691,9 @@ impl SourceTextModule {
             Module::exports(module.op_arrow().op_arrow() as *const Module),
             isolate,
         );
-        let mut more_exports = rt::room!(UnorderedStringMap);
-        UnorderedStringMap::ctor(&raw mut more_exports, zone);
-        let _more_exports = rt::guard(&raw mut more_exports);
+        rt::local!(more_exports, UnorderedStringMap);
+        UnorderedStringMap::ctor(more_exports, zone);
+        let _more_exports = rt::guard(more_exports);
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let special_exports = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
             SourceTextModuleInfo::special_exports(Self::info(module.op_arrow().op_arrow() as *const Self).op_arrow()),
@@ -1809,7 +1809,7 @@ impl SourceTextModule {
                         isolate,
                     );
                     let insert_result = unordered_map_Handle_String__9318::insert_5e2d(
-                        &raw mut more_exports.base,
+                        more_exports as *mut unordered_map_Handle_String__9318,
                         &mut make_pair_2f4a(name, cell),
                     );
                     if !insert_result.second {
@@ -1831,8 +1831,9 @@ impl SourceTextModule {
             }
         }
         // Copy [more_exports] into [exports].
-        let mut begin_2 = unordered_map_Handle_String__9318::begin(&raw mut more_exports.base);
-        let end_2 = unordered_map_Handle_String__9318::end(&raw mut more_exports.base);
+        let mut begin_2 =
+            unordered_map_Handle_String__9318::begin(more_exports as *mut unordered_map_Handle_String__9318);
+        let end_2 = unordered_map_Handle_String__9318::end(more_exports as *mut unordered_map_Handle_String__9318);
         while !op_eq___hash_map_iterator_4139_ref(begin_2, end_2) {
             'next: {
                 let elem: *const pair_1640 = begin_2.op_deref();
@@ -2073,10 +2074,10 @@ impl SourceTextModule {
             body_threw = &raw mut unused_body_threw;
         }
         // 5. Let stack be a new empty List.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Evaluate".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut stack = ZoneForwardList_2181::new(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"Evaluate".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut stack = ZoneForwardList_2181::new(zone);
         let _stack = rt::guard(&raw mut stack);
         let mut dfs_index: u32 = 0;
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
@@ -2092,11 +2093,11 @@ impl SourceTextModule {
         );
         // 8. Let result be InnerModuleEvaluation(module, stack, 0).
         // 9. If result is an abrupt completion, then
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, false);
-        TryCatch::SetCaptureMessage(&raw mut try_catch, false);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, false);
+        TryCatch::SetCaptureMessage(try_catch, false);
         if !Self::InnerModuleEvaluation(
             isolate,
             Handle_SourceTextModule::new_InState_SourceTextModule_3(module),
@@ -2142,7 +2143,7 @@ impl SourceTextModule {
                 );
                 return MaybeDirectHandle_JSPromise::new();
             }
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             // We are clearing the internal exception here because JSPromise::Reject can
             // call Isolate::ReportPromiseReject that will trap to a host defined hook
             // and given we are already registering this exception on promise
@@ -2266,22 +2267,17 @@ impl SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128 {
         // Steps 2-7.
         let evaluated_module = SourceTextModule::TransitionAsyncToEvaluated(*(*this).isolate, evaluating_async);
         // 8. Let execList be a new empty List.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(*(*this).isolate), c"operator()".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut exec_set = rt::room!(ZoneSet_8e61);
-        ZoneSet_8e61::ctor(&raw mut exec_set, &raw mut zone);
-        let _exec_set = rt::guard(&raw mut exec_set);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(*(*this).isolate), c"operator()".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(exec_set, ZoneSet_8e61);
+        ZoneSet_8e61::ctor(exec_set, zone);
+        let _exec_set = rt::guard(exec_set);
         // 9. Perform GatherAvailableAncestors(module, execList).
-        SourceTextModule::GatherAvailableAncestors(
-            *(*this).isolate,
-            &raw mut zone,
-            evaluated_module,
-            &raw mut exec_set,
-        );
+        SourceTextModule::GatherAvailableAncestors(*(*this).isolate, zone, evaluated_module, exec_set);
         // 12. For each Module m of sortedExecList, do
-        let mut begin_1 = set_bdbb::begin(&raw mut exec_set.base);
-        let end_1 = set_bdbb::end(&raw mut exec_set.base);
+        let mut begin_1 = set_bdbb::begin(exec_set as *mut set_bdbb);
+        let end_1 = set_bdbb::end(exec_set as *mut set_bdbb);
         while op_ne___tree_const_iterator_6317_ref(begin_1, end_1) {
             let m = *__tree_const_iterator_6317::op_deref(&raw const begin_1);
             Module::MatchState_Handle_51fe(
@@ -2495,16 +2491,16 @@ impl SourceTextModule {
         //   b. Return undefined.
         // 5. Let onFulfilled be CreateBuiltinFunction(fulfilledClosure, 0, "", « »).
         let on_fulfilled: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                     Factory::source_text_module_execute_async_module_fulfilled_sfi(Isolate::factory(isolate)),
                 ),
                 execute_async_module_context,
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         // 6. Let rejectedClosure be a new Abstract Closure with parameters (error)
         //    that captures module and performs the following steps when called:
@@ -2512,16 +2508,16 @@ impl SourceTextModule {
         //   b. Return undefined.
         // 7. Let onRejected be CreateBuiltinFunction(rejectedClosure, 0, "", « »).
         let on_rejected: DirectHandle_JSFunction = {
-            let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_2, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 isolate,
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                     Factory::source_text_module_execute_async_module_rejected_sfi(Isolate::factory(isolate)),
                 ),
                 execute_async_module_context,
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_2))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_2))
         };
         // 8. Perform PerformPromiseThen(capability.[[Promise]],
         //                               onFulfilled, onRejected).
@@ -2723,19 +2719,19 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
             SourceTextModule::requested_modules(evaluating_module.op_arrow().op_arrow() as *const SourceTextModule),
             *(*this).isolate,
         );
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(*(*this).isolate), c"operator()".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(*(*this).isolate), c"operator()".as_ptr());
+        let _zone = rt::guard(zone);
         // There's an evaluation set to perform optimized check if a module is
         // already in evaluation_list. It's necessary to keep evaluation order
         // as it's seen to be spec compliant.
-        let mut evaluation_set = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut evaluation_set, &raw mut zone);
-        let _evaluation_set = rt::guard(&raw mut evaluation_set);
-        let mut evaluation_list = ZoneVector_Handle_Module::new(&raw mut zone);
-        let mut seen_modules = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut seen_modules, &raw mut zone);
-        let _seen_modules = rt::guard(&raw mut seen_modules);
+        rt::local!(evaluation_set, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(evaluation_set, zone);
+        let _evaluation_set = rt::guard(evaluation_set);
+        let mut evaluation_list = ZoneVector_Handle_Module::new(zone);
+        rt::local!(seen_modules, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(seen_modules, zone);
+        let _seen_modules = rt::guard(seen_modules);
         let requested_modules_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
             &raw const (*requested_modules.op_arrow().op_arrow().op_arrow()).base.base,
         ));
@@ -2764,13 +2760,13 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
                 *(*this).isolate,
             );
             if ModuleRequest::phase(module_request.op_arrow().op_arrow().op_arrow()) == module_import_phase::kDefer {
-                let mut async_evaluation_list = ZoneVector_Handle_SourceTextModule::new(&raw mut zone);
+                let mut async_evaluation_list = ZoneVector_Handle_SourceTextModule::new(zone);
                 SourceTextModule::GatherAsynchronousTransitiveDependencies(
                     *(*this).isolate,
                     requested_module,
-                    &raw mut evaluation_set,
+                    evaluation_set,
                     &raw mut async_evaluation_list,
-                    &raw mut seen_modules,
+                    seen_modules,
                 );
                 for async_module in rt::values(
                     ZoneVector_Handle_SourceTextModule::begin(&raw mut async_evaluation_list),
@@ -2782,7 +2778,7 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
                     );
                 }
             } else if unordered_set_Handle_Module_a8af::__Cr_insert_Handle_Module_ref_ec1d2(
-                &raw mut evaluation_set.base,
+                evaluation_set as *mut unordered_set_Handle_Module_a8af,
                 &raw const requested_module,
             )
             .second
@@ -3328,17 +3324,17 @@ impl SourceTextModule {
     }
 
     pub unsafe fn GetStalledTopLevelAwaitMessages(ret: *mut pair_5b45, this: *mut Self, mut isolate: *mut Isolate) {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"GetStalledTopLevelAwaitMessages".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut visited = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut visited, &raw mut zone);
-        let _visited = rt::guard(&raw mut visited);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"GetStalledTopLevelAwaitMessages".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(visited, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(visited, zone);
+        let _visited = rt::guard(visited);
         let mut stalled_modules = DirectHandleVector_SourceTextModule::new_Isolate(isolate);
         let _stalled_modules = rt::guard(&raw mut stalled_modules);
         let mut messages = DirectHandleVector_JSMessageObject::new_Isolate(isolate);
         let _messages = rt::guard(&raw mut messages);
-        Self::InnerGetStalledTopLevelAwaitModule(this, isolate, &raw mut visited, &raw mut stalled_modules);
+        Self::InnerGetStalledTopLevelAwaitModule(this, isolate, visited, &raw mut stalled_modules);
         let stalled_modules_size = DirectHandleVector_SourceTextModule::size(&raw const stalled_modules);
         if stalled_modules_size == 0 {
             pair_5b45::ctor_664d(ret, &raw mut stalled_modules, &raw mut messages);
@@ -3384,9 +3380,9 @@ impl SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda {
             Tagged_Object::new_TaggedImpl_1_usize(SharedFunctionInfo::script(shared.op_arrow().op_arrow()).base),
             *(*this).isolate,
         );
-        let mut location = rt::room!(MessageLocation);
+        rt::local!(location, MessageLocation);
         MessageLocation::ctor_Handle_Script_Handle_SharedFunctionInfo_i32(
-            &raw mut location,
+            location,
             Cast_Script_Object_Handle(script, SourceLocation::CurrentIfDebug()),
             shared,
             JSGeneratorObject::code_offset(code.op_arrow().op_arrow().op_arrow()),
@@ -3394,7 +3390,7 @@ impl SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda {
         let message = DirectHandle_JSMessageObject::new_JSMessageObject(MessageHandler::MakeMessageObject(
             *(*this).isolate,
             message_template::kTopLevelAwaitStalled,
-            &raw const location,
+            location,
             DirectHandle_Object::new(),
             DirectHandle_StackTraceInfo::null(),
         ));

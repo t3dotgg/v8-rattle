@@ -9,7 +9,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{AllocationSpace, FIRST_MUTABLE_SPACE, LAST_MUTABLE_SPACE};
 use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
 use crate::src::heap::base_page::BasePage;
-use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
+use crate::src::heap::base_space::{BaseSpace, BaseSpace_TYPE_INFO, BaseSpace_vtable};
 use crate::src::heap::free_list::FreeList;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::large_page::LargePage;
@@ -20,7 +20,7 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{OldGenerationMemoryChunkIterator, PagedSpaceBase};
 use crate::src::objects::tagged::Tagged_HeapObject;
-use crate::src::utils::allocation::Malloced;
+use crate::src::utils::allocation::{Malloced, Malloced_TYPE_INFO};
 
 impl ConstLargePageIterator {
     #[inline]
@@ -268,6 +268,9 @@ impl SpaceIterator {
     }
 }
 
+pub static Space_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal5SpaceE", BaseSpace_TYPE_INFO.p() as *const rt::TypeInfo));
+
 // ----------------------------------------------------------------------------
 // Space is the abstract superclass for all allocation spaces that are not
 // sealed after startup (i.e. not ReadOnlySpace).
@@ -303,7 +306,7 @@ pub struct Space {
 
 pub static Space_VTABLE: rt::Const<(rt::VTable<Space_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: Space_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: Space_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| rt::pure_virtual(),
@@ -397,6 +400,9 @@ impl Space {
     }
 }
 
+pub static ObjectIterator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal14ObjectIteratorE", Malloced_TYPE_INFO.p()));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectIterator_vtable {
@@ -413,7 +419,7 @@ pub struct ObjectIterator {
 
 pub static ObjectIterator_VTABLE: rt::Const<(rt::VTable<ObjectIterator_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ObjectIterator_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: ObjectIterator_vtable {
         destroy: ObjectIterator::dtor,
         delete: |p0| unsafe {
@@ -561,6 +567,10 @@ impl ConstPageRange {
     pub unsafe fn end(this: *mut Self) -> ConstPageIterator { ConstPageIterator::new((*this).end_) }
 }
 
+pub static SpaceWithLinearArea_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal19SpaceWithLinearAreaE", Space_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpaceWithLinearArea_vtable {
@@ -592,7 +602,7 @@ pub struct SpaceWithLinearArea {
 pub static SpaceWithLinearArea_VTABLE: rt::Const<(rt::VTable<SpaceWithLinearArea_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: SpaceWithLinearArea_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: SpaceWithLinearArea_vtable {
             CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
             CommittedPhysicalMemory: |p0| rt::pure_virtual(),

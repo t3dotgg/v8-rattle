@@ -9579,7 +9579,7 @@ pub unsafe fn construct_at_93ab(
     __location: *mut ThreadWithNewIsolate,
     __args: *mut WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_298,
 ) -> *mut ThreadWithNewIsolate {
-    rt::large_temp!(t_2, __Cr_function_fn_dd7c2);
+    rt::temp!(t_2, __Cr_function_fn_dd7c2);
     __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_eff64(
         t_2.p(),
         WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_298::test_wasm_shared_engine_new_Lambda_ref_7a592(
@@ -9595,7 +9595,7 @@ pub unsafe fn construct_at_9f04(
     __location: *mut ThreadWithNewIsolate,
     __args: *mut WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_308,
 ) -> *mut ThreadWithNewIsolate {
-    rt::large_temp!(t_2, __Cr_function_fn_dd7c2);
+    rt::temp!(t_2, __Cr_function_fn_dd7c2);
     __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_03a71(
         t_2.p(),
         WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_308::test_wasm_shared_engine_new_Lambda_ref_5723b(

@@ -15,7 +15,7 @@ use crate::src::objects::tagged::{Tagged_803d, Tagged_Context, Tagged_Union_Smi_
 use crate::src::objects::tagged_field::{
     TaggedMember_7e2d, TaggedMember_Context, TaggedMember_Smi, TaggedMember_Union_Smi_Hole,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl AliasedArgumentsEntry {
     #[inline]

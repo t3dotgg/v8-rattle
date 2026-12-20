@@ -212,7 +212,7 @@ impl JSConstantCacheTest_ZeroConstant1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -335,7 +335,7 @@ impl JSConstantCacheTest_MinusZeroConstant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -472,7 +472,7 @@ impl JSConstantCacheTest_ZeroConstant2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -595,7 +595,7 @@ impl JSConstantCacheTest_OneConstant1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -720,7 +720,7 @@ impl JSConstantCacheTest_OneConstant2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -845,7 +845,7 @@ impl JSConstantCacheTest_Canonicalizations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -997,7 +997,7 @@ impl JSConstantCacheTest_NoAliasing_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1128,7 +1128,7 @@ impl JSConstantCacheTest_CanonicalizingNumbers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1243,7 +1243,7 @@ impl JSConstantCacheTest_HeapNumbers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1383,7 +1383,7 @@ impl JSConstantCacheTest_OddballHandle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1542,7 +1542,7 @@ impl JSConstantCacheTest_OddballValues_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1797,7 +1797,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1915,7 +1915,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2044,7 +2044,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2175,7 +2175,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2306,7 +2306,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2434,7 +2434,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2571,7 +2571,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(T, JSConstantCacheTester);
+        rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

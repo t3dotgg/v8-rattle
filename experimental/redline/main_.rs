@@ -99,28 +99,28 @@ pub unsafe fn RunHelp(flags: *const Flags) -> i32 {
 }
 
 pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
-    let mut level_ = rt::room!(string);
+    rt::local!(level_, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(&raw mut level_, flags, string_view { __data_: c"log-level".as_ptr(), __size_: 9 }, {
+        Flags::GetString(level_, flags, string_view { __data_: c"log-level".as_ptr(), __size_: 9 }, {
             string::ctor_0(t_1.p(), c"info".as_ptr(), rt::zeroed!(allocator_i8));
             t_1.live()
         });
     }
-    let _level = rt::guard(&raw mut level_);
+    let _level = rt::guard(level_);
     if Flags::GetBool(flags, string_view { __data_: c"verbose".as_ptr(), __size_: 7 }, false) {
-        string::op_assign_i8_ptr(&raw mut level_, c"verbose".as_ptr());
+        string::op_assign_i8_ptr(level_, c"verbose".as_ptr());
     }
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const level_, c"verbose".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(level_, c"verbose".as_ptr()) {
         SetLogLevel(log_level::kVerbose);
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const level_, c"info".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(level_, c"info".as_ptr()) {
         SetLogLevel(log_level::kInfo);
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const level_, c"warning".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(level_, c"warning".as_ptr()) {
         SetLogLevel(log_level::kWarning);
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const level_, c"error".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(level_, c"error".as_ptr()) {
         SetLogLevel(log_level::kError);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str(&raw const level_)));
+        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str(level_)));
         return false;
     }
     true
@@ -141,28 +141,27 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
         PrintCommandList();
         return kExitUsage;
     }
-    let mut flags = rt::room!(Flags);
-    Flags::Parse(&raw mut flags, argc, argv, 2);
-    let _flags = rt::guard(&raw mut flags);
-    if Flags::GetBool(&raw const flags, string_view { __data_: c"help".as_ptr(), __size_: 4 }, false) {
+    rt::local!(flags, Flags);
+    Flags::Parse(flags, argc, argv, 2);
+    let _flags = rt::guard(flags);
+    if Flags::GetBool(flags, string_view { __data_: c"help".as_ptr(), __size_: 4 }, false) {
         rt::printf(c"%s\n%s".as_ptr(), rt::va!((*command).usage, kGlobalFlagsHelp.p() as *const i8));
         return kExitOk;
     }
-    if !ApplyGlobalFlags(&raw const flags) {
+    if !ApplyGlobalFlags(flags) {
         return kExitUsage;
     }
-    let result: i32 = rt::known((*command).run)(&raw const flags);
+    let result: i32 = rt::known((*command).run)(flags);
     // A command that stopped early on an error has not read its remaining
     // flags; reporting those as typos would only bury the real error.
     if result == kExitOk {
         {
-            let mut range_1 = rt::room!(vector_string);
-            Flags::UnusedFlags(&raw mut range_1, &raw const flags);
-            let ___range3 = rt::guard(&raw mut range_1);
-            for unused in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_string);
+            Flags::UnusedFlags(range_1, flags);
+            let ___range3 = rt::guard(range_1);
+            for unused in
+                rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+            {
                 Log(
                     log_level::kWarning,
                     *kLog.p(),

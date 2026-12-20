@@ -97,14 +97,14 @@ impl MinimizationHelper {
             (*this).result_.budget_exhausted = true;
             return false;
         }
-        let mut source = rt::room!(string);
-        Print(&raw mut source, Tree::root((*this).tree_) as *const Node, &PrintOptions::new());
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        Print(source, Tree::root((*this).tree_) as *const Node, &PrintOptions::new());
+        let _source = rt::guard(source);
         if !(*this).checker_.is_null() {
-            let mut message = rt::room!(string);
-            string::ctor(&raw mut message);
-            let _message = rt::guard(&raw mut message);
-            if !SyntaxChecker::Accepts((*this).checker_, string::to_string_view(&raw const source), &raw mut message) {
+            rt::local!(message, string);
+            string::ctor(message);
+            let _message = rt::guard(message);
+            if !SyntaxChecker::Accepts((*this).checker_, string::to_string_view(source), message) {
                 (*this).result_.syntax_rejected = (*this).result_.syntax_rejected.wrapping_add(1);
                 if !(*this).reducer_.is_null() {
                     __atomic_base_usize_1::op_post_inc(
@@ -117,7 +117,7 @@ impl MinimizationHelper {
         }
         (*this).result_.tests = (*this).result_.tests.wrapping_add(1);
         let stopwatch = Stopwatch::new();
-        let ok = __Cr_function_fn_59488::call((*this).oracle_, &raw const source);
+        let ok = __Cr_function_fn_59488::call((*this).oracle_, source);
         if !(*this).reducer_.is_null() {
             let stats: *mut ComponentStats = Component::stats((*this).reducer_ as *mut Component);
             __atomic_base_usize_1::op_post_inc(&raw mut (*stats).executed.base, 0);
@@ -302,13 +302,13 @@ pub unsafe fn TryRemoveRange_Expression(
     end: usize,
     helper: *mut MinimizationHelper,
 ) -> bool {
-    let mut removed = rt::room!(vector_Expression_ptr);
+    rt::local!(removed, vector_Expression_ptr);
     vector_Expression_ptr::ctor___wrap_iter_Expression_ptr_ptr_0(
-        &raw mut removed,
+        removed,
         vector_Expression_ptr::begin(list).op_add(begin as isize),
         vector_Expression_ptr::begin(list).op_add(end as isize),
     );
-    let _removed = rt::guard(&raw mut removed);
+    let _removed = rt::guard(removed);
     vector_Expression_ptr::erase___wrap_iter_const_Expression_ptr_ptr(
         list,
         __wrap_iter_const_Expression_ptr_ptr::new_Expression_ptr_ptr_0(
@@ -326,8 +326,8 @@ pub unsafe fn TryRemoveRange_Expression(
         __wrap_iter_const_Expression_ptr_ptr::new_Expression_ptr_ptr_0(
             vector_Expression_ptr::begin(list).op_add(begin as isize),
         ),
-        vector_Expression_ptr::begin(&raw mut removed),
-        vector_Expression_ptr::end(&raw mut removed),
+        vector_Expression_ptr::begin(removed),
+        vector_Expression_ptr::end(removed),
     );
     false
 }
@@ -338,13 +338,13 @@ pub unsafe fn TryRemoveRange_Node(
     end: usize,
     helper: *mut MinimizationHelper,
 ) -> bool {
-    let mut removed = rt::room!(vector_Node_ptr);
+    rt::local!(removed, vector_Node_ptr);
     vector_Node_ptr::ctor___wrap_iter_Node_ptr_ptr_0(
-        &raw mut removed,
+        removed,
         vector_Node_ptr::begin(list).op_add(begin as isize),
         vector_Node_ptr::begin(list).op_add(end as isize),
     );
-    let _removed = rt::guard(&raw mut removed);
+    let _removed = rt::guard(removed);
     vector_Node_ptr::erase___wrap_iter_const_Node_ptr_ptr(
         list,
         __wrap_iter_const_Node_ptr_ptr::new_Node_ptr_ptr_0(vector_Node_ptr::begin(list).op_add(begin as isize)),
@@ -356,8 +356,8 @@ pub unsafe fn TryRemoveRange_Node(
     vector_Node_ptr::insert___wrap_iter_Node_ptr_ptr_0(
         list,
         __wrap_iter_const_Node_ptr_ptr::new_Node_ptr_ptr_0(vector_Node_ptr::begin(list).op_add(begin as isize)),
-        vector_Node_ptr::begin(&raw mut removed),
-        vector_Node_ptr::end(&raw mut removed),
+        vector_Node_ptr::begin(removed),
+        vector_Node_ptr::end(removed),
     );
     false
 }
@@ -368,13 +368,13 @@ pub unsafe fn TryRemoveRange_Statement(
     end: usize,
     helper: *mut MinimizationHelper,
 ) -> bool {
-    let mut removed = rt::room!(vector_Statement_ptr);
+    rt::local!(removed, vector_Statement_ptr);
     vector_Statement_ptr::ctor___wrap_iter_Statement_ptr_ptr_0(
-        &raw mut removed,
+        removed,
         vector_Statement_ptr::begin(list).op_add(begin as isize),
         vector_Statement_ptr::begin(list).op_add(end as isize),
     );
-    let _removed = rt::guard(&raw mut removed);
+    let _removed = rt::guard(removed);
     vector_Statement_ptr::erase___wrap_iter_const_Statement_ptr_ptr(
         list,
         __wrap_iter_const_Statement_ptr_ptr::new_Statement_ptr_ptr_0(
@@ -392,8 +392,8 @@ pub unsafe fn TryRemoveRange_Statement(
         __wrap_iter_const_Statement_ptr_ptr::new_Statement_ptr_ptr_0(
             vector_Statement_ptr::begin(list).op_add(begin as isize),
         ),
-        vector_Statement_ptr::begin(&raw mut removed),
-        vector_Statement_ptr::end(&raw mut removed),
+        vector_Statement_ptr::begin(removed),
+        vector_Statement_ptr::end(removed),
     );
     false
 }
@@ -404,13 +404,13 @@ pub unsafe fn TryRemoveRange_SwitchCase(
     end: usize,
     helper: *mut MinimizationHelper,
 ) -> bool {
-    let mut removed = rt::room!(vector_SwitchCase_ptr);
+    rt::local!(removed, vector_SwitchCase_ptr);
     vector_SwitchCase_ptr::ctor___wrap_iter_SwitchCase_ptr_ptr_0(
-        &raw mut removed,
+        removed,
         vector_SwitchCase_ptr::begin(list).op_add(begin as isize),
         vector_SwitchCase_ptr::begin(list).op_add(end as isize),
     );
-    let _removed = rt::guard(&raw mut removed);
+    let _removed = rt::guard(removed);
     vector_SwitchCase_ptr::erase(
         list,
         __wrap_iter_const_SwitchCase_ptr_ptr::new_SwitchCase_ptr_ptr_0(
@@ -428,8 +428,8 @@ pub unsafe fn TryRemoveRange_SwitchCase(
         __wrap_iter_const_SwitchCase_ptr_ptr::new_SwitchCase_ptr_ptr_0(
             vector_SwitchCase_ptr::begin(list).op_add(begin as isize),
         ),
-        vector_SwitchCase_ptr::begin(&raw mut removed),
-        vector_SwitchCase_ptr::end(&raw mut removed),
+        vector_SwitchCase_ptr::begin(removed),
+        vector_SwitchCase_ptr::end(removed),
     );
     false
 }
@@ -440,13 +440,13 @@ pub unsafe fn TryRemoveRange_VariableDeclarator(
     end: usize,
     helper: *mut MinimizationHelper,
 ) -> bool {
-    let mut removed = rt::room!(vector_VariableDeclarator_ptr);
+    rt::local!(removed, vector_VariableDeclarator_ptr);
     vector_VariableDeclarator_ptr::ctor_9ef1(
-        &raw mut removed,
+        removed,
         vector_VariableDeclarator_ptr::begin(list).op_add(begin as isize),
         vector_VariableDeclarator_ptr::begin(list).op_add(end as isize),
     );
-    let _removed = rt::guard(&raw mut removed);
+    let _removed = rt::guard(removed);
     vector_VariableDeclarator_ptr::erase(
         list,
         __wrap_iter_const_VariableDeclarator_ptr_ptr::new_VariableDeclarator_ptr_ptr_0(
@@ -464,8 +464,8 @@ pub unsafe fn TryRemoveRange_VariableDeclarator(
         __wrap_iter_const_VariableDeclarator_ptr_ptr::new_VariableDeclarator_ptr_ptr_0(
             vector_VariableDeclarator_ptr::begin(list).op_add(begin as isize),
         ),
-        vector_VariableDeclarator_ptr::begin(&raw mut removed),
-        vector_VariableDeclarator_ptr::end(&raw mut removed),
+        vector_VariableDeclarator_ptr::begin(removed),
+        vector_VariableDeclarator_ptr::end(removed),
     );
     false
 }
@@ -664,12 +664,12 @@ pub unsafe fn TrimTrailing_Expression(
 
 pub unsafe fn RemoveEmptyStatements(root: *mut Node) {
     {
-        let mut range_1 = rt::room!(vector_vector_Statement_ptr_ptr);
-        CollectStatementLists(&raw mut range_1, root);
-        let ___range2 = rt::guard(&raw mut range_1);
+        rt::local!(range_1, vector_vector_Statement_ptr_ptr);
+        CollectStatementLists(range_1, root);
+        let ___range2 = rt::guard(range_1);
         for list in rt::values(
-            vector_vector_Statement_ptr_ptr::begin(&raw mut range_1).__i_,
-            vector_vector_Statement_ptr_ptr::end(&raw mut range_1).__i_,
+            vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
+            vector_vector_Statement_ptr_ptr::end(range_1).__i_,
         ) {
             vector_Statement_ptr::erase___wrap_iter_const_Statement_ptr_ptr(
                 list,
@@ -753,19 +753,19 @@ impl Truncator {
         if body.is_null() || vector_Statement_ptr::size(body) < 2 {
             return 0;
         }
-        let mut all = rt::room!(vector_Statement_ptr);
-        vector_Statement_ptr::ctor(&raw mut all, body);
-        let _all = rt::guard(&raw mut all);
+        rt::local!(all, vector_Statement_ptr);
+        vector_Statement_ptr::ctor(all, body);
+        let _all = rt::guard(all);
         // Invariant: the prefix of length `good` passes (the whole program
         // does), prefixes shorter than `lo` were tested and failed.
         let mut lo: usize = 0;
-        let mut good = vector_Statement_ptr::size(&raw const all);
+        let mut good = vector_Statement_ptr::size(all);
         while lo < good && !MinimizationHelper::BudgetExhausted(helper) {
             let mid: usize = lo.wrapping_add(good.wrapping_sub(lo) / 2);
             vector_Statement_ptr::assign_0695(
                 body,
-                vector_Statement_ptr::begin_const(&raw const all),
-                vector_Statement_ptr::begin_const(&raw const all).op_add(mid as isize),
+                vector_Statement_ptr::begin_const(all),
+                vector_Statement_ptr::begin_const(all).op_add(mid as isize),
             );
             if MinimizationHelper::Test(helper) {
                 good = mid;
@@ -775,10 +775,10 @@ impl Truncator {
         }
         vector_Statement_ptr::assign_0695(
             body,
-            vector_Statement_ptr::begin_const(&raw const all),
-            vector_Statement_ptr::begin_const(&raw const all).op_add(good as isize),
+            vector_Statement_ptr::begin_const(all),
+            vector_Statement_ptr::begin_const(all).op_add(good as isize),
         );
-        if good < vector_Statement_ptr::size(&raw const all) { 1 } else { 0 }
+        if good < vector_Statement_ptr::size(all) { 1 } else { 0 }
     }
 }
 
@@ -857,12 +857,12 @@ impl DataflowReducer {
             vector_vector_usize::end(&raw mut parts),
             DataflowReducer_Reduce_Lambda { _empty: 0 },
         );
-        let mut all = rt::room!(vector_Statement_ptr);
-        vector_Statement_ptr::ctor(&raw mut all, body);
-        let _all = rt::guard(&raw mut all);
-        let mut removed = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut removed, vector_Statement_ptr::size(&raw const all), &false);
-        let _removed = rt::guard(&raw mut removed);
+        rt::local!(all, vector_Statement_ptr);
+        vector_Statement_ptr::ctor(all, body);
+        let _all = rt::guard(all);
+        rt::local!(removed, vector_bool);
+        vector_bool::ctor_bool_ref(removed, vector_Statement_ptr::size(all), &false);
+        let _removed = rt::guard(removed);
         let mut accepted: i32 = 0;
         for part in
             rt::each(vector_vector_usize::begin(&raw mut parts).__i_, vector_vector_usize::end(&raw mut parts).__i_)
@@ -871,15 +871,12 @@ impl DataflowReducer {
                 break;
             }
             for index in rt::values(vector_usize::begin_const(part).__i_, vector_usize::end_const(part).__i_) {
-                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut removed, index), true);
+                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(removed, index), true);
             }
-            Self::Assign(&raw const all, &raw const removed, body);
+            Self::Assign(all, removed, body);
             if vector_Statement_ptr::empty(body) {
                 for index in rt::values(vector_usize::begin_const(part).__i_, vector_usize::end_const(part).__i_) {
-                    __bit_reference_vector_bool_1::op_assign(
-                        &mut vector_bool::op_index(&raw mut removed, index),
-                        false,
-                    );
+                    __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(removed, index), false);
                 }
                 continue;
             }
@@ -888,10 +885,10 @@ impl DataflowReducer {
                 continue;
             }
             for index in rt::values(vector_usize::begin_const(part).__i_, vector_usize::end_const(part).__i_) {
-                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut removed, index), false);
+                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(removed, index), false);
             }
         }
-        Self::Assign(&raw const all, &raw const removed, body);
+        Self::Assign(all, removed, body);
         accepted
     }
 }
@@ -939,30 +936,30 @@ impl DataflowReducer {
     pub unsafe fn Parts(ret: *mut vector_vector_usize, tree: *mut Tree, body: *const vector_Statement_ptr) {
         // Which top-level statement each node belongs to.
         let kNone: usize = usize::MAX;
-        let mut owner = rt::room!(vector_usize);
-        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(&raw mut owner, Tree::id_limit(tree) as usize, &raw const kNone);
-        let _owner = rt::guard(&raw mut owner);
+        rt::local!(owner, vector_usize);
+        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(owner, Tree::id_limit(tree) as usize, &raw const kNone);
+        let _owner = rt::guard(owner);
         let mut i: usize = 0;
         while i < vector_Statement_ptr::size(body) {
-            let mut mark = DataflowReducer_Parts_Lambda_342 { owner: &raw mut owner, i: &raw mut i };
+            let mut mark = DataflowReducer_Parts_Lambda_342 { owner, i: &raw mut i };
             local_Walk_Lambda_Node_ptr_Lambda_ref_95_347af(
                 *vector_Statement_ptr::op_index_const(body, i) as *mut Node,
                 &raw mut mark,
             );
             i = i.wrapping_add(1);
         }
-        let mut parent = rt::room!(vector_usize);
-        vector_usize::ctor(&raw mut parent, vector_Statement_ptr::size(body));
-        let _parent = rt::guard(&raw mut parent);
+        rt::local!(parent, vector_usize);
+        vector_usize::ctor(parent, vector_Statement_ptr::size(body));
+        let _parent = rt::guard(parent);
         let mut i: usize = 0;
-        while i < vector_usize::__Cr_size_const_9a6d6(&raw const parent) {
-            *vector_usize::__Cr_op_index_usize_9ebea(&raw mut parent, i) = i;
+        while i < vector_usize::__Cr_size_const_9a6d6(parent) {
+            *vector_usize::__Cr_op_index_usize_9ebea(parent, i) = i;
             i = i.wrapping_add(1);
         }
-        let find = DataflowReducer_Parts_Lambda_353 { parent: &raw mut parent };
+        let find = DataflowReducer_Parts_Lambda_353 { parent };
         let mut scopes = ScopeAnalysis::Analyze(tree);
         let _scopes = rt::guard(&raw mut scopes);
-        let owner_of = DataflowReducer_Parts_Lambda_362 { owner: &raw mut owner };
+        let owner_of = DataflowReducer_Parts_Lambda_362 { owner };
         let range_1: *const vector_Binding_ptr = ScopeAnalysis::bindings(scopes.op_arrow());
         let mut begin_1 = vector_Binding_ptr::begin_const(range_1);
         let end_1 = vector_Binding_ptr::end_const(range_1);
@@ -985,7 +982,7 @@ impl DataflowReducer {
                         DataflowReducer_Parts_Lambda_362::call(&raw const owner_of, &raw const (*reference).base.base);
                     if used != kNone && used != declared {
                         *vector_usize::__Cr_op_index_usize_9ebea(
-                            &raw mut parent,
+                            parent,
                             DataflowReducer_Parts_Lambda_353::call(&raw const find, used),
                         ) = DataflowReducer_Parts_Lambda_353::call(&raw const find, declared);
                     }
@@ -994,14 +991,14 @@ impl DataflowReducer {
             }
             __wrap_iter_const_Binding_ptr_ptr::op_inc(&raw mut begin_1);
         }
-        let mut by_root = rt::room!(map_usize_vector_usize);
-        map_usize_vector_usize::ctor(&raw mut by_root);
-        let _by_root = rt::guard(&raw mut by_root);
+        rt::local!(by_root, map_usize_vector_usize);
+        map_usize_vector_usize::ctor(by_root);
+        let _by_root = rt::guard(by_root);
         let mut i: usize = 0;
         while i < vector_Statement_ptr::size(body) {
             vector_usize::__Cr_push_back_usize_ref_dd770(
                 map_usize_vector_usize::op_index(
-                    &raw mut by_root,
+                    by_root,
                     &mut DataflowReducer_Parts_Lambda_353::call(&raw const find, i),
                 ),
                 &raw const i,
@@ -1010,9 +1007,9 @@ impl DataflowReducer {
         }
         *ret = vector_vector_usize::new();
         let _parts = rt::guard(ret);
-        vector_vector_usize::reserve(ret, map_usize_vector_usize::size(&raw const by_root));
-        let mut begin_3 = map_usize_vector_usize::begin(&raw mut by_root);
-        let end_3 = map_usize_vector_usize::end(&raw mut by_root);
+        vector_vector_usize::reserve(ret, map_usize_vector_usize::size(by_root));
+        let mut begin_3 = map_usize_vector_usize::begin(by_root);
+        let end_3 = map_usize_vector_usize::end(by_root);
         while op_ne___map_iterator_f24c_ref(begin_3, end_3) {
             let parts_2: *mut pair_const_usize_vector_usize = __map_iterator_f24c::op_deref(&raw const begin_3);
             let root: *const usize = get_0_const_usize_vector_usize(parts_2);
@@ -1134,12 +1131,12 @@ impl StatementRemover {
         while !MinimizationHelper::BudgetExhausted(helper) {
             let mut list: *mut vector_Statement_ptr = std::ptr::null_mut::<vector_Statement_ptr>();
             {
-                let mut range_1 = rt::room!(vector_vector_Statement_ptr_ptr);
-                CollectStatementLists(&raw mut range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-                let ___range3 = rt::guard(&raw mut range_1);
+                rt::local!(range_1, vector_vector_Statement_ptr_ptr);
+                CollectStatementLists(range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
+                let ___range3 = rt::guard(range_1);
                 for candidate in rt::values(
-                    vector_vector_Statement_ptr_ptr::begin(&raw mut range_1).__i_,
-                    vector_vector_Statement_ptr_ptr::end(&raw mut range_1).__i_,
+                    vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
+                    vector_vector_Statement_ptr_ptr::end(range_1).__i_,
                 ) {
                     if unordered_set_vector_Statement_ptr_ptr::count(&raw const done, &raw const candidate) == 0 {
                         list = candidate;
@@ -1299,12 +1296,12 @@ impl Unwrapper {
             progress = false;
             'restart: {
                 {
-                    let mut range_1 = rt::room!(vector_vector_Statement_ptr_ptr);
-                    CollectStatementLists(&raw mut range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-                    let ___range3 = rt::guard(&raw mut range_1);
+                    rt::local!(range_1, vector_vector_Statement_ptr_ptr);
+                    CollectStatementLists(range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
+                    let ___range3 = rt::guard(range_1);
                     for list in rt::values(
-                        vector_vector_Statement_ptr_ptr::begin(&raw mut range_1).__i_,
-                        vector_vector_Statement_ptr_ptr::end(&raw mut range_1).__i_,
+                        vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
+                        vector_vector_Statement_ptr_ptr::end(range_1).__i_,
                     ) {
                         let mut i: usize = 0;
                         while i < vector_Statement_ptr::size(list) && !MinimizationHelper::BudgetExhausted(helper) {
@@ -2459,10 +2456,9 @@ impl Minimizer {
         options: *const MinimizerOptions,
     ) -> MinimizationResult {
         let stopwatch = Stopwatch::new();
-        let mut helper = rt::room!(MinimizationHelper);
-        MinimizationHelper::ctor(&raw mut helper, tree, oracle, checker, options);
-        (*MinimizationHelper::mutable_result(&raw mut helper)).nodes_before =
-            CountNodes(Tree::root(tree) as *const Node);
+        rt::local!(helper, MinimizationHelper);
+        MinimizationHelper::ctor(helper, tree, oracle, checker, options);
+        (*MinimizationHelper::mutable_result(helper)).nodes_before = CountNodes(Tree::root(tree) as *const Node);
         let mut last_changer: i32 = -1;
         let mut round: i32 = 0;
         while round < (*options).max_rounds {
@@ -2474,16 +2470,16 @@ impl Minimizer {
                     fixed_point = true;
                     break;
                 }
-                if MinimizationHelper::BudgetExhausted(&raw const helper) {
+                if MinimizationHelper::BudgetExhausted(helper) {
                     break;
                 }
                 let reducer = *vector_Reducer_ptr::op_index(reducers, i);
-                MinimizationHelper::set_reducer(&raw mut helper, reducer);
+                MinimizationHelper::set_reducer(helper, reducer);
                 __atomic_base_usize_1::op_post_inc(
                     &raw mut (*Component::stats(reducer as *mut Component)).invocations.base,
                     0,
                 );
-                let n: i32 = ((**(reducer as *const *const Reducer_vtable)).Reduce)(reducer, &raw mut helper);
+                let n: i32 = ((**(reducer as *const *const Reducer_vtable)).Reduce)(reducer, helper);
                 __atomic_base_usize_1::op_add_assign(
                     &raw mut (*Component::stats(reducer as *mut Component)).produced.base,
                     n as usize,
@@ -2494,17 +2490,17 @@ impl Minimizer {
                 }
                 i = i.wrapping_add(1);
             }
-            if fixed_point || accepted == 0 || MinimizationHelper::BudgetExhausted(&raw const helper) {
+            if fixed_point || accepted == 0 || MinimizationHelper::BudgetExhausted(helper) {
                 break;
             }
             round = round.wrapping_add(1);
         }
         // Semantically neutral clean-up that needs no test.
         RemoveEmptyStatements(Tree::root(tree) as *mut Node);
-        let mut result = *MinimizationHelper::result(&raw const helper);
+        let mut result = *MinimizationHelper::result(helper);
         result.nodes_after = CountNodes(Tree::root(tree) as *const Node);
         result.time_us = Stopwatch::ElapsedUs(&raw const stopwatch);
-        result.budget_exhausted = MinimizationHelper::BudgetExhausted(&raw const helper);
+        result.budget_exhausted = MinimizationHelper::BudgetExhausted(helper);
         result
     }
 }

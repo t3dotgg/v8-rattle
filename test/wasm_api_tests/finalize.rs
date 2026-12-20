@@ -577,11 +577,10 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
             );
         }
         {
-            let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
-            Instance::exports(&raw mut exports, instance.op_arrow());
-            let _exports = rt::guard(&raw mut exports);
-            let exported_func =
-                Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, 0)).op_arrow());
+            rt::local!(exports, vec_unique_ptr_Extern_destroyer);
+            Instance::exports(exports, instance.op_arrow());
+            let _exports = rt::guard(exports);
+            let exported_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
             let kArg: i32 = 123;
             let mut args = rt::room!(vec_Val);
             {
@@ -626,11 +625,10 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
             Ref::set_host_info(exported_func as *mut Ref, kHostData, None);
         }
         {
-            let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
-            Instance::exports(&raw mut exports, instance.op_arrow());
-            let _exports_2 = rt::guard(&raw mut exports);
-            let exported_func =
-                Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, 0)).op_arrow());
+            rt::local!(exports, vec_unique_ptr_Extern_destroyer);
+            Instance::exports(exports, instance.op_arrow());
+            let _exports_2 = rt::guard(exports);
+            let exported_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_void_ptr_void_ptr(

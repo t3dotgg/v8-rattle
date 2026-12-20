@@ -82,7 +82,7 @@ impl OS {
         alignment: usize,
     ) -> optional_MemoryRange {
         let mut result = optional_MemoryRange::new();
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
         if !SignalSafeMapsParser::IsValid(parser) {
@@ -136,7 +136,7 @@ pub unsafe fn ParseProcSelfMaps(
     // Create parser. If fp is provided, use its fd.
     // Note: we must not close the fd if it belongs to fp.
     let fd: i32 = if !fp.is_null() { fileno(fp) } else { -1 };
-    rt::large!(parser, SignalSafeMapsParser);
+    rt::local!(parser, SignalSafeMapsParser);
     SignalSafeMapsParser::ctor(parser, fd, fp.is_null());
     let _parser = rt::guard(parser);
     if !SignalSafeMapsParser::IsValid(parser) {
@@ -162,7 +162,7 @@ pub unsafe fn ParseProcSelfMaps(
 
 pub unsafe fn FindEnclosingMapping(target_start: usize, size: usize) -> MemoryRegion {
     let mut result: unique_ptr_vector_MemoryRegion = {
-        rt::large_temp!(t_1, __Cr_function_fn_90b4d);
+        rt::temp!(t_1, __Cr_function_fn_90b4d);
         __Cr_function_fn_90b4d::__Cr_ctor_Lambda_void_Lambda_647_a0c73(
             t_1.p(),
             FindEnclosingMapping_Lambda { target_start, size },
@@ -222,7 +222,7 @@ pub static KernelSupportsRemapDontUnmap_supported_guard: rt::StaticGuard = rt::S
 impl KernelSupportsRemapDontUnmap_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
-        rt::large!(buffer, utsname);
+        rt::local!(buffer, utsname);
         let _cmp = CmpEQImpl_i32_i32(uname(buffer), 0);
         rt::check!(_cmp, V8_Fatal, c"uname(&buffer) == 0");
         let mut major: i32 = 0;
@@ -247,7 +247,7 @@ impl KernelSupportsRemapDontUnmap_Lambda {
 // static
 pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress, fp: *mut _IO_FILE) {
     let mut regions: unique_ptr_vector_MemoryRegion = {
-        rt::large_temp!(t_1, __Cr_function_fn_90b4d);
+        rt::temp!(t_1, __Cr_function_fn_90b4d);
         __Cr_function_fn_90b4d::__Cr_ctor_Lambda_void_Lambda_647_1ccdb(
             t_1.p(),
             GetSharedLibraryAddresses_Lambda { _empty: 0 },
@@ -345,7 +345,7 @@ impl OS {
         // - Inode uniqueness: check device numbers.
         // - Inode reuse: the initial file is still open, since we are running code
         //   from it. So its inode cannot have been reused.
-        rt::large!(stat_buf, stat);
+        rt::local!(stat_buf, stat);
         if fstat(fd, stat_buf) != 0 {
             close(fd);
             return false;
@@ -383,32 +383,32 @@ impl SignalSafeMapsParser {
 
     pub unsafe fn Next(this: *mut Self) -> optional_MemoryRegion {
         rt::check!(Self::IsValid(this), V8_Fatal, c"IsValid()");
-        rt::large!(entry, MemoryRegion);
+        rt::local!(entry, MemoryRegion);
         let mut delim: i8 = 0;
         if !Self::ReadHex(this, &raw mut (*entry).start, &raw mut delim) {
             return {
-                rt::large!(v_1, optional_MemoryRegion);
+                rt::local!(v_1, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_1, nullopt);
                 *v_1
             };
         }
         if delim as u8 != b'-' {
             return {
-                rt::large!(v_2, optional_MemoryRegion);
+                rt::local!(v_2, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_2, nullopt);
                 *v_2
             };
         }
         if !Self::ReadHex(this, &raw mut (*entry).end, &raw mut delim) {
             return {
-                rt::large!(v_3, optional_MemoryRegion);
+                rt::local!(v_3, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_3, nullopt);
                 *v_3
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::large!(v_4, optional_MemoryRegion);
+                rt::local!(v_4, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_4, nullopt);
                 *v_4
             };
@@ -416,7 +416,7 @@ impl SignalSafeMapsParser {
         for i in 0..4i32 {
             if !Self::ReadChar(this, (&raw mut (*entry).raw_permissions as *mut i8).offset(i as isize)) {
                 return {
-                    rt::large!(v_5, optional_MemoryRegion);
+                    rt::local!(v_5, optional_MemoryRegion);
                     optional_MemoryRegion::ctor(v_5, nullopt);
                     *v_5
                 };
@@ -436,28 +436,28 @@ impl SignalSafeMapsParser {
         let mut c: i8 = 0;
         if !Self::ReadChar(this, &raw mut c) {
             return {
-                rt::large!(v_6, optional_MemoryRegion);
+                rt::local!(v_6, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_6, nullopt);
                 *v_6
             };
         }
         if c as u8 != b' ' {
             return {
-                rt::large!(v_7, optional_MemoryRegion);
+                rt::local!(v_7, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_7, nullopt);
                 *v_7
             };
         }
         if !Self::ReadHex(this, &raw mut (*entry).offset, &raw mut delim) {
             return {
-                rt::large!(v_8, optional_MemoryRegion);
+                rt::local!(v_8, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_8, nullopt);
                 *v_8
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::large!(v_9, optional_MemoryRegion);
+                rt::local!(v_9, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_9, nullopt);
                 *v_9
             };
@@ -466,28 +466,28 @@ impl SignalSafeMapsParser {
         let mut minor: usize = 0;
         if !Self::ReadHex(this, &raw mut major, &raw mut delim) {
             return {
-                rt::large!(v_10, optional_MemoryRegion);
+                rt::local!(v_10, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_10, nullopt);
                 *v_10
             };
         }
         if delim as u8 != b':' {
             return {
-                rt::large!(v_11, optional_MemoryRegion);
+                rt::local!(v_11, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_11, nullopt);
                 *v_11
             };
         }
         if !Self::ReadHex(this, &raw mut minor, &raw mut delim) {
             return {
-                rt::large!(v_12, optional_MemoryRegion);
+                rt::local!(v_12, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_12, nullopt);
                 *v_12
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::large!(v_13, optional_MemoryRegion);
+                rt::local!(v_13, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_13, nullopt);
                 *v_13
             };
@@ -496,7 +496,7 @@ impl SignalSafeMapsParser {
         let mut inode: usize = 0;
         if !Self::ReadDecimal(this, &raw mut inode, &raw mut delim) {
             return {
-                rt::large!(v_14, optional_MemoryRegion);
+                rt::local!(v_14, optional_MemoryRegion);
                 optional_MemoryRegion::ctor(v_14, nullopt);
                 *v_14
             };
@@ -523,7 +523,7 @@ impl SignalSafeMapsParser {
         }
         *(&raw mut (*entry).pathname as *mut i8).add(path_len) = 0;
         {
-            rt::large!(v_16, optional_MemoryRegion);
+            rt::local!(v_16, optional_MemoryRegion);
             optional_MemoryRegion::ctor_MemoryRegion_0(v_16, entry);
             *v_16
         }

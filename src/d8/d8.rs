@@ -914,13 +914,13 @@ impl PAInSandboxAllocator {
                 kInvalidPkey_.p(),
             ),
         );
-        rt::large!(opts, PartitionOptions);
+        rt::local!(opts, PartitionOptions);
         PartitionOptions::ctor(opts);
         (*opts).backup_ref_ptr = PartitionOptions::kDisabled;
         (*opts).use_configurable_pool = PartitionOptions::kAllowed;
         (*opts).allow_giga_allocations = PartitionOptions::kAllowed;
         {
-            rt::large!(t_3, PartitionOptions);
+            rt::local!(t_3, PartitionOptions);
             PartitionOptions::ctor_PartitionOptions_ref(t_3, opts);
             init_PartitionOptions(&raw mut (*this).partition_, t_3);
         }
@@ -1009,17 +1009,17 @@ impl TraceConfigParser {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         Self::FillTraceConfigImpl(isolate, context, trace_config, json_str);
-        if TryCatch::HasCaught(&raw const try_catch) {
+        if TryCatch::HasCaught(try_catch) {
             rt::printf(c"Failed to parse trace config.\n\n".as_ptr(), rt::va!());
-            Shell::ReportException(isolate, &raw const try_catch);
+            Shell::ReportException(isolate, try_catch);
             OS::ExitProcess(1);
         }
     }
@@ -1098,10 +1098,10 @@ impl TraceConfigParser {
                     ) {
                         return 0;
                     }
-                    let mut str_ = rt::room!(String__Utf8Value);
-                    String__Utf8Value::ctor(&raw mut str_, isolate, Local_Value::new_String_(str_val));
-                    let _str = rt::guard(&raw mut str_);
-                    TraceConfig::AddIncludedCategory(trace_config, String__Utf8Value::op_deref(&raw mut str_));
+                    rt::local!(str_, String__Utf8Value);
+                    String__Utf8Value::ctor(str_, isolate, Local_Value::new_String_(str_val));
+                    let _str = rt::guard(str_);
+                    TraceConfig::AddIncludedCategory(trace_config, String__Utf8Value::op_deref(str_));
                 }
                 i = i.wrapping_add(1);
             }
@@ -1231,27 +1231,27 @@ impl Shell {
         source: Local_Value,
         mut type_: ScriptType,
     ) -> *mut ScriptCompiler_CachedData {
-        let mut lock_guard = rt::room!(ParkedMutexGuard);
+        rt::local!(lock_guard, ParkedMutexGuard);
         ParkedMutexGuard::ctor_LocalIsolate_ptr(
-            &raw mut lock_guard,
+            lock_guard,
             crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                 isolate as *mut crate::src::execution::isolate::Isolate,
             ),
             LazyMutex::Pointer(Shell_cached_code_mutex_.p()),
         );
-        let _lock_guard = rt::guard(&raw mut lock_guard);
+        let _lock_guard = rt::guard(lock_guard);
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const source)), V8_Fatal, c"source->IsString()");
-        let mut source_str = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut source_str, isolate, source);
-        let _source_str = rt::guard(&raw mut source_str);
-        let mut key = rt::room!(pair_string_ScriptType);
+        rt::local!(source_str, String__Utf8Value);
+        String__Utf8Value::ctor(source_str, isolate, source);
+        let _source_str = rt::guard(source_str);
+        rt::local!(key, pair_string_ScriptType);
         pair_string_ScriptType::ctor_i8_ptr_ScriptType_ref_0(
-            &raw mut key,
-            String__Utf8Value::op_deref(&raw mut source_str),
+            key,
+            String__Utf8Value::op_deref(source_str),
             &raw mut type_,
         );
-        let _key = rt::guard(&raw mut key);
-        let entry = map_6c33::find(Shell_cached_code_map_.p(), &raw const key);
+        let _key = rt::guard(key);
+        let entry = map_6c33::find(Shell_cached_code_map_.p(), key);
         if op_ne___map_iterator_f2ec_ref(entry, map_6c33::end(Shell_cached_code_map_.p()))
             && (*__map_iterator_f2ec::op_arrow(&raw const entry)).second.to_bool()
         {
@@ -1276,39 +1276,39 @@ impl Shell {
         cache_data: *const ScriptCompiler_CachedData,
         mut type_: ScriptType,
     ) {
-        let mut lock_guard = rt::room!(ParkedMutexGuard);
+        rt::local!(lock_guard, ParkedMutexGuard);
         ParkedMutexGuard::ctor_LocalIsolate_ptr(
-            &raw mut lock_guard,
+            lock_guard,
             crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                 isolate as *mut crate::src::execution::isolate::Isolate,
             ),
             LazyMutex::Pointer(Shell_cached_code_mutex_.p()),
         );
-        let _lock_guard = rt::guard(&raw mut lock_guard);
+        let _lock_guard = rt::guard(lock_guard);
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const source)), V8_Fatal, c"source->IsString()");
         if cache_data.is_null() {
             return;
         }
-        let mut source_str = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut source_str, isolate, source);
-        let _source_str = rt::guard(&raw mut source_str);
+        rt::local!(source_str, String__Utf8Value);
+        String__Utf8Value::ctor(source_str, isolate, source);
+        let _source_str = rt::guard(source_str);
         let length = (*cache_data).length;
         let cache = rt::operator_new(rt::array_size::<u8>(length as usize, 0)) as *mut u8;
         rt::memcpy(cache as *mut rt::c_void, (*cache_data).data as *const rt::c_void, length as usize);
-        let mut key = rt::room!(pair_string_ScriptType);
+        rt::local!(key, pair_string_ScriptType);
         pair_string_ScriptType::ctor_i8_ptr_ScriptType_ref_0(
-            &raw mut key,
-            String__Utf8Value::op_deref(&raw mut source_str),
+            key,
+            String__Utf8Value::op_deref(source_str),
             &raw mut type_,
         );
-        let _key = rt::guard(&raw mut key);
+        let _key = rt::guard(key);
         {
             rt::temp!(t_4, unique_ptr_CachedData);
             let p_2 = rt::operator_new(size_of::<ScriptCompiler_CachedData>()) as *mut ScriptCompiler_CachedData;
             ScriptCompiler_CachedData::ctor(p_2, cache, length, ScriptCompiler_CachedData::BufferOwned);
             *t_4.p() = unique_ptr_CachedData::new_default_delete_CachedData_0_CachedData_ptr(p_2);
             let a_3 = t_4.live();
-            unique_ptr_CachedData::op_assign(map_6c33::op_index(Shell_cached_code_map_.p(), &raw const key), a_3)
+            unique_ptr_CachedData::op_assign(map_6c33::op_index(Shell_cached_code_map_.p(), key), a_3)
         };
     }
 }
@@ -1502,7 +1502,7 @@ impl FileSourceStream {
         string::ctor(&raw mut (*this).data_);
         (*this).file_ = Fopen(filename, c"rb".as_ptr());
         if (*this).file_.is_null() {
-            rt::large!(oss, ostringstream);
+            rt::local!(oss, ostringstream);
             ostringstream::ctor(oss);
             let _oss = rt::guard(oss);
             op_shl_i8_char_traits_i8(
@@ -1597,7 +1597,7 @@ impl StreamerThread {
 
     #[inline]
     pub unsafe fn StartThreadForTaskAndJoin(task: *mut ScriptCompiler_ScriptStreamingTask) {
-        rt::large!(thread, Self);
+        rt::local!(thread, Self);
         Self::ctor(thread, task);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -1698,16 +1698,16 @@ impl Shell {
                 );
                 encoding = ScriptCompiler_StreamedSource::UTF8;
             }
-            let mut streamed_source = rt::room!(ScriptCompiler_StreamedSource);
+            rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-                &raw mut streamed_source,
+                streamed_source,
                 unique_ptr_ExternalSourceStream::new_905a(&raw mut source_stream),
                 encoding,
             );
-            let _streamed_source = rt::guard(&raw mut streamed_source);
+            let _streamed_source = rt::guard(streamed_source);
             let mut streaming_task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
                 isolate,
-                &raw mut streamed_source,
+                streamed_source,
                 script_type::kModule,
                 ScriptCompiler::kNoCompileOptions,
                 None,
@@ -1716,7 +1716,7 @@ impl Shell {
             let _streaming_task = rt::guard(&raw mut streaming_task);
             if streaming_task.to_bool() {
                 StreamerThread::StartThreadForTaskAndJoin(streaming_task.get());
-                let stream = (*ScriptCompiler_StreamedSource::impl_(&raw const streamed_source)).source_stream.get()
+                let stream = (*ScriptCompiler_StreamedSource::impl_(streamed_source)).source_stream.get()
                     as *mut CompileSourceStream;
                 let mut source_string = Local_String_::new();
                 if !MaybeLocal_String_::ToLocal_String_(
@@ -1726,7 +1726,7 @@ impl Shell {
                     return MaybeLocal_Module::new();
                 }
                 Self::update_script_size(String_::Length(Local_String_::op_arrow(&raw const source_string)));
-                return CompileStreamed_Module(context, &raw mut streamed_source, source_string, origin);
+                return CompileStreamed_Module(context, streamed_source, source_string, origin);
             }
         }
         let mut source_string = Local_String_::new();
@@ -1794,16 +1794,16 @@ impl Shell {
                 );
                 encoding = ScriptCompiler_StreamedSource::UTF8;
             }
-            let mut streamed_source = rt::room!(ScriptCompiler_StreamedSource);
+            rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-                &raw mut streamed_source,
+                streamed_source,
                 unique_ptr_ExternalSourceStream::new_905a(&raw mut source_stream),
                 encoding,
             );
-            let _streamed_source = rt::guard(&raw mut streamed_source);
+            let _streamed_source = rt::guard(streamed_source);
             let mut streaming_task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
                 isolate,
-                &raw mut streamed_source,
+                streamed_source,
                 script_type::kClassic,
                 ScriptCompiler::kNoCompileOptions,
                 None,
@@ -1812,7 +1812,7 @@ impl Shell {
             let _streaming_task = rt::guard(&raw mut streaming_task);
             if streaming_task.to_bool() {
                 StreamerThread::StartThreadForTaskAndJoin(streaming_task.get());
-                let stream = (*ScriptCompiler_StreamedSource::impl_(&raw const streamed_source)).source_stream.get()
+                let stream = (*ScriptCompiler_StreamedSource::impl_(streamed_source)).source_stream.get()
                     as *mut CompileSourceStream;
                 let mut source_string = Local_String_::new();
                 if !MaybeLocal_String_::ToLocal_String_(
@@ -1822,7 +1822,7 @@ impl Shell {
                     return v8_MaybeLocal_Script_d6e5f::new();
                 }
                 Self::update_script_size(String_::Length(Local_String_::op_arrow(&raw const source_string)));
-                return CompileStreamed_Script(context, &raw mut streamed_source, source_string, origin);
+                return CompileStreamed_Script(context, streamed_source, source_string, origin);
             }
         }
         let mut source_string = Local_String_::new();
@@ -1868,11 +1868,11 @@ pub const kHostDefinedOptionsMagicConstant: u32 = 0xF1F2F3F0;
 pub static kDataURLPrefix: rt::Const<[i8; 22]> = rt::Const::new(rt::chars(b"data:text/javascript,"));
 
 pub unsafe fn ToSTLString(ret: *mut string, isolate: *mut Isolate, v8_str: Local_String_) {
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(v8_str));
-    let _utf8 = rt::guard(&raw mut utf8);
-    rt::check!(!String__Utf8Value::op_deref(&raw mut utf8).is_null(), V8_Fatal, c"*utf8");
-    string::ctor_0(ret, String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(v8_str));
+    let _utf8 = rt::guard(utf8);
+    rt::check!(!String__Utf8Value::op_deref(utf8).is_null(), V8_Fatal, c"*utf8");
+    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
 }
 
 // Per-context Module data, allowing sharing of module maps
@@ -2007,23 +2007,23 @@ impl ModuleEmbedderData {
             {
                 let v8_assertion_key: Local_String_ =
                     FixedArray::Get(Local_FixedArray::op_arrow(&raw const import_attributes), i).As_String_();
-                let mut assertion_key = rt::room!(string);
-                ToSTLString(&raw mut assertion_key, isolate, v8_assertion_key);
-                let _assertion_key = rt::guard(&raw mut assertion_key);
-                if op_eq_i8_char_traits_i8_allocator_i8(&raw const assertion_key, c"type".as_ptr()) {
+                rt::local!(assertion_key, string);
+                ToSTLString(assertion_key, isolate, v8_assertion_key);
+                let _assertion_key = rt::guard(assertion_key);
+                if op_eq_i8_char_traits_i8_allocator_i8(assertion_key, c"type".as_ptr()) {
                     let v8_assertion_value: Local_String_ =
                         FixedArray::Get(Local_FixedArray::op_arrow(&raw const import_attributes), i.wrapping_add(1))
                             .As_String_();
-                    let mut assertion_value = rt::room!(string);
-                    ToSTLString(&raw mut assertion_value, isolate, v8_assertion_value);
-                    let _assertion_value = rt::guard(&raw mut assertion_value);
-                    if op_eq_i8_char_traits_i8_allocator_i8(&raw const assertion_value, c"json".as_ptr()) {
+                    rt::local!(assertion_value, string);
+                    ToSTLString(assertion_value, isolate, v8_assertion_value);
+                    let _assertion_value = rt::guard(assertion_value);
+                    if op_eq_i8_char_traits_i8_allocator_i8(assertion_value, c"json".as_ptr()) {
                         return module_type::kJSON;
-                    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const assertion_value, c"text".as_ptr())
+                    } else if op_eq_i8_char_traits_i8_allocator_i8(assertion_value, c"text".as_ptr())
                         && (*v8_flags.p()).js_import_text.to_bool()
                     {
                         return module_type::kText;
-                    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const assertion_value, c"bytes".as_ptr())
+                    } else if op_eq_i8_char_traits_i8_allocator_i8(assertion_value, c"bytes".as_ptr())
                         && (*v8_flags.p()).js_import_bytes.to_bool()
                     {
                         return module_type::kBytes;
@@ -2097,9 +2097,9 @@ pub unsafe fn CreateScriptOrigin(
         Local_Primitive::new_String_(resource_name),
     );
     {
-        let mut v_1 = rt::room!(ScriptOrigin);
+        rt::local!(v_1, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut v_1,
+            v_1,
             Local_Value::new_String_(resource_name),
             0,
             0,
@@ -2111,7 +2111,7 @@ pub unsafe fn CreateScriptOrigin(
             type_ == script_type::kModule,
             Local_Data::new_PrimitiveArray(options),
         );
-        v_1
+        *v_1
     }
 }
 
@@ -2214,12 +2214,12 @@ impl D8WasmAsyncResolvePromiseTask {
     pub unsafe fn Run(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
         let resolver = PersistentBase_Resolver::Get(&raw const (*this).resolver_.base, (*this).isolate_);
         let result = PersistentBase_Value::Get(&raw const (*this).result_.base, (*this).isolate_);
         let ret_: Maybe_bool = if (*this).success_ == wasm_async_success::kSuccess {
@@ -2311,11 +2311,11 @@ impl Shell {
             return true;
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, report_exceptions == Self::kReportExceptions);
-        let _rethrow_scope = rt::scoped(RethrowIfNotReportingScope::new(&raw mut try_catch, report_exceptions));
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, report_exceptions == Self::kReportExceptions);
+        let _rethrow_scope = rt::scoped(RethrowIfNotReportingScope::new(try_catch, report_exceptions));
         let mut source_str = Local_String_::new();
         if (*v8_flags.p()).parse_only.to_bool()
             || ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
@@ -2338,7 +2338,7 @@ impl Shell {
             // Set up ParseInfo.
             let mut compile_state = UnoptimizedCompileState::new();
             let _compile_state = rt::guard(&raw mut compile_state);
-            rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+            rt::local!(reusable_state, ReusableUnoptimizedCompileState);
             ReusableUnoptimizedCompileState::ctor(reusable_state, i_isolate);
             let _reusable_state = rt::guard(reusable_state);
             let mut flags = UnoptimizedCompileFlags::ForToplevelCompile(
@@ -2357,7 +2357,7 @@ impl Shell {
             {
                 UnoptimizedCompileFlags::set_is_eager(&raw mut flags, true);
             }
-            rt::large!(parse_info, ParseInfo);
+            rt::local!(parse_info, ParseInfo);
             ParseInfo::ctor(parse_info, i_isolate, flags, &raw mut compile_state, reusable_state);
             let _parse_info = rt::guard(parse_info);
             let mut script = ParseInfo::CreateScript_Isolate(
@@ -2406,9 +2406,9 @@ impl Shell {
                 .context
                 .base,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope = rt::guard(context_scope);
         let context = Isolate::GetCurrentContext(isolate);
         let origin = CreateScriptOrigin(isolate, name, script_type::kClassic);
         let mut i: i32 = 1;
@@ -2513,7 +2513,7 @@ impl Shell {
         (*data).realm_current_ = (*data).realm_switch_;
         let mut result = Local_Value::new();
         if !MaybeLocal_Value::ToLocal_Value(&raw const maybe_result, &raw mut result) {
-            if TryCatch::HasTerminated(&raw const try_catch) {
+            if TryCatch::HasTerminated(try_catch) {
                 // Re-request terminate execution as it's been cleared, so
                 // Shell::FinishExecuting doesn't waste time draining all enqueued tasks
                 // and microtasks.
@@ -2525,14 +2525,14 @@ impl Shell {
             PersistentBase_Value::Reset_Value(out_result as *mut PersistentBase_Value, isolate, &raw const result);
         }
         // It's possible that a FinalizationRegistry cleanup task threw an error.
-        !TryCatch::HasCaught(&raw const try_catch)
+        !TryCatch::HasCaught(try_catch)
     }
 }
 
 pub unsafe fn IsAbsolutePath(path: *const string) -> bool { *string::op_index_const(path, 0) as u8 == b'/' }
 
 pub unsafe fn GetWorkingDirectory(ret: *mut string) {
-    rt::large!(curdir, [i8; 4096]);
+    rt::local!(curdir, [i8; 4096]);
     rt::check!(!getcwd(curdir as *mut i8, 4096).is_null(), V8_Fatal, c"(getcwd(curdir, 4096)) != nullptr");
     string::ctor_0(ret, curdir as *const i8, rt::zeroed!(allocator_i8));
 }
@@ -2551,11 +2551,11 @@ pub unsafe fn DirName(ret: *mut string, path: *const string) {
 // normalization (eliding references to the current directory
 // and replacing backslashes with slashes).
 pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *const string) {
-    let mut absolute_path = rt::room!(string);
-    string::ctor(&raw mut absolute_path);
-    let _absolute_path = rt::guard(&raw mut absolute_path);
+    rt::local!(absolute_path, string);
+    string::ctor(absolute_path);
+    let _absolute_path = rt::guard(absolute_path);
     if IsAbsolutePath(path) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut absolute_path, path);
+        string::__Cr_op_assign_string_ref_d0e05(absolute_path, path);
     } else {
         {
             rt::temp!(t_2, string);
@@ -2568,39 +2568,34 @@ pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *co
                 },
                 path,
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut absolute_path, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(absolute_path, t_1.live())
         };
     }
-    replace___wrap_iter_i8_ptr_i8(
-        string::begin(&raw mut absolute_path),
-        string::end(&raw mut absolute_path),
-        &92,
-        &(b'/' as i8),
-    );
+    replace___wrap_iter_i8_ptr_i8(string::begin(absolute_path), string::end(absolute_path), &92, &(b'/' as i8));
     let mut segments = vector_string::__Cr_new_5aa64();
     let _segments = rt::guard(&raw mut segments);
-    rt::large!(segment_stream, istringstream);
-    istringstream::__Cr_ctor_string_ref_u32_1dc80(segment_stream, &raw const absolute_path, ios_base::in_);
+    rt::local!(segment_stream, istringstream);
+    istringstream::__Cr_ctor_string_ref_u32_1dc80(segment_stream, absolute_path, ios_base::in_);
     let _segment_stream = rt::guard(segment_stream);
-    let mut segment = rt::room!(string);
-    string::ctor(&raw mut segment);
-    let _segment = rt::guard(&raw mut segment);
+    rt::local!(segment, string);
+    string::ctor(segment);
+    let _segment = rt::guard(segment);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-        getline_i8_char_traits_i8_allocator_i8_i8(segment_stream as *mut istream, &raw mut segment, b'/' as i8),
+        getline_i8_char_traits_i8_allocator_i8_i8(segment_stream as *mut istream, segment, b'/' as i8),
         -3,
     )) {
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const segment, c"..".as_ptr()) {
+        if op_eq_i8_char_traits_i8_allocator_i8(segment, c"..".as_ptr()) {
             if !vector_string::__Cr_empty_const_18faa(&raw const segments) {
                 vector_string::__Cr_pop_back_055db(&raw mut segments);
             }
-        } else if !op_eq_i8_char_traits_i8_allocator_i8(&raw const segment, rt::EMPTY.as_ptr())
-            && !op_eq_i8_char_traits_i8_allocator_i8(&raw const segment, c".".as_ptr())
+        } else if !op_eq_i8_char_traits_i8_allocator_i8(segment, rt::EMPTY.as_ptr())
+            && !op_eq_i8_char_traits_i8_allocator_i8(segment, c".".as_ptr())
         {
-            vector_string::__Cr_push_back_string_ref_ccded(&raw mut segments, &raw const segment);
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut segments, segment);
         }
     }
     // Join path segments.
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"/".as_ptr());
@@ -2666,21 +2661,18 @@ pub unsafe fn ResolveModuleCallback(
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
-    let mut stl_specifier = rt::room!(string);
-    ToSTLString(&raw mut stl_specifier, isolate, specifier);
-    let _stl_specifier = rt::guard(&raw mut stl_specifier);
-    let mut absolute_path = rt::room!(string);
+    rt::local!(stl_specifier, string);
+    ToSTLString(stl_specifier, isolate, specifier);
+    let _stl_specifier = rt::guard(stl_specifier);
+    rt::local!(absolute_path, string);
     {
         rt::temp!(t_1, string);
         DirName(t_1.p(), &raw const referrer_specifier);
-        NormalizeModuleSpecifier(&raw mut absolute_path, &raw const stl_specifier, t_1.live());
+        NormalizeModuleSpecifier(absolute_path, stl_specifier, t_1.live());
     }
-    let _absolute_path = rt::guard(&raw mut absolute_path);
-    let mut module_type = ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(
-        &raw const stl_specifier,
-        import_attributes,
-        true,
-    );
+    let _absolute_path = rt::guard(absolute_path);
+    let mut module_type =
+        ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(stl_specifier, import_attributes, true);
     {
         rt::temp!(t_2, pair_string_ModuleType);
         MaybeLocal_Module::new_Module(ModuleEmbedderData::GetModule(
@@ -2688,7 +2680,7 @@ pub unsafe fn ResolveModuleCallback(
             {
                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                     t_2.p(),
-                    &raw mut absolute_path,
+                    absolute_path,
                     &raw mut module_type,
                 );
                 t_2.live()
@@ -2717,21 +2709,18 @@ pub unsafe fn ResolveModuleSourceCallback(
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
-    let mut stl_specifier = rt::room!(string);
-    ToSTLString(&raw mut stl_specifier, isolate, specifier);
-    let _stl_specifier = rt::guard(&raw mut stl_specifier);
-    let mut absolute_path = rt::room!(string);
+    rt::local!(stl_specifier, string);
+    ToSTLString(stl_specifier, isolate, specifier);
+    let _stl_specifier = rt::guard(stl_specifier);
+    rt::local!(absolute_path, string);
     {
         rt::temp!(t_1, string);
         DirName(t_1.p(), &raw const referrer_specifier);
-        NormalizeModuleSpecifier(&raw mut absolute_path, &raw const stl_specifier, t_1.live());
+        NormalizeModuleSpecifier(absolute_path, stl_specifier, t_1.live());
     }
-    let _absolute_path = rt::guard(&raw mut absolute_path);
-    let mut module_type = ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(
-        &raw const stl_specifier,
-        import_attributes,
-        true,
-    );
+    let _absolute_path = rt::guard(absolute_path);
+    let mut module_type =
+        ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(stl_specifier, import_attributes, true);
     {
         rt::temp!(t_2, pair_string_ModuleType);
         MaybeLocal_Object::new_Object(ModuleEmbedderData::GetModuleSource(
@@ -2739,7 +2728,7 @@ pub unsafe fn ResolveModuleSourceCallback(
             {
                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                     t_2.p(),
-                    &raw mut absolute_path,
+                    absolute_path,
                     &raw mut module_type,
                 );
                 t_2.live()
@@ -2764,7 +2753,7 @@ impl Shell {
         let _module_data = rt::guard(&raw mut module_data);
         // Loading modules is only allowed for local absolute paths.
         if !IsAbsolutePath(module_specifier) {
-            rt::large!(msg, ostringstream);
+            rt::local!(msg, ostringstream);
             ostringstream::ctor(msg);
             let _msg = rt::guard(msg);
             op_shl_char_traits_i8_i8_ptr(
@@ -2793,7 +2782,7 @@ impl Shell {
         let mut file = Self::ReadFileData(isolate, string::c_str(module_specifier), true);
         let _file = rt::guard(&raw mut file);
         if !file.to_bool() {
-            rt::large!(msg, ostringstream);
+            rt::local!(msg, ostringstream);
             ostringstream::ctor(msg);
             let _msg_2 = rt::guard(msg);
             op_shl_i8_char_traits_i8(
@@ -2900,15 +2889,15 @@ impl Shell {
         let _raw_file = rt::guard(&raw mut raw_file);
         let mut found_in_bundle: bool = false;
         if (*Shell_options.p()).bundle.to_bool() {
-            let mut lock_guard = rt::room!(ParkedMutexGuard);
+            rt::local!(lock_guard, ParkedMutexGuard);
             ParkedMutexGuard::ctor_LocalIsolate_ptr(
-                &raw mut lock_guard,
+                lock_guard,
                 crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                     isolate as *mut crate::src::execution::isolate::Isolate,
                 ),
                 LazyMutex::Pointer(bundle_module_files_mutex.p()),
             );
-            let _lock_guard = rt::guard(&raw mut lock_guard);
+            let _lock_guard = rt::guard(lock_guard);
             let it = unordered_map_string_string::find(bundle_module_files.p(), module_specifier);
             if !op_eq___hash_map_iterator_cef4_ref(it, unordered_map_string_string::end(bundle_module_files.p())) {
                 source_text = String_::NewFromUtf8(
@@ -2965,7 +2954,7 @@ impl Shell {
                 }
             } else {
                 // Loading modules is only allowed for local absolute paths.
-                rt::large!(msg, ostringstream);
+                rt::local!(msg, ostringstream);
                 ostringstream::ctor(msg);
                 let _msg = rt::guard(msg);
                 op_shl_char_traits_i8_i8_ptr(
@@ -3000,7 +2989,7 @@ impl Shell {
                 &raw mut resource_name,
             )
         {
-            rt::large!(msg, ostringstream);
+            rt::local!(msg, ostringstream);
             ostringstream::ctor(msg);
             let _msg_2 = rt::guard(msg);
             op_shl_i8_char_traits_i8(
@@ -3214,9 +3203,9 @@ impl Shell {
             )
         };
         rt::check!(module_to_specifier_map_inserted.second, V8_Fatal, c"module_to_specifier_map_inserted.second");
-        let mut dir_name = rt::room!(string);
-        DirName(&raw mut dir_name, module_specifier);
-        let _dir_name = rt::guard(&raw mut dir_name);
+        rt::local!(dir_name, string);
+        DirName(dir_name, module_specifier);
+        let _dir_name = rt::guard(dir_name);
         let mut result = MaybeLocal_Module::new_Module(module);
         let module_requests = Module::GetModuleRequests(Local_Module::op_arrow(&raw const module));
         let mut i: i32 = 0;
@@ -3225,20 +3214,20 @@ impl Shell {
             'next: {
                 let module_request: Local_ModuleRequest =
                     FixedArray::Get(Local_FixedArray::op_arrow(&raw const module_requests), i).As_ModuleRequest();
-                let mut specifier = rt::room!(string);
+                rt::local!(specifier, string);
                 ToSTLString(
-                    &raw mut specifier,
+                    specifier,
                     isolate,
                     ModuleRequest::GetSpecifier(Local_ModuleRequest::op_arrow(&raw const module_request)),
                 );
-                let _specifier = rt::guard(&raw mut specifier);
-                let mut normalized_specifier = rt::room!(string);
-                NormalizeModuleSpecifier(&raw mut normalized_specifier, &raw const specifier, &raw const dir_name);
-                let _normalized_specifier = rt::guard(&raw mut normalized_specifier);
+                let _specifier = rt::guard(specifier);
+                rt::local!(normalized_specifier, string);
+                NormalizeModuleSpecifier(normalized_specifier, specifier, dir_name);
+                let _normalized_specifier = rt::guard(normalized_specifier);
                 let import_attributes =
                     ModuleRequest::GetImportAttributes(Local_ModuleRequest::op_arrow(&raw const module_request));
                 let mut request_module_type = ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(
-                    &raw const normalized_specifier,
+                    normalized_specifier,
                     import_attributes,
                     true,
                 );
@@ -3258,7 +3247,7 @@ impl Shell {
                             {
                                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                                     t_13.p(),
-                                    &raw mut normalized_specifier,
+                                    normalized_specifier,
                                     &raw mut request_module_type,
                                 );
                                 t_13.live()
@@ -3267,9 +3256,7 @@ impl Shell {
                     } {
                         break 'next;
                     }
-                    if Self::FetchModuleSource(module, context, &raw const normalized_specifier, request_module_type)
-                        .IsEmpty()
-                    {
+                    if Self::FetchModuleSource(module, context, normalized_specifier, request_module_type).IsEmpty() {
                         result = MaybeLocal_Module::new();
                         break 'outer;
                     }
@@ -3282,7 +3269,7 @@ impl Shell {
                             {
                                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                                     t_14.p(),
-                                    &raw mut normalized_specifier,
+                                    normalized_specifier,
                                     &raw mut request_module_type,
                                 );
                                 t_14.live()
@@ -3291,9 +3278,7 @@ impl Shell {
                     } {
                         break 'next;
                     }
-                    if Self::FetchModuleTree(module, context, &raw const normalized_specifier, request_module_type)
-                        .IsEmpty()
-                    {
+                    if Self::FetchModuleTree(module, context, normalized_specifier, request_module_type).IsEmpty() {
                         result = MaybeLocal_Module::new();
                         break 'outer;
                     }
@@ -3328,9 +3313,9 @@ impl Shell {
         let isolate = Isolate::GetCurrent();
         let json_value: Local_Value =
             Module::GetSyntheticModuleHostDefinedOptions(Local_Module::op_arrow(&raw const module)).As_Value();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let result = Module::SetSyntheticModuleExport(
             Local_Module::op_arrow(&raw const module),
             isolate,
@@ -3341,7 +3326,7 @@ impl Shell {
             ),
             json_value,
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.IsNothing() && Maybe_bool::FromJust_const(&raw const result),
             V8_Fatal,
@@ -3360,9 +3345,9 @@ impl Shell {
         let isolate = Isolate::GetCurrent();
         let text_value: Local_Value =
             Module::GetSyntheticModuleHostDefinedOptions(Local_Module::op_arrow(&raw const module)).As_Value();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let result = Module::SetSyntheticModuleExport(
             Local_Module::op_arrow(&raw const module),
             isolate,
@@ -3373,7 +3358,7 @@ impl Shell {
             ),
             text_value,
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.IsNothing() && Maybe_bool::FromJust_const(&raw const result),
             V8_Fatal,
@@ -3392,9 +3377,9 @@ impl Shell {
         let isolate = Isolate::GetCurrent();
         let bytes_value: Local_Value =
             Module::GetSyntheticModuleHostDefinedOptions(Local_Module::op_arrow(&raw const module)).As_Value();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let result = Module::SetSyntheticModuleExport(
             Local_Module::op_arrow(&raw const module),
             isolate,
@@ -3405,7 +3390,7 @@ impl Shell {
             ),
             bytes_value,
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.IsNothing() && Maybe_bool::FromJust_const(&raw const result),
             V8_Fatal,
@@ -3503,9 +3488,9 @@ impl Shell {
                 .base,
             isolate,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope = rt::guard(context_scope);
         Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
             Local_Resolver::op_arrow(&raw const resolver),
             realm,
@@ -3531,9 +3516,9 @@ impl Shell {
                 .base,
             isolate,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope = rt::guard(context_scope);
         Maybe_bool::ToChecked(&Promise_Resolver::Reject(
             Local_Resolver::op_arrow(&raw const resolver),
             realm,
@@ -3845,10 +3830,10 @@ impl Shell {
         let _global_result_promise = rt::guard(&raw mut global_result_promise);
         let mut global_namespace_or_source = Global_Value::new();
         let _global_namespace_or_source = rt::guard(&raw mut global_namespace_or_source);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, true);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let realm = PersistentBase_Context::Get(&raw const (*import_data).context.base, isolate);
@@ -3861,20 +3846,17 @@ impl Shell {
             PersistentBase_Context::Reset_Context(&raw mut global_realm.base, isolate, &raw const realm);
             PersistentBase_Resolver::Reset_Resolver(&raw mut global_resolver.base, isolate, &raw const resolver);
             PerIsolateData::DeleteDynamicImportData(PerIsolateData::Get(isolate), import_data);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, realm);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut specifier = rt::room!(string);
-            ToSTLString(&raw mut specifier, isolate, v8_specifier);
-            let _specifier = rt::guard(&raw mut specifier);
-            let mut module_type = ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(
-                &raw const specifier,
-                import_attributes,
-                false,
-            );
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, realm);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(specifier, string);
+            ToSTLString(specifier, isolate, v8_specifier);
+            let _specifier = rt::guard(specifier);
+            let mut module_type =
+                ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(specifier, import_attributes, false);
             if module_type == module_type::kInvalid {
                 ThrowError_33(isolate, c"Invalid module type was asserted".as_ptr() as *const [i8; 33]);
-                RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, &raw const try_catch);
+                RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, try_catch);
                 return;
             }
             let mut module_data = GetModuleDataFromContext(realm);
@@ -3889,7 +3871,7 @@ impl Shell {
                 ToSTLString(&raw mut source_url, isolate, referrer.As_String_());
             }
             let _source_url = rt::guard(&raw mut source_url);
-            let mut dir_name = rt::room!(string);
+            rt::local!(dir_name, string);
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
@@ -3897,12 +3879,12 @@ impl Shell {
                     GetWorkingDirectory(t_2.p());
                     t_2.live()
                 });
-                DirName(&raw mut dir_name, t_1.live());
+                DirName(dir_name, t_1.live());
             }
-            let _dir_name = rt::guard(&raw mut dir_name);
-            let mut absolute_path = rt::room!(string);
-            NormalizeModuleSpecifier(&raw mut absolute_path, &raw const specifier, &raw const dir_name);
-            let _absolute_path = rt::guard(&raw mut absolute_path);
+            let _dir_name = rt::guard(dir_name);
+            rt::local!(absolute_path, string);
+            NormalizeModuleSpecifier(absolute_path, specifier, dir_name);
+            let _absolute_path = rt::guard(absolute_path);
             match phase {
                 module_import_phase::kSource => 'switch: {
                     let mut module_source = Local_Object::new();
@@ -3914,7 +3896,7 @@ impl Shell {
                             {
                                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                                     t_3.p(),
-                                    &raw mut absolute_path,
+                                    absolute_path,
                                     &raw mut module_type,
                                 );
                                 t_3.live()
@@ -3933,7 +3915,7 @@ impl Shell {
                             isolate,
                         );
                     } else if !MaybeLocal_Object::ToLocal_Object(
-                        &Self::FetchModuleSource(Local_Module::new(), realm, &raw const absolute_path, module_type),
+                        &Self::FetchModuleSource(Local_Module::new(), realm, absolute_path, module_type),
                         &raw mut module_source,
                     ) {
                         break 'switch;
@@ -3964,7 +3946,7 @@ impl Shell {
                             {
                                 __Cr_make_pair_string_ref_ModuleType_ref_string_ref_ModuleType_ref_525_b2657(
                                     t_4.p(),
-                                    &raw mut absolute_path,
+                                    absolute_path,
                                     &raw mut module_type,
                                 );
                                 t_4.live()
@@ -3982,7 +3964,7 @@ impl Shell {
                             isolate,
                         );
                     } else if !MaybeLocal_Module::ToLocal_Module(
-                        &Self::FetchModuleTree(Local_Module::new(), realm, &raw const absolute_path, module_type),
+                        &Self::FetchModuleTree(Local_Module::new(), realm, absolute_path, module_type),
                         &raw mut root_module,
                     ) {
                         break 'switch;
@@ -4040,7 +4022,7 @@ impl Shell {
             let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
             let realm = PersistentBase_Context::Get(&raw const global_realm.base, isolate);
             let resolver = PersistentBase_Resolver::Get(&raw const global_resolver.base, isolate);
-            RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, &raw const try_catch);
+            RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, try_catch);
             return;
         }
         {
@@ -4050,14 +4032,14 @@ impl Shell {
             // state, to force scanning the stack, if this happens.
             let heap =
                 crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
-            let mut scope = rt::room!(EmbedderStackStateScope);
+            rt::local!(scope, EmbedderStackStateScope);
             EmbedderStackStateScope::ctor(
-                &raw mut scope,
+                scope,
                 heap,
                 embedder_stack_state_origin::kExplicitInvocation,
                 embedder_stack_state::kMayContainHeapPointers,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             Self::EmptyMessageQueues(isolate);
         }
         // Setup callbacks, and then chain them to the result promise.
@@ -4066,14 +4048,14 @@ impl Shell {
         let resolver = PersistentBase_Resolver::Get(&raw const global_resolver.base, isolate);
         let result_promise = PersistentBase_Promise::Get(&raw const global_result_promise.base, isolate);
         let namespace_or_source = PersistentBase_Value::Get(&raw const global_namespace_or_source.base, isolate);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope_2 = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope_2 = rt::guard(context_scope);
         // Chaining the promise generally does not throw, but execution may be
         // terminating (e.g. when within a worker being terminated). Check the return
         // value to display a helpful message.
         if ChainDynamicImportPromise(isolate, realm, resolver, result_promise, namespace_or_source).IsNothing() {
-            RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, &raw const try_catch);
+            RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, try_catch);
         }
     }
 
@@ -4092,9 +4074,9 @@ impl Shell {
                 .base,
             isolate,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope = rt::guard(context_scope);
         let mut module_data = GetModuleDataFromContext(realm);
         let _module_data = rt::guard(&raw mut module_data);
         let range_1: *mut vector_85a0 =
@@ -4139,9 +4121,9 @@ impl Shell {
         // Shell::ReportException, because some errors (such as file errors) are
         // thrown without entering JS and thus do not trigger
         // isolate->ReportPendingMessages().
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         {
             let data = PerIsolateData::Get(isolate);
             let realm = PersistentBase_Context::Get(
@@ -4150,20 +4132,20 @@ impl Shell {
                     .base,
                 isolate,
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, realm);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut absolute_path = rt::room!(string);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, realm);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(absolute_path, string);
             {
                 rt::temp!(t_1, string);
                 rt::temp!(t_2, string);
                 string::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator_i8));
-                NormalizeModuleSpecifier(&raw mut absolute_path, t_1.live(), {
+                NormalizeModuleSpecifier(absolute_path, t_1.live(), {
                     GetWorkingDirectory(t_2.p());
                     t_2.live()
                 });
             }
-            let _absolute_path = rt::guard(&raw mut absolute_path);
+            let _absolute_path = rt::guard(absolute_path);
             let mut module_data = GetModuleDataFromContext(realm);
             let _module_data = rt::guard(&raw mut module_data);
             let mut root_module = Local_Module::new();
@@ -4173,7 +4155,7 @@ impl Shell {
                 map_16a7::find(
                     &raw mut (*CppGCManaged_ModuleEmbedderData_Ptr::op_arrow(&raw mut module_data)).module_map,
                     {
-                        make_pair_string_ref_ModuleType(t_3.p(), &raw mut absolute_path, {
+                        make_pair_string_ref_ModuleType(t_3.p(), absolute_path, {
                             t_4 = module_type::kJavaScript;
                             &raw mut t_4
                         });
@@ -4192,17 +4174,17 @@ impl Shell {
                     isolate,
                 );
             } else if !MaybeLocal_Module::ToLocal_Module(
-                &Self::FetchModuleTree(Local_Module::new(), realm, &raw const absolute_path, module_type::kJavaScript),
+                &Self::FetchModuleTree(Local_Module::new(), realm, absolute_path, module_type::kJavaScript),
                 &raw mut root_module,
             ) {
-                rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-                Self::ReportException(isolate, &raw const try_catch);
+                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                Self::ReportException(isolate, try_catch);
                 return false;
             }
             PersistentBase_Module::Reset_Module(&raw mut global_root_module.base, isolate, &raw const root_module);
             string::__Cr_op_assign_string_ref_d0e05(
                 &raw mut (*CppGCManaged_ModuleEmbedderData_Ptr::op_arrow(&raw mut module_data)).origin,
-                &raw const absolute_path,
+                absolute_path,
             );
             if (*Shell_options.p()).compile_only.to_bool() {
                 return true;
@@ -4226,7 +4208,7 @@ impl Shell {
                         &result.As_Promise(),
                     );
                 } else {
-                    rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+                    rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
                     // Re-request terminate execution as it's been cleared, so
                     // Shell::FinishExecuting doesn't waste time draining all enqueued tasks
                     // and microtasks.
@@ -4238,11 +4220,11 @@ impl Shell {
         if !global_result_promise.base.base.IsEmpty() {
             Self::EmptyMessageQueues(isolate);
         } else {
-            Self::ReportException(isolate, &raw const try_catch);
+            Self::ReportException(isolate, try_catch);
             return false;
         }
         // Loop until module execution finishes
-        while !TryCatch::HasTerminated(&raw const try_catch)
+        while !TryCatch::HasTerminated(try_catch)
             && (Isolate::HasPendingBackgroundTasks(isolate)
                 || (Promise::State(ValueHelper::HandleAsValue_Global_Promise(&raw const global_result_promise))
                     == Promise::kPending
@@ -4254,7 +4236,7 @@ impl Shell {
         {
             Self::CompleteMessageLoop(isolate);
         }
-        if TryCatch::HasTerminated(&raw const try_catch) {
+        if TryCatch::HasTerminated(try_catch) {
             // Re-request terminate execution as it's been cleared, so
             // Shell::FinishExecuting doesn't waste time draining all enqueued tasks
             // and microtasks.
@@ -4269,21 +4251,17 @@ impl Shell {
                 // here in order to ReportException.
                 // TODO(cbruni): Clean this up after we create a new API for the case
                 // where TLA is enabled.
-                if !TryCatch::HasCaught(&raw const try_catch) {
+                if !TryCatch::HasCaught(try_catch) {
                     ThrowException(isolate, Promise::Result_(Local_Promise::op_arrow(&raw const result_promise)));
                 }
-                Self::ReportException(isolate, &raw const try_catch);
+                Self::ReportException(isolate, try_catch);
                 return false;
             }
-            let mut parts = rt::room!(pair_cca7);
-            Module::GetStalledTopLevelAwaitMessages(
-                &raw mut parts,
-                Local_Module::op_arrow(&raw const root_module),
-                isolate,
-            );
-            let unused_ = rt::guard(&raw mut parts);
-            let stalled_modules: *mut LocalVector_Module = get_0_e4f4(&raw mut parts);
-            let stalled_messages: *mut LocalVector_Message = get_1_89fb(&raw mut parts);
+            rt::local!(parts, pair_cca7);
+            Module::GetStalledTopLevelAwaitMessages(parts, Local_Module::op_arrow(&raw const root_module), isolate);
+            let unused_ = rt::guard(parts);
+            let stalled_modules: *mut LocalVector_Module = get_0_e4f4(parts);
+            let stalled_messages: *mut LocalVector_Message = get_1_89fb(parts);
             if LocalVector_Message::size(stalled_messages) > 0 {
                 let message = *LocalVector_Message::op_index(stalled_messages, 0);
                 Self::ReportException_Local_Message(
@@ -4315,62 +4293,62 @@ impl Shell {
             .base,
             isolate,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, realm);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut absolute_path = rt::room!(string);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, realm);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(absolute_path, string);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             string::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator_i8));
-            NormalizePath(&raw mut absolute_path, t_1.live(), {
+            NormalizePath(absolute_path, t_1.live(), {
                 GetWorkingDirectory(t_2.p());
                 t_2.live()
             });
         }
-        let _absolute_path = rt::guard(&raw mut absolute_path);
-        let mut data = rt::room!(optional_UniqueArray_i8);
-        Self::ReadChars(&raw mut data, string::c_str(&raw const absolute_path));
-        let _data = rt::guard(&raw mut data);
-        if !optional_UniqueArray_i8::to_bool(&raw const data) {
+        let _absolute_path = rt::guard(absolute_path);
+        rt::local!(data, optional_UniqueArray_i8);
+        Self::ReadChars(data, string::c_str(absolute_path));
+        let _data = rt::guard(data);
+        if !optional_UniqueArray_i8::to_bool(data) {
             rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(file_name));
             OS::ExitProcess(1);
         }
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         {
             rt::temp!(t_3, string);
             string::ctor_i8_ptr(
                 t_3.p(),
-                UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(&raw mut data)),
-                UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(&raw mut data)),
+                UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(data)),
+                UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(data)),
                 rt::zeroed!(allocator_i8),
             );
             stringstream::__Cr_ctor_string_ref_u32_119fb(stream, t_3.live(), ios_base::out | ios_base::in_);
         }
         let _stream = rt::guard(stream);
-        let mut line = rt::room!(string);
-        string::ctor(&raw mut line);
-        let _line = rt::guard(&raw mut line);
+        rt::local!(line, string);
+        string::ctor(line);
+        let _line = rt::guard(line);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-            getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, &raw mut line, b'\n' as i8),
+            getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, line, b'\n' as i8),
             -3,
         )) {
             let mut r: i32 = 0;
             while r < Self::DeserializationRunCount() {
                 let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                     isolate,
-                    string::c_str(&raw const line),
+                    string::c_str(line),
                     new_string_type::kNormal,
                     -1,
                 ));
                 let maybe_value = JSON::Parse(realm, source, optional_ScriptOrigin::new(nullopt));
                 let mut value = Local_Value::new();
                 if !MaybeLocal_Value::ToLocal_Value(&raw const maybe_value, &raw mut value) {
-                    Self::ReportException(isolate, &raw const try_catch);
+                    Self::ReportException(isolate, try_catch);
                     return false;
                 }
                 r = r.wrapping_add(1);
@@ -4826,12 +4804,12 @@ impl Shell {
         let name: Local_String_ = FunctionCallbackInfo_Value::op_index(info, 0).As_String_();
         let timestamp = Self::GetTimestamp();
         {
-            let mut utf8_name = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut utf8_name, isolate, Local_Value::new_String_(name));
-            let _utf8_name = rt::guard(&raw mut utf8_name);
+            rt::local!(utf8_name, String__Utf8Value);
+            String__Utf8Value::ctor(utf8_name, isolate, Local_Value::new_String_(name));
+            let _utf8_name = rt::guard(utf8_name);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut utf8_name), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator_i8));
                 *unordered_map_string_f64::op_index(&raw mut (*data).performance_mark_map_, t_1.live()) = timestamp;
             }
         }
@@ -4898,13 +4876,13 @@ impl Shell {
     }
 
     pub unsafe fn LookupPerformanceMark(isolate: *mut Isolate, name: Local_String_, result: *mut f64) -> bool {
-        let mut utf8_name = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8_name, isolate, Local_Value::new_String_(name));
-        let _utf8_name = rt::guard(&raw mut utf8_name);
+        rt::local!(utf8_name, String__Utf8Value);
+        String__Utf8Value::ctor(utf8_name, isolate, Local_Value::new_String_(name));
+        let _utf8_name = rt::guard(utf8_name);
         let data = PerIsolateData::Get(isolate);
         if {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut utf8_name), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator_i8));
             !op_eq___hash_map_iterator_e989_ref(
                 unordered_map_string_f64::find(&raw mut (*data).performance_mark_map_, t_1.live()),
                 unordered_map_string_f64::end(&raw mut (*data).performance_mark_map_),
@@ -4912,20 +4890,17 @@ impl Shell {
         } {
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), String__Utf8Value::op_deref(&raw mut utf8_name), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator_i8));
                 *result = *unordered_map_string_f64::op_index(&raw mut (*data).performance_mark_map_, t_2.live());
             }
             return true;
         }
-        rt::large!(msg, ostringstream);
+        rt::local!(msg, ostringstream);
         ostringstream::ctor(msg);
         let _msg = rt::guard(msg);
         op_shl_char_traits_i8_i8_ptr(msg as *mut ostream, c"Invalid performance.mark \"".as_ptr());
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8(
-                msg as *mut ostream,
-                TruncateForError(String__Utf8Value::op_deref(&raw mut utf8_name)),
-            ),
+            op_shl_i8_char_traits_i8(msg as *mut ostream, TruncateForError(String__Utf8Value::op_deref(utf8_name))),
             c"\" does not exist".as_ptr(),
         );
         {
@@ -5012,9 +4987,9 @@ impl Shell {
                 &raw const start_timestamp,
                 &raw const end_timestamp,
             );
-            let mut utf8 = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(name));
-            let _utf8 = rt::guard(&raw mut utf8);
+            rt::local!(utf8, String__Utf8Value);
+            String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(name));
+            let _utf8 = rt::guard(utf8);
             let mut trace_event_unique_category_group_enabled2848: *const u8 =
                 Acquire_Load_isize(Shell_PerformanceMeasure_trace_event_unique_atomic2848.p()) as usize as *const u8;
             if trace_event_unique_category_group_enabled2848.is_null() {
@@ -5039,7 +5014,7 @@ impl Shell {
                 AddTraceEventWithTimestamp_f64_ref(
                     b'b' as i8,
                     trace_event_unique_category_group_enabled2848,
-                    String__Utf8Value::op_deref(&raw mut utf8),
+                    String__Utf8Value::op_deref(utf8),
                     trace_event_trace_id.scope(),
                     trace_event_trace_id.raw_id(),
                     kNoId,
@@ -5073,7 +5048,7 @@ impl Shell {
                 AddTraceEventWithTimestamp(
                     b'e' as i8,
                     trace_event_unique_category_group_enabled2851,
-                    String__Utf8Value::op_deref(&raw mut utf8),
+                    String__Utf8Value::op_deref(utf8),
                     trace_event_trace_id.scope(),
                     trace_event_trace_id.raw_id(),
                     kNoId,
@@ -5301,9 +5276,9 @@ impl Shell {
         if Isolate::IsExecutionTerminating(isolate) {
             return MaybeLocal_Context::new();
         }
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let data = PerIsolateData::Get(isolate);
         let global_template = Self::GetOrCreateGlobalTemplate(isolate);
         let mut microtask_queue: *mut MicrotaskQueue = std::ptr::null_mut::<MicrotaskQueue>();
@@ -5358,9 +5333,9 @@ impl Shell {
         );
         Context::DetachGlobal(Local_Context::op_arrow(&raw const context));
         // ContextDisposedNotification expects the disposed context to be entered.
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
         Isolate::ContextDisposedNotification_ContextDependants(isolate, context_dependants::kSomeDependants);
     }
 
@@ -5382,10 +5357,10 @@ impl Shell {
             let realm_options: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
             let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
             let mut value = Local_Value::new();
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-            let _try_catch = rt::guard(&raw mut try_catch);
-            TryCatch::SetVerbose(&raw mut try_catch, true);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+            let _try_catch = rt::guard(try_catch);
+            TryCatch::SetVerbose(try_catch, true);
             if MaybeLocal_Value::ToLocal_Value(
                 &Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&raw const realm_options),
@@ -5593,15 +5568,15 @@ impl Shell {
         }
         let mut result = Local_Value::new();
         {
-            let mut realm_scope = rt::room!(PerIsolateData_ExplicitRealmScope);
-            PerIsolateData_ExplicitRealmScope::ctor(&raw mut realm_scope, data, index);
-            let _realm_scope = rt::guard(&raw mut realm_scope);
+            rt::local!(realm_scope, PerIsolateData_ExplicitRealmScope);
+            PerIsolateData_ExplicitRealmScope::ctor(realm_scope, data, index);
+            let _realm_scope = rt::guard(realm_scope);
             if !MaybeLocal_Value::ToLocal_Value(
                 &Script::Run(
                     v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(
                         Local_UnboundScript::op_arrow(&raw const script),
                     )),
-                    PerIsolateData_ExplicitRealmScope::context(&raw const realm_scope),
+                    PerIsolateData_ExplicitRealmScope::context(realm_scope),
                 ),
                 &raw mut result,
             ) {
@@ -5642,12 +5617,12 @@ impl Shell {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut file_name = rt::room!(string);
-        V8FileLogger::file_name(&raw mut file_name, crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
-        let _file_name = rt::guard(&raw mut file_name);
+        rt::local!(file_name, string);
+        V8FileLogger::file_name(file_name, crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
+        let _file_name = rt::guard(file_name);
         if {
             rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const file_name);
+            string::__Cr_ctor_string_ref_366d5(t_1.p(), file_name);
             !LogFile::IsLoggingToTemporaryFile(t_1.live())
         } {
             ThrowError_50(isolate, c"Only capturing from temporary files is supported.".as_ptr() as *const [i8; 50]);
@@ -5657,9 +5632,9 @@ impl Shell {
             ThrowError_21(isolate, c"Logging not enabled.".as_ptr() as *const [i8; 21]);
             return;
         }
-        let mut raw_log = rt::room!(string);
-        string::ctor(&raw mut raw_log);
-        let _raw_log = rt::guard(&raw mut raw_log);
+        rt::local!(raw_log, string);
+        string::ctor(raw_log);
+        let _raw_log = rt::guard(raw_log);
         let log_file =
             V8FileLogger::TearDownAndGetLogFile(crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
         if log_file.is_null() {
@@ -5670,7 +5645,7 @@ impl Shell {
         {
             rt::temp!(t_2, string);
             ReadFile__IO_FILE_ptr(t_2.p(), log_file, &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut raw_log, t_2.live())
+            string::__Cr_op_assign_string_ref_7549b(raw_log, t_2.live())
         };
         Fclose(log_file);
         if !exists {
@@ -5679,9 +5654,9 @@ impl Shell {
         }
         let result = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::c_str(&raw const raw_log),
+            string::c_str(raw_log),
             new_string_type::kNormal,
-            string::size(&raw const raw_log) as i32,
+            string::size(raw_log) as i32,
         ));
         ReturnValue_Value::Set_String_(&mut FunctionCallbackInfo_Value::GetReturnValue(info), result);
     }
@@ -5741,9 +5716,9 @@ impl Shell {
             ),
             i_isolate,
         );
-        let mut bytecode_iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut bytecode_iterator, bytecodes, 0);
-        let _bytecode_iterator = rt::guard(&raw mut bytecode_iterator);
+        rt::local!(bytecode_iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(bytecode_iterator, bytecodes, 0);
+        let _bytecode_iterator = rt::guard(bytecode_iterator);
         let has_baseline = SharedFunctionInfo::HasBaselineCode(
             JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
@@ -5767,10 +5742,10 @@ impl Shell {
             );
             BytecodeOffsetIterator::Advance(offset_iterator.op_arrow());
         }
-        while !BytecodeArrayIterator::done(&raw const bytecode_iterator) {
+        while !BytecodeArrayIterator::done(bytecode_iterator) {
             if has_baseline {
                 if BytecodeOffsetIterator::current_bytecode_offset(offset_iterator.op_arrow())
-                    != BytecodeArrayIterator::current_offset(&raw const bytecode_iterator)
+                    != BytecodeArrayIterator::current_offset(bytecode_iterator)
                 {
                     ThrowError_35(isolate, c"Baseline bytecode offset mismatch.".as_ptr() as *const [i8; 35]);
                     return;
@@ -5781,12 +5756,12 @@ impl Shell {
                     BytecodeOffsetIterator::current_pc_start_offset(offset_iterator.op_arrow()).wrapping_add(1);
                 while pc <= BytecodeOffsetIterator::current_pc_end_offset(offset_iterator.op_arrow()) {
                     {
-                        let mut pc_lookup = rt::room!(BytecodeOffsetIterator);
-                        BytecodeOffsetIterator::ctor(&raw mut pc_lookup, bytecode_offsets, bytecodes);
-                        let _pc_lookup = rt::guard(&raw mut pc_lookup);
-                        BytecodeOffsetIterator::AdvanceToPCOffset(&raw mut pc_lookup, pc);
-                        if BytecodeOffsetIterator::current_bytecode_offset(&raw const pc_lookup)
-                            != BytecodeArrayIterator::current_offset(&raw const bytecode_iterator)
+                        rt::local!(pc_lookup, BytecodeOffsetIterator);
+                        BytecodeOffsetIterator::ctor(pc_lookup, bytecode_offsets, bytecodes);
+                        let _pc_lookup = rt::guard(pc_lookup);
+                        BytecodeOffsetIterator::AdvanceToPCOffset(pc_lookup, pc);
+                        if BytecodeOffsetIterator::current_bytecode_offset(pc_lookup)
+                            != BytecodeArrayIterator::current_offset(bytecode_iterator)
                         {
                             ThrowError_49(
                                 isolate,
@@ -5798,8 +5773,8 @@ impl Shell {
                     pc = pc.wrapping_add(1);
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut bytecode_iterator);
-            if has_baseline && !BytecodeArrayIterator::done(&raw const bytecode_iterator) {
+            BytecodeArrayIterator::Advance(bytecode_iterator);
+            if has_baseline && !BytecodeArrayIterator::done(bytecode_iterator) {
                 if BytecodeOffsetIterator::done(offset_iterator.op_arrow()) {
                     ThrowError_48(
                         isolate,
@@ -5893,23 +5868,15 @@ impl Shell {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::GetCurrentContext(isolate);
-        let mut serializer = rt::room!(ValueSerializer);
-        ValueSerializer::ctor(
-            &raw mut serializer,
-            isolate,
-            value_serializer_shared_immutable_array_buffer_mode::kDisabled,
-        );
-        let _serializer = rt::guard(&raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
+        rt::local!(serializer, ValueSerializer);
+        ValueSerializer::ctor(serializer, isolate, value_serializer_shared_immutable_array_buffer_mode::kDisabled);
+        let _serializer = rt::guard(serializer);
+        ValueSerializer::WriteHeader(serializer);
         let mut i: i32 = 0;
         while i < FunctionCallbackInfo_Value::Length(info) {
             let mut ok = false;
             if !Maybe_bool::To(
-                &ValueSerializer::WriteValue(
-                    &raw mut serializer,
-                    context,
-                    FunctionCallbackInfo_Value::op_index(info, i),
-                ),
+                &ValueSerializer::WriteValue(serializer, context, FunctionCallbackInfo_Value::op_index(info, i)),
                 &raw mut ok,
             ) {
                 return;
@@ -5917,7 +5884,7 @@ impl Shell {
             i = i.wrapping_add(1);
         }
         let mut buffer = Local_ArrayBuffer::new();
-        let pair = ValueSerializer::Release(&raw mut serializer);
+        let pair = ValueSerializer::Release(serializer);
         buffer = ArrayBuffer::New_usize(isolate, pair.second, backing_store_initialization_mode::kZeroInitialized);
         rt::memcpy(
             BackingStore::Data(
@@ -5946,23 +5913,20 @@ impl Shell {
             &FunctionCallbackInfo_Value::op_index(info, 0).As_ArrayBuffer(),
         ) as *mut ArrayBufferBase);
         let _backing_store = rt::guard(&raw mut backing_store);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
-            &raw mut deserializer,
+            deserializer,
             isolate,
             BackingStore::Data(backing_store.op_arrow()) as *const u8,
             BackingStore::ByteLength(backing_store.op_arrow()),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         let mut ok = false;
-        if !Maybe_bool::To(&ValueDeserializer::ReadHeader(&raw mut deserializer, context), &raw mut ok) {
+        if !Maybe_bool::To(&ValueDeserializer::ReadHeader(deserializer, context), &raw mut ok) {
             return;
         }
         let mut result = Local_Value::new();
-        if !MaybeLocal_Value::ToLocal_Value(
-            &ValueDeserializer::ReadValue(&raw mut deserializer, context),
-            &raw mut result,
-        ) {
+        if !MaybeLocal_Value::ToLocal_Value(&ValueDeserializer::ReadValue(deserializer, context), &raw mut result) {
             return;
         }
         ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), result);
@@ -5986,16 +5950,16 @@ impl Shell {
             module_obj.op_arrow().op_arrow().op_arrow(),
         );
         let _native_module = rt::guard(&raw mut native_module);
-        let mut wasm_serializer = rt::room!(WasmSerializer);
-        WasmSerializer::ctor(&raw mut wasm_serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
-        let _wasm_serializer = rt::guard(&raw mut wasm_serializer);
+        rt::local!(wasm_serializer, WasmSerializer);
+        WasmSerializer::ctor(wasm_serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
+        let _wasm_serializer = rt::guard(wasm_serializer);
         // The content of the serialized byte buffer is nondeterministic (depends
         // e.g. on timing, but also on the platform and on enabled features).
         // Thus, return an empty array for correctness fuzzing.
         let byte_length: usize = if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             0
         } else {
-            WasmSerializer::GetSerializedNativeModuleSize(&raw const wasm_serializer)
+            WasmSerializer::GetSerializedNativeModuleSize(wasm_serializer)
         };
         let array_buffer =
             ArrayBuffer::New_usize(isolate, byte_length, backing_store_initialization_mode::kZeroInitialized);
@@ -6010,7 +5974,7 @@ impl Shell {
             byte_length,
         );
         if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
-            && !WasmSerializer::SerializeNativeModule(&raw const wasm_serializer, byte_buffer)
+            && !WasmSerializer::SerializeNativeModule(wasm_serializer, byte_buffer)
         {
             rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"i::v8_flags.fuzzing");
             return;
@@ -6060,9 +6024,9 @@ impl Shell {
             return;
         }
         let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-        let mut compile_time_imports = rt::room!(CompileTimeImports);
+        rt::local!(compile_time_imports, CompileTimeImports);
         WasmJs::CompileTimeImportsFromArgument(
-            &raw mut compile_time_imports,
+            compile_time_imports,
             Utils::OpenDirectHandle_Data_ptr(
                 Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 2)) as *const Data,
                 false,
@@ -6070,7 +6034,7 @@ impl Shell {
             i_isolate,
             enabled_features,
         );
-        let _compile_time_imports = rt::guard(&raw mut compile_time_imports);
+        let _compile_time_imports = rt::guard(compile_time_imports);
         // Evaluating compile-time imports calls into JS and can throw.
         if crate::src::execution::isolate::Isolate::has_exception(i_isolate) {
             return;
@@ -6096,7 +6060,7 @@ impl Shell {
         // deserialization.
         // For the wire bytes, we need a new copy anyway for storing in the new
         // NativeModule (if it does not come from the cache).
-        let mut wire_bytes_vec = rt::room!(UniqueArray_const_u8);
+        rt::local!(wire_bytes_vec, UniqueArray_const_u8);
         {
             let mut t_2 = rt::room!(Shell_WasmDeserializeModule_Lambda);
             rt::temp!(t_1, UniqueArray_u8);
@@ -6104,9 +6068,9 @@ impl Shell {
                 t_2 = Shell_WasmDeserializeModule_Lambda { wire_bytes_view: &raw mut wire_bytes_view };
                 &raw const t_2
             });
-            UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes_vec, t_1.live());
+            UniqueArray_const_u8::ctor_u8(wire_bytes_vec, t_1.live());
         }
-        let _wire_bytes_vec = rt::guard(&raw mut wire_bytes_vec);
+        let _wire_bytes_vec = rt::guard(wire_bytes_vec);
         let mut serialized_bytes_vec = rt::room!(UniqueArray_u8);
         UniqueCopyOf_u8(
             &raw mut serialized_bytes_vec,
@@ -6126,8 +6090,8 @@ impl Shell {
         {
             let hash: usize = (*Hasher::AddRange_span_u8(
                 Hasher::AddRange_span_const_u8(
-                    Hasher::Add_usize(&mut Hasher::new(), UniqueArray_const_u8::size(&raw const wire_bytes_vec)),
-                    UniqueArray_const_u8::as_span(&raw const wire_bytes_vec),
+                    Hasher::Add_usize(&mut Hasher::new(), UniqueArray_const_u8::size(wire_bytes_vec)),
+                    UniqueArray_const_u8::as_span(wire_bytes_vec),
                 ),
                 UniqueArray_u8::as_span(&raw const serialized_bytes_vec),
             ))
@@ -6148,9 +6112,9 @@ impl Shell {
                 V8_Fatal,
                 c"serialized_bytes_vec.empty()"
             );
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, c"d8.wasm.deserializeModule".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, c"d8.wasm.deserializeModule".as_ptr());
+            let _thrower = rt::guard(thrower);
             if {
                 rt::temp!(t_4, CompileTimeImports);
                 rt::temp!(t_5, UniqueArray_const_u8);
@@ -6159,15 +6123,12 @@ impl Shell {
                     i_isolate,
                     enabled_features,
                     {
-                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(
-                            t_4.p(),
-                            &raw mut compile_time_imports,
-                        );
+                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_4.p(), compile_time_imports);
                         t_4.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
-                        UniqueArray_const_u8::ctor_const_u8(t_5.p(), &raw mut wire_bytes_vec);
+                        UniqueArray_const_u8::ctor_const_u8(t_5.p(), wire_bytes_vec);
                         t_5.live()
                     },
                     string_view::__Cr_new_41bb1(),
@@ -6175,7 +6136,7 @@ impl Shell {
                 )
                 .ToHandle_WasmModuleObject(&raw mut module_object)
             } {
-                rt::check!(ErrorThrower::error(&raw const thrower), V8_Fatal, c"thrower.error()");
+                rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
                 return;
             }
         } else {
@@ -6185,8 +6146,8 @@ impl Shell {
                 i_isolate,
                 enabled_features,
                 Vector_const_u8::new_u8_18446744073709551615(UniqueArray_u8::as_span(&raw const serialized_bytes_vec)),
-                &raw mut wire_bytes_vec,
-                &raw const compile_time_imports,
+                wire_bytes_vec,
+                compile_time_imports,
                 string_view::__Cr_new_41bb1(),
             )
             .ToHandle_WasmModuleObject(&raw mut module_object)
@@ -6344,10 +6305,10 @@ impl Shell {
             callback = PersistentBase_Function::Get(&raw const (*callback_pair).first.base, isolate);
             context = PersistentBase_Context::Get(&raw const (*callback_pair).second.base, isolate);
         }
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, true);
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeLocal_Value(&mut Function::Call(
             Local_Function::op_arrow(&raw const callback),
             context,
@@ -6368,9 +6329,9 @@ pub unsafe fn WriteToFile(file: *mut _IO_FILE, info: *const FunctionCallbackInfo
                 rt::fprintf(file, c" ".as_ptr(), rt::va!());
             }
             // Explicitly catch potential exceptions in toString().
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate);
+            let _try_catch = rt::guard(try_catch);
             let mut arg = FunctionCallbackInfo_Value::op_index(info, i);
             let mut str_obj = Local_String_::new();
             if Value::IsSymbol(Local_Value::op_arrow(&raw const arg)) {
@@ -6380,19 +6341,19 @@ pub unsafe fn WriteToFile(file: *mut _IO_FILE, info: *const FunctionCallbackInfo
                 &Value::ToString(Local_Value::op_arrow(&raw const arg), Isolate::GetCurrentContext(isolate)),
                 &raw mut str_obj,
             ) {
-                TryCatch::ReThrow(&raw mut try_catch);
+                TryCatch::ReThrow(try_catch);
                 return;
             }
-            let mut str_ = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut str_, isolate, Local_Value::new_String_(str_obj));
-            let _str = rt::guard(&raw mut str_);
+            rt::local!(str_, String__Utf8Value);
+            String__Utf8Value::ctor(str_, isolate, Local_Value::new_String_(str_obj));
+            let _str = rt::guard(str_);
             let n = fwrite(
-                String__Utf8Value::op_deref(&raw mut str_) as *const rt::c_void,
+                String__Utf8Value::op_deref(str_) as *const rt::c_void,
                 size_of::<i8>(),
-                String__Utf8Value::length(&raw const str_),
+                String__Utf8Value::length(str_),
                 file,
             );
-            if n != String__Utf8Value::length(&raw const str_) {
+            if n != String__Utf8Value::length(str_) {
                 rt::printf(c"Error in fwrite\n".as_ptr(), rt::va!());
                 OS::ExitProcess(1);
             }
@@ -6425,10 +6386,10 @@ impl Shell {
     // separated by space.
     pub unsafe fn WriteFile(info: *const FunctionCallbackInfo_Value) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let mut file_name = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _file_name = rt::guard(&raw mut file_name);
-        if !SafeUtf8Value::to_bool(&raw const file_name) {
+        rt::local!(file_name, SafeUtf8Value);
+        SafeUtf8Value::ctor(file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _file_name = rt::guard(file_name);
+        if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
         let mut file = std::ptr::null_mut::<_IO_FILE>();
@@ -6436,7 +6397,7 @@ impl Shell {
             && (Value::IsArrayBuffer(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
                 || Value::IsArrayBufferView(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1))))
         {
-            file = Fopen(SafeUtf8Value::op_deref(&raw mut file_name), c"wb".as_ptr());
+            file = Fopen(SafeUtf8Value::op_deref(file_name), c"wb".as_ptr());
             if file.is_null() {
                 ThrowError_19(isolate, c"Error opening file".as_ptr() as *const [i8; 19]);
                 return;
@@ -6460,7 +6421,7 @@ impl Shell {
             }
             fwrite(data, 1, length, file);
         } else {
-            file = Fopen(SafeUtf8Value::op_deref(&raw mut file_name), c"w".as_ptr());
+            file = Fopen(SafeUtf8Value::op_deref(file_name), c"w".as_ptr());
             if file.is_null() {
                 ThrowError_19(isolate, c"Error opening file".as_ptr() as *const [i8; 19]);
                 return;
@@ -6472,27 +6433,27 @@ impl Shell {
 
     pub unsafe fn ReadFile(info: *const FunctionCallbackInfo_Value) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let mut file_name = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _file_name = rt::guard(&raw mut file_name);
-        if !SafeUtf8Value::to_bool(&raw const file_name) {
+        rt::local!(file_name, SafeUtf8Value);
+        SafeUtf8Value::ctor(file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _file_name = rt::guard(file_name);
+        if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
         if FunctionCallbackInfo_Value::Length(info) == 2 {
-            let mut format = rt::room!(SafeUtf8Value);
-            SafeUtf8Value::ctor(&raw mut format, isolate, FunctionCallbackInfo_Value::op_index(info, 1));
-            let _format = rt::guard(&raw mut format);
-            if !SafeUtf8Value::to_bool(&raw const format) {
+            rt::local!(format, SafeUtf8Value);
+            SafeUtf8Value::ctor(format, isolate, FunctionCallbackInfo_Value::op_index(info, 1));
+            let _format = rt::guard(format);
+            if !SafeUtf8Value::to_bool(format) {
                 return;
             }
-            if strcmp(SafeUtf8Value::op_deref(&raw mut format), c"binary".as_ptr()) == 0 {
+            if strcmp(SafeUtf8Value::op_deref(format), c"binary".as_ptr()) == 0 {
                 Self::ReadBuffer(info);
                 return;
             }
         }
         let mut source = Local_String_::new();
         if !MaybeLocal_String_::ToLocal_String_(
-            &Self::ReadFile_Isolate_ptr(isolate, SafeUtf8Value::op_deref(&raw mut file_name), true),
+            &Self::ReadFile_Isolate_ptr(isolate, SafeUtf8Value::op_deref(file_name), true),
             &raw mut source,
         ) {
             return;
@@ -6503,13 +6464,13 @@ impl Shell {
     pub unsafe fn CreateWasmMemoryMapDescriptor(info: *const FunctionCallbackInfo_Value) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"i::v8_flags.wasm_memory_control");
-        let mut file_name = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _file_name = rt::guard(&raw mut file_name);
-        if !SafeUtf8Value::to_bool(&raw const file_name) {
+        rt::local!(file_name, SafeUtf8Value);
+        SafeUtf8Value::ctor(file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _file_name = rt::guard(file_name);
+        if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
-        let file_descriptor = open64_a3272(SafeUtf8Value::op_deref(&raw mut file_name), 2);
+        let file_descriptor = open64_a3272(SafeUtf8Value::op_deref(file_name), 2);
         let wasm_fd = file_descriptor;
         ReturnValue_Value::Set_WasmMemoryMapDescriptor(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
@@ -6518,7 +6479,7 @@ impl Shell {
     }
 
     pub unsafe fn ReadFromStdin(isolate: *mut Isolate) -> MaybeLocal_String_ {
-        rt::large!(buffer, [i8; 256]);
+        rt::local!(buffer, [i8; 256]);
         let mut accumulator =
             String_::NewFromUtf8Literal_1(isolate, rt::EMPTY.as_ptr() as *const [i8; 1], new_string_type::kNormal);
         // Flush stdout before reading stdin, as stdout isn't guaranteed to be flushed
@@ -6597,16 +6558,16 @@ impl Shell {
                     return;
                 }
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                let mut file_name = rt::room!(SafeUtf8Value);
-                SafeUtf8Value::ctor(&raw mut file_name, isolate, FunctionCallbackInfo_Value::op_index(info, i));
-                let _file_name = rt::guard(&raw mut file_name);
-                if !SafeUtf8Value::to_bool(&raw const file_name) {
+                rt::local!(file_name, SafeUtf8Value);
+                SafeUtf8Value::ctor(file_name, isolate, FunctionCallbackInfo_Value::op_index(info, i));
+                let _file_name = rt::guard(file_name);
+                if !SafeUtf8Value::to_bool(file_name) {
                     return;
                 }
                 if !Self::ExecuteSource(
                     isolate,
-                    &Shell_Source::FromFile(SafeUtf8Value::op_deref(&raw mut file_name)),
-                    SafeUtf8Value::string(&raw const file_name),
+                    &Shell_Source::FromFile(SafeUtf8Value::op_deref(file_name)),
+                    SafeUtf8Value::string(file_name),
                     Self::kNoReportExceptions,
                     std::ptr::null_mut::<Global_Value>(),
                 ) {
@@ -6674,9 +6635,9 @@ impl SetTimeoutTask {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
         let callback = PersistentBase_Function::Get(&raw const (*this).callback_.base, (*this).isolate_);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeLocal_Value(&mut Function::Call(
             Local_Function::op_arrow(&raw const callback),
             context,
@@ -6762,14 +6723,14 @@ impl Shell {
                 Local_Value::op_arrow(&raw const value),
                 context,
             ));
-            let mut str_ = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut str_, isolate, Local_Value::new_String_(worker_type_string));
-            let _str = rt::guard(&raw mut str_);
-            if strcmp(c"classic".as_ptr(), String__Utf8Value::op_deref(&raw mut str_)) == 0 {
+            rt::local!(str_, String__Utf8Value);
+            String__Utf8Value::ctor(str_, isolate, Local_Value::new_String_(worker_type_string));
+            let _str = rt::guard(str_);
+            if strcmp(c"classic".as_ptr(), String__Utf8Value::op_deref(str_)) == 0 {
                 *code_type = shell_code_type::kFileName;
-            } else if strcmp(c"string".as_ptr(), String__Utf8Value::op_deref(&raw mut str_)) == 0 {
+            } else if strcmp(c"string".as_ptr(), String__Utf8Value::op_deref(str_)) == 0 {
                 *code_type = shell_code_type::kString;
-            } else if strcmp(c"function".as_ptr(), String__Utf8Value::op_deref(&raw mut str_)) == 0 {
+            } else if strcmp(c"function".as_ptr(), String__Utf8Value::op_deref(str_)) == 0 {
                 *code_type = shell_code_type::kFunction;
             } else {
                 *code_type = shell_code_type::kInvalid;
@@ -6910,11 +6871,11 @@ impl Shell {
                 if !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, index))) {
                     return MaybeLocal_String_::new();
                 }
-                let mut filename = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut filename, isolate, FunctionCallbackInfo_Value::op_index(info, index));
-                let _filename = rt::guard(&raw mut filename);
+                rt::local!(filename, String__Utf8Value);
+                String__Utf8Value::ctor(filename, isolate, FunctionCallbackInfo_Value::op_index(info, index));
+                let _filename = rt::guard(filename);
                 if !MaybeLocal_String_::ToLocal_String_(
-                    &Self::ReadFile_Isolate_ptr(isolate, String__Utf8Value::op_deref(&raw mut filename), true),
+                    &Self::ReadFile_Isolate_ptr(isolate, String__Utf8Value::op_deref(filename), true),
                     &raw mut source,
                 ) {
                     return MaybeLocal_String_::new();
@@ -6968,23 +6929,23 @@ impl Shell {
         {
             // Don't allow workers to create more workers if the main thread
             // is waiting for existing running workers to terminate.
-            let mut lock_guard = rt::room!(ParkedMutexGuard);
+            rt::local!(lock_guard, ParkedMutexGuard);
             ParkedMutexGuard::ctor_LocalIsolate_ptr(
-                &raw mut lock_guard,
+                lock_guard,
                 crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                     isolate as *mut crate::src::execution::isolate::Isolate,
                 ),
                 LazyMutex::Pointer(Shell_workers_mutex_.p()),
             );
-            let _lock_guard = rt::guard(&raw mut lock_guard);
+            let _lock_guard = rt::guard(lock_guard);
             if !*Shell_allow_new_workers_.p() {
                 return;
             }
-            let mut script = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut script, isolate, Local_Value::new_String_(source));
-            let _script = rt::guard(&raw mut script);
-            if String__Utf8Value::op_deref(&raw mut script).is_null()
-                || String__Utf8Value::length(&raw const script) > String_::kMaxLength as usize
+            rt::local!(script, String__Utf8Value);
+            String__Utf8Value::ctor(script, isolate, Local_Value::new_String_(source));
+            let _script = rt::guard(script);
+            if String__Utf8Value::op_deref(script).is_null()
+                || String__Utf8Value::length(script) > String_::kMaxLength as usize
             {
                 ThrowError_24(isolate, c"Can't get worker script".as_ptr() as *const [i8; 24]);
                 return;
@@ -6992,8 +6953,7 @@ impl Shell {
             // The C++ worker object's lifetime is shared between the
             // CppGCManaged<Worker> object on the heap, which the JavaScript object
             // points to, and an internal std::shared_ptr in the worker thread itself.
-            let mut worker =
-                make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(isolate, String__Utf8Value::op_deref(&raw mut script));
+            let mut worker = make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(isolate, String__Utf8Value::op_deref(script));
             let _worker = rt::guard(&raw mut worker);
             let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
             let kWorkerSizeEstimate = (4i32 * 1024 * 1024) as usize;
@@ -7144,12 +7104,12 @@ impl OnMessageFromWorkerTask {
     pub unsafe fn Run(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
         let global = Context::Global(Local_Context::op_arrow(&raw const context));
         // Get the message handler.
         let onmessage = PersistentBase_Value::Get(&raw const (*this).callback_.base, (*this).isolate_);
@@ -7157,10 +7117,10 @@ impl OnMessageFromWorkerTask {
             return;
         }
         let onmessage_fun: Local_Function = onmessage.As_Function();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, true);
         let mut value = Local_Value::new();
         if MaybeLocal_Value::ToLocal_Value(
             &Shell::DeserializeValue((*this).isolate_, unique_ptr_SerializationData::new(&raw mut (*this).data_)),
@@ -7572,10 +7532,10 @@ impl Shell {
         }
         // Exception reporting shouldn't recursively trigger exception reporting, so
         // wrap in a TryCatch.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, false);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, false);
         // Light-weight onerror event handling, similar to that in
         // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
         //
@@ -7646,10 +7606,10 @@ impl Shell {
         ) {
             return;
         }
-        let mut exception = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut exception, isolate, Local_Value::new_String_(exception_str));
-        let _exception = rt::guard(&raw mut exception);
-        let exception_string = Shell_ReportException_Lambda::call(&raw const ToCString, &raw const exception);
+        rt::local!(exception, String__Utf8Value);
+        String__Utf8Value::ctor(exception, isolate, Local_Value::new_String_(exception_str));
+        let _exception = rt::guard(exception);
+        let exception_string = Shell_ReportException_Lambda::call(&raw const ToCString, exception);
         if message.base.base.IsEmpty() {
             // V8 didn't provide any extra information about this error; just
             // print the exception.
@@ -7665,14 +7625,14 @@ impl Shell {
             rt::printf(c"wasm-function[%d]:0x%x: %s\n".as_ptr(), rt::va!(function_index, offset, exception_string));
         } else {
             // Print (filename):(line number): (message).
-            let mut filename = rt::room!(String__Utf8Value);
+            rt::local!(filename, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut filename,
+                filename,
                 isolate,
                 ScriptOrigin::ResourceName(&Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message))),
             );
-            let _filename = rt::guard(&raw mut filename);
-            let filename_string = Shell_ReportException_Lambda::call(&raw const ToCString, &raw const filename);
+            let _filename = rt::guard(filename);
+            let filename_string = Shell_ReportException_Lambda::call(&raw const ToCString, filename);
             let linenum: i32 =
                 Message::GetLineNumber(Local_Message::op_arrow(&raw const message), context).FromMaybe(&-1);
             rt::printf(c"%s:%i: %s\n".as_ptr(), rt::va!(filename_string, linenum, exception_string));
@@ -7682,11 +7642,10 @@ impl Shell {
                 &raw mut sourceline,
             ) {
                 // Print line of source code.
-                let mut sourcelinevalue = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut sourcelinevalue, isolate, Local_Value::new_String_(sourceline));
-                let _sourcelinevalue = rt::guard(&raw mut sourcelinevalue);
-                let sourceline_string =
-                    Shell_ReportException_Lambda::call(&raw const ToCString, &raw const sourcelinevalue);
+                rt::local!(sourcelinevalue, String__Utf8Value);
+                String__Utf8Value::ctor(sourcelinevalue, isolate, Local_Value::new_String_(sourceline));
+                let _sourcelinevalue = rt::guard(sourcelinevalue);
+                let sourceline_string = Shell_ReportException_Lambda::call(&raw const ToCString, sourcelinevalue);
                 rt::printf(c"%s\n".as_ptr(), rt::va!(sourceline_string));
                 // Print wavy underline (GetUnderline is deprecated).
                 let start = Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
@@ -7712,16 +7671,12 @@ impl Shell {
             &raw mut stack_trace_string,
         ) && Value::IsString(Local_Value::op_arrow(&raw const stack_trace_string))
         {
-            let mut stack_trace = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(
-                &raw mut stack_trace,
-                isolate,
-                Local_Value::new_String_(stack_trace_string.As_String_()),
-            );
-            let _stack_trace = rt::guard(&raw mut stack_trace);
+            rt::local!(stack_trace, String__Utf8Value);
+            String__Utf8Value::ctor(stack_trace, isolate, Local_Value::new_String_(stack_trace_string.As_String_()));
+            let _stack_trace = rt::guard(stack_trace);
             rt::printf(
                 c"%s\n".as_ptr(),
-                rt::va!(Shell_ReportException_Lambda::call(&raw const ToCString, &raw const stack_trace)),
+                rt::va!(Shell_ReportException_Lambda::call(&raw const ToCString, stack_trace)),
             );
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
@@ -7886,9 +7841,9 @@ impl Shell {
                 c"d8-stringify".as_ptr() as *const [i8; 13],
                 new_string_type::kNormal,
             );
-            let mut origin = rt::room!(ScriptOrigin);
+            rt::local!(origin, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut origin,
+                origin,
                 Local_Value::new_String_(name),
                 0,
                 0,
@@ -7900,8 +7855,7 @@ impl Shell {
                 false,
                 Local_Data::new(),
             );
-            let script =
-                v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, &raw mut origin));
+            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, origin));
             PersistentBase_Function::Reset_Function(
                 Shell_stringify_function_.p() as *mut PersistentBase_Function,
                 isolate,
@@ -7917,9 +7871,9 @@ impl Shell {
             Shell_stringify_function_.p() as *const PersistentBase_Function,
         );
         let mut argv: [Local_Value; 1] = [value];
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let mut result = Function::Call(
             Local_Function::op_arrow(&raw const fun),
             context,
@@ -8337,15 +8291,15 @@ impl Shell {
             ThrowError_27(isolate, c"chdir() takes one argument".as_ptr() as *const [i8; 27]);
             return;
         }
-        let mut directory = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _directory = rt::guard(&raw mut directory);
-        if !SafeUtf8Value::to_bool(&raw const directory) {
+        rt::local!(directory, SafeUtf8Value);
+        SafeUtf8Value::ctor(directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _directory = rt::guard(directory);
+        if !SafeUtf8Value::to_bool(directory) {
             return;
         }
         if {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), SafeUtf8Value::op_deref(&raw mut directory), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), SafeUtf8Value::op_deref(directory), rt::zeroed!(allocator_i8));
             !Self::ChangeWorkingDirectory(t_1.live(), false)
         } {
             ThrowError_39(isolate, c"os.chdir(): Failed to change directory".as_ptr() as *const [i8; 39]);
@@ -9770,23 +9724,23 @@ pub unsafe fn PrintMessageCallback(message: Local_Message, error: Local_Value) {
     }
     // Converts a V8 value to a C string.
     let ToCString = PrintMessageCallback_Lambda { _empty: 0 };
-    let mut msg = rt::room!(String__Utf8Value);
+    rt::local!(msg, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut msg,
+        msg,
         isolate,
         Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const message))),
     );
-    let _msg = rt::guard(&raw mut msg);
-    let msg_string = PrintMessageCallback_Lambda::call(&raw const ToCString, &raw const msg);
+    let _msg = rt::guard(msg);
+    let msg_string = PrintMessageCallback_Lambda::call(&raw const ToCString, msg);
     // Print (filename):(line number): (message).
-    let mut filename = rt::room!(String__Utf8Value);
+    rt::local!(filename, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut filename,
+        filename,
         isolate,
         ScriptOrigin::ResourceName(&Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message))),
     );
-    let _filename = rt::guard(&raw mut filename);
-    let filename_string = PrintMessageCallback_Lambda::call(&raw const ToCString, &raw const filename);
+    let _filename = rt::guard(filename);
+    let filename_string = PrintMessageCallback_Lambda::call(&raw const ToCString, filename);
     let maybeline =
         Message::GetLineNumber(Local_Message::op_arrow(&raw const message), Isolate::GetCurrentContext(isolate));
     let linenum: i32 = if maybeline.IsJust() { Maybe_i32::FromJust_const(&raw const maybeline) } else { -1 };
@@ -9919,20 +9873,20 @@ impl Shell {
 
     pub unsafe fn CreateEvaluationContext(isolate: *mut Isolate) -> MaybeLocal_Context {
         // This needs to be a critical section since this is not thread-safe
-        let mut lock_guard = rt::room!(ParkedMutexGuard);
+        rt::local!(lock_guard, ParkedMutexGuard);
         ParkedMutexGuard::ctor_LocalIsolate_ptr(
-            &raw mut lock_guard,
+            lock_guard,
             crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                 isolate as *mut crate::src::execution::isolate::Isolate,
             ),
             LazyMutex::Pointer(Shell_context_mutex_.p()),
         );
-        let _lock_guard = rt::guard(&raw mut lock_guard);
+        let _lock_guard = rt::guard(lock_guard);
         // Initialize the global objects
         let global_template = Self::GetOrCreateGlobalTemplate(isolate);
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -9950,9 +9904,9 @@ impl Shell {
             Isolate::SetWasmLoadSourceMapCallback(isolate, Some(Self::WasmLoadSourceMapCallback));
         }
         &mut rt::scoped(InitializeModuleEmbedderData(context)).0 as *mut CppGCManaged_ModuleEmbedderData_Ptr;
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
         if (*Shell_options.p()).include_arguments.to_bool() {
             let args: *const vector_const_i8_ptr = &raw const (*Shell_options.p()).arguments;
             let size = vector_const_i8_ptr::size(args) as i32;
@@ -10001,7 +9955,7 @@ impl Shell {
             Local_Value::new_String_(name),
             console,
         ));
-        MaybeLocal_Context::new_Context(EscapableHandleScope::Escape_Context(&raw mut handle_scope, context))
+        MaybeLocal_Context::new_Context(EscapableHandleScope::Escape_Context(handle_scope, context))
     }
 }
 
@@ -10062,24 +10016,24 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
     let mut coverage = Coverage::CollectWasmData(isolate);
     let _coverage = rt::guard(&raw mut coverage);
     let kMaxPath: usize = 4096;
-    let mut normalized_js_lcov_file = rt::room!(string);
+    rt::local!(normalized_js_lcov_file, string);
     {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
         string::ctor_0(t_1.p(), file, rt::zeroed!(allocator_i8));
-        NormalizePath(&raw mut normalized_js_lcov_file, t_1.live(), {
+        NormalizePath(normalized_js_lcov_file, t_1.live(), {
             GetWorkingDirectory(t_2.p());
             t_2.live()
         });
     }
-    let _normalized_js_lcov_file = rt::guard(&raw mut normalized_js_lcov_file);
-    let mut folder_path = rt::room!(string);
-    DirName(&raw mut folder_path, &raw const normalized_js_lcov_file);
-    let _folder_path = rt::guard(&raw mut folder_path);
+    let _normalized_js_lcov_file = rt::guard(normalized_js_lcov_file);
+    rt::local!(folder_path, string);
+    DirName(folder_path, normalized_js_lcov_file);
+    let _folder_path = rt::guard(folder_path);
     let mut wasm_lcov_file = rt::room!(string);
     {
         rt::temp!(t_3, string);
-        RemoveExtension(t_3.p(), &raw const normalized_js_lcov_file);
+        RemoveExtension(t_3.p(), normalized_js_lcov_file);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             &raw mut wasm_lcov_file,
             t_3.live(),
@@ -10095,7 +10049,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
         );
         return;
     }
-    rt::large!(sink, ofstream);
+    rt::local!(sink, ofstream);
     ofstream::ctor_i8_ptr(sink, string::c_str(&raw const wasm_lcov_file), ios_base::app);
     let _sink = rt::guard(sink);
     let mut i_script: usize = 0;
@@ -10113,7 +10067,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
             let _native_module = rt::guard(&raw mut native_module);
             let wasm_module = NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
             let kMaxDisasmFileNameSize: i32 = 33;
-            rt::large!(disasm_file_name, [i8; 33]);
+            rt::local!(disasm_file_name, [i8; 33]);
             rt::snprintf(
                 disasm_file_name as *mut i8,
                 kMaxDisasmFileNameSize as usize,
@@ -10123,11 +10077,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
             let mut disasm_file_path = rt::room!(string);
             {
                 rt::temp!(t_4, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_4.p(),
-                    &raw const folder_path,
-                    c"/".as_ptr(),
-                );
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), folder_path, c"/".as_ptr());
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut disasm_file_path,
                     t_4.live(),
@@ -10143,19 +10093,19 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                 );
                 return;
             }
-            rt::large!(disasm_file, ofstream);
+            rt::local!(disasm_file, ofstream);
             ofstream::ctor_i8_ptr(disasm_file, string::c_str(&raw const disasm_file_path), ios_base::out);
             let _disasm_file = rt::guard(disasm_file);
             let mut function_body_offsets = vector_i32::new();
             let _function_body_offsets = rt::guard(&raw mut function_body_offsets);
-            let mut bytecode_disasm_offsets = rt::room!(map_u32_u32);
-            map_u32_u32::ctor(&raw mut bytecode_disasm_offsets);
-            let _bytecode_disasm_offsets = rt::guard(&raw mut bytecode_disasm_offsets);
+            rt::local!(bytecode_disasm_offsets, map_u32_u32);
+            map_u32_u32::ctor(bytecode_disasm_offsets);
+            let _bytecode_disasm_offsets = rt::guard(bytecode_disasm_offsets);
             let lines_count = NativeModule::DisassembleForLcov(
                 CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module),
                 disasm_file as *mut ostream,
                 &raw mut function_body_offsets,
-                &raw mut bytecode_disasm_offsets,
+                bytecode_disasm_offsets,
             );
             let mut lines = vector_u32::new();
             let _lines = rt::guard(&raw mut lines);
@@ -10181,7 +10131,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                         // for each not imported function it contains the bytecode offset of the
                         // first instruction in the function, followed by the end offset.
                         let start_line = *map_u32_u32::__Cr_op_index_u32_ref_c1333(
-                            &raw mut bytecode_disasm_offsets,
+                            bytecode_disasm_offsets,
                             &mut (*function).code.offset(),
                         ) as i32;
                         let first_instruction_offset = *vector_i32::op_index(
@@ -10189,7 +10139,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             declared_function_index.wrapping_mul(2),
                         ) as u32;
                         let first_instruction_line = *map_u32_u32::__Cr_op_index_u32_ref_69cb0(
-                            &raw mut bytecode_disasm_offsets,
+                            bytecode_disasm_offsets,
                             &raw const first_instruction_offset,
                         ) as i32;
                         let block_count: u32 = if Coverage_FunctionData::BlockCount(&raw const function_data) == 0 {
@@ -10200,7 +10150,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             )
                         };
                         let mut function_name = Local_String_::new();
-                        rt::large!(name_stream, stringstream);
+                        rt::local!(name_stream, stringstream);
                         stringstream::ctor(name_stream);
                         let _name_stream = rt::guard(name_stream);
                         if MaybeLocal_String_::ToLocal_String_(
@@ -10252,14 +10202,13 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             let start_offset = (Coverage_BlockData::StartOffset(&raw const block_data) as u32)
                                 .wrapping_add((*function).code.offset())
                                 as i32;
-                            let mut it =
-                                map_u32_u32::upper_bound(&raw mut bytecode_disasm_offsets, &(start_offset as u32));
+                            let mut it = map_u32_u32::upper_bound(bytecode_disasm_offsets, &(start_offset as u32));
                             let start_line = (*__map_iterator_51cf::op_arrow(__map_iterator_51cf::op_dec(&raw mut it)))
                                 .second as i32;
                             let end_offset = (Coverage_BlockData::EndOffset(&raw const block_data) as u32)
                                 .wrapping_add((*function).code.offset())
                                 as i32;
-                            it = map_u32_u32::upper_bound(&raw mut bytecode_disasm_offsets, &(end_offset as u32));
+                            it = map_u32_u32::upper_bound(bytecode_disasm_offsets, &(end_offset as u32));
                             let end_line = (*__map_iterator_51cf::op_arrow(__map_iterator_51cf::op_dec(&raw mut it)))
                                 .second as i32;
                             WriteLcovDataForRange(
@@ -10314,7 +10263,7 @@ impl Shell {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut coverage = Coverage::CollectPrecise(isolate);
         let _coverage = rt::guard(&raw mut coverage);
-        rt::large!(sink, ofstream);
+        rt::local!(sink, ofstream);
         ofstream::ctor_i8_ptr(sink, file, ios_base::app);
         let _sink = rt::guard(sink);
         let mut i: usize = 0;
@@ -10333,13 +10282,13 @@ impl Shell {
                 ) {
                     break 'next;
                 }
-                let mut file_name = rt::room!(string);
-                ToSTLString(&raw mut file_name, isolate, name);
-                let _file_name = rt::guard(&raw mut file_name);
+                rt::local!(file_name, string);
+                ToSTLString(file_name, isolate, name);
+                let _file_name = rt::guard(file_name);
                 // Skip scripts not backed by a file.
                 if {
-                    rt::large_temp!(t_1, ifstream);
-                    ifstream::ctor_string_ref(t_1.p(), &raw const file_name, ios_base::in_);
+                    rt::temp!(t_1, ifstream);
+                    ifstream::ctor_string_ref(t_1.p(), file_name, ios_base::in_);
                     !ios::good(rt::virtual_base_const::<ifstream, ios>(t_1.live(), -3))
                 } {
                     break 'next;
@@ -10348,7 +10297,7 @@ impl Shell {
                 {
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);
-                    NormalizePath(t_2.p(), &raw const file_name, {
+                    NormalizePath(t_2.p(), file_name, {
                         GetWorkingDirectory(t_3.p());
                         t_3.live()
                     });
@@ -10378,7 +10327,7 @@ impl Shell {
                             let end_line = Location::GetLineNumber(&raw const end);
                             let count = Coverage_FunctionData::Count(&raw const function_data);
                             let mut function_name = Local_String_::new();
-                            rt::large!(name_stream, stringstream);
+                            rt::local!(name_stream, stringstream);
                             stringstream::ctor(name_stream);
                             let _name_stream = rt::guard(name_stream);
                             if MaybeLocal_String_::ToLocal_String_(
@@ -10533,26 +10482,23 @@ impl Shell {
 
     pub unsafe fn DumpCounters() {
         let _mutex_guard = rt::scoped(MutexGuard::new(Shell_counter_mutex_.p()));
-        let mut counters = rt::room!(vector_pair_string_Counter_ptr);
+        rt::local!(counters, vector_pair_string_Counter_ptr);
         vector_pair_string_Counter_ptr::ctor_b528(
-            &raw mut counters,
+            counters,
             unordered_map_string_Counter_ptr::begin(*Shell_counter_map_.p()),
             unordered_map_string_Counter_ptr::end(*Shell_counter_map_.p()),
         );
-        let _counters = rt::guard(&raw mut counters);
-        sort_5d3b(
-            vector_pair_string_Counter_ptr::begin(&raw mut counters),
-            vector_pair_string_Counter_ptr::end(&raw mut counters),
-        );
+        let _counters = rt::guard(counters);
+        sort_5d3b(vector_pair_string_Counter_ptr::begin(counters), vector_pair_string_Counter_ptr::end(counters));
         if (*Shell_options.p()).dump_counters_nvp.to_bool() {
             // Dump counters as name-value pairs.
             for pair in rt::each(
-                vector_pair_string_Counter_ptr::begin(&raw mut counters).__i_,
-                vector_pair_string_Counter_ptr::end(&raw mut counters).__i_,
+                vector_pair_string_Counter_ptr::begin(counters).__i_,
+                vector_pair_string_Counter_ptr::end(counters).__i_,
             ) {
-                let mut key = rt::room!(string);
-                string::__Cr_ctor_string_ref_366d5(&raw mut key, &raw const (*pair).first);
-                let _key = rt::guard(&raw mut key);
+                rt::local!(key, string);
+                string::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
+                let _key = rt::guard(key);
                 let counter = (*pair).second;
                 if Counter::is_histogram(counter) {
                     op_shl_char_traits_i8_i8_ptr(
@@ -10560,7 +10506,7 @@ impl Shell {
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     op_shl_char_traits_i8_i8_ptr(cout.p(), c"\"c:".as_ptr()),
-                                    &raw const key,
+                                    key,
                                 ),
                                 c"\"=".as_ptr(),
                             ),
@@ -10573,7 +10519,7 @@ impl Shell {
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     op_shl_char_traits_i8_i8_ptr(cout.p(), c"\"t:".as_ptr()),
-                                    &raw const key,
+                                    key,
                                 ),
                                 c"\"=".as_ptr(),
                             ),
@@ -10587,7 +10533,7 @@ impl Shell {
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     op_shl_char_traits_i8_i8_ptr(cout.p(), c"\"".as_ptr()),
-                                    &raw const key,
+                                    key,
                                 ),
                                 c"\"=".as_ptr(),
                             ),
@@ -10682,12 +10628,12 @@ impl Shell {
             )
         };
         for pair in rt::each(
-            vector_pair_string_Counter_ptr::begin(&raw mut counters).__i_,
-            vector_pair_string_Counter_ptr::end(&raw mut counters).__i_,
+            vector_pair_string_Counter_ptr::begin(counters).__i_,
+            vector_pair_string_Counter_ptr::end(counters).__i_,
         ) {
-            let mut key = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut key, &raw const (*pair).first);
-            let _key_2 = rt::guard(&raw mut key);
+            rt::local!(key, string);
+            string::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
+            let _key_2 = rt::guard(key);
             let counter = (*pair).second;
             if Counter::is_histogram(counter) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -10702,7 +10648,7 @@ impl Shell {
                                         ),
                                         Some(left),
                                     ),
-                                    &raw const key,
+                                    key,
                                 ),
                                 setw(kValueBoxSize),
                             ),
@@ -10724,7 +10670,7 @@ impl Shell {
                                         ),
                                         Some(left),
                                     ),
-                                    &raw const key,
+                                    key,
                                 ),
                                 setw(kValueBoxSize),
                             ),
@@ -10744,7 +10690,7 @@ impl Shell {
                                         crate::lib::iomanip::op_shl_i8_char_traits_i8(cout.p(), setw(kNameBoxSize)),
                                         Some(left),
                                     ),
-                                    &raw const key,
+                                    key,
                                 ),
                                 setw(kValueBoxSize),
                             ),
@@ -10875,35 +10821,35 @@ impl Shell {
     }
 
     pub unsafe fn ReadLines(isolate: *mut Isolate, name: *const i8) -> MaybeLocal_PrimitiveArray {
-        let mut data = rt::room!(optional_UniqueArray_i8);
-        Self::ReadChars(&raw mut data, name);
-        let _data = rt::guard(&raw mut data);
-        if !optional_UniqueArray_i8::to_bool(&raw const data) {
+        rt::local!(data, optional_UniqueArray_i8);
+        Self::ReadChars(data, name);
+        let _data = rt::guard(data);
+        if !optional_UniqueArray_i8::to_bool(data) {
             return MaybeLocal_PrimitiveArray::new();
         }
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         {
             rt::temp!(t_1, string);
             string::ctor_i8_ptr(
                 t_1.p(),
-                UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(&raw mut data)),
-                UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(&raw mut data)),
+                UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(data)),
+                UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(data)),
                 rt::zeroed!(allocator_i8),
             );
             stringstream::__Cr_ctor_string_ref_u32_119fb(stream, t_1.live(), ios_base::out | ios_base::in_);
         }
         let _stream = rt::guard(stream);
-        let mut line = rt::room!(string);
-        string::ctor(&raw mut line);
-        let _line = rt::guard(&raw mut line);
+        rt::local!(line, string);
+        string::ctor(line);
+        let _line = rt::guard(line);
         let mut lines = vector_string::__Cr_new_5aa64();
         let _lines = rt::guard(&raw mut lines);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-            getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, &raw mut line, b'\n' as i8),
+            getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, line, b'\n' as i8),
             -3,
         )) {
-            vector_string::__Cr_emplace_back_string_ref_string_ref_1084_90317(&raw mut lines, &raw mut line);
+            vector_string::__Cr_emplace_back_string_ref_string_ref_1084_90317(&raw mut lines, line);
         }
         // Create a Local<PrimitiveArray> off the read lines.
         let size = checked_cast_i32_CheckOnFailure_usize(vector_string::__Cr_size_const_b1cb9(&raw const lines));
@@ -10931,17 +10877,17 @@ impl Shell {
 
     pub unsafe fn ReadBuffer(info: *const FunctionCallbackInfo_Value) {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let mut filename = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut filename, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _filename = rt::guard(&raw mut filename);
-        if !SafeUtf8Value::to_bool(&raw const filename) {
+        rt::local!(filename, SafeUtf8Value);
+        SafeUtf8Value::ctor(filename, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _filename = rt::guard(filename);
+        if !SafeUtf8Value::to_bool(filename) {
             return;
         }
-        let mut data = rt::room!(optional_UniqueArray_i8);
-        Self::ReadChars(&raw mut data, SafeUtf8Value::op_deref(&raw mut filename));
-        let _data = rt::guard(&raw mut data);
-        if !optional_UniqueArray_i8::to_bool(&raw const data) {
-            rt::large!(error_msg, ostringstream);
+        rt::local!(data, optional_UniqueArray_i8);
+        Self::ReadChars(data, SafeUtf8Value::op_deref(filename));
+        let _data = rt::guard(data);
+        if !optional_UniqueArray_i8::to_bool(data) {
+            rt::local!(error_msg, ostringstream);
             ostringstream::ctor(error_msg);
             let _error_msg = rt::guard(error_msg);
             op_shl_char_traits_i8_i8_ptr(
@@ -10949,15 +10895,11 @@ impl Shell {
                     op_shl_i8_char_traits_i8(
                         op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Error reading file \"".as_ptr()),
                         string_view::new_i8_ptr_usize(
-                            SafeUtf8Value::op_deref(&raw mut filename),
-                            SafeUtf8Value::length(&raw const filename).min(50),
+                            SafeUtf8Value::op_deref(filename),
+                            SafeUtf8Value::length(filename).min(50),
                         ),
                     ),
-                    if SafeUtf8Value::length(&raw const filename) > 50 {
-                        c"[...]".as_ptr()
-                    } else {
-                        rt::EMPTY.as_ptr()
-                    },
+                    if SafeUtf8Value::length(filename) > 50 { c"[...]".as_ptr() } else { rt::EMPTY.as_ptr() },
                 ),
                 c"\"".as_ptr(),
             );
@@ -10970,7 +10912,7 @@ impl Shell {
         }
         let buffer = ArrayBuffer::New_usize(
             isolate,
-            UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(&raw mut data)),
+            UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(data)),
             backing_store_initialization_mode::kZeroInitialized,
         );
         MemCopy(
@@ -10981,8 +10923,8 @@ impl Shell {
                 .0
                 .op_arrow(),
             ),
-            UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(&raw mut data)) as *const rt::c_void,
-            UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(&raw mut data)),
+            UniqueArray_i8::data(optional_UniqueArray_i8::op_arrow(data)) as *const rt::c_void,
+            UniqueArray_i8::size(optional_UniqueArray_i8::op_arrow(data)),
         );
         ReturnValue_Value::Set_ArrayBuffer(&mut FunctionCallbackInfo_Value::GetReturnValue(info), buffer);
     }
@@ -11011,7 +10953,7 @@ impl Shell {
         let _file = rt::guard(&raw mut file);
         if !file.to_bool() {
             if should_throw {
-                rt::large!(oss, ostringstream);
+                rt::local!(oss, ostringstream);
                 ostringstream::ctor(oss);
                 let _oss = rt::guard(oss);
                 op_shl_i8_char_traits_i8(
@@ -11108,9 +11050,9 @@ impl Shell {
                 ),
             );
         }
-        let mut realm_scope = rt::room!(PerIsolateData_RealmScope);
-        PerIsolateData_RealmScope::ctor(&raw mut realm_scope, isolate, &raw const context);
-        let _realm_scope = rt::guard(&raw mut realm_scope);
+        rt::local!(realm_scope, PerIsolateData_RealmScope);
+        PerIsolateData_RealmScope::ctor(realm_scope, isolate, &raw const context);
+        let _realm_scope = rt::guard(realm_scope);
         rt::printf(c"V8 version %s\n".as_ptr(), rt::va!(crate::include::v8_initialization::V8::GetVersion()));
         loop {
             let mut global_result = Global_Value::new();
@@ -11118,12 +11060,9 @@ impl Shell {
             let mut success = false;
             {
                 let _scope_2 = rt::scoped(HandleScope::new(isolate));
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(
-                    &raw mut context_scope,
-                    PersistentBase_Context::Get(&raw const context.base, isolate),
-                );
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, PersistentBase_Context::Get(&raw const context.base, isolate));
+                let _context_scope = rt::guard(context_scope);
                 rt::printf(c"d8> ".as_ptr(), rt::va!());
                 let mut input = Local_String_::new();
                 if !MaybeLocal_String_::ToLocal_String_(&Self::ReadFromStdin(isolate), &raw mut input) {
@@ -11149,40 +11088,33 @@ impl Shell {
             }
             if success {
                 let _scope_3 = rt::scoped(HandleScope::new(isolate));
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(
-                    &raw mut context_scope,
-                    PersistentBase_Context::Get(&raw const context.base, isolate),
-                );
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, PersistentBase_Context::Get(&raw const context.base, isolate));
+                let _context_scope_2 = rt::guard(context_scope);
                 let result = PersistentBase_Value::Get(&raw const global_result.base, isolate);
                 if (*Shell_options.p()).test_shell {
                     if !Value::IsUndefined(Local_Value::op_arrow(&raw const result)) {
                         // If all went well and the result wasn't undefined then print
                         // the returned value.
-                        let mut str_ = rt::room!(String__Utf8Value);
-                        String__Utf8Value::ctor(&raw mut str_, isolate, result);
-                        let _str = rt::guard(&raw mut str_);
+                        rt::local!(str_, String__Utf8Value);
+                        String__Utf8Value::ctor(str_, isolate, result);
+                        let _str = rt::guard(str_);
                         fwrite(
-                            String__Utf8Value::op_deref(&raw mut str_) as *const rt::c_void,
+                            String__Utf8Value::op_deref(str_) as *const rt::c_void,
                             size_of::<i8>(),
-                            String__Utf8Value::length(&raw const str_),
+                            String__Utf8Value::length(str_),
                             *stdout.p(),
                         );
                         rt::printf(c"\n".as_ptr(), rt::va!());
                     }
                 } else {
-                    let mut str_ = rt::room!(String__Utf8Value);
-                    String__Utf8Value::ctor(
-                        &raw mut str_,
-                        isolate,
-                        Local_Value::new_String_(Self::Stringify(isolate, result)),
-                    );
-                    let _str_2 = rt::guard(&raw mut str_);
+                    rt::local!(str_, String__Utf8Value);
+                    String__Utf8Value::ctor(str_, isolate, Local_Value::new_String_(Self::Stringify(isolate, result)));
+                    let _str_2 = rt::guard(str_);
                     fwrite(
-                        String__Utf8Value::op_deref(&raw mut str_) as *const rt::c_void,
+                        String__Utf8Value::op_deref(str_) as *const rt::c_void,
                         size_of::<i8>(),
-                        String__Utf8Value::length(&raw const str_),
+                        String__Utf8Value::length(str_),
                         *stdout.p(),
                     );
                     rt::printf(c"\n".as_ptr(), rt::va!());
@@ -11262,14 +11194,14 @@ impl InspectorFrontend {
 
     #[inline]
     pub unsafe fn Send_(this: *mut Self, string: *const StringView) {
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_script, (*this).isolate_);
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, (*this).isolate_);
+        let _allow_script = rt::guard(allow_script);
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         if StringView::length(string) > String_::kMaxLength as usize {
             rt::fprintf(*stderr.p(), c"Response from inspector exceeds max string length.\n".as_ptr(), rt::va!());
             return;
@@ -11290,9 +11222,9 @@ impl InspectorFrontend {
             c"receive".as_ptr() as *const [i8; 8],
             new_string_type::kInternalized,
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
         let mut callback = Local_Value::new();
         if !MaybeLocal_Value::ToLocal_Value(
             &Object::Get_Local_Context_Local_Value(
@@ -11619,13 +11551,13 @@ impl InspectorClient {
 
     #[inline]
     pub unsafe fn runMessageLoopOnPause(this: *mut Self, contextGroupId: i32) {
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_script, (*this).isolate_);
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, (*this).isolate_);
+        let _allow_script = rt::guard(allow_script);
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
         let callback_name = String_::NewFromUtf8Literal_23(
             (*this).isolate_,
             c"handleInspectorMessage".as_ptr() as *const [i8; 23],
@@ -11652,15 +11584,15 @@ impl InspectorClient {
         let heap = crate::src::execution::isolate::Isolate::heap(
             (*this).isolate_ as *mut crate::src::execution::isolate::Isolate,
         );
-        let mut stack_scanning_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scanning_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scanning_scope,
+            stack_scanning_scope,
             heap,
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kMayContainHeapPointers,
         );
-        let _stack_scanning_scope = rt::guard(&raw mut stack_scanning_scope);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        let _stack_scanning_scope = rt::guard(stack_scanning_scope);
+        TryCatch::SetVerbose(try_catch, true);
         (*this).is_paused = true;
         while (*this).is_paused {
             {
@@ -11672,7 +11604,7 @@ impl InspectorClient {
                     std::ptr::null_mut::<Local_Value>(),
                 ))];
             }
-            if TryCatch::HasCaught(&raw const try_catch) {
+            if TryCatch::HasCaught(try_catch) {
                 (*this).is_paused = false;
             }
         }
@@ -11733,9 +11665,9 @@ impl InspectorClient {
         );
         let message_view = StringView::new_u16_ptr(buffer.get(), length as usize);
         {
-            let mut seal_handle_scope = rt::room!(SealHandleScope);
-            SealHandleScope::ctor(&raw mut seal_handle_scope, isolate);
-            let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+            rt::local!(seal_handle_scope, SealHandleScope);
+            SealHandleScope::ctor(seal_handle_scope, isolate);
+            let _seal_handle_scope = rt::guard(seal_handle_scope);
             V8InspectorSessionImpl::dispatchProtocolMessage(
                 session as *mut V8InspectorSessionImpl,
                 message_view,
@@ -11770,15 +11702,15 @@ pub unsafe fn ends_with(input: *const i8, suffix: *const i8) -> bool {
 
 pub unsafe fn AddBundleModule(isolate: *mut Isolate, name: *const string, content: *const string) -> bool {
     {
-        let mut lock_guard = rt::room!(ParkedMutexGuard);
+        rt::local!(lock_guard, ParkedMutexGuard);
         ParkedMutexGuard::ctor_LocalIsolate_ptr(
-            &raw mut lock_guard,
+            lock_guard,
             crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                 isolate as *mut crate::src::execution::isolate::Isolate,
             ),
             LazyMutex::Pointer(bundle_module_files_mutex.p()),
         );
-        let _lock_guard = rt::guard(&raw mut lock_guard);
+        let _lock_guard = rt::guard(lock_guard);
         if unordered_map_string_string::emplace_string_ref_string_ref(bundle_module_files.p(), name, content).second {
             return true;
         }
@@ -11832,9 +11764,9 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
     // JS_BUNDLE_MODULE_ENTRYPOINT". Then find either the end of the file, or the
     // next // JS_BUNDLE_ comment. Between those locations, we have our file (or
     // module).
-    let mut marker_prefix = rt::room!(string);
-    string::ctor_0(&raw mut marker_prefix, kBundleMarkerPrefix.p() as *const i8, rt::zeroed!(allocator_i8));
-    let _marker_prefix = rt::guard(&raw mut marker_prefix);
+    rt::local!(marker_prefix, string);
+    string::ctor_0(marker_prefix, kBundleMarkerPrefix.p() as *const i8, rt::zeroed!(allocator_i8));
+    let _marker_prefix = rt::guard(marker_prefix);
     let mut pos: usize = 0;
     // Skip whitespace and comments before the first marker.
     while pos < string::length(content) {
@@ -11848,8 +11780,8 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
                 if string::compare_usize_usize_string_ref_const(
                     content,
                     pos,
-                    string::length(&raw const marker_prefix),
-                    &raw const marker_prefix,
+                    string::length(marker_prefix),
+                    marker_prefix,
                 ) == 0
                 {
                     break;
@@ -11879,44 +11811,39 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
     }
     while pos < string::length(content) {
         // We expect a marker at pos.
-        if string::compare_usize_usize_string_ref_const(
-            content,
-            pos,
-            string::length(&raw const marker_prefix),
-            &raw const marker_prefix,
-        ) != 0
+        if string::compare_usize_usize_string_ref_const(content, pos, string::length(marker_prefix), marker_prefix) != 0
         {
             break;
         }
         let nl_pos = string::find(content, b'\n' as i8, pos);
-        let mut header = rt::room!(string);
-        string::ctor(&raw mut header);
-        let _header = rt::guard(&raw mut header);
+        rt::local!(header, string);
+        string::ctor(header);
+        let _header = rt::guard(header);
         if nl_pos == usize::MAX {
             {
                 rt::temp!(t_1, string);
                 string::substr(t_1.p(), content, pos, usize::MAX);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut header, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(header, t_1.live())
             };
             pos = string::length(content);
         } else {
             {
                 rt::temp!(t_2, string);
                 string::substr(t_2.p(), content, pos, nl_pos.wrapping_sub(pos));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut header, t_2.live())
+                string::__Cr_op_assign_string_ref_7549b(header, t_2.live())
             };
-            if !string::empty(&raw const header) && *string::back(&raw mut header) == 13 {
-                string::pop_back(&raw mut header);
+            if !string::empty(header) && *string::back(header) == 13 {
+                string::pop_back(header);
             }
             pos = nl_pos.wrapping_add(1);
         }
         // Find the next marker.
-        let next_marker = string::find_string_ref(content, &raw const marker_prefix, pos);
+        let next_marker = string::find_string_ref(content, marker_prefix, pos);
         let part_end: usize = if next_marker == usize::MAX { string::length(content) } else { next_marker };
         {
             rt::temp!(t_3, BundlePart);
             let v_4 = t_3.p();
-            string::__Cr_ctor_string_ref_c350e(&raw mut (*v_4).header, &raw mut header);
+            string::__Cr_ctor_string_ref_c350e(&raw mut (*v_4).header, header);
             string::substr(&raw mut (*v_4).content, content, pos, part_end.wrapping_sub(pos));
             vector_BundlePart::push_back(parts, t_3.live());
         }
@@ -11938,25 +11865,21 @@ pub unsafe fn TryExecuteBundle(
     if !SplitBundle(content, &raw mut parts) {
         return false;
     }
-    let mut script_marker = rt::room!(string);
-    string::ctor_0(&raw mut script_marker, kBundleScriptMarker.p() as *const i8, rt::zeroed!(allocator_i8));
-    let _script_marker = rt::guard(&raw mut script_marker);
-    let mut module_marker_prefix = rt::room!(string);
-    string::ctor_0(&raw mut module_marker_prefix, c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator_i8));
-    let _module_marker_prefix = rt::guard(&raw mut module_marker_prefix);
-    let mut entrypoint_marker_prefix = rt::room!(string);
-    string::ctor_0(
-        &raw mut entrypoint_marker_prefix,
-        c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(),
-        rt::zeroed!(allocator_i8),
-    );
-    let _entrypoint_marker_prefix = rt::guard(&raw mut entrypoint_marker_prefix);
+    rt::local!(script_marker, string);
+    string::ctor_0(script_marker, kBundleScriptMarker.p() as *const i8, rt::zeroed!(allocator_i8));
+    let _script_marker = rt::guard(script_marker);
+    rt::local!(module_marker_prefix, string);
+    string::ctor_0(module_marker_prefix, c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator_i8));
+    let _module_marker_prefix = rt::guard(module_marker_prefix);
+    rt::local!(entrypoint_marker_prefix, string);
+    string::ctor_0(entrypoint_marker_prefix, c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(), rt::zeroed!(allocator_i8));
+    let _entrypoint_marker_prefix = rt::guard(entrypoint_marker_prefix);
     let mut execution_order = vector_ExecutionItem::new();
     let _execution_order = rt::guard(&raw mut execution_order);
     for part in rt::each(vector_BundlePart::begin(&raw mut parts).__i_, vector_BundlePart::end(&raw mut parts).__i_) {
         let header: *const string = &raw const (*part).header;
         let part_content: *const string = &raw const (*part).content;
-        if op_eq_i8_char_traits_i8_allocator_i8_string_ref(header, &raw const script_marker) {
+        if op_eq_i8_char_traits_i8_allocator_i8_string_ref(header, script_marker) {
             {
                 rt::temp!(t_1, TryExecuteBundle_ExecutionItem);
                 let v_2 = t_1.p();
@@ -11964,69 +11887,75 @@ pub unsafe fn TryExecuteBundle(
                 string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).content_or_name, part_content);
                 vector_ExecutionItem::push_back(&raw mut execution_order, t_1.live());
             }
-        } else if string::starts_with_string_view(header, string::to_string_view(&raw const module_marker_prefix)) {
+        } else if string::starts_with_string_view(header, string::to_string_view(module_marker_prefix)) {
             let mut m_name = rt::room!(string);
-            string::substr(&raw mut m_name, header, string::length(&raw const module_marker_prefix), usize::MAX);
+            string::substr(&raw mut m_name, header, string::length(module_marker_prefix), usize::MAX);
             let _m_name = rt::guard(&raw mut m_name);
-            let mut normalized_name = rt::room!(string);
+            rt::local!(normalized_name, string);
             {
                 rt::temp!(t_3, string);
                 GetWorkingDirectory(t_3.p());
-                NormalizeModuleSpecifier(&raw mut normalized_name, &raw const m_name, t_3.live());
+                NormalizeModuleSpecifier(normalized_name, &raw const m_name, t_3.live());
             }
-            let _normalized_name = rt::guard(&raw mut normalized_name);
-            if !AddBundleModule(isolate, &raw const normalized_name, part_content) {
+            let _normalized_name = rt::guard(normalized_name);
+            if !AddBundleModule(isolate, normalized_name, part_content) {
                 *out_success = false;
                 return true;
             }
-        } else if string::starts_with_string_view(header, string::to_string_view(&raw const entrypoint_marker_prefix)) {
-            let mut m_name = rt::room!(string);
-            string::ctor(&raw mut m_name);
-            let _m_name_2 = rt::guard(&raw mut m_name);
-            if string::length(header) > string::length(&raw const entrypoint_marker_prefix)
-                && *string::op_index_const(header, string::length(&raw const entrypoint_marker_prefix)) as u8 == b':'
+        } else if string::starts_with_string_view(header, string::to_string_view(entrypoint_marker_prefix)) {
+            rt::local!(m_name, string);
+            string::ctor(m_name);
+            let _m_name_2 = rt::guard(m_name);
+            if string::length(header) > string::length(entrypoint_marker_prefix)
+                && *string::op_index_const(header, string::length(entrypoint_marker_prefix)) as u8 == b':'
             {
                 {
                     rt::temp!(t_4, string);
-                    string::substr(
-                        t_4.p(),
-                        header,
-                        string::length(&raw const entrypoint_marker_prefix).wrapping_add(1),
-                        usize::MAX,
-                    );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut m_name, t_4.live())
+                    string::__Cr_op_assign_string_ref_7549b(m_name, {
+                        string::substr(
+                            t_4.p(),
+                            header,
+                            string::length(entrypoint_marker_prefix).wrapping_add(1),
+                            usize::MAX,
+                        );
+                        t_4.live()
+                    })
                 };
             } else {
                 {
                     rt::temp!(t_7, string);
                     rt::temp!(t_6, string);
                     rt::temp!(t_5, string);
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_5.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_6.p(), c"entrypoint_".as_ptr(), {
-                                to_string_i32(t_7.p(), {
-                                    let v_9 = *bundle_anon_module_counter.p();
-                                    *bundle_anon_module_counter.p() = v_9.wrapping_add(1);
-                                    v_9
+                    string::__Cr_op_assign_string_ref_7549b(m_name, {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_5.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_3740(t_6.p(), c"entrypoint_".as_ptr(), {
+                                    to_string_i32(t_7.p(), {
+                                        let v_9 = *bundle_anon_module_counter.p();
+                                        *bundle_anon_module_counter.p() = v_9.wrapping_add(1);
+                                        v_9
+                                    });
+                                    t_7.live()
                                 });
-                                t_7.live()
-                            });
-                            t_6.live()
-                        },
-                        c".mjs".as_ptr(),
-                    );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut m_name, t_5.live())
+                                t_6.live()
+                            },
+                            c".mjs".as_ptr(),
+                        );
+                        t_5.live()
+                    })
                 };
             }
-            let mut normalized_name = rt::room!(string);
+            rt::local!(normalized_name, string);
             {
                 rt::temp!(t_10, string);
-                GetWorkingDirectory(t_10.p());
-                NormalizeModuleSpecifier(&raw mut normalized_name, &raw const m_name, t_10.live());
+                NormalizeModuleSpecifier(normalized_name, m_name, {
+                    GetWorkingDirectory(t_10.p());
+                    t_10.live()
+                });
             }
-            let _normalized_name_2 = rt::guard(&raw mut normalized_name);
-            if !AddBundleModule(isolate, &raw const normalized_name, part_content) {
+            let _normalized_name_2 = rt::guard(normalized_name);
+            if !AddBundleModule(isolate, normalized_name, part_content) {
                 *out_success = false;
                 return true;
             }
@@ -12034,7 +11963,7 @@ pub unsafe fn TryExecuteBundle(
                 rt::temp!(t_11, TryExecuteBundle_ExecutionItem);
                 let v_12 = t_11.p();
                 (*v_12).type_ = TryExecuteBundle_ExecutionItem::kModuleEntrypoint;
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).content_or_name, &raw const normalized_name);
+                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).content_or_name, normalized_name);
                 vector_ExecutionItem::push_back(&raw mut execution_order, t_11.live());
             }
         } else {
@@ -12140,16 +12069,16 @@ impl SourceGroup {
             rt::printf(c"Error: --bundle-reprl needs exactly one bundle file\n".as_ptr(), rt::va!());
             return false;
         }
-        let mut content = rt::room!(optional_string);
-        Shell::ReadFileToString(&raw mut content, file_name);
-        let _content = rt::guard(&raw mut content);
-        if !optional_string::__Cr_to_bool_const_a2d0d(&raw const content) {
+        rt::local!(content, optional_string);
+        Shell::ReadFileToString(content, file_name);
+        let _content = rt::guard(content);
+        if !optional_string::__Cr_to_bool_const_a2d0d(content) {
             rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(file_name));
             return false;
         }
         let mut parts = vector_BundlePart::new();
         let _parts = rt::guard(&raw mut parts);
-        if !SplitBundle(optional_string::__Cr_op_deref_925f3(&raw mut content), &raw mut parts) {
+        if !SplitBundle(optional_string::__Cr_op_deref_925f3(content), &raw mut parts) {
             rt::printf(c"Error: '%s' is not a bundle\n".as_ptr(), rt::va!(file_name));
             return false;
         }
@@ -12266,18 +12195,18 @@ impl SourceGroup {
                     Shell::set_script_executed();
                     Shell::update_script_size(String_::Length(Local_String_::op_arrow(&raw const source)));
                     let mut handled_as_bundle: bool = false;
-                    let mut utf8 = rt::room!(String__Utf8Value);
-                    String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(source));
-                    let _utf8 = rt::guard(&raw mut utf8);
-                    let mut content = rt::room!(string);
+                    rt::local!(utf8, String__Utf8Value);
+                    String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(source));
+                    let _utf8 = rt::guard(utf8);
+                    rt::local!(content, string);
                     string::ctor_i8_ptr(
-                        &raw mut content,
-                        String__Utf8Value::op_deref(&raw mut utf8),
-                        String__Utf8Value::length(&raw const utf8),
+                        content,
+                        String__Utf8Value::op_deref(utf8),
+                        String__Utf8Value::length(utf8),
                         rt::zeroed!(allocator_i8),
                     );
-                    let _content = rt::guard(&raw mut content);
-                    if TryExecuteBundle(isolate, &raw const content, file_name, &raw mut success) {
+                    let _content = rt::guard(content);
+                    if TryExecuteBundle(isolate, content, file_name, &raw mut success) {
                         handled_as_bundle = true;
                         if !success {
                             break 'outer;
@@ -12325,7 +12254,7 @@ impl SourceGroup_IsolateThread {
 
 impl SourceGroup {
     pub unsafe fn ExecuteInThread(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         GetDefaultIsolateCreateParams(create_params);
         let _create_params = rt::guard(create_params);
         let mut isolate = Isolate::New(create_params);
@@ -12336,7 +12265,7 @@ impl SourceGroup {
                 &raw mut isolate,
             );
             Shell::Initialize(isolate, console, false);
-            rt::large!(data, PerIsolateData);
+            rt::local!(data, PerIsolateData);
             PerIsolateData::ctor(data, isolate);
             let _data = rt::guard(data);
             let mut i: i32 = 0;
@@ -12360,17 +12289,17 @@ impl SourceGroup {
                         break;
                     }
                     PersistentBase_Context::Reset_Context(&raw mut global_context.base, isolate, &raw const context);
-                    let mut realm_scope = rt::room!(PerIsolateData_RealmScope);
-                    PerIsolateData_RealmScope::ctor(&raw mut realm_scope, isolate, &raw const global_context);
-                    let _realm_scope = rt::guard(&raw mut realm_scope);
-                    let mut inspector_client = rt::room!(InspectorClient);
+                    rt::local!(realm_scope, PerIsolateData_RealmScope);
+                    PerIsolateData_RealmScope::ctor(realm_scope, isolate, &raw const global_context);
+                    let _realm_scope = rt::guard(realm_scope);
+                    rt::local!(inspector_client, InspectorClient);
                     InspectorClient::ctor(
-                        &raw mut inspector_client,
+                        inspector_client,
                         isolate,
                         &raw const global_context,
                         (*Shell_options.p()).enable_inspector.to_bool(),
                     );
-                    let _inspector_client = rt::guard(&raw mut inspector_client);
+                    let _inspector_client = rt::guard(inspector_client);
                     // We cannot use a Context::Scope here, as it keeps a local handle to
                     // the context and SourceGroup::Execute may execute a non-nestable
                     // task, e.g. a stackless GC.
@@ -12854,9 +12783,9 @@ impl Worker {
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let global = Context::Global(Local_Context::op_arrow(&raw const context));
         // Get the message handler.
         let maybe_onmessage = Object::Get_Local_Context_Local_Value(
@@ -12875,10 +12804,10 @@ impl Worker {
             return;
         }
         let onmessage_fun: Local_Function = onmessage.As_Function();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, true);
         let mut value = Local_Value::new();
         if MaybeLocal_Value::ToLocal_Value(
             &Shell::DeserializeValue((*this).isolate_, unique_ptr_SerializationData::new(&raw mut data)),
@@ -12913,20 +12842,20 @@ impl Worker {
 
     pub unsafe fn ProcessMessages(this: *mut Self) {
         let i_isolate = (*this).isolate_ as *mut crate::src::execution::isolate::Isolate;
-        let mut saved_context = rt::room!(SaveAndSwitchContext);
-        SaveAndSwitchContext::ctor(&raw mut saved_context, i_isolate, Tagged_Context::new());
-        let _saved_context = rt::guard(&raw mut saved_context);
-        let mut shs = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut shs, (*this).isolate_);
-        let _shs = rt::guard(&raw mut shs);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, true);
+        rt::local!(saved_context, SaveAndSwitchContext);
+        SaveAndSwitchContext::ctor(saved_context, i_isolate, Tagged_Context::new());
+        let _saved_context = rt::guard(saved_context);
+        rt::local!(shs, SealHandleScope);
+        SealHandleScope::ctor(shs, (*this).isolate_);
+        let _shs = rt::guard(shs);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, true);
         while Self::is_running(this)
             && PumpMessageLoop(*g_default_platform.p(), (*this).isolate_, message_loop_behavior::kWaitForWork)
         {
-            if TryCatch::HasCaught(&raw const try_catch) {
+            if TryCatch::HasCaught(try_catch) {
                 return;
             }
             if Self::is_running(this) {
@@ -12951,7 +12880,7 @@ impl Worker {
     pub unsafe fn GetCurrentWorker() -> *mut Self { *current_worker_.p() }
 
     pub unsafe fn ExecuteInThread(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         GetDefaultIsolateCreateParams(create_params);
         let _create_params = rt::guard(create_params);
         (*this).isolate_ = Isolate::New(create_params);
@@ -12984,7 +12913,7 @@ impl Worker {
                 &raw mut (*this).isolate_,
             );
             Shell::Initialize((*this).isolate_, console, false);
-            rt::large!(data, PerIsolateData);
+            rt::local!(data, PerIsolateData);
             PerIsolateData::ctor(data, (*this).isolate_);
             let _data = rt::guard(data);
             rt::check!((*this).context_.base.base.IsEmpty(), V8_Fatal, c"context_.IsEmpty()");
@@ -13006,20 +12935,16 @@ impl Worker {
             if !(*this).context_.base.base.IsEmpty() {
                 {
                     let mut success = false;
-                    let mut realm_scope = rt::room!(PerIsolateData_RealmScope);
-                    PerIsolateData_RealmScope::ctor(
-                        &raw mut realm_scope,
-                        (*this).isolate_,
-                        &raw const (*this).context_,
-                    );
-                    let _realm_scope = rt::guard(&raw mut realm_scope);
+                    rt::local!(realm_scope, PerIsolateData_RealmScope);
+                    PerIsolateData_RealmScope::ctor(realm_scope, (*this).isolate_, &raw const (*this).context_);
+                    let _realm_scope = rt::guard(realm_scope);
                     {
                         let _scope_2 = rt::scoped(HandleScope::new((*this).isolate_));
                         let mut context =
                             PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-                        let mut context_scope = rt::room!(Context_Scope);
-                        Context_Scope::ctor(&raw mut context_scope, context);
-                        let _context_scope = rt::guard(&raw mut context_scope);
+                        rt::local!(context_scope, Context_Scope);
+                        Context_Scope::ctor(context_scope, context);
+                        let _context_scope = rt::guard(context_scope);
                         let global = Context::Global(Local_Context::op_arrow(&raw const context));
                         let this_value = Local_Value::new_External(External::New(
                             (*this).isolate_,
@@ -13151,9 +13076,9 @@ impl Worker {
                             let _scope_3 = rt::scoped(HandleScope::new((*this).isolate_));
                             let mut context =
                                 PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-                            let mut context_scope = rt::room!(Context_Scope);
-                            Context_Scope::ctor(&raw mut context_scope, context);
-                            let _context_scope_2 = rt::guard(&raw mut context_scope);
+                            rt::local!(context_scope, Context_Scope);
+                            Context_Scope::ctor(context_scope, context);
+                            let _context_scope_2 = rt::guard(context_scope);
                             let global = Context::Global(Local_Context::op_arrow(&raw const context));
                             // Check that there's a message handler
                             let maybe_onmessage = Object::Get_Local_Context_Local_Value(
@@ -14317,13 +14242,13 @@ impl Shell {
         // Workers created by the bundles have terminated, so no more bundle modules
         // are needed.
         {
-            let mut lock_guard = rt::room!(ParkedMutexGuard);
+            rt::local!(lock_guard, ParkedMutexGuard);
             ParkedMutexGuard::ctor_LocalIsolate_ptr(
-                &raw mut lock_guard,
+                lock_guard,
                 crate::src::execution::isolate::Isolate::main_thread_local_isolate(i_isolate),
                 LazyMutex::Pointer(bundle_module_files_mutex.p()),
             );
-            let _lock_guard = rt::guard(&raw mut lock_guard);
+            let _lock_guard = rt::guard(lock_guard);
             unordered_map_string_string::clear(bundle_module_files.p());
         }
         *bundle_anon_module_counter.p() = 0;
@@ -14487,17 +14412,17 @@ impl Shell {
                 &raw const context,
             );
         }
-        let mut realm_scope = rt::room!(PerIsolateData_RealmScope);
-        PerIsolateData_RealmScope::ctor(&raw mut realm_scope, isolate, &raw const global_context);
-        let _realm_scope = rt::guard(&raw mut realm_scope);
-        let mut inspector_client = rt::room!(InspectorClient);
+        rt::local!(realm_scope, PerIsolateData_RealmScope);
+        PerIsolateData_RealmScope::ctor(realm_scope, isolate, &raw const global_context);
+        let _realm_scope = rt::guard(realm_scope);
+        rt::local!(inspector_client, InspectorClient);
         InspectorClient::ctor(
-            &raw mut inspector_client,
+            inspector_client,
             isolate,
             &raw const global_context,
             (*Shell_options.p()).enable_inspector.to_bool(),
         );
-        let _inspector_client = rt::guard(&raw mut inspector_client);
+        let _inspector_client = rt::guard(inspector_client);
         let mut success: bool = true;
         // We cannot use a Context::Scope here, as it keeps a local handle to the
         // context and SourceGroup::Execute may execute a non-nestable task, e.g. a
@@ -14574,28 +14499,28 @@ pub unsafe fn ProcessMessages(
     wait_for_background_tasks: bool,
 ) -> bool {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut saved_context = rt::room!(SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(&raw mut saved_context, i_isolate, Tagged_Context::new());
-    let _saved_context = rt::guard(&raw mut saved_context);
-    let mut shs = rt::room!(SealHandleScope);
-    SealHandleScope::ctor(&raw mut shs, isolate);
-    let _shs = rt::guard(&raw mut shs);
+    rt::local!(saved_context, SaveAndSwitchContext);
+    SaveAndSwitchContext::ctor(saved_context, i_isolate, Tagged_Context::new());
+    let _saved_context = rt::guard(saved_context);
+    rt::local!(shs, SealHandleScope);
+    SealHandleScope::ctor(shs, isolate);
+    let _shs = rt::guard(shs);
     if Isolate::IsExecutionTerminating(isolate) {
         return true;
     }
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
-    TryCatch::SetVerbose(&raw mut try_catch, true);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
+    TryCatch::SetVerbose(try_catch, true);
     let mut exit_with_success: bool = true;
     loop {
         let mut ran_a_task = PumpMessageLoop(*g_default_platform.p(), isolate, function_fn::call(behavior));
         if Isolate::IsExecutionTerminating(isolate) {
             return exit_with_success;
         }
-        if TryCatch::HasCaught(&raw const try_catch) {
+        if TryCatch::HasCaught(try_catch) {
             exit_with_success = false;
-            TryCatch::Reset(&raw mut try_catch);
+            TryCatch::Reset(try_catch);
         }
         if ran_a_task {
             MicrotasksScope::PerformCheckpoint(isolate);
@@ -14608,17 +14533,17 @@ pub unsafe fn ProcessMessages(
         // isolate. We execute all background tasks after running one foreground
         // task.
         if (*v8_flags.p()).predictable.to_bool() {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, isolate);
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
-            TryCatch::SetVerbose(&raw mut inner_try_catch, true);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, isolate);
+            let _inner_try_catch = rt::guard(inner_try_catch);
+            TryCatch::SetVerbose(inner_try_catch, true);
             while PumpMessageLoop(
                 *g_default_platform.p(),
                 *kProcessGlobalPredictablePlatformWorkerTaskQueue.p(),
                 message_loop_behavior::kDoNotWait,
             ) {
                 ran_a_task = true;
-                if TryCatch::HasCaught(&raw const inner_try_catch) {
+                if TryCatch::HasCaught(inner_try_catch) {
                     return false;
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
@@ -14641,7 +14566,7 @@ pub unsafe fn ProcessMessages(
     let this_1 = *g_default_platform.p();
     if ((**(this_1 as *const *const Platform_vtable)).IdleTasksEnabled)(this_1, isolate) {
         RunIdleTasks(*g_default_platform.p(), isolate, 50.0 / TimeConstants::kMillisecondsPerSecond as f64);
-        if TryCatch::HasCaught(&raw const try_catch) {
+        if TryCatch::HasCaught(try_catch) {
             return false;
         }
         if Isolate::IsExecutionTerminating(isolate) {
@@ -14656,7 +14581,7 @@ impl Shell {
         let get_waiting_behaviour = Shell_CompleteMessageLoop_Lambda_7983 { isolate };
         if (*v8_flags.p()).predictable.to_bool() {
             let ran_tasks: bool = {
-                rt::large_temp!(t_1, function_fn);
+                rt::temp!(t_1, function_fn);
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_72063(
                     t_1.p(),
                     Shell_CompleteMessageLoop_Lambda_7995 { _empty: 0 },
@@ -14674,7 +14599,7 @@ impl Shell {
             return ran_tasks;
         }
         {
-            rt::large_temp!(t_2, function_fn);
+            rt::temp!(t_2, function_fn);
             function_fn::__Cr_ctor_Lambda_void_Lambda_647_7d446(t_2.p(), get_waiting_behaviour);
             ProcessMessages(isolate, t_2.live(), (*Shell_options.p()).wait_for_background_tasks.to_bool())
         }
@@ -14735,7 +14660,7 @@ impl Shell {
     }
 
     pub unsafe fn EmptyMessageQueues(isolate: *mut Isolate) -> bool {
-        rt::large_temp!(t_1, function_fn);
+        rt::temp!(t_1, function_fn);
         function_fn::__Cr_ctor_Lambda_void_Lambda_647_f3eec(t_1.p(), Shell_EmptyMessageQueues_Lambda { _empty: 0 });
         ProcessMessages(isolate, t_1.live(), false)
     }
@@ -15278,7 +15203,7 @@ impl Shell {
     ) -> unique_ptr_SerializationData {
         let mut ok = false;
         let context = Isolate::GetCurrentContext(isolate);
-        rt::large!(serializer, Serializer);
+        rt::local!(serializer, Serializer);
         Serializer::ctor(serializer, isolate);
         let _serializer = rt::guard(serializer);
         let mut data = unique_ptr_SerializationData::new_1528();
@@ -15293,10 +15218,10 @@ impl Shell {
     pub unsafe fn DeserializeValue(isolate: *mut Isolate, mut data: unique_ptr_SerializationData) -> MaybeLocal_Value {
         let _data = rt::guard(&raw mut data);
         let context = Isolate::GetCurrentContext(isolate);
-        let mut deserializer = rt::room!(Deserializer);
-        Deserializer::ctor(&raw mut deserializer, isolate, unique_ptr_SerializationData::new(&raw mut data));
-        let _deserializer = rt::guard(&raw mut deserializer);
-        Deserializer::ReadValue(&raw mut deserializer, context)
+        rt::local!(deserializer, Deserializer);
+        Deserializer::ctor(deserializer, isolate, unique_ptr_SerializationData::new(&raw mut data));
+        let _deserializer = rt::guard(deserializer);
+        Deserializer::ReadValue(deserializer, context)
     }
 
     pub unsafe fn AddRunningWorker(mut worker: shared_ptr_Worker) {
@@ -15356,7 +15281,7 @@ pub unsafe fn d8_sigterm_handler(signal: i32, info: *mut siginfo_t, context: *mu
 
 pub unsafe fn d8_install_sigterm_handler() {
     rt::check!(!(*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"!i::v8_flags.fuzzing");
-    rt::large!(sa, sigaction);
+    rt::local!(sa, sigaction);
     *(*sa).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(d8_sigterm_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*sa).sa_mask);
@@ -15409,7 +15334,7 @@ impl Shell {
         if !ShellOptions_DisallowReassignment_const_i8_ptr_0::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale)
             .is_null()
         {
-            rt::large!(locale, Locale);
+            rt::local!(locale, Locale);
             ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                 locale,
                 ShellOptions_DisallowReassignment_const_i8_ptr_0::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale),
@@ -15427,7 +15352,7 @@ impl Shell {
             } else {
                 in_process_stack_dumping::kEnabled
             };
-        rt::large!(trace_file, ofstream);
+        rt::local!(trace_file, ofstream);
         ofstream::ctor(trace_file);
         let _trace_file = rt::guard(trace_file);
         let mut tracing = __Cr_unique_ptr_TracingController_8df68::new_b1f6();
@@ -15546,7 +15471,7 @@ impl Shell {
             ),
         );
         let mut result: i32 = 0;
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         GetDefaultIsolateCreateParams(create_params);
         let _create_params = rt::guard(create_params);
         let mut default_allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -15566,9 +15491,9 @@ impl Shell {
                 usize::MAX
             },
         );
-        let mut multi_mapped_mock_allocator = rt::room!(MultiMappedAllocator);
-        MultiMappedAllocator::ctor(&raw mut multi_mapped_mock_allocator, default_allocator.get());
-        let _multi_mapped_mock_allocator = rt::guard(&raw mut multi_mapped_mock_allocator);
+        rt::local!(multi_mapped_mock_allocator, MultiMappedAllocator);
+        MultiMappedAllocator::ctor(multi_mapped_mock_allocator, default_allocator.get());
+        let _multi_mapped_mock_allocator = rt::guard(multi_mapped_mock_allocator);
         if (*v8_flags.p()).mock_arraybuffer_allocator.to_bool() {
             if memory_limit != 0 {
                 *Shell_array_buffer_allocator.p() = &raw mut mock_arraybuffer_allocator_with_limit.base.base;
@@ -15576,7 +15501,7 @@ impl Shell {
                 *Shell_array_buffer_allocator.p() = &raw mut mock_arraybuffer_allocator as *mut ArrayBuffer_Allocator;
             }
         } else if (*v8_flags.p()).multi_mapped_mock_allocator.to_bool() {
-            *Shell_array_buffer_allocator.p() = &raw mut multi_mapped_mock_allocator as *mut ArrayBuffer_Allocator;
+            *Shell_array_buffer_allocator.p() = multi_mapped_mock_allocator as *mut ArrayBuffer_Allocator;
         } else {
             *Shell_array_buffer_allocator.p() = default_allocator.get();
         }
@@ -15634,7 +15559,7 @@ impl Shell {
                 &raw mut isolate,
             );
             Self::Initialize(isolate, console, true);
-            rt::large!(data, PerIsolateData);
+            rt::local!(data, PerIsolateData);
             PerIsolateData::ctor(data, isolate);
             let _data = rt::guard(data);
             if (*v8_flags.p()).sandbox_trap_fuzzing.to_bool() {
@@ -15651,15 +15576,15 @@ impl Shell {
                     )
                     .is_null()
                     {
-                        let mut trace_config_json_str = rt::room!(optional_UniqueArray_i8);
+                        rt::local!(trace_config_json_str, optional_UniqueArray_i8);
                         Self::ReadChars(
-                            &raw mut trace_config_json_str,
+                            trace_config_json_str,
                             ShellOptions_DisallowReassignment_const_i8_ptr_0::to_i8_ptr(
                                 &raw const (*Shell_options.p()).trace_config,
                             ),
                         );
-                        let _trace_config_json_str = rt::guard(&raw mut trace_config_json_str);
-                        if !optional_UniqueArray_i8::to_bool(&raw const trace_config_json_str) {
+                        let _trace_config_json_str = rt::guard(trace_config_json_str);
+                        if !optional_UniqueArray_i8::to_bool(trace_config_json_str) {
                             rt::printf(
                                 c"Failed to read trace config from '%s'\n".as_ptr(),
                                 rt::va!(ShellOptions_DisallowReassignment_const_i8_ptr_0::get(
@@ -15671,7 +15596,7 @@ impl Shell {
                         trace_config = CreateTraceConfigFromJSON(
                             isolate,
                             Vector_i8::new_i8_18446744073709551615(UniqueArray_i8::as_span(
-                                optional_UniqueArray_i8::op_arrow(&raw mut trace_config_json_str),
+                                optional_UniqueArray_i8::op_arrow(trace_config_json_str),
                             )),
                         );
                     } else {
@@ -15820,7 +15745,7 @@ impl Shell_Main_Lambda {
     pub unsafe fn call(this: *const Self) {
         rt::printf(c"============ Run: Produce code cache ============\n".as_ptr(), rt::va!());
         // First run to produce the cache
-        rt::large!(create_params2, Isolate_CreateParams);
+        rt::local!(create_params2, Isolate_CreateParams);
         GetDefaultIsolateCreateParams(create_params2);
         let _create_params2 = rt::guard(create_params2);
         // Use a different hash seed.
@@ -15835,7 +15760,7 @@ impl Shell_Main_Lambda {
                 &raw mut isolate2,
             );
             Shell::Initialize(isolate2, console2, true);
-            rt::large!(data2, PerIsolateData);
+            rt::local!(data2, PerIsolateData);
             PerIsolateData::ctor(data2, isolate2);
             let _data2 = rt::guard(data2);
             *(*this).result = Shell::RunMain(isolate2, false, optional_string_view::new_nullopt_t(nullopt));

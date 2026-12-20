@@ -618,7 +618,7 @@ impl WasmShuffleAnalyzer_Reduction {
 pub unsafe fn IsTopBottomInterleave(shuffle_op: *const Simd128ShuffleOp) -> bool {
     if !shuffle_op.is_null() && Simd128ShuffleOp::left(shuffle_op).base.op_eq(Simd128ShuffleOp::right(shuffle_op).base)
     {
-        rt::large!(shuffle_bytes, array_u8_16);
+        rt::local!(shuffle_bytes, array_u8_16);
         copy_n_aa3b(
             array_u8_16::begin_const(&raw const (*shuffle_op).shuffle),
             kSimd128Size,
@@ -1155,7 +1155,7 @@ impl WasmShuffleAnalyzer {
         let AddShuffle = WasmShuffleAnalyzer_ProcessShuffleOfLoads_Lambda { this_: this, shuffle, left, right };
         if Self::GetDemandedBytes(this, &raw const (*shuffle).base.base.base).IsAll() {
             // Full width shuffles.
-            rt::large!(shuffle_bytes, array_u8_16);
+            rt::local!(shuffle_bytes, array_u8_16);
             copy_n_aa3b(
                 array_u8_16::begin_const(&raw const (*shuffle).shuffle),
                 kSimd128Size,
@@ -2485,7 +2485,7 @@ impl WasmShuffleReducer_c6d1 {
             // For the shuffles that have shifted shuffles as operands, we need to
             // update the shuffle to read from the LSBs.
             {
-                rt::large!(range_1, SmallZoneVector_ShuffleWindow_8);
+                rt::local!(range_1, SmallZoneVector_ShuffleWindow_8);
                 WasmShuffleAnalyzer::shuffles_to_read_shifted(range_1, (*this).analyzer_);
                 for shuffle_window in rt::each(
                     SmallVector_ShuffleWindow_8_c37c::begin(range_1 as *const SmallVector_ShuffleWindow_8_c37c),

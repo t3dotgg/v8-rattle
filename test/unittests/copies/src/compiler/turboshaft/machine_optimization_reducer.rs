@@ -125,7 +125,7 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::uniform_reducer_
 use crate::test_::unittests::copies::src::compiler::turboshaft::variable_reducer::{
     VariableReducer_2c3b, VariableReducer_ec7f,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4743,10 +4743,10 @@ impl MachineOptimizationReducer_c419 {
         rep: WordRepresentation,
     ) -> optional_V_Word {
         let kMaxOperands: usize = 8;
-        rt::large!(operands, SmallVector_OpIndex_8);
+        rt::local!(operands, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(operands);
         let _operands = rt::guard(operands);
-        rt::large!(worklist, SmallVector_OpIndex_8);
+        rt::local!(worklist, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(worklist);
         let _worklist = rt::guard(worklist);
         SmallVector_OpIndex_8::push_back(worklist, left.base);
@@ -4914,10 +4914,10 @@ impl MachineOptimizationReducer_9b84 {
         rep: WordRepresentation,
     ) -> optional_V_Word {
         let kMaxOperands: usize = 8;
-        rt::large!(operands, SmallVector_OpIndex_8);
+        rt::local!(operands, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(operands);
         let _operands = rt::guard(operands);
-        rt::large!(worklist, SmallVector_OpIndex_8);
+        rt::local!(worklist, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor(worklist);
         let _worklist = rt::guard(worklist);
         SmallVector_OpIndex_8::push_back(worklist, left.base);
@@ -8017,19 +8017,19 @@ impl MachineOptimizationReducer_c419 {
             // become `if (x) B else A`).
             let mut negated: bool = false;
             {
-                let mut new_condition = rt::room!(optional_OpIndex);
+                rt::local!(new_condition, optional_OpIndex);
                 optional_OpIndex::ctor_V_Word32_0(
-                    &raw mut new_condition,
+                    new_condition,
                     &mut Self::ReduceBranchCondition(this, V_Word32::new_OpIndex(condition), &raw mut negated),
                 );
-                if new_condition.to_bool() {
+                if (*new_condition).to_bool() {
                     if negated {
                         __Cr_swap_Block_ptr_Block_ptr_ref_Block_ptr_ref_41_13189(&raw mut if_true, &raw mut if_false);
                         hint = NegateBranchHint(hint);
                     }
                     return BranchEliminationReducer_6d30::ReduceBranch(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base,
-                        V_Word32::new_OpIndex(*optional_OpIndex::value(&raw mut new_condition)),
+                        V_Word32::new_OpIndex(*optional_OpIndex::value(new_condition)),
                         if_true,
                         if_false,
                         hint,
@@ -8073,19 +8073,19 @@ impl MachineOptimizationReducer_9b84 {
             // become `if (x) B else A`).
             let mut negated: bool = false;
             {
-                let mut new_condition = rt::room!(optional_OpIndex);
+                rt::local!(new_condition, optional_OpIndex);
                 optional_OpIndex::ctor_V_Word32_0(
-                    &raw mut new_condition,
+                    new_condition,
                     &mut Self::ReduceBranchCondition(this, V_Word32::new_OpIndex(condition), &raw mut negated),
                 );
-                if new_condition.to_bool() {
+                if (*new_condition).to_bool() {
                     if negated {
                         __Cr_swap_Block_ptr_Block_ptr_ref_Block_ptr_ref_41_13189(&raw mut if_true, &raw mut if_false);
                         hint = NegateBranchHint(hint);
                     }
                     return Self::ReduceBranch(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base,
-                        *optional_OpIndex::value(&raw mut new_condition),
+                        *optional_OpIndex::value(new_condition),
                         if_true,
                         if_false,
                         hint,
@@ -8792,9 +8792,9 @@ impl MachineOptimizationReducer_c419 {
                     {
                         let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_edd0::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
-                            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker, true);
-                            let _scope = rt::guard(&raw mut scope);
+                            rt::local!(scope, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
+                            let _scope = rt::guard(scope);
                             let map = TryMakeRef_Map_Tagged_Map(
                                 (*this).broker,
                                 HeapObject::map(ConstantOp::handle(base).op_arrow().op_arrow()),
@@ -8823,9 +8823,9 @@ impl MachineOptimizationReducer_c419 {
                     {
                         let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_edd0::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
-                            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker, true);
-                            let _scope_2 = rt::guard(&raw mut scope);
+                            rt::local!(scope, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
+                            let _scope_2 = rt::guard(scope);
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
@@ -8968,9 +8968,9 @@ impl MachineOptimizationReducer_9b84 {
                     {
                         let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_01e4::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
-                            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker, true);
-                            let _scope = rt::guard(&raw mut scope);
+                            rt::local!(scope, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
+                            let _scope = rt::guard(scope);
                             let map = TryMakeRef_Map_Tagged_Map(
                                 (*this).broker,
                                 HeapObject::map(ConstantOp::handle(base).op_arrow().op_arrow()),
@@ -8998,9 +8998,9 @@ impl MachineOptimizationReducer_9b84 {
                     {
                         let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_01e4::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
-                            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker, true);
-                            let _scope_2 = rt::guard(&raw mut scope);
+                            rt::local!(scope, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
+                            let _scope_2 = rt::guard(scope);
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
@@ -9211,9 +9211,9 @@ impl MachineOptimizationReducer_c419 {
                         if (*(*this).matcher_).MatchHeapConstant(left, &raw mut o1)
                             && (*(*this).matcher_).MatchHeapConstant(right, &raw mut o2)
                         {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker, true);
-                            let _unparked = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker, true);
+                            let _unparked = rt::guard(unparked);
                             return AssemblerOpInterface_d6e9::Word32Constant(
                                 &raw mut (*Self::Asm(this))
                                     .base_GraphVisitor_e067
@@ -9277,9 +9277,9 @@ impl MachineOptimizationReducer_c419 {
                         if (*(*this).matcher_).MatchHeapConstant(left, &raw mut o1)
                             && (*(*this).matcher_).MatchHeapConstant(right, &raw mut o2)
                         {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker, true);
-                            let _unparked_2 = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker, true);
+                            let _unparked_2 = rt::guard(unparked);
                             if IsString_Tagged_HeapObject(o1.op_deref()) && IsString_Tagged_HeapObject(o2.op_deref()) {
                                 // If handles refer to the same object, we can eliminate the
                                 // check.
@@ -9536,9 +9536,9 @@ impl MachineOptimizationReducer_9b84 {
                         if (*(*this).matcher_).MatchHeapConstant(left, &raw mut o1)
                             && (*(*this).matcher_).MatchHeapConstant(right, &raw mut o2)
                         {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker, true);
-                            let _unparked = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker, true);
+                            let _unparked = rt::guard(unparked);
                             return AssemblerOpInterface_af8c::Word32Constant(
                                 &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base,
                                 (o1.base.address() == o2.base.address()) as i32,
@@ -9575,9 +9575,9 @@ impl MachineOptimizationReducer_9b84 {
                         if (*(*this).matcher_).MatchHeapConstant(left, &raw mut o1)
                             && (*(*this).matcher_).MatchHeapConstant(right, &raw mut o2)
                         {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker, true);
-                            let _unparked_2 = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker, true);
+                            let _unparked_2 = rt::guard(unparked);
                             if IsString_Tagged_HeapObject(o1.op_deref()) && IsString_Tagged_HeapObject(o2.op_deref()) {
                                 // If handles refer to the same object, we can eliminate the
                                 // check.

@@ -108,16 +108,16 @@ impl ControlEquivalenceTest {
             ),
         );
         if (*v8_flags.p()).trace_turbo.to_bool() {
-            let mut table = rt::room!(SourcePositionTable);
-            SourcePositionTable::ctor(&raw mut table, GraphTest::graph(this as *mut GraphTest));
-            let mut table2 = rt::room!(NodeOriginTable);
-            NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, GraphTest::graph(this as *mut GraphTest));
+            rt::local!(table, SourcePositionTable);
+            SourcePositionTable::ctor(table, GraphTest::graph(this as *mut GraphTest));
+            rt::local!(table2, NodeOriginTable);
+            NodeOriginTable::ctor_TFGraph_ptr(table2, GraphTest::graph(this as *mut GraphTest));
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_GraphAsJSON_0(
                     t_1.live(),
-                    &AsJSON_TFGraph_ref(GraphTest::graph(this as *mut GraphTest), &raw mut table, &raw mut table2),
+                    &AsJSON_TFGraph_ref(GraphTest::graph(this as *mut GraphTest), table, table2),
                 )
             };
         }
@@ -141,21 +141,21 @@ impl ControlEquivalenceTest {
 
     #[inline]
     pub unsafe fn IsEquivalenceClass(this: *mut Self, length: usize, nodes: *mut *mut Node) -> bool {
-        let mut in_class = rt::room!(BitVector);
+        rt::local!(in_class, BitVector);
         BitVector::ctor_i32(
-            &raw mut in_class,
+            in_class,
             TFGraph::NodeCount(GraphTest::graph(this as *mut GraphTest)) as i32,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let expected_class = *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(*nodes.add(0)) as usize);
         for i in 0..length {
-            BitVector::Add(&raw mut in_class, Node::id(*nodes.add(i)) as i32);
+            BitVector::Add(in_class, Node::id(*nodes.add(i)) as i32);
         }
         for node in rt::values(
             internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).all_nodes_),
             internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).all_nodes_),
         ) {
-            if BitVector::Contains(&raw const in_class, Node::id(node) as i32) {
+            if BitVector::Contains(in_class, Node::id(node) as i32) {
                 if *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(node) as usize) != expected_class {
                     return false;
                 }

@@ -14,7 +14,7 @@ use crate::src::objects::tagged_field::{
     TaggedMember_Foreign, TaggedMember_JSGeneratorObject, TaggedMember_JSReceiver, TaggedMember_NativeContext,
     TaggedMember_Object, TaggedMember_Smi,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Microtask {
     #[inline]

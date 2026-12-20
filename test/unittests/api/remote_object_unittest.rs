@@ -771,16 +771,16 @@ impl RemoteObjectTest_TypeOfRemoteContext_Test {
             global_template,
             MaybeLocal_Value::new(),
         ));
-        let mut result = rt::room!(String__Utf8Value);
+        rt::local!(result, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut result,
+            result,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_Value::new_String_(Value::TypeOf(
                 Local_Object::op_arrow(&raw const remote_context) as *mut Value,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             )),
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperSTREQ(
@@ -788,7 +788,7 @@ impl RemoteObjectTest_TypeOfRemoteContext_Test {
                 c"\"object\"".as_ptr(),
                 c"*result".as_ptr(),
                 c"object".as_ptr(),
-                String__Utf8Value::op_deref(&raw mut result),
+                String__Utf8Value::op_deref(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -947,16 +947,16 @@ impl RemoteObjectTest_TypeOfRemoteObject_Test {
         let remote_object = MaybeLocal_Object::ToLocalChecked(&mut FunctionTemplate::NewRemoteInstance(
             Local_FunctionTemplate::op_arrow(&raw const constructor_template),
         ));
-        let mut result = rt::room!(String__Utf8Value);
+        rt::local!(result, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut result,
+            result,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_Value::new_String_(Value::TypeOf(
                 Local_Object::op_arrow(&raw const remote_object) as *mut Value,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             )),
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperSTREQ(
@@ -964,7 +964,7 @@ impl RemoteObjectTest_TypeOfRemoteObject_Test {
                 c"\"object\"".as_ptr(),
                 c"*result".as_ptr(),
                 c"object".as_ptr(),
-                String__Utf8Value::op_deref(&raw mut result),
+                String__Utf8Value::op_deref(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1133,9 +1133,9 @@ impl RemoteObjectTest_NormalizeRemoteObject_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
             context,

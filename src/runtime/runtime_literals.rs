@@ -1207,9 +1207,9 @@ pub unsafe fn CreateObjectLiteral(
         );
     }
     // Finally, use JSDataObjectBuilder to build the object itself.
-    let mut builder = rt::room!(JSDataObjectBuilder);
+    rt::local!(builder, JSDataObjectBuilder);
     JSDataObjectBuilder::ctor(
-        &raw mut builder,
+        builder,
         isolate,
         elements_kind,
         number_of_properties,
@@ -1217,10 +1217,10 @@ pub unsafe fn CreateObjectLiteral(
         JSDataObjectBuilder::kNormalHeapNumbers,
     );
     {
-        rt::large_temp!(t_1, ObjectBoilerplateDescriptionIterator);
+        rt::temp!(t_1, ObjectBoilerplateDescriptionIterator);
         ObjectBoilerplateDescriptionIterator::ctor(t_1.p(), object_boilerplate_description, isolate, allocation);
         JSDataObjectBuilder::BuildFromIterator_8e13(
-            &raw mut builder,
+            builder,
             t_1.live(),
             MaybeDirectHandle_FixedArrayBase::new_FixedArray(elements),
         )
@@ -1507,11 +1507,11 @@ pub unsafe fn InstantiateIfSharedFunctionInfo(
             isolate,
         );
         {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, shared, context);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, isolate, shared, context);
             value = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(
                 Factory_JSFunctionBuilder::set_allocation_type(
-                    Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                    Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                     allocation_type::kYoung,
                 ),
             ));
@@ -1549,11 +1549,11 @@ pub unsafe fn InstantiateIfSharedFunctionInfo(
                 isolate,
             );
             {
-                let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
-                Factory_JSFunctionBuilder::ctor(&raw mut t_2, isolate, shared, context);
+                rt::local!(t_2, Factory_JSFunctionBuilder);
+                Factory_JSFunctionBuilder::ctor(t_2, isolate, shared, context);
                 value = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(
                     Factory_JSFunctionBuilder::set_allocation_type(
-                        Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_2, feedback_cell),
+                        Factory_JSFunctionBuilder::set_feedback_cell(t_2, feedback_cell),
                         allocation_type::kYoung,
                     ),
                 ));
@@ -1655,11 +1655,11 @@ pub unsafe fn SetPrototypePropertiesSlow(
                 isolate,
             );
             {
-                let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
-                Factory_JSFunctionBuilder::ctor(&raw mut t_2, isolate, shared, context);
+                rt::local!(t_2, Factory_JSFunctionBuilder);
+                Factory_JSFunctionBuilder::ctor(t_2, isolate, shared, context);
                 value = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(
                     Factory_JSFunctionBuilder::set_allocation_type(
-                        Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_2, feedback_cell),
+                        Factory_JSFunctionBuilder::set_feedback_cell(t_2, feedback_cell),
                         allocation_type::kYoung,
                     ),
                 ));
@@ -1904,9 +1904,9 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                 &raw mut current_slot,
             );
             let name = Cast_String__Object_DirectHandle(key, SourceLocation::CurrentIfDebug());
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(js_proto),
                 DirectHandle_Name::new_String__DirectHandle_String_(name),
@@ -1930,7 +1930,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                     );
                 }
             } else if Object::TransitionAndWriteDataProperty(
-                &raw mut it,
+                it,
                 value,
                 NONE,
                 Just_ShouldThrow_148(kDontThrow),
@@ -1957,19 +1957,19 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                 isolate,
             );
             rt::check!(IsName(key.op_deref()), V8_Fatal, c"IsName(*key)");
-            let mut lookup_key = rt::room!(PropertyKey);
-            PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, isolate, key);
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(lookup_key, PropertyKey);
+            PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(js_proto),
-                lookup_key,
+                *lookup_key,
                 LookupIterator::PROTOTYPE_CHAIN,
             );
-            let it_state = LookupIterator::state(&raw const it);
+            let it_state = LookupIterator::state(it);
             if it_state != LookupIterator::NOT_FOUND
-                && (it_state != LookupIterator::DATA || LookupIterator::IsReadOnly(&raw const it))
+                && (it_state != LookupIterator::DATA || LookupIterator::IsReadOnly(it))
             {
                 let mut result___6 = DirectHandle_Object::new();
                 let isolate___7 = isolate;
@@ -1990,7 +1990,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                 }
                 return result___6.op_deref();
             }
-            if it_state == LookupIterator::DATA && LookupIterator::HolderIsReceiverOrHiddenPrototype(&raw const it) {
+            if it_state == LookupIterator::DATA && LookupIterator::HolderIsReceiverOrHiddenPrototype(it) {
                 let mut shared = DirectHandle_SharedFunctionInfo::new();
                 if TryCast_4502(value, &raw mut shared) {
                     // If we were to set an existing property to a SharedFunctionInfo,
@@ -2004,23 +2004,19 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                         isolate,
                     );
                     {
-                        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-                        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, shared, context);
+                        rt::local!(t_1, Factory_JSFunctionBuilder);
+                        Factory_JSFunctionBuilder::ctor(t_1, isolate, shared, context);
                         value = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(
                             Factory_JSFunctionBuilder::set_allocation_type(
-                                Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                                Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                                 allocation_type::kYoung,
                             ),
                         ));
                     }
                     current_slot = current_slot.wrapping_add(1);
                 }
-                LookupIterator::UpdateProtector(
-                    &raw mut it,
-                    MaybeDirectHandle_Object::new(),
-                    MaybeDirectHandle_Object::new(),
-                );
-                if Object::SetDataProperty(&raw mut it, value).IsEmpty() {
+                LookupIterator::UpdateProtector(it, MaybeDirectHandle_Object::new(), MaybeDirectHandle_Object::new());
+                if Object::SetDataProperty(it, value).IsEmpty() {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
@@ -2044,7 +2040,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                     // doesn't invalidate protectors, so do it here for e.g. `then` or
                     // `next` added to a watched prototype.
                     LookupIterator::UpdateProtector(
-                        &raw mut it,
+                        it,
                         MaybeDirectHandle_Object::new(),
                         MaybeDirectHandle_Object::new(),
                     );
@@ -2062,7 +2058,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                         );
                     }
                 } else if Object::TransitionAndWriteDataProperty(
-                    &raw mut it,
+                    it,
                     value,
                     NONE,
                     Just_ShouldThrow_148(kDontThrow),

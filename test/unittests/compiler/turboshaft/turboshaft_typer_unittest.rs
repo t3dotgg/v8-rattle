@@ -9401,7 +9401,7 @@ pub struct turboshaft_WordTyperTest_Add_Test_Word64Type_TestBody_Lambda_77_b266d
 impl turboshaft_WordTyperTest_Add_Test_Word32Type_TestBody_Lambda_77_09bd2 {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list_u32) -> Word32Type {
-        rt::large_temp!(t_1, SmallVector_u32_16);
+        rt::temp!(t_1, SmallVector_u32_16);
         SmallVector_u32_16::ctor_initializer_list_u32(t_1.p(), elements, rt::zeroed!(allocator_u32));
         WordOperationTyper_32::FromElements(
             t_1.live(),
@@ -9429,7 +9429,7 @@ impl turboshaft_WordTyperTest_Add_Test_Word32Type_TestBody_Lambda_77_4a1d7 {
 impl turboshaft_WordTyperTest_Add_Test_Word64Type_TestBody_Lambda_77_0f897 {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list_usize) -> Word64Type {
-        rt::large_temp!(t_1, SmallVector_usize_16);
+        rt::temp!(t_1, SmallVector_usize_16);
         SmallVector_usize_16::ctor_initializer_list_usize(t_1.p(), elements, rt::zeroed!(allocator_usize));
         WordOperationTyper_64::FromElements(
             t_1.live(),
@@ -18265,7 +18265,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_Word32Type_TestBody_Lambda_1
 impl turboshaft_WordTyperTest_WidenExponential_Test_Word32Type_TestBody_Lambda_193_c416c {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list_u32) -> Word32Type {
-        rt::large_temp!(t_1, SmallVector_u32_16);
+        rt::temp!(t_1, SmallVector_u32_16);
         SmallVector_u32_16::ctor_initializer_list_u32(t_1.p(), elements, rt::zeroed!(allocator_u32));
         WordOperationTyper_32::FromElements(
             t_1.live(),
@@ -18282,7 +18282,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_Word32Type_TestBody_Lambda_1
 impl turboshaft_WordTyperTest_WidenExponential_Test_Word64Type_TestBody_Lambda_193_60181 {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list_usize) -> Word64Type {
-        rt::large_temp!(t_1, SmallVector_usize_16);
+        rt::temp!(t_1, SmallVector_usize_16);
         SmallVector_usize_16::ctor_initializer_list_usize(t_1.p(), elements, rt::zeroed!(allocator_usize));
         WordOperationTyper_64::FromElements(
             t_1.live(),
@@ -21492,9 +21492,9 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float32Type {
         }
         // 1. Set with NaN, -0.0, duplicate values, and out-of-order floats.
         {
-            let mut raw_elements = rt::room!(vector_f32);
+            rt::local!(raw_elements, vector_f32);
             vector_f32::ctor_initializer_list_f32(
-                &raw mut raw_elements,
+                raw_elements,
                 initializer_list_f32 {
                     __begin_: &[
                         nan,
@@ -21508,10 +21508,10 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float32Type {
                     __size_: 7,
                 },
             );
-            let _raw_elements = rt::guard(&raw mut raw_elements);
+            let _raw_elements = rt::guard(raw_elements);
             let result: Float32Type = {
                 rt::temp!(t_2, vector_f32);
-                vector_f32::ctor(t_2.p(), &raw const raw_elements);
+                vector_f32::ctor(t_2.p(), raw_elements);
                 FloatOperationTyper_32::Set(
                     t_2.live(),
                     0,
@@ -21755,18 +21755,18 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float32Type {
         }
         // 2. Set with only NaN and -0.0.
         {
-            let mut raw_elements = rt::room!(vector_f32);
+            rt::local!(raw_elements, vector_f32);
             vector_f32::ctor_initializer_list_f32(
-                &raw mut raw_elements,
+                raw_elements,
                 initializer_list_f32 {
                     __begin_: &[nan, -0.0f64 as f32, nan] as *const [f32; 3] as *const f32,
                     __size_: 3,
                 },
             );
-            let _raw_elements_2 = rt::guard(&raw mut raw_elements);
+            let _raw_elements_2 = rt::guard(raw_elements);
             let result: Float32Type = {
                 rt::temp!(t_27, vector_f32);
-                vector_f32::ctor(t_27.p(), &raw const raw_elements);
+                vector_f32::ctor(t_27.p(), raw_elements);
                 FloatOperationTyper_32::Set(
                     t_27.live(),
                     0,
@@ -22153,18 +22153,18 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float64Type {
         }
         // 1. Set with NaN, -0.0, duplicate values, and out-of-order floats.
         {
-            let mut raw_elements = rt::room!(vector_f64);
+            rt::local!(raw_elements, vector_f64);
             vector_f64::ctor_initializer_list_f64(
-                &raw mut raw_elements,
+                raw_elements,
                 initializer_list_f64 {
                     __begin_: &[nan, 42.0, -0.0, -5.0, nan, -0.0, 42.0] as *const [f64; 7] as *const f64,
                     __size_: 7,
                 },
             );
-            let _raw_elements = rt::guard(&raw mut raw_elements);
+            let _raw_elements = rt::guard(raw_elements);
             let result: Float64Type = {
                 rt::temp!(t_2, vector_f64);
-                vector_f64::ctor_vector_f64_ref(t_2.p(), &raw const raw_elements);
+                vector_f64::ctor_vector_f64_ref(t_2.p(), raw_elements);
                 FloatOperationTyper_64::Set(
                     t_2.live(),
                     0,
@@ -22396,15 +22396,15 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float64Type {
         }
         // 2. Set with only NaN and -0.0.
         {
-            let mut raw_elements = rt::room!(vector_f64);
+            rt::local!(raw_elements, vector_f64);
             vector_f64::ctor_initializer_list_f64(
-                &raw mut raw_elements,
+                raw_elements,
                 initializer_list_f64 { __begin_: &[nan, -0.0, nan] as *const [f64; 3] as *const f64, __size_: 3 },
             );
-            let _raw_elements_2 = rt::guard(&raw mut raw_elements);
+            let _raw_elements_2 = rt::guard(raw_elements);
             let result: Float64Type = {
                 rt::temp!(t_27, vector_f64);
-                vector_f64::ctor_vector_f64_ref(t_27.p(), &raw const raw_elements);
+                vector_f64::ctor_vector_f64_ref(t_27.p(), raw_elements);
                 FloatOperationTyper_64::Set(
                     t_27.live(),
                     0,

@@ -61,7 +61,7 @@ use crate::src::tracing::trace_event::{
     TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
     kEnabledForRecording_CategoryGroupEnabledFlags,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub static MicrotaskQueue_kRingBufferOffset: rt::Const<usize> =
     rt::Const::new(offset_of!(MicrotaskQueue, ring_buffer_));
@@ -386,13 +386,13 @@ pub unsafe fn ExtractMicrotaskAttribution(task: Tagged_Microtask) -> MicrotaskAt
 impl MicrotaskQueue {
     pub unsafe fn RunMicrotasks(this: *mut Self, isolate: *mut Isolate) -> i32 {
         let _scope = rt::scoped(SetIsRunningMicrotasks::new(&raw mut (*this).is_running_microtasks_));
-        let mut suppress = rt::room!(Isolate_SuppressMicrotaskExecutionScope);
+        rt::local!(suppress, Isolate_SuppressMicrotaskExecutionScope);
         Isolate_SuppressMicrotaskExecutionScope::ctor(
-            &raw mut suppress,
+            suppress,
             isolate as *mut crate::include::v8_isolate::Isolate,
             this as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
         );
-        let _suppress = rt::guard(&raw mut suppress);
+        let _suppress = rt::guard(suppress);
         if Self::size(this) == 0 {
             Self::OnCompleted(this, isolate);
             return 0;

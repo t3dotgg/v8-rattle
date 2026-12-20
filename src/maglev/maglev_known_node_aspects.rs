@@ -1003,9 +1003,9 @@ impl KnownNodeAspects {
         let keep_invariant_loads: bool = !loop_effects.is_null() && !(*loop_effects).unstable_aspects_cleared;
         let mut same_load = KnownNodeAspects_MergeForLoop_Lambda_345 { _empty: 0 };
         let mut merge_constant_properties = KnownNodeAspects_MergeForLoop_Lambda_350 { same_load: &raw mut same_load };
-        let mut objects_written = rt::room!(ZoneSet_ValueNode_ptr);
-        ZoneSet_ValueNode_ptr::ctor(&raw mut objects_written, zone);
-        let _objects_written = rt::guard(&raw mut objects_written);
+        rt::local!(objects_written, ZoneSet_ValueNode_ptr);
+        ZoneSet_ValueNode_ptr::ctor(objects_written, zone);
+        let _objects_written = rt::guard(objects_written);
         if keep_invariant_loads {
             let range_1: *const ZoneSet_ValueNode_ptr = &raw const (*loop_effects).objects_written;
             let mut begin_1 = set_ValueNode_ptr_02b1::begin(range_1 as *const set_ValueNode_ptr_02b1);
@@ -1013,7 +1013,7 @@ impl KnownNodeAspects {
             while op_ne___tree_const_iterator_ValueNode_ptr_3da6_ref(begin_1, end_1) {
                 let obj = *__tree_const_iterator_ValueNode_ptr_3da6::op_deref(&raw const begin_1);
                 set_ValueNode_ptr_02b1::__Cr_insert_ValueNode_ptr_ref_920a7(
-                    &raw mut objects_written.base,
+                    objects_written as *mut set_ValueNode_ptr_02b1,
                     &mut ValueNode::UnwrapIdentities(obj),
                 );
                 __tree_const_iterator_ValueNode_ptr_3da6::op_inc(&raw mut begin_1);
@@ -1024,7 +1024,7 @@ impl KnownNodeAspects {
             optional_LoopInvariantPropertyFilter::emplace_daf2(
                 &raw mut filter,
                 &raw mut loop_effects,
-                &raw mut objects_written,
+                objects_written,
                 &mut { this },
             );
         }
@@ -2617,7 +2617,7 @@ impl KnownNodeAspects {
         value: *mut ValueNode,
         assigned: MaybeAssignedFlag,
     ) {
-        rt::large!(aliased_slots, SmallZoneVector_tuple_ValueNode_ptr_i32_8);
+        rt::local!(aliased_slots, SmallZoneVector_tuple_ValueNode_ptr_i32_8);
         Self::ClearAliasedContextSlotsFor(aliased_slots, this, graph, context, offset, value);
         let inserted_or_updated = Self::SetContextCachedValue(this, context, offset, value, assigned);
         if !inserted_or_updated {
@@ -3358,7 +3358,7 @@ impl NodeInfo_AlternativeNodes {
 
     #[inline]
     pub unsafe fn has_none(this: *const Self) -> bool {
-        rt::large!(t_1, Self);
+        rt::local!(t_1, Self);
         Self::ctor(t_1);
         op_eq_ValueNode_ptr_6(&raw const (*this).store_, &raw const (*t_1).store_)
     }

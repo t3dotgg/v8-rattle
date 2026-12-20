@@ -52,26 +52,26 @@ impl ManagedZones {
             }
         }
         let platform_page_allocator = GetPlatformPageAllocator();
-        let mut memory = rt::room!(VirtualMemory);
+        rt::local!(memory, VirtualMemory);
         VirtualMemory::ctor_PageAllocator_ptr(
-            &raw mut memory,
+            memory,
             platform_page_allocator,
             bytes,
             PageAllocator_AllocationHint::new(),
             Self::kMinZonePageAlignment,
             PageAllocator::kReadWrite,
         );
-        let _memory = rt::guard(&raw mut memory);
-        if !VirtualMemory::IsReserved(&raw const memory) {
+        let _memory = rt::guard(memory);
+        if !VirtualMemory::IsReserved(memory) {
             *ret = optional_VirtualMemory::new_nullopt_t(nullopt);
             return;
         }
         rt::check!(
-            IsAligned_usize_usize(VirtualMemory::address(&raw const memory), Self::kMinZonePageAlignment),
+            IsAligned_usize_usize(VirtualMemory::address(memory), Self::kMinZonePageAlignment),
             V8_Fatal,
             c"IsAligned(memory.address(), kMinZonePageAlignment)"
         );
-        optional_VirtualMemory::ctor_VirtualMemory_0(ret, &raw mut memory);
+        optional_VirtualMemory::ctor_VirtualMemory_0(ret, memory);
     }
 
     #[inline]
@@ -85,16 +85,16 @@ impl ManagedZones {
         Self::GetOrCreateMemoryForSegment(&raw mut maybe_reservation, isolate, bytes);
         let _maybe_reservation = rt::guard(&raw mut maybe_reservation);
         if optional_VirtualMemory::to_bool(&raw const maybe_reservation) {
-            let mut reservation = rt::room!(VirtualMemory);
+            rt::local!(reservation, VirtualMemory);
             VirtualMemory::ctor_VirtualMemory_ref(
-                &raw mut reservation,
+                reservation,
                 optional_VirtualMemory::value(&raw mut maybe_reservation),
             );
-            let _reservation = rt::guard(&raw mut reservation);
-            memory = VirtualMemory::address(&raw const reservation) as *mut rt::c_void;
+            let _reservation = rt::guard(reservation);
+            memory = VirtualMemory::address(reservation) as *mut rt::c_void;
             // Don't let the reservation be freed by destructor. From now on the
             // reservation will be managed via a pair {memory, bytes}.
-            VirtualMemory::Reset(&raw mut reservation);
+            VirtualMemory::Reset(reservation);
         }
         AllocationResult_void_ptr { ptr: memory, count: bytes }
     }
@@ -238,14 +238,11 @@ impl TracingAccountingAllocator {
             return;
         }
         (*this).memory_traffic_since_last_report_ = 0;
-        let mut trace_str = rt::room!(string);
-        Self::Dump(&raw mut trace_str, this, true);
-        let _trace_str = rt::guard(&raw mut trace_str);
+        rt::local!(trace_str, string);
+        Self::Dump(trace_str, this, true);
+        let _trace_str = rt::guard(trace_str);
         if (*v8_flags.p()).trace_zone_stats.to_bool() {
-            PrintF(
-                c"{\"type\": \"v8-zone-trace\", \"stats\": %s}\n".as_ptr(),
-                rt::va!(string::c_str(&raw const trace_str)),
-            );
+            PrintF(c"{\"type\": \"v8-zone-trace\", \"stats\": %s}\n".as_ptr(), rt::va!(string::c_str(trace_str)));
         }
         if (__atomic_base_u32_0::load(&raw const (*TracingFlags_zone_stats.p()).base.base, memory_order_relaxed)
             & TracingCategoryObserver::ENABLED_BY_TRACING)
@@ -254,7 +251,7 @@ impl TracingAccountingAllocator {
     }
 
     pub unsafe fn Dump(ret: *mut string, this: *mut Self, dump_details: bool) {
-        rt::large!(out, ostringstream);
+        rt::local!(out, ostringstream);
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         // Note: Neither isolate nor zones are locked, so be careful with accesses
@@ -396,6 +393,9 @@ impl TracingAccountingAllocator {
     }
 }
 
+pub static AccountingAllocator_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal19AccountingAllocatorE"));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccountingAllocator_vtable {
@@ -484,6 +484,10 @@ impl AccountingAllocator {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 }
 
+pub static TracingAccountingAllocator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal26TracingAccountingAllocatorE", AccountingAllocator_TYPE_INFO.p()),
+);
+
 // TODO(479122452): Consider merging this into `AccountingAllocator`,
 // or at least use `TracingAccountingAllocator` in more places instead.
 // As of 2026-01, we are often creating Zones from `AccountingAllocator`s,
@@ -512,7 +516,7 @@ pub struct TracingAccountingAllocator_vtable {
 pub static TracingAccountingAllocator_VTABLE: rt::Const<(rt::VTable<TracingAccountingAllocator_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: TracingAccountingAllocator_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: TracingAccountingAllocator_vtable {
             destroy: TracingAccountingAllocator::dtor,
             delete: |p0| unsafe {

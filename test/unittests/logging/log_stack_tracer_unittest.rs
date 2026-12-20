@@ -145,23 +145,23 @@ pub unsafe fn IsAddressWithinFuncCode_Local_Context(
 pub unsafe fn construct_call(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
     let isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
-    let mut frame_iterator = rt::room!(StackFrameIterator);
-    StackFrameIterator::ctor(&raw mut frame_iterator, isolate);
-    rt::check!(StackFrame::is_exit(StackFrameIterator::frame(&raw const frame_iterator)) || StackFrame::is_builtin_exit(StackFrameIterator::frame(&raw const frame_iterator)) || StackFrame::is_api_callback_exit(StackFrameIterator::frame(&raw const frame_iterator)), V8_Fatal, c"frame_iterator.frame()->is_exit() || frame_iterator.frame()->is_builtin_exit() || frame_iterator.frame()->is_api_callback_exit()");
-    StackFrameIterator::Advance(&raw mut frame_iterator);
+    rt::local!(frame_iterator, StackFrameIterator);
+    StackFrameIterator::ctor(frame_iterator, isolate);
+    rt::check!(StackFrame::is_exit(StackFrameIterator::frame(frame_iterator)) || StackFrame::is_builtin_exit(StackFrameIterator::frame(frame_iterator)) || StackFrame::is_api_callback_exit(StackFrameIterator::frame(frame_iterator)), V8_Fatal, c"frame_iterator.frame()->is_exit() || frame_iterator.frame()->is_builtin_exit() || frame_iterator.frame()->is_api_callback_exit()");
+    StackFrameIterator::Advance(frame_iterator);
     rt::check!(
-        StackFrame::is_construct(StackFrameIterator::frame(&raw const frame_iterator))
-            || StackFrame::is_fast_construct(StackFrameIterator::frame(&raw const frame_iterator)),
+        StackFrame::is_construct(StackFrameIterator::frame(frame_iterator))
+            || StackFrame::is_fast_construct(StackFrameIterator::frame(frame_iterator)),
         V8_Fatal,
         c"frame_iterator.frame()->is_construct() || frame_iterator.frame()->is_fast_construct()"
     );
-    StackFrameIterator::Advance(&raw mut frame_iterator);
-    let this_1 = StackFrameIterator::frame(&raw const frame_iterator) as *const StackFrame;
+    StackFrameIterator::Advance(frame_iterator);
+    let this_1 = StackFrameIterator::frame(frame_iterator) as *const StackFrame;
     if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) == StackFrame::STUB {
         // Skip over bytecode handler frame.
-        StackFrameIterator::Advance(&raw mut frame_iterator);
+        StackFrameIterator::Advance(frame_iterator);
     }
-    let calling_frame = StackFrameIterator::frame(&raw const frame_iterator);
+    let calling_frame = StackFrameIterator::frame(frame_iterator);
     rt::check!(StackFrame::is_javascript(calling_frame), V8_Fatal, c"calling_frame->is_javascript()");
     let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
     let mut fp = StackFrame::fp(calling_frame);
@@ -225,7 +225,7 @@ pub unsafe fn CreateFramePointerGrabberConstructor(context: Local_Context, const
 // function 'trace_func_name' with an actual EBP register value,
 // encoded as one or two Smis.
 pub unsafe fn CreateTraceCallerFunction(context: Local_Context, func_name: *const i8, trace_func_name: *const i8) {
-    rt::large!(trace_call_buf, array_i8_256);
+    rt::local!(trace_call_buf, array_i8_256);
     SNPrintF(
         span_i8::new_i8_256(trace_call_buf),
         c"function %s() {  fp = new FPGrabber();  %s(fp.low_bits, fp.high_bits);}".as_ptr(),
@@ -284,7 +284,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // BUG(1303) Inlining of JSFuncDoTrace() in JSTrace below breaks this test.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).turbo_inlining, false);
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
@@ -293,9 +293,9 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Create global function JSFuncDoTrace which calls
         // extension function trace() with the current frame pointer value.
         CreateTraceCallerFunction(context, c"JSFuncDoTrace".as_ptr(), c"trace".as_ptr());
@@ -432,7 +432,7 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         // This test does not pass with inlining enabled since inlined functions
         // don't appear in the stack trace.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).turbo_inlining, false);
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
@@ -441,9 +441,9 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Create global function JSFuncDoTrace which calls
         // extension function js_trace() with the current frame pointer value.
         CreateTraceCallerFunction(context, c"JSFuncDoTrace".as_ptr(), c"js_trace".as_ptr());
@@ -591,7 +591,7 @@ impl LogStackTracerTest_PureCStackTrace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
@@ -600,9 +600,9 @@ impl LogStackTracerTest_PureCStackTrace_Test {
         let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let _cmp = CmpEQImpl_i32_i32(10, CFunc(10));
         rt::check!(_cmp, V8_Fatal, c"10 == CFunc(10)");
     }
@@ -709,9 +709,9 @@ impl LogStackTracerTest_JsEntrySp_Test {
         let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(TraceExtension::GetJsEntrySp() == 0, V8_Fatal, c"!i::TraceExtension::GetJsEntrySp()");
         CompileRun(c"a = 1; b = a + 1;".as_ptr());
         rt::check!(TraceExtension::GetJsEntrySp() == 0, V8_Fatal, c"!i::TraceExtension::GetJsEntrySp()");

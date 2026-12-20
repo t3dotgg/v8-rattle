@@ -42,7 +42,7 @@ use crate::src::objects::tagged_field::{
 };
 #[cfg(feature = "metagen")]
 use crate::src::objects::lookup_table::LookupTable_10;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl EnumCache {
     #[inline]

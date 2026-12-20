@@ -2204,18 +2204,18 @@ pub static VisitorTest_DispatchTraceWeakGCed_Test_VTABLE: rt::Const<(
 
 impl VisitorTest_DispatchTraceWeakGCed_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ref_ = rt::room!(BasicMember_GCed_53e2);
+        rt::local!(ref_, BasicMember_GCed_53e2);
         BasicMember_GCed_53e2::ctor(
-            &raw mut ref_,
+            ref_,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f4093(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base.base,
             )),
         );
         let mut visitor = CheckingVisitor::new_void_ptr(
-            BasicMember_GCed_53e2::to_GCed_ptr(&raw const ref_) as *const rt::c_void,
-            BasicMember_GCed_53e2::to_GCed_ptr(&raw const ref_) as *const rt::c_void,
+            BasicMember_GCed_53e2::to_GCed_ptr(ref_) as *const rt::c_void,
+            BasicMember_GCed_53e2::to_GCed_ptr(ref_) as *const rt::c_void,
         );
-        Visitor::Trace_GCed_BasicMember_GCed_53e2_ref(&raw mut visitor.base.base.base, &raw const ref_);
+        Visitor::Trace_GCed_BasicMember_GCed_53e2_ref(&raw mut visitor.base.base.base, ref_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_i8_ptr_i8_ptr_mutrtcvoid_GCed_ptr_1434_ca1c4(
@@ -2223,7 +2223,7 @@ impl VisitorTest_DispatchTraceWeakGCed_Test {
                 c"nullptr".as_ptr(),
                 c"ref.Get()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                BasicMember_GCed_53e2::Get(&raw const ref_),
+                BasicMember_GCed_53e2::Get(ref_),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2376,11 +2376,11 @@ impl VisitorTest_DispatchTraceWeakGCedMixin_Test {
                 }
             }
         }
-        let mut ref_ = rt::room!(BasicMember_GCedMixin_b234);
-        BasicMember_GCedMixin_b234::ctor(&raw mut ref_, gced_mixin);
+        rt::local!(ref_, BasicMember_GCedMixin_b234);
+        BasicMember_GCedMixin_b234::ctor(ref_, gced_mixin);
         let mut visitor =
             CheckingVisitor::new_void_ptr(gced_mixin as *const rt::c_void, gced_mixin_app as *const rt::c_void);
-        Visitor::Trace_GCedMixin(&raw mut visitor.base.base.base, &raw const ref_);
+        Visitor::Trace_GCedMixin(&raw mut visitor.base.base.base, ref_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_GCedMixin(
@@ -2388,7 +2388,7 @@ impl VisitorTest_DispatchTraceWeakGCedMixin_Test {
                 c"nullptr".as_ptr(),
                 c"ref.Get()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                BasicMember_GCedMixin_b234::Get(&raw const ref_),
+                BasicMember_GCedMixin_b234::Get(ref_),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3587,7 +3587,7 @@ impl GCedWithMultipleMember_Member_GCedWithComposite {
     pub unsafe fn new() -> Self {
         Self {
             fields: {
-                rt::large!(v_1, [BasicMember_501a; 17]);
+                rt::local!(v_1, [BasicMember_501a; 17]);
                 rt::construct_array(v_1 as *mut BasicMember_501a, 17usize, |e_2| *e_2 = BasicMember_501a::new());
                 *v_1
             },
@@ -4116,7 +4116,7 @@ impl GCedWithMultipleComposite {
     pub unsafe fn new() -> Self {
         Self {
             fields: {
-                rt::large!(v_1, [Composite; 17]);
+                rt::local!(v_1, [Composite; 17]);
                 rt::construct_array(v_1 as *mut Composite, 17usize, |e_2| _ = Composite::new());
                 *v_1
             },

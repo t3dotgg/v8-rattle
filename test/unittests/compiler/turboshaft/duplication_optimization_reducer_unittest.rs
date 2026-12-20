@@ -186,7 +186,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__6cf17(
             test,
             this as *mut ReducerTest,
@@ -556,7 +556,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d1e19(
             test,
             this as *mut ReducerTest,
@@ -900,7 +900,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__fda71(
             test,
             this as *mut ReducerTest,
@@ -1186,7 +1186,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4633f(
             test,
             this as *mut ReducerTest,
@@ -1509,7 +1509,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a050f(
             test,
             this as *mut ReducerTest,
@@ -1828,7 +1828,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__9fa95(
             test,
             this as *mut ReducerTest,
@@ -1940,7 +1940,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestB
             ConstOrV_Word32_u32::new_Word32(a),
             ConstOrV_Word32_u32::new_Word32(b),
         );
-        rt::large!(loop_, LoopLabel_Word32);
+        rt::local!(loop_, LoopLabel_Word32);
         LoopLabel_Word32::ctor_TestInstance(loop_, Asm, SourceLocation::CurrentIfDebug());
         let _loop = rt::guard(loop_);
         AssemblerOpInterface_ad9f::ControlFlowHelper_Goto_LoopLabel_Word32(
@@ -2055,7 +2055,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__07ffb(
             test,
             this as *mut ReducerTest,

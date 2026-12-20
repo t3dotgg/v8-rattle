@@ -1703,21 +1703,21 @@ pub unsafe fn TestBuiltinsIsTraceCategoryEnabled(platform: *mut MockTracingPlatf
     CcTest::InitializeVM();
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(&raw mut env));
+    let _env = rt::guard(env);
+    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(env));
     rt::check!(!binding.base.base.IsEmpty(), V8_Fatal, c"!binding.IsEmpty()");
     let undefined = Undefined(isolate);
     let isTraceCategoryEnabled: Local_Function =
         MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const binding),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"isTraceCategoryEnabled".as_ptr())),
         ))
         .As_Function();
@@ -1726,7 +1726,7 @@ pub unsafe fn TestBuiltinsIsTraceCategoryEnabled(platform: *mut MockTracingPlatf
         let mut argv: [Local_Value; 1] = [Local_Value::new_String_(v8_str(c"v8-cat".as_ptr()))];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const isTraceCategoryEnabled),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             1,
             &raw mut argv as *mut Local_Value,
@@ -1743,7 +1743,7 @@ pub unsafe fn TestBuiltinsIsTraceCategoryEnabled(platform: *mut MockTracingPlatf
         let mut argv: [Local_Value; 1] = [Local_Value::new_String_(v8_str(c"cat".as_ptr()))];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const isTraceCategoryEnabled),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             1,
             &raw mut argv as *mut Local_Value,
@@ -1759,7 +1759,7 @@ pub unsafe fn TestBuiltinsIsTraceCategoryEnabled(platform: *mut MockTracingPlatf
     let mut argv: [Local_Value; 1] = [Local_Value::new_String_(v8_str(c"v8-cat€".as_ptr()))];
     let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const isTraceCategoryEnabled),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Primitive(undefined),
         1,
         &raw mut argv as *mut Local_Value,
@@ -1816,20 +1816,20 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::GetCurrentContext(isolate);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(&raw mut env));
+    let _env = rt::guard(env);
+    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(env));
     rt::check!(!binding.base.base.IsEmpty(), V8_Fatal, c"!binding.IsEmpty()");
     let undefined = Undefined(isolate);
     let trace: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const binding),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"trace".as_ptr())),
     ))
     .As_Function();
@@ -1847,7 +1847,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         ];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const trace),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             5,
             &raw mut argv as *mut Local_Value,
@@ -1881,7 +1881,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         ];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const trace),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             5,
             &raw mut argv as *mut Local_Value,
@@ -1926,7 +1926,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         ];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const trace),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             5,
             &raw mut argv as *mut Local_Value,
@@ -1956,7 +1956,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
         let data = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             TestBuiltinsTrace_Lambda_371::to_fn(&TestBuiltinsTrace_Lambda_371 { _empty: 0 }),
             Local_Data::new(),
             0,
@@ -1972,7 +1972,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         ];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const trace),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             5,
             &raw mut argv as *mut Local_Value,
@@ -2006,7 +2006,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         ];
         let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const trace),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_Primitive(undefined),
             5,
             &raw mut argv as *mut Local_Value,
@@ -2029,7 +2029,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
     let name = v8_str(c"name".as_ptr());
     let data = Object::New(isolate);
     let toJSON = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         TestBuiltinsTrace_Lambda_420::to_fn(&TestBuiltinsTrace_Lambda_420 { _empty: 0 }),
         Local_Data::new(),
         0,
@@ -2038,7 +2038,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const data),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"toJSON".as_ptr())),
         Local_Value::new_Function(toJSON),
     ));
@@ -2051,7 +2051,7 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
     ];
     let result: Local_Boolean = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const trace),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Primitive(undefined),
         5,
         &raw mut argv as *mut Local_Value,

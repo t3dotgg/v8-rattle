@@ -76,7 +76,7 @@ impl FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_u32);
+        rt::local!(r, WasmRunner_u32);
         WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         // Entry: 16. MemoryCopy: 1000. Constant: 1. Total: 1017.
@@ -213,7 +213,7 @@ impl FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_u32);
+        rt::local!(r, WasmRunner_u32);
         WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         // Entry: 16. MemoryGrow: 10000. Constant: 1. Total: 10017.

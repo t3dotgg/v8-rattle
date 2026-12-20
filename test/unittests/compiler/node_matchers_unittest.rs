@@ -8304,11 +8304,11 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8349,7 +8349,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &BranchMatcher::Branch(&raw const matcher),
+                    &BranchMatcher::Branch(matcher),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8376,7 +8376,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &BranchMatcher::IfTrue(&raw const matcher),
+                    &BranchMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8403,7 +8403,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &BranchMatcher::IfFalse(&raw const matcher),
+                    &BranchMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8445,11 +8445,11 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8490,7 +8490,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &BranchMatcher::Branch(&raw const matcher),
+                    &BranchMatcher::Branch(matcher),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8517,7 +8517,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &BranchMatcher::IfTrue(&raw const matcher),
+                    &BranchMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8544,7 +8544,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &BranchMatcher::IfFalse(&raw const matcher),
+                    &BranchMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8591,11 +8591,11 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 CommonOperatorBuilder::IfValue(GraphTest::common(this as *mut GraphTest), 33, 0, branch_hint::kNone),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -8636,7 +8636,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &BranchMatcher::Branch(&raw const matcher),
+                    &BranchMatcher::Branch(matcher),
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8663,7 +8663,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &BranchMatcher::IfTrue(&raw const matcher),
+                    &BranchMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8690,7 +8690,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &BranchMatcher::IfFalse(&raw const matcher),
+                    &BranchMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8829,11 +8829,11 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8884,11 +8884,11 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8924,11 +8924,11 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             }
         }
         {
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, zero);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, zero);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -9260,11 +9260,11 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 CommonOperatorBuilder::IfValue(GraphTest::common(this as *mut GraphTest), 2, 0, branch_hint::kNone),
                 branch,
             );
-            let mut matcher = rt::room!(BranchMatcher);
-            BranchMatcher::ctor(&raw mut matcher, branch);
+            rt::local!(matcher, BranchMatcher);
+            BranchMatcher::ctor(matcher, branch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(BranchMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -9508,11 +9508,11 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -9553,7 +9553,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &DiamondMatcher::Branch(&raw const matcher),
+                    &DiamondMatcher::Branch(matcher),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9580,7 +9580,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &DiamondMatcher::IfTrue(&raw const matcher),
+                    &DiamondMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9607,7 +9607,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &DiamondMatcher::IfFalse(&raw const matcher),
+                    &DiamondMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9634,7 +9634,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"merge".as_ptr(),
                     c"matcher.Merge()".as_ptr(),
                     &raw const merge,
-                    &DiamondMatcher::Merge(&raw const matcher),
+                    &DiamondMatcher::Merge(matcher),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9682,11 +9682,11 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -9727,7 +9727,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &DiamondMatcher::Branch(&raw const matcher),
+                    &DiamondMatcher::Branch(matcher),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9754,7 +9754,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &DiamondMatcher::IfTrue(&raw const matcher),
+                    &DiamondMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9781,7 +9781,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &DiamondMatcher::IfFalse(&raw const matcher),
+                    &DiamondMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9808,7 +9808,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"merge".as_ptr(),
                     c"matcher.Merge()".as_ptr(),
                     &raw const merge,
-                    &DiamondMatcher::Merge(&raw const matcher),
+                    &DiamondMatcher::Merge(matcher),
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9856,11 +9856,11 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if_false,
                 if_true,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -9901,7 +9901,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &DiamondMatcher::Branch(&raw const matcher),
+                    &DiamondMatcher::Branch(matcher),
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9928,7 +9928,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &DiamondMatcher::IfTrue(&raw const matcher),
+                    &DiamondMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9955,7 +9955,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &DiamondMatcher::IfFalse(&raw const matcher),
+                    &DiamondMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9982,7 +9982,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                     c"merge".as_ptr(),
                     c"matcher.Merge()".as_ptr(),
                     &raw const merge,
-                    &DiamondMatcher::Merge(&raw const matcher),
+                    &DiamondMatcher::Merge(matcher),
                 );
                 let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10132,11 +10132,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_true,
                 if_value,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -10198,11 +10198,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_false,
                 if_value,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -10264,11 +10264,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -10309,7 +10309,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                     c"branch".as_ptr(),
                     c"matcher.Branch()".as_ptr(),
                     &raw const branch,
-                    &DiamondMatcher::Branch(&raw const matcher),
+                    &DiamondMatcher::Branch(matcher),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10336,7 +10336,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                     c"if_true".as_ptr(),
                     c"matcher.IfTrue()".as_ptr(),
                     &raw const if_true,
-                    &DiamondMatcher::IfTrue(&raw const matcher),
+                    &DiamondMatcher::IfTrue(matcher),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10363,7 +10363,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                     c"if_false".as_ptr(),
                     c"matcher.IfFalse()".as_ptr(),
                     &raw const if_false,
-                    &DiamondMatcher::IfFalse(&raw const matcher),
+                    &DiamondMatcher::IfFalse(matcher),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10390,7 +10390,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                     c"merge".as_ptr(),
                     c"matcher.Merge()".as_ptr(),
                     &raw const merge,
-                    &DiamondMatcher::Merge(&raw const matcher),
+                    &DiamondMatcher::Merge(matcher),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10559,11 +10559,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_false,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -10621,11 +10621,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -10683,11 +10683,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -10759,11 +10759,11 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if_true,
                 if_false,
             );
-            let mut matcher = rt::room!(DiamondMatcher);
-            DiamondMatcher::ctor(&raw mut matcher, merge);
+            rt::local!(matcher, DiamondMatcher);
+            DiamondMatcher::ctor(matcher, merge);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(&raw const matcher)),
+                    assertion_result: AssertionResult::new_bool_0(DiamondMatcher::Matched(matcher)),
                     expected_result: false,
                 };
                 let _gtest_are__10 = rt::guard(&raw mut gtest_are_);

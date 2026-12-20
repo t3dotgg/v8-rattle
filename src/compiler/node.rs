@@ -377,7 +377,7 @@ impl Node {
     }
 
     pub unsafe fn Print_i32(this: *const Self, depth: i32) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         Self::Print_ostream_ref(this, os as *mut ostream, depth);

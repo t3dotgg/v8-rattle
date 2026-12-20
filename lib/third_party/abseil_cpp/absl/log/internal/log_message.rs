@@ -149,10 +149,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_i8_ptr(this: *mut Self, v: *const *mut i8) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            op_shl_char_traits_i8_i8_ptr(stream(&raw mut view), NullGuard_i8_ptr::Guard(*v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            op_shl_char_traits_i8_i8_ptr(stream(view), NullGuard_i8_ptr::Guard(*v));
         }
         this
     }
@@ -160,10 +160,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_const_i8_ptr(this: *mut Self, v: *const *const i8) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            op_shl_char_traits_i8_i8_ptr(stream(&raw mut view), NullGuard_const_i8_ptr::Guard(*v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            op_shl_char_traits_i8_i8_ptr(stream(view), NullGuard_const_i8_ptr::Guard(*v));
         }
         this
     }
@@ -171,10 +171,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_i32_i32_ref_350(this: *mut Self, v: *const i32) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_i32::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_i32::Guard(v));
         }
         this
     }
@@ -182,10 +182,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_isize_isize_ref_350(this: *mut Self, v: *const isize) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_isize(stream(&raw mut view), *NullGuard_isize::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_isize(stream(view), *NullGuard_isize::Guard(v));
         }
         this
     }
@@ -193,10 +193,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_InstOp(this: *mut Self, v: *const InstOp) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_InstOp::Guard(v) as i32);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_InstOp::Guard(v) as i32);
         }
         this
     }
@@ -204,10 +204,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_Op(this: *mut Self, v: *const Prefilter_Op) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_Op::Guard(v) as i32);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_Op::Guard(v) as i32);
         }
         this
     }
@@ -215,10 +215,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_Anchor(this: *mut Self, v: *const RE2_Anchor) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_Anchor::Guard(v) as i32);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_Anchor::Guard(v) as i32);
         }
         this
     }
@@ -226,10 +226,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_Encoding(this: *mut Self, v: *const RE2_Options_Encoding) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_Encoding::Guard(v) as i32);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_Encoding::Guard(v) as i32);
         }
         this
     }
@@ -237,10 +237,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_RegexpOp(this: *mut Self, v: *const RegexpOp) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_i32(stream(&raw mut view), *NullGuard_RegexpOp::Guard(v) as i32);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_i32(stream(view), *NullGuard_RegexpOp::Guard(v) as i32);
         }
         this
     }
@@ -248,10 +248,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_path(this: *mut Self, v: *const path) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            op_shl_i8_char_traits_i8(stream(&raw mut view), NullGuard_path::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            op_shl_i8_char_traits_i8(stream(view), NullGuard_path::Guard(v));
         }
         this
     }
@@ -259,10 +259,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_string_ptr(this: *mut Self, v: *const *mut string) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_void_ptr(stream(&raw mut view), *NullGuard_string_ptr::Guard(v) as *const rt::c_void);
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_void_ptr(stream(view), *NullGuard_string_ptr::Guard(v) as *const rt::c_void);
         }
         this
     }
@@ -270,10 +270,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_u8(this: *mut Self, v: *const u8) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            op_shl_char_traits_i8_u8(stream(&raw mut view), *NullGuard_u8::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            op_shl_char_traits_i8_u8(stream(view), *NullGuard_u8::Guard(v));
         }
         this
     }
@@ -281,10 +281,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_usize_usize_ref_350(this: *mut Self, v: *const usize) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_usize(stream(&raw mut view), *NullGuard_usize::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_usize(stream(view), *NullGuard_usize::Guard(v));
         }
         this
     }
@@ -292,10 +292,10 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn op_shl_u16_u16_ref_350(this: *mut Self, v: *const u16) -> *mut Self {
         {
-            let mut view = rt::room!(LogMessage_OstreamView);
-            ctor_LogMessageData_ref(&raw mut view, (*this).data_.op_deref_LogMessageData_ptr_0());
-            let _view = rt::guard(&raw mut view);
-            ostream::op_shl_u16(stream(&raw mut view), *NullGuard_u16::Guard(v));
+            rt::local!(view, LogMessage_OstreamView);
+            ctor_LogMessageData_ref(view, (*this).data_.op_deref_LogMessageData_ptr_0());
+            let _view = rt::guard(view);
+            ostream::op_shl_u16(stream(view), *NullGuard_u16::Guard(v));
         }
         this
     }

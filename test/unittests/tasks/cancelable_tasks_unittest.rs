@@ -1034,7 +1034,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksStarted_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
         let mut result2 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -1044,7 +1044,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksStarted_Test {
             ),
         );
         let _runner1 = rt::guard(runner1);
-        rt::large!(runner2, ThreadedRunner);
+        rt::local!(runner2, ThreadedRunner);
         ThreadedRunner::ctor(
             runner2,
             CancelableTaskManagerTest::NewTask(
@@ -1220,7 +1220,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRun_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
         let mut result2 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -1230,7 +1230,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRun_Test {
             ),
         );
         let _runner1 = rt::guard(runner1);
-        rt::large!(runner2, ThreadedRunner);
+        rt::local!(runner2, ThreadedRunner);
         ThreadedRunner::ctor(
             runner2,
             CancelableTaskManagerTest::NewTask(
@@ -1401,7 +1401,7 @@ impl CancelableTaskManagerTest_RemoveBeforeCancelAndWait_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -1595,7 +1595,7 @@ impl CancelableTaskManagerTest_RemoveAfterCancelAndWait_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -2138,7 +2138,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRunTryAbortAll_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
         let mut result2 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -2148,7 +2148,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRunTryAbortAll_Test {
             ),
         );
         let _runner1 = rt::guard(runner1);
-        rt::large!(runner2, ThreadedRunner);
+        rt::local!(runner2, ThreadedRunner);
         ThreadedRunner::ctor(
             runner2,
             CancelableTaskManagerTest::NewTask(
@@ -2348,7 +2348,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksStartedTryAbortAll_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result1 = atomic_usize::new_usize(0);
         let mut result2 = atomic_usize::new_usize(0);
-        rt::large!(runner1, ThreadedRunner);
+        rt::local!(runner1, ThreadedRunner);
         ThreadedRunner::ctor(
             runner1,
             CancelableTaskManagerTest::NewTask(
@@ -2358,7 +2358,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksStartedTryAbortAll_Test {
             ),
         );
         let _runner1 = rt::guard(runner1);
-        rt::large!(runner2, ThreadedRunner);
+        rt::local!(runner2, ThreadedRunner);
         ThreadedRunner::ctor(
             runner2,
             CancelableTaskManagerTest::NewTask(

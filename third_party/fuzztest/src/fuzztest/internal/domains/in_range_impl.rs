@@ -479,23 +479,19 @@ impl InRangeImpl_i8 {
         if seed.to_bool() {
             return *optional_i8::__Cr_op_deref_8fbf7(&raw mut seed);
         }
-        let mut special = rt::room!(vector_i8);
+        rt::local!(special, vector_i8);
         vector_i8::ctor_initializer_list_i8(
-            &raw mut special,
+            special,
             initializer_list_i8 { __begin_: &[(*this).min_, (*this).max_] as *const [i8; 2] as *const i8, __size_: 2 },
         );
-        let _special = rt::guard(&raw mut special);
+        let _special = rt::guard(special);
         copy_if_41ec(
             begin_array_i8_4(InRangeImpl_i8_Init_default_specials.p()),
             end_array_i8_4(InRangeImpl_i8_Init_default_specials.p()),
-            back_inserter_vector_i8(&raw mut special),
+            back_inserter_vector_i8(special),
             InRangeImpl_i8_Init_Lambda_96 { this_: this },
         );
-        ChooseOneOr_vector_i8_Lambda(
-            &raw const special,
-            prng,
-            InRangeImpl_i8_Init_Lambda_101 { prng: &raw mut prng, this_: this },
-        )
+        ChooseOneOr_vector_i8_Lambda(special, prng, InRangeImpl_i8_Init_Lambda_101 { prng: &raw mut prng, this_: this })
     }
 }
 
@@ -507,23 +503,23 @@ impl InRangeImpl_i32 {
         if seed.__Cr_to_bool_const_7d003() {
             return *optional_i32::__Cr_op_deref_ddeea(&raw mut seed);
         }
-        let mut special = rt::room!(vector_i32);
+        rt::local!(special, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut special,
+            special,
             initializer_list_i32 {
                 __begin_: &[(*this).min_, (*this).max_] as *const [i32; 2] as *const i32,
                 __size_: 2,
             },
         );
-        let _special = rt::guard(&raw mut special);
+        let _special = rt::guard(special);
         copy_if_4179(
             begin_array_i32_4(InRangeImpl_i32_Init_default_specials.p()),
             end_array_i32_4(InRangeImpl_i32_Init_default_specials.p()),
-            back_inserter_vector_i32(&raw mut special),
+            back_inserter_vector_i32(special),
             InRangeImpl_i32_Init_Lambda_96 { this_: this },
         );
         ChooseOneOr_vector_i32_Lambda(
-            &raw const special,
+            special,
             prng,
             InRangeImpl_i32_Init_Lambda_101 { prng: &raw mut prng, this_: this },
         )
@@ -538,23 +534,19 @@ impl InRangeImpl_u8 {
         if seed.to_bool() {
             return *optional_u8::__Cr_op_deref_3a985(&raw mut seed);
         }
-        let mut special = rt::room!(vector_u8);
+        rt::local!(special, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut special,
+            special,
             initializer_list_u8 { __begin_: &[(*this).min_, (*this).max_] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        let _special = rt::guard(&raw mut special);
+        let _special = rt::guard(special);
         copy_if_b829(
             begin_array_u8_4(InRangeImpl_u8_Init_default_specials.p()),
             end_array_u8_4(InRangeImpl_u8_Init_default_specials.p()),
-            back_inserter_vector_u8(&raw mut special),
+            back_inserter_vector_u8(special),
             InRangeImpl_u8_Init_Lambda_96 { this_: this },
         );
-        ChooseOneOr_vector_u8_Lambda(
-            &raw const special,
-            prng,
-            InRangeImpl_u8_Init_Lambda_101 { prng: &raw mut prng, this_: this },
-        )
+        ChooseOneOr_vector_u8_Lambda(special, prng, InRangeImpl_u8_Init_Lambda_101 { prng: &raw mut prng, this_: this })
     }
 }
 
@@ -566,23 +558,23 @@ impl InRangeImpl_u32 {
         if seed.to_bool() {
             return *optional_u32::__Cr_op_deref_7b1ba(&raw mut seed);
         }
-        let mut special = rt::room!(vector_u32);
+        rt::local!(special, vector_u32);
         vector_u32::ctor_initializer_list_u32(
-            &raw mut special,
+            special,
             initializer_list_u32 {
                 __begin_: &[(*this).min_, (*this).max_] as *const [u32; 2] as *const u32,
                 __size_: 2,
             },
         );
-        let _special = rt::guard(&raw mut special);
+        let _special = rt::guard(special);
         copy_if_1fb8(
             begin_array_u32_4(InRangeImpl_u32_Init_default_specials.p()),
             end_array_u32_4(InRangeImpl_u32_Init_default_specials.p()),
-            back_inserter_vector_u32(&raw mut special),
+            back_inserter_vector_u32(special),
             InRangeImpl_u32_Init_Lambda_96 { this_: this },
         );
         ChooseOneOr_vector_u32_Lambda(
-            &raw const special,
+            special,
             prng,
             InRangeImpl_u32_Init_Lambda_101 { prng: &raw mut prng, this_: this },
         )
@@ -998,40 +990,34 @@ impl InRangeImpl_i8 {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        let mut error_message = rt::room!(string);
-        string::ctor(&raw mut error_message);
-        let _error_message = rt::guard(&raw mut error_message);
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c"The value ".as_ptr()),
-        );
+        rt::local!(error_message, string);
+        string::ctor(error_message);
+        let _error_message = rt::guard(error_message);
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_i8(
             this,
             *corpus_value,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c" is not InRange(".as_ptr()),
-        );
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c" is not InRange(".as_ptr()));
         PrintValue_InRangeImpl_i8(
             this,
             (*this).min_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
         PrintValue_InRangeImpl_i8(
             this,
             (*this).max_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c")".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(&raw const error_message),
+            string::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -1050,40 +1036,34 @@ impl InRangeImpl_i32 {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        let mut error_message = rt::room!(string);
-        string::ctor(&raw mut error_message);
-        let _error_message = rt::guard(&raw mut error_message);
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c"The value ".as_ptr()),
-        );
+        rt::local!(error_message, string);
+        string::ctor(error_message);
+        let _error_message = rt::guard(error_message);
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_i32(
             this,
             *corpus_value,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c" is not InRange(".as_ptr()),
-        );
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c" is not InRange(".as_ptr()));
         PrintValue_InRangeImpl_i32(
             this,
             (*this).min_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
         PrintValue_InRangeImpl_i32(
             this,
             (*this).max_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c")".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(&raw const error_message),
+            string::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -1102,40 +1082,34 @@ impl InRangeImpl_u8 {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        let mut error_message = rt::room!(string);
-        string::ctor(&raw mut error_message);
-        let _error_message = rt::guard(&raw mut error_message);
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c"The value ".as_ptr()),
-        );
+        rt::local!(error_message, string);
+        string::ctor(error_message);
+        let _error_message = rt::guard(error_message);
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_u8(
             this,
             *corpus_value,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c" is not InRange(".as_ptr()),
-        );
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c" is not InRange(".as_ptr()));
         PrintValue_InRangeImpl_u8(
             this,
             (*this).min_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
         PrintValue_InRangeImpl_u8(
             this,
             (*this).max_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c")".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(&raw const error_message),
+            string::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -1154,40 +1128,34 @@ impl InRangeImpl_u32 {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        let mut error_message = rt::room!(string);
-        string::ctor(&raw mut error_message);
-        let _error_message = rt::guard(&raw mut error_message);
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c"The value ".as_ptr()),
-        );
+        rt::local!(error_message, string);
+        string::ctor(error_message);
+        let _error_message = rt::guard(error_message);
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_u32(
             this,
             *corpus_value,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(
-            FormatRawSink::new_string_void(&raw mut error_message),
-            &FormatSpecTemplate::new(c" is not InRange(".as_ptr()),
-        );
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c" is not InRange(".as_ptr()));
         PrintValue_InRangeImpl_u32(
             this,
             (*this).min_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c", ".as_ptr()));
         PrintValue_InRangeImpl_u32(
             this,
             (*this).max_,
-            FormatRawSink::new_string_void(&raw mut error_message),
+            FormatRawSink::new_string_void(error_message),
             print_mode::kSourceCode,
         );
-        Format(FormatRawSink::new_string_void(&raw mut error_message), &FormatSpecTemplate::new(c")".as_ptr()));
+        Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(&raw const error_message),
+            string::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,

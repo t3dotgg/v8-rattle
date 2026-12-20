@@ -150,7 +150,7 @@ pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
 }
 
 pub unsafe fn SHA1(data: *const u8, len: usize, out: *mut u8) {
-    rt::large!(s, sha1nfo);
+    rt::local!(s, sha1nfo);
     sha1_init(s);
     sha1_write(s, data as *const i8, len);
     rt::memcpy_inline(out as *mut rt::c_void, sha1_result(s) as *const rt::c_void, kShaDigestLength);

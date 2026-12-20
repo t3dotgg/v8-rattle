@@ -1380,7 +1380,7 @@ impl MachineLoweringReducer_636c {
     ) -> V_Word32 {
         match kind {
             object_is_op_kind::kBigInt | object_is_op_kind::kBigInt64 => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 if input_assumptions != object_is_op_input_assumptions::kBigInt {
@@ -1565,7 +1565,7 @@ impl MachineLoweringReducer_636c {
                         );
                     }
                 }
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_2 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -1747,7 +1747,7 @@ impl MachineLoweringReducer_636c {
                 );
             }
             object_is_op_kind::kNumber => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_3 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -1792,7 +1792,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kNumberOrUndefined => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_4 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -1853,7 +1853,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kNumberFitsInt32 => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_5 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -1914,7 +1914,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kNumberOrBigInt => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_6 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -1975,7 +1975,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kStringOrOddball => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_7 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -2033,7 +2033,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kString => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_8 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -2074,7 +2074,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kSymbol => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_9 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -2122,7 +2122,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             object_is_op_kind::kArrayBufferView => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_10 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -2206,7 +2206,7 @@ impl MachineLoweringReducer_636c {
                 );
             }
             object_is_op_kind::kStringOrStringWrapper => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_11 = rt::guard(done);
                 // Check for Smi if necessary.
@@ -2341,7 +2341,7 @@ impl MachineLoweringReducer_636c {
         let value_f64 = V_Float64::Cast_Float(value);
         match kind {
             numeric_kind::kFloat64Hole => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -2379,7 +2379,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             numeric_kind::kFloat64Undefined => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_2 = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -2417,7 +2417,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             numeric_kind::kFloat64UndefinedOrHole => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_3 = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -2499,7 +2499,7 @@ impl MachineLoweringReducer_636c {
                 );
             }
             numeric_kind::kSafeInteger => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_4 = rt::guard(done);
                 let trunc = AssemblerOpInterface_4706::Float64RoundToZero(
@@ -2547,7 +2547,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             numeric_kind::kInt32 => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_5 = rt::guard(done);
                 let v32 = AssemblerOpInterface_4706::TruncateFloat64ToInt32OverflowUndefined(
@@ -2664,7 +2664,7 @@ impl MachineLoweringReducer_636c {
                 return *result;
             }
             numeric_kind::kSmi => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_6 = rt::guard(done);
                 let v32 = AssemblerOpInterface_4706::TruncateFloat64ToInt32OverflowUndefined(
@@ -2807,7 +2807,7 @@ impl MachineLoweringReducer_636c {
                         ConstOrV_Word64_usize::new(kMinusZeroBits as usize),
                     );
                 } else {
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_7 = rt::guard(done);
                     let value_lo = AssemblerOpInterface_4706::Float64ExtractLowWord32(
@@ -2874,7 +2874,7 @@ impl MachineLoweringReducer_636c {
         kind: NumericKind,
         input_rep: FloatRepresentation,
     ) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         match kind {
@@ -2989,7 +2989,7 @@ impl MachineLoweringReducer_636c {
                 &builtin_NumberToString_Arguments { input: V_Number::Cast_Object(input) },
             )),
             convert_op_kind::kSmi => {
-                rt::large!(done, Label_Smi);
+                rt::local!(done, Label_Smi);
                 Label_Smi::ctor_2e7b(done, this, LabelBase_0_Smi::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Smi(
@@ -3026,13 +3026,13 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_901: *mut bool = get_0_bool_V_Smi(&raw mut parts);
-                let mut result: *mut V_Smi = get_1_bool_V_Smi(&raw mut parts);
+                let result: *mut V_Smi = get_1_bool_V_Smi(&raw mut parts);
                 V_Object::new_Smi(*result)
             }
             convert_op_kind::kHeapObject => {
-                let mut result = rt::room!(ScopedVar_HeapObject_4e26);
-                ScopedVar_HeapObject_4e26::ctor(&raw mut result, this, V_HeapObject::Cast_Object(input));
-                let _result = rt::guard(&raw mut result);
+                rt::local!(result, ScopedVar_HeapObject_4e26);
+                ScopedVar_HeapObject_4e26::ctor(result, this, V_HeapObject::Cast_Object(input));
+                let _result = rt::guard(result);
                 {
                     let mut state = rt::room!(AssemblerOpInterface_4706_ControlFlowHelper_IfState);
                     let mut iteration: i32 = 0;
@@ -3067,7 +3067,7 @@ impl MachineLoweringReducer_636c {
                         } != 0
                         {
                             Var_HeapObject_3b52::op_assign(
-                                &raw mut result.base,
+                                result as *mut Var_HeapObject_3b52,
                                 V_HeapObject::new_HeapNumber(AssemblerOpInterface_4706::ConvertInt32ToHeapNumber(
                                     &raw mut (*Self::Asm(this))
                                         .base_GraphVisitor_24f2
@@ -3103,7 +3103,7 @@ impl MachineLoweringReducer_636c {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                Var_HeapObject_3b52::to_V_Object_Object(&raw const result.base)
+                Var_HeapObject_3b52::to_V_Object_Object(result as *const Var_HeapObject_3b52)
             }
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
@@ -3121,7 +3121,7 @@ impl MachineLoweringReducer_636c {
         match kind {
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBigInt => {
                 let input_w64 = V_Word64::Cast_Untagged(input);
-                rt::large!(done, Label_BigInt);
+                rt::local!(done, Label_BigInt);
                 Label_BigInt::ctor_8ff4(done, this, LabelBase_0_BigInt::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_BigInt(
@@ -3213,7 +3213,7 @@ impl MachineLoweringReducer_636c {
                                 ConstOrV_Word32_u32::new_Word32(input_w32),
                             ));
                         }
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_2f73(
                             done,
                             this,
@@ -3221,7 +3221,7 @@ impl MachineLoweringReducer_636c {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_2 = rt::guard(done);
-                        rt::large!(overflow, Label);
+                        rt::local!(overflow, Label);
                         Label::ctor_172b(overflow, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                         let _overflow = rt::guard(overflow);
                         Self::TagSmiOrOverflow(this, input_w32, overflow, done);
@@ -3270,7 +3270,7 @@ impl MachineLoweringReducer_636c {
                             V8_Fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_2f73(
                             done,
                             this,
@@ -3333,7 +3333,7 @@ impl MachineLoweringReducer_636c {
                 } else if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word64().base) {
                     let input_w64 = V_Word64::Cast_Untagged(input);
                     if input_interpretation == convert_untagged_to_js_primitive_op_input_interpretation::kSigned {
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_2f73(
                             done,
                             this,
@@ -3341,7 +3341,7 @@ impl MachineLoweringReducer_636c {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_4 = rt::guard(done);
-                        rt::large!(outside_smi_range, Label);
+                        rt::local!(outside_smi_range, Label);
                         Label::ctor_172b(
                             outside_smi_range,
                             this,
@@ -3424,7 +3424,7 @@ impl MachineLoweringReducer_636c {
                             V8_Fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_2f73(
                             done,
                             this,
@@ -3497,10 +3497,10 @@ impl MachineLoweringReducer_636c {
                     }
                 } else {
                     let input_f64 = V_Float64::Cast_Untagged(input);
-                    rt::large!(done, Label_Number);
+                    rt::local!(done, Label_Number);
                     Label_Number::ctor_2f73(done, this, LabelBase_0_Number::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_6 = rt::guard(done);
-                    rt::large!(outside_smi_range, Label);
+                    rt::local!(outside_smi_range, Label);
                     Label::ctor_172b(outside_smi_range, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                     let _outside_smi_range_2 = rt::guard(outside_smi_range);
                     let v32 = AssemblerOpInterface_4706::TruncateFloat64ToInt32OverflowUndefined(
@@ -3682,7 +3682,7 @@ impl MachineLoweringReducer_636c {
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumberOrUndefined => {
                 let input_f64 = V_Float64::Cast_Untagged(input);
-                rt::large!(done, Label_Union_HeapNumber_Undefined);
+                rt::local!(done, Label_Union_HeapNumber_Undefined);
                 Label_Union_HeapNumber_Undefined::ctor_e00e(
                     done,
                     this,
@@ -3690,7 +3690,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_7 = rt::guard(done);
-                rt::large!(allocate_heap_number, Label);
+                rt::local!(allocate_heap_number, Label);
                 Label::ctor_172b(allocate_heap_number, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _allocate_heap_number = rt::guard(allocate_heap_number);
                 {
@@ -3899,7 +3899,7 @@ impl MachineLoweringReducer_636c {
                 ));
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBoolean => {
-                rt::large!(done, Label_Boolean);
+                rt::local!(done, Label_Boolean);
                 Label_Boolean::ctor_fb35(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_8 = rt::guard(done);
                 {
@@ -4146,7 +4146,7 @@ impl MachineLoweringReducer_636c {
                         V_Smi::Cast_JSPrimitive(object),
                     ));
                 } else if input_assumptions == convert_js_primitive_to_untagged_op_input_assumptions::kNumberOrOddball {
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done = rt::guard(done);
                     {
@@ -4305,7 +4305,7 @@ impl MachineLoweringReducer_636c {
                     let mut result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
                     return V_Untagged::new_Word32(*result);
                 } else {
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_2 = rt::guard(done);
                     AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -4376,7 +4376,7 @@ impl MachineLoweringReducer_636c {
                         )),
                     ));
                 } else {
-                    rt::large!(done, Label_Word64);
+                    rt::local!(done, Label_Word64);
                     Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_3 = rt::guard(done);
                     {
@@ -4550,7 +4550,7 @@ impl MachineLoweringReducer_636c {
                 }
             }
             convert_js_primitive_to_untagged_op_untagged_kind::kUint32 => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_4 = rt::guard(done);
                 {
@@ -4673,7 +4673,7 @@ impl MachineLoweringReducer_636c {
                         )),
                     ));
                 } else if input_assumptions == convert_js_primitive_to_untagged_op_input_assumptions::kNumberOrOddball {
-                    rt::large!(done, Label_Float64);
+                    rt::local!(done, Label_Float64);
                     Label_Float64::ctor_7913(
                         done,
                         this,
@@ -4968,7 +4968,7 @@ impl MachineLoweringReducer_636c {
                     }
                     return Var_Float64_a50e::to_V_Untagged_Untagged(&raw const result.base);
                 } else if input_assumptions == convert_js_primitive_to_untagged_op_input_assumptions::kNumberOrHole {
-                    rt::large!(done, Label_Float64);
+                    rt::local!(done, Label_Float64);
                     Label_Float64::ctor_7913(
                         done,
                         this,
@@ -5042,7 +5042,7 @@ impl MachineLoweringReducer_636c {
                     let mut result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_6);
                     return V_Untagged::new_Float64(*result);
                 } else {
-                    rt::large!(done, Label_Float64);
+                    rt::local!(done, Label_Float64);
                     Label_Float64::ctor_7913(
                         done,
                         this,
@@ -5110,7 +5110,7 @@ impl MachineLoweringReducer_636c {
                 }
             }
             convert_js_primitive_to_untagged_op_untagged_kind::kHoleyFloat64 => {
-                rt::large!(done, Label_Float64);
+                rt::local!(done, Label_Float64);
                 Label_Float64::ctor_7913(done, this, LabelBase_0_Float64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_8 = rt::guard(done);
                 {
@@ -5397,7 +5397,7 @@ impl MachineLoweringReducer_636c {
                         V_Smi::Cast_Object(object),
                     ));
                 } else {
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done = rt::guard(done);
                     {
@@ -5613,7 +5613,7 @@ impl MachineLoweringReducer_636c {
                 }
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kAdditiveSafeInteger => {
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_2 = rt::guard(done);
                 {
@@ -5769,7 +5769,7 @@ impl MachineLoweringReducer_636c {
                 return V_Untagged::new_Word64(*result);
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kInt64 => {
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_3 = rt::guard(done);
                 {
@@ -5925,7 +5925,7 @@ impl MachineLoweringReducer_636c {
                 return V_Untagged::new_Word64(*result);
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kUint64 => {
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_4 = rt::guard(done);
                 {
@@ -6093,7 +6093,7 @@ impl MachineLoweringReducer_636c {
                 return V_Untagged::new_Word64(*result);
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kFloat64 => {
-                rt::large!(done, Label_Float64);
+                rt::local!(done, Label_Float64);
                 Label_Float64::ctor_7913(done, this, LabelBase_0_Float64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_5 = rt::guard(done);
                 {
@@ -6199,7 +6199,7 @@ impl MachineLoweringReducer_636c {
                 return V_Untagged::new_Float64(*result);
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kHoleyFloat64 => {
-                rt::large!(done, Label_Float64);
+                rt::local!(done, Label_Float64);
                 Label_Float64::ctor_7913(done, this, LabelBase_0_Float64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_6 = rt::guard(done);
                 {
@@ -6462,7 +6462,7 @@ impl MachineLoweringReducer_636c {
                 return V_Untagged::new_Float64(*result);
             }
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kArrayIndex => {
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_7 = rt::guard(done);
                 {
@@ -7060,7 +7060,7 @@ impl MachineLoweringReducer_636c {
                         V_Smi::Cast_Object(Var_Object_28a5::to_V_Object_Object(&raw const tagged.base)),
                     ));
                 }
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 {
@@ -7249,7 +7249,7 @@ impl MachineLoweringReducer_636c {
                 return V_Word::new_Word32(*result);
             }
             truncate_js_primitive_to_untagged_op_untagged_kind::kInt64 => {
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_2 = rt::guard(done);
                 let bitfield = AssemblerOpInterface_4706::LoadField_Word32(
@@ -7436,7 +7436,7 @@ impl MachineLoweringReducer_636c {
                 return V_Word::new_Word64(*result);
             }
             truncate_js_primitive_to_untagged_op_untagged_kind::kBit => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_3 = rt::guard(done);
                 if input_assumptions == truncate_js_primitive_to_untagged_op_input_assumptions::kObject {
@@ -7827,7 +7827,7 @@ impl MachineLoweringReducer_636c {
         input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
         feedback: *const FeedbackSource,
     ) -> V_Word {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -7910,11 +7910,11 @@ impl MachineLoweringReducer_636c {
         match mode {
             convert_receiver_mode::kNullOrUndefined => return V_Object::new_JSGlobalProxy(global_proxy),
             convert_receiver_mode::kNotNullOrUndefined | convert_receiver_mode::kAny => {
-                rt::large!(done, Label_Object);
+                rt::local!(done, Label_Object);
                 Label_Object::ctor_58e8(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 // Check if {value} is already a JSReceiver (or null/undefined).
-                rt::large!(convert_to_object, Label);
+                rt::local!(convert_to_object, Label);
                 Label::ctor_172b(convert_to_object, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _convert_to_object = rt::guard(convert_to_object);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label(
@@ -8062,9 +8062,9 @@ impl MachineLoweringReducer_636c {
         if constant.is_null() {
             return machine_lowering_reducer_636c_string_encoding::kUnknown;
         }
-        let mut unpark = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut unpark, (*this).broker_, true);
-        let _unpark = rt::guard(&raw mut unpark);
+        rt::local!(unpark, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(unpark, (*this).broker_, true);
+        let _unpark = rt::guard(unpark);
         let ref_ = MakeRef_HeapObject((*this).broker_, ConstantOp::handle(constant));
         if !ObjectRef::IsString(&raw const ref_.base) {
             // This can only happen in unreachable code.
@@ -8287,7 +8287,7 @@ impl MachineLoweringReducer_636c {
         kind: NewArrayOp_Kind,
         allocation_type: AllocationType,
     ) -> V_4d42 {
-        rt::large!(done, Label_2f1a);
+        rt::local!(done, Label_2f1a);
         Label_2f1a::ctor_630a(done, this, LabelBase_0_85ad::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_c920(
@@ -8379,13 +8379,13 @@ impl MachineLoweringReducer_636c {
                 ConstOrV_Word64_usize::new_Word64(length),
             )),
         );
-        let mut index = rt::room!(ScopedVar_Word64_a8e5);
-        ScopedVar_Word64_a8e5::ctor(&raw mut index, this, ConstOrV_Word64_usize::new(0));
-        let _index = rt::guard(&raw mut index);
+        rt::local!(index, ScopedVar_Word64_a8e5);
+        ScopedVar_Word64_a8e5::ctor(index, this, ConstOrV_Word64_usize::new(0));
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_4706::ControlFlowHelper_While(
                     parts,
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -8394,7 +8394,7 @@ impl MachineLoweringReducer_636c {
                             t_1.p(),
                             MachineLoweringReducer_636c_ReduceNewArray_Lambda {
                                 this_: this,
-                                index: &raw mut index,
+                                index,
                                 length: &raw mut length,
                             },
                         );
@@ -8411,15 +8411,15 @@ impl MachineLoweringReducer_636c {
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                     &raw mut uninitialized_array,
                     &raw const access,
-                    Var_Word64_acbe::to_V_Word64_Word64(&raw const index.base),
+                    Var_Word64_acbe::to_V_Word64_Word64(index as *const Var_Word64_acbe),
                     the_hole_value,
                 );
                 // Advance the {index}.
                 Var_Word64_acbe::op_assign(
-                    &raw mut index.base,
+                    index as *mut Var_Word64_acbe,
                     ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrAdd(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                         ConstOrV_Word64_usize::new(1),
                     )),
                 );
@@ -8513,20 +8513,20 @@ impl MachineLoweringReducer_636c {
             V_Object::new_JSArray(array),
             &AccessBuilder::ForJSObjectElements(),
         );
-        let mut result = rt::room!(ScopedVar_Float64_4c0c);
+        rt::local!(result, ScopedVar_Float64_4c0c);
         ScopedVar_Float64_4c0c::ctor(
-            &raw mut result,
+            result,
             this,
             ConstOrV_Float64_f64::new(if is_max { -f64::INFINITY } else { f64::INFINITY }),
         );
-        let _result = rt::guard(&raw mut result);
-        let mut index = rt::room!(ScopedVar_Word64_a8e5);
-        ScopedVar_Word64_a8e5::ctor(&raw mut index, this, ConstOrV_Word64_usize::new(0));
-        let _index = rt::guard(&raw mut index);
+        let _result = rt::guard(result);
+        rt::local!(index, ScopedVar_Word64_a8e5);
+        ScopedVar_Word64_a8e5::ctor(index, this, ConstOrV_Word64_usize::new(0));
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_4706::ControlFlowHelper_While(
                     parts,
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -8535,7 +8535,7 @@ impl MachineLoweringReducer_636c {
                             t_1.p(),
                             MachineLoweringReducer_636c_ReduceDoubleArrayMinMax_Lambda {
                                 this_: this,
-                                index: &raw mut index,
+                                index,
                                 array_length: &raw mut array_length,
                             },
                         );
@@ -8552,29 +8552,29 @@ impl MachineLoweringReducer_636c {
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                     elements,
                     &AccessBuilder::ForFixedDoubleArrayElement(),
-                    Var_Word64_acbe::to_V_Word64_Word64(&raw const index.base),
+                    Var_Word64_acbe::to_V_Word64_Word64(index as *const Var_Word64_acbe),
                 );
                 Var_Float64_a50e::op_assign(
-                    &raw mut result.base,
+                    result as *mut Var_Float64_a50e,
                     ConstOrV_Float64_f64::new_Float64(if is_max {
                         AssemblerOpInterface_4706::Float64Max(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Float64_a50e::to_ConstOrV_Float64_f64_Float64(&raw const result.base),
+                            Var_Float64_a50e::to_ConstOrV_Float64_f64_Float64(result as *const Var_Float64_a50e),
                             ConstOrV_Float64_f64::new_Float64(element),
                         )
                     } else {
                         AssemblerOpInterface_4706::Float64Min(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Float64_a50e::to_ConstOrV_Float64_f64_Float64(&raw const result.base),
+                            Var_Float64_a50e::to_ConstOrV_Float64_f64_Float64(result as *const Var_Float64_a50e),
                             ConstOrV_Float64_f64::new_Float64(element),
                         )
                     }),
                 );
                 Var_Word64_acbe::op_assign(
-                    &raw mut index.base,
+                    index as *mut Var_Word64_acbe,
                     ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrAdd(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                         ConstOrV_Word64_usize::new(1),
                     )),
                 );
@@ -8588,7 +8588,7 @@ impl MachineLoweringReducer_636c {
         }
         AssemblerOpInterface_4706::ConvertFloat64ToNumber(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-            Var_Float64_a50e::to_V_Float64_Float64(&raw const result.base),
+            Var_Float64_a50e::to_V_Float64_Float64(result as *const Var_Float64_a50e),
             check_for_minus_zero_mode::kCheckForMinusZero,
         )
     }
@@ -8646,10 +8646,10 @@ impl MachineLoweringReducer_636c {
             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(field_index),
         );
-        rt::large!(double_field, Label);
+        rt::local!(double_field, Label);
         Label::ctor_172b(double_field, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _double_field = rt::guard(double_field);
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_58e8(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label(
@@ -8756,7 +8756,7 @@ impl MachineLoweringReducer_636c {
                 ConstOrV_Word64_usize::new_Word64(index),
                 ConstOrV_Word32_u32::new(1),
             );
-            rt::large!(loaded_field, Label_Object);
+            rt::local!(loaded_field, Label_Object);
             Label_Object::ctor_58e8(loaded_field, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
             let _loaded_field = rt::guard(loaded_field);
             {
@@ -8911,7 +8911,7 @@ impl MachineLoweringReducer_636c {
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> V_Object {
         let index = InternalIndex::new(raw_index);
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_58e8(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let properties = AssemblerOpInterface_4706::LoadField_HeapObject(
@@ -9513,7 +9513,7 @@ impl MachineLoweringReducer_636c {
                             ConstOrV_Word32_u32::new(WhichPowerOfTwo_i32(divisor) as u32),
                         ));
                     } else {
-                        rt::large!(done, Label_Word32);
+                        rt::local!(done, Label_Word32);
                         Label_Word32::ctor_6bc9(
                             done,
                             this,
@@ -9974,7 +9974,7 @@ impl MachineLoweringReducer_636c {
                     //     else
                     //       lhs % rhs
                     //
-                    rt::large!(rhs_checked, Label_Word32);
+                    rt::local!(rhs_checked, Label_Word32);
                     Label_Word32::ctor_6bc9(
                         rhs_checked,
                         this,
@@ -9982,7 +9982,7 @@ impl MachineLoweringReducer_636c {
                         SourceLocation::CurrentIfDebug(),
                     );
                     let _rhs_checked = rt::guard(rhs_checked);
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_2 = rt::guard(done);
                     {
@@ -10737,7 +10737,7 @@ impl MachineLoweringReducer_636c {
     #[inline]
     pub unsafe fn ReduceStringAt(this: *mut Self, string: V_String_, pos: V_Word64, kind: StringAtOp_Kind) -> V_Word32 {
         if kind == string_at_op_kind::kCharCode {
-            rt::large!(done, Label_Word32);
+            rt::local!(done, Label_Word32);
             Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
             let _done = rt::guard(done);
             let cst: *const ConstantOp = (*AssemblerOpInterface_4706::matcher(
@@ -10750,9 +10750,9 @@ impl MachineLoweringReducer_636c {
                 // the instance type), uses static 1/2-byte, and only uses a single
                 // comparison to check that the string has indeed the correct SeqString
                 // map.
-                let mut unpark = rt::room!(UnparkedScopeIfNeeded);
-                UnparkedScopeIfNeeded::ctor(&raw mut unpark, (*this).broker_, true);
-                let _unpark = rt::guard(&raw mut unpark);
+                rt::local!(unpark, UnparkedScopeIfNeeded);
+                UnparkedScopeIfNeeded::ctor(unpark, (*this).broker_, true);
+                let _unpark = rt::guard(unpark);
                 let ref_ = MakeRef_HeapObject((*this).broker_, ConstantOp::handle(cst));
                 if ObjectRef::IsString(&raw const ref_.base) {
                     let str_ = ObjectRef::AsString(&raw const ref_.base);
@@ -10877,19 +10877,19 @@ impl MachineLoweringReducer_636c {
                     }
                 }
             }
-            rt::large!(seq_string, Label);
+            rt::local!(seq_string, Label);
             Label::ctor_172b(seq_string, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _seq_string = rt::guard(seq_string);
-            rt::large!(external_string, Label);
+            rt::local!(external_string, Label);
             Label::ctor_172b(external_string, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _external_string = rt::guard(external_string);
-            rt::large!(cons_string, Label);
+            rt::local!(cons_string, Label);
             Label::ctor_172b(cons_string, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _cons_string = rt::guard(cons_string);
-            rt::large!(sliced_string, Label);
+            rt::local!(sliced_string, Label);
             Label::ctor_172b(sliced_string, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _sliced_string = rt::guard(sliced_string);
-            rt::large!(thin_string, Label);
+            rt::local!(thin_string, Label);
             Label::ctor_172b(thin_string, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _thin_string = rt::guard(thin_string);
             // TODO(dmercadier): the runtime label should be deferred, and because
@@ -10898,20 +10898,20 @@ impl MachineLoweringReducer_636c {
             // forget one, and 2) it makes the code less clear: `if(x) {} else
             // if(likely(y)) {} else {}` looks like `y` is more likely than `x`, but
             // it just means that `y` is more likely than `!y`.
-            rt::large!(runtime, Label);
+            rt::local!(runtime, Label);
             Label::ctor_172b(runtime, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _runtime = rt::guard(runtime);
             // We need a loop here to properly deal with indirect strings
             // (SlicedString, ConsString and ThinString).
-            rt::large!(loop_, LoopLabel);
+            rt::local!(loop_, LoopLabel);
             LoopLabel::ctor_0e07(loop_, this, SourceLocation::CurrentIfDebug());
             let _loop = rt::guard(loop_);
-            let mut receiver = rt::room!(ScopedVar_String__442f);
-            ScopedVar_String__442f::ctor(&raw mut receiver, this, string);
-            let _receiver = rt::guard(&raw mut receiver);
-            let mut position = rt::room!(ScopedVar_Word64_a8e5);
-            ScopedVar_Word64_a8e5::ctor(&raw mut position, this, ConstOrV_Word64_usize::new_Word64(pos));
-            let _position = rt::guard(&raw mut position);
+            rt::local!(receiver, ScopedVar_String__442f);
+            ScopedVar_String__442f::ctor(receiver, this, string);
+            let _receiver = rt::guard(receiver);
+            rt::local!(position, ScopedVar_Word64_a8e5);
+            ScopedVar_Word64_a8e5::ctor(position, this, ConstOrV_Word64_usize::new_Word64(pos));
+            let _position = rt::guard(position);
             AssemblerOpInterface_4706::ControlFlowHelper_Goto_LoopLabel(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                 loop_,
@@ -10926,7 +10926,7 @@ impl MachineLoweringReducer_636c {
             while *run_loop_2644 {
                 let map = AssemblerOpInterface_4706::LoadMapField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                    Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                    Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                     SharedFlag::base_new_bool_ref_758fd(false),
                 );
                 let map_bits = AssemblerOpInterface_4706::TruncateWordPtrToWord32(
@@ -11027,8 +11027,8 @@ impl MachineLoweringReducer_636c {
                         done,
                         &tuple_ConstOrV_Word32_u32::new_V_Word32_0(Self::LoadFromSeqString(
                             this,
-                            Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
-                            Var_Word64_acbe::to_V_Word64_Word64(&raw const position.base),
+                            Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
+                            Var_Word64_acbe::to_V_Word64_Word64(position as *const Var_Word64_acbe),
                             is_one_byte,
                         )),
                     );
@@ -11061,7 +11061,7 @@ impl MachineLoweringReducer_636c {
                     );
                     let data = AssemblerOpInterface_4706::LoadField_Any(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                        Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                         &AccessBuilder::ForExternalStringResourceData(),
                     )
                     .base;
@@ -11110,7 +11110,7 @@ impl MachineLoweringReducer_636c {
                             } != 0
                             {
                                 let twobyte_size_log2: u8 = 1;
-                                let value = V_Word32::new_OpIndex(AssemblerOpInterface_4706::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data, Var_Word64_acbe::to_OptionalOpIndex(&raw const position.base), LoadOp_Kind::Aligned(kUntaggedBase), MemoryRepresentation::Uint16(), 0, twobyte_size_log2));
+                                let value = V_Word32::new_OpIndex(AssemblerOpInterface_4706::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data, Var_Word64_acbe::to_OptionalOpIndex(position as *const Var_Word64_acbe), LoadOp_Kind::Aligned(kUntaggedBase), MemoryRepresentation::Uint16(), 0, twobyte_size_log2));
                                 AssemblerOpInterface_4706::ControlFlowHelper_Goto_Label_Word32(
                                     &raw mut (*Self::Asm(this))
                                         .base_GraphVisitor_24f2
@@ -11141,7 +11141,7 @@ impl MachineLoweringReducer_636c {
                             } != 0
                             {
                                 let onebyte_size_log2: u8 = 0;
-                                let value = V_Word32::new_OpIndex(AssemblerOpInterface_4706::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data, Var_Word64_acbe::to_OptionalOpIndex(&raw const position.base), LoadOp_Kind::Aligned(kUntaggedBase), MemoryRepresentation::Uint8(), 0, onebyte_size_log2));
+                                let value = V_Word32::new_OpIndex(AssemblerOpInterface_4706::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data, Var_Word64_acbe::to_OptionalOpIndex(position as *const Var_Word64_acbe), LoadOp_Kind::Aligned(kUntaggedBase), MemoryRepresentation::Uint8(), 0, onebyte_size_log2));
                                 AssemblerOpInterface_4706::ControlFlowHelper_Goto_Label_Word32(
                                     &raw mut (*Self::Asm(this))
                                         .base_GraphVisitor_24f2
@@ -11184,7 +11184,7 @@ impl MachineLoweringReducer_636c {
                 if *is_bound_2757 {
                     let second = AssemblerOpInterface_4706::LoadField_String_(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                        Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                         &AccessBuilder::ForConsStringSecond(),
                     );
                     AssemblerOpInterface_4706::ControlFlowHelper_GotoIfNot_Label(
@@ -11214,10 +11214,10 @@ impl MachineLoweringReducer_636c {
                         rt::zeroed!(tuple),
                     );
                     Var_String__ad7d::op_assign(
-                        &raw mut receiver.base,
+                        receiver as *mut Var_String__ad7d,
                         AssemblerOpInterface_4706::LoadField_String_(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                            Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                             &AccessBuilder::ForConsStringFirst(),
                         ),
                     );
@@ -11236,14 +11236,14 @@ impl MachineLoweringReducer_636c {
                 if *is_bound_2768 {
                     let offset = AssemblerOpInterface_4706::LoadField_Smi(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                        Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                         &AccessBuilder::ForSlicedStringOffset(),
                     );
                     Var_String__ad7d::op_assign(
-                        &raw mut receiver.base,
+                        receiver as *mut Var_String__ad7d,
                         AssemblerOpInterface_4706::LoadField_String_(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                            Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                             &AccessBuilder::ForSlicedStringParent(),
                         ),
                     );
@@ -11252,7 +11252,7 @@ impl MachineLoweringReducer_636c {
                     // b/519768343).
                     let position_32 = AssemblerOpInterface_4706::TruncateWordPtrToWord32(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const position.base),
+                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(position as *const Var_Word64_acbe),
                     );
                     let new_position_32 = AssemblerOpInterface_4706::Word32Add(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -11263,7 +11263,7 @@ impl MachineLoweringReducer_636c {
                         )),
                     );
                     Var_Word64_acbe::op_assign(
-                        &raw mut position.base,
+                        position as *mut Var_Word64_acbe,
                         ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::ChangeUint32ToUintPtr(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                             new_position_32,
@@ -11283,10 +11283,10 @@ impl MachineLoweringReducer_636c {
                 let is_bound_2783: *mut bool = get_0_bool_1102(&raw mut parts_6);
                 if *is_bound_2783 {
                     Var_String__ad7d::op_assign(
-                        &raw mut receiver.base,
+                        receiver as *mut Var_String__ad7d,
                         AssemblerOpInterface_4706::LoadField_String_(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
+                            Var_String__ad7d::to_V_Object_Object(receiver as *const Var_String__ad7d),
                             &AccessBuilder::ForThinStringActual(),
                         ),
                     );
@@ -11311,7 +11311,7 @@ impl MachineLoweringReducer_636c {
                                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                             ),
                             &runtime_StringCharCodeAt_Arguments {
-                                string: Var_String__ad7d::to_V_String__String_(&raw const receiver.base),
+                                string: Var_String__ad7d::to_V_String__String_(receiver as *const Var_String__ad7d),
                                 index: V_Number::new_Smi(AssemblerOpInterface_4706::TagSmi(
                                     &raw mut (*Self::Asm(this))
                                         .base_GraphVisitor_24f2
@@ -11333,7 +11333,9 @@ impl MachineLoweringReducer_636c {
                                                 .base
                                                 .base
                                                 .base,
-                                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const position.base),
+                                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(
+                                                position as *const Var_Word64_acbe,
+                                            ),
                                         ),
                                     ),
                                 )),
@@ -11448,16 +11450,16 @@ impl MachineLoweringReducer_636c {
 
     #[inline]
     pub unsafe fn CreateSubstring(this: *mut Self, string: V_String_, start: V_Word32, end: V_Word32) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_3aa7(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
-        rt::large!(right_type, Label);
+        rt::local!(right_type, Label);
         Label::ctor_172b(right_type, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _right_type = rt::guard(right_type);
-        rt::large!(single_char, Label);
+        rt::local!(single_char, Label);
         Label::ctor_172b(single_char, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _single_char = rt::guard(single_char);
-        rt::large!(slow, Label);
+        rt::local!(slow, Label);
         Label::ctor_172b(slow, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _slow = rt::guard(slow);
         let map = AssemblerOpInterface_4706::LoadMapField(
@@ -11602,13 +11604,13 @@ impl MachineLoweringReducer_636c {
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                 ConstOrV_Word32_u32::new_Word32(start),
             );
-            let mut index = rt::room!(ScopedVar_Word64_a8e5);
-            ScopedVar_Word64_a8e5::ctor(&raw mut index, this, ConstOrV_Word64_usize::new(0));
-            let _index = rt::guard(&raw mut index);
+            rt::local!(index, ScopedVar_Word64_a8e5);
+            ScopedVar_Word64_a8e5::ctor(index, this, ConstOrV_Word64_usize::new(0));
+            let _index = rt::guard(index);
             {
-                rt::large!(parts_2, tuple_bool_LoopLabel_Label);
+                rt::local!(parts_2, tuple_bool_LoopLabel_Label);
                 {
-                    rt::large_temp!(t_5, __Cr_function_fn_f9fd1);
+                    rt::temp!(t_5, __Cr_function_fn_f9fd1);
                     AssemblerOpInterface_4706::ControlFlowHelper_While(
                         parts_2,
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -11617,7 +11619,7 @@ impl MachineLoweringReducer_636c {
                                 t_5.p(),
                                 MachineLoweringReducer_636c_CreateSubstring_Lambda_2904 {
                                     this_: this,
-                                    index: &raw mut index,
+                                    index,
                                     length_ptr: &raw mut length_ptr,
                                 },
                             );
@@ -11636,7 +11638,7 @@ impl MachineLoweringReducer_636c {
                         &AccessBuilder::ForSeqOneByteStringCharacter(),
                         AssemblerOpInterface_4706::WordPtrAdd(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                             ConstOrV_Word64_usize::new_Word64(start_ptr),
                         ),
                     );
@@ -11644,14 +11646,14 @@ impl MachineLoweringReducer_636c {
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         &raw mut new_string,
                         &raw const access,
-                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                         char_code,
                     );
                     Var_Word64_acbe::op_assign(
-                        &raw mut index.base,
+                        index as *mut Var_Word64_acbe,
                         ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrAdd(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                             ConstOrV_Word64_usize::new(1),
                         )),
                     );
@@ -11673,9 +11675,9 @@ impl MachineLoweringReducer_636c {
                 )),
             );
             {
-                rt::large!(parts_3, tuple_bool_LoopLabel_Label);
+                rt::local!(parts_3, tuple_bool_LoopLabel_Label);
                 {
-                    rt::large_temp!(t_6, __Cr_function_fn_f9fd1);
+                    rt::temp!(t_6, __Cr_function_fn_f9fd1);
                     AssemblerOpInterface_4706::ControlFlowHelper_While(
                         parts_3,
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -11684,7 +11686,7 @@ impl MachineLoweringReducer_636c {
                                 t_6.p(),
                                 MachineLoweringReducer_636c_CreateSubstring_Lambda_2915 {
                                     this_: this,
-                                    index: &raw mut index,
+                                    index,
                                     payload_size: &raw mut payload_size,
                                 },
                             );
@@ -11701,17 +11703,17 @@ impl MachineLoweringReducer_636c {
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         &raw mut new_string,
                         &raw const access,
-                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                        Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                         AssemblerOpInterface_4706::Word32Constant(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                             0,
                         ),
                     );
                     Var_Word64_acbe::op_assign(
-                        &raw mut index.base,
+                        index as *mut Var_Word64_acbe,
                         ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrAdd(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const index.base),
+                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(index as *const Var_Word64_acbe),
                             ConstOrV_Word64_usize::new(1),
                         )),
                     );
@@ -12147,7 +12149,7 @@ impl MachineLoweringReducer_636c {
     ) -> V_Boolean {
         match kind {
             string_comparison_op_kind::kEqual => {
-                rt::large!(done, Label_Boolean);
+                rt::local!(done, Label_Boolean);
                 Label_Boolean::ctor_fb35(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Boolean(
@@ -12199,7 +12201,7 @@ impl MachineLoweringReducer_636c {
         left: V_HeapObject,
         right: V_HeapObject,
     ) -> V_Boolean {
-        rt::large!(done, Label_Boolean);
+        rt::local!(done, Label_Boolean);
         Label_Boolean::ctor_fb35(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Boolean(
@@ -12302,9 +12304,9 @@ impl MachineLoweringReducer_636c {
         }
         let cst: *const ConstantOp = if !left_cst.is_null() { left_cst } else { right_cst };
         let mut other = *if !left_cst.is_null() { &raw mut right } else { &raw mut left };
-        let mut unpark = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut unpark, (*this).broker_, true);
-        let _unpark = rt::guard(&raw mut unpark);
+        rt::local!(unpark, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(unpark, (*this).broker_, true);
+        let _unpark = rt::guard(unpark);
         let ref_ = MakeRef_HeapObject((*this).broker_, ConstantOp::handle(cst));
         // Only InternalizedStrings are safe to read on a background thread:
         // non-internalized strings can be converted in-place to ThinStrings or
@@ -12380,20 +12382,20 @@ impl MachineLoweringReducer_636c {
                     let mut word_rep =
                         WordRepresentation::new_RegisterRepresentation(mem_rep.ToRegisterRepresentation());
                     let no_gc = DisallowGarbageCollection::new();
-                    let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
+                    rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
                     SharedStringAccessGuardIfNeeded::ctor_Tagged_String__LocalIsolate_ptr(
-                        &raw mut access_guard,
+                        access_guard,
                         StringRef::object(&raw const str_).op_deref(),
                         JSHeapBroker::local_isolate((*this).broker_),
                     );
-                    let _access_guard = rt::guard(&raw mut access_guard);
+                    let _access_guard = rt::guard(access_guard);
                     let mut chars: Vector_const_u8 = {
                         let mut t_1 = rt::room!(String__FlatContent);
                         String_::GetFlatContent_SharedStringAccessGuardIfNeeded_ref(
                             &raw mut t_1,
                             StringRef::object(&raw const str_).op_arrow().op_arrow(),
                             &raw const no_gc,
-                            &raw const access_guard,
+                            access_guard,
                         );
                         String__FlatContent::ToOneByteVector(&raw mut t_1)
                     };
@@ -12844,13 +12846,13 @@ impl MachineLoweringReducer_636c {
             &raw const can_be_seq_one_byte,
             compare_str,
         );
-        rt::large!(done, Label_Smi);
+        rt::local!(done, Label_Smi);
         Label_Smi::ctor_2e7b(done, this, LabelBase_0_Smi::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
-        rt::large!(bailout, Label);
+        rt::local!(bailout, Label);
         Label::ctor_172b(bailout, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _bailout = rt::guard(bailout);
-        rt::large!(weight_compare, Label_Word32_Word32);
+        rt::local!(weight_compare, Label_Word32_Word32);
         Label_Word32_Word32::ctor_31b3(
             weight_compare,
             this,
@@ -12946,13 +12948,13 @@ impl MachineLoweringReducer_636c {
             ConstOrV_Word32_u32::new_Word32(min_length),
         );
         {
-            let mut i = rt::room!(ScopedVar_Word64_a8e5);
-            ScopedVar_Word64_a8e5::ctor(&raw mut i, this, ConstOrV_Word64_usize::new(0));
-            let _i = rt::guard(&raw mut i);
+            rt::local!(i, ScopedVar_Word64_a8e5);
+            ScopedVar_Word64_a8e5::ctor(i, this, ConstOrV_Word64_usize::new(0));
+            let _i = rt::guard(i);
             {
-                rt::large!(parts, tuple_bool_LoopLabel_Label);
+                rt::local!(parts, tuple_bool_LoopLabel_Label);
                 {
-                    rt::large_temp!(t_2, __Cr_function_fn_f9fd1);
+                    rt::temp!(t_2, __Cr_function_fn_f9fd1);
                     AssemblerOpInterface_4706::ControlFlowHelper_While(
                         parts,
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -12961,7 +12963,7 @@ impl MachineLoweringReducer_636c {
                                 t_2.p(),
                                 MachineLoweringReducer_636c_ReduceStringLocaleCompareIntl_Lambda_3259 {
                                     this_: this,
-                                    i: &raw mut i,
+                                    i,
                                     min_length_ptr: &raw mut min_length_ptr,
                                 },
                             );
@@ -12977,12 +12979,12 @@ impl MachineLoweringReducer_636c {
                     let lc = Self::LoadFromSeqOneByteString(
                         this,
                         V_Object::new_String_(left),
-                        Var_Word64_acbe::to_V_Word64_Word64(&raw const i.base),
+                        Var_Word64_acbe::to_V_Word64_Word64(i as *const Var_Word64_acbe),
                     );
                     let rc = Self::LoadFromSeqOneByteString(
                         this,
                         V_Object::new_String_(right),
-                        Var_Word64_acbe::to_V_Word64_Word64(&raw const i.base),
+                        Var_Word64_acbe::to_V_Word64_Word64(i as *const Var_Word64_acbe),
                     );
                     AssemblerOpInterface_4706::ControlFlowHelper_GotoIfNot_Label_Word32_Word32(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -13011,10 +13013,10 @@ impl MachineLoweringReducer_636c {
                         rt::zeroed!(tuple),
                     );
                     Var_Word64_acbe::op_assign(
-                        &raw mut i.base,
+                        i as *mut Var_Word64_acbe,
                         ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrAdd(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
-                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(&raw const i.base),
+                            Var_Word64_acbe::to_ConstOrV_Word64_usize_Word64(i as *const Var_Word64_acbe),
                             ConstOrV_Word64_usize::new(1),
                         )),
                     );
@@ -13191,9 +13193,9 @@ impl MachineLoweringReducer_636c_ReduceStringLocaleCompareIntl_Lambda_3190 {
         if c.is_null() {
             return true;
         }
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, (*(*this).this_).broker_, true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, (*(*this).this_).broker_, true);
+        let _scope = rt::guard(scope);
         let map = HeapObjectRef::map_direct_read(
             &MakeRef_HeapObject((*(*this).this_).broker_, ConstantOp::handle(c)),
             (*(*this).this_).broker_,
@@ -13388,7 +13390,7 @@ impl MachineLoweringReducer_636c {
                 ConstOrV_Word64_usize::new_Word64(arguments_length),
                 ConstOrV_Word64_usize::new(formal_parameter_count as usize),
             );
-            rt::large!(done, Label_Word64);
+            rt::local!(done, Label_Word64);
             Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
             let _done = rt::guard(done);
             {
@@ -13653,7 +13655,7 @@ impl MachineLoweringReducer_636c {
                 //     Store array[index] = value
                 //   }
                 //
-                rt::large!(do_store, Label_Word32);
+                rt::local!(do_store, Label_Word32);
                 Label_Word32::ctor_6bc9(do_store, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _do_store = rt::guard(do_store);
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Word32(
@@ -14193,7 +14195,7 @@ impl MachineLoweringReducer_636c {
                 }
             }
             transition_and_store_array_element_op_kind::kNumberElement => {
-                rt::large!(done, Label);
+                rt::local!(done, Label);
                 Label::ctor_172b(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 {
@@ -14942,7 +14944,7 @@ impl MachineLoweringReducer_636c {
         check_heap_object: bool,
         feedback: *const FeedbackSource,
     ) -> V_None_ {
-        rt::large!(done, Label_Map);
+        rt::local!(done, Label_Map);
         Label_Map::ctor_78fd(done, this, LabelBase_0_Map::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         if check_heap_object {
@@ -15314,7 +15316,7 @@ impl MachineLoweringReducer_636c {
                         -4503599627370496.0E0,
                     );
                     if kind == float_unary_op_kind::kRoundUp {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_7913(
                             done,
                             this,
@@ -15756,7 +15758,7 @@ impl MachineLoweringReducer_636c {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_7913(
                             done,
                             this,
@@ -16198,7 +16200,7 @@ impl MachineLoweringReducer_636c {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_2);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_7913(
                             done,
                             this,
@@ -16305,7 +16307,7 @@ impl MachineLoweringReducer_636c {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_3);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_7913(
                             done,
                             this,
@@ -16843,7 +16845,7 @@ impl MachineLoweringReducer_636c {
         value: V_Object,
         frame_state: V_EagerFrameState,
     ) -> V_None_ {
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_172b(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label(
@@ -17076,7 +17078,7 @@ impl MachineLoweringReducer_636c {
 
     #[inline]
     pub unsafe fn ReduceFloat64SameValue(this: *mut Self, left: V_Float64, right: V_Float64) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -17208,7 +17210,7 @@ impl MachineLoweringReducer_636c {
 
     #[inline]
     pub unsafe fn ReduceEnsureWritableFastElements(this: *mut Self, object: V_Object, elements: V_Object) -> V_Object {
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_58e8(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         // Load the current map of {elements}.
@@ -17264,7 +17266,7 @@ impl MachineLoweringReducer_636c {
         mode: GrowFastElementsMode,
         feedback: *const FeedbackSource,
     ) -> V_Object {
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_58e8(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Object(
@@ -17430,7 +17432,7 @@ impl MachineLoweringReducer_636c {
         frame_state: V_EagerFrameState,
         transition: *const ElementsTransitionWithMultipleSources,
     ) -> V_None_ {
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_172b(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let target = ElementsTransitionWithMultipleSources::target(transition);
@@ -17651,10 +17653,10 @@ impl MachineLoweringReducer_636c {
                     )),
                 );
                 let first_entry = AssemblerOpInterface_4706::ChangeInt32ToIntPtr(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4706::UntagSmi(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V_Smi::new_OpIndex(AssemblerOpInterface_4706::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data_structure.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface_4706::WordPtrAdd(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4706::WordPtrShiftLeft(&raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(hash), ConstOrV_Word32_u32::new(kTaggedSizeLog2 as u32))), ConstOrV_Word64_usize::new(OrderedHashTable_OrderedHashMap_2::HashTableStartOffset() as usize)).base), LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedSigned(), 0, 0)))));
-                rt::large!(done, Label_Word64);
+                rt::local!(done, Label_Word64);
                 Label_Word64::ctor_9bc0(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
-                rt::large!(loop_, LoopLabel_Word64);
+                rt::local!(loop_, LoopLabel_Word64);
                 LoopLabel_Word64::ctor_14ee(loop_, this, SourceLocation::CurrentIfDebug());
                 let _loop = rt::guard(loop_);
                 AssemblerOpInterface_4706::ControlFlowHelper_Goto_LoopLabel_Word64(
@@ -18075,16 +18077,16 @@ impl MachineLoweringReducer_636c {
             ),
             &builtin_WeakMapLookupHashIndex_Arguments { table, key },
         );
-        let mut result = rt::room!(ScopedVar_Object_064a);
+        rt::local!(result, ScopedVar_Object_064a);
         ScopedVar_Object_064a::ctor(
-            &raw mut result,
+            result,
             this,
             V_Object::new_Undefined(AssemblerOpInterface_4706::HeapConstant_Undefined(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                 FactoryBase_Factory::undefined_value((*this).factory_ as *mut FactoryBase_Factory),
             )),
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_4706_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -18123,7 +18125,7 @@ impl MachineLoweringReducer_636c {
                 } != 0
                 {
                     Var_Object_28a5::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_28a5,
                         AssemblerOpInterface_4706::LoadFixedArrayElement(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                             V_FixedArray::new_EphemeronHashTable(table),
@@ -18155,7 +18157,7 @@ impl MachineLoweringReducer_636c {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Object_28a5::to_V_Object_Object(&raw const result.base)
+        Var_Object_28a5::to_V_Object_Object(result as *const Var_Object_28a5)
     }
 
     // Loads a surrogate pair from {string} starting at {index} and returns the
@@ -18170,7 +18172,7 @@ impl MachineLoweringReducer_636c {
         index: V_Word64,
         encoding: UnicodeEncoding,
     ) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let first_code_unit = AssemblerOpInterface_4706::StringCharCodeAt(
@@ -18297,7 +18299,7 @@ impl MachineLoweringReducer_636c {
 
     #[inline]
     pub unsafe fn StringFromSingleCharCode(this: *mut Self, code: V_Word32) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_3aa7(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -18398,7 +18400,7 @@ impl MachineLoweringReducer_636c {
         codepoint: V_Word32,
         encoding: UnicodeEncoding,
     ) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_3aa7(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_String_(
@@ -18586,7 +18588,7 @@ impl MachineLoweringReducer_636c {
 
     #[inline]
     pub unsafe fn BuildUint32Mod(this: *mut Self, left: V_Word32, right: V_Word32) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         // Compute the mask for the {rhs}.
@@ -19051,7 +19053,7 @@ impl MachineLoweringReducer_636c {
         position: V_Word64,
         onebyte: V_Word32,
     ) -> V_Word32 {
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_6bc9(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -19210,7 +19212,7 @@ impl MachineLoweringReducer_636c {
         builtin: Builtin,
         arguments: initializer_list_OpIndex,
     ) -> OpIndex {
-        rt::large!(args, SmallVector_OpIndex_4);
+        rt::local!(args, SmallVector_OpIndex_4);
         SmallVector_OpIndex_4::ctor_initializer_list_OpIndex(args, arguments, rt::zeroed!(allocator_OpIndex));
         let _args = rt::guard(args);
         SmallVector_OpIndex_4::push_back(
@@ -19426,9 +19428,9 @@ impl MachineLoweringReducer_636c {
     #[inline]
     pub unsafe fn DependOnNoUndetectableObjectsProtector(this: *mut Self) -> bool {
         if !(*this).undetectable_objects_protector_.to_bool() {
-            let mut unpark = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut unpark, (*this).broker_, true);
-            let _unpark = rt::guard(&raw mut unpark);
+            rt::local!(unpark, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(unpark, (*this).broker_, true);
+            let _unpark = rt::guard(unpark);
             (*this).undetectable_objects_protector_ =
                 optional_bool::new_bool_0(CompilationDependencies::DependOnNoUndetectableObjectsProtector(
                     JSHeapBroker::dependencies((*this).broker_),

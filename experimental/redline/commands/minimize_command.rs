@@ -44,12 +44,12 @@ pub static kLog: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"minimize"));
 pub static kUsage: rt::Const<[i8; 1626]> = rt::Const::new(rt::chars(b"usage: redline minimize --d8=PATH [options] FILE.js\n\nMinimizes FILE.js while an oracle keeps holding, and prints the result\n(or writes it with --out=FILE). Oracles:\n  --oracle=edges      (default) the edges the program reaches on its\n                      first run and that survive --reruns re-executions\n                      must still be reached, by a successful execution.\n                      With --baseline=FILE,... only the edges that none\n                      of the baseline programs reach count (this is what\n                      the fuzzer preserves: the edges new w.r.t. the\n                      parent)\n  --oracle=crash      the program must still crash\n  --oracle=fail       the program must still fail (uncaught exception)\n  --oracle=output     stdout of the program must stay identical\n\noptions:\n  --baseline=FILE,... programs whose edges are subtracted (edges oracle)\n  --reducer=NAME,...  run only these reducers, in this order (see --list)\n  --max-tests=N       oracle executions (default 300)\n  --max-time-ms=N     wall-clock bound (default 30000)\n  --reruns=N          re-runs to settle the edge set (default 2)\n  --probe-timeout-ms=N  timeout for the reduced candidates (default:\n                      5x the program's run time + 20 ms, at least 50 ms;\n                      a reduction can create an endless loop)\n  --prelude=FILE|none JS prepended at execution time (default: the\n                      mjsunit shim)\n  --out=FILE          write the result to FILE instead of stdout\n  --list              list the reducers and exit\n  --v8-flags=\"...\"    flags for the in-process V8 syntax oracle\n\n"));
 
 pub unsafe fn Run(flags: *const Flags) -> i32 {
-    let mut minimizer = rt::room!(Minimizer);
-    Minimizer::ctor(&raw mut minimizer, MinimizerOptions::new());
-    let _minimizer = rt::guard(&raw mut minimizer);
+    rt::local!(minimizer, Minimizer);
+    Minimizer::ctor(minimizer, MinimizerOptions::new());
+    let _minimizer = rt::guard(minimizer);
     if Flags::GetBool(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, false) {
         rt::printf(c"reducers (default order):\n".as_ptr(), rt::va!());
-        let range_1: *const vector_unique_ptr_Reducer = Minimizer::reducers(&raw const minimizer);
+        let range_1: *const vector_unique_ptr_Reducer = Minimizer::reducers(minimizer);
         for reducer in rt::each(
             vector_unique_ptr_Reducer::begin_const(range_1).__i_,
             vector_unique_ptr_Reducer::end_const(range_1).__i_,
@@ -82,30 +82,30 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         return kExitUsage;
     }
     let path: *const string = vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0);
-    let mut source = rt::room!(string);
-    string::ctor(&raw mut source);
-    let _source = rt::guard(&raw mut source);
-    let mut error = rt::room!(string);
-    string::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    if !ReadFileToString(path, &raw mut source, &raw mut error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    rt::local!(source, string);
+    string::ctor(source);
+    let _source = rt::guard(source);
+    rt::local!(error, string);
+    string::ctor(error);
+    let _error = rt::guard(error);
+    if !ReadFileToString(path, source, error) {
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
-    let mut lineage = rt::room!(Lineage);
-    Lineage::ctor(&raw mut lineage);
-    let _lineage = rt::guard(&raw mut lineage);
-    string::op_assign_i8_ptr(&raw mut lineage.origin, c"import".as_ptr());
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut lineage.detail, path);
+    rt::local!(lineage, Lineage);
+    Lineage::ctor(lineage);
+    let _lineage = rt::guard(lineage);
+    string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
+    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, path);
     let mut program: shared_ptr_Program = {
         rt::temp!(t_3, Lineage);
         Program::Parse(
-            string::to_string_view(&raw const source),
+            string::to_string_view(source),
             {
-                Lineage::redline_ctor_Lineage_ref_fa2f5(t_3.p(), &raw const lineage);
+                Lineage::redline_ctor_Lineage_ref_fa2f5(t_3.p(), lineage);
                 t_3.live()
             },
-            &raw mut error,
+            error,
         )
     };
     let _program = rt::guard(&raw mut program);
@@ -114,21 +114,19 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             log_level::kError,
             kLog.p() as *const i8,
             c"%s: %s".as_ptr(),
-            rt::va!(string::c_str(path), string::c_str(&raw const error)),
+            rt::va!(string::c_str(path), string::c_str(error)),
         );
         return kExitFailure;
     }
     let mut reducers = vector_Reducer_ptr::new();
     let _reducers = rt::guard(&raw mut reducers);
     {
-        let mut range_2 = rt::room!(vector_string);
-        Flags::GetList(&raw mut range_2, flags, string_view { __data_: c"reducer".as_ptr(), __size_: 7 }, b',' as i8);
-        let ___range2 = rt::guard(&raw mut range_2);
-        for name in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut range_2).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut range_2).__i_,
-        ) {
-            let reducer = Minimizer::Find(&raw const minimizer, string::to_string_view(name));
+        rt::local!(range_2, vector_string);
+        Flags::GetList(range_2, flags, string_view { __data_: c"reducer".as_ptr(), __size_: 7 }, b',' as i8);
+        let ___range2 = rt::guard(range_2);
+        for name in rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
+        {
+            let reducer = Minimizer::Find(minimizer, string::to_string_view(name));
             if reducer.is_null() {
                 Log(
                     log_level::kError,
@@ -142,7 +140,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         }
     }
     if vector_Reducer_ptr::empty(&raw const reducers) {
-        let range_3: *const vector_unique_ptr_Reducer = Minimizer::reducers(&raw const minimizer);
+        let range_3: *const vector_unique_ptr_Reducer = Minimizer::reducers(minimizer);
         for reducer in rt::each(
             vector_unique_ptr_Reducer::begin_const(range_3).__i_,
             vector_unique_ptr_Reducer::end_const(range_3).__i_,
@@ -159,42 +157,42 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         string_view { __data_: c"max-time-ms".as_ptr(), __size_: 11 },
         options.max_time_ms as isize,
     ) as usize;
-    let mut configured = rt::room!(Minimizer);
-    Minimizer::ctor(&raw mut configured, options);
-    let _configured = rt::guard(&raw mut configured);
+    rt::local!(configured, Minimizer);
+    Minimizer::ctor(configured, options);
+    let _configured = rt::guard(configured);
     // Use the reducers of `minimizer` (which carry the stats) with the
     // configured budget.
-    let mut oracle_name = rt::room!(string);
+    rt::local!(oracle_name, string);
     {
         rt::temp!(t_4, string);
-        Flags::GetString(&raw mut oracle_name, flags, string_view { __data_: c"oracle".as_ptr(), __size_: 6 }, {
+        Flags::GetString(oracle_name, flags, string_view { __data_: c"oracle".as_ptr(), __size_: 6 }, {
             string::ctor_0(t_4.p(), c"edges".as_ptr(), rt::zeroed!(allocator_i8));
             t_4.live()
         });
     }
-    let _oracle_name = rt::guard(&raw mut oracle_name);
-    let mut prelude = rt::room!(string);
-    string::ctor(&raw mut prelude);
-    let _prelude = rt::guard(&raw mut prelude);
-    let mut prelude_flag = rt::room!(string);
+    let _oracle_name = rt::guard(oracle_name);
+    rt::local!(prelude, string);
+    string::ctor(prelude);
+    let _prelude = rt::guard(prelude);
+    rt::local!(prelude_flag, string);
     {
         rt::temp!(t_5, string);
-        Flags::GetString(&raw mut prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
+        Flags::GetString(prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
             string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_5.live()
         });
     }
-    let _prelude_flag = rt::guard(&raw mut prelude_flag);
-    if string::empty(&raw const prelude_flag) {
+    let _prelude_flag = rt::guard(prelude_flag);
+    if string::empty(prelude_flag) {
         {
             rt::temp!(t_6, string);
             string::ctor_string_view_0(t_6.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut prelude, t_6.live())
+            string::__Cr_op_assign_string_ref_7549b(prelude, t_6.live())
         };
-    } else if !op_eq_i8_char_traits_i8_allocator_i8(&raw const prelude_flag, c"none".as_ptr())
-        && !ReadFileToString(&raw const prelude_flag, &raw mut prelude, &raw mut error)
+    } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
+        && !ReadFileToString(prelude_flag, prelude, error)
     {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     if {
@@ -208,61 +206,61 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             );
             t_8.live()
         });
-        !InitializeV8(t_7.live(), &raw mut error)
+        !InitializeV8(t_7.live(), error)
     } {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
-    let mut checker = rt::room!(SyntaxChecker);
-    SyntaxChecker::ctor(&raw mut checker);
-    let _checker = rt::guard(&raw mut checker);
-    rt::large!(target, TargetOptions);
+    rt::local!(checker, SyntaxChecker);
+    SyntaxChecker::ctor(checker);
+    let _checker = rt::guard(checker);
+    rt::local!(target, TargetOptions);
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
-    if !TargetOptions::FromFlags(flags, target, &raw mut error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    if !TargetOptions::FromFlags(flags, target, error) {
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
-    let mut runner = ScriptRunner::Create(target, 0, &raw mut error);
+    let mut runner = ScriptRunner::Create(target, 0, error);
     let _runner = rt::guard(&raw mut runner);
     if op_eq_ScriptRunner_0dd2(runner, std::ptr::null_mut::<rt::c_void>())
-        || !ScriptRunner::Initialize(runner.op_arrow(), &raw mut error)
+        || !ScriptRunner::Initialize(runner.op_arrow(), error)
     {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
-    let mut execute = Run_Lambda_149 { prelude: &raw mut prelude, runner: &raw mut runner };
+    let mut execute = Run_Lambda_149 { prelude, runner: &raw mut runner };
     let execute_full = Run_Lambda_161 { execute: &raw mut execute, target };
     // Establish the property on the original program.
-    let mut first = rt::room!(Execution);
-    Execution::ctor(&raw mut first);
-    let _first = rt::guard(&raw mut first);
-    if !Run_Lambda_161::call(&raw const execute_full, Program::source(program.op_arrow()), &raw mut first) {
+    rt::local!(first, Execution);
+    Execution::ctor(first);
+    let _first = rt::guard(first);
+    if !Run_Lambda_161::call(&raw const execute_full, Program::source(program.op_arrow()), first) {
         return kExitFailure;
     }
     let mut probe_timeout_us: usize =
         (Flags::GetInt(flags, string_view { __data_: c"probe-timeout-ms".as_ptr(), __size_: 16 }, 0) as usize)
             .wrapping_mul(1000);
     if probe_timeout_us == 0 {
-        probe_timeout_us = 5usize.wrapping_mul(first.exec_time_us).wrapping_add(20_000).max(50_000);
+        probe_timeout_us = 5usize.wrapping_mul((*first).exec_time_us).wrapping_add(20_000).max(50_000);
     }
     probe_timeout_us = probe_timeout_us.min((*target).timeout_us);
     let mut edges = vector_u32::new();
     let _edges = rt::guard(&raw mut edges);
-    let mut expected_output = rt::room!(string);
-    string::ctor(&raw mut expected_output);
-    let _expected_output = rt::guard(&raw mut expected_output);
+    rt::local!(expected_output, string);
+    string::ctor(expected_output);
+    let _expected_output = rt::guard(expected_output);
     let mut oracle = __Cr_function_fn_59488::new();
     let _oracle = rt::guard(&raw mut oracle);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const oracle_name, c"edges".as_ptr()) {
-        if !Execution::succeeded(&raw const first) {
+    if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"edges".as_ptr()) {
+        if !Execution::succeeded(first) {
             Log(
                 log_level::kError,
                 kLog.p() as *const i8,
                 c"the program does not run successfully (outcome %s); use --oracle=crash/fail".as_ptr(),
-                rt::va!(if Execution::crashed(&raw const first) {
+                rt::va!(if Execution::crashed(first) {
                     c"crashed".as_ptr()
-                } else if Execution::timed_out(&raw const first) {
+                } else if Execution::timed_out(first) {
                     c"timed out".as_ptr()
                 } else {
                     c"failed".as_ptr()
@@ -277,11 +275,11 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         };
         let reruns = Flags::GetInt(flags, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, 2) as i32;
         for i in 0..reruns {
-            let mut again = rt::room!(Execution);
-            Execution::ctor(&raw mut again);
-            let _again = rt::guard(&raw mut again);
-            if !Run_Lambda_161::call(&raw const execute_full, Program::source(program.op_arrow()), &raw mut again)
-                || !Execution::succeeded(&raw const again)
+            rt::local!(again, Execution);
+            Execution::ctor(again);
+            let _again = rt::guard(again);
+            if !Run_Lambda_161::call(&raw const execute_full, Program::source(program.op_arrow()), again)
+                || !Execution::succeeded(again)
             {
                 Log(
                     log_level::kError,
@@ -291,17 +289,17 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 );
                 return kExitFailure;
             }
-            let mut missing = rt::room!(vector_u32);
-            CoverageMap::MissingEdges(&raw mut missing, ScriptRunner::coverage(runner.op_arrow()), &raw const edges);
-            let _missing = rt::guard(&raw mut missing);
-            if !vector_u32::empty(&raw const missing) {
+            rt::local!(missing, vector_u32);
+            CoverageMap::MissingEdges(missing, ScriptRunner::coverage(runner.op_arrow()), &raw const edges);
+            let _missing = rt::guard(missing);
+            if !vector_u32::empty(missing) {
                 let mut kept = vector_u32::new();
                 let _kept = rt::guard(&raw mut kept);
                 set_difference_99f2(
                     vector_u32::begin(&raw mut edges),
                     vector_u32::end(&raw mut edges),
-                    vector_u32::begin(&raw mut missing),
-                    vector_u32::end(&raw mut missing),
+                    vector_u32::begin(missing),
+                    vector_u32::end(missing),
                     back_inserter_vector_u32(&raw mut kept),
                 );
                 vector_u32::swap(&raw mut edges, &raw mut kept);
@@ -309,57 +307,43 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         }
         let settled = vector_u32::size(&raw const edges);
         // Subtract everything the baseline programs reach in any of their runs.
-        let mut baselines = rt::room!(vector_string);
-        Flags::GetList(
-            &raw mut baselines,
-            flags,
-            string_view { __data_: c"baseline".as_ptr(), __size_: 8 },
-            b',' as i8,
-        );
-        let _baselines = rt::guard(&raw mut baselines);
-        if !vector_string::__Cr_empty_const_18faa(&raw const baselines) {
-            let mut seen = rt::room!(vector_u8);
+        rt::local!(baselines, vector_string);
+        Flags::GetList(baselines, flags, string_view { __data_: c"baseline".as_ptr(), __size_: 8 }, b',' as i8);
+        let _baselines = rt::guard(baselines);
+        if !vector_string::__Cr_empty_const_18faa(baselines) {
+            rt::local!(seen, vector_u8);
             vector_u8::ctor_u8_ref(
-                &raw mut seen,
+                seen,
                 CoverageMap::num_edges(ScriptRunner::coverage(runner.op_arrow())).wrapping_add(1) as usize,
                 &0,
             );
-            let _seen = rt::guard(&raw mut seen);
-            for baseline_path in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut baselines).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut baselines).__i_,
-            ) {
-                let mut baseline = rt::room!(string);
-                string::ctor(&raw mut baseline);
-                let _baseline = rt::guard(&raw mut baseline);
-                if !ReadFileToString(baseline_path, &raw mut baseline, &raw mut error) {
-                    Log(
-                        log_level::kError,
-                        kLog.p() as *const i8,
-                        c"%s".as_ptr(),
-                        rt::va!(string::c_str(&raw const error)),
-                    );
+            let _seen = rt::guard(seen);
+            for baseline_path in
+                rt::each(vector_string::__Cr_begin_03773(baselines).__i_, vector_string::__Cr_end_a9b74(baselines).__i_)
+            {
+                rt::local!(baseline, string);
+                string::ctor(baseline);
+                let _baseline = rt::guard(baseline);
+                if !ReadFileToString(baseline_path, baseline, error) {
+                    Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
                     return kExitFailure;
                 }
                 let mut i: i32 = 0;
                 while i <= reruns {
                     {
-                        let mut run = rt::room!(Execution);
-                        Execution::ctor(&raw mut run);
-                        let _run = rt::guard(&raw mut run);
-                        if !Run_Lambda_161::call(&raw const execute_full, &raw const baseline, &raw mut run) {
+                        rt::local!(run, Execution);
+                        Execution::ctor(run);
+                        let _run = rt::guard(run);
+                        if !Run_Lambda_161::call(&raw const execute_full, baseline, run) {
                             return kExitFailure;
                         }
                         {
-                            let mut range_5 = rt::room!(vector_u32);
-                            CoverageMap::CurrentEdges(&raw mut range_5, ScriptRunner::coverage(runner.op_arrow()));
-                            let ___range6 = rt::guard(&raw mut range_5);
-                            for edge in rt::values(
-                                vector_u32::begin(&raw mut range_5).__i_,
-                                vector_u32::end(&raw mut range_5).__i_,
-                            ) {
-                                if (edge as usize) < vector_u8::size(&raw const seen) {
-                                    *vector_u8::op_index(&raw mut seen, edge as usize) = 1;
+                            rt::local!(range_5, vector_u32);
+                            CoverageMap::CurrentEdges(range_5, ScriptRunner::coverage(runner.op_arrow()));
+                            let ___range6 = rt::guard(range_5);
+                            for edge in rt::values(vector_u32::begin(range_5).__i_, vector_u32::end(range_5).__i_) {
+                                if (edge as usize) < vector_u8::size(seen) {
+                                    *vector_u8::op_index(seen, edge as usize) = 1;
                                 }
                             }
                         }
@@ -370,9 +354,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             let mut remaining = vector_u32::new();
             let _remaining = rt::guard(&raw mut remaining);
             for edge in rt::values(vector_u32::begin(&raw mut edges).__i_, vector_u32::end(&raw mut edges).__i_) {
-                if edge as usize >= vector_u8::size(&raw const seen)
-                    || *vector_u8::op_index(&raw mut seen, edge as usize) == 0
-                {
+                if edge as usize >= vector_u8::size(seen) || *vector_u8::op_index(seen, edge as usize) == 0 {
                     vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut remaining, &raw const edge);
                 }
             }
@@ -382,7 +364,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                     log_level::kError,
                     kLog.p() as *const i8,
                     c"the program reaches no edge beyond the %zu baseline program(s)".as_ptr(),
-                    rt::va!(vector_string::__Cr_size_const_b1cb9(&raw const baselines)),
+                    rt::va!(vector_string::__Cr_size_const_b1cb9(baselines)),
                 );
                 return kExitFailure;
             }
@@ -395,7 +377,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 vector_u32::size(&raw const edges),
                 settled,
                 reruns,
-                if vector_string::__Cr_empty_const_18faa(&raw const baselines) {
+                if vector_string::__Cr_empty_const_18faa(baselines) {
                     rt::EMPTY.as_ptr()
                 } else {
                     c", minus the baseline".as_ptr()
@@ -412,13 +394,13 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 edges: &raw mut edges,
             },
         );
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const oracle_name, c"crash".as_ptr()) {
-        if !Execution::crashed(&raw const first) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"crash".as_ptr()) {
+        if !Execution::crashed(first) {
             Log(
                 log_level::kError,
                 kLog.p() as *const i8,
                 c"the program does not crash (exit code %d)".as_ptr(),
-                rt::va!(first.exit_code),
+                rt::va!((*first).exit_code),
             );
             return kExitFailure;
         }
@@ -426,15 +408,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             &raw mut oracle,
             &mut Run_Lambda_265 { execute: &raw mut execute, probe_timeout_us: &raw mut probe_timeout_us },
         );
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const oracle_name, c"fail".as_ptr()) {
-        if first.outcome != outcome::kFailed {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"fail".as_ptr()) {
+        if (*first).outcome != outcome::kFailed {
             Log(log_level::kError, kLog.p() as *const i8, c"the program does not fail".as_ptr(), rt::va!());
             return kExitFailure;
         }
-        let mut signature = rt::room!(string);
-        Execution::ExceptionSignature(&raw mut signature, &raw const first);
-        let _signature = rt::guard(&raw mut signature);
-        if string::empty(&raw const signature) {
+        rt::local!(signature, string);
+        Execution::ExceptionSignature(signature, first);
+        let _signature = rt::guard(signature);
+        if string::empty(signature) {
             Log(
                 log_level::kInfo,
                 kLog.p() as *const i8,
@@ -446,26 +428,26 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 log_level::kInfo,
                 kLog.p() as *const i8,
                 c"preserving the failure `%s`".as_ptr(),
-                rt::va!(string::c_str(&raw const signature)),
+                rt::va!(string::c_str(signature)),
             );
         }
         {
             rt::temp!(t_10, Run_Lambda_282);
             let v_11 = t_10.p();
-            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_11).signature, &raw const signature);
+            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_11).signature, signature);
             (*v_11).execute = &raw mut execute;
             (*v_11).probe_timeout_us = &raw mut probe_timeout_us;
             __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_68b21(&raw mut oracle, t_10.live())
         };
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const oracle_name, c"output".as_ptr()) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut expected_output, &raw const first.stdout_output);
+    } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"output".as_ptr()) {
+        string::__Cr_op_assign_string_ref_d0e05(expected_output, &raw const (*first).stdout_output);
         __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_1687d(
             &raw mut oracle,
             &mut Run_Lambda_290 {
                 execute: &raw mut execute,
                 probe_timeout_us: &raw mut probe_timeout_us,
-                first: &raw mut first,
-                expected_output: &raw mut expected_output,
+                first,
+                expected_output,
             },
         );
     } else {
@@ -473,46 +455,40 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             log_level::kError,
             kLog.p() as *const i8,
             c"unknown oracle '%s'".as_ptr(),
-            rt::va!(string::c_str(&raw const oracle_name)),
+            rt::va!(string::c_str(oracle_name)),
         );
         return kExitUsage;
     }
     let mut tree = Program::CopyTree(program.op_arrow());
     let _tree = rt::guard(&raw mut tree);
-    let result = Minimizer::MinimizeWith(
-        &raw const configured,
-        &raw const reducers,
-        tree.get(),
-        &raw const oracle,
-        &raw mut checker,
-    );
-    let mut minimized = rt::room!(string);
-    Print(&raw mut minimized, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
-    let _minimized = rt::guard(&raw mut minimized);
+    let result = Minimizer::MinimizeWith(configured, &raw const reducers, tree.get(), &raw const oracle, checker);
+    rt::local!(minimized, string);
+    Print(minimized, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
+    let _minimized = rt::guard(minimized);
     // Verify the result once more (a few attempts: the target is not fully
     // deterministic, see the fuzzer's determinism check).
     let mut holds: bool = false;
     let mut attempt: i32 = 0;
     while attempt < 3 && !holds {
-        holds = __Cr_function_fn_59488::call(&raw const oracle, &raw const minimized);
+        holds = __Cr_function_fn_59488::call(&raw const oracle, minimized);
         attempt = attempt.wrapping_add(1);
     }
-    let mut out_path = rt::room!(string);
+    rt::local!(out_path, string);
     {
         rt::temp!(t_12, string);
-        Flags::GetString(&raw mut out_path, flags, string_view { __data_: c"out".as_ptr(), __size_: 3 }, {
+        Flags::GetString(out_path, flags, string_view { __data_: c"out".as_ptr(), __size_: 3 }, {
             string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_12.live()
         });
     }
-    let _out_path = rt::guard(&raw mut out_path);
-    if !string::empty(&raw const out_path) {
-        if !WriteStringToFile(&raw const out_path, string::to_string_view(&raw const minimized), &raw mut error) {
-            Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    let _out_path = rt::guard(out_path);
+    if !string::empty(out_path) {
+        if !WriteStringToFile(out_path, string::to_string_view(minimized), error) {
+            Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
             return kExitFailure;
         }
     } else {
-        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(&raw const minimized)));
+        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(minimized)));
     }
     let mut components = vector_const_Component_ptr::new();
     let _components = rt::guard(&raw mut components);
@@ -581,21 +557,21 @@ impl Run_Lambda_149 {
             }
         }
         let _script = rt::guard(&raw mut script);
-        let mut exec_error = rt::room!(string);
-        string::ctor(&raw mut exec_error);
-        let _exec_error = rt::guard(&raw mut exec_error);
+        rt::local!(exec_error, string);
+        string::ctor(exec_error);
+        let _exec_error = rt::guard(exec_error);
         if !ScriptRunner::RunWithoutEvaluation(
             (*(*this).runner).op_arrow(),
             string::to_string_view(&raw const script),
             timeout_us,
             execution,
-            &raw mut exec_error,
+            exec_error,
         ) {
             Log(
                 log_level::kWarning,
                 kLog.p() as *const i8,
                 c"execution failed: %s".as_ptr(),
-                rt::va!(string::c_str(&raw const exec_error)),
+                rt::va!(string::c_str(exec_error)),
             );
             return false;
         }
@@ -629,11 +605,11 @@ pub struct Run_Lambda_254 {
 impl Run_Lambda_254 {
     #[inline]
     pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        Run_Lambda_149::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && Execution::succeeded(&raw const execution)
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        Run_Lambda_149::call((*this).execute, candidate, execution, *(*this).probe_timeout_us)
+            && Execution::succeeded(execution)
             && CoverageMap::AllEdgesSet(ScriptRunner::coverage((*(*this).runner).op_arrow()), (*this).edges)
     }
 }
@@ -648,11 +624,11 @@ pub struct Run_Lambda_265 {
 impl Run_Lambda_265 {
     #[inline]
     pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        Run_Lambda_149::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && Execution::crashed(&raw const execution)
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        Run_Lambda_149::call((*this).execute, candidate, execution, *(*this).probe_timeout_us)
+            && Execution::crashed(execution)
     }
 }
 
@@ -686,16 +662,16 @@ impl Run_Lambda_282 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
         {
             rt::temp!(t_1, string);
-            Run_Lambda_149::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-                && execution.outcome == outcome::kFailed
+            Run_Lambda_149::call((*this).execute, candidate, execution, *(*this).probe_timeout_us)
+                && (*execution).outcome == outcome::kFailed
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
-                        Execution::ExceptionSignature(t_1.p(), &raw const execution);
+                        Execution::ExceptionSignature(t_1.p(), execution);
                         t_1.live()
                     },
                     &raw const (*this).signature,
@@ -719,13 +695,13 @@ pub struct Run_Lambda_290 {
 impl Run_Lambda_290 {
     #[inline]
     pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        Run_Lambda_149::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && execution.outcome == (*(*this).first).outcome
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        Run_Lambda_149::call((*this).execute, candidate, execution, *(*this).probe_timeout_us)
+            && (*execution).outcome == (*(*this).first).outcome
             && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                &raw const execution.stdout_output,
+                &raw const (*execution).stdout_output,
                 (*this).expected_output,
             )
     }

@@ -80,9 +80,9 @@ pub static GetStderrFdDup_fd: rt::Global<i32> = rt::Global::zeroed();
 pub static GetStderrFdDup_fd_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetStderr() -> *mut _IO_FILE {
-    let mut lock = rt::room!(MutexLock);
-    MutexLock::ctor(&raw mut lock, stderr_file_guard_.p());
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, MutexLock);
+    MutexLock::ctor(lock, stderr_file_guard_.p());
+    let _lock = rt::guard(lock);
     if (*stderr_file_.p()).is_null() {
         *stderr_file_.p() = *stderr.p();
     }
@@ -243,9 +243,9 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 ));
             }
         }
-        let mut lock = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut lock, stderr_file_guard_.p());
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, MutexLock);
+        MutexLock::ctor(lock, stderr_file_guard_.p());
+        let _lock = rt::guard(lock);
         *stderr_file_.p() = file;
     }
     Silence(fd);

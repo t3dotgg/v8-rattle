@@ -17,16 +17,16 @@ pub unsafe fn createDataProperty_Local_Object(
     value: Local_Value,
 ) -> Maybe_bool {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
-    let mut throwJs = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
+    rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
     Isolate_DisallowJavascriptExecutionScope::ctor(
-        &raw mut throwJs,
+        throwJs,
         isolate,
         Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
     );
-    let _throwJs = rt::guard(&raw mut throwJs);
+    let _throwJs = rt::guard(throwJs);
     Object::CreateDataProperty_Local_Name(Local_Object::op_arrow(&raw const object), context, key, value)
 }
 
@@ -37,15 +37,15 @@ pub unsafe fn createDataProperty(
     value: Local_Value,
 ) -> Maybe_bool {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
-    let mut throwJs = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
+    rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
     Isolate_DisallowJavascriptExecutionScope::ctor(
-        &raw mut throwJs,
+        throwJs,
         isolate,
         Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
     );
-    let _throwJs = rt::guard(&raw mut throwJs);
+    let _throwJs = rt::guard(throwJs);
     Object::CreateDataProperty(Local_Array::op_arrow(&raw const array) as *mut Object, context, index as u32, value)
 }

@@ -2077,13 +2077,10 @@ impl DeclarationScope {
         if Scope::is_module_scope(this as *const Scope) {
             ModuleScope::AllocateModuleVariables(Scope::AsModuleScope(this as *mut Scope));
         }
-        let mut private_name_scope_iter = rt::room!(PrivateNameScopeIterator);
-        PrivateNameScopeIterator::ctor(&raw mut private_name_scope_iter, this as *mut Scope);
-        if !PrivateNameScopeIterator::Done(&raw const private_name_scope_iter)
-            && !ClassScope::ResolvePrivateNames(
-                PrivateNameScopeIterator::GetScope(&raw const private_name_scope_iter),
-                info,
-            )
+        rt::local!(private_name_scope_iter, PrivateNameScopeIterator);
+        PrivateNameScopeIterator::ctor(private_name_scope_iter, this as *mut Scope);
+        if !PrivateNameScopeIterator::Done(private_name_scope_iter)
+            && !ClassScope::ResolvePrivateNames(PrivateNameScopeIterator::GetScope(private_name_scope_iter), info)
         {
             return false;
         }
@@ -2604,8 +2601,8 @@ impl DeclarationScope {
         ast_node_factory: *mut AstNodeFactory,
         maybe_in_arrowhead: bool,
     ) {
-        let mut new_unresolved_list = rt::room!(UnresolvedList);
-        UnresolvedList::ctor(&raw mut new_unresolved_list);
+        rt::local!(new_unresolved_list, UnresolvedList);
+        UnresolvedList::ctor(new_unresolved_list);
         // We don't need to do partial analysis for top level functions, since they
         // can only access values in the global scope, and we can't track assignments
         // for these since they're accessible across scripts.
@@ -2634,7 +2631,7 @@ impl DeclarationScope {
                 this as *mut Scope,
                 this,
                 ast_node_factory,
-                &raw mut new_unresolved_list,
+                new_unresolved_list,
                 maybe_in_arrowhead,
             );
             // Migrate function_ to the right Zone.
@@ -2644,7 +2641,7 @@ impl DeclarationScope {
             Scope::SavePreparseData(this as *mut Scope, parser);
         }
         Self::ResetAfterPreparsing(this, AstNodeFactory::ast_value_factory(ast_node_factory), false);
-        UnresolvedList::op_assign(&raw mut (*this).base.unresolved_list_, &raw mut new_unresolved_list);
+        UnresolvedList::op_assign(&raw mut (*this).base.unresolved_list_, new_unresolved_list);
     }
 }
 
@@ -3848,9 +3845,9 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                let mut data = rt::room!(vector_usize);
+                                rt::local!(data, vector_usize);
                                 vector_usize::ctor_initializer_list_usize(
-                                    &raw mut data,
+                                    data,
                                     initializer_list_usize {
                                         __begin_: &[
                                             HeapObject::ptr(scope_info.op_arrow() as *const HeapObject),
@@ -3929,17 +3926,17 @@ impl DeclarationScope {
                                         __size_: 39,
                                     },
                                 );
-                                let _data = rt::guard(&raw mut data);
+                                let _data = rt::guard(data);
                                 let main_thread_isolate = Isolate::GetMainThreadIsolateUnsafe(isolate);
                                 let mode: StackTraceFailureMessage_StackTraceMode =
                                     StackTraceFailureMessage::kIncludeStackTrace;
-                                rt::large!(message, StackTraceFailureMessage);
+                                rt::local!(message, StackTraceFailureMessage);
                                 StackTraceFailureMessage::ctor_usize_ptr(
                                     message,
                                     main_thread_isolate,
                                     mode,
-                                    vector_usize::__Cr_op_index_usize_9ebea(&raw mut data, 0),
-                                    vector_usize::__Cr_size_const_9a6d6(&raw const data),
+                                    vector_usize::__Cr_op_index_usize_9ebea(data, 0),
+                                    vector_usize::__Cr_size_const_9a6d6(data),
                                 );
                                 StackTraceFailureMessage::Print(message);
                                 if equal_scopes {
@@ -4121,9 +4118,9 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                let mut data = rt::room!(vector_usize);
+                                rt::local!(data, vector_usize);
                                 vector_usize::ctor_initializer_list_usize(
-                                    &raw mut data,
+                                    data,
                                     initializer_list_usize {
                                         __begin_: &[
                                             HeapObject::ptr(scope_info.op_arrow() as *const HeapObject),
@@ -4202,17 +4199,17 @@ impl DeclarationScope {
                                         __size_: 39,
                                     },
                                 );
-                                let _data = rt::guard(&raw mut data);
+                                let _data = rt::guard(data);
                                 let main_thread_isolate = LocalIsolate::GetMainThreadIsolateUnsafe(isolate);
                                 let mode: StackTraceFailureMessage_StackTraceMode =
                                     StackTraceFailureMessage::kDontIncludeStackTrace;
-                                rt::large!(message, StackTraceFailureMessage);
+                                rt::local!(message, StackTraceFailureMessage);
                                 StackTraceFailureMessage::ctor_usize_ptr(
                                     message,
                                     main_thread_isolate,
                                     mode,
-                                    vector_usize::__Cr_op_index_usize_9ebea(&raw mut data, 0),
-                                    vector_usize::__Cr_size_const_9a6d6(&raw const data),
+                                    vector_usize::__Cr_op_index_usize_9ebea(data, 0),
+                                    vector_usize::__Cr_size_const_9a6d6(data),
                                 );
                                 StackTraceFailureMessage::Print(message);
                                 if equal_scopes {
@@ -4360,8 +4357,8 @@ impl ClassScope {
         if rare_data.is_null() || UnresolvedList::end(&raw mut (*rare_data).unresolved_private_names).op_eq(tail) {
             return;
         }
-        let mut migrated_names = rt::room!(UnresolvedList);
-        UnresolvedList::ctor(&raw mut migrated_names);
+        rt::local!(migrated_names, UnresolvedList);
+        UnresolvedList::ctor(migrated_names);
         // If the saved tail is empty, the list used to be empty, so we should
         // migrate everything after the head.
         let tail_is_empty: bool = tail.op_eq(UnresolvedList_Iterator_::new());
@@ -4373,7 +4370,7 @@ impl ClassScope {
         } {
             let proxy = *UnresolvedList_Iterator_::op_deref(&raw mut it);
             let copy = AstNodeFactory::CopyVariableProxy(ast_node_factory, proxy);
-            UnresolvedList::Add(&raw mut migrated_names, copy);
+            UnresolvedList::Add(migrated_names, copy);
             UnresolvedList_Iterator_::op_inc(&raw mut it);
         }
         // Replace with the migrated copies.
@@ -4382,7 +4379,7 @@ impl ClassScope {
         } else {
             UnresolvedList::Rewind(&raw mut (*rare_data).unresolved_private_names, tail);
         }
-        UnresolvedList::Append(&raw mut (*rare_data).unresolved_private_names, &raw mut migrated_names);
+        UnresolvedList::Append(&raw mut (*rare_data).unresolved_private_names, migrated_names);
     }
 
     pub unsafe fn LookupPrivateNameInScopeInfo(this: *mut Self, name: *const AstRawString) -> *mut Variable {
@@ -4406,10 +4403,10 @@ impl ClassScope {
 
     pub unsafe fn LookupPrivateName(this: *mut Self, proxy: *mut VariableProxy) -> *mut Variable {
         {
-            let mut scope_iter = rt::room!(PrivateNameScopeIterator);
-            PrivateNameScopeIterator::ctor(&raw mut scope_iter, this as *mut Scope);
-            while !PrivateNameScopeIterator::Done(&raw const scope_iter) {
-                let scope = PrivateNameScopeIterator::GetScope(&raw const scope_iter);
+            rt::local!(scope_iter, PrivateNameScopeIterator);
+            PrivateNameScopeIterator::ctor(scope_iter, this as *mut Scope);
+            while !PrivateNameScopeIterator::Done(scope_iter) {
+                let scope = PrivateNameScopeIterator::GetScope(scope_iter);
                 // Try finding it in the private name map first, if it can't be found,
                 // try the deserialized scope info.
                 let mut var = Self::LookupLocalPrivateName(scope, VariableProxy::raw_name(proxy));
@@ -4419,7 +4416,7 @@ impl ClassScope {
                 if !var.is_null() {
                     return var;
                 }
-                PrivateNameScopeIterator::Next(&raw mut scope_iter);
+                PrivateNameScopeIterator::Next(scope_iter);
             }
         }
         std::ptr::null_mut::<Variable>()
@@ -4462,9 +4459,9 @@ impl ClassScope {
         if rare_data.is_null() || UnresolvedList::is_empty(&raw const (*rare_data).unresolved_private_names) {
             return std::ptr::null_mut::<VariableProxy>();
         }
-        let mut private_name_scope_iter = rt::room!(PrivateNameScopeIterator);
-        PrivateNameScopeIterator::ctor(&raw mut private_name_scope_iter, this as *mut Scope);
-        PrivateNameScopeIterator::Next(&raw mut private_name_scope_iter);
+        rt::local!(private_name_scope_iter, PrivateNameScopeIterator);
+        PrivateNameScopeIterator::ctor(private_name_scope_iter, this as *mut Scope);
+        PrivateNameScopeIterator::Next(private_name_scope_iter);
         let unresolved: *mut UnresolvedList = &raw mut (*rare_data).unresolved_private_names;
         let has_private_names: bool =
             TemplateHashMapImpl_void_ptr_3292::capacity(&raw const (*rare_data).private_name_map.base.base) > 0;
@@ -4472,7 +4469,7 @@ impl ClassScope {
         // an outer private name scope, then we are certain any private name access
         // inside cannot be resolved.
         if !has_private_names
-            && PrivateNameScopeIterator::Done(&raw const private_name_scope_iter)
+            && PrivateNameScopeIterator::Done(private_name_scope_iter)
             && !UnresolvedList::is_empty(unresolved)
         {
             return UnresolvedList::first(unresolved);
@@ -4502,12 +4499,12 @@ impl ClassScope {
             if var.is_null() {
                 // There's no outer private name scope so we are certain that the variable
                 // cannot be resolved later.
-                if PrivateNameScopeIterator::Done(&raw const private_name_scope_iter) {
+                if PrivateNameScopeIterator::Done(private_name_scope_iter) {
                     return proxy;
                 }
                 // The private name may be found later in the outer private name scope, so
                 // push it to the outer scope.
-                PrivateNameScopeIterator::AddUnresolvedPrivateName(&raw mut private_name_scope_iter, proxy);
+                PrivateNameScopeIterator::AddUnresolvedPrivateName(private_name_scope_iter, proxy);
             }
             proxy = next;
         }
@@ -5310,9 +5307,9 @@ impl DeclarationScope {
     pub unsafe fn set_zone(this: *mut Self, zone: *mut Zone) {
         // Migrate variables_' backing store to new zone.
         {
-            let mut t_1 = rt::room!(VariableMap);
-            VariableMap::ctor_VariableMap_ref(&raw mut t_1, &raw const (*this).base.variables_, zone);
-            VariableMap::op_assign(&raw mut (*this).base.variables_, &raw mut t_1)
+            rt::local!(t_1, VariableMap);
+            VariableMap::ctor_VariableMap_ref(t_1, &raw const (*this).base.variables_, zone);
+            VariableMap::op_assign(&raw mut (*this).base.variables_, t_1)
         };
     }
 

@@ -33,7 +33,7 @@ use crate::src::copies::lib::__vector::vector::vector_u32;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_u32;
 
 pub unsafe fn MakeSeedMaterial(ret: *mut vector_u32) {
-    rt::large!(gen_, BitGen);
+    rt::local!(gen_, BitGen);
     BitGen::ctor(gen_);
     vector_u32::ctor(ret, MakeSeedMaterial_kNumberOfEntropyBits as usize / (8 * size_of::<u32>()));
     let _seed_material = rt::guard(ret);
@@ -60,12 +60,12 @@ pub unsafe fn GetFromEnvOrMakeSeedMaterial(ret: *mut vector_u32, env_var: string
         MakeSeedMaterial(ret);
         return;
     }
-    let mut seed_material = rt::room!(optional_vector_u32);
-    DecodeSeedMaterial(&raw mut seed_material, string_view::__Cr_new_i8_ptr_1bb49(encoded_seed_material));
-    let _seed_material = rt::guard(&raw mut seed_material);
+    rt::local!(seed_material, optional_vector_u32);
+    DecodeSeedMaterial(seed_material, string_view::__Cr_new_i8_ptr_1bb49(encoded_seed_material));
+    let _seed_material = rt::guard(seed_material);
     {
         rt::temp!(t_1, LogMessageFatal);
-        if !__optional_storage_base_vector_u32::has_value(&raw const seed_material.base.base.base.base.base) {
+        if !__optional_storage_base_vector_u32::has_value(&raw const (*seed_material).base.base.base.base.base) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/seed_seq.cc".as_ptr(),
@@ -84,30 +84,27 @@ pub unsafe fn GetFromEnvOrMakeSeedMaterial(ret: *mut vector_u32, env_var: string
             ));
         }
     }
-    *ret = vector_u32::new_vector_u32_ref(optional_vector_u32::__Cr_op_deref_4ec6b(&raw mut seed_material));
+    *ret = vector_u32::new_vector_u32_ref(optional_vector_u32::__Cr_op_deref_4ec6b(seed_material));
 }
 
 pub unsafe fn GetFromEnvOrMakeSeedSeq(ret: *mut seed_seq, out: *mut ostream, env_var: string_view) {
-    let mut seed_material = rt::room!(vector_u32);
-    GetFromEnvOrMakeSeedMaterial(&raw mut seed_material, env_var);
-    let _seed_material = rt::guard(&raw mut seed_material);
-    let mut encoded_seed_material = rt::room!(string);
-    EncodeSeedMaterial(
-        &raw mut encoded_seed_material,
-        Span_const_u32::new_vector_u32_void_vector_u32_i32(&raw const seed_material),
-    );
-    let _encoded_seed_material = rt::guard(&raw mut encoded_seed_material);
+    rt::local!(seed_material, vector_u32);
+    GetFromEnvOrMakeSeedMaterial(seed_material, env_var);
+    let _seed_material = rt::guard(seed_material);
+    rt::local!(encoded_seed_material, string);
+    EncodeSeedMaterial(encoded_seed_material, Span_const_u32::new_vector_u32_void_vector_u32_i32(seed_material));
+    let _encoded_seed_material = rt::guard(encoded_seed_material);
     op_shl_char_traits_i8(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8(out, env_var), c"=".as_ptr()),
-            &raw const encoded_seed_material,
+            encoded_seed_material,
         ),
         b'\n' as i8,
     );
     seed_seq::ctor___wrap_iter_const_u32_ptr(
         ret,
-        vector_u32::begin_const(&raw const seed_material),
-        vector_u32::end_const(&raw const seed_material),
+        vector_u32::begin_const(seed_material),
+        vector_u32::end_const(seed_material),
     );
 }
 
@@ -122,26 +119,26 @@ pub unsafe fn EncodeSeedMaterial(ret: *mut string, seed_material: Span_const_u32
 }
 
 pub unsafe fn DecodeSeedMaterial(ret: *mut optional_vector_u32, seed_material: string_view) {
-    let mut unescaped = rt::room!(string);
-    string::ctor(&raw mut unescaped);
-    let _unescaped = rt::guard(&raw mut unescaped);
-    if !WebSafeBase64Unescape(seed_material, &raw mut unescaped) {
+    rt::local!(unescaped, string);
+    string::ctor(unescaped);
+    let _unescaped = rt::guard(unescaped);
+    if !WebSafeBase64Unescape(seed_material, unescaped) {
         *ret = optional_vector_u32::new(nullopt);
         return;
     }
-    let mut decoded_seed_material = rt::room!(vector_u32);
+    rt::local!(decoded_seed_material, vector_u32);
     vector_u32::ctor(
-        &raw mut decoded_seed_material,
-        string::size(&raw const unescaped).wrapping_add(DecodeSeedMaterial_kBlockSize).wrapping_sub(1)
+        decoded_seed_material,
+        string::size(unescaped).wrapping_add(DecodeSeedMaterial_kBlockSize).wrapping_sub(1)
             / DecodeSeedMaterial_kBlockSize,
     );
-    let _decoded_seed_material = rt::guard(&raw mut decoded_seed_material);
+    let _decoded_seed_material = rt::guard(decoded_seed_material);
     rt::memcpy(
-        vector_u32::op_index(&raw mut decoded_seed_material, 0) as *mut rt::c_void,
-        string::data(&raw mut unescaped) as *const rt::c_void,
-        string::size(&raw const unescaped),
+        vector_u32::op_index(decoded_seed_material, 0) as *mut rt::c_void,
+        string::data(unescaped) as *const rt::c_void,
+        string::size(unescaped),
     );
-    *ret = optional_vector_u32::new_vector_u32_0(&raw mut decoded_seed_material);
+    *ret = optional_vector_u32::new_vector_u32_0(decoded_seed_material);
 }
 
 pub const DecodeSeedMaterial_kBlockSize: usize = size_of::<u32>();

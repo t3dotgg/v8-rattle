@@ -220,77 +220,73 @@ pub unsafe fn CreateCsaDescriptorArrayLookup(isolate: *mut Isolate) -> DirectHan
     // Preallocate handle for the result in the current handle scope.
     let mut result_function = Handle_JSFunction::new_Tagged_JSFunction(Tagged_JSFunction::new(), isolate);
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let map = CodeAssembler::Parameter_Map(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_923b8.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ed56e.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_name_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_name_index, &raw mut m as *mut CodeAssembler);
-        let _var_name_index = rt::guard(&raw mut var_name_index);
-        let bit_field3 = CodeStubAssembler::LoadMapBitField3(&raw mut m, map);
-        let descriptors = CodeStubAssembler::LoadMapDescriptors(&raw mut m, map);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, m as *mut CodeAssembler);
+        let _var_name_index = rt::guard(var_name_index);
+        let bit_field3 = CodeStubAssembler::LoadMapBitField3(m, map);
+        let descriptors = CodeStubAssembler::LoadMapDescriptors(m, map);
         CodeStubAssembler::DescriptorLookup(
-            &raw mut m,
+            m,
             unique_name,
             descriptors,
             bit_field3,
-            &raw mut if_found,
-            &raw mut var_name_index,
-            &raw mut if_not_found,
+            if_found,
+            var_name_index,
+            if_not_found,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiTag(
-                &raw mut m,
-                TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_name_index),
+                m,
+                TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(m)),
         );
     }
     {
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
         // Copy function value to a handle created in the outer handle scope.
-        Handle_JSFunction::PatchValue(&raw mut result_function, ft.function.op_deref());
+        Handle_JSFunction::PatchValue(&raw mut result_function, (*ft).function.op_deref());
     }
     DirectHandle_JSFunction::new_JSFunction(result_function)
 }
@@ -305,85 +301,74 @@ pub unsafe fn CreateCsaTransitionArrayLookup(isolate: *mut Isolate) -> DirectHan
     // Preallocate handle for the result in the current handle scope.
     let mut result_function = Handle_JSFunction::new_Tagged_JSFunction(Tagged_JSFunction::new(), isolate);
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let transitions = CodeAssembler::Parameter_TransitionArray(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_493d5.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8c789.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_name_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_name_index, &raw mut m as *mut CodeAssembler);
-        let _var_name_index = rt::guard(&raw mut var_name_index);
-        CodeStubAssembler::TransitionLookup(
-            &raw mut m,
-            unique_name,
-            transitions,
-            &raw mut if_found,
-            &raw mut var_name_index,
-            &raw mut if_not_found,
-        );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, m as *mut CodeAssembler);
+        let _var_name_index = rt::guard(var_name_index);
+        CodeStubAssembler::TransitionLookup(m, unique_name, transitions, if_found, var_name_index, if_not_found);
+        CodeStubAssembler::Bind(m, if_found);
         let kKeyToTargetOffset: i32 =
             (TransitionArray::kEntryTargetIndex - TransitionArray::kEntryKeyIndex) * kTaggedSize;
         let transition_map =
             CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_HeapObject(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 CodeStubAssembler::GetHeapObjectAssumeWeak(
-                    &raw mut m,
+                    m,
                     CodeStubAssembler::LoadArrayElement_TransitionArray_2c96(
-                        &raw mut m,
+                        m,
                         transitions,
                         WeakFixedArray::OffsetOfDataStart_WeakFixedArray(),
-                        TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_name_index),
+                        TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
                         kKeyToTargetOffset,
                     ),
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_Map(transition_map));
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_Map(transition_map));
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(m)),
         );
     }
     {
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
         // Copy function value to a handle created in the outer handle scope.
-        Handle_JSFunction::PatchValue(&raw mut result_function, ft.function.op_deref());
+        Handle_JSFunction::PatchValue(&raw mut result_function, (*ft).function.op_deref());
     }
     DirectHandle_JSFunction::new_JSFunction(result_function)
 }

@@ -258,7 +258,7 @@ pub unsafe fn PrintIsolate(isolate: *mut rt::c_void, format: *const i8, va_: rt:
 
 pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
     let mut result: *mut i8 = std::ptr::null_mut::<i8>();
-    rt::large!(line_buf, [i8; 256]);
+    rt::local!(line_buf, [i8; 256]);
     let mut offset: usize = 0;
     let mut keep_going: bool = true;
     rt::fprintf(*stdout.p(), c"%s".as_ptr(), rt::va!(prompt));
@@ -333,17 +333,13 @@ pub unsafe fn ReadCharsFromFile__IO_FILE_ptr(
     // Get the size of the file and rewind it.
     let size = ftell(file);
     rewind(file);
-    let mut result = rt::room!(vector_i8);
-    vector_i8::ctor(&raw mut result, size as usize);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, vector_i8);
+    vector_i8::ctor(result, size as usize);
+    let _result = rt::guard(result);
     let mut i: isize = 0;
     while i < size && feof(file) == 0 {
-        let read = fread(
-            vector_i8::data(&raw mut result).offset(i) as *mut rt::c_void,
-            1,
-            size.wrapping_sub(i) as usize,
-            file,
-        ) as isize;
+        let read = fread(vector_i8::data(result).offset(i) as *mut rt::c_void, 1, size.wrapping_sub(i) as usize, file)
+            as isize;
         if read != size.wrapping_sub(i) && ferror(file) != 0 {
             Fclose(file);
             *exists = false;
@@ -353,7 +349,7 @@ pub unsafe fn ReadCharsFromFile__IO_FILE_ptr(
         i = i.wrapping_add(read);
     }
     *exists = true;
-    *ret = vector_i8::new_vector_i8_ref(&raw mut result);
+    *ret = vector_i8::new_vector_i8_ref(result);
 }
 
 pub unsafe fn ReadCharsFromFile(ret: *mut vector_i8, filename: *const i8, exists: *mut bool, verbose: bool) {
@@ -393,17 +389,17 @@ pub unsafe fn WriteCharsToFile(mut str_: *const i8, size: i32, f: *mut _IO_FILE)
 }
 
 pub unsafe fn ReadFile(ret: *mut string, filename: *const i8, exists: *mut bool, verbose: bool) {
-    let mut result = rt::room!(vector_i8);
-    ReadCharsFromFile(&raw mut result, filename, exists, verbose);
-    let _result = rt::guard(&raw mut result);
-    VectorToString(ret, &raw const result);
+    rt::local!(result, vector_i8);
+    ReadCharsFromFile(result, filename, exists, verbose);
+    let _result = rt::guard(result);
+    VectorToString(ret, result);
 }
 
 pub unsafe fn ReadFile__IO_FILE_ptr(ret: *mut string, file: *mut _IO_FILE, exists: *mut bool, verbose: bool) {
-    let mut result = rt::room!(vector_i8);
-    ReadCharsFromFile__IO_FILE_ptr(&raw mut result, file, exists, verbose, rt::EMPTY.as_ptr());
-    let _result = rt::guard(&raw mut result);
-    VectorToString(ret, &raw const result);
+    rt::local!(result, vector_i8);
+    ReadCharsFromFile__IO_FILE_ptr(result, file, exists, verbose, rt::EMPTY.as_ptr());
+    let _result = rt::guard(result);
+    VectorToString(ret, result);
 }
 
 pub unsafe fn WriteChars(filename: *const i8, str_: *const i8, size: i32, verbose: bool) -> i32 {

@@ -379,17 +379,17 @@ impl MachineLoadOperatorTest_InstancesAreGloballyShared_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine1 = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine1, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine1,
+            machine1,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut machine2 = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine2, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine2,
+            machine2,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
@@ -402,11 +402,11 @@ impl MachineLoadOperatorTest_InstancesAreGloballyShared_Test {
                 c"machine1.Load(GetParam())".as_ptr(),
                 c"machine2.Load(GetParam())".as_ptr(),
                 &MachineOperatorBuilder::Load(
-                    &raw mut machine1,
+                    machine1,
                     *MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
                 ),
                 &MachineOperatorBuilder::Load(
-                    &raw mut machine2,
+                    machine2,
                     *MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
                 ),
             );
@@ -569,16 +569,16 @@ impl MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         let op = MachineOperatorBuilder::Load(
-            &raw mut machine,
+            machine,
             *MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
         );
         {
@@ -909,9 +909,9 @@ impl MachineLoadOperatorTest_OpcodeIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
@@ -925,7 +925,7 @@ impl MachineLoadOperatorTest_OpcodeIsCorrect_Test {
                 c"machine.Load(GetParam())->opcode()".as_ptr(),
                 &IrOpcode::kLoad,
                 &Operator::opcode(MachineOperatorBuilder::Load(
-                    &raw mut machine,
+                    machine,
                     *MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
                 )),
             );
@@ -1087,9 +1087,9 @@ impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
@@ -1103,7 +1103,7 @@ impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
                 c"LoadRepresentationOf(machine.Load(GetParam()))".as_ptr(),
                 MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
                 &LoadRepresentationOf(MachineOperatorBuilder::Load(
-                    &raw mut machine,
+                    machine,
                     *MachineLoadOperatorTest::GetParam(this as *const MachineLoadOperatorTest),
                 )),
             );
@@ -1431,17 +1431,17 @@ impl MachineStoreOperatorTest_InstancesAreGloballyShared_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine1 = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine1, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine1,
+            machine1,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut machine2 = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine2, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine2,
+            machine2,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
@@ -1454,11 +1454,11 @@ impl MachineStoreOperatorTest_InstancesAreGloballyShared_Test {
                 c"machine1.Store(GetParam())".as_ptr(),
                 c"machine2.Store(GetParam())".as_ptr(),
                 &MachineOperatorBuilder::Store(
-                    &raw mut machine1,
+                    machine1,
                     MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
                 ),
                 &MachineOperatorBuilder::Store(
-                    &raw mut machine2,
+                    machine2,
                     MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
                 ),
             );
@@ -1621,16 +1621,16 @@ impl MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         let op = MachineOperatorBuilder::Store(
-            &raw mut machine,
+            machine,
             MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
         );
         {
@@ -1961,9 +1961,9 @@ impl MachineStoreOperatorTest_OpcodeIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
@@ -1977,7 +1977,7 @@ impl MachineStoreOperatorTest_OpcodeIsCorrect_Test {
                 c"machine.Store(GetParam())->opcode()".as_ptr(),
                 &IrOpcode::kStore,
                 &Operator::opcode(MachineOperatorBuilder::Store(
-                    &raw mut machine,
+                    machine,
                     MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
                 )),
             );
@@ -2139,9 +2139,9 @@ impl MachineStoreOperatorTest_ParameterIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
@@ -2155,7 +2155,7 @@ impl MachineStoreOperatorTest_ParameterIsCorrect_Test {
                 c"StoreRepresentationOf(machine.Store(GetParam()))".as_ptr(),
                 &MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
                 StoreRepresentationOf(MachineOperatorBuilder::Store(
-                    &raw mut machine,
+                    machine,
                     MachineStoreOperatorTest::GetParam(this as *const MachineStoreOperatorTest),
                 )),
             );
@@ -3106,11 +3106,11 @@ impl MachinePureOperatorTest_PureOperators_Test {
             let mut machine_rep1_done: bool = false;
             while !machine_rep1_done {
                 {
-                    let mut gtest_trace_266 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_266, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_266,
+                            gtest_trace_266,
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                             266,
                             Message::op_shl_MachineRepresentation(
@@ -3128,12 +3128,12 @@ impl MachinePureOperatorTest_PureOperators_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_266 = rt::guard(&raw mut gtest_trace_266);
+                    let _gtest_trace_266 = rt::guard(gtest_trace_266);
                     while !machine_rep1_done {
                         {
-                            let mut machine1 = rt::room!(MachineOperatorBuilder);
+                            rt::local!(machine1, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
-                                &raw mut machine1,
+                                machine1,
                                 TestWithZone::zone(this as *mut TestWithZone),
                                 machine_rep1,
                                 MachineOperatorBuilder::kNoFlags,
@@ -3143,11 +3143,11 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                 let mut machine_rep2_done: bool = false;
                                 while !machine_rep2_done {
                                     {
-                                        let mut gtest_trace_268 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_268, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_268,
+                                                gtest_trace_268,
                                                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                                                 268,
                                                 Message::op_shl_MachineRepresentation(
@@ -3165,42 +3165,42 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_268 = rt::guard(&raw mut gtest_trace_268);
+                                        let _gtest_trace_268 = rt::guard(gtest_trace_268);
                                         while !machine_rep2_done {
                                             {
-                                                let mut machine2 = rt::room!(MachineOperatorBuilder);
-                                                MachineOperatorBuilder::ctor(&raw mut machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                rt::local!(machine2, MachineOperatorBuilder);
+                                                MachineOperatorBuilder::ctor(machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                                 for pop in rt::values_in(kPureOperators.p()) {
                                                     let mut pop_done: bool = false;
                                                     while !pop_done {
                                                         {
-                                                            let mut gtest_trace_270 = rt::room!(ScopedTrace);
+                                                            rt::local!(gtest_trace_270, ScopedTrace);
                                                             {
                                                                 rt::temp!(t_3, Message);
-                                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_270, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::op_shl_PureOperator(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
+                                                                ScopedTrace::ctor_Message(gtest_trace_270, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::op_shl_PureOperator(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
                                                                     Message::ctor(t_3.p());
                                                                     t_3.live()
                                                                 }, c"pop".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), &raw const pop));
                                                             }
-                                                            let _gtest_trace_270 = rt::guard(&raw mut gtest_trace_270);
+                                                            let _gtest_trace_270 = rt::guard(gtest_trace_270);
                                                             while !pop_done {
                                                                 let op1: *const Operator =
                                                                     pop.constructor.get::<unsafe fn(
                                                                         *mut MachineOperatorBuilder,
                                                                     )
                                                                         -> *const Operator, _>(
-                                                                        &raw mut machine1
+                                                                        machine1
                                                                     )(
-                                                                        pop.constructor.adjust(&raw mut machine1)
+                                                                        pop.constructor.adjust(machine1)
                                                                     );
                                                                 let op2: *const Operator =
                                                                     pop.constructor.get::<unsafe fn(
                                                                         *mut MachineOperatorBuilder,
                                                                     )
                                                                         -> *const Operator, _>(
-                                                                        &raw mut machine2
+                                                                        machine2
                                                                     )(
-                                                                        pop.constructor.adjust(&raw mut machine2)
+                                                                        pop.constructor.adjust(machine2)
                                                                     );
                                                                 {
                                                                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -3542,11 +3542,11 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
             let mut pop_done: bool = false;
             while !pop_done {
                 {
-                    let mut gtest_trace_326 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_326, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_326,
+                            gtest_trace_326,
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                             326,
                             Message::op_shl_OptionalOperatorEntry(
@@ -3564,17 +3564,17 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_326 = rt::guard(&raw mut gtest_trace_326);
+                    let _gtest_trace_326 = rt::guard(gtest_trace_326);
                     while !pop_done {
                         for machine_rep1 in rt::values_in(kMachineReps.p()) {
                             let mut machine_rep1_done: bool = false;
                             while !machine_rep1_done {
                                 {
-                                    let mut gtest_trace_327 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_327, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_327,
+                                            gtest_trace_327,
                                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                                             327,
                                             Message::op_shl_MachineRepresentation(
@@ -3592,36 +3592,36 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_327 = rt::guard(&raw mut gtest_trace_327);
+                                    let _gtest_trace_327 = rt::guard(gtest_trace_327);
                                     while !machine_rep1_done {
                                         {
-                                            let mut machine1 = rt::room!(MachineOperatorBuilder);
-                                            MachineOperatorBuilder::ctor(&raw mut machine1, TestWithZone::zone(this as *mut TestWithZone), machine_rep1, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                            rt::local!(machine1, MachineOperatorBuilder);
+                                            MachineOperatorBuilder::ctor(machine1, TestWithZone::zone(this as *mut TestWithZone), machine_rep1, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                             for machine_rep2 in rt::values_in(kMachineReps.p()) {
                                                 let mut machine_rep2_done: bool = false;
                                                 while !machine_rep2_done {
                                                     {
-                                                        let mut gtest_trace_330 = rt::room!(ScopedTrace);
+                                                        rt::local!(gtest_trace_330, ScopedTrace);
                                                         {
                                                             rt::temp!(t_3, Message);
-                                                            ScopedTrace::ctor_Message(&raw mut gtest_trace_330, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::op_shl_MachineRepresentation(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3({
+                                                            ScopedTrace::ctor_Message(gtest_trace_330, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::op_shl_MachineRepresentation(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
                                                             }, c"machine_rep2".as_ptr() as *const [i8; 13]), c" = ".as_ptr() as *const [i8; 4]), machine_rep2));
                                                         }
-                                                        let _gtest_trace_330 = rt::guard(&raw mut gtest_trace_330);
+                                                        let _gtest_trace_330 = rt::guard(gtest_trace_330);
                                                         while !machine_rep2_done {
                                                             {
-                                                                let mut machine2 = rt::room!(MachineOperatorBuilder);
-                                                                MachineOperatorBuilder::ctor(&raw mut machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                                rt::local!(machine2, MachineOperatorBuilder);
+                                                                MachineOperatorBuilder::ctor(machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                                                 let op1: *const Operator =
                                                                     pop.constructor.get::<unsafe fn(
                                                                         *mut MachineOperatorBuilder,
                                                                     )
                                                                         -> OptionalOperator, _>(
-                                                                        &raw mut machine1
+                                                                        machine1
                                                                     )(
-                                                                        pop.constructor.adjust(&raw mut machine1)
+                                                                        pop.constructor.adjust(machine1)
                                                                     )
                                                                     .op();
                                                                 let op2: *const Operator =
@@ -3629,9 +3629,9 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                         *mut MachineOperatorBuilder,
                                                                     )
                                                                         -> OptionalOperator, _>(
-                                                                        &raw mut machine2
+                                                                        machine2
                                                                     )(
-                                                                        pop.constructor.adjust(&raw mut machine2)
+                                                                        pop.constructor.adjust(machine2)
                                                                     )
                                                                     .op();
                                                                 {
@@ -3718,8 +3718,8 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                         }
                                                                     }
                                                                 }
-                                                                let mut machine3 = rt::room!(MachineOperatorBuilder);
-                                                                MachineOperatorBuilder::ctor(&raw mut machine3, TestWithZone::zone(this as *mut TestWithZone), MachineOptionalOperatorTest::word_rep(this as *mut MachineOptionalOperatorTest), MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                                rt::local!(machine3, MachineOperatorBuilder);
+                                                                MachineOperatorBuilder::ctor(machine3, TestWithZone::zone(this as *mut TestWithZone), MachineOptionalOperatorTest::word_rep(this as *mut MachineOptionalOperatorTest), MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                                                 {
                                                                     let mut gtest_are_ = AssertionResultExpectation {
                                                                         assertion_result: AssertionResult::new_bool_0(
@@ -3728,10 +3728,9 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                                 *mut MachineOperatorBuilder,
                                                                             )
                                                                                 -> OptionalOperator, _>(
-                                                                                &raw mut machine1,
+                                                                                machine1
                                                                             )(
-                                                                                pop.constructor
-                                                                                    .adjust(&raw mut machine1),
+                                                                                pop.constructor.adjust(machine1)
                                                                             )
                                                                             .IsSupported(),
                                                                         ),
@@ -3763,10 +3762,9 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                                 *mut MachineOperatorBuilder,
                                                                             )
                                                                                 -> OptionalOperator, _>(
-                                                                                &raw mut machine3,
+                                                                                machine3
                                                                             )(
-                                                                                pop.constructor
-                                                                                    .adjust(&raw mut machine3),
+                                                                                pop.constructor.adjust(machine3)
                                                                             )
                                                                             .IsSupported(),
                                                                         ),
@@ -3907,9 +3905,9 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             machine_representation::kWord32,
             MachineOperatorBuilder::kNoFlags,
@@ -3921,8 +3919,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32And()".as_ptr(),
                 c"machine.WordAnd()".as_ptr(),
-                &MachineOperatorBuilder::Word32And(&raw mut machine),
-                &MachineOperatorBuilder::WordAnd(&raw mut machine),
+                &MachineOperatorBuilder::Word32And(machine),
+                &MachineOperatorBuilder::WordAnd(machine),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3948,8 +3946,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Or()".as_ptr(),
                 c"machine.WordOr()".as_ptr(),
-                &MachineOperatorBuilder::Word32Or(&raw mut machine),
-                &MachineOperatorBuilder::WordOr(&raw mut machine),
+                &MachineOperatorBuilder::Word32Or(machine),
+                &MachineOperatorBuilder::WordOr(machine),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3975,8 +3973,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Xor()".as_ptr(),
                 c"machine.WordXor()".as_ptr(),
-                &MachineOperatorBuilder::Word32Xor(&raw mut machine),
-                &MachineOperatorBuilder::WordXor(&raw mut machine),
+                &MachineOperatorBuilder::Word32Xor(machine),
+                &MachineOperatorBuilder::WordXor(machine),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4002,8 +4000,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Shl()".as_ptr(),
                 c"machine.WordShl()".as_ptr(),
-                &MachineOperatorBuilder::Word32Shl(&raw mut machine),
-                &MachineOperatorBuilder::WordShl(&raw mut machine),
+                &MachineOperatorBuilder::Word32Shl(machine),
+                &MachineOperatorBuilder::WordShl(machine),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4029,8 +4027,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Shr()".as_ptr(),
                 c"machine.WordShr()".as_ptr(),
-                &MachineOperatorBuilder::Word32Shr(&raw mut machine),
-                &MachineOperatorBuilder::WordShr(&raw mut machine),
+                &MachineOperatorBuilder::Word32Shr(machine),
+                &MachineOperatorBuilder::WordShr(machine),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4056,8 +4054,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Sar()".as_ptr(),
                 c"machine.WordSar()".as_ptr(),
-                &MachineOperatorBuilder::Word32Sar(&raw mut machine),
-                &MachineOperatorBuilder::WordSar(&raw mut machine, shift_kind::kNormal),
+                &MachineOperatorBuilder::Word32Sar(machine),
+                &MachineOperatorBuilder::WordSar(machine, shift_kind::kNormal),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4083,8 +4081,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Ror()".as_ptr(),
                 c"machine.WordRor()".as_ptr(),
-                &MachineOperatorBuilder::Word32Ror(&raw mut machine),
-                &MachineOperatorBuilder::WordRor(&raw mut machine),
+                &MachineOperatorBuilder::Word32Ror(machine),
+                &MachineOperatorBuilder::WordRor(machine),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4110,8 +4108,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word32Equal()".as_ptr(),
                 c"machine.WordEqual()".as_ptr(),
-                &MachineOperatorBuilder::Word32Equal(&raw mut machine),
-                &MachineOperatorBuilder::WordEqual(&raw mut machine),
+                &MachineOperatorBuilder::Word32Equal(machine),
+                &MachineOperatorBuilder::WordEqual(machine),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4137,8 +4135,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32Add()".as_ptr(),
                 c"machine.IntAdd()".as_ptr(),
-                &MachineOperatorBuilder::Int32Add(&raw mut machine),
-                &MachineOperatorBuilder::IntAdd(&raw mut machine),
+                &MachineOperatorBuilder::Int32Add(machine),
+                &MachineOperatorBuilder::IntAdd(machine),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4164,8 +4162,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32Sub()".as_ptr(),
                 c"machine.IntSub()".as_ptr(),
-                &MachineOperatorBuilder::Int32Sub(&raw mut machine),
-                &MachineOperatorBuilder::IntSub(&raw mut machine),
+                &MachineOperatorBuilder::Int32Sub(machine),
+                &MachineOperatorBuilder::IntSub(machine),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4191,8 +4189,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32Mul()".as_ptr(),
                 c"machine.IntMul()".as_ptr(),
-                &MachineOperatorBuilder::Int32Mul(&raw mut machine),
-                &MachineOperatorBuilder::IntMul(&raw mut machine),
+                &MachineOperatorBuilder::Int32Mul(machine),
+                &MachineOperatorBuilder::IntMul(machine),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4218,8 +4216,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32Div()".as_ptr(),
                 c"machine.IntDiv()".as_ptr(),
-                &MachineOperatorBuilder::Int32Div(&raw mut machine),
-                &MachineOperatorBuilder::IntDiv(&raw mut machine),
+                &MachineOperatorBuilder::Int32Div(machine),
+                &MachineOperatorBuilder::IntDiv(machine),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4245,8 +4243,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Uint32Div()".as_ptr(),
                 c"machine.UintDiv()".as_ptr(),
-                &MachineOperatorBuilder::Uint32Div(&raw mut machine),
-                &MachineOperatorBuilder::UintDiv(&raw mut machine),
+                &MachineOperatorBuilder::Uint32Div(machine),
+                &MachineOperatorBuilder::UintDiv(machine),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4272,8 +4270,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32Mod()".as_ptr(),
                 c"machine.IntMod()".as_ptr(),
-                &MachineOperatorBuilder::Int32Mod(&raw mut machine),
-                &MachineOperatorBuilder::IntMod(&raw mut machine),
+                &MachineOperatorBuilder::Int32Mod(machine),
+                &MachineOperatorBuilder::IntMod(machine),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4299,8 +4297,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Uint32Mod()".as_ptr(),
                 c"machine.UintMod()".as_ptr(),
-                &MachineOperatorBuilder::Uint32Mod(&raw mut machine),
-                &MachineOperatorBuilder::UintMod(&raw mut machine),
+                &MachineOperatorBuilder::Uint32Mod(machine),
+                &MachineOperatorBuilder::UintMod(machine),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4326,8 +4324,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32LessThan()".as_ptr(),
                 c"machine.IntLessThan()".as_ptr(),
-                &MachineOperatorBuilder::Int32LessThan(&raw mut machine),
-                &MachineOperatorBuilder::IntLessThan(&raw mut machine),
+                &MachineOperatorBuilder::Int32LessThan(machine),
+                &MachineOperatorBuilder::IntLessThan(machine),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4353,8 +4351,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int32LessThanOrEqual()".as_ptr(),
                 c"machine.IntLessThanOrEqual()".as_ptr(),
-                &MachineOperatorBuilder::Int32LessThanOrEqual(&raw mut machine),
-                &MachineOperatorBuilder::IntLessThanOrEqual(&raw mut machine),
+                &MachineOperatorBuilder::Int32LessThanOrEqual(machine),
+                &MachineOperatorBuilder::IntLessThanOrEqual(machine),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4475,9 +4473,9 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithZone::zone(this as *mut TestWithZone),
             machine_representation::kWord64,
             MachineOperatorBuilder::kNoFlags,
@@ -4489,8 +4487,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64And()".as_ptr(),
                 c"machine.WordAnd()".as_ptr(),
-                &MachineOperatorBuilder::Word64And(&raw mut machine),
-                &MachineOperatorBuilder::WordAnd(&raw mut machine),
+                &MachineOperatorBuilder::Word64And(machine),
+                &MachineOperatorBuilder::WordAnd(machine),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4516,8 +4514,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Or()".as_ptr(),
                 c"machine.WordOr()".as_ptr(),
-                &MachineOperatorBuilder::Word64Or(&raw mut machine),
-                &MachineOperatorBuilder::WordOr(&raw mut machine),
+                &MachineOperatorBuilder::Word64Or(machine),
+                &MachineOperatorBuilder::WordOr(machine),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4543,8 +4541,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Xor()".as_ptr(),
                 c"machine.WordXor()".as_ptr(),
-                &MachineOperatorBuilder::Word64Xor(&raw mut machine),
-                &MachineOperatorBuilder::WordXor(&raw mut machine),
+                &MachineOperatorBuilder::Word64Xor(machine),
+                &MachineOperatorBuilder::WordXor(machine),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4570,8 +4568,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Shl()".as_ptr(),
                 c"machine.WordShl()".as_ptr(),
-                &MachineOperatorBuilder::Word64Shl(&raw mut machine),
-                &MachineOperatorBuilder::WordShl(&raw mut machine),
+                &MachineOperatorBuilder::Word64Shl(machine),
+                &MachineOperatorBuilder::WordShl(machine),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4597,8 +4595,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Shr()".as_ptr(),
                 c"machine.WordShr()".as_ptr(),
-                &MachineOperatorBuilder::Word64Shr(&raw mut machine),
-                &MachineOperatorBuilder::WordShr(&raw mut machine),
+                &MachineOperatorBuilder::Word64Shr(machine),
+                &MachineOperatorBuilder::WordShr(machine),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4624,8 +4622,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Sar()".as_ptr(),
                 c"machine.WordSar()".as_ptr(),
-                &MachineOperatorBuilder::Word64Sar(&raw mut machine),
-                &MachineOperatorBuilder::WordSar(&raw mut machine, shift_kind::kNormal),
+                &MachineOperatorBuilder::Word64Sar(machine),
+                &MachineOperatorBuilder::WordSar(machine, shift_kind::kNormal),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4651,8 +4649,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Ror()".as_ptr(),
                 c"machine.WordRor()".as_ptr(),
-                &MachineOperatorBuilder::Word64Ror(&raw mut machine),
-                &MachineOperatorBuilder::WordRor(&raw mut machine),
+                &MachineOperatorBuilder::Word64Ror(machine),
+                &MachineOperatorBuilder::WordRor(machine),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4678,8 +4676,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Word64Equal()".as_ptr(),
                 c"machine.WordEqual()".as_ptr(),
-                &MachineOperatorBuilder::Word64Equal(&raw mut machine),
-                &MachineOperatorBuilder::WordEqual(&raw mut machine),
+                &MachineOperatorBuilder::Word64Equal(machine),
+                &MachineOperatorBuilder::WordEqual(machine),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4705,8 +4703,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64Add()".as_ptr(),
                 c"machine.IntAdd()".as_ptr(),
-                &MachineOperatorBuilder::Int64Add(&raw mut machine),
-                &MachineOperatorBuilder::IntAdd(&raw mut machine),
+                &MachineOperatorBuilder::Int64Add(machine),
+                &MachineOperatorBuilder::IntAdd(machine),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4732,8 +4730,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64Sub()".as_ptr(),
                 c"machine.IntSub()".as_ptr(),
-                &MachineOperatorBuilder::Int64Sub(&raw mut machine),
-                &MachineOperatorBuilder::IntSub(&raw mut machine),
+                &MachineOperatorBuilder::Int64Sub(machine),
+                &MachineOperatorBuilder::IntSub(machine),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4759,8 +4757,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64Mul()".as_ptr(),
                 c"machine.IntMul()".as_ptr(),
-                &MachineOperatorBuilder::Int64Mul(&raw mut machine),
-                &MachineOperatorBuilder::IntMul(&raw mut machine),
+                &MachineOperatorBuilder::Int64Mul(machine),
+                &MachineOperatorBuilder::IntMul(machine),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4786,8 +4784,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64Div()".as_ptr(),
                 c"machine.IntDiv()".as_ptr(),
-                &MachineOperatorBuilder::Int64Div(&raw mut machine),
-                &MachineOperatorBuilder::IntDiv(&raw mut machine),
+                &MachineOperatorBuilder::Int64Div(machine),
+                &MachineOperatorBuilder::IntDiv(machine),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4813,8 +4811,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Uint64Div()".as_ptr(),
                 c"machine.UintDiv()".as_ptr(),
-                &MachineOperatorBuilder::Uint64Div(&raw mut machine),
-                &MachineOperatorBuilder::UintDiv(&raw mut machine),
+                &MachineOperatorBuilder::Uint64Div(machine),
+                &MachineOperatorBuilder::UintDiv(machine),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4840,8 +4838,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64Mod()".as_ptr(),
                 c"machine.IntMod()".as_ptr(),
-                &MachineOperatorBuilder::Int64Mod(&raw mut machine),
-                &MachineOperatorBuilder::IntMod(&raw mut machine),
+                &MachineOperatorBuilder::Int64Mod(machine),
+                &MachineOperatorBuilder::IntMod(machine),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4867,8 +4865,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Uint64Mod()".as_ptr(),
                 c"machine.UintMod()".as_ptr(),
-                &MachineOperatorBuilder::Uint64Mod(&raw mut machine),
-                &MachineOperatorBuilder::UintMod(&raw mut machine),
+                &MachineOperatorBuilder::Uint64Mod(machine),
+                &MachineOperatorBuilder::UintMod(machine),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4894,8 +4892,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64LessThan()".as_ptr(),
                 c"machine.IntLessThan()".as_ptr(),
-                &MachineOperatorBuilder::Int64LessThan(&raw mut machine),
-                &MachineOperatorBuilder::IntLessThan(&raw mut machine),
+                &MachineOperatorBuilder::Int64LessThan(machine),
+                &MachineOperatorBuilder::IntLessThan(machine),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4921,8 +4919,8 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
                 &raw mut gtest_ar,
                 c"machine.Int64LessThanOrEqual()".as_ptr(),
                 c"machine.IntLessThanOrEqual()".as_ptr(),
-                &MachineOperatorBuilder::Int64LessThanOrEqual(&raw mut machine),
-                &MachineOperatorBuilder::IntLessThanOrEqual(&raw mut machine),
+                &MachineOperatorBuilder::Int64LessThanOrEqual(machine),
+                &MachineOperatorBuilder::IntLessThanOrEqual(machine),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

@@ -231,7 +231,7 @@ impl VariantOfImpl_fd79 {
     #[inline]
     pub unsafe fn Init(ret: *mut variant_00fe, this: *mut Self, mut prng: BitGenRef) {
         {
-            rt::large!(seed, optional_364b);
+            rt::local!(seed, optional_364b);
             DomainBase_af7a::MaybeGetRandomSeed(seed, this as *mut DomainBase_af7a, prng);
             let _seed = rt::guard(seed);
             if optional_364b::to_bool(seed) {
@@ -417,7 +417,7 @@ impl VariantOfImpl_fd79 {
         // from scratch again.
         if Bernoulli_BitGenRef_ref(&raw mut prng, 0.2) {
             {
-                rt::large_temp!(t_1, variant_00fe);
+                rt::temp!(t_1, variant_00fe);
                 Self::Init(t_1.p(), this, prng);
                 ReconstructInPlace_3e57(val, t_1.live());
             }
@@ -865,7 +865,7 @@ impl VariantOfImpl_fd79_FromValue_Lambda {
         let _inner_value = rt::guard(&raw mut inner_value);
         if optional_837a::to_bool(&raw const inner_value) {
             {
-                rt::large_temp!(t_1, variant_00fe);
+                rt::temp!(t_1, variant_00fe);
                 variant_00fe::ctor_0_942a(
                     t_1.p(),
                     in_place_index_0,
@@ -893,7 +893,7 @@ impl VariantOfImpl_fd79_FromValue_Lambda {
         let _inner_value = rt::guard(&raw mut inner_value);
         if optional_2a9b::to_bool(&raw const inner_value) {
             {
-                rt::large_temp!(t_1, variant_00fe);
+                rt::temp!(t_1, variant_00fe);
                 variant_00fe::ctor_1_28e5(
                     t_1.p(),
                     in_place_index_1,

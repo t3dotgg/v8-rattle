@@ -141,29 +141,26 @@ impl BytecodeArrayRandomIteratorTest_InvalidBeforeStart_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             3,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -174,30 +171,28 @@ impl BytecodeArrayRandomIteratorTest_InvalidBeforeStart_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_1), reg_1, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let bytecodeArray = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             bytecodeArray,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayRandomIterator::GoToStart(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayRandomIterator::GoToStart(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -233,12 +228,10 @@ impl BytecodeArrayRandomIteratorTest_InvalidBeforeStart_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -378,29 +371,26 @@ impl BytecodeArrayRandomIteratorTest_InvalidAfterEnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             3,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -411,30 +401,28 @@ impl BytecodeArrayRandomIteratorTest_InvalidAfterEnd_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_1), reg_1, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let bytecodeArray = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             bytecodeArray,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayRandomIterator::GoToEnd(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayRandomIterator::GoToEnd(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -470,12 +458,10 @@ impl BytecodeArrayRandomIteratorTest_InvalidAfterEnd_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -615,29 +601,26 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             3,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -648,32 +631,32 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_1), reg_1, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let bytecodeArray = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             bytecodeArray,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayRandomIterator::GoToStart(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayRandomIterator::GoToStart(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -700,7 +683,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -727,7 +710,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"0".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &0,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -754,7 +737,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -783,7 +766,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
                 c"heap_num_0".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -811,9 +794,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesFirst_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -952,29 +933,26 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             3,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -985,25 +963,25 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_1), reg_1, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let bytecodeArray = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             bytecodeArray,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayRandomIterator::GoToEnd(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayRandomIterator::GoToEnd(iterator);
         let offset: i32 = BytecodeArray::length(bytecodeArray.op_arrow().op_arrow())
             .wrapping_sub(Bytecodes::Size(bytecode::kReturn, operand_scale::kSingle));
         {
@@ -1012,7 +990,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kReturn,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1039,7 +1017,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &20,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1066,7 +1044,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1093,7 +1071,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1116,9 +1094,7 @@ impl BytecodeArrayRandomIteratorTest_AccessesLast_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1258,29 +1234,26 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             17,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -1291,27 +1264,27 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
         let name_index: u32 = 2;
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_16), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_16), reg_16, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         // Test iterator sees the expected output from the builder.
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         let kPrefixByteSize: i32 = 1;
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, 11);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, 11);
         let mut offset: i32 = Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle);
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
@@ -1330,7 +1303,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kAdd,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1357,7 +1330,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &11,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1384,7 +1357,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1411,7 +1384,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1438,7 +1411,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1465,7 +1438,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1488,9 +1461,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1526,7 +1497,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, 2);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, 2);
         offset = Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle);
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         {
@@ -1535,7 +1506,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1562,7 +1533,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &2,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -1589,7 +1560,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -1616,7 +1587,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1645,7 +1616,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 c"heap_num_1".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -1673,9 +1644,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1711,7 +1680,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, 16);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, 16);
         offset = Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle);
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
@@ -1735,7 +1704,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kCallRuntimeForPair,
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -1762,7 +1731,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &16,
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -1789,7 +1758,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -1816,7 +1785,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -1843,7 +1812,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
-                &BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRuntimeIdOperand(iterator as *const BytecodeArrayIterator, 0),
                 &Runtime::kLoadLookupSlotForCall,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -1870,7 +1839,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 1).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 1).index(),
                 &param.index(),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -1897,7 +1866,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(1)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 1),
                 &1,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -1924,7 +1893,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterCountOperand(2)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterCountOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetRegisterCountOperand(iterator as *const BytecodeArrayIterator, 2),
                 &1,
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -1951,7 +1920,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 3).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 3).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -1978,7 +1947,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(3)".as_ptr(),
                 c"2u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 3),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 3),
                 &2,
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -2001,9 +1970,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2039,7 +2006,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_sub_assign(&raw mut iterator, 3);
+        BytecodeArrayRandomIterator::op_sub_assign(iterator, 3);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kGetNamedProperty, operand_scale::kSingle));
@@ -2049,7 +2016,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kGetNamedProperty,
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -2076,7 +2043,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &13,
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -2103,7 +2070,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -2130,7 +2097,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -2157,7 +2124,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -2184,7 +2151,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetConstantPoolIndexOperand(1)".as_ptr(),
                 c"name_index".as_ptr(),
-                &BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator as *const BytecodeArrayIterator, 1),
                 &raw const name_index,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -2211,7 +2178,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetFeedbackSlotOperand(2)".as_ptr(),
                 c"feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::GetFeedbackSlotOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetFeedbackSlotOperand(iterator as *const BytecodeArrayIterator, 2),
                 &raw const feedback_slot,
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -2234,9 +2201,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2272,7 +2237,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_add_assign(&raw mut iterator, 2);
+        BytecodeArrayRandomIterator::op_add_assign(iterator, 2);
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kGetNamedProperty, operand_scale::kSingle));
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
         {
@@ -2281,7 +2246,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -2308,7 +2273,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &15,
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -2335,7 +2300,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -2362,7 +2327,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -2389,7 +2354,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &param.index(),
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -2416,7 +2381,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -2439,9 +2404,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -2477,7 +2440,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, 20);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, 20);
         offset = Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle);
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
@@ -2505,7 +2468,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kReturn,
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -2532,7 +2495,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &20,
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -2559,7 +2522,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -2586,7 +2549,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -2609,9 +2572,7 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -2647,12 +2608,10 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, 22);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, 22);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -2687,12 +2646,10 @@ impl BytecodeArrayRandomIteratorTest_RandomAccessValid_Test {
                 }
             }
         }
-        BytecodeArrayRandomIterator::GoToIndex(&raw mut iterator, -5);
+        BytecodeArrayRandomIterator::GoToIndex(iterator, -5);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2832,29 +2789,26 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             17,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -2865,25 +2819,25 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
         let name_index: u32 = 2;
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_16), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_16), reg_16, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         // Test iterator sees the expected output from the builder.
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         let kPrefixByteSize: i32 = 1;
         let mut offset: i32 = 0;
         {
@@ -2892,7 +2846,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2919,7 +2873,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2946,7 +2900,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -2973,7 +2927,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -3002,7 +2956,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 c"heap_num_0".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -3030,9 +2984,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3069,14 +3021,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -3103,7 +3055,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"1".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &1,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -3130,7 +3082,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -3157,7 +3109,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -3180,9 +3132,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3219,14 +3169,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -3253,7 +3203,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &2,
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -3280,7 +3230,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -3307,7 +3257,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -3336,7 +3286,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 c"heap_num_1".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -3364,9 +3314,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3403,14 +3351,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -3437,7 +3385,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"3".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &3,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -3464,7 +3412,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -3491,7 +3439,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -3514,9 +3462,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -3553,14 +3499,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaZero".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaZero,
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -3587,7 +3533,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"4".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &4,
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -3614,7 +3560,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -3641,7 +3587,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -3664,9 +3610,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -3703,14 +3647,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaZero, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -3737,7 +3681,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"5".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &5,
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -3764,7 +3708,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -3791,7 +3735,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -3814,9 +3758,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -3853,14 +3795,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaSmi,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -3887,7 +3829,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"6".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &6,
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -3914,7 +3856,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -3941,7 +3883,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -3968,7 +3910,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_0".as_ptr(),
-                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(&raw const iterator.base, 0)),
+                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(iterator as *const BytecodeArrayIterator, 0)),
                 &raw const smi_0,
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -3991,9 +3933,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -4030,14 +3970,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdaSmi, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -4064,7 +4004,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"7".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &7,
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -4091,7 +4031,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -4118,7 +4058,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -4141,9 +4081,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -4180,14 +4118,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaSmi,
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -4214,7 +4152,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"8".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &8,
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -4241,7 +4179,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -4268,7 +4206,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kQuadruple".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kQuadruple,
             );
             let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -4295,7 +4233,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_1".as_ptr(),
-                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(&raw const iterator.base, 0)),
+                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(iterator as *const BytecodeArrayIterator, 0)),
                 &raw const smi_1,
             );
             let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -4318,9 +4256,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -4358,14 +4294,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         offset = offset
             .wrapping_add(Bytecodes::Size(bytecode::kLdaSmi, operand_scale::kQuadruple).wrapping_add(kPrefixByteSize));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -4392,7 +4328,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"9".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &9,
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -4419,7 +4355,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -4446,7 +4382,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -4473,7 +4409,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -4500,7 +4436,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -4523,9 +4459,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -4562,14 +4496,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdar,
             );
             let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -4596,7 +4530,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"10".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &10,
             );
             let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -4623,7 +4557,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
@@ -4650,7 +4584,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
@@ -4677,7 +4611,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
@@ -4700,9 +4634,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -4739,14 +4671,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kLdar, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kAdd,
             );
             let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -4773,7 +4705,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &11,
             );
             let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
@@ -4800,7 +4732,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
@@ -4827,7 +4759,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
@@ -4854,7 +4786,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
@@ -4881,7 +4813,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
@@ -4904,9 +4836,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -4943,14 +4873,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
@@ -4977,7 +4907,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"12".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &12,
             );
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
@@ -5004,7 +4934,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
@@ -5031,7 +4961,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
@@ -5058,7 +4988,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
@@ -5085,7 +5015,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
@@ -5108,9 +5038,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -5147,14 +5075,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kGetNamedProperty,
             );
             let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
@@ -5181,7 +5109,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &13,
             );
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
@@ -5208,7 +5136,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
@@ -5235,7 +5163,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
@@ -5262,7 +5190,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
@@ -5289,7 +5217,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetConstantPoolIndexOperand(1)".as_ptr(),
                 c"name_index".as_ptr(),
-                &BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator as *const BytecodeArrayIterator, 1),
                 &raw const name_index,
             );
             let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
@@ -5316,7 +5244,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetFeedbackSlotOperand(2)".as_ptr(),
                 c"feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::GetFeedbackSlotOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetFeedbackSlotOperand(iterator as *const BytecodeArrayIterator, 2),
                 &raw const feedback_slot,
             );
             let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
@@ -5339,9 +5267,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -5378,14 +5304,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kGetNamedProperty, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kAdd,
             );
             let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
@@ -5412,7 +5338,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"14".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &14,
             );
             let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
@@ -5439,7 +5365,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
@@ -5466,7 +5392,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
@@ -5493,7 +5419,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
@@ -5520,7 +5446,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
@@ -5543,9 +5469,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -5582,14 +5506,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
@@ -5616,7 +5540,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &15,
             );
             let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
@@ -5643,7 +5567,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
@@ -5670,7 +5594,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
@@ -5697,7 +5621,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &param.index(),
             );
             let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
@@ -5724,7 +5648,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
@@ -5747,9 +5671,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
@@ -5786,14 +5708,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kCallRuntimeForPair,
             );
             let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
@@ -5820,7 +5742,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &16,
             );
             let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
@@ -5847,7 +5769,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
@@ -5874,7 +5796,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
@@ -5901,7 +5823,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
-                &BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRuntimeIdOperand(iterator as *const BytecodeArrayIterator, 0),
                 &Runtime::kLoadLookupSlotForCall,
             );
             let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
@@ -5928,7 +5850,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 1).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 1).index(),
                 &param.index(),
             );
             let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
@@ -5955,7 +5877,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(1)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 1),
                 &1,
             );
             let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
@@ -5982,7 +5904,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterCountOperand(2)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterCountOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetRegisterCountOperand(iterator as *const BytecodeArrayIterator, 2),
                 &1,
             );
             let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
@@ -6009,7 +5931,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 3).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 3).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
@@ -6036,7 +5958,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(3)".as_ptr(),
                 c"2u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 3),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 3),
                 &2,
             );
             let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
@@ -6059,9 +5981,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
@@ -6098,14 +6018,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kCallRuntimeForPair, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kForInPrepare".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kForInPrepare,
             );
             let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
@@ -6132,7 +6052,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"17".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &17,
             );
             let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
@@ -6159,7 +6079,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
@@ -6186,7 +6106,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
@@ -6213,7 +6133,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
@@ -6240,7 +6160,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"3u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &3,
             );
             let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
@@ -6267,7 +6187,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetFeedbackSlotOperand(1)".as_ptr(),
                 c"feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::GetFeedbackSlotOperand(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetFeedbackSlotOperand(iterator as *const BytecodeArrayIterator, 1),
                 &raw const feedback_slot,
             );
             let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
@@ -6290,9 +6210,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
@@ -6329,14 +6247,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kForInPrepare, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntime".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kCallRuntime,
             );
             let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
@@ -6363,7 +6281,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"18".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &18,
             );
             let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
@@ -6390,7 +6308,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
@@ -6417,7 +6335,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
@@ -6444,7 +6362,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadIC_Miss".as_ptr(),
-                &BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRuntimeIdOperand(iterator as *const BytecodeArrayIterator, 0),
                 &Runtime::kLoadIC_Miss,
             );
             let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
@@ -6471,7 +6389,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 1).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 1).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
@@ -6498,7 +6416,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterCountOperand(2)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterCountOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetRegisterCountOperand(iterator as *const BytecodeArrayIterator, 2),
                 &1,
             );
             let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
@@ -6521,9 +6439,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
@@ -6560,14 +6476,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kCallRuntime, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kDebugger".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kDebugger,
             );
             let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
@@ -6594,7 +6510,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"19".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &19,
             );
             let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
@@ -6621,7 +6537,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_109 = rt::guard(&raw mut gtest_ar);
@@ -6648,7 +6564,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_110 = rt::guard(&raw mut gtest_ar);
@@ -6671,9 +6587,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
@@ -6710,14 +6624,14 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
             }
         }
         offset = offset.wrapping_add(Bytecodes::Size(bytecode::kDebugger, operand_scale::kSingle));
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Bytecode_Bytecode(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kReturn,
             );
             let _gtest_ar_111 = rt::guard(&raw mut gtest_ar);
@@ -6744,7 +6658,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &20,
             );
             let _gtest_ar_112 = rt::guard(&raw mut gtest_ar);
@@ -6771,7 +6685,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_113 = rt::guard(&raw mut gtest_ar);
@@ -6798,7 +6712,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_114 = rt::guard(&raw mut gtest_ar);
@@ -6821,9 +6735,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__21 = rt::guard(&raw mut gtest_are_);
@@ -6859,12 +6771,10 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArray_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_inc(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_inc(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(!BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__22 = rt::guard(&raw mut gtest_are_);
@@ -7006,29 +6916,26 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             3,
             17,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
         let heap_num_1: f64 = 2.0 * Smi::kMaxValue as f64;
         let zero = Smi::zero();
@@ -7039,29 +6946,29 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"abc".as_ptr());
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"abc".as_ptr());
         let name_index: u32 = 2;
-        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec).ToInt() as u32;
+        let feedback_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec).ToInt() as u32;
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::CallRuntime_Register(BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::CallRuntimeForPair(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadNamedProperty(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::LoadAccumulatorWithRegister(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::LoadLiteral(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_16), reg_0), Token::kAdd, reg_0, kFeedbackIsEmbedded), reg_16), reg_16, name, feedback_slot as i32), Token::kAdd, reg_0, kFeedbackIsEmbedded), param), Runtime::kLoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), Runtime::kLoadIC_Miss, reg_0)));
         // Test iterator sees the expected output from the builder.
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let bytecodeArray = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayRandomIterator);
+        rt::local!(iterator, BytecodeArrayRandomIterator);
         BytecodeArrayRandomIterator::ctor(
-            &raw mut iterator,
+            iterator,
             bytecodeArray,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         let kPrefixByteSize: i32 = 1;
         let mut offset = BytecodeArray::length(bytecodeArray.op_arrow().op_arrow());
-        BytecodeArrayRandomIterator::GoToEnd(&raw mut iterator);
+        BytecodeArrayRandomIterator::GoToEnd(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kReturn, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7069,7 +6976,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kReturn,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7096,7 +7003,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &20,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -7123,7 +7030,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -7150,7 +7057,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7173,9 +7080,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7211,7 +7116,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kDebugger, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7219,7 +7124,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kDebugger".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kDebugger,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -7246,7 +7151,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"19".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &19,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -7273,7 +7178,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -7300,7 +7205,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -7323,9 +7228,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7361,7 +7264,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kCallRuntime, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7369,7 +7272,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntime".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kCallRuntime,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -7396,7 +7299,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"18".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &18,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -7423,7 +7326,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -7450,7 +7353,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -7477,7 +7380,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadIC_Miss".as_ptr(),
-                &BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRuntimeIdOperand(iterator as *const BytecodeArrayIterator, 0),
                 &Runtime::kLoadIC_Miss,
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -7504,7 +7407,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 1).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 1).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -7531,7 +7434,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterCountOperand(2)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterCountOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetRegisterCountOperand(iterator as *const BytecodeArrayIterator, 2),
                 &1,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -7554,9 +7457,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -7592,7 +7493,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kForInPrepare, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7600,7 +7501,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kForInPrepare".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kForInPrepare,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -7627,7 +7528,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"17".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &17,
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -7654,7 +7555,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -7681,7 +7582,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -7708,7 +7609,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -7735,7 +7636,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"3u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &3,
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -7762,7 +7663,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetFeedbackSlotOperand(1)".as_ptr(),
                 c"feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::GetFeedbackSlotOperand(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetFeedbackSlotOperand(iterator as *const BytecodeArrayIterator, 1),
                 &raw const feedback_slot,
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -7785,9 +7686,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -7823,7 +7722,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kCallRuntimeForPair, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7831,7 +7730,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kCallRuntimeForPair,
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -7858,7 +7757,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &16,
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -7885,7 +7784,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -7912,7 +7811,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -7939,7 +7838,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
-                &BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRuntimeIdOperand(iterator as *const BytecodeArrayIterator, 0),
                 &Runtime::kLoadLookupSlotForCall,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -7966,7 +7865,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 1).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 1).index(),
                 &param.index(),
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -7993,7 +7892,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(1)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 1),
                 &1,
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -8020,7 +7919,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterCountOperand(2)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterCountOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetRegisterCountOperand(iterator as *const BytecodeArrayIterator, 2),
                 &1,
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -8047,7 +7946,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 3).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 3).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -8074,7 +7973,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(3)".as_ptr(),
                 c"2u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 3),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 3),
                 &2,
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -8097,9 +7996,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -8135,7 +8032,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8143,7 +8040,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -8170,7 +8067,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &15,
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -8197,7 +8094,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -8224,7 +8121,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -8251,7 +8148,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &param.index(),
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -8278,7 +8175,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -8301,9 +8198,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -8339,7 +8234,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8347,7 +8242,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kAdd,
             );
             let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -8374,7 +8269,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"14".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &14,
             );
             let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -8401,7 +8296,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -8428,7 +8323,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -8455,7 +8350,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -8482,7 +8377,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -8505,9 +8400,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -8543,7 +8436,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kGetNamedProperty, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8551,7 +8444,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kGetNamedProperty,
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -8578,7 +8471,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &13,
             );
             let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -8605,7 +8498,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -8632,7 +8525,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -8659,7 +8552,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
@@ -8686,7 +8579,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetConstantPoolIndexOperand(1)".as_ptr(),
                 c"name_index".as_ptr(),
-                &BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator.base, 1),
+                &BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator as *const BytecodeArrayIterator, 1),
                 &raw const name_index,
             );
             let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
@@ -8713,7 +8606,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetFeedbackSlotOperand(2)".as_ptr(),
                 c"feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::GetFeedbackSlotOperand(&raw const iterator.base, 2),
+                &BytecodeArrayIterator::GetFeedbackSlotOperand(iterator as *const BytecodeArrayIterator, 2),
                 &raw const feedback_slot,
             );
             let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
@@ -8736,9 +8629,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -8774,7 +8665,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8782,7 +8673,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -8809,7 +8700,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"12".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &12,
             );
             let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
@@ -8836,7 +8727,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
@@ -8863,7 +8754,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
@@ -8890,7 +8781,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
@@ -8917,7 +8808,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
@@ -8940,9 +8831,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -8978,7 +8867,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kAdd, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8986,7 +8875,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kAdd,
             );
             let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
@@ -9013,7 +8902,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &11,
             );
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
@@ -9040,7 +8929,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
@@ -9067,7 +8956,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
@@ -9094,7 +8983,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
@@ -9121,7 +9010,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
@@ -9144,9 +9033,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -9182,7 +9069,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kLdar, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9190,7 +9077,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdar,
             );
             let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
@@ -9217,7 +9104,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"10".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &10,
             );
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
@@ -9244,7 +9131,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
@@ -9271,7 +9158,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
@@ -9298,7 +9185,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_0.index(),
             );
             let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
@@ -9321,9 +9208,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -9359,7 +9244,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9367,7 +9252,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar,
             );
             let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
@@ -9394,7 +9279,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"9".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &9,
             );
             let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
@@ -9421,7 +9306,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
@@ -9448,7 +9333,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
@@ -9475,7 +9360,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperand(&raw const iterator.base, 0).index(),
+                &BytecodeArrayIterator::GetRegisterOperand(iterator as *const BytecodeArrayIterator, 0).index(),
                 &reg_16.index(),
             );
             let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
@@ -9502,7 +9387,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperandRange(0)".as_ptr(),
                 c"1u".as_ptr(),
-                &BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator.base, 0),
+                &BytecodeArrayIterator::GetRegisterOperandRange(iterator as *const BytecodeArrayIterator, 0),
                 &1,
             );
             let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
@@ -9525,9 +9410,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -9563,7 +9446,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset
             .wrapping_sub(Bytecodes::Size(bytecode::kLdaSmi, operand_scale::kQuadruple).wrapping_add(kPrefixByteSize));
         {
@@ -9572,7 +9455,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaSmi,
             );
             let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
@@ -9599,7 +9482,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"8".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &8,
             );
             let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
@@ -9626,7 +9509,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
@@ -9653,7 +9536,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kQuadruple".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kQuadruple,
             );
             let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
@@ -9680,7 +9563,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_1".as_ptr(),
-                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(&raw const iterator.base, 0)),
+                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(iterator as *const BytecodeArrayIterator, 0)),
                 &raw const smi_1,
             );
             let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
@@ -9703,9 +9586,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -9741,7 +9622,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9749,7 +9630,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
@@ -9776,7 +9657,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"7".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &7,
             );
             let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
@@ -9803,7 +9684,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
@@ -9830,7 +9711,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
@@ -9853,9 +9734,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -9891,7 +9770,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kLdaSmi, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9899,7 +9778,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaSmi,
             );
             let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
@@ -9926,7 +9805,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"6".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &6,
             );
             let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
@@ -9953,7 +9832,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
@@ -9980,7 +9859,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
@@ -10007,7 +9886,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_0".as_ptr(),
-                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(&raw const iterator.base, 0)),
+                &Smi::FromInt(BytecodeArrayIterator::GetImmediateOperand(iterator as *const BytecodeArrayIterator, 0)),
                 &raw const smi_0,
             );
             let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
@@ -10030,9 +9909,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -10068,7 +9945,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10076,7 +9953,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
@@ -10103,7 +9980,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"5".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &5,
             );
             let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
@@ -10130,7 +10007,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
@@ -10157,7 +10034,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
@@ -10180,9 +10057,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
@@ -10218,7 +10093,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kLdaZero, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10226,7 +10101,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaZero".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaZero,
             );
             let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
@@ -10253,7 +10128,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"4".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &4,
             );
             let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
@@ -10280,7 +10155,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
@@ -10307,7 +10182,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
@@ -10330,9 +10205,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
@@ -10368,7 +10241,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10376,7 +10249,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
@@ -10403,7 +10276,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"3".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &3,
             );
             let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
@@ -10430,7 +10303,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
@@ -10457,7 +10330,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
@@ -10480,9 +10353,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
@@ -10518,7 +10389,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10526,7 +10397,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
@@ -10553,7 +10424,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &2,
             );
             let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
@@ -10580,7 +10451,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
@@ -10607,7 +10478,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
@@ -10636,7 +10507,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 c"heap_num_1".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -10664,9 +10535,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
@@ -10702,7 +10571,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kStar0, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10710,7 +10579,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kStar0,
             );
             let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
@@ -10737,7 +10606,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"1".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &1,
             );
             let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
@@ -10764,7 +10633,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
@@ -10791,7 +10660,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_109 = rt::guard(&raw mut gtest_ar);
@@ -10814,9 +10683,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
@@ -10852,7 +10719,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         offset = offset.wrapping_sub(Bytecodes::Size(bytecode::kLdaConstant, operand_scale::kSingle));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10860,7 +10727,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(&raw const iterator.base),
+                &BytecodeArrayIterator::current_bytecode(iterator as *const BytecodeArrayIterator),
                 &bytecode::kLdaConstant,
             );
             let _gtest_ar_110 = rt::guard(&raw mut gtest_ar);
@@ -10887,7 +10754,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
-                &BytecodeArrayRandomIterator::current_index(&raw const iterator),
+                &BytecodeArrayRandomIterator::current_index(iterator),
                 &0,
             );
             let _gtest_ar_111 = rt::guard(&raw mut gtest_ar);
@@ -10914,7 +10781,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(&raw const iterator.base),
+                &BytecodeArrayIterator::current_offset(iterator as *const BytecodeArrayIterator),
                 &raw const offset,
             );
             let _gtest_ar_112 = rt::guard(&raw mut gtest_ar);
@@ -10941,7 +10808,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 &raw mut gtest_ar,
                 c"iterator.current_operand_scale()".as_ptr(),
                 c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(&raw const iterator.base),
+                &BytecodeArrayIterator::current_operand_scale(iterator as *const BytecodeArrayIterator),
                 &operand_scale::kSingle,
             );
             let _gtest_ar_113 = rt::guard(&raw mut gtest_ar);
@@ -10970,7 +10837,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 c"heap_num_0".as_ptr(),
                 &Object::NumberValue_Tagged_Object(
                     BytecodeArrayIterator::GetConstantForOperand(
-                        &raw const iterator.base,
+                        iterator as *const BytecodeArrayIterator,
                         0,
                         internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                     )
@@ -10998,9 +10865,7 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: true,
             };
             let _gtest_are__21 = rt::guard(&raw mut gtest_are_);
@@ -11036,12 +10901,10 @@ impl BytecodeArrayRandomIteratorTest_IteratesBytecodeArrayBackwards_Test {
                 return;
             }
         }
-        BytecodeArrayRandomIterator::op_dec(&raw mut iterator);
+        BytecodeArrayRandomIterator::op_dec(iterator);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(
-                    &raw const iterator,
-                )),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayRandomIterator::IsValid(iterator)),
                 expected_result: false,
             };
             let _gtest_are__22 = rt::guard(&raw mut gtest_are_);

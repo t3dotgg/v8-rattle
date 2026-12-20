@@ -475,9 +475,9 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // A vector with zero capacity.
         {
-            let mut v = rt::room!(SmallVector_i32_0);
-            SmallVector_i32_0::ctor(&raw mut v);
-            let _v = rt::guard(&raw mut v);
+            rt::local!(v, SmallVector_i32_0);
+            SmallVector_i32_0::ctor(v);
+            let _v = rt::guard(v);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -485,7 +485,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                     c"0UL".as_ptr(),
                     c"v.size()".as_ptr(),
                     &0,
-                    &SmallVector_i32_0::size(&raw const v),
+                    &SmallVector_i32_0::size(v),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -512,7 +512,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                     c"0UL".as_ptr(),
                     c"v.capacity()".as_ptr(),
                     &0,
-                    &SmallVector_i32_0::capacity(&raw const v),
+                    &SmallVector_i32_0::capacity(v),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -534,7 +534,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+                    assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -571,7 +571,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // An implicitly empty small vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor(v);
             let _v_2 = rt::guard(v);
             {
@@ -667,7 +667,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // An explicitly empty small vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_usize_allocator_i32_ref(v, 0, rt::zeroed!(allocator_i32));
             let _v_3 = rt::guard(v);
             {
@@ -763,7 +763,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // A non-empty, default-initialized small vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_usize_allocator_i32_ref(v, 5, rt::zeroed!(allocator_i32));
             let _v_4 = rt::guard(v);
             {
@@ -859,7 +859,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // A non-empty, default-initialized big vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_usize_allocator_i32_ref(v, 15, rt::zeroed!(allocator_i32));
             let _v_5 = rt::guard(v);
             {
@@ -955,7 +955,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // A non-empty, explicitly initialized small vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_usize_i32_ref_allocator_i32_ref(v, 5, &42, rt::zeroed!(allocator_i32));
             let _v_6 = rt::guard(v);
             {
@@ -1078,7 +1078,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
         }
         // A non-empty, explicitly initialized big vector.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_usize_i32_ref_allocator_i32_ref(v, 15, &42, rt::zeroed!(allocator_i32));
             let _v_7 = rt::guard(v);
             {
@@ -1299,7 +1299,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Constructor from initializer list, small.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_0(), rt::zeroed!(allocator_i32));
             let _v = rt::guard(v);
             {
@@ -1422,7 +1422,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
         }
         // Constructor from initializer list, big.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_14_0(), rt::zeroed!(allocator_i32));
             let _v_2 = rt::guard(v);
             {
@@ -1671,7 +1671,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Constructor from base::Vector, small.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_span_const_i32(
                 v,
                 span_const_i32::new_Vector_const_i32(VectorOf_i32(make_int_list_7_0())),
@@ -1798,7 +1798,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
         }
         // Constructor from base::Vector, big.
         {
-            rt::large!(v, SmallVector_i32_10);
+            rt::local!(v, SmallVector_i32_10);
             SmallVector_i32_10::ctor_span_const_i32(
                 v,
                 span_const_i32::new_Vector_const_i32(VectorOf_i32(make_int_list_14_0())),
@@ -2049,10 +2049,10 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Copy constructor, small.
         {
-            rt::large!(v1, SmallVector_i32_10);
+            rt::local!(v1, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v1, make_int_list_7_0(), rt::zeroed!(allocator_i32));
             let _v1 = rt::guard(v1);
-            rt::large!(v2, SmallVector_i32_10);
+            rt::local!(v2, SmallVector_i32_10);
             SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(v2, v1);
             let _v2 = rt::guard(v2);
             {
@@ -2292,10 +2292,10 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
         }
         // Copy constructor, big.
         {
-            rt::large!(v1, SmallVector_i32_10);
+            rt::local!(v1, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v1, make_int_list_14_0(), rt::zeroed!(allocator_i32));
             let _v1_2 = rt::guard(v1);
-            rt::large!(v2, SmallVector_i32_10);
+            rt::local!(v2, SmallVector_i32_10);
             SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(v2, v1);
             let _v2_2 = rt::guard(v2);
             {
@@ -2686,10 +2686,10 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Move constructor, small.
         {
-            rt::large!(v1, SmallVector_i32_10);
+            rt::local!(v1, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v1, make_int_list_7_0(), rt::zeroed!(allocator_i32));
             let _v1 = rt::guard(v1);
-            rt::large!(v2, SmallVector_i32_10);
+            rt::local!(v2, SmallVector_i32_10);
             SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_d407f(v2, v1);
             let _v2 = rt::guard(v2);
             {
@@ -2902,10 +2902,10 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
         }
         // Move constructor, big.
         {
-            rt::large!(v1, SmallVector_i32_10);
+            rt::local!(v1, SmallVector_i32_10);
             SmallVector_i32_10::ctor_initializer_list_i32(v1, make_int_list_14_0(), rt::zeroed!(allocator_i32));
             let _v1_2 = rt::guard(v1);
-            rt::large!(v2, SmallVector_i32_10);
+            rt::local!(v2, SmallVector_i32_10);
             SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_d407f(v2, v1);
             let _v2_2 = rt::guard(v2);
             {
@@ -3199,13 +3199,13 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
 
 pub unsafe fn TestAssignTrivial_0_0_0() {
     let src_isize: i32 = 0;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -3213,7 +3213,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3240,7 +3240,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3262,7 +3262,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3303,7 +3303,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3330,7 +3330,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3357,7 +3357,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3379,7 +3379,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3422,7 +3422,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3449,7 +3449,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3475,13 +3475,13 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
 
 pub unsafe fn TestAssignTrivial_0_0_17() {
     let src_isize: i32 = 0;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -3489,7 +3489,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3516,7 +3516,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3538,7 +3538,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3579,7 +3579,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3606,7 +3606,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3633,7 +3633,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3655,7 +3655,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3698,7 +3698,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3725,7 +3725,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3751,13 +3751,13 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
 
 pub unsafe fn TestAssignTrivial_0_17_0() {
     let src_isize: i32 = 17;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -3765,7 +3765,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &17,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3792,7 +3792,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3814,7 +3814,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3855,7 +3855,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &17,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3882,7 +3882,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &17,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3909,7 +3909,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3931,7 +3931,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3974,7 +3974,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4001,7 +4001,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4027,13 +4027,13 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
 
 pub unsafe fn TestAssignTrivial_0_5_7() {
     let src_isize: i32 = 5;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -4041,7 +4041,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &5,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4068,7 +4068,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4090,7 +4090,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4131,7 +4131,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &5,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4158,7 +4158,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &5,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4185,7 +4185,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4207,7 +4207,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4250,7 +4250,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4277,7 +4277,7 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4303,13 +4303,13 @@ pub unsafe fn TestAssignTrivial_0_5_7() {
 
 pub unsafe fn TestAssignTrivial_0_7_5() {
     let src_isize: i32 = 7;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_5_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_5_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -4317,7 +4317,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4344,7 +4344,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4366,7 +4366,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4407,7 +4407,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4434,7 +4434,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4461,7 +4461,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4483,7 +4483,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4526,7 +4526,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4553,7 +4553,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4579,13 +4579,13 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
 
 pub unsafe fn TestAssignTrivial_0_7_7() {
     let src_isize: i32 = 7;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(&raw mut trg, &raw const src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_b9d30(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -4593,7 +4593,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4620,7 +4620,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4642,7 +4642,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4683,7 +4683,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4710,7 +4710,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4737,7 +4737,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4759,7 +4759,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4802,7 +4802,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"src[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut src, i as usize),
+                SmallVector_i32_0::op_index(src, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4829,7 +4829,7 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4855,10 +4855,10 @@ pub unsafe fn TestAssignTrivial_0_7_7() {
 
 pub unsafe fn TestAssignTrivial_10_15_17() {
     let src_isize: i32 = 15;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_15_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -5131,10 +5131,10 @@ pub unsafe fn TestAssignTrivial_10_15_17() {
 
 pub unsafe fn TestAssignTrivial_10_17_17() {
     let src_isize: i32 = 17;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -5407,10 +5407,10 @@ pub unsafe fn TestAssignTrivial_10_17_17() {
 
 pub unsafe fn TestAssignTrivial_10_17_7() {
     let src_isize: i32 = 17;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -5683,10 +5683,10 @@ pub unsafe fn TestAssignTrivial_10_17_7() {
 
 pub unsafe fn TestAssignTrivial_10_19_17() {
     let src_isize: i32 = 19;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_19_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -5959,10 +5959,10 @@ pub unsafe fn TestAssignTrivial_10_19_17() {
 
 pub unsafe fn TestAssignTrivial_10_5_7() {
     let src_isize: i32 = 5;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -6235,10 +6235,10 @@ pub unsafe fn TestAssignTrivial_10_5_7() {
 
 pub unsafe fn TestAssignTrivial_10_7_17() {
     let src_isize: i32 = 7;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -6511,10 +6511,10 @@ pub unsafe fn TestAssignTrivial_10_7_17() {
 
 pub unsafe fn TestAssignTrivial_10_7_7() {
     let src_isize: i32 = 7;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -6787,10 +6787,10 @@ pub unsafe fn TestAssignTrivial_10_7_7() {
 
 pub unsafe fn TestAssignTrivial_10_9_7() {
     let src_isize: i32 = 9;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_9_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -7178,13 +7178,13 @@ impl SmallVectorTest_AssignTrivial_Test {
 
 pub unsafe fn TestMoveAssignTrivial_0_0_0() {
     let src_isize: i32 = 0;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -7192,7 +7192,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7219,7 +7219,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7241,7 +7241,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7282,7 +7282,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7309,7 +7309,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7336,7 +7336,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7358,7 +7358,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7401,7 +7401,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7427,13 +7427,13 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
 
 pub unsafe fn TestMoveAssignTrivial_0_0_17() {
     let src_isize: i32 = 0;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_0_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -7441,7 +7441,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7468,7 +7468,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7490,7 +7490,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7531,7 +7531,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7558,7 +7558,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7585,7 +7585,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7607,7 +7607,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7650,7 +7650,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7676,13 +7676,13 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
 
 pub unsafe fn TestMoveAssignTrivial_0_17_0() {
     let src_isize: i32 = 17;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_0_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -7690,7 +7690,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7717,7 +7717,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7739,7 +7739,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7780,7 +7780,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &17,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7807,7 +7807,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &17,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7834,7 +7834,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7856,7 +7856,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7899,7 +7899,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7925,13 +7925,13 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
 
 pub unsafe fn TestMoveAssignTrivial_0_5_7() {
     let src_isize: i32 = 5;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -7939,7 +7939,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7966,7 +7966,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7988,7 +7988,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8029,7 +8029,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &5,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8056,7 +8056,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &5,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8083,7 +8083,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8105,7 +8105,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8148,7 +8148,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8174,13 +8174,13 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
 
 pub unsafe fn TestMoveAssignTrivial_0_7_5() {
     let src_isize: i32 = 7;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_5_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_5_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -8188,7 +8188,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8215,7 +8215,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8237,7 +8237,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8278,7 +8278,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8305,7 +8305,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8332,7 +8332,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8354,7 +8354,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8397,7 +8397,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8423,13 +8423,13 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
 
 pub unsafe fn TestMoveAssignTrivial_0_7_7() {
     let src_isize: i32 = 7;
-    let mut src = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
-    let _trg = rt::guard(&raw mut trg);
-    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(&raw mut trg, &raw mut src);
+    rt::local!(src, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
+    let _trg = rt::guard(trg);
+    SmallVector_i32_0::base_op_assign_SmallVector_i32_0_ref_5e60a(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -8437,7 +8437,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const src),
+            &SmallVector_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8464,7 +8464,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const src),
+            &SmallVector_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8486,7 +8486,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8527,7 +8527,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const trg),
+            &SmallVector_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8554,7 +8554,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8581,7 +8581,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const trg),
+            &SmallVector_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8603,7 +8603,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8646,7 +8646,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"trg[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut trg, i as usize),
+                SmallVector_i32_0::op_index(trg, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8672,10 +8672,10 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
 
 pub unsafe fn TestMoveAssignTrivial_10_15_17() {
     let src_isize: i32 = 15;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_15_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -8921,10 +8921,10 @@ pub unsafe fn TestMoveAssignTrivial_10_15_17() {
 
 pub unsafe fn TestMoveAssignTrivial_10_17_17() {
     let src_isize: i32 = 17;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -9170,10 +9170,10 @@ pub unsafe fn TestMoveAssignTrivial_10_17_17() {
 
 pub unsafe fn TestMoveAssignTrivial_10_17_7() {
     let src_isize: i32 = 17;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -9419,10 +9419,10 @@ pub unsafe fn TestMoveAssignTrivial_10_17_7() {
 
 pub unsafe fn TestMoveAssignTrivial_10_19_17() {
     let src_isize: i32 = 19;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_19_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -9668,10 +9668,10 @@ pub unsafe fn TestMoveAssignTrivial_10_19_17() {
 
 pub unsafe fn TestMoveAssignTrivial_10_5_7() {
     let src_isize: i32 = 5;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -9917,10 +9917,10 @@ pub unsafe fn TestMoveAssignTrivial_10_5_7() {
 
 pub unsafe fn TestMoveAssignTrivial_10_7_17() {
     let src_isize: i32 = 7;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -10166,10 +10166,10 @@ pub unsafe fn TestMoveAssignTrivial_10_7_17() {
 
 pub unsafe fn TestMoveAssignTrivial_10_7_7() {
     let src_isize: i32 = 7;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -10415,10 +10415,10 @@ pub unsafe fn TestMoveAssignTrivial_10_7_7() {
 
 pub unsafe fn TestMoveAssignTrivial_10_9_7() {
     let src_isize: i32 = 9;
-    rt::large!(src, SmallVector_i32_10);
+    rt::local!(src, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_9_0(), rt::zeroed!(allocator_i32));
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_i32_10);
+    rt::local!(trg, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
     let _trg = rt::guard(trg);
     SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_72a4b(trg, src);
@@ -10781,10 +10781,10 @@ pub unsafe fn TestCopySeparation_10_15_17() {
     let src_isize: i32 = 15;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_15_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -10958,10 +10958,10 @@ pub unsafe fn TestCopySeparation_10_15_17() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_15_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -11140,10 +11140,10 @@ pub unsafe fn TestCopySeparation_10_17_17() {
     let src_isize: i32 = 17;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -11317,10 +11317,10 @@ pub unsafe fn TestCopySeparation_10_17_17() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -11499,10 +11499,10 @@ pub unsafe fn TestCopySeparation_10_17_7() {
     let src_isize: i32 = 17;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -11676,10 +11676,10 @@ pub unsafe fn TestCopySeparation_10_17_7() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_17_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -11858,10 +11858,10 @@ pub unsafe fn TestCopySeparation_10_19_17() {
     let src_isize: i32 = 19;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_19_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -12035,10 +12035,10 @@ pub unsafe fn TestCopySeparation_10_19_17() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_19_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -12217,10 +12217,10 @@ pub unsafe fn TestCopySeparation_10_5_7() {
     let src_isize: i32 = 5;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -12394,10 +12394,10 @@ pub unsafe fn TestCopySeparation_10_5_7() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_5_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -12576,10 +12576,10 @@ pub unsafe fn TestCopySeparation_10_7_17() {
     let src_isize: i32 = 7;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -12753,10 +12753,10 @@ pub unsafe fn TestCopySeparation_10_7_17() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_17_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -12935,10 +12935,10 @@ pub unsafe fn TestCopySeparation_10_7_7() {
     let src_isize: i32 = 7;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -13112,10 +13112,10 @@ pub unsafe fn TestCopySeparation_10_7_7() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_7_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -13294,10 +13294,10 @@ pub unsafe fn TestCopySeparation_10_9_7() {
     let src_isize: i32 = 9;
     // Copy constructor results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_9_0(), rt::zeroed!(allocator_i32));
         let _src = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::base_ctor_SmallVector_i32_10_ref_42af0(trg, src);
         let _trg = rt::guard(trg);
         let mut i: i32 = 0;
@@ -13471,10 +13471,10 @@ pub unsafe fn TestCopySeparation_10_9_7() {
     }
     // Copy assignment results in vector with different backing store.
     {
-        rt::large!(src, SmallVector_i32_10);
+        rt::local!(src, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(src, make_int_list_9_0(), rt::zeroed!(allocator_i32));
         let _src_2 = rt::guard(src);
-        rt::large!(trg, SmallVector_i32_10);
+        rt::local!(trg, SmallVector_i32_10);
         SmallVector_i32_10::ctor_initializer_list_i32(trg, make_int_list_7_1000(), rt::zeroed!(allocator_i32));
         let _trg_2 = rt::guard(trg);
         SmallVector_i32_10::base_op_assign_SmallVector_i32_10_ref_53145(trg, src);
@@ -13760,11 +13760,11 @@ impl SmallVectorTest_CopySeparation_Test {
 
 pub unsafe fn TestIteratorsTrivial_0_7() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Forward.
-    let mut it = SmallVector_i32_0::begin(&raw mut v);
+    let mut it = SmallVector_i32_0::begin(v);
     for i in 0..isize_ {
         if i == 0 {
             {
@@ -13774,7 +13774,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.front()".as_ptr(),
                     it,
-                    SmallVector_i32_0::front(&raw mut v),
+                    SmallVector_i32_0::front(v),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13803,7 +13803,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.back()".as_ptr(),
                     it,
-                    SmallVector_i32_0::back(&raw mut v),
+                    SmallVector_i32_0::back(v),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13831,7 +13831,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v[i]".as_ptr(),
                 it,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13858,7 +13858,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 it,
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13908,7 +13908,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
             c"it".as_ptr(),
             c"v.end()".as_ptr(),
             &raw const it,
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13939,7 +13939,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.front()".as_ptr(),
                     it,
-                    SmallVector_i32_0::front(&raw mut v),
+                    SmallVector_i32_0::front(v),
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13968,7 +13968,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.back()".as_ptr(),
                     it,
-                    SmallVector_i32_0::back(&raw mut v),
+                    SmallVector_i32_0::back(v),
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13996,7 +13996,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v[i]".as_ptr(),
                 it,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14023,7 +14023,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 it,
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14073,7 +14073,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
             c"it".as_ptr(),
             c"v.begin()".as_ptr(),
             &raw const it,
-            &SmallVector_i32_0::begin(&raw mut v),
+            &SmallVector_i32_0::begin(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14094,7 +14094,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
         }
     }
     // Reverse.
-    let mut rit = SmallVector_i32_0::rbegin(&raw mut v);
+    let mut rit = SmallVector_i32_0::rbegin(v);
     let mut i: i32 = isize_.wrapping_sub(1);
     while i >= 0 {
         if i == 0 {
@@ -14105,7 +14105,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.front()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_i32_0::front(&raw mut v),
+                    SmallVector_i32_0::front(v),
                 );
                 let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14134,7 +14134,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.back()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_i32_0::back(&raw mut v),
+                    SmallVector_i32_0::back(v),
                 );
                 let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14162,7 +14162,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v[i]".as_ptr(),
                 rit.op_deref(),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14189,7 +14189,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 rit.op_deref(),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14246,7 +14246,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
             c"rit".as_ptr(),
             c"v.rend()".as_ptr(),
             &raw const rit,
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14276,7 +14276,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.front()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_i32_0::front(&raw mut v),
+                    SmallVector_i32_0::front(v),
                 );
                 let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14305,7 +14305,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.back()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_i32_0::back(&raw mut v),
+                    SmallVector_i32_0::back(v),
                 );
                 let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14333,7 +14333,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v[i]".as_ptr(),
                 rit.op_deref(),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14360,7 +14360,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 rit.op_deref(),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14415,7 +14415,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
             c"rit".as_ptr(),
             c"v.rbegin()".as_ptr(),
             &raw const rit,
-            &SmallVector_i32_0::rbegin(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
         );
         let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14437,7 +14437,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
     }
     // For loops.
     let mut s: i32 = 0;
-    for x in rt::values(SmallVector_i32_0::begin(&raw mut v), SmallVector_i32_0::end(&raw mut v)) {
+    for x in rt::values(SmallVector_i32_0::begin(v), SmallVector_i32_0::end(v)) {
         s = s.wrapping_add(x);
     }
     {
@@ -14468,7 +14468,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
         }
     }
     s = 0;
-    for x in rt::each(SmallVector_i32_0::begin(&raw mut v), SmallVector_i32_0::end(&raw mut v)) {
+    for x in rt::each(SmallVector_i32_0::begin(v), SmallVector_i32_0::end(v)) {
         s = s.wrapping_add(*x);
     }
     {
@@ -14498,7 +14498,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
             }
         }
     }
-    for x in rt::each(SmallVector_i32_0::begin(&raw mut v), SmallVector_i32_0::end(&raw mut v)) {
+    for x in rt::each(SmallVector_i32_0::begin(v), SmallVector_i32_0::end(v)) {
         *x = (*x).wrapping_add(1000);
     }
     for i in 0..isize_ {
@@ -14509,7 +14509,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
                 c"i + 1001".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1001),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14534,7 +14534,7 @@ pub unsafe fn TestIteratorsTrivial_0_7() {
 
 pub unsafe fn TestIteratorsTrivial_10_17() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Forward.
@@ -15308,7 +15308,7 @@ pub unsafe fn TestIteratorsTrivial_10_17() {
 
 pub unsafe fn TestIteratorsTrivial_10_2() {
     let isize_: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_2_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Forward.
@@ -16082,7 +16082,7 @@ pub unsafe fn TestIteratorsTrivial_10_2() {
 
 pub unsafe fn TestIteratorsTrivial_10_7() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Forward.
@@ -16958,9 +16958,9 @@ impl SmallVectorTest_IteratorsTrivial_Test {
 
 pub unsafe fn TestAccessorsTrivial_0_7() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Front.
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -16968,8 +16968,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 0),
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::op_index(v, 0),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16996,7 +16996,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"1".as_ptr(),
             c"v.front()".as_ptr(),
             &1,
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17016,7 +17016,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             }
         }
     }
-    let p_7 = SmallVector_i32_0::front(&raw mut v);
+    let p_7 = SmallVector_i32_0::front(v);
     *p_7 = (*p_7).wrapping_add(1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -17024,8 +17024,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 0),
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::op_index(v, 0),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17052,7 +17052,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"1001".as_ptr(),
             c"v.front()".as_ptr(),
             &1001,
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17072,7 +17072,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             }
         }
     }
-    let p_14 = SmallVector_i32_0::front(&raw mut v);
+    let p_14 = SmallVector_i32_0::front(v);
     *p_14 = (*p_14).wrapping_sub(1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -17080,8 +17080,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 0),
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::op_index(v, 0),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17108,7 +17108,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"1".as_ptr(),
             c"v.front()".as_ptr(),
             &1,
-            SmallVector_i32_0::front(&raw mut v),
+            SmallVector_i32_0::front(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17135,8 +17135,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::op_index(v, 7 - 1),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17163,7 +17163,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"isize".as_ptr(),
             c"v.back()".as_ptr(),
             &raw const isize_,
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17183,7 +17183,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             }
         }
     }
-    let p_27 = SmallVector_i32_0::back(&raw mut v);
+    let p_27 = SmallVector_i32_0::back(v);
     *p_27 = (*p_27).wrapping_add(1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -17191,8 +17191,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::op_index(v, 7 - 1),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17219,7 +17219,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"1000 + isize".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(isize_),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17239,7 +17239,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             }
         }
     }
-    let p_34 = SmallVector_i32_0::back(&raw mut v);
+    let p_34 = SmallVector_i32_0::back(v);
     *p_34 = (*p_34).wrapping_sub(1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -17247,8 +17247,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::op_index(v, 7 - 1),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17275,7 +17275,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
             c"isize".as_ptr(),
             c"v.back()".as_ptr(),
             &raw const isize_,
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17303,8 +17303,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17331,7 +17331,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 c"i + 1".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17351,7 +17351,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 }
             }
         }
-        let p_47 = SmallVector_i32_0::at(&raw mut v, i as usize);
+        let p_47 = SmallVector_i32_0::at(v, i as usize);
         *p_47 = (*p_47).wrapping_add(1000);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -17359,8 +17359,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17387,7 +17387,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 c"i + 1001".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 &i.wrapping_add(1001),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17407,7 +17407,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 }
             }
         }
-        let p_54 = SmallVector_i32_0::at(&raw mut v, i as usize);
+        let p_54 = SmallVector_i32_0::at(v, i as usize);
         *p_54 = (*p_54).wrapping_sub(1000);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -17415,8 +17415,8 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17443,7 +17443,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
                 c"i + 1".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::at(&raw mut v, i as usize),
+                SmallVector_i32_0::at(v, i as usize),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -17468,7 +17468,7 @@ pub unsafe fn TestAccessorsTrivial_0_7() {
 
 pub unsafe fn TestAccessorsTrivial_10_17() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Front.
@@ -17978,7 +17978,7 @@ pub unsafe fn TestAccessorsTrivial_10_17() {
 
 pub unsafe fn TestAccessorsTrivial_10_2() {
     let isize_: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_2_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Front.
@@ -18488,7 +18488,7 @@ pub unsafe fn TestAccessorsTrivial_10_2() {
 
 pub unsafe fn TestAccessorsTrivial_10_7() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Front.
@@ -19099,12 +19099,12 @@ impl SmallVectorTest_AccessorsTrivial_Test {
 
 pub unsafe fn TestPushPopTrivial_0_0_17() {
     let iadded: i32 = 17;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_i32_0::push_back(&raw mut v, 1000i32.wrapping_add(i));
+        SmallVector_i32_0::push_back(v, 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -19112,7 +19112,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::size(&raw const v),
+                &SmallVector_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19139,7 +19139,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19166,7 +19166,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i]".as_ptr(),
                 &1000i32.wrapping_add(i),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19194,7 +19194,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19214,7 +19214,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             }
         }
     }
-    SmallVector_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19222,7 +19222,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19249,7 +19249,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19276,7 +19276,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19297,7 +19297,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_i32_0::pop_back(&raw mut v, 17 - 1);
+    SmallVector_i32_0::pop_back(v, 17 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19305,7 +19305,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19332,7 +19332,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19353,7 +19353,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
         }
     }
     // Pop all elements.
-    SmallVector_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19361,7 +19361,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19388,7 +19388,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19410,7 +19410,7 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -19450,8 +19450,8 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19477,8 +19477,8 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19502,12 +19502,12 @@ pub unsafe fn TestPushPopTrivial_0_0_17() {
 
 pub unsafe fn TestPushPopTrivial_0_0_7() {
     let iadded: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_i32_0::push_back(&raw mut v, 1000i32.wrapping_add(i));
+        SmallVector_i32_0::push_back(v, 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -19515,7 +19515,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::size(&raw const v),
+                &SmallVector_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19542,7 +19542,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19569,7 +19569,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i]".as_ptr(),
                 &1000i32.wrapping_add(i),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19597,7 +19597,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19617,7 +19617,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             }
         }
     }
-    SmallVector_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19625,7 +19625,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19652,7 +19652,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19679,7 +19679,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19700,7 +19700,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_i32_0::pop_back(&raw mut v, 7 - 1);
+    SmallVector_i32_0::pop_back(v, 7 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19708,7 +19708,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19735,7 +19735,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19756,7 +19756,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
         }
     }
     // Pop all elements.
-    SmallVector_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -19764,7 +19764,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19791,7 +19791,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19813,7 +19813,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -19853,8 +19853,8 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19880,8 +19880,8 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19906,7 +19906,7 @@ pub unsafe fn TestPushPopTrivial_0_0_7() {
 pub unsafe fn TestPushPopTrivial_10_10_2() {
     let isize_: i32 = 10;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -20337,7 +20337,7 @@ pub unsafe fn TestPushPopTrivial_10_10_2() {
 pub unsafe fn TestPushPopTrivial_10_17_2() {
     let isize_: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -20768,7 +20768,7 @@ pub unsafe fn TestPushPopTrivial_10_17_2() {
 pub unsafe fn TestPushPopTrivial_10_7_2() {
     let isize_: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -21199,7 +21199,7 @@ pub unsafe fn TestPushPopTrivial_10_7_2() {
 pub unsafe fn TestPushPopTrivial_10_7_3() {
     let isize_: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -21630,7 +21630,7 @@ pub unsafe fn TestPushPopTrivial_10_7_3() {
 pub unsafe fn TestPushPopTrivial_10_7_5() {
     let isize_: i32 = 7;
     let iadded: i32 = 5;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -22164,12 +22164,12 @@ impl SmallVectorTest_PushPopTrivial_Test {
 
 pub unsafe fn TestEmplacePopTrivial_0_0_17() {
     let iadded: i32 = 17;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_i32_0::emplace_back_i32(&raw mut v, &mut 1000i32.wrapping_add(i));
+        SmallVector_i32_0::emplace_back_i32(v, &mut 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -22177,7 +22177,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::size(&raw const v),
+                &SmallVector_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22204,7 +22204,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22231,7 +22231,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i]".as_ptr(),
                 &1000i32.wrapping_add(i),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22259,7 +22259,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22279,7 +22279,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             }
         }
     }
-    SmallVector_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22287,7 +22287,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22314,7 +22314,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22341,7 +22341,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22362,7 +22362,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_i32_0::pop_back(&raw mut v, 17 - 1);
+    SmallVector_i32_0::pop_back(v, 17 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22370,7 +22370,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22397,7 +22397,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22418,7 +22418,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
         }
     }
     // Pop all elements.
-    SmallVector_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22426,7 +22426,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22453,7 +22453,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22475,7 +22475,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -22515,8 +22515,8 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22542,8 +22542,8 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22567,12 +22567,12 @@ pub unsafe fn TestEmplacePopTrivial_0_0_17() {
 
 pub unsafe fn TestEmplacePopTrivial_0_0_7() {
     let iadded: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_i32_0::emplace_back_i32(&raw mut v, &mut 1000i32.wrapping_add(i));
+        SmallVector_i32_0::emplace_back_i32(v, &mut 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -22580,7 +22580,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::size(&raw const v),
+                &SmallVector_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22607,7 +22607,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22634,7 +22634,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i]".as_ptr(),
                 &1000i32.wrapping_add(i),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22662,7 +22662,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22682,7 +22682,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             }
         }
     }
-    SmallVector_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22690,7 +22690,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22717,7 +22717,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22744,7 +22744,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            SmallVector_i32_0::back(&raw mut v),
+            SmallVector_i32_0::back(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22765,7 +22765,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_i32_0::pop_back(&raw mut v, 7 - 1);
+    SmallVector_i32_0::pop_back(v, 7 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22773,7 +22773,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22800,7 +22800,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22821,7 +22821,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
         }
     }
     // Pop all elements.
-    SmallVector_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -22829,7 +22829,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22856,7 +22856,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22878,7 +22878,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -22918,8 +22918,8 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22945,8 +22945,8 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22971,7 +22971,7 @@ pub unsafe fn TestEmplacePopTrivial_0_0_7() {
 pub unsafe fn TestEmplacePopTrivial_10_10_2() {
     let isize_: i32 = 10;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -23402,7 +23402,7 @@ pub unsafe fn TestEmplacePopTrivial_10_10_2() {
 pub unsafe fn TestEmplacePopTrivial_10_17_2() {
     let isize_: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -23833,7 +23833,7 @@ pub unsafe fn TestEmplacePopTrivial_10_17_2() {
 pub unsafe fn TestEmplacePopTrivial_10_7_2() {
     let isize_: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -24264,7 +24264,7 @@ pub unsafe fn TestEmplacePopTrivial_10_7_2() {
 pub unsafe fn TestEmplacePopTrivial_10_7_3() {
     let isize_: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -24695,7 +24695,7 @@ pub unsafe fn TestEmplacePopTrivial_10_7_3() {
 pub unsafe fn TestEmplacePopTrivial_10_7_5() {
     let isize_: i32 = 7;
     let iadded: i32 = 5;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     // Push a few elements.
@@ -25230,10 +25230,10 @@ impl SmallVectorTest_EmplacePopTrivial_Test {
 pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(0), &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert(v, SmallVector_i32_0::begin(v).add(0), &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -25241,7 +25241,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25268,7 +25268,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25296,7 +25296,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25324,7 +25324,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
             c"1000".as_ptr(),
             c"v[pos]".as_ptr(),
             &1000,
-            SmallVector_i32_0::op_index(&raw mut v, 0),
+            SmallVector_i32_0::op_index(v, 0),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25353,7 +25353,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"v[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25380,10 +25380,10 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
 pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(0), &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert(v, SmallVector_i32_0::begin(v).add(0), &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -25391,7 +25391,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25418,7 +25418,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25446,7 +25446,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25474,7 +25474,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
             c"1000".as_ptr(),
             c"v[pos]".as_ptr(),
             &1000,
-            SmallVector_i32_0::op_index(&raw mut v, 0),
+            SmallVector_i32_0::op_index(v, 0),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25503,7 +25503,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
                 c"i".as_ptr(),
                 c"v[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25530,10 +25530,10 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
 pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(4), &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert(v, SmallVector_i32_0::begin(v).add(4), &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -25541,7 +25541,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25568,7 +25568,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25596,7 +25596,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25624,7 +25624,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
             c"1000".as_ptr(),
             c"v[pos]".as_ptr(),
             &1000,
-            SmallVector_i32_0::op_index(&raw mut v, 4),
+            SmallVector_i32_0::op_index(v, 4),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25653,7 +25653,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
                 c"i".as_ptr(),
                 c"v[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25680,10 +25680,10 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
 pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(7), &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert(v, SmallVector_i32_0::begin(v).add(7), &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -25691,7 +25691,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25718,7 +25718,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25746,7 +25746,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25774,7 +25774,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
             c"1000".as_ptr(),
             c"v[pos]".as_ptr(),
             &1000,
-            SmallVector_i32_0::op_index(&raw mut v, 7),
+            SmallVector_i32_0::op_index(v, 7),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25803,7 +25803,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"v[i]".as_ptr(),
                 &raw const i,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -25830,7 +25830,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
 pub unsafe fn TestInsertSimpleTrivial_10_10_0() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(0), &1000);
@@ -25980,7 +25980,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_0() {
 pub unsafe fn TestInsertSimpleTrivial_10_10_4() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(4), &1000);
@@ -26130,7 +26130,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_4() {
 pub unsafe fn TestInsertSimpleTrivial_10_10_7() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(7), &1000);
@@ -26280,7 +26280,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_7() {
 pub unsafe fn TestInsertSimpleTrivial_10_17_0() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(0), &1000);
@@ -26430,7 +26430,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_0() {
 pub unsafe fn TestInsertSimpleTrivial_10_17_13() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(13), &1000);
@@ -26580,7 +26580,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_13() {
 pub unsafe fn TestInsertSimpleTrivial_10_17_17() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(17), &1000);
@@ -26730,7 +26730,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_17() {
 pub unsafe fn TestInsertSimpleTrivial_10_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(0), &1000);
@@ -26880,7 +26880,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_0() {
 pub unsafe fn TestInsertSimpleTrivial_10_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(4), &1000);
@@ -27030,7 +27030,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_4() {
 pub unsafe fn TestInsertSimpleTrivial_10_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert(v, SmallVector_i32_10::begin(v).add(7), &1000);
@@ -27291,10 +27291,10 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_usize(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(0), 2, &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_usize(v, SmallVector_i32_0::begin(v).add(0), 2, &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -27302,7 +27302,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27329,7 +27329,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27357,7 +27357,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27386,7 +27386,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
                 c"1000".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27415,7 +27415,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27442,10 +27442,10 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_usize(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(0), 2, &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_usize(v, SmallVector_i32_0::begin(v).add(0), 2, &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -27453,7 +27453,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27480,7 +27480,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27508,7 +27508,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27537,7 +27537,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
                 c"1000".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27566,7 +27566,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27593,10 +27593,10 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_usize(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(4), 2, &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_usize(v, SmallVector_i32_0::begin(v).add(4), 2, &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -27604,7 +27604,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27631,7 +27631,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27659,7 +27659,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27688,7 +27688,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
                 c"1000".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27717,7 +27717,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27744,10 +27744,10 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_usize(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(7), 2, &1000);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_usize(v, SmallVector_i32_0::begin(v).add(7), 2, &1000);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -27755,7 +27755,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27782,7 +27782,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27810,7 +27810,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27839,7 +27839,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
                 c"1000".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27868,7 +27868,7 @@ pub unsafe fn TestInsertMultipleTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -27895,7 +27895,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(0), 2, &1000);
@@ -28046,7 +28046,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(4), 2, &1000);
@@ -28197,7 +28197,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(7), 2, &1000);
@@ -28348,7 +28348,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(0), 2, &1000);
@@ -28499,7 +28499,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(13), 2, &1000);
@@ -28650,7 +28650,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(17), 2, &1000);
@@ -28801,7 +28801,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(0), 2, &1000);
@@ -28952,7 +28952,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(0), 3, &1000);
@@ -29103,7 +29103,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(0), 4, &1000);
@@ -29254,7 +29254,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(4), 2, &1000);
@@ -29405,7 +29405,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(4), 3, &1000);
@@ -29556,7 +29556,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(4), 4, &1000);
@@ -29707,7 +29707,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(7), 2, &1000);
@@ -29858,7 +29858,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(7), 3, &1000);
@@ -30009,7 +30009,7 @@ pub unsafe fn TestInsertMultipleTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_usize(v, SmallVector_i32_10::begin(v).add(7), 4, &1000);
@@ -30276,14 +30276,10 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_initializer_list_i32(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        make_int_list_2_1000(),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_initializer_list_i32(v, SmallVector_i32_0::begin(v).add(0), make_int_list_2_1000());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -30291,7 +30287,7 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30318,7 +30314,7 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30346,7 +30342,7 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30375,7 +30371,7 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30404,7 +30400,7 @@ pub unsafe fn TestInsertListTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30431,14 +30427,10 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_initializer_list_i32(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        make_int_list_2_1000(),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_initializer_list_i32(v, SmallVector_i32_0::begin(v).add(0), make_int_list_2_1000());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -30446,7 +30438,7 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30473,7 +30465,7 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30501,7 +30493,7 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30530,7 +30522,7 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30559,7 +30551,7 @@ pub unsafe fn TestInsertListTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30586,14 +30578,10 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_initializer_list_i32(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(4),
-        make_int_list_2_1000(),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_initializer_list_i32(v, SmallVector_i32_0::begin(v).add(4), make_int_list_2_1000());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -30601,7 +30589,7 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30628,7 +30616,7 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30656,7 +30644,7 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30685,7 +30673,7 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30714,7 +30702,7 @@ pub unsafe fn TestInsertListTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30741,14 +30729,10 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    SmallVector_i32_0::insert_initializer_list_i32(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(7),
-        make_int_list_2_1000(),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    SmallVector_i32_0::insert_initializer_list_i32(v, SmallVector_i32_0::begin(v).add(7), make_int_list_2_1000());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -30756,7 +30740,7 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30783,7 +30767,7 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30811,7 +30795,7 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30840,7 +30824,7 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30869,7 +30853,7 @@ pub unsafe fn TestInsertListTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30896,7 +30880,7 @@ pub unsafe fn TestInsertListTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(0), make_int_list_2_1000());
@@ -31047,7 +31031,7 @@ pub unsafe fn TestInsertListTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(4), make_int_list_2_1000());
@@ -31198,7 +31182,7 @@ pub unsafe fn TestInsertListTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(7), make_int_list_2_1000());
@@ -31349,7 +31333,7 @@ pub unsafe fn TestInsertListTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(0), make_int_list_2_1000());
@@ -31500,7 +31484,7 @@ pub unsafe fn TestInsertListTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(13), make_int_list_2_1000());
@@ -31651,7 +31635,7 @@ pub unsafe fn TestInsertListTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(17), make_int_list_2_1000());
@@ -31802,7 +31786,7 @@ pub unsafe fn TestInsertListTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(0), make_int_list_2_1000());
@@ -31953,7 +31937,7 @@ pub unsafe fn TestInsertListTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(0), make_int_list_3_1000());
@@ -32104,7 +32088,7 @@ pub unsafe fn TestInsertListTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(0), make_int_list_4_1000());
@@ -32255,7 +32239,7 @@ pub unsafe fn TestInsertListTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(4), make_int_list_2_1000());
@@ -32406,7 +32390,7 @@ pub unsafe fn TestInsertListTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(4), make_int_list_3_1000());
@@ -32557,7 +32541,7 @@ pub unsafe fn TestInsertListTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(4), make_int_list_4_1000());
@@ -32708,7 +32692,7 @@ pub unsafe fn TestInsertListTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(7), make_int_list_2_1000());
@@ -32859,7 +32843,7 @@ pub unsafe fn TestInsertListTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(7), make_int_list_3_1000());
@@ -33010,7 +32994,7 @@ pub unsafe fn TestInsertListTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     SmallVector_i32_10::insert_initializer_list_i32(v, SmallVector_i32_10::begin(v).add(7), make_int_list_4_1000());
@@ -33277,17 +33261,17 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_0::insert___wrap_iter_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        v,
+        SmallVector_i32_0::begin(v).add(0),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -33296,7 +33280,7 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33323,7 +33307,7 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33351,7 +33335,7 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33380,7 +33364,7 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33409,7 +33393,7 @@ pub unsafe fn TestInsertIterTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33436,17 +33420,17 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_0::insert___wrap_iter_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        v,
+        SmallVector_i32_0::begin(v).add(0),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -33455,7 +33439,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33482,7 +33466,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33510,7 +33494,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33539,7 +33523,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33568,7 +33552,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33595,17 +33579,17 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_0::insert___wrap_iter_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(4),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        v,
+        SmallVector_i32_0::begin(v).add(4),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -33614,7 +33598,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33641,7 +33625,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33669,7 +33653,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33698,7 +33682,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33727,7 +33711,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33754,17 +33738,17 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_0::insert___wrap_iter_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(7),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        v,
+        SmallVector_i32_0::begin(v).add(7),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -33773,7 +33757,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33800,7 +33784,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33828,7 +33812,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33857,7 +33841,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i]".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33886,7 +33870,7 @@ pub unsafe fn TestInsertIterTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -33913,17 +33897,17 @@ pub unsafe fn TestInsertIterTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34072,17 +34056,17 @@ pub unsafe fn TestInsertIterTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(4),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34231,17 +34215,17 @@ pub unsafe fn TestInsertIterTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(7),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34390,17 +34374,17 @@ pub unsafe fn TestInsertIterTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34549,17 +34533,17 @@ pub unsafe fn TestInsertIterTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(13),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34708,17 +34692,17 @@ pub unsafe fn TestInsertIterTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(17),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -34867,17 +34851,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35026,17 +35010,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_3_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_3_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35185,17 +35169,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_4_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_4_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(0),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35344,17 +35328,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(4),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35503,17 +35487,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_3_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_3_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(4),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35662,17 +35646,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_4_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_4_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(4),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35821,17 +35805,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_2_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_2_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(7),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -35980,17 +35964,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_3_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_3_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(7),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -36139,17 +36123,17 @@ pub unsafe fn TestInsertIterTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
-    let mut vec = rt::room!(vector_i32);
-    vector_i32::ctor_initializer_list_i32(&raw mut vec, make_int_list_4_1000());
-    let _vec = rt::guard(&raw mut vec);
+    rt::local!(vec, vector_i32);
+    vector_i32::ctor_initializer_list_i32(vec, make_int_list_4_1000());
+    let _vec = rt::guard(vec);
     SmallVector_i32_10::insert___wrap_iter_i32_ptr(
         v,
         SmallVector_i32_10::begin(v).add(7),
-        vector_i32::begin(&raw mut vec),
-        vector_i32::end(&raw mut vec),
+        vector_i32::begin(vec),
+        vector_i32::end(vec),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -36412,15 +36396,11 @@ impl SmallVectorTest_InsertIterTrivial_Test {
 
 pub unsafe fn TestEraseTrivial_0_0_0() {
     let ipos: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        SmallVector_i32_0::end(&raw mut v),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::erase_i32_ptr(v, SmallVector_i32_0::begin(v).add(0), SmallVector_i32_0::end(v));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -36428,7 +36408,7 @@ pub unsafe fn TestEraseTrivial_0_0_0() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36455,7 +36435,7 @@ pub unsafe fn TestEraseTrivial_0_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36483,7 +36463,7 @@ pub unsafe fn TestEraseTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36508,15 +36488,11 @@ pub unsafe fn TestEraseTrivial_0_0_0() {
 
 pub unsafe fn TestEraseTrivial_0_7_0() {
     let ipos: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        SmallVector_i32_0::end(&raw mut v),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::erase_i32_ptr(v, SmallVector_i32_0::begin(v).add(0), SmallVector_i32_0::end(v));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -36524,7 +36500,7 @@ pub unsafe fn TestEraseTrivial_0_7_0() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36551,7 +36527,7 @@ pub unsafe fn TestEraseTrivial_0_7_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36579,7 +36555,7 @@ pub unsafe fn TestEraseTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36604,15 +36580,11 @@ pub unsafe fn TestEraseTrivial_0_7_0() {
 
 pub unsafe fn TestEraseTrivial_0_7_4() {
     let ipos: i32 = 4;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(4),
-        SmallVector_i32_0::end(&raw mut v),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::erase_i32_ptr(v, SmallVector_i32_0::begin(v).add(4), SmallVector_i32_0::end(v));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -36620,7 +36592,7 @@ pub unsafe fn TestEraseTrivial_0_7_4() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36647,7 +36619,7 @@ pub unsafe fn TestEraseTrivial_0_7_4() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36675,7 +36647,7 @@ pub unsafe fn TestEraseTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36700,15 +36672,11 @@ pub unsafe fn TestEraseTrivial_0_7_4() {
 
 pub unsafe fn TestEraseTrivial_0_7_7() {
     let ipos: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(7),
-        SmallVector_i32_0::end(&raw mut v),
-    );
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::erase_i32_ptr(v, SmallVector_i32_0::begin(v).add(7), SmallVector_i32_0::end(v));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -36716,7 +36684,7 @@ pub unsafe fn TestEraseTrivial_0_7_7() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36743,7 +36711,7 @@ pub unsafe fn TestEraseTrivial_0_7_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36771,7 +36739,7 @@ pub unsafe fn TestEraseTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -36796,7 +36764,7 @@ pub unsafe fn TestEraseTrivial_0_7_7() {
 
 pub unsafe fn TestEraseTrivial_10_10_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -36888,7 +36856,7 @@ pub unsafe fn TestEraseTrivial_10_10_0() {
 
 pub unsafe fn TestEraseTrivial_10_10_4() {
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -36980,7 +36948,7 @@ pub unsafe fn TestEraseTrivial_10_10_4() {
 
 pub unsafe fn TestEraseTrivial_10_10_7() {
     let ipos: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37072,7 +37040,7 @@ pub unsafe fn TestEraseTrivial_10_10_7() {
 
 pub unsafe fn TestEraseTrivial_10_17_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37164,7 +37132,7 @@ pub unsafe fn TestEraseTrivial_10_17_0() {
 
 pub unsafe fn TestEraseTrivial_10_17_13() {
     let ipos: i32 = 13;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37256,7 +37224,7 @@ pub unsafe fn TestEraseTrivial_10_17_13() {
 
 pub unsafe fn TestEraseTrivial_10_17_17() {
     let ipos: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37348,7 +37316,7 @@ pub unsafe fn TestEraseTrivial_10_17_17() {
 
 pub unsafe fn TestEraseTrivial_10_7_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37440,7 +37408,7 @@ pub unsafe fn TestEraseTrivial_10_7_0() {
 
 pub unsafe fn TestEraseTrivial_10_7_4() {
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37532,7 +37500,7 @@ pub unsafe fn TestEraseTrivial_10_7_4() {
 
 pub unsafe fn TestEraseTrivial_10_7_7() {
     let ipos: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -37734,11 +37702,11 @@ impl SmallVectorTest_EraseTrivial_Test {
 
 pub unsafe fn TestEraseOneTrivial_0_7_0() {
     let ipos: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    let p = SmallVector_i32_0::erase(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(0));
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    let p = SmallVector_i32_0::erase(v, SmallVector_i32_0::begin(v).add(0));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -37746,7 +37714,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
             c"size - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37773,7 +37741,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37799,7 +37767,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(0),
+            &SmallVector_i32_0::begin(v).add(0),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -37820,7 +37788,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -37857,7 +37825,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37879,7 +37847,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -37887,7 +37855,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
                 c"i + 2".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(2),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37913,11 +37881,11 @@ pub unsafe fn TestEraseOneTrivial_0_7_0() {
 
 pub unsafe fn TestEraseOneTrivial_0_7_4() {
     let ipos: i32 = 4;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    let p = SmallVector_i32_0::erase(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(4));
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    let p = SmallVector_i32_0::erase(v, SmallVector_i32_0::begin(v).add(4));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -37925,7 +37893,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
             c"size - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37952,7 +37920,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -37978,7 +37946,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(4),
+            &SmallVector_i32_0::begin(v).add(4),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -37999,7 +37967,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -38036,7 +38004,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38058,7 +38026,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -38066,7 +38034,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
                 c"i + 2".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(2),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38092,11 +38060,11 @@ pub unsafe fn TestEraseOneTrivial_0_7_4() {
 
 pub unsafe fn TestEraseOneTrivial_0_7_6() {
     let ipos: i32 = 6;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    let p = SmallVector_i32_0::erase(&raw mut v, SmallVector_i32_0::begin(&raw mut v).add(6));
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    let p = SmallVector_i32_0::erase(v, SmallVector_i32_0::begin(v).add(6));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -38104,7 +38072,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
             c"size - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 1),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38131,7 +38099,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38157,7 +38125,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(6),
+            &SmallVector_i32_0::begin(v).add(6),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -38178,7 +38146,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -38215,7 +38183,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38237,7 +38205,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -38245,7 +38213,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
                 c"i + 2".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(2),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -38271,7 +38239,7 @@ pub unsafe fn TestEraseOneTrivial_0_7_6() {
 
 pub unsafe fn TestEraseOneTrivial_10_10_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -38450,7 +38418,7 @@ pub unsafe fn TestEraseOneTrivial_10_10_0() {
 
 pub unsafe fn TestEraseOneTrivial_10_10_4() {
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -38629,7 +38597,7 @@ pub unsafe fn TestEraseOneTrivial_10_10_4() {
 
 pub unsafe fn TestEraseOneTrivial_10_10_7() {
     let ipos: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -38808,7 +38776,7 @@ pub unsafe fn TestEraseOneTrivial_10_10_7() {
 
 pub unsafe fn TestEraseOneTrivial_10_17_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -38987,7 +38955,7 @@ pub unsafe fn TestEraseOneTrivial_10_17_0() {
 
 pub unsafe fn TestEraseOneTrivial_10_17_13() {
     let ipos: i32 = 13;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -39166,7 +39134,7 @@ pub unsafe fn TestEraseOneTrivial_10_17_13() {
 
 pub unsafe fn TestEraseOneTrivial_10_17_16() {
     let ipos: i32 = 16;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -39345,7 +39313,7 @@ pub unsafe fn TestEraseOneTrivial_10_17_16() {
 
 pub unsafe fn TestEraseOneTrivial_10_7_0() {
     let ipos: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -39524,7 +39492,7 @@ pub unsafe fn TestEraseOneTrivial_10_7_0() {
 
 pub unsafe fn TestEraseOneTrivial_10_7_4() {
     let ipos: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -39703,7 +39671,7 @@ pub unsafe fn TestEraseOneTrivial_10_7_4() {
 
 pub unsafe fn TestEraseOneTrivial_10_7_6() {
     let ipos: i32 = 6;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -39992,14 +39960,14 @@ impl SmallVectorTest_EraseOneTrivial_Test {
 pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
     let ipos: i32 = 0;
     let idist: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
     let p = SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        SmallVector_i32_0::begin(&raw mut v).add(0).offset(idist as isize),
+        v,
+        SmallVector_i32_0::begin(v).add(0),
+        SmallVector_i32_0::begin(v).add(0).offset(idist as isize),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -40008,7 +39976,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
             c"size - dist".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 - 0),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40035,7 +40003,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40061,7 +40029,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(0),
+            &SmallVector_i32_0::begin(v).add(0),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -40082,7 +40050,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40119,7 +40087,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40141,7 +40109,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40149,7 +40117,7 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
                 c"i + 1 + idist".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1).wrapping_add(idist),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40176,14 +40144,14 @@ pub unsafe fn TestEraseRangeTrivial_0_0_0_0() {
 pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
     let ipos: i32 = 0;
     let idist: i32 = 3;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
     let p = SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(0),
-        SmallVector_i32_0::begin(&raw mut v).add(0).offset(idist as isize),
+        v,
+        SmallVector_i32_0::begin(v).add(0),
+        SmallVector_i32_0::begin(v).add(0).offset(idist as isize),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -40192,7 +40160,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
             c"size - dist".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 3),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40219,7 +40187,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40245,7 +40213,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(0),
+            &SmallVector_i32_0::begin(v).add(0),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -40266,7 +40234,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40303,7 +40271,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40325,7 +40293,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40333,7 +40301,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
                 c"i + 1 + idist".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1).wrapping_add(idist),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40360,14 +40328,14 @@ pub unsafe fn TestEraseRangeTrivial_0_7_0_3() {
 pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
     let ipos: i32 = 4;
     let idist: i32 = 3;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
     let p = SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(4),
-        SmallVector_i32_0::begin(&raw mut v).add(4).offset(idist as isize),
+        v,
+        SmallVector_i32_0::begin(v).add(4),
+        SmallVector_i32_0::begin(v).add(4).offset(idist as isize),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -40376,7 +40344,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
             c"size - dist".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 3),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40403,7 +40371,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40429,7 +40397,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(4),
+            &SmallVector_i32_0::begin(v).add(4),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -40450,7 +40418,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40487,7 +40455,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40509,7 +40477,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40517,7 +40485,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
                 c"i + 1 + idist".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1).wrapping_add(idist),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40544,14 +40512,14 @@ pub unsafe fn TestEraseRangeTrivial_0_7_4_3() {
 pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
     let ipos: i32 = 7;
     let idist: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
     let p = SmallVector_i32_0::erase_i32_ptr(
-        &raw mut v,
-        SmallVector_i32_0::begin(&raw mut v).add(7),
-        SmallVector_i32_0::begin(&raw mut v).add(7).offset(idist as isize),
+        v,
+        SmallVector_i32_0::begin(v).add(7),
+        SmallVector_i32_0::begin(v).add(7).offset(idist as isize),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -40560,7 +40528,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
             c"size - dist".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 - 0),
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40587,7 +40555,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40613,7 +40581,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
             &raw mut gtest_ar,
             c"v.begin() + pos".as_ptr(),
             c"p".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v).add(7),
+            &SmallVector_i32_0::begin(v).add(7),
             &raw const p,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -40634,7 +40602,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
             }
         }
     }
-    if p < SmallVector_i32_0::end(&raw mut v) {
+    if p < SmallVector_i32_0::end(v) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40671,7 +40639,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40693,7 +40661,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
         }
     }
     let mut i = ipos;
-    while i < SmallVector_i32_0::size(&raw const v) as i32 {
+    while i < SmallVector_i32_0::size(v) as i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -40701,7 +40669,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
                 c"i + 1 + idist".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1).wrapping_add(idist),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40728,7 +40696,7 @@ pub unsafe fn TestEraseRangeTrivial_0_7_7_0() {
 pub unsafe fn TestEraseRangeTrivial_10_10_0_6() {
     let ipos: i32 = 0;
     let idist: i32 = 6;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -40912,7 +40880,7 @@ pub unsafe fn TestEraseRangeTrivial_10_10_0_6() {
 pub unsafe fn TestEraseRangeTrivial_10_10_4_6() {
     let ipos: i32 = 4;
     let idist: i32 = 6;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -41096,7 +41064,7 @@ pub unsafe fn TestEraseRangeTrivial_10_10_4_6() {
 pub unsafe fn TestEraseRangeTrivial_10_10_7_1() {
     let ipos: i32 = 7;
     let idist: i32 = 1;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_10_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -41280,7 +41248,7 @@ pub unsafe fn TestEraseRangeTrivial_10_10_7_1() {
 pub unsafe fn TestEraseRangeTrivial_10_17_0_17() {
     let ipos: i32 = 0;
     let idist: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -41464,7 +41432,7 @@ pub unsafe fn TestEraseRangeTrivial_10_17_0_17() {
 pub unsafe fn TestEraseRangeTrivial_10_17_13_2() {
     let ipos: i32 = 13;
     let idist: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -41648,7 +41616,7 @@ pub unsafe fn TestEraseRangeTrivial_10_17_13_2() {
 pub unsafe fn TestEraseRangeTrivial_10_17_17_0() {
     let ipos: i32 = 17;
     let idist: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -41832,7 +41800,7 @@ pub unsafe fn TestEraseRangeTrivial_10_17_17_0() {
 pub unsafe fn TestEraseRangeTrivial_10_7_0_2() {
     let ipos: i32 = 0;
     let idist: i32 = 2;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -42016,7 +41984,7 @@ pub unsafe fn TestEraseRangeTrivial_10_7_0_2() {
 pub unsafe fn TestEraseRangeTrivial_10_7_4_3() {
     let ipos: i32 = 4;
     let idist: i32 = 3;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -42200,7 +42168,7 @@ pub unsafe fn TestEraseRangeTrivial_10_7_4_3() {
 pub unsafe fn TestEraseRangeTrivial_10_7_7_0() {
     let ipos: i32 = 7;
     let idist: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -42494,11 +42462,11 @@ impl SmallVectorTest_EraseRangeTrivial_Test {
 pub unsafe fn TestResizeTrivial_0_0_0() {
     let isize_: i32 = 0;
     let new_isize: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 0);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -42506,7 +42474,7 @@ pub unsafe fn TestResizeTrivial_0_0_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42534,7 +42502,7 @@ pub unsafe fn TestResizeTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42562,7 +42530,7 @@ pub unsafe fn TestResizeTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42592,7 +42560,7 @@ pub unsafe fn TestResizeTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42619,11 +42587,11 @@ pub unsafe fn TestResizeTrivial_0_0_0() {
 pub unsafe fn TestResizeTrivial_0_0_5() {
     let isize_: i32 = 0;
     let new_isize: i32 = 5;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 5);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 5);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -42631,7 +42599,7 @@ pub unsafe fn TestResizeTrivial_0_0_5() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &5,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42659,7 +42627,7 @@ pub unsafe fn TestResizeTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42687,7 +42655,7 @@ pub unsafe fn TestResizeTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42717,7 +42685,7 @@ pub unsafe fn TestResizeTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42744,11 +42712,11 @@ pub unsafe fn TestResizeTrivial_0_0_5() {
 pub unsafe fn TestResizeTrivial_0_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 0);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -42756,7 +42724,7 @@ pub unsafe fn TestResizeTrivial_0_7_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42784,7 +42752,7 @@ pub unsafe fn TestResizeTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42812,7 +42780,7 @@ pub unsafe fn TestResizeTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42842,7 +42810,7 @@ pub unsafe fn TestResizeTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42869,11 +42837,11 @@ pub unsafe fn TestResizeTrivial_0_7_0() {
 pub unsafe fn TestResizeTrivial_0_7_100() {
     let isize_: i32 = 7;
     let new_isize: i32 = 100;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 100);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 100);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -42881,7 +42849,7 @@ pub unsafe fn TestResizeTrivial_0_7_100() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &100,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42909,7 +42877,7 @@ pub unsafe fn TestResizeTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42937,7 +42905,7 @@ pub unsafe fn TestResizeTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42967,7 +42935,7 @@ pub unsafe fn TestResizeTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -42994,11 +42962,11 @@ pub unsafe fn TestResizeTrivial_0_7_100() {
 pub unsafe fn TestResizeTrivial_0_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 10);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 10);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -43006,7 +42974,7 @@ pub unsafe fn TestResizeTrivial_0_7_10() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &10,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43034,7 +43002,7 @@ pub unsafe fn TestResizeTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43062,7 +43030,7 @@ pub unsafe fn TestResizeTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43092,7 +43060,7 @@ pub unsafe fn TestResizeTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43119,11 +43087,11 @@ pub unsafe fn TestResizeTrivial_0_7_10() {
 pub unsafe fn TestResizeTrivial_0_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 4);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 4);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -43131,7 +43099,7 @@ pub unsafe fn TestResizeTrivial_0_7_4() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43159,7 +43127,7 @@ pub unsafe fn TestResizeTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43187,7 +43155,7 @@ pub unsafe fn TestResizeTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43217,7 +43185,7 @@ pub unsafe fn TestResizeTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43244,11 +43212,11 @@ pub unsafe fn TestResizeTrivial_0_7_4() {
 pub unsafe fn TestResizeTrivial_0_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize(&raw mut v, 7);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize(v, 7);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -43256,7 +43224,7 @@ pub unsafe fn TestResizeTrivial_0_7_7() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43284,7 +43252,7 @@ pub unsafe fn TestResizeTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43312,7 +43280,7 @@ pub unsafe fn TestResizeTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43342,7 +43310,7 @@ pub unsafe fn TestResizeTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43369,7 +43337,7 @@ pub unsafe fn TestResizeTrivial_0_7_7() {
 pub unsafe fn TestResizeTrivial_10_17_0() {
     let isize_: i32 = 17;
     let new_isize: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -43494,7 +43462,7 @@ pub unsafe fn TestResizeTrivial_10_17_0() {
 pub unsafe fn TestResizeTrivial_10_17_100() {
     let isize_: i32 = 17;
     let new_isize: i32 = 100;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -43619,7 +43587,7 @@ pub unsafe fn TestResizeTrivial_10_17_100() {
 pub unsafe fn TestResizeTrivial_10_17_17() {
     let isize_: i32 = 17;
     let new_isize: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -43744,7 +43712,7 @@ pub unsafe fn TestResizeTrivial_10_17_17() {
 pub unsafe fn TestResizeTrivial_10_17_20() {
     let isize_: i32 = 17;
     let new_isize: i32 = 20;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -43869,7 +43837,7 @@ pub unsafe fn TestResizeTrivial_10_17_20() {
 pub unsafe fn TestResizeTrivial_10_17_7() {
     let isize_: i32 = 17;
     let new_isize: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -43994,7 +43962,7 @@ pub unsafe fn TestResizeTrivial_10_17_7() {
 pub unsafe fn TestResizeTrivial_10_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44119,7 +44087,7 @@ pub unsafe fn TestResizeTrivial_10_7_0() {
 pub unsafe fn TestResizeTrivial_10_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44244,7 +44212,7 @@ pub unsafe fn TestResizeTrivial_10_7_10() {
 pub unsafe fn TestResizeTrivial_10_7_12() {
     let isize_: i32 = 7;
     let new_isize: i32 = 12;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44369,7 +44337,7 @@ pub unsafe fn TestResizeTrivial_10_7_12() {
 pub unsafe fn TestResizeTrivial_10_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44494,7 +44462,7 @@ pub unsafe fn TestResizeTrivial_10_7_4() {
 pub unsafe fn TestResizeTrivial_10_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44619,7 +44587,7 @@ pub unsafe fn TestResizeTrivial_10_7_7() {
 pub unsafe fn TestResizeTrivial_10_7_9() {
     let isize_: i32 = 7;
     let new_isize: i32 = 9;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -44859,11 +44827,11 @@ impl SmallVectorTest_ResizeTrivial_Test {
 pub unsafe fn TestResizeInitTrivial_0_0_0() {
     let isize_: i32 = 0;
     let new_isize: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 0, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 0, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -44871,7 +44839,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44899,7 +44867,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44927,7 +44895,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44957,7 +44925,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44987,7 +44955,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45013,11 +44981,11 @@ pub unsafe fn TestResizeInitTrivial_0_0_0() {
 pub unsafe fn TestResizeInitTrivial_0_0_5() {
     let isize_: i32 = 0;
     let new_isize: i32 = 5;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 5, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 5, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45025,7 +44993,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &5,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45053,7 +45021,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45081,7 +45049,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45111,7 +45079,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45141,7 +45109,7 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45167,11 +45135,11 @@ pub unsafe fn TestResizeInitTrivial_0_0_5() {
 pub unsafe fn TestResizeInitTrivial_0_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 0, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 0, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45179,7 +45147,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45207,7 +45175,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45235,7 +45203,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45265,7 +45233,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45295,7 +45263,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45321,11 +45289,11 @@ pub unsafe fn TestResizeInitTrivial_0_7_0() {
 pub unsafe fn TestResizeInitTrivial_0_7_100() {
     let isize_: i32 = 7;
     let new_isize: i32 = 100;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 100, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 100, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45333,7 +45301,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &100,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45361,7 +45329,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45389,7 +45357,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45419,7 +45387,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45449,7 +45417,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45475,11 +45443,11 @@ pub unsafe fn TestResizeInitTrivial_0_7_100() {
 pub unsafe fn TestResizeInitTrivial_0_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 10, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 10, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45487,7 +45455,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &10,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45515,7 +45483,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45543,7 +45511,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45573,7 +45541,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45603,7 +45571,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45629,11 +45597,11 @@ pub unsafe fn TestResizeInitTrivial_0_7_10() {
 pub unsafe fn TestResizeInitTrivial_0_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 4, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 4, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45641,7 +45609,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45669,7 +45637,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45697,7 +45665,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45727,7 +45695,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45757,7 +45725,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45783,11 +45751,11 @@ pub unsafe fn TestResizeInitTrivial_0_7_4() {
 pub unsafe fn TestResizeInitTrivial_0_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::resize_i32_ref(&raw mut v, 7, &42);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::resize_i32_ref(v, 7, &42);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -45795,7 +45763,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45823,7 +45791,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45851,7 +45819,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45881,7 +45849,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45911,7 +45879,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
                 c"42".as_ptr(),
                 c"v[i]".as_ptr(),
                 &42,
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45937,7 +45905,7 @@ pub unsafe fn TestResizeInitTrivial_0_7_7() {
 pub unsafe fn TestResizeInitTrivial_10_17_0() {
     let isize_: i32 = 17;
     let new_isize: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46091,7 +46059,7 @@ pub unsafe fn TestResizeInitTrivial_10_17_0() {
 pub unsafe fn TestResizeInitTrivial_10_17_100() {
     let isize_: i32 = 17;
     let new_isize: i32 = 100;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46245,7 +46213,7 @@ pub unsafe fn TestResizeInitTrivial_10_17_100() {
 pub unsafe fn TestResizeInitTrivial_10_17_17() {
     let isize_: i32 = 17;
     let new_isize: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46399,7 +46367,7 @@ pub unsafe fn TestResizeInitTrivial_10_17_17() {
 pub unsafe fn TestResizeInitTrivial_10_17_20() {
     let isize_: i32 = 17;
     let new_isize: i32 = 20;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46553,7 +46521,7 @@ pub unsafe fn TestResizeInitTrivial_10_17_20() {
 pub unsafe fn TestResizeInitTrivial_10_17_7() {
     let isize_: i32 = 17;
     let new_isize: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46707,7 +46675,7 @@ pub unsafe fn TestResizeInitTrivial_10_17_7() {
 pub unsafe fn TestResizeInitTrivial_10_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -46861,7 +46829,7 @@ pub unsafe fn TestResizeInitTrivial_10_7_0() {
 pub unsafe fn TestResizeInitTrivial_10_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -47015,7 +46983,7 @@ pub unsafe fn TestResizeInitTrivial_10_7_10() {
 pub unsafe fn TestResizeInitTrivial_10_7_12() {
     let isize_: i32 = 7;
     let new_isize: i32 = 12;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -47169,7 +47137,7 @@ pub unsafe fn TestResizeInitTrivial_10_7_12() {
 pub unsafe fn TestResizeInitTrivial_10_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -47323,7 +47291,7 @@ pub unsafe fn TestResizeInitTrivial_10_7_4() {
 pub unsafe fn TestResizeInitTrivial_10_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -47477,7 +47445,7 @@ pub unsafe fn TestResizeInitTrivial_10_7_7() {
 pub unsafe fn TestResizeInitTrivial_10_7_9() {
     let isize_: i32 = 7;
     let new_isize: i32 = 9;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -47745,11 +47713,11 @@ impl SmallVectorTest_ResizeInitTrivial_Test {
 
 pub unsafe fn TestReserveTrivial_0_0_0() {
     let isize_: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 0);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -47757,7 +47725,7 @@ pub unsafe fn TestReserveTrivial_0_0_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47785,7 +47753,7 @@ pub unsafe fn TestReserveTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47813,7 +47781,7 @@ pub unsafe fn TestReserveTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47842,7 +47810,7 @@ pub unsafe fn TestReserveTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47867,11 +47835,11 @@ pub unsafe fn TestReserveTrivial_0_0_0() {
 
 pub unsafe fn TestReserveTrivial_0_0_5() {
     let isize_: i32 = 0;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 5);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 5);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -47879,7 +47847,7 @@ pub unsafe fn TestReserveTrivial_0_0_5() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47907,7 +47875,7 @@ pub unsafe fn TestReserveTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47935,7 +47903,7 @@ pub unsafe fn TestReserveTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47964,7 +47932,7 @@ pub unsafe fn TestReserveTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47989,11 +47957,11 @@ pub unsafe fn TestReserveTrivial_0_0_5() {
 
 pub unsafe fn TestReserveTrivial_0_7_0() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 0);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -48001,7 +47969,7 @@ pub unsafe fn TestReserveTrivial_0_7_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48029,7 +47997,7 @@ pub unsafe fn TestReserveTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48057,7 +48025,7 @@ pub unsafe fn TestReserveTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48086,7 +48054,7 @@ pub unsafe fn TestReserveTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48111,11 +48079,11 @@ pub unsafe fn TestReserveTrivial_0_7_0() {
 
 pub unsafe fn TestReserveTrivial_0_7_100() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 100);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 100);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -48123,7 +48091,7 @@ pub unsafe fn TestReserveTrivial_0_7_100() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48151,7 +48119,7 @@ pub unsafe fn TestReserveTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48179,7 +48147,7 @@ pub unsafe fn TestReserveTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48208,7 +48176,7 @@ pub unsafe fn TestReserveTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48233,11 +48201,11 @@ pub unsafe fn TestReserveTrivial_0_7_100() {
 
 pub unsafe fn TestReserveTrivial_0_7_10() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 10);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 10);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -48245,7 +48213,7 @@ pub unsafe fn TestReserveTrivial_0_7_10() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48273,7 +48241,7 @@ pub unsafe fn TestReserveTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48301,7 +48269,7 @@ pub unsafe fn TestReserveTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48330,7 +48298,7 @@ pub unsafe fn TestReserveTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48355,11 +48323,11 @@ pub unsafe fn TestReserveTrivial_0_7_10() {
 
 pub unsafe fn TestReserveTrivial_0_7_4() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 4);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 4);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -48367,7 +48335,7 @@ pub unsafe fn TestReserveTrivial_0_7_4() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48395,7 +48363,7 @@ pub unsafe fn TestReserveTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48423,7 +48391,7 @@ pub unsafe fn TestReserveTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48452,7 +48420,7 @@ pub unsafe fn TestReserveTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48477,11 +48445,11 @@ pub unsafe fn TestReserveTrivial_0_7_4() {
 
 pub unsafe fn TestReserveTrivial_0_7_7() {
     let isize_: i32 = 7;
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::reserve(&raw mut v, 7);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::reserve(v, 7);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -48489,7 +48457,7 @@ pub unsafe fn TestReserveTrivial_0_7_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48517,7 +48485,7 @@ pub unsafe fn TestReserveTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48545,7 +48513,7 @@ pub unsafe fn TestReserveTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_i32_0::capacity(&raw const v),
+                &SmallVector_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48574,7 +48542,7 @@ pub unsafe fn TestReserveTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i]".as_ptr(),
                 &i.wrapping_add(1),
-                SmallVector_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48599,7 +48567,7 @@ pub unsafe fn TestReserveTrivial_0_7_7() {
 
 pub unsafe fn TestReserveTrivial_10_17_0() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -48721,7 +48689,7 @@ pub unsafe fn TestReserveTrivial_10_17_0() {
 
 pub unsafe fn TestReserveTrivial_10_17_100() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -48843,7 +48811,7 @@ pub unsafe fn TestReserveTrivial_10_17_100() {
 
 pub unsafe fn TestReserveTrivial_10_17_17() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -48965,7 +48933,7 @@ pub unsafe fn TestReserveTrivial_10_17_17() {
 
 pub unsafe fn TestReserveTrivial_10_17_20() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49087,7 +49055,7 @@ pub unsafe fn TestReserveTrivial_10_17_20() {
 
 pub unsafe fn TestReserveTrivial_10_17_7() {
     let isize_: i32 = 17;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49209,7 +49177,7 @@ pub unsafe fn TestReserveTrivial_10_17_7() {
 
 pub unsafe fn TestReserveTrivial_10_7_0() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49331,7 +49299,7 @@ pub unsafe fn TestReserveTrivial_10_7_0() {
 
 pub unsafe fn TestReserveTrivial_10_7_10() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49453,7 +49421,7 @@ pub unsafe fn TestReserveTrivial_10_7_10() {
 
 pub unsafe fn TestReserveTrivial_10_7_12() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49575,7 +49543,7 @@ pub unsafe fn TestReserveTrivial_10_7_12() {
 
 pub unsafe fn TestReserveTrivial_10_7_4() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49697,7 +49665,7 @@ pub unsafe fn TestReserveTrivial_10_7_4() {
 
 pub unsafe fn TestReserveTrivial_10_7_7() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -49819,7 +49787,7 @@ pub unsafe fn TestReserveTrivial_10_7_7() {
 
 pub unsafe fn TestReserveTrivial_10_7_9() {
     let isize_: i32 = 7;
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -50055,11 +50023,11 @@ impl SmallVectorTest_ReserveTrivial_Test {
 }
 
 pub unsafe fn TestClearTrivial_0_0() {
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::clear(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_0_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::clear(v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -50067,7 +50035,7 @@ pub unsafe fn TestClearTrivial_0_0() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50094,7 +50062,7 @@ pub unsafe fn TestClearTrivial_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50116,7 +50084,7 @@ pub unsafe fn TestClearTrivial_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -50156,8 +50124,8 @@ pub unsafe fn TestClearTrivial_0_0() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50183,8 +50151,8 @@ pub unsafe fn TestClearTrivial_0_0() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50207,11 +50175,11 @@ pub unsafe fn TestClearTrivial_0_0() {
 }
 
 pub unsafe fn TestClearTrivial_0_7() {
-    let mut v = rt::room!(SmallVector_i32_0);
-    SmallVector_i32_0::ctor_initializer_list_i32(&raw mut v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_i32_0::capacity(&raw const v);
-    SmallVector_i32_0::clear(&raw mut v);
+    rt::local!(v, SmallVector_i32_0);
+    SmallVector_i32_0::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_i32_0::capacity(v);
+    SmallVector_i32_0::clear(v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -50219,7 +50187,7 @@ pub unsafe fn TestClearTrivial_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_i32_0::size(&raw const v),
+            &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50246,7 +50214,7 @@ pub unsafe fn TestClearTrivial_0_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_i32_0::capacity(&raw const v),
+            &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50268,7 +50236,7 @@ pub unsafe fn TestClearTrivial_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -50308,8 +50276,8 @@ pub unsafe fn TestClearTrivial_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_i32_0::begin(&raw mut v),
-            &SmallVector_i32_0::end(&raw mut v),
+            &SmallVector_i32_0::begin(v),
+            &SmallVector_i32_0::end(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50335,8 +50303,8 @@ pub unsafe fn TestClearTrivial_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_i32_0::rbegin(&raw mut v),
-            &SmallVector_i32_0::rend(&raw mut v),
+            &SmallVector_i32_0::rbegin(v),
+            &SmallVector_i32_0::rend(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -50359,7 +50327,7 @@ pub unsafe fn TestClearTrivial_0_7() {
 }
 
 pub unsafe fn TestClearTrivial_10_17() {
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_17_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -50511,7 +50479,7 @@ pub unsafe fn TestClearTrivial_10_17() {
 }
 
 pub unsafe fn TestClearTrivial_10_7() {
-    rt::large!(v, SmallVector_i32_10);
+    rt::local!(v, SmallVector_i32_10);
     SmallVector_i32_10::ctor_initializer_list_i32(v, make_int_list_7_1(), rt::zeroed!(allocator_i32));
     let _v = rt::guard(v);
     let real_capacity = SmallVector_i32_10::capacity(v);
@@ -51555,9 +51523,9 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // A vector with zero capacity.
         {
-            let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
-            SmallVector_NonTrivial_i32_0::ctor(&raw mut v);
-            let _v = rt::guard(&raw mut v);
+            rt::local!(v, SmallVector_NonTrivial_i32_0);
+            SmallVector_NonTrivial_i32_0::ctor(v);
+            let _v = rt::guard(v);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -51565,7 +51533,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                     c"0UL".as_ptr(),
                     c"v.size()".as_ptr(),
                     &0,
-                    &SmallVector_NonTrivial_i32_0::size(&raw const v),
+                    &SmallVector_NonTrivial_i32_0::size(v),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -51592,7 +51560,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                     c"0UL".as_ptr(),
                     c"v.capacity()".as_ptr(),
                     &0,
-                    &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                    &SmallVector_NonTrivial_i32_0::capacity(v),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -51614,7 +51582,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+                    assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -51679,7 +51647,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // An implicitly empty small vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor(v);
             let _v_2 = rt::guard(v);
             {
@@ -51803,7 +51771,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // An explicitly empty small vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_usize_allocator_NonTrivial_i32_ref(
                 v,
                 0,
@@ -51931,7 +51899,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // A non-empty, default-initialized small vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_usize_allocator_NonTrivial_i32_ref(
                 v,
                 5,
@@ -52113,7 +52081,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // A non-empty, default-initialized big vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_usize_allocator_NonTrivial_i32_ref(
                 v,
                 15,
@@ -52295,7 +52263,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // A non-empty, explicitly initialized small vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_usize_NonTrivial_i32_ref_allocator_NonTrivial_i(
                 v,
                 5,
@@ -52505,7 +52473,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // A non-empty, explicitly initialized big vector.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_usize_NonTrivial_i32_ref_allocator_NonTrivial_i(
                 v,
                 15,
@@ -52812,7 +52780,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large_temp!(t_1, [NonTrivial_i32; 7]);
+        rt::temp!(t_1, [NonTrivial_i32; 7]);
         *t_1.p() = [
             NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(1),
@@ -52823,7 +52791,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
             NonTrivial_i32::new_i32_ref(6),
         ];
         let small = initializer_list_NonTrivial_i32 { __begin_: t_1.live() as *const NonTrivial_i32, __size_: 7 };
-        rt::large_temp!(t_2, [NonTrivial_i32; 14]);
+        rt::temp!(t_2, [NonTrivial_i32; 14]);
         *t_2.p() = [
             NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(1),
@@ -52898,7 +52866,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Constructor from initializer list, small.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_initializer_list_NonTrivial_i32(
                 v,
                 small,
@@ -53107,7 +53075,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Constructor from initializer list, big.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_initializer_list_NonTrivial_i32(
                 v,
                 big,
@@ -53440,7 +53408,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(arr, array_NonTrivial_i32_14);
+        rt::local!(arr, array_NonTrivial_i32_14);
         make_non_trivial_array_14_0(arr);
         let _arr = rt::guard(arr);
         {
@@ -53500,7 +53468,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Constructor from base::Vector, small.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -53712,7 +53680,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Constructor from base::Vector, big.
         {
-            rt::large!(v, SmallVector_NonTrivial_i32_10);
+            rt::local!(v, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -54047,7 +54015,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(arr, array_NonTrivial_i32_14);
+        rt::local!(arr, array_NonTrivial_i32_14);
         make_non_trivial_array_14_0(arr);
         let _arr = rt::guard(arr);
         {
@@ -54107,7 +54075,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Copy constructor, small.
         {
-            rt::large!(v1, SmallVector_NonTrivial_i32_10);
+            rt::local!(v1, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v1,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -54172,7 +54140,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 }
             }
             NonTrivial_i32::ResetCounters();
-            rt::large!(v2, SmallVector_NonTrivial_i32_10);
+            rt::local!(v2, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::base_ctor_SmallVector_NonTrivial_i32_10_ref_605e7(v2, v1);
             let _v2 = rt::guard(v2);
             {
@@ -54494,7 +54462,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Copy constructor, big.
         {
-            rt::large!(v1, SmallVector_NonTrivial_i32_10);
+            rt::local!(v1, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v1,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -54559,7 +54527,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 }
             }
             NonTrivial_i32::ResetCounters();
-            rt::large!(v2, SmallVector_NonTrivial_i32_10);
+            rt::local!(v2, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::base_ctor_SmallVector_NonTrivial_i32_10_ref_605e7(v2, v1);
             let _v2_2 = rt::guard(v2);
             {
@@ -55031,7 +54999,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(arr, array_NonTrivial_i32_14);
+        rt::local!(arr, array_NonTrivial_i32_14);
         make_non_trivial_array_14_0(arr);
         let _arr = rt::guard(arr);
         {
@@ -55091,7 +55059,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Move constructor, small.
         {
-            rt::large!(v1, SmallVector_NonTrivial_i32_10);
+            rt::local!(v1, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v1,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -55156,7 +55124,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 }
             }
             NonTrivial_i32::ResetCounters();
-            rt::large!(v2, SmallVector_NonTrivial_i32_10);
+            rt::local!(v2, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::base_ctor_SmallVector_NonTrivial_i32_10_ref_7c50c(v2, v1);
             let _v2 = rt::guard(v2);
             {
@@ -55451,7 +55419,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
         NonTrivial_i32::ResetCounters();
         // Move constructor, big.
         {
-            rt::large!(v1, SmallVector_NonTrivial_i32_10);
+            rt::local!(v1, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
                 v1,
                 span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_NonTrivial_i32(
@@ -55516,7 +55484,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 }
             }
             NonTrivial_i32::ResetCounters();
-            rt::large!(v2, SmallVector_NonTrivial_i32_10);
+            rt::local!(v2, SmallVector_NonTrivial_i32_10);
             SmallVector_NonTrivial_i32_10::base_ctor_SmallVector_NonTrivial_i32_10_ref_7c50c(v2, v1);
             let _v2_2 = rt::guard(v2);
             {
@@ -55895,22 +55863,22 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
     let trg_isize: i32 = 0;
     let mut arr_src = make_non_trivial_array_0_0();
     let mut arr_trg = make_non_trivial_array_0_1000();
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -55918,7 +55886,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -55945,7 +55913,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -55967,7 +55935,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -56008,7 +55976,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56035,7 +56003,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56062,7 +56030,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56084,9 +56052,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -56129,7 +56095,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56156,7 +56122,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56287,25 +56253,25 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
     let src_isize: i32 = 0;
     let trg_isize: i32 = 17;
     let mut arr_src = make_non_trivial_array_0_0();
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -56313,7 +56279,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56340,7 +56306,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56362,7 +56328,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -56403,7 +56369,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56430,7 +56396,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56457,7 +56423,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56479,9 +56445,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -56524,7 +56488,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56551,7 +56515,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56681,26 +56645,26 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
 pub unsafe fn TestAssignNonTrivial_0_17_0() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 0;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
     let mut arr_trg = make_non_trivial_array_0_1000();
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -56708,7 +56672,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &17,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56735,7 +56699,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56757,7 +56721,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -56798,7 +56762,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &17,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56825,7 +56789,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &17,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56852,7 +56816,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56874,9 +56838,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -56919,7 +56881,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -56946,7 +56908,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57049,28 +57011,28 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
 pub unsafe fn TestAssignNonTrivial_0_5_7() {
     let src_isize: i32 = 5;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_5);
+    rt::local!(arr_src, array_NonTrivial_i32_5);
     make_non_trivial_array_5_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -57078,7 +57040,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57105,7 +57067,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57127,7 +57089,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -57168,7 +57130,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57195,7 +57157,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57222,7 +57184,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57244,9 +57206,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -57289,7 +57249,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57316,7 +57276,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57419,28 +57379,28 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
 pub unsafe fn TestAssignNonTrivial_0_7_5() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 5;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_5);
+    rt::local!(arr_trg, array_NonTrivial_i32_5);
     make_non_trivial_array_5_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -57448,7 +57408,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57475,7 +57435,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57497,7 +57457,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -57538,7 +57498,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57565,7 +57525,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57592,7 +57552,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57614,9 +57574,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -57659,7 +57617,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57686,7 +57644,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57789,28 +57747,28 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
 pub unsafe fn TestAssignNonTrivial_0_7_7() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(&raw mut trg, &raw const src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_97d97(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -57818,7 +57776,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"src.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57845,7 +57803,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57867,7 +57825,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -57908,7 +57866,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57935,7 +57893,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57962,7 +57920,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -57984,9 +57942,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                (src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(&raw const trg),
-            ),
+            assertion_result: AssertionResult::new_bool_0((src_isize == 0) == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -58029,7 +57985,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"src[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut src, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(src, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -58056,7 +58012,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -58159,20 +58115,20 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
 pub unsafe fn TestAssignNonTrivial_10_15_17() {
     let src_isize: i32 = 15;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_15);
+    rt::local!(arr_src, array_NonTrivial_i32_15);
     make_non_trivial_array_15_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_15_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -58529,20 +58485,20 @@ pub unsafe fn TestAssignNonTrivial_10_15_17() {
 pub unsafe fn TestAssignNonTrivial_10_17_17() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -58899,20 +58855,20 @@ pub unsafe fn TestAssignNonTrivial_10_17_17() {
 pub unsafe fn TestAssignNonTrivial_10_17_7() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -59269,20 +59225,20 @@ pub unsafe fn TestAssignNonTrivial_10_17_7() {
 pub unsafe fn TestAssignNonTrivial_10_19_17() {
     let src_isize: i32 = 19;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_19);
+    rt::local!(arr_src, array_NonTrivial_i32_19);
     make_non_trivial_array_19_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_19_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -59639,20 +59595,20 @@ pub unsafe fn TestAssignNonTrivial_10_19_17() {
 pub unsafe fn TestAssignNonTrivial_10_5_7() {
     let src_isize: i32 = 5;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_5);
+    rt::local!(arr_src, array_NonTrivial_i32_5);
     make_non_trivial_array_5_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -60036,20 +59992,20 @@ pub unsafe fn TestAssignNonTrivial_10_5_7() {
 pub unsafe fn TestAssignNonTrivial_10_7_17() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -60433,20 +60389,20 @@ pub unsafe fn TestAssignNonTrivial_10_7_17() {
 pub unsafe fn TestAssignNonTrivial_10_7_7() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -60830,20 +60786,20 @@ pub unsafe fn TestAssignNonTrivial_10_7_7() {
 pub unsafe fn TestAssignNonTrivial_10_9_7() {
     let src_isize: i32 = 9;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_9);
+    rt::local!(arr_src, array_NonTrivial_i32_9);
     make_non_trivial_array_9_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_9_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -61344,22 +61300,22 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
     let trg_isize: i32 = 0;
     let mut arr_src = make_non_trivial_array_0_0();
     let mut arr_trg = make_non_trivial_array_0_1000();
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -61367,7 +61323,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61394,7 +61350,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61416,7 +61372,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -61457,7 +61413,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61484,7 +61440,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61511,7 +61467,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61533,7 +61489,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -61576,7 +61532,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61707,25 +61663,25 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
     let src_isize: i32 = 0;
     let trg_isize: i32 = 17;
     let mut arr_src = make_non_trivial_array_0_0();
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -61733,7 +61689,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61760,7 +61716,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61782,7 +61738,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -61823,7 +61779,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61850,7 +61806,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61877,7 +61833,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -61899,7 +61855,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(true == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -61942,7 +61898,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62072,26 +62028,26 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
 pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 0;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
     let mut arr_trg = make_non_trivial_array_0_1000();
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -62099,7 +62055,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62126,7 +62082,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62148,7 +62104,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -62189,7 +62145,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &17,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62216,7 +62172,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &17,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62243,7 +62199,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62265,7 +62221,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -62308,7 +62264,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62411,28 +62367,28 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
 pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
     let src_isize: i32 = 5;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_5);
+    rt::local!(arr_src, array_NonTrivial_i32_5);
     make_non_trivial_array_5_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -62440,7 +62396,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62467,7 +62423,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62489,7 +62445,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -62530,7 +62486,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62557,7 +62513,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62584,7 +62540,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62606,7 +62562,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -62649,7 +62605,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62752,28 +62708,28 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
 pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 5;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_5);
+    rt::local!(arr_trg, array_NonTrivial_i32_5);
     make_non_trivial_array_5_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -62781,7 +62737,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62808,7 +62764,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62830,7 +62786,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -62871,7 +62827,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62898,7 +62854,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62925,7 +62881,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -62947,7 +62903,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -62990,7 +62946,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63093,28 +63049,28 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
 pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    let mut src = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(src, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut src,
+        src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _src = rt::guard(&raw mut src);
-    let mut trg = rt::room!(SmallVector_NonTrivial_i32_0);
+    let _src = rt::guard(src);
+    rt::local!(trg, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut trg,
+        trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _trg = rt::guard(&raw mut trg);
+    let _trg = rt::guard(trg);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(&raw mut trg, &raw mut src);
+    SmallVector_NonTrivial_i32_0::base_op_assign_SmallVector_NonTrivial_i32_0_ref_e1283(trg, src);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -63122,7 +63078,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
             c"0UL".as_ptr(),
             c"src.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const src),
+            &SmallVector_NonTrivial_i32_0::size(src),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63149,7 +63105,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"src.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const src),
+            &SmallVector_NonTrivial_i32_0::capacity(src),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63171,7 +63127,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const src)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(src)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -63212,7 +63168,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::size(trg),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63239,7 +63195,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
             c"src_size".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63266,7 +63222,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
             c"capacity".as_ptr(),
             c"trg.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const trg),
+            &SmallVector_NonTrivial_i32_0::capacity(trg),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63288,7 +63244,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(&raw const trg)),
+            assertion_result: AssertionResult::new_bool_0(false == SmallVector_NonTrivial_i32_0::empty(trg)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -63331,7 +63287,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"trg[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut trg, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(trg, i as usize)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63434,20 +63390,20 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
 pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
     let src_isize: i32 = 15;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_15);
+    rt::local!(arr_src, array_NonTrivial_i32_15);
     make_non_trivial_array_15_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_15_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -63775,20 +63731,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
 pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -64116,20 +64072,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
 pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
     let src_isize: i32 = 17;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_17);
+    rt::local!(arr_src, array_NonTrivial_i32_17);
     make_non_trivial_array_17_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -64457,20 +64413,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
 pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
     let src_isize: i32 = 19;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_19);
+    rt::local!(arr_src, array_NonTrivial_i32_19);
     make_non_trivial_array_19_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_19_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -64798,20 +64754,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
 pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
     let src_isize: i32 = 5;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_5);
+    rt::local!(arr_src, array_NonTrivial_i32_5);
     make_non_trivial_array_5_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_5_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -65166,20 +65122,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
 pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 17;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_17);
+    rt::local!(arr_trg, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr_trg)),
@@ -65534,20 +65490,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
 pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
     let src_isize: i32 = 7;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_7);
+    rt::local!(arr_src, array_NonTrivial_i32_7);
     make_non_trivial_array_7_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -65902,20 +65858,20 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
 pub unsafe fn TestMoveAssignNonTrivial_10_9_7() {
     let src_isize: i32 = 9;
     let trg_isize: i32 = 7;
-    rt::large!(arr_src, array_NonTrivial_i32_9);
+    rt::local!(arr_src, array_NonTrivial_i32_9);
     make_non_trivial_array_9_0(arr_src);
     let _arr_src = rt::guard(arr_src);
-    rt::large!(arr_trg, array_NonTrivial_i32_7);
+    rt::local!(arr_trg, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1000(arr_trg);
     let _arr_trg = rt::guard(arr_trg);
-    rt::large!(src, SmallVector_NonTrivial_i32_10);
+    rt::local!(src, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         src,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_9_ref(arr_src)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
     let _src = rt::guard(src);
-    rt::large!(trg, SmallVector_NonTrivial_i32_10);
+    rt::local!(trg, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         trg,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr_trg)),
@@ -66384,19 +66340,19 @@ impl SmallVectorTest_MoveAssignNonTrivial_Test {
 
 pub unsafe fn TestIteratorsNonTrivial_0_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Forward.
-    let mut it = SmallVector_NonTrivial_i32_0::begin(&raw mut v);
+    let mut it = SmallVector_NonTrivial_i32_0::begin(v);
     for i in 0..isize_ {
         if i == 0 {
             {
@@ -66406,7 +66362,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.front()".as_ptr(),
                     it,
-                    SmallVector_NonTrivial_i32_0::front(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::front(v),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66435,7 +66391,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.back()".as_ptr(),
                     it,
-                    SmallVector_NonTrivial_i32_0::back(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::back(v),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66463,7 +66419,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v[i]".as_ptr(),
                 it,
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66490,7 +66446,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 it,
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66546,7 +66502,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
             c"it".as_ptr(),
             c"v.end()".as_ptr(),
             &raw const it,
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66577,7 +66533,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.front()".as_ptr(),
                     it,
-                    SmallVector_NonTrivial_i32_0::front(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::front(v),
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66606,7 +66562,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*it".as_ptr(),
                     c"v.back()".as_ptr(),
                     it,
-                    SmallVector_NonTrivial_i32_0::back(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::back(v),
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66634,7 +66590,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v[i]".as_ptr(),
                 it,
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66661,7 +66617,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*it".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 it,
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66717,7 +66673,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
             c"it".as_ptr(),
             c"v.begin()".as_ptr(),
             &raw const it,
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66765,7 +66721,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
         }
     }
     // Reverse.
-    let mut rit = SmallVector_NonTrivial_i32_0::rbegin(&raw mut v);
+    let mut rit = SmallVector_NonTrivial_i32_0::rbegin(v);
     let mut i: i32 = isize_.wrapping_sub(1);
     while i >= 0 {
         if i == 0 {
@@ -66776,7 +66732,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.front()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_NonTrivial_i32_0::front(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::front(v),
                 );
                 let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66805,7 +66761,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.back()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_NonTrivial_i32_0::back(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::back(v),
                 );
                 let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66833,7 +66789,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v[i]".as_ptr(),
                 rit.op_deref(),
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66860,7 +66816,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 rit.op_deref(),
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66917,7 +66873,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
             c"rit".as_ptr(),
             c"v.rend()".as_ptr(),
             &raw const rit,
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66947,7 +66903,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.front()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_NonTrivial_i32_0::front(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::front(v),
                 );
                 let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -66976,7 +66932,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                     c"*rit".as_ptr(),
                     c"v.back()".as_ptr(),
                     rit.op_deref(),
-                    SmallVector_NonTrivial_i32_0::back(&raw mut v),
+                    SmallVector_NonTrivial_i32_0::back(v),
                 );
                 let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -67004,7 +66960,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v[i]".as_ptr(),
                 rit.op_deref(),
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -67031,7 +66987,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"*rit".as_ptr(),
                 c"v.at(i)".as_ptr(),
                 rit.op_deref(),
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -67086,7 +67042,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
             c"rit".as_ptr(),
             c"v.rbegin()".as_ptr(),
             &raw const rit,
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
         );
         let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -67135,8 +67091,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
     }
     // For loops.
     let mut s: i32 = 0;
-    for at_1 in rt::each(SmallVector_NonTrivial_i32_0::begin(&raw mut v), SmallVector_NonTrivial_i32_0::end(&raw mut v))
-    {
+    for at_1 in rt::each(SmallVector_NonTrivial_i32_0::begin(v), SmallVector_NonTrivial_i32_0::end(v)) {
         let mut x = NonTrivial_i32::local_new_NonTrivial_i32_ref_4ea5f(at_1);
         let _x = rt::guard(&raw mut x);
         s = s.wrapping_add(*NonTrivial_i32::value(&raw const x));
@@ -67251,7 +67206,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
     }
     NonTrivial_i32::ResetCounters();
     let mut s: i32 = 0;
-    for x in rt::each(SmallVector_NonTrivial_i32_0::begin(&raw mut v), SmallVector_NonTrivial_i32_0::end(&raw mut v)) {
+    for x in rt::each(SmallVector_NonTrivial_i32_0::begin(v), SmallVector_NonTrivial_i32_0::end(v)) {
         s = s.wrapping_add(*NonTrivial_i32::value(x));
     }
     {
@@ -67308,7 +67263,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
             }
         }
     }
-    for x in rt::each(SmallVector_NonTrivial_i32_0::begin(&raw mut v), SmallVector_NonTrivial_i32_0::end(&raw mut v)) {
+    for x in rt::each(SmallVector_NonTrivial_i32_0::begin(v), SmallVector_NonTrivial_i32_0::end(v)) {
         NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
             x,
             &mut rt::scoped(NonTrivial_i32::new_i32_ref((*NonTrivial_i32::value(x)).wrapping_add(1000))).0,
@@ -67322,7 +67277,7 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
                 c"i + 1001".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1001),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -67455,10 +67410,10 @@ pub unsafe fn TestIteratorsNonTrivial_0_7() {
 
 pub unsafe fn TestIteratorsNonTrivial_10_17() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -68528,7 +68483,7 @@ pub unsafe fn TestIteratorsNonTrivial_10_2() {
     let mut arr = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1(&raw mut arr);
     let _arr = rt::guard(&raw mut arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_2_ref(&raw mut arr)),
@@ -69595,10 +69550,10 @@ pub unsafe fn TestIteratorsNonTrivial_10_2() {
 
 pub unsafe fn TestIteratorsNonTrivial_10_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -70766,16 +70721,16 @@ impl SmallVectorTest_IteratorsNonTrivial_Test {
 
 pub unsafe fn TestAccessorsNonTrivial_0_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Front.
     {
@@ -70784,8 +70739,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 0),
-            SmallVector_NonTrivial_i32_0::front(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 0),
+            SmallVector_NonTrivial_i32_0::front(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -70812,7 +70767,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"1".as_ptr(),
             c"v.front().value()".as_ptr(),
             &1,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v)),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -70835,10 +70790,10 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
     {
         rt::temp!(t_8, NonTrivial_i32);
         *t_8.p() = NonTrivial_i32::new_i32_ref(
-            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(&raw mut v))).wrapping_add(1000),
+            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v))).wrapping_add(1000),
         );
         let a_7 = t_8.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(&raw mut v), a_7)
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_7)
     };
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -70846,8 +70801,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 0),
-            SmallVector_NonTrivial_i32_0::front(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 0),
+            SmallVector_NonTrivial_i32_0::front(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -70874,7 +70829,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"1001".as_ptr(),
             c"v.front().value()".as_ptr(),
             &1001,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v)),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -70897,10 +70852,10 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
     {
         rt::temp!(t_16, NonTrivial_i32);
         *t_16.p() = NonTrivial_i32::new_i32_ref(
-            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(&raw mut v))).wrapping_sub(1000),
+            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v))).wrapping_sub(1000),
         );
         let a_15 = t_16.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(&raw mut v), a_15)
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_15)
     };
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -70908,8 +70863,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[0]".as_ptr(),
             c"v.front()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 0),
-            SmallVector_NonTrivial_i32_0::front(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 0),
+            SmallVector_NonTrivial_i32_0::front(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -70936,7 +70891,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"1".as_ptr(),
             c"v.front().value()".as_ptr(),
             &1,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v)),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71072,8 +71027,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_NonTrivial_i32_0::back(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 7 - 1),
+            SmallVector_NonTrivial_i32_0::back(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71100,7 +71055,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"isize".as_ptr(),
             c"v.back().value()".as_ptr(),
             &raw const isize_,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71123,10 +71078,10 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
     {
         rt::temp!(t_42, NonTrivial_i32);
         *t_42.p() = NonTrivial_i32::new_i32_ref(
-            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v))).wrapping_add(1000),
+            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v))).wrapping_add(1000),
         );
         let a_41 = t_42.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(&raw mut v), a_41)
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_41)
     };
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -71134,8 +71089,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_NonTrivial_i32_0::back(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 7 - 1),
+            SmallVector_NonTrivial_i32_0::back(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71162,7 +71117,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"1000 + isize".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(isize_),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71185,10 +71140,10 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
     {
         rt::temp!(t_50, NonTrivial_i32);
         *t_50.p() = NonTrivial_i32::new_i32_ref(
-            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v))).wrapping_sub(1000),
+            (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v))).wrapping_sub(1000),
         );
         let a_49 = t_50.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(&raw mut v), a_49)
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_49)
     };
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -71196,8 +71151,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v[size - 1]".as_ptr(),
             c"v.back()".as_ptr(),
-            SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 7 - 1),
-            SmallVector_NonTrivial_i32_0::back(&raw mut v),
+            SmallVector_NonTrivial_i32_0::op_index(v, 7 - 1),
+            SmallVector_NonTrivial_i32_0::back(v),
         );
         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71224,7 +71179,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             c"isize".as_ptr(),
             c"v.back().value()".as_ptr(),
             &raw const isize_,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71361,8 +71316,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71389,7 +71344,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 c"i + 1".as_ptr(),
                 c"v.at(i).value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(v, i as usize)),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71412,11 +71367,11 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
         {
             rt::temp!(t_76, NonTrivial_i32);
             *t_76.p() = NonTrivial_i32::new_i32_ref(
-                (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize))).wrapping_add(1000),
+                (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(v, i as usize))).wrapping_add(1000),
             );
             let a_75 = t_76.live();
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
                 a_75,
             )
         };
@@ -71426,8 +71381,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71454,7 +71409,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 c"i + 1001".as_ptr(),
                 c"v.at(i).value()".as_ptr(),
                 &i.wrapping_add(1001),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(v, i as usize)),
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71477,11 +71432,11 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
         {
             rt::temp!(t_84, NonTrivial_i32);
             *t_84.p() = NonTrivial_i32::new_i32_ref(
-                (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize))).wrapping_sub(1000),
+                (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(v, i as usize))).wrapping_sub(1000),
             );
             let a_83 = t_84.live();
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
                 a_83,
             )
         };
@@ -71491,8 +71446,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 &raw mut gtest_ar,
                 c"v[i]".as_ptr(),
                 c"v.at(i)".as_ptr(),
-                SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize),
-                SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize),
+                SmallVector_NonTrivial_i32_0::op_index(v, i as usize),
+                SmallVector_NonTrivial_i32_0::at(v, i as usize),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71519,7 +71474,7 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
                 c"i + 1".as_ptr(),
                 c"v.at(i).value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::at(v, i as usize)),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -71653,10 +71608,10 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
 
 pub unsafe fn TestAccessorsNonTrivial_10_17() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -72543,7 +72498,7 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
     let mut arr = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1(&raw mut arr);
     let _arr = rt::guard(&raw mut arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_2_ref(&raw mut arr)),
@@ -73427,10 +73382,10 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
 
 pub unsafe fn TestAccessorsNonTrivial_10_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -74417,18 +74372,18 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
     let isize_: i32 = 0;
     let iadded: i32 = 17;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Push a few elements.
     for i in 0..iadded {
         SmallVector_NonTrivial_i32_0::push_back(
-            &raw mut v,
+            v,
             &mut rt::scoped(NonTrivial_i32::new_i32_ref(1000i32.wrapping_add(i))).0,
         );
         {
@@ -74438,7 +74393,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::size(&raw const v),
+                &SmallVector_NonTrivial_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74465,7 +74420,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74492,7 +74447,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i].value()".as_ptr(),
                 &1000i32.wrapping_add(i),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74603,7 +74558,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74623,7 +74578,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             }
         }
     }
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -74631,7 +74586,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74658,7 +74613,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74685,7 +74640,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74706,7 +74661,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 17 - 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 17 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -74714,7 +74669,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74741,7 +74696,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74817,7 +74772,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
     }
     NonTrivial_i32::ResetCounters();
     // Pop all elements.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -74825,7 +74780,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74852,7 +74807,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74874,7 +74829,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -74914,8 +74869,8 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -74941,8 +74896,8 @@ pub unsafe fn TestPushPopNonTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75023,18 +74978,18 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
     let isize_: i32 = 0;
     let iadded: i32 = 7;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Push a few elements.
     for i in 0..iadded {
         SmallVector_NonTrivial_i32_0::push_back(
-            &raw mut v,
+            v,
             &mut rt::scoped(NonTrivial_i32::new_i32_ref(1000i32.wrapping_add(i))).0,
         );
         {
@@ -75044,7 +74999,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::size(&raw const v),
+                &SmallVector_NonTrivial_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75071,7 +75026,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75098,7 +75053,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i].value()".as_ptr(),
                 &1000i32.wrapping_add(i),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75209,7 +75164,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75229,7 +75184,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             }
         }
     }
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -75237,7 +75192,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75264,7 +75219,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75291,7 +75246,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75312,7 +75267,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 7 - 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 7 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -75320,7 +75275,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75347,7 +75302,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75423,7 +75378,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
     }
     NonTrivial_i32::ResetCounters();
     // Pop all elements.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -75431,7 +75386,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75458,7 +75413,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75480,7 +75435,7 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -75520,8 +75475,8 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75547,8 +75502,8 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -75628,10 +75583,10 @@ pub unsafe fn TestPushPopNonTrivial_0_0_7() {
 pub unsafe fn TestPushPopNonTrivial_10_10_2() {
     let isize_: i32 = 10;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -76263,10 +76218,10 @@ pub unsafe fn TestPushPopNonTrivial_10_10_2() {
 pub unsafe fn TestPushPopNonTrivial_10_17_2() {
     let isize_: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -76898,10 +76853,10 @@ pub unsafe fn TestPushPopNonTrivial_10_17_2() {
 pub unsafe fn TestPushPopNonTrivial_10_7_2() {
     let isize_: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -77560,10 +77515,10 @@ pub unsafe fn TestPushPopNonTrivial_10_7_2() {
 pub unsafe fn TestPushPopNonTrivial_10_7_3() {
     let isize_: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -78222,10 +78177,10 @@ pub unsafe fn TestPushPopNonTrivial_10_7_3() {
 pub unsafe fn TestPushPopNonTrivial_10_7_5() {
     let isize_: i32 = 7;
     let iadded: i32 = 5;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -78962,17 +78917,17 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
     let isize_: i32 = 0;
     let iadded: i32 = 17;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_NonTrivial_i32_0::emplace_back_i32(&raw mut v, &mut 1000i32.wrapping_add(i));
+        SmallVector_NonTrivial_i32_0::emplace_back_i32(v, &mut 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -78980,7 +78935,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::size(&raw const v),
+                &SmallVector_NonTrivial_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79007,7 +78962,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79034,7 +78989,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i].value()".as_ptr(),
                 &1000i32.wrapping_add(i),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79091,7 +79046,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79111,7 +79066,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             }
         }
     }
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79119,7 +79074,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79146,7 +79101,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 17 - 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79173,7 +79128,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79194,7 +79149,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 17 - 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 17 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79202,7 +79157,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79229,7 +79184,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79305,7 +79260,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
     }
     NonTrivial_i32::ResetCounters();
     // Pop all elements.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79313,7 +79268,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79340,7 +79295,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79362,7 +79317,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -79402,8 +79357,8 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79429,8 +79384,8 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_17() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79511,17 +79466,17 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
     let isize_: i32 = 0;
     let iadded: i32 = 7;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
+    let _v = rt::guard(v);
     NonTrivial_i32::ResetCounters();
     // Push a few elements.
     for i in 0..iadded {
-        SmallVector_NonTrivial_i32_0::emplace_back_i32(&raw mut v, &mut 1000i32.wrapping_add(i));
+        SmallVector_NonTrivial_i32_0::emplace_back_i32(v, &mut 1000i32.wrapping_add(i));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -79529,7 +79484,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.size()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::size(&raw const v),
+                &SmallVector_NonTrivial_i32_0::size(v),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79556,7 +79511,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
                 c"size + i + 1".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &(i as usize).wrapping_add(1),
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79583,7 +79538,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
                 c"1000 + i".as_ptr(),
                 c"v[size + i].value()".as_ptr(),
                 &1000i32.wrapping_add(i),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79640,7 +79595,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"1000 + iadded - 1".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(1),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79660,7 +79615,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             }
         }
     }
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79668,7 +79623,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79695,7 +79650,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"size + added - 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 7 - 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79722,7 +79677,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"1000 + iadded - 2".as_ptr(),
             c"v.back().value()".as_ptr(),
             &1000i32.wrapping_add(iadded).wrapping_sub(2),
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(&raw mut v)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v)),
         );
         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79743,7 +79698,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
         }
     }
     // Pop the remaining elements that were added.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 7 - 1);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 7 - 1);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79751,7 +79706,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79778,7 +79733,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79854,7 +79809,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
     }
     NonTrivial_i32::ResetCounters();
     // Pop all elements.
-    SmallVector_NonTrivial_i32_0::pop_back(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::pop_back(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -79862,7 +79817,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79889,7 +79844,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             c"size".as_ptr(),
             c"v.capacity()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79911,7 +79866,7 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -79951,8 +79906,8 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -79978,8 +79933,8 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -80059,10 +80014,10 @@ pub unsafe fn TestEmplacePopNonTrivial_0_0_7() {
 pub unsafe fn TestEmplacePopNonTrivial_10_10_2() {
     let isize_: i32 = 10;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -80637,10 +80592,10 @@ pub unsafe fn TestEmplacePopNonTrivial_10_10_2() {
 pub unsafe fn TestEmplacePopNonTrivial_10_17_2() {
     let isize_: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -81215,10 +81170,10 @@ pub unsafe fn TestEmplacePopNonTrivial_10_17_2() {
 pub unsafe fn TestEmplacePopNonTrivial_10_7_2() {
     let isize_: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -81820,10 +81775,10 @@ pub unsafe fn TestEmplacePopNonTrivial_10_7_2() {
 pub unsafe fn TestEmplacePopNonTrivial_10_7_3() {
     let isize_: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -82425,10 +82380,10 @@ pub unsafe fn TestEmplacePopNonTrivial_10_7_3() {
 pub unsafe fn TestEmplacePopNonTrivial_10_7_5() {
     let isize_: i32 = 7;
     let iadded: i32 = 5;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -83108,18 +83063,18 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
     {
@@ -83129,7 +83084,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83156,7 +83111,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83184,7 +83139,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83212,7 +83167,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
             c"1000".as_ptr(),
             c"v[pos].value()".as_ptr(),
             &1000,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 0)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, 0)),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83241,7 +83196,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
                 c"i".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83623,21 +83578,21 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
 pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
     {
@@ -83647,7 +83602,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83674,7 +83629,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83702,7 +83657,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83730,7 +83685,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
             c"1000".as_ptr(),
             c"v[pos].value()".as_ptr(),
             &1000,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 0)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, 0)),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -83759,7 +83714,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
                 c"i".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84141,21 +84096,21 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
 pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(4),
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
     {
@@ -84165,7 +84120,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84192,7 +84147,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84220,7 +84175,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84248,7 +84203,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
             c"1000".as_ptr(),
             c"v[pos].value()".as_ptr(),
             &1000,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 4)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, 4)),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84277,7 +84232,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
                 c"i".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84659,21 +84614,21 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
 pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(7),
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
     {
@@ -84683,7 +84638,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84710,7 +84665,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 1),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84738,7 +84693,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84766,7 +84721,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
             c"1000".as_ptr(),
             c"v[pos].value()".as_ptr(),
             &1000,
-            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, 7)),
+            NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, 7)),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -84795,7 +84750,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
                 c"i".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &raw const i,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -85177,10 +85132,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_10_0() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -85695,10 +85650,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_0() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_10_4() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -86213,10 +86168,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_4() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_10_7() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -86731,10 +86686,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_7() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_17_0() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -87249,10 +87204,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_0() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_17_13() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -87767,10 +87722,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_13() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_17_17() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -88285,10 +88240,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_17() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -88803,10 +88758,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_0() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -89321,10 +89276,10 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_4() {
 pub unsafe fn TestInsertSimpleNonTrivial_10_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -89951,18 +89906,18 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
     let ipos: i32 = 0;
     let iadded: i32 = 2;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert_usize(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         2,
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
@@ -89973,7 +89928,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90000,7 +89955,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90028,7 +89983,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90057,7 +90012,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
                 c"1000".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90086,7 +90041,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90468,21 +90423,21 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert_usize(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         2,
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
@@ -90493,7 +90448,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90520,7 +90475,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90548,7 +90503,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90577,7 +90532,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
                 c"1000".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90606,7 +90561,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -90988,21 +90943,21 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert_usize(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(4),
         2,
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
@@ -91013,7 +90968,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91040,7 +90995,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91068,7 +91023,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91097,7 +91052,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
                 c"1000".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91126,7 +91081,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91508,21 +91463,21 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert_usize(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(7),
         2,
         &rt::scoped(NonTrivial_i32::new_i32_ref(1000)).0,
     );
@@ -91533,7 +91488,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91560,7 +91515,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91588,7 +91543,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91617,7 +91572,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
                 c"1000".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -91646,7 +91601,7 @@ pub unsafe fn TestInsertMultipleNonTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -92028,10 +91983,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -92548,10 +92503,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -93068,10 +93023,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -93588,10 +93543,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -94108,10 +94063,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -94628,10 +94583,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -95148,10 +95103,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -95668,10 +95623,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -96188,10 +96143,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -96708,10 +96663,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -97228,10 +97183,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -97748,10 +97703,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -98268,10 +98223,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -98788,10 +98743,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -99308,10 +99263,10 @@ pub unsafe fn TestInsertMultipleNonTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -99946,14 +99901,14 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
     let ipos: i32 = 0;
     let iadded: i32 = 2;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     rt::temp!(t_1, [NonTrivial_i32; 2]);
     *t_1.p() = [NonTrivial_i32::new_i32_ref(1000), NonTrivial_i32::new_i32_ref(1001)];
     let v2 = initializer_list_NonTrivial_i32 { __begin_: t_1.live() as *const NonTrivial_i32, __size_: 2 };
@@ -99973,22 +99928,22 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
     match 2usize {
         2 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v2,
             );
         }
         3 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v3,
             );
         }
         4 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v4,
             );
         }
@@ -100003,7 +99958,7 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100030,7 +99985,7 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100058,7 +100013,7 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100087,7 +100042,7 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100116,7 +100071,7 @@ pub unsafe fn TestInsertListNonTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100417,17 +100372,17 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     rt::temp!(t_1, [NonTrivial_i32; 2]);
     *t_1.p() = [NonTrivial_i32::new_i32_ref(1000), NonTrivial_i32::new_i32_ref(1001)];
     let v2 = initializer_list_NonTrivial_i32 { __begin_: t_1.live() as *const NonTrivial_i32, __size_: 2 };
@@ -100447,22 +100402,22 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
     match 2usize {
         2 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v2,
             );
         }
         3 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v3,
             );
         }
         4 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(0),
                 v4,
             );
         }
@@ -100477,7 +100432,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100504,7 +100459,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100532,7 +100487,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100561,7 +100516,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100590,7 +100545,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100891,17 +100846,17 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     rt::temp!(t_1, [NonTrivial_i32; 2]);
     *t_1.p() = [NonTrivial_i32::new_i32_ref(1000), NonTrivial_i32::new_i32_ref(1001)];
     let v2 = initializer_list_NonTrivial_i32 { __begin_: t_1.live() as *const NonTrivial_i32, __size_: 2 };
@@ -100921,22 +100876,22 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
     match 2usize {
         2 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(4),
                 v2,
             );
         }
         3 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(4),
                 v3,
             );
         }
         4 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(4),
                 v4,
             );
         }
@@ -100951,7 +100906,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -100978,7 +100933,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101006,7 +100961,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101035,7 +100990,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101064,7 +101019,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101365,17 +101320,17 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     rt::temp!(t_1, [NonTrivial_i32; 2]);
     *t_1.p() = [NonTrivial_i32::new_i32_ref(1000), NonTrivial_i32::new_i32_ref(1001)];
     let v2 = initializer_list_NonTrivial_i32 { __begin_: t_1.live() as *const NonTrivial_i32, __size_: 2 };
@@ -101395,22 +101350,22 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
     match 2usize {
         2 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(7),
                 v2,
             );
         }
         3 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(7),
                 v3,
             );
         }
         4 => {
             SmallVector_NonTrivial_i32_0::insert_initializer_list_NonTrivial_i32(
-                &raw mut v,
-                SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+                v,
+                SmallVector_NonTrivial_i32_0::begin(v).add(7),
                 v4,
             );
         }
@@ -101425,7 +101380,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101452,7 +101407,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101480,7 +101435,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101509,7 +101464,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101538,7 +101493,7 @@ pub unsafe fn TestInsertListNonTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -101839,10 +101794,10 @@ pub unsafe fn TestInsertListNonTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -102313,10 +102268,10 @@ pub unsafe fn TestInsertListNonTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -102787,10 +102742,10 @@ pub unsafe fn TestInsertListNonTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -103261,10 +103216,10 @@ pub unsafe fn TestInsertListNonTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -103735,10 +103690,10 @@ pub unsafe fn TestInsertListNonTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -104209,10 +104164,10 @@ pub unsafe fn TestInsertListNonTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -104683,10 +104638,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -105157,10 +105112,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -105631,10 +105586,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -106105,10 +106060,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -106579,10 +106534,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -107053,10 +107008,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -107527,10 +107482,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -108001,10 +107956,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -108475,10 +108430,10 @@ pub unsafe fn TestInsertListNonTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -109066,21 +109021,21 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
     let ipos: i32 = 0;
     let iadded: i32 = 2;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     let mut append = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1000(&raw mut append);
     let _append = rt::guard(&raw mut append);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert___wrap_iter_NonTrivial_i32_ptr(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         array_NonTrivial_i32_2::begin(&raw mut append),
         array_NonTrivial_i32_2::end(&raw mut append),
     );
@@ -109091,7 +109046,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109118,7 +109073,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(0 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109146,7 +109101,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109175,7 +109130,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109204,7 +109159,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_0_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109505,24 +109460,24 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     let mut append = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1000(&raw mut append);
     let _append = rt::guard(&raw mut append);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert___wrap_iter_NonTrivial_i32_ptr(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
         array_NonTrivial_i32_2::begin(&raw mut append),
         array_NonTrivial_i32_2::end(&raw mut append),
     );
@@ -109533,7 +109488,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109560,7 +109515,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109588,7 +109543,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109617,7 +109572,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109646,7 +109601,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_0_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109947,24 +109902,24 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     let mut append = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1000(&raw mut append);
     let _append = rt::guard(&raw mut append);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert___wrap_iter_NonTrivial_i32_ptr(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(4),
         array_NonTrivial_i32_2::begin(&raw mut append),
         array_NonTrivial_i32_2::end(&raw mut append),
     );
@@ -109975,7 +109930,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110002,7 +109957,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110030,7 +109985,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110059,7 +110014,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110088,7 +110043,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_4_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110389,24 +110344,24 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     let mut append = rt::room!(array_NonTrivial_i32_2);
     make_non_trivial_array_2_1000(&raw mut append);
     let _append = rt::guard(&raw mut append);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::insert___wrap_iter_NonTrivial_i32_ptr(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(7),
         array_NonTrivial_i32_2::begin(&raw mut append),
         array_NonTrivial_i32_2::end(&raw mut append),
     );
@@ -110417,7 +110372,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.size()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110444,7 +110399,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
             c"size + added".as_ptr(),
             c"v.capacity()".as_ptr(),
             &(7 + 2),
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110472,7 +110427,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110501,7 +110456,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
                 c"1000 + i - ipos".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &1000i32.wrapping_add(i).wrapping_sub(ipos),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110530,7 +110485,7 @@ pub unsafe fn TestInsertIterNonTrivial_0_7_7_2() {
                 c"i - iadded + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_sub(iadded).wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110831,10 +110786,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_10_0_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -111273,10 +111228,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_10_4_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -111715,10 +111670,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_10_7_2() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -112157,10 +112112,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_17_0_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -112599,10 +112554,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_17_13_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -113041,10 +112996,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_17_17_2() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -113483,10 +113438,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_0_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -113925,10 +113880,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_0_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -114367,10 +114322,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_0_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -114809,10 +114764,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_4_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -115251,10 +115206,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_4_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -115693,10 +115648,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_4_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -116135,10 +116090,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_7_2() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 2;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -116577,10 +116532,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_7_3() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 3;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -117019,10 +116974,10 @@ pub unsafe fn TestInsertIterNonTrivial_10_7_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
     let iadded: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -117577,19 +117532,19 @@ pub unsafe fn TestEraseNonTrivial_0_0_0() {
     let isize_: i32 = 0;
     let ipos: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::erase(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
-        SmallVector_NonTrivial_i32_0::end(&raw mut v),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
+        SmallVector_NonTrivial_i32_0::end(v),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -117598,7 +117553,7 @@ pub unsafe fn TestEraseNonTrivial_0_0_0() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117625,7 +117580,7 @@ pub unsafe fn TestEraseNonTrivial_0_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117653,7 +117608,7 @@ pub unsafe fn TestEraseNonTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117734,22 +117689,22 @@ pub unsafe fn TestEraseNonTrivial_0_0_0() {
 pub unsafe fn TestEraseNonTrivial_0_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::erase(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(0),
-        SmallVector_NonTrivial_i32_0::end(&raw mut v),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(0),
+        SmallVector_NonTrivial_i32_0::end(v),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -117758,7 +117713,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_0() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117785,7 +117740,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117813,7 +117768,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117894,22 +117849,22 @@ pub unsafe fn TestEraseNonTrivial_0_7_0() {
 pub unsafe fn TestEraseNonTrivial_0_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::erase(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(4),
-        SmallVector_NonTrivial_i32_0::end(&raw mut v),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(4),
+        SmallVector_NonTrivial_i32_0::end(v),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -117918,7 +117873,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_4() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117945,7 +117900,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_4() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117973,7 +117928,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -118054,22 +118009,22 @@ pub unsafe fn TestEraseNonTrivial_0_7_4() {
 pub unsafe fn TestEraseNonTrivial_0_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
     SmallVector_NonTrivial_i32_0::erase(
-        &raw mut v,
-        SmallVector_NonTrivial_i32_0::begin(&raw mut v).add(7),
-        SmallVector_NonTrivial_i32_0::end(&raw mut v),
+        v,
+        SmallVector_NonTrivial_i32_0::begin(v).add(7),
+        SmallVector_NonTrivial_i32_0::end(v),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -118078,7 +118033,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_7() {
             c"pos".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -118105,7 +118060,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -118133,7 +118088,7 @@ pub unsafe fn TestEraseNonTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -118214,10 +118169,10 @@ pub unsafe fn TestEraseNonTrivial_0_7_7() {
 pub unsafe fn TestEraseNonTrivial_10_10_0() {
     let isize_: i32 = 10;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -118374,10 +118329,10 @@ pub unsafe fn TestEraseNonTrivial_10_10_0() {
 pub unsafe fn TestEraseNonTrivial_10_10_4() {
     let isize_: i32 = 10;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -118534,10 +118489,10 @@ pub unsafe fn TestEraseNonTrivial_10_10_4() {
 pub unsafe fn TestEraseNonTrivial_10_10_7() {
     let isize_: i32 = 10;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_10);
+    rt::local!(arr, array_NonTrivial_i32_10);
     make_non_trivial_array_10_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_10_ref(arr)),
@@ -118694,10 +118649,10 @@ pub unsafe fn TestEraseNonTrivial_10_10_7() {
 pub unsafe fn TestEraseNonTrivial_10_17_0() {
     let isize_: i32 = 17;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -118854,10 +118809,10 @@ pub unsafe fn TestEraseNonTrivial_10_17_0() {
 pub unsafe fn TestEraseNonTrivial_10_17_13() {
     let isize_: i32 = 17;
     let ipos: i32 = 13;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -119014,10 +118969,10 @@ pub unsafe fn TestEraseNonTrivial_10_17_13() {
 pub unsafe fn TestEraseNonTrivial_10_17_17() {
     let isize_: i32 = 17;
     let ipos: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -119174,10 +119129,10 @@ pub unsafe fn TestEraseNonTrivial_10_17_17() {
 pub unsafe fn TestEraseNonTrivial_10_7_0() {
     let isize_: i32 = 7;
     let ipos: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -119334,10 +119289,10 @@ pub unsafe fn TestEraseNonTrivial_10_7_0() {
 pub unsafe fn TestEraseNonTrivial_10_7_4() {
     let isize_: i32 = 7;
     let ipos: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -119494,10 +119449,10 @@ pub unsafe fn TestEraseNonTrivial_10_7_4() {
 pub unsafe fn TestEraseNonTrivial_10_7_7() {
     let isize_: i32 = 7;
     let ipos: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -119768,16 +119723,16 @@ pub unsafe fn TestResizeNonTrivial_0_0_0() {
     let isize_: i32 = 0;
     let new_isize: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::resize(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -119785,7 +119740,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -119813,7 +119768,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -119841,7 +119796,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -119871,7 +119826,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120086,16 +120041,16 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
     let isize_: i32 = 0;
     let new_isize: i32 = 5;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 5);
+    SmallVector_NonTrivial_i32_0::resize(v, 5);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -120103,7 +120058,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120131,7 +120086,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120159,7 +120114,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120189,7 +120144,7 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120403,19 +120358,19 @@ pub unsafe fn TestResizeNonTrivial_0_0_5() {
 pub unsafe fn TestResizeNonTrivial_0_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::resize(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -120423,7 +120378,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120451,7 +120406,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120479,7 +120434,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120509,7 +120464,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120723,19 +120678,19 @@ pub unsafe fn TestResizeNonTrivial_0_7_0() {
 pub unsafe fn TestResizeNonTrivial_0_7_100() {
     let isize_: i32 = 7;
     let new_isize: i32 = 100;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 100);
+    SmallVector_NonTrivial_i32_0::resize(v, 100);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -120743,7 +120698,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_100() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &100,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120771,7 +120726,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120799,7 +120754,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120829,7 +120784,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121043,19 +120998,19 @@ pub unsafe fn TestResizeNonTrivial_0_7_100() {
 pub unsafe fn TestResizeNonTrivial_0_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 10);
+    SmallVector_NonTrivial_i32_0::resize(v, 10);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -121063,7 +121018,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_10() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &10,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121091,7 +121046,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121119,7 +121074,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121149,7 +121104,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121363,19 +121318,19 @@ pub unsafe fn TestResizeNonTrivial_0_7_10() {
 pub unsafe fn TestResizeNonTrivial_0_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 4);
+    SmallVector_NonTrivial_i32_0::resize(v, 4);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -121383,7 +121338,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_4() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121411,7 +121366,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121439,7 +121394,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121469,7 +121424,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121683,19 +121638,19 @@ pub unsafe fn TestResizeNonTrivial_0_7_4() {
 pub unsafe fn TestResizeNonTrivial_0_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize(&raw mut v, 7);
+    SmallVector_NonTrivial_i32_0::resize(v, 7);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -121703,7 +121658,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_7() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121731,7 +121686,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121759,7 +121714,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121789,7 +121744,7 @@ pub unsafe fn TestResizeNonTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122003,10 +121958,10 @@ pub unsafe fn TestResizeNonTrivial_0_7_7() {
 pub unsafe fn TestResizeNonTrivial_10_17_0() {
     let isize_: i32 = 17;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -122323,10 +122278,10 @@ pub unsafe fn TestResizeNonTrivial_10_17_0() {
 pub unsafe fn TestResizeNonTrivial_10_17_100() {
     let isize_: i32 = 17;
     let new_isize: i32 = 100;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -122643,10 +122598,10 @@ pub unsafe fn TestResizeNonTrivial_10_17_100() {
 pub unsafe fn TestResizeNonTrivial_10_17_17() {
     let isize_: i32 = 17;
     let new_isize: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -122963,10 +122918,10 @@ pub unsafe fn TestResizeNonTrivial_10_17_17() {
 pub unsafe fn TestResizeNonTrivial_10_17_20() {
     let isize_: i32 = 17;
     let new_isize: i32 = 20;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -123283,10 +123238,10 @@ pub unsafe fn TestResizeNonTrivial_10_17_20() {
 pub unsafe fn TestResizeNonTrivial_10_17_7() {
     let isize_: i32 = 17;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -123603,10 +123558,10 @@ pub unsafe fn TestResizeNonTrivial_10_17_7() {
 pub unsafe fn TestResizeNonTrivial_10_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -123923,10 +123878,10 @@ pub unsafe fn TestResizeNonTrivial_10_7_0() {
 pub unsafe fn TestResizeNonTrivial_10_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -124243,10 +124198,10 @@ pub unsafe fn TestResizeNonTrivial_10_7_10() {
 pub unsafe fn TestResizeNonTrivial_10_7_12() {
     let isize_: i32 = 7;
     let new_isize: i32 = 12;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -124563,10 +124518,10 @@ pub unsafe fn TestResizeNonTrivial_10_7_12() {
 pub unsafe fn TestResizeNonTrivial_10_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -124883,10 +124838,10 @@ pub unsafe fn TestResizeNonTrivial_10_7_4() {
 pub unsafe fn TestResizeNonTrivial_10_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -125203,10 +125158,10 @@ pub unsafe fn TestResizeNonTrivial_10_7_7() {
 pub unsafe fn TestResizeNonTrivial_10_7_9() {
     let isize_: i32 = 7;
     let new_isize: i32 = 9;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -125639,20 +125594,16 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
     let isize_: i32 = 0;
     let new_isize: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        0,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 0, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -125660,7 +125611,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -125688,7 +125639,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -125716,7 +125667,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -125746,7 +125697,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -125776,7 +125727,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_0() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126038,20 +125989,16 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
     let isize_: i32 = 0;
     let new_isize: i32 = 5;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        5,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 5, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -126059,7 +126006,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &5,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126087,7 +126034,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126115,7 +126062,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126145,7 +126092,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126175,7 +126122,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126436,23 +126383,19 @@ pub unsafe fn TestResizeInitNonTrivial_0_0_5() {
 pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        0,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 0, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -126460,7 +126403,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126488,7 +126431,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126516,7 +126459,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126546,7 +126489,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126576,7 +126519,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126837,23 +126780,19 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_0() {
 pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
     let isize_: i32 = 7;
     let new_isize: i32 = 100;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        100,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 100, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -126861,7 +126800,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &100,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126889,7 +126828,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126917,7 +126856,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126947,7 +126886,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126977,7 +126916,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127238,23 +127177,19 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_100() {
 pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        10,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 10, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -127262,7 +127197,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &10,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127290,7 +127225,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127318,7 +127253,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127348,7 +127283,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127378,7 +127313,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127639,23 +127574,19 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_10() {
 pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        4,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 4, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -127663,7 +127594,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &4,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127691,7 +127622,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127719,7 +127650,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127749,7 +127680,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -127779,7 +127710,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128040,23 +127971,19 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_4() {
 pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(
-        &raw mut v,
-        7,
-        &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0,
-    );
+    SmallVector_NonTrivial_i32_0::resize_NonTrivial_i32_ref(v, 7, &rt::scoped(NonTrivial_i32::new_i32_ref(42)).0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -128064,7 +127991,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
             c"new_size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128092,7 +128019,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128120,7 +128047,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128150,7 +128077,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128180,7 +128107,7 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
                 c"42".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &42,
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -128441,10 +128368,10 @@ pub unsafe fn TestResizeInitNonTrivial_0_7_7() {
 pub unsafe fn TestResizeInitNonTrivial_10_17_0() {
     let isize_: i32 = 17;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -128838,10 +128765,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_17_0() {
 pub unsafe fn TestResizeInitNonTrivial_10_17_100() {
     let isize_: i32 = 17;
     let new_isize: i32 = 100;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -129235,10 +129162,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_17_100() {
 pub unsafe fn TestResizeInitNonTrivial_10_17_17() {
     let isize_: i32 = 17;
     let new_isize: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -129632,10 +129559,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_17_17() {
 pub unsafe fn TestResizeInitNonTrivial_10_17_20() {
     let isize_: i32 = 17;
     let new_isize: i32 = 20;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -130029,10 +129956,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_17_20() {
 pub unsafe fn TestResizeInitNonTrivial_10_17_7() {
     let isize_: i32 = 17;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -130426,10 +130353,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_17_7() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_0() {
     let isize_: i32 = 7;
     let new_isize: i32 = 0;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -130823,10 +130750,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_7_0() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_10() {
     let isize_: i32 = 7;
     let new_isize: i32 = 10;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -131220,10 +131147,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_7_10() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_12() {
     let isize_: i32 = 7;
     let new_isize: i32 = 12;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -131617,10 +131544,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_7_12() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_4() {
     let isize_: i32 = 7;
     let new_isize: i32 = 4;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -132014,10 +131941,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_7_4() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_7() {
     let isize_: i32 = 7;
     let new_isize: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -132411,10 +132338,10 @@ pub unsafe fn TestResizeInitNonTrivial_10_7_7() {
 pub unsafe fn TestResizeInitNonTrivial_10_7_9() {
     let isize_: i32 = 7;
     let new_isize: i32 = 9;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -132923,16 +132850,16 @@ impl SmallVectorTest_ResizeInitNonTrivial_Test {
 pub unsafe fn TestReserveNonTrivial_0_0_0() {
     let isize_: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::reserve(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -132940,7 +132867,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -132968,7 +132895,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -132996,7 +132923,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133025,7 +132952,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133162,16 +133089,16 @@ pub unsafe fn TestReserveNonTrivial_0_0_0() {
 pub unsafe fn TestReserveNonTrivial_0_0_5() {
     let isize_: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 5);
+    SmallVector_NonTrivial_i32_0::reserve(v, 5);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -133179,7 +133106,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_5() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133207,7 +133134,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_5() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133235,7 +133162,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_5() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &5,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133264,7 +133191,7 @@ pub unsafe fn TestReserveNonTrivial_0_0_5() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133400,19 +133327,19 @@ pub unsafe fn TestReserveNonTrivial_0_0_5() {
 
 pub unsafe fn TestReserveNonTrivial_0_7_0() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 0);
+    SmallVector_NonTrivial_i32_0::reserve(v, 0);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -133420,7 +133347,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133448,7 +133375,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_0() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133476,7 +133403,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_0() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &0,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133505,7 +133432,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133641,19 +133568,19 @@ pub unsafe fn TestReserveNonTrivial_0_7_0() {
 
 pub unsafe fn TestReserveNonTrivial_0_7_100() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 100);
+    SmallVector_NonTrivial_i32_0::reserve(v, 100);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -133661,7 +133588,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_100() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133689,7 +133616,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_100() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133717,7 +133644,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_100() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &100,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133746,7 +133673,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_100() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133882,19 +133809,19 @@ pub unsafe fn TestReserveNonTrivial_0_7_100() {
 
 pub unsafe fn TestReserveNonTrivial_0_7_10() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 10);
+    SmallVector_NonTrivial_i32_0::reserve(v, 10);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -133902,7 +133829,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_10() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133930,7 +133857,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_10() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133958,7 +133885,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_10() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &10,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133987,7 +133914,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_10() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134123,19 +134050,19 @@ pub unsafe fn TestReserveNonTrivial_0_7_10() {
 
 pub unsafe fn TestReserveNonTrivial_0_7_4() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 4);
+    SmallVector_NonTrivial_i32_0::reserve(v, 4);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -134143,7 +134070,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_4() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134171,7 +134098,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_4() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134199,7 +134126,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_4() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &4,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134228,7 +134155,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_4() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134364,19 +134291,19 @@ pub unsafe fn TestReserveNonTrivial_0_7_4() {
 
 pub unsafe fn TestReserveNonTrivial_0_7_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::reserve(&raw mut v, 7);
+    SmallVector_NonTrivial_i32_0::reserve(v, 7);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -134384,7 +134311,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134412,7 +134339,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_7() {
                 c"real_capacity".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &raw const real_capacity,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134440,7 +134367,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_7() {
                 c"new_size".as_ptr(),
                 c"v.capacity()".as_ptr(),
                 &7,
-                &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+                &SmallVector_NonTrivial_i32_0::capacity(v),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134469,7 +134396,7 @@ pub unsafe fn TestReserveNonTrivial_0_7_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -134605,10 +134532,10 @@ pub unsafe fn TestReserveNonTrivial_0_7_7() {
 
 pub unsafe fn TestReserveNonTrivial_10_17_0() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -134846,10 +134773,10 @@ pub unsafe fn TestReserveNonTrivial_10_17_0() {
 
 pub unsafe fn TestReserveNonTrivial_10_17_100() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -135087,10 +135014,10 @@ pub unsafe fn TestReserveNonTrivial_10_17_100() {
 
 pub unsafe fn TestReserveNonTrivial_10_17_17() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -135328,10 +135255,10 @@ pub unsafe fn TestReserveNonTrivial_10_17_17() {
 
 pub unsafe fn TestReserveNonTrivial_10_17_20() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -135569,10 +135496,10 @@ pub unsafe fn TestReserveNonTrivial_10_17_20() {
 
 pub unsafe fn TestReserveNonTrivial_10_17_7() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -135810,10 +135737,10 @@ pub unsafe fn TestReserveNonTrivial_10_17_7() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_0() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -136051,10 +135978,10 @@ pub unsafe fn TestReserveNonTrivial_10_7_0() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_10() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -136292,10 +136219,10 @@ pub unsafe fn TestReserveNonTrivial_10_7_10() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_12() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -136533,10 +136460,10 @@ pub unsafe fn TestReserveNonTrivial_10_7_12() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_4() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -136774,10 +136701,10 @@ pub unsafe fn TestReserveNonTrivial_10_7_4() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -137015,10 +136942,10 @@ pub unsafe fn TestReserveNonTrivial_10_7_7() {
 
 pub unsafe fn TestReserveNonTrivial_10_7_9() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -137372,16 +137299,16 @@ impl SmallVectorTest_ReserveNonTrivial_Test {
 pub unsafe fn TestClearNonTrivial_0_0() {
     let isize_: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::clear(&raw mut v);
+    SmallVector_NonTrivial_i32_0::clear(v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -137389,7 +137316,7 @@ pub unsafe fn TestClearNonTrivial_0_0() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137416,7 +137343,7 @@ pub unsafe fn TestClearNonTrivial_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137438,7 +137365,7 @@ pub unsafe fn TestClearNonTrivial_0_0() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -137478,8 +137405,8 @@ pub unsafe fn TestClearNonTrivial_0_0() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137505,8 +137432,8 @@ pub unsafe fn TestClearNonTrivial_0_0() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137585,19 +137512,19 @@ pub unsafe fn TestClearNonTrivial_0_0() {
 
 pub unsafe fn TestClearNonTrivial_0_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    SmallVector_NonTrivial_i32_0::clear(&raw mut v);
+    SmallVector_NonTrivial_i32_0::clear(v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -137605,7 +137532,7 @@ pub unsafe fn TestClearNonTrivial_0_7() {
             c"0UL".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137632,7 +137559,7 @@ pub unsafe fn TestClearNonTrivial_0_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137654,7 +137581,7 @@ pub unsafe fn TestClearNonTrivial_0_7() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(&raw const v)),
+            assertion_result: AssertionResult::new_bool_0(SmallVector_NonTrivial_i32_0::empty(v)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -137694,8 +137621,8 @@ pub unsafe fn TestClearNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v.begin()".as_ptr(),
             c"v.end()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::begin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::end(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::begin(v),
+            &SmallVector_NonTrivial_i32_0::end(v),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137721,8 +137648,8 @@ pub unsafe fn TestClearNonTrivial_0_7() {
             &raw mut gtest_ar,
             c"v.rbegin()".as_ptr(),
             c"v.rend()".as_ptr(),
-            &SmallVector_NonTrivial_i32_0::rbegin(&raw mut v),
-            &SmallVector_NonTrivial_i32_0::rend(&raw mut v),
+            &SmallVector_NonTrivial_i32_0::rbegin(v),
+            &SmallVector_NonTrivial_i32_0::rend(v),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -137801,10 +137728,10 @@ pub unsafe fn TestClearNonTrivial_0_7() {
 
 pub unsafe fn TestClearNonTrivial_10_17() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -138017,10 +137944,10 @@ pub unsafe fn TestClearNonTrivial_10_17() {
 
 pub unsafe fn TestClearNonTrivial_10_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -138351,16 +138278,16 @@ pub unsafe fn move_assign_10(trg: *mut SmallVector_NonTrivial_i32_10, src: *mut 
 pub unsafe fn TestNoAssign_0_0() {
     let isize_: i32 = 0;
     let mut arr = make_non_trivial_array_0_1();
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_0_ref(&raw mut arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    copy_assign_0(&raw mut v, &raw const v);
+    copy_assign_0(v, v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -138368,7 +138295,7 @@ pub unsafe fn TestNoAssign_0_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138395,7 +138322,7 @@ pub unsafe fn TestNoAssign_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138423,7 +138350,7 @@ pub unsafe fn TestNoAssign_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138472,7 +138399,7 @@ pub unsafe fn TestNoAssign_0_0() {
         }
     }
     NonTrivial_i32::ResetCounters();
-    move_assign_0(&raw mut v, &raw mut v);
+    move_assign_0(v, v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -138480,7 +138407,7 @@ pub unsafe fn TestNoAssign_0_0() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &0,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138507,7 +138434,7 @@ pub unsafe fn TestNoAssign_0_0() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138535,7 +138462,7 @@ pub unsafe fn TestNoAssign_0_0() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138588,19 +138515,19 @@ pub unsafe fn TestNoAssign_0_0() {
 
 pub unsafe fn TestNoAssign_0_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    let mut v = rt::room!(SmallVector_NonTrivial_i32_0);
+    rt::local!(v, SmallVector_NonTrivial_i32_0);
     SmallVector_NonTrivial_i32_0::ctor_span_const_NonTrivial_i32(
-        &raw mut v,
+        v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
         rt::zeroed!(allocator_NonTrivial_i32),
     );
-    let _v = rt::guard(&raw mut v);
-    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(&raw const v);
+    let _v = rt::guard(v);
+    let real_capacity = SmallVector_NonTrivial_i32_0::capacity(v);
     NonTrivial_i32::ResetCounters();
-    copy_assign_0(&raw mut v, &raw const v);
+    copy_assign_0(v, v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -138608,7 +138535,7 @@ pub unsafe fn TestNoAssign_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138635,7 +138562,7 @@ pub unsafe fn TestNoAssign_0_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138663,7 +138590,7 @@ pub unsafe fn TestNoAssign_0_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138712,7 +138639,7 @@ pub unsafe fn TestNoAssign_0_7() {
         }
     }
     NonTrivial_i32::ResetCounters();
-    move_assign_0(&raw mut v, &raw mut v);
+    move_assign_0(v, v);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -138720,7 +138647,7 @@ pub unsafe fn TestNoAssign_0_7() {
             c"size".as_ptr(),
             c"v.size()".as_ptr(),
             &7,
-            &SmallVector_NonTrivial_i32_0::size(&raw const v),
+            &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138747,7 +138674,7 @@ pub unsafe fn TestNoAssign_0_7() {
             c"real_capacity".as_ptr(),
             c"v.capacity()".as_ptr(),
             &raw const real_capacity,
-            &SmallVector_NonTrivial_i32_0::capacity(&raw const v),
+            &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138775,7 +138702,7 @@ pub unsafe fn TestNoAssign_0_7() {
                 c"i + 1".as_ptr(),
                 c"v[i].value()".as_ptr(),
                 &i.wrapping_add(1),
-                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(&raw mut v, i as usize)),
+                NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::op_index(v, i as usize)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138828,10 +138755,10 @@ pub unsafe fn TestNoAssign_0_7() {
 
 pub unsafe fn TestNoAssign_10_17() {
     let isize_: i32 = 17;
-    rt::large!(arr, array_NonTrivial_i32_17);
+    rt::local!(arr, array_NonTrivial_i32_17);
     make_non_trivial_array_17_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_17_ref(arr)),
@@ -139068,10 +138995,10 @@ pub unsafe fn TestNoAssign_10_17() {
 
 pub unsafe fn TestNoAssign_10_7() {
     let isize_: i32 = 7;
-    rt::large!(arr, array_NonTrivial_i32_7);
+    rt::local!(arr, array_NonTrivial_i32_7);
     make_non_trivial_array_7_1(arr);
     let _arr = rt::guard(arr);
-    rt::large!(v, SmallVector_NonTrivial_i32_10);
+    rt::local!(v, SmallVector_NonTrivial_i32_10);
     SmallVector_NonTrivial_i32_10::ctor_span_const_NonTrivial_i32(
         v,
         span_const_NonTrivial_i32::new_Vector_NonTrivial_i32(VectorOf_array_NonTrivial_i32_7_ref(arr)),
@@ -139448,7 +139375,7 @@ impl SmallVectorTest_Stack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(stack, stack_i32_SmallVector_i32_2);
+        rt::local!(stack, stack_i32_SmallVector_i32_2);
         stack_i32_SmallVector_i32_2::ctor(stack);
         let _stack = rt::guard(stack);
         {
@@ -139759,9 +139686,9 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut on_heap = rt::room!(SmallVector_e194);
-            SmallVector_e194::ctor(&raw mut on_heap, 2, rt::zeroed!(allocator_7622));
-            let _on_heap = rt::guard(&raw mut on_heap);
+            rt::local!(on_heap, SmallVector_e194);
+            SmallVector_e194::ctor(on_heap, 2, rt::zeroed!(allocator_7622));
+            let _on_heap = rt::guard(on_heap);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -139769,7 +139696,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
                     c"-42".as_ptr(),
                     c"on_heap.at(0).val".as_ptr(),
                     &-42,
-                    &raw const (*SmallVector_e194::at(&raw mut on_heap, 0)).val,
+                    &raw const (*SmallVector_e194::at(on_heap, 0)).val,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -139796,7 +139723,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
                     c"-42".as_ptr(),
                     c"on_heap.at(1).val".as_ptr(),
                     &-42,
-                    &raw const (*SmallVector_e194::at(&raw mut on_heap, 1)).val,
+                    &raw const (*SmallVector_e194::at(on_heap, 1)).val,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -139817,7 +139744,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
                 }
             }
             // Growing default-initializes the new elements as well.
-            SmallVector_e194::resize(&raw mut on_heap, 4);
+            SmallVector_e194::resize(on_heap, 4);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -139825,7 +139752,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
                     c"-42".as_ptr(),
                     c"on_heap.at(2).val".as_ptr(),
                     &-42,
-                    &raw const (*SmallVector_e194::at(&raw mut on_heap, 2)).val,
+                    &raw const (*SmallVector_e194::at(on_heap, 2)).val,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -139852,7 +139779,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
                     c"-42".as_ptr(),
                     c"on_heap.at(3).val".as_ptr(),
                     &-42,
-                    &raw const (*SmallVector_e194::at(&raw mut on_heap, 3)).val,
+                    &raw const (*SmallVector_e194::at(on_heap, 3)).val,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -139874,7 +139801,7 @@ impl SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test {
             }
         }
         {
-            rt::large!(on_stack, SmallVector_e044);
+            rt::local!(on_stack, SmallVector_e044);
             SmallVector_e044::ctor(on_stack, 2, rt::zeroed!(allocator_7622));
             let _on_stack = rt::guard(on_stack);
             {

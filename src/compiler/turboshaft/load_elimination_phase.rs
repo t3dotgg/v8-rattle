@@ -13,13 +13,13 @@ use crate::src::zone::zone::Zone;
 
 impl LoadEliminationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
+        rt::local!(unparked_scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(
-            &raw mut unparked_scope,
+            unparked_scope,
             PipelineData::broker(data),
             FlagValues::turboshaft_trace_load_elimination.to_bool(),
         );
-        let _unparked_scope = rt::guard(&raw mut unparked_scope);
+        let _unparked_scope = rt::guard(unparked_scope);
         CopyingPhase_46cf::Run(data, temp_zone);
     }
 }

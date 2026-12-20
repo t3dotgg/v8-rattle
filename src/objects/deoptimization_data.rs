@@ -556,7 +556,7 @@ impl DeoptimizationLiteral {
             }
             deoptimization_literal_kind::kWasmI31Ref => {
                 return {
-                    rt::large_temp!(t_1, __Cr_function_fn_28de9);
+                    rt::temp!(t_1, __Cr_function_fn_28de9);
                     DeoptimizationLiteral_Read_Lambda_114::call_i32_Tagged_Smi(&raw const Read, buffer, out, {
                         __Cr_function_fn_28de9::ctor_Lambda_void(
                             t_1.p(),

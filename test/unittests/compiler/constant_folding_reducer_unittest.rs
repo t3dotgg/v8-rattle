@@ -236,31 +236,31 @@ impl ConstantFoldingReducerTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut javascript = rt::room!(JSOperatorBuilder);
+        rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
-            &raw mut javascript,
+            javascript,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut javascript,
+            javascript,
             Self::simplified(this),
-            &raw mut machine,
+            machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -271,15 +271,15 @@ impl ConstantFoldingReducerTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(ConstantFoldingReducer);
+        rt::local!(reducer, ConstantFoldingReducer);
         ConstantFoldingReducer::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        ConstantFoldingReducer::Reduce(&raw mut reducer, node)
+        let _reducer = rt::guard(reducer);
+        ConstantFoldingReducer::Reduce(reducer, node)
     }
 
     #[inline]
@@ -921,11 +921,11 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
             let mut nan_done: bool = false;
             while !nan_done {
                 {
-                    let mut gtest_trace_134 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_134, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_134,
+                            gtest_trace_134,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             134,
                             Message::op_shl_f64(
@@ -943,7 +943,7 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_134 = rt::guard(&raw mut gtest_trace_134);
+                    let _gtest_trace_134 = rt::guard(gtest_trace_134);
                     while !nan_done {
                         let node = GraphTest::Parameter_Type(
                             this as *mut GraphTest,
@@ -1337,11 +1337,11 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_159 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_159, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_159,
+                            gtest_trace_159,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             159,
                             Message::op_shl_f64(
@@ -1359,7 +1359,7 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_159 = rt::guard(&raw mut gtest_trace_159);
+                    let _gtest_trace_159 = rt::guard(gtest_trace_159);
                     while !value_done {
                         let node = GraphTest::Parameter_Type(
                             this as *mut GraphTest,
@@ -1458,11 +1458,11 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_166 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_166, ScopedTrace);
                     {
                         rt::temp!(t_12, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_166,
+                            gtest_trace_166,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             166,
                             Message::op_shl_f64(
@@ -1480,7 +1480,7 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_166 = rt::guard(&raw mut gtest_trace_166);
+                    let _gtest_trace_166 = rt::guard(gtest_trace_166);
                     while !value_done {
                         let node = GraphTest::Parameter_Type(
                             this as *mut GraphTest,

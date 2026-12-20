@@ -235,12 +235,12 @@ impl DisjointAllocationPoolTest_ConstructEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
-        DisjointAllocationPool::ctor(&raw mut a);
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, DisjointAllocationPool);
+        DisjointAllocationPool::ctor(a);
+        let _a = rt::guard(a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(&raw const a)),
+                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(a)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -276,13 +276,13 @@ impl DisjointAllocationPoolTest_ConstructEmpty_Test {
         }
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion::new(),
         );
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(1, 4));
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(1, 4));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -387,12 +387,12 @@ impl DisjointAllocationPoolTest_ConstructWithRange_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
-        DisjointAllocationPool::ctor_AddressRegion(&raw mut a, AddressRegion::new_usize(1, 4));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, DisjointAllocationPool);
+        DisjointAllocationPool::ctor_AddressRegion(a, AddressRegion::new_usize(1, 4));
+        let _a = rt::guard(a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(&raw const a)),
+                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(a)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -428,7 +428,7 @@ impl DisjointAllocationPoolTest_ConstructWithRange_Test {
         }
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -532,20 +532,20 @@ impl DisjointAllocationPoolTest_SimpleExtract_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        let b = DisjointAllocationPool::Allocate(&raw mut a, 2);
+        let _a = rt::guard(a);
+        let b = DisjointAllocationPool::Allocate(a, 2);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(3, 2)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -556,10 +556,10 @@ impl DisjointAllocationPoolTest_SimpleExtract_Test {
             b,
             AddressRegion::new_usize(1, 2),
         );
-        DisjointAllocationPool::Merge(&raw mut a, b);
+        DisjointAllocationPool::Merge(a, b);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -571,7 +571,7 @@ impl DisjointAllocationPoolTest_SimpleExtract_Test {
                 &raw mut gtest_ar,
                 c"a.regions().size()".as_ptr(),
                 c"uint32_t{1}".as_ptr(),
-                &set_AddressRegion_StartAddressLess::size(DisjointAllocationPool::regions(&raw const a)),
+                &set_AddressRegion_StartAddressLess::size(DisjointAllocationPool::regions(a)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -599,7 +599,7 @@ impl DisjointAllocationPoolTest_SimpleExtract_Test {
                 c"a.regions().begin()->begin()".as_ptr(),
                 c"uint32_t{1}".as_ptr(),
                 &(*__tree_const_iterator_AddressRegion_518b::op_arrow(
-                    &set_AddressRegion_StartAddressLess::begin_const(DisjointAllocationPool::regions(&raw const a)),
+                    &set_AddressRegion_StartAddressLess::begin_const(DisjointAllocationPool::regions(a)),
                 ))
                 .begin(),
                 &1,
@@ -629,7 +629,7 @@ impl DisjointAllocationPoolTest_SimpleExtract_Test {
                 c"a.regions().begin()->end()".as_ptr(),
                 c"uint32_t{5}".as_ptr(),
                 &(*__tree_const_iterator_AddressRegion_518b::op_arrow(
-                    &set_AddressRegion_StartAddressLess::begin_const(DisjointAllocationPool::regions(&raw const a)),
+                    &set_AddressRegion_StartAddressLess::begin_const(DisjointAllocationPool::regions(a)),
                 ))
                 .end(),
                 &5,
@@ -750,10 +750,10 @@ impl DisjointAllocationPoolTest_ExtractAll_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
-        DisjointAllocationPool::ctor_AddressRegion(&raw mut a, AddressRegion::new_usize(1, 4));
-        let _a = rt::guard(&raw mut a);
-        let b = DisjointAllocationPool::Allocate(&raw mut a, 4);
+        rt::local!(a, DisjointAllocationPool);
+        DisjointAllocationPool::ctor_AddressRegion(a, AddressRegion::new_usize(1, 4));
+        let _a = rt::guard(a);
+        let b = DisjointAllocationPool::Allocate(a, 4);
         DisjointAllocationPoolTest::CheckRange(
             this as *mut DisjointAllocationPoolTest,
             b,
@@ -761,7 +761,7 @@ impl DisjointAllocationPoolTest_ExtractAll_Test {
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(&raw const a)),
+                assertion_result: AssertionResult::new_bool_0(DisjointAllocationPool::IsEmpty(a)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -795,10 +795,10 @@ impl DisjointAllocationPoolTest_ExtractAll_Test {
                 }
             }
         }
-        DisjointAllocationPool::Merge(&raw mut a, b);
+        DisjointAllocationPool::Merge(a, b);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -902,20 +902,20 @@ impl DisjointAllocationPoolTest_FailToExtract_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        let b = DisjointAllocationPool::Allocate(&raw mut a, 5);
+        let _a = rt::guard(a);
+        let b = DisjointAllocationPool::Allocate(a, 5);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -1056,9 +1056,9 @@ impl DisjointAllocationPoolTest_FailToExtractExact_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4), AddressRegion::new_usize(10, 4)]
@@ -1066,11 +1066,11 @@ impl DisjointAllocationPoolTest_FailToExtractExact_Test {
                 __size_: 2,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        let b = DisjointAllocationPool::Allocate(&raw mut a, 5);
+        let _a = rt::guard(a);
+        let b = DisjointAllocationPool::Allocate(a, 5);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4), AddressRegion::new_usize(10, 4)]
                     as *const [AddressRegion; 2] as *const AddressRegion,
@@ -1211,9 +1211,9 @@ impl DisjointAllocationPoolTest_ExtractExact_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4), AddressRegion::new_usize(10, 5)]
@@ -1221,11 +1221,11 @@ impl DisjointAllocationPoolTest_ExtractExact_Test {
                 __size_: 2,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        let b = DisjointAllocationPool::Allocate(&raw mut a, 5);
+        let _a = rt::guard(a);
+        let b = DisjointAllocationPool::Allocate(a, 5);
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(1, 4)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -1334,9 +1334,9 @@ impl DisjointAllocationPoolTest_Merging_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(20, 5)]
@@ -1344,11 +1344,11 @@ impl DisjointAllocationPoolTest_Merging_Test {
                 __size_: 2,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(15, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(15, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 15)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -1452,9 +1452,9 @@ impl DisjointAllocationPoolTest_MergingFirst_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(20, 5)]
@@ -1462,11 +1462,11 @@ impl DisjointAllocationPoolTest_MergingFirst_Test {
                 __size_: 2,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(5, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(5, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(5, 10), AddressRegion::new_usize(20, 5)]
                     as *const [AddressRegion; 2] as *const AddressRegion,
@@ -1571,9 +1571,9 @@ impl DisjointAllocationPoolTest_MergingAbove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(25, 5)]
@@ -1581,11 +1581,11 @@ impl DisjointAllocationPoolTest_MergingAbove_Test {
                 __size_: 2,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(20, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(20, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(20, 10)]
                     as *const [AddressRegion; 2] as *const AddressRegion,
@@ -1690,9 +1690,9 @@ impl DisjointAllocationPoolTest_MergingMore_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[
@@ -1703,12 +1703,12 @@ impl DisjointAllocationPoolTest_MergingMore_Test {
                 __size_: 3,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(15, 5));
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(25, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(15, 5));
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(25, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 25)] as *const [AddressRegion; 1] as *const AddressRegion,
                 __size_: 1,
@@ -1812,9 +1812,9 @@ impl DisjointAllocationPoolTest_MergingSkip_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[
@@ -1825,11 +1825,11 @@ impl DisjointAllocationPoolTest_MergingSkip_Test {
                 __size_: 3,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(25, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(25, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(20, 15)]
                     as *const [AddressRegion; 2] as *const AddressRegion,
@@ -1935,9 +1935,9 @@ impl DisjointAllocationPoolTest_MergingSkipLargerSrc_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[
@@ -1948,12 +1948,12 @@ impl DisjointAllocationPoolTest_MergingSkipLargerSrc_Test {
                 __size_: 3,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(25, 5));
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(35, 5));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(25, 5));
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(35, 5));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[AddressRegion::new_usize(10, 5), AddressRegion::new_usize(20, 20)]
                     as *const [AddressRegion; 2] as *const AddressRegion,
@@ -2061,9 +2061,9 @@ impl DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = rt::room!(DisjointAllocationPool);
+        rt::local!(a, DisjointAllocationPool);
         DisjointAllocationPoolTest::Make(
-            &raw mut a,
+            a,
             this as *mut DisjointAllocationPoolTest,
             initializer_list_AddressRegion {
                 __begin_: &[
@@ -2074,12 +2074,12 @@ impl DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test {
                 __size_: 3,
             },
         );
-        let _a = rt::guard(&raw mut a);
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(25, 5));
-        DisjointAllocationPool::Merge(&raw mut a, AddressRegion::new_usize(36, 4));
+        let _a = rt::guard(a);
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(25, 5));
+        DisjointAllocationPool::Merge(a, AddressRegion::new_usize(36, 4));
         DisjointAllocationPoolTest::CheckPool(
             this as *mut DisjointAllocationPoolTest,
-            &raw const a,
+            a,
             initializer_list_AddressRegion {
                 __begin_: &[
                     AddressRegion::new_usize(10, 5),

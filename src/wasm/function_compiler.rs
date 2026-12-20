@@ -91,18 +91,14 @@ impl WasmCompilationUnit {
         // task up front, we currently validate twice; this is not expected to occur
         // in production.
         if op_eq_Validation_ref((*this).validation_, kMustValidate) {
-            let mut validation_zone = rt::room!(Zone);
-            Zone::ctor(
-                &raw mut validation_zone,
-                WasmEngine::allocator(GetWasmEngine()),
-                c"ExecuteCompilation".as_ptr(),
-            );
-            let _validation_zone = rt::guard(&raw mut validation_zone);
+            rt::local!(validation_zone, Zone);
+            Zone::ctor(validation_zone, WasmEngine::allocator(GetWasmEngine()), c"ExecuteCompilation".as_ptr());
+            let _validation_zone = rt::guard(validation_zone);
             if {
                 rt::temp!(t_1, VoidResult);
                 ValidateFunctionBody(
                     t_1.p(),
-                    &raw mut validation_zone,
+                    validation_zone,
                     (*env).enabled_features,
                     (*env).module,
                     detected,
@@ -175,7 +171,7 @@ impl WasmCompilationUnit {
                             options.for_debugging = kForDebugging;
                         }
                         {
-                            rt::large_temp!(t_2, WasmCompilationResult);
+                            rt::temp!(t_2, WasmCompilationResult);
                             ExecuteLiftoffCompilation(t_2.p(), env, &raw const func_body, &raw const options);
                             WasmCompilationResult::op_assign(ret, t_2.live())
                         };
@@ -198,7 +194,7 @@ impl WasmCompilationUnit {
                 data.wire_bytes_storage = wire_bytes_storage;
                 data.validate_callees = (*this).validation_;
                 {
-                    rt::large_temp!(t_3, WasmCompilationResult);
+                    rt::temp!(t_3, WasmCompilationResult);
                     ExecuteTurboshaftWasmCompilation(t_3.p(), env, &raw mut data, detected, counter_updates);
                     WasmCompilationResult::op_assign(ret, t_3.live())
                 };
@@ -271,7 +267,7 @@ impl WasmCompilationUnit {
         let mut unit = Self::new((*function).func_index as i32, tier, kNotForDebugging, kAlreadyValidated);
         let mut env = CompilationEnv::ForModule(native_module);
         let _env = rt::guard(&raw mut env);
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         Self::ExecuteCompilation(
             result,
             &raw mut unit,
@@ -282,9 +278,9 @@ impl WasmCompilationUnit {
         );
         let _result = rt::guard(result);
         if WasmCompilationResult::succeeded(result) {
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             NativeModule::PublishCode(native_module, NativeModule::AddCompiledCode(native_module, result));
         } else {
             CompilationState::SetError(NativeModule::compilation_state(native_module));
@@ -363,11 +359,11 @@ impl JSToWasmWrapperCompilationUnit {
     // static
     pub unsafe fn CompileJSToWasmWrapper(isolate: *mut Isolate, sig: *const CanonicalSig) -> DirectHandle_Code {
         // Run the compilation unit synchronously.
-        let mut unit = rt::room!(Self);
-        Self::ctor(&raw mut unit, isolate, sig);
-        let _unit = rt::guard(&raw mut unit);
-        Self::Execute(&raw mut unit);
-        Self::Finalize(&raw mut unit)
+        rt::local!(unit, Self);
+        Self::ctor(unit, isolate, sig);
+        let _unit = rt::guard(unit);
+        Self::Execute(unit);
+        Self::Finalize(unit)
     }
 }
 

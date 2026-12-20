@@ -193,23 +193,23 @@ impl WasmBasicBlockCalculatorTest {
         module_bytes: *mut UniqueArray_const_u8,
         detected_features: *mut WasmDetectedFeatures,
     ) -> shared_ptr_NativeModule {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
-            &raw mut result,
+            result,
             WasmEnabledFeatures::All(),
             Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(module_bytes)),
             false,
             detected_features,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::check!(Result__shared_ptr_WasmModule::ok(&raw const result), V8_Fatal, c"result.ok()");
-        let mut thrower = rt::room!(ErrorThrower);
+        let _result = rt::guard(result);
+        rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
+        rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
-            &raw mut thrower,
+            thrower,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             rt::EMPTY.as_ptr(),
         );
-        let _thrower = rt::guard(&raw mut thrower);
+        let _thrower = rt::guard(thrower);
         let kNoCompilationId: i32 = 0;
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
         let mut native_module: shared_ptr_NativeModule = {
@@ -223,10 +223,8 @@ impl WasmBasicBlockCalculatorTest {
                     CompileTimeImports::ctor(t_1.p());
                     t_1.live()
                 },
-                &raw mut thrower,
-                shared_ptr_const_WasmModule::new_WasmModule_0_418(Result__shared_ptr_WasmModule::value(
-                    &raw mut result,
-                )),
+                thrower,
+                shared_ptr_const_WasmModule::new_WasmModule_0_418(Result__shared_ptr_WasmModule::value(result)),
                 {
                     UniqueArray_const_u8::ctor_const_u8(t_2.p(), module_bytes);
                     t_2.live()
@@ -237,7 +235,7 @@ impl WasmBasicBlockCalculatorTest {
             )
         };
         let _native_module = rt::guard(&raw mut native_module);
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         rt::check!(
             !op_eq_NativeModule(native_module, std::ptr::null_mut::<rt::c_void>()),
             V8_Fatal,
@@ -292,23 +290,23 @@ impl WasmBasicBlockCalculatorTest {
             ZoneBuffer::kInitialSize,
         );
         WasmModuleBuilder::WriteTo(&raw const (*this).builder_, &raw mut buffer);
-        let mut bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const buffer);
-            UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
         }
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut wire_bytes_storage = rt::room!(TestWireBytesStorage);
-        TestWireBytesStorage::ctor(&raw mut wire_bytes_storage, &raw mut bytes);
-        let _wire_bytes_storage = rt::guard(&raw mut wire_bytes_storage);
+        let _bytes = rt::guard(bytes);
+        rt::local!(wire_bytes_storage, TestWireBytesStorage);
+        TestWireBytesStorage::ctor(wire_bytes_storage, bytes);
+        let _wire_bytes_storage = rt::guard(wire_bytes_storage);
         let mut detected_features = WasmDetectedFeatures::new();
-        let mut native_module = Self::CompileNativeModule(this, &raw mut bytes, &raw mut detected_features);
+        let mut native_module = Self::CompileNativeModule(this, bytes, &raw mut detected_features);
         let _native_module = rt::guard(&raw mut native_module);
         let mut env = CompilationEnv::ForModule(native_module.get());
         let _env = rt::guard(&raw mut env);
         let func = vector_WasmFunction::op_index_const(&raw const (*env.module).functions, func_index as usize);
-        let code = TestWireBytesStorage::GetCode(&raw const wire_bytes_storage, (*func).code);
+        let code = TestWireBytesStorage::GetCode(wire_bytes_storage, (*func).code);
         let mut basic_block_calculator =
             BasicBlockCalculator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), code);
         BasicBlockCalculator::ComputeBasicBlocks(&raw mut basic_block_calculator);

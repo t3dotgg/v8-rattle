@@ -489,16 +489,16 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: RuntimeArguments, isola
             let mut element_k = DirectHandle_Object::new();
             {
                 let key = PropertyKey::new(isolate, index as f64);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
                     key,
                     LookupIterator::DEFAULT,
                 );
                 let isolate___5 = isolate;
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
                     );
@@ -652,7 +652,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
         if !InterceptorInfo::non_masking(interceptor.op_arrow().op_arrow().op_arrow())
             && InterceptorInfo::has_index_of(interceptor.op_arrow().op_arrow().op_arrow())
         {
-            rt::large!(arguments, PropertyCallbackArguments);
+            rt::local!(arguments, PropertyCallbackArguments);
             PropertyCallbackArguments::ctor(
                 arguments,
                 isolate,
@@ -708,15 +708,15 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
             let mut element_k = DirectHandle_Object::new();
             {
                 let key = PropertyKey::new(isolate, index as f64);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
                     key,
                     LookupIterator::DEFAULT,
                 );
-                let present = JSReceiver::HasProperty(&raw mut it);
+                let present = JSReceiver::HasProperty(it);
                 if present.IsEmpty() {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -726,7 +726,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
                     break 'next;
                 }
                 let isolate___6 = isolate;
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
                     );

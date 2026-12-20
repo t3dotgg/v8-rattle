@@ -6576,7 +6576,7 @@ impl NameConverter {
 
 impl Disassembler {
     pub unsafe fn InstructionDecode(this: *mut Self, buffer: Vector_i8, instruction: *mut u8) -> i32 {
-        rt::large!(d, DisassemblerX64);
+        rt::local!(d, DisassemblerX64);
         DisassemblerX64::ctor(d, (*this).converter_, Self::unimplemented_opcode_action(this));
         let result = DisassemblerX64::InstructionDecode(d, buffer, instruction);
         if DisassemblerX64::hit_unimplemented_opcode(d) {
@@ -6594,12 +6594,12 @@ impl Disassembler {
         end: *mut u8,
         unimplemented_action: Disassembler_UnimplementedOpcodeAction,
     ) {
-        rt::large!(converter, NameConverter);
+        rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let mut d = Self::new(converter, unimplemented_action);
         let mut pc = begin;
         while pc < end {
-            rt::large!(buffer, array_i8_128);
+            rt::local!(buffer, array_i8_128);
             *array_i8_128::op_index(buffer, 0) = 0;
             let prev_pc = pc;
             pc = pc.offset(Self::InstructionDecode(&raw mut d, Vector_i8::new_i8_128(buffer), pc) as isize);

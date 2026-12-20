@@ -3743,9 +3743,9 @@ pub unsafe fn GetScriptOriginForScript(i_isolate: *mut Isolate, script: DirectHa
     let options = crate::src::objects::script::Script::origin_options(script.op_arrow().op_arrow().op_arrow());
     let is_wasm: bool =
         crate::src::objects::script::Script::type_(script.op_arrow().op_arrow().op_arrow()) == script_type::kWasm;
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Utils::ToLocal_DirectHandle_Object(scriptName),
         crate::src::objects::script::Script::line_offset(script.op_arrow().op_arrow().op_arrow()),
         crate::src::objects::script::Script::column_offset(script.op_arrow().op_arrow().op_arrow()),
@@ -3757,7 +3757,7 @@ pub unsafe fn GetScriptOriginForScript(i_isolate: *mut Isolate, script: DirectHa
         options.IsModule(),
         Local_Data::new_Value(Utils::ToLocal_DirectHandle_Object(host_defined_options)),
     );
-    origin
+    *origin
 }
 
 impl V8 {
@@ -3768,7 +3768,7 @@ impl V8 {
         location: *const i8,
         details: *const OOMDetails,
     ) -> ! {
-        rt::large!(heap_stats, HeapStats);
+        rt::local!(heap_stats, HeapStats);
         HeapStats::ctor(heap_stats);
         if i_isolate.is_null() {
             i_isolate = Isolate::TryGetCurrent();
@@ -6105,19 +6105,19 @@ impl ScriptCompiler_CachedData {
         this: *mut Self,
         isolate: *mut crate::include::v8_isolate::Isolate,
     ) -> ScriptCompiler_CachedData_CompatibilityCheckResult {
-        let mut aligned = rt::room!(AlignedCachedData);
-        AlignedCachedData::ctor(&raw mut aligned, (*this).data, (*this).length);
-        let _aligned = rt::guard(&raw mut aligned);
+        rt::local!(aligned, AlignedCachedData);
+        AlignedCachedData::ctor(aligned, (*this).data, (*this).length);
+        let _aligned = rt::guard(aligned);
         let i_isolate = isolate as *mut Isolate;
         let mut result: ScriptCompiler_CachedData_CompatibilityCheckResult = 0;
-        let mut scd = rt::room!(SerializedCodeData);
+        rt::local!(scd, SerializedCodeData);
         SerializedCodeData::FromCachedDataWithoutSource(
-            &raw mut scd,
+            scd,
             Isolate::AsLocalIsolate(i_isolate),
-            &raw mut aligned,
+            aligned,
             &raw mut result,
         );
-        let _scd = rt::guard(&raw mut scd);
+        let _scd = rt::guard(scd);
         result
     }
 }
@@ -6158,14 +6158,14 @@ impl UnboundScript {
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let function: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 i_isolate,
                 function_info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(i_isolate)),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         v8_ToApiHandle_Script_DirectHandle_Object_315_7044c(
             DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
@@ -6340,24 +6340,20 @@ impl crate::include::v8_script::Script {
         host_defined_options: Local_Data,
     ) -> MaybeLocal_Value {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Script_Run,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let _histogram_timer =
             rt::scoped(AggregatingHistogramTimerScope::new(Counters::compile_lazy(Isolate::counters(i_isolate))));
         let fun = Cast_JSFunction_af38(
@@ -6381,7 +6377,7 @@ impl crate::include::v8_script::Script {
             i_isolate,
         );
         EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             Execution::CallScript(i_isolate, fun, receiver, options),
         )
     }
@@ -6890,14 +6886,14 @@ impl Module {
         source_callback: Option<unsafe fn(usize, usize, usize) -> MaybeLocal_Object>,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Module_InstantiateModule,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut callbacks = Module_UserResolveCallbacks::new();
         callbacks.module_callback_by_index().write_unaligned(module_callback);
         callbacks.source_callback_by_index().write_unaligned(source_callback);
@@ -6919,14 +6915,14 @@ impl Module {
         source_callback: Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal_Object>,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Module_InstantiateModule,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut callbacks = Module_UserResolveCallbacks::new();
         callbacks.module_callback().write_unaligned(module_callback);
         callbacks.source_callback().write_unaligned(source_callback);
@@ -6943,24 +6939,20 @@ impl Module {
 
     pub unsafe fn Evaluate(this: *mut Self, context: Local_Context) -> MaybeLocal_Promise {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Module_Evaluate,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let _timer =
             rt::scoped(AggregatingHistogramTimerScope::new(Counters::compile_lazy(Isolate::counters(i_isolate))));
         let self_ = Utils::OpenHandle_Module_ptr(this, false);
@@ -6971,39 +6963,39 @@ impl Module {
             c"Expected instantiated module".as_ptr(),
         );
         EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_MaybeDirectHandle_JSPromise(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             crate::src::objects::module::Module::Evaluate(i_isolate, self_, true, std::ptr::null_mut::<bool>()),
         )
     }
 
     pub unsafe fn EvaluateForImportDefer(this: *mut Self, context: Local_Context) -> MaybeLocal_Promise {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Module_Evaluate,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenHandle_Module_ptr(this, false);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(i_isolate), c"EvaluateForImportDefer".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut evaluation_list = ZoneVector_Handle_SourceTextModule::new(&raw mut zone);
-        let mut seen_modules = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut seen_modules, &raw mut zone);
-        let _seen_modules = rt::guard(&raw mut seen_modules);
-        let mut evaluation_set = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut evaluation_set, &raw mut zone);
-        let _evaluation_set = rt::guard(&raw mut evaluation_set);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(i_isolate), c"EvaluateForImportDefer".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut evaluation_list = ZoneVector_Handle_SourceTextModule::new(zone);
+        rt::local!(seen_modules, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(seen_modules, zone);
+        let _seen_modules = rt::guard(seen_modules);
+        rt::local!(evaluation_set, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(evaluation_set, zone);
+        let _evaluation_set = rt::guard(evaluation_set);
         if IsSourceTextModule_Tagged_HeapObject(self_.op_deref().base) {
             SourceTextModule::GatherAsynchronousTransitiveDependencies(
                 i_isolate,
                 self_,
-                &raw mut evaluation_set,
+                evaluation_set,
                 &raw mut evaluation_list,
-                &raw mut seen_modules,
+                seen_modules,
             );
         }
         if ZoneVector_Handle_SourceTextModule::empty(&raw const evaluation_list) {
@@ -7015,7 +7007,7 @@ impl Module {
                 module_namespace,
             ));
             return MaybeLocal_Promise::new_Promise(EnterV8InternalScope_InternalEscapableScope_1::Escape_Promise(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
                 Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const module_resolver)),
             ));
         }
@@ -7034,7 +7026,7 @@ impl Module {
             ));
             if maybe_eval_result.IsEmpty() {
                 return EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Promise(
-                    &raw mut api_scope.base,
+                    api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
                     MaybeLocal_Promise::new(),
                 );
             }
@@ -7055,12 +7047,12 @@ impl Module {
         let maybe_promise_all_result = JSPromise::PerformPromiseAll(i_isolate, &raw const promises);
         if maybe_promise_all_result.base.is_null() {
             return EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Promise(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
                 MaybeLocal_Promise::new(),
             );
         }
         MaybeLocal_Promise::new_Promise(EnterV8InternalScope_InternalEscapableScope_1::Escape_Promise(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             Utils::ToLocal_Handle_JSPromise(maybe_promise_all_result.ToHandleChecked()),
         ))
     }
@@ -7173,14 +7165,14 @@ impl Module {
             c"v8::Module::SyntheticModuleSetExport".as_ptr(),
             c"v8::Module::SyntheticModuleSetExport must only be called on a SyntheticModule".as_ptr(),
         );
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate),
             runtime_call_counter_id::kAPI_Module_SetSyntheticModuleExport,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         if SyntheticModule::SetExport(
             i_isolate,
             Cast_SyntheticModule_c14b(self_, SourceLocation::CurrentIfDebug()),
@@ -7206,20 +7198,20 @@ impl Module {
             c"v8::Module::GetStalledTopLevelAwaitMessages".as_ptr(),
             c"v8::Module::GetStalledTopLevelAwaitMessages must only be called on a SourceTextModule".as_ptr(),
         );
-        let mut stalled_awaits = rt::room!(pair_5b45);
+        rt::local!(stalled_awaits, pair_5b45);
         SourceTextModule::GetStalledTopLevelAwaitMessages(
-            &raw mut stalled_awaits,
+            stalled_awaits,
             Cast_SourceTextModule_4e8a(self_, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
             i_isolate,
         );
-        let _stalled_awaits = rt::guard(&raw mut stalled_awaits);
+        let _stalled_awaits = rt::guard(stalled_awaits);
         let mut modules = LocalVector_Module::new(isolate);
         let _modules = rt::guard(&raw mut modules);
-        let stalled_awaits_count = DirectHandleVector_SourceTextModule::size(&raw const stalled_awaits.first);
+        let stalled_awaits_count = DirectHandleVector_SourceTextModule::size(&raw const (*stalled_awaits).first);
         if stalled_awaits_count > 0 {
             LocalVector_Module::reserve(&raw mut modules, stalled_awaits_count);
-            let mut begin_1 = DirectHandleVector_SourceTextModule::begin(&raw mut stalled_awaits.first);
-            let end_1 = DirectHandleVector_SourceTextModule::end(&raw mut stalled_awaits.first);
+            let mut begin_1 = DirectHandleVector_SourceTextModule::begin(&raw mut (*stalled_awaits).first);
+            let end_1 = DirectHandleVector_SourceTextModule::end(&raw mut (*stalled_awaits).first);
             while !WrappedIterator_0165::op_eq_0aaf(&raw const begin_1, &raw const end_1) {
                 let module = *begin_1.op_deref();
                 LocalVector_Module::push_back(
@@ -7231,11 +7223,11 @@ impl Module {
         }
         let mut messages = LocalVector_Message::new(isolate);
         let _messages = rt::guard(&raw mut messages);
-        let stalled_awaits_count = DirectHandleVector_JSMessageObject::size(&raw const stalled_awaits.second);
+        let stalled_awaits_count = DirectHandleVector_JSMessageObject::size(&raw const (*stalled_awaits).second);
         if stalled_awaits_count > 0 {
             LocalVector_Message::reserve(&raw mut messages, stalled_awaits_count);
-            let mut begin_2 = DirectHandleVector_JSMessageObject::begin(&raw mut stalled_awaits.second);
-            let end_2 = DirectHandleVector_JSMessageObject::end(&raw mut stalled_awaits.second);
+            let mut begin_2 = DirectHandleVector_JSMessageObject::begin(&raw mut (*stalled_awaits).second);
+            let end_2 = DirectHandleVector_JSMessageObject::end(&raw mut (*stalled_awaits).second);
             while !WrappedIterator_d0b4::op_eq_8d5a(&raw const begin_2, &raw const end_2) {
                 let message = *begin_2.op_deref();
                 LocalVector_Message::push_back(
@@ -7288,14 +7280,14 @@ impl ScriptCompiler {
         no_cache_reason: ScriptCompiler_NoCacheReason,
     ) -> MaybeLocal_UnboundScript {
         let i_isolate = v8_isolate as *mut Isolate;
-        let mut api_scope = rt::room!(EnterV8NoScriptScope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8NoScriptScope_InternalEscapableScope);
         EnterV8NoScriptScope_InternalEscapableScope::ctor_Local_Context_4a18(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate),
             runtime_call_counter_id::kAPI_ScriptCompiler_CompileUnbound,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let str_ = Utils::OpenHandle_String__ptr(Local_String_::op_deref(&raw const (*source).source_string), false);
         let mut result = DirectHandle_SharedFunctionInfo::new();
         let mut trace_event_unique_category_group_enabled2712: *const u8 =
@@ -7411,7 +7403,7 @@ impl ScriptCompiler {
         }
         MaybeLocal_UnboundScript::new_UnboundScript(
             EnterV8InternalScope_InternalEscapableScope_0::Escape_UnboundScript(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
                 ToApiHandle_UnboundScript(DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(
                     result,
                 )),
@@ -7454,9 +7446,9 @@ impl ScriptCompiler {
         if !MaybeLocal_UnboundScript::ToLocal_UnboundScript(&raw const maybe, &raw mut result) {
             return v8_MaybeLocal_Script_d6e5f::new();
         }
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
         v8_MaybeLocal_Script_d6e5f::new_Script(UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
             &raw const result,
         )))
@@ -7501,14 +7493,14 @@ impl ScriptCompiler {
         options: ScriptCompiler_CompileOptions,
         no_cache_reason: ScriptCompiler_NoCacheReason,
     ) -> MaybeLocal_Function {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
+        rt::local!(api_scope, PrepareForExecutionScope);
         PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
+            api_scope,
             v8_context,
             runtime_call_counter_id::kAPI_ScriptCompiler_CompileFunction,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let mut context = DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(
             Utils::OpenDirectHandle_Context_ptr(Local_Context::op_deref(&raw const v8_context), false),
         );
@@ -7598,7 +7590,7 @@ impl ScriptCompiler {
             return MaybeLocal_Function::new();
         }
         MaybeLocal_Function::new_Function(EnterV8InternalScope_InternalEscapableScope_0::Escape_Function(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::CallableToLocal(DirectHandle_JSReceiver::new_JSFunction_DirectHandle_JSFunction(result)),
         ))
     }
@@ -7766,14 +7758,10 @@ impl ScriptCompiler {
         full_source_string: Local_String_,
         origin: *const ScriptOrigin,
     ) -> v8_MaybeLocal_Script_d6e5f {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_ScriptCompiler_Compile,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_ScriptCompiler_Compile);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let mut trace_event_unique_category_group_enabled2981: *const u8 =
             Acquire_Load_isize(ScriptCompiler_Compile_trace_event_unique_atomic2981.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled2981.is_null() {
@@ -7823,7 +7811,7 @@ impl ScriptCompiler {
             return v8_MaybeLocal_Script_d6e5f::new();
         }
         v8_MaybeLocal_Script_d6e5f::new_Script(EnterV8InternalScope_InternalEscapableScope_0::Escape_Script(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(&raw const generic)),
         ))
     }
@@ -7838,14 +7826,10 @@ impl ScriptCompiler {
         full_source_string: Local_String_,
         origin: *const ScriptOrigin,
     ) -> MaybeLocal_Module {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_ScriptCompiler_Compile,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_ScriptCompiler_Compile);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let mut trace_event_unique_category_group_enabled3001: *const u8 =
             Acquire_Load_isize(ScriptCompiler_CompileModule_trace_event_unique_atomic3001.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled3001.is_null() {
@@ -7890,7 +7874,7 @@ impl ScriptCompiler {
             return MaybeLocal_Module::new();
         }
         MaybeLocal_Module::new_Module(EnterV8InternalScope_InternalEscapableScope_0::Escape_Module(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             ToApiHandle_Module(DirectHandle_Object::new_SourceTextModule(Factory::NewSourceTextModule(
                 Isolate::factory(i_isolate),
                 sfi,
@@ -8095,10 +8079,10 @@ impl TryCatch {
         if !IsJSObject(i_exception.op_deref()) {
             return MaybeLocal_Value::new();
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_TryCatch_StackTrace);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_TryCatch_StackTrace);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let obj = Cast_JSObject_Object_DirectHandle(i_exception, SourceLocation::CurrentIfDebug());
         let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::stack_string(Isolate::factory(
             i_isolate,
@@ -8113,7 +8097,7 @@ impl TryCatch {
             return MaybeLocal_Value::new();
         }
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             JSReceiver::GetProperty_DirectHandle_Name(
                 i_isolate,
                 DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(obj),
@@ -8196,14 +8180,14 @@ impl Message {
         let self_ = Utils::OpenDirectHandle_Message_ptr(this, false);
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut scope = rt::room!(InternalEscapableScope);
-        InternalEscapableScope::ctor(&raw mut scope, i_isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, InternalEscapableScope);
+        InternalEscapableScope::ctor(scope, i_isolate);
+        let _scope = rt::guard(scope);
         let result = Utils::ToLocal_DirectHandle_String_(MessageHandler::GetMessage(
             i_isolate,
             DirectHandle_Object::new_JSMessageObject(self_),
         ));
-        InternalEscapableScope::Escape_String_(&raw mut scope, result)
+        InternalEscapableScope::Escape_String_(scope, result)
     }
 
     pub unsafe fn GetScriptOrigin(this: *const Self) -> ScriptOrigin {
@@ -8259,9 +8243,9 @@ impl Message {
         let self_ = Utils::OpenDirectHandle_Message_ptr(this, false);
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut scope = rt::room!(InternalEscapableScope);
-        InternalEscapableScope::ctor(&raw mut scope, i_isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, InternalEscapableScope);
+        InternalEscapableScope::ctor(scope, i_isolate);
+        let _scope = rt::guard(scope);
         let stack_trace = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
                 JSMessageObject::stack_trace(self_.op_arrow().op_arrow().op_arrow()).base.base,
@@ -8272,7 +8256,7 @@ impl Message {
             return Local_StackTrace::new();
         }
         InternalEscapableScope::Escape_StackTrace(
-            &raw mut scope,
+            scope,
             Utils::StackTraceToLocal(Cast_StackTraceInfo_a6b3(stack_trace, SourceLocation::CurrentIfDebug())),
         )
     }
@@ -8403,11 +8387,11 @@ impl Message {
         let self_ = Utils::OpenDirectHandle_Message_ptr(this, false);
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut handle_scope = rt::room!(InternalEscapableScope);
-        InternalEscapableScope::ctor(&raw mut handle_scope, i_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, InternalEscapableScope);
+        InternalEscapableScope::ctor(handle_scope, i_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         MaybeLocal_String_::new_String_(InternalEscapableScope::Escape_String_(
-            &raw mut handle_scope,
+            handle_scope,
             Utils::ToLocal_DirectHandle_String_(direct_handle_String_(
                 JSMessageObject::GetSource(self_.op_arrow().op_arrow().op_arrow()),
                 i_isolate,
@@ -8419,12 +8403,12 @@ impl Message {
         let self_ = Utils::OpenDirectHandle_Message_ptr(this, false);
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut handle_scope = rt::room!(InternalEscapableScope);
-        InternalEscapableScope::ctor(&raw mut handle_scope, i_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, InternalEscapableScope);
+        InternalEscapableScope::ctor(handle_scope, i_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         JSMessageObject::EnsureSourcePositionsAvailable(i_isolate, self_);
         MaybeLocal_String_::new_String_(InternalEscapableScope::Escape_String_(
-            &raw mut handle_scope,
+            handle_scope,
             Utils::ToLocal_DirectHandle_String_(JSMessageObject::GetSourceLine(self_.op_arrow().op_arrow().op_arrow())),
         ))
     }
@@ -8680,10 +8664,10 @@ impl JSON {
         json_string: Local_String_,
         mut origin: optional_ScriptOrigin,
     ) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_JSON_Parse);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_JSON_Parse);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let string = Utils::OpenHandle_String__ptr(Local_String_::op_deref(&raw const json_string), false);
         let source =
             crate::src::objects::string::String_::Flatten_String__Handle(i_isolate, string, allocation_type::kYoung);
@@ -8713,7 +8697,7 @@ impl JSON {
                 JsonParser_u16::Parse(i_isolate, source, undefined, script_details)
             };
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             maybe_result,
         )
     }
@@ -8723,10 +8707,10 @@ impl JSON {
         json_object: Local_Value,
         gap: Local_String_,
     ) -> MaybeLocal_String_ {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_JSON_Stringify);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_JSON_Stringify);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let mut object = Handle_JSAny::new();
         if !Utils::ApiCheck(
             TryCast_JSAny_Object_Handle(
@@ -8758,7 +8742,7 @@ impl JSON {
             return MaybeLocal_String_::new();
         }
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_String_(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             crate::src::objects::objects::Object::ToString_Object_DirectHandle(i_isolate, maybe),
         )
     }
@@ -9007,14 +8991,14 @@ impl crate::include::v8_value_serializer::ValueSerializer {
 
     pub unsafe fn WriteValue(this: *mut Self, context: Local_Context, value: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_ValueSerializer_WriteValue,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let object = Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
         ValueSerializer::WriteObject(&raw mut (*(*this).private_).serializer, DirectHandle_Object::new_Object(object))
     }
@@ -9205,14 +9189,14 @@ impl crate::include::v8_value_serializer::ValueDeserializer {
 
     pub unsafe fn ReadHeader(this: *mut Self, context: Local_Context) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_ValueDeserializer_ReadHeader,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut read_header: bool = false;
         if !Maybe_bool::To(
             &ValueDeserializer::ReadHeader(&raw mut (*(*this).private_).deserializer),
@@ -9255,20 +9239,16 @@ impl crate::include::v8_value_serializer::ValueDeserializer {
     }
 
     pub unsafe fn ReadValue(this: *mut Self, context: Local_Context) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_ValueDeserializer_ReadValue,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_ValueDeserializer_ReadValue);
+        let _api_scope = rt::guard(api_scope);
         let result: MaybeDirectHandle_Object = if Self::GetWireFormatVersion(this) > 0 {
             ValueDeserializer::ReadObjectWrapper(&raw mut (*(*this).private_).deserializer)
         } else {
             ValueDeserializer::ReadObjectUsingEntireBufferForLegacyFormat(&raw mut (*(*this).private_).deserializer)
         };
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             result,
         )
     }
@@ -9694,12 +9674,12 @@ impl Value {
         if IsString(obj.op_deref()) {
             return MaybeLocal_String_::new_String_(ToApiHandle_String_(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToString);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToString);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_String_(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             crate::src::objects::objects::Object::ToString_Object_DirectHandle(i_isolate, obj),
         )
     }
@@ -9721,12 +9701,12 @@ impl Value {
         if IsJSReceiver(obj.op_deref()) {
             return MaybeLocal_Object::new_Object(ToApiHandle_Object(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToObject);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToObject);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_JSReceiver(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             crate::src::objects::objects::Object::ToObject_Object_DirectHandle(i_isolate, obj, std::ptr::null::<i8>()),
         )
     }
@@ -9736,12 +9716,12 @@ impl Value {
         if IsBigInt(obj.op_deref()) {
             return MaybeLocal_BigInt::new_BigInt(ToApiHandle_BigInt(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToBigInt);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToBigInt);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_BigInt(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             crate::src::objects::bigint::BigInt::FromObject_DirectHandle(i_isolate, obj),
         )
     }
@@ -9758,12 +9738,12 @@ impl Value {
         if IsPrimitive(obj.op_deref()) {
             return MaybeLocal_Primitive::new_Primitive(ToApiHandle_Primitive(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToPrimitive);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToPrimitive);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Primitive(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Object(
                 crate::src::objects::objects::Object::ToPrimitive_Object_DirectHandle(
                     i_isolate,
@@ -9780,12 +9760,12 @@ impl Value {
         if IsNumeric(obj.op_deref()) {
             return MaybeLocal_Numeric::new_Numeric(ToApiHandle_Numeric(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToNumeric);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToNumeric);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Numeric(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Object(
                 crate::src::objects::objects::Object::ToNumeric_Object_DirectHandle(i_isolate, obj),
             )
@@ -9806,12 +9786,12 @@ impl Value {
         if IsNumber(obj.op_deref()) {
             return MaybeLocal_Number::new_Number(ToApiHandle_Number(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToNumber);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToNumber);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Number(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Number(
                 crate::src::objects::objects::Object::ToNumber_Object_DirectHandle(i_isolate, obj),
             )
@@ -9824,12 +9804,12 @@ impl Value {
         if IsSmi_Tagged_Object(obj.op_deref()) {
             return MaybeLocal_Integer::new_Integer(ToApiHandle_Integer(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToInteger);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToInteger);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Integer(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Number(
                 crate::src::objects::objects::Object::ToInteger_Object_DirectHandle(i_isolate, obj),
             )
@@ -9842,12 +9822,12 @@ impl Value {
         if IsSmi_Tagged_Object(obj.op_deref()) {
             return MaybeLocal_Int32::new_Int32(ToApiHandle_Int32(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToInt32);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToInt32);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Int32(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Number(
                 crate::src::objects::objects::Object::ToInt32_Object_DirectHandle(i_isolate, obj),
             )
@@ -9860,12 +9840,12 @@ impl Value {
         if IsSmi_Tagged_Object(obj.op_deref()) && Smi::ToInt(obj.op_deref()) >= 0 {
             return MaybeLocal_Uint32::new_Uint32(ToApiHandle_Uint32(obj));
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToUint32);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToUint32);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Uint32(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToMaybeLocal_MaybeDirectHandle_Number(
                 crate::src::objects::objects::Object::ToUint32_Object_DirectHandle(i_isolate, obj),
             )
@@ -10576,14 +10556,14 @@ impl Value {
             ));
         }
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Value_NumberValue,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut num = DirectHandle_Number::new();
         if !crate::src::objects::objects::Object::ToNumber_Object_DirectHandle(i_isolate, obj)
             .ToHandle_Number(&raw mut num)
@@ -10599,14 +10579,14 @@ impl Value {
             return Just_isize(NumberToInt64(obj.op_deref()));
         }
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Value_IntegerValue,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut num = DirectHandle_Object::new();
         if !crate::src::objects::objects::Object::ToInteger_Object_DirectHandle(i_isolate, obj)
             .ToHandle_Object(&raw mut num)
@@ -10622,14 +10602,14 @@ impl Value {
             return Just_i32_148(NumberToInt32(obj.op_deref()));
         }
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Value_Int32Value,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut num = DirectHandle_Object::new();
         if !crate::src::objects::objects::Object::ToInt32_Object_DirectHandle(i_isolate, obj)
             .ToHandle_Object(&raw mut num)
@@ -10651,14 +10631,14 @@ impl Value {
             return Just_u32_148(NumberToUint32(obj.op_deref()));
         }
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Value_Uint32Value,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut num = DirectHandle_Object::new();
         if !crate::src::objects::objects::Object::ToUint32_Object_DirectHandle(i_isolate, obj)
             .ToHandle_Object(&raw mut num)
@@ -10682,10 +10662,10 @@ impl Value {
             }
             return MaybeLocal_Uint32::new();
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_ToArrayIndex);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ToArrayIndex);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let mut string_obj = DirectHandle_Object::new();
         if !crate::src::objects::objects::Object::ToString_Object_DirectHandle(i_isolate, self_)
             .ToHandle_Object(&raw mut string_obj)
@@ -10706,21 +10686,16 @@ impl Value {
             ))
         };
         MaybeLocal_Uint32::new_Uint32(EnterV8InternalScope_InternalEscapableScope_0::Escape_Uint32(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::Uint32ToLocal(DirectHandle_Object::new_Number_DirectHandle_Number(value)),
         ))
     }
 
     pub unsafe fn Equals(this: *const Self, context: Local_Context, that: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Value_Equals,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Value_Equals);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false);
         let other = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const that) as *const Data, false);
         crate::src::objects::objects::Object::Equals(i_isolate, self_, other)
@@ -10749,14 +10724,14 @@ impl Value {
 
     pub unsafe fn InstanceOf(this: *mut Self, context: Local_Context, object: Local_Object) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Value_InstanceOf,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let mut left = DirectHandle_JSAny::new();
         if !Utils::ApiCheck(
             TryCast_JSAny_Object_DirectHandle(
@@ -10802,14 +10777,9 @@ impl Object {
         value: Local_Value,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Set,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Set);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         let value_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
@@ -10836,14 +10806,9 @@ impl Object {
         mut receiver: MaybeLocal_Object,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Set,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Set);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         let value_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
@@ -10874,14 +10839,9 @@ impl Object {
 
     pub unsafe fn Set(this: *mut Self, context: Local_Context, index: u32, value: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Set,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Set);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let value_obj = Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
         if crate::src::objects::objects::Object::SetElement(
@@ -10908,38 +10868,38 @@ impl Object {
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
         let value_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
         if IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
-            let mut api_scope = rt::room!(EnterV8NoScriptScope);
+            rt::local!(api_scope, EnterV8NoScriptScope);
             EnterV8NoScriptScope::ctor_Local_Context_7d93(
-                &raw mut api_scope,
+                api_scope,
                 i_isolate,
                 context,
                 runtime_call_counter_id::kAPI_Object_CreateDataProperty,
             );
-            let _api_scope = rt::guard(&raw mut api_scope);
+            let _api_scope = rt::guard(api_scope);
             return JSObject::CreateDataProperty(
                 i_isolate,
                 Cast_JSObject_JSReceiver_DirectHandle(self_, SourceLocation::CurrentIfDebug()),
-                lookup_key,
+                *lookup_key,
                 value_obj,
                 Just_ShouldThrow_148(kDontThrow),
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_CreateDataProperty,
         );
-        let _api_scope_2 = rt::guard(&raw mut api_scope);
+        let _api_scope_2 = rt::guard(api_scope);
         JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_PropertyKey(
             i_isolate,
             self_,
-            lookup_key,
+            *lookup_key,
             value_obj,
             Just_ShouldThrow_148(kDontThrow),
         )
@@ -10956,14 +10916,14 @@ impl Object {
         let value_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
         let lookup_key = PropertyKey::new(i_isolate, index as f64);
         if IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
-            let mut api_scope = rt::room!(EnterV8NoScriptScope);
+            rt::local!(api_scope, EnterV8NoScriptScope);
             EnterV8NoScriptScope::ctor_Local_Context_7d93(
-                &raw mut api_scope,
+                api_scope,
                 i_isolate,
                 context,
                 runtime_call_counter_id::kAPI_Object_CreateDataProperty,
             );
-            let _api_scope = rt::guard(&raw mut api_scope);
+            let _api_scope = rt::guard(api_scope);
             return JSObject::CreateDataProperty(
                 i_isolate,
                 Cast_JSObject_JSReceiver_DirectHandle(self_, SourceLocation::CurrentIfDebug()),
@@ -10973,14 +10933,14 @@ impl Object {
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_CreateDataProperty,
         );
-        let _api_scope_2 = rt::guard(&raw mut api_scope);
+        let _api_scope_2 = rt::guard(api_scope);
         JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_PropertyKey(
             i_isolate,
             self_,
@@ -11177,14 +11137,14 @@ impl Object {
         if IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
             // If it's not a JSProxy, i::JSReceiver::DefineOwnProperty should never run
             // a script.
-            let mut api_scope = rt::room!(EnterV8NoScriptScope);
+            rt::local!(api_scope, EnterV8NoScriptScope);
             EnterV8NoScriptScope::ctor_Local_Context_7d93(
-                &raw mut api_scope,
+                api_scope,
                 i_isolate,
                 context,
                 runtime_call_counter_id::kAPI_Object_DefineOwnProperty,
             );
-            let _api_scope = rt::guard(&raw mut api_scope);
+            let _api_scope = rt::guard(api_scope);
             return JSReceiver::DefineOwnProperty(
                 i_isolate,
                 self_,
@@ -11194,14 +11154,14 @@ impl Object {
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_DefineOwnProperty,
         );
-        let _api_scope_2 = rt::guard(&raw mut api_scope);
+        let _api_scope_2 = rt::guard(api_scope);
         // Even though we said kDontThrow, there might be accessors that do throw.
         JSReceiver::DefineOwnProperty(
             i_isolate,
@@ -11219,14 +11179,14 @@ impl Object {
         descriptor: *mut PropertyDescriptor,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_DefineOwnProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
         JSReceiver::DefineOwnProperty(
@@ -11245,22 +11205,22 @@ impl Object {
         value: Local_Value,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_SetPrivate,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Private::op_deref(&raw const key) as *const Name, false);
         let value_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false);
         if IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
             let js_object = Cast_JSObject_JSReceiver_DirectHandle(self_, SourceLocation::CurrentIfDebug());
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-                &raw mut it,
+                it,
                 i_isolate,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(js_object),
                 key_obj,
@@ -11268,7 +11228,7 @@ impl Object {
                 LookupIterator::DEFAULT,
             );
             if JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                &raw mut it,
+                it,
                 value_obj,
                 DONT_ENUM,
                 JSObject::DONT_FORCE_FIELD,
@@ -11306,14 +11266,14 @@ impl Object {
         context: Local_Context,
         key: Local_Value,
     ) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Runtime::GetObjectProperty(
                 i_isolate,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -11330,10 +11290,10 @@ impl Object {
         key: Local_Value,
         mut receiver: MaybeLocal_Object,
     ) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         let mut receiver_obj = DirectHandle_JSReceiver::new();
@@ -11344,7 +11304,7 @@ impl Object {
             );
         }
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Runtime::GetObjectProperty(
                 i_isolate,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -11356,13 +11316,13 @@ impl Object {
     }
 
     pub unsafe fn Get(this: *mut Self, context: Local_Context, index: u32) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_Get);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             JSReceiver::GetElement(i_isolate, self_, index),
         )
     }
@@ -11373,30 +11333,30 @@ impl Object {
         key: Local_Name,
     ) -> MaybeLocal_Value {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8NoScriptScope_InternalEscapableScope);
         EnterV8NoScriptScope_InternalEscapableScope::ctor_Local_Context_4a18(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_TryGetWithNoSideEffects,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             i_isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
-            lookup_key,
+            *lookup_key,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
             LookupIterator::DEFAULT,
         );
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
-            JSReceiver::TryGetDataProperty(&raw mut it),
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
+            JSReceiver::TryGetDataProperty(it),
         )
     }
 
@@ -11425,14 +11385,14 @@ impl Object {
         out_attributes: *mut PropertyAttribute,
     ) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_GetPropertyAttributes,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let mut key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         if !IsName(key_obj.op_deref()) {
@@ -11459,14 +11419,14 @@ impl Object {
         context: Local_Context,
         key: Local_Name,
     ) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
+        rt::local!(api_scope, PrepareForExecutionScope);
         PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
+            api_scope,
             context,
             runtime_call_counter_id::kAPI_Object_GetOwnPropertyDescriptor,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let obj = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_name = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
         let mut desc = crate::src::objects::property_descriptor::PropertyDescriptor::new();
@@ -11483,7 +11443,7 @@ impl Object {
             return MaybeLocal_Value::new_Primitive(Undefined(i_isolate as *mut crate::include::v8_isolate::Isolate));
         }
         MaybeLocal_Value::new_Object(EnterV8InternalScope_InternalEscapableScope_0::Escape_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_DirectHandle_JSObject(
                 crate::src::objects::property_descriptor::PropertyDescriptor::ToObject(&raw mut desc, i_isolate),
             ),
@@ -11493,9 +11453,9 @@ impl Object {
     pub unsafe fn GetPrototype(this: *mut Self) -> Local_Value {
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let i_isolate = Isolate::Current();
-        let mut iter = rt::room!(PrototypeIterator);
+        rt::local!(iter, PrototypeIterator);
         PrototypeIterator::ctor_DirectHandle_JSReceiver(
-            &raw mut iter,
+            iter,
             i_isolate,
             self_,
             kStartAtPrototype,
@@ -11503,10 +11463,10 @@ impl Object {
         );
         if IsJSGlobalProxy_Tagged_HeapObject(self_.op_deref().base) {
             // Skip hidden prototype (i.e. JSGlobalObject).
-            PrototypeIterator::Advance(&raw mut iter);
+            PrototypeIterator::Advance(iter);
         }
         Utils::ToLocal_DirectHandle_Object(DirectHandle_Object::new_JSPrototype(
-            PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(&raw const iter),
+            PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(iter),
         ))
     }
 }
@@ -11546,19 +11506,19 @@ pub unsafe fn SetPrototypeImpl(
         return result;
     }
     if IsJSProxy_Tagged_HeapObject(self_.op_deref().base) {
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_SetPrototype,
         );
-        let _api_scope_2 = rt::guard(&raw mut api_scope);
+        let _api_scope_2 = rt::guard(api_scope);
         // We do not allow exceptions thrown while setting the prototype
         // to propagate outside.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, i_isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, i_isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         if !IsJSReceiver(value_obj.op_deref()) && !IsNull(value_obj.op_deref()) {
             return Maybe_bool::new();
         }
@@ -11595,27 +11555,27 @@ impl Object {
             Utils::OpenDirectHandle_FunctionTemplate_ptr(Local_FunctionTemplate::op_deref(&raw const tmpl), false)
                 .op_deref();
         {
-            let mut iter = rt::room!(PrototypeIterator);
+            rt::local!(iter, PrototypeIterator);
             PrototypeIterator::ctor(
-                &raw mut iter,
+                iter,
                 i_isolate,
                 self_.op_deref(),
                 kStartAtReceiver,
                 PrototypeIterator::END_AT_NULL,
             );
-            while !PrototypeIterator::IsAtEnd(&raw const iter) {
-                if IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base)
+            while !PrototypeIterator::IsAtEnd(iter) {
+                if IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(iter).base)
                     && FunctionTemplateInfo::IsTemplateFor_Tagged_JSObject(
                         tmpl_info.op_arrow(),
-                        PrototypeIterator::GetCurrent_JSObject(&raw const iter),
+                        PrototypeIterator::GetCurrent_JSObject(iter),
                     )
                 {
                     return Utils::ToLocal_DirectHandle_JSObject(direct_handle_JSObject(
-                        PrototypeIterator::GetCurrent_JSObject(&raw const iter),
+                        PrototypeIterator::GetCurrent_JSObject(iter),
                         i_isolate,
                     ));
                 }
-                PrototypeIterator::Advance(&raw mut iter);
+                PrototypeIterator::Advance(iter);
             }
         }
         Local_Object::new()
@@ -11640,14 +11600,10 @@ impl Object {
         index_filter: IndexFilter,
         key_conversion: KeyConversionMode,
     ) -> MaybeLocal_Array {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_Object_GetPropertyNames,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_GetPropertyNames);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let mut value = DirectHandle_FixedArray::new();
         let mut accumulator = KeyAccumulator::new(i_isolate, mode, property_filter);
@@ -11663,7 +11619,7 @@ impl Object {
             allocation_type::kYoung,
         );
         MaybeLocal_Array::new_Array(EnterV8InternalScope_InternalEscapableScope_0::Escape_Array(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_Handle_JSArray(result),
         ))
     }
@@ -11694,17 +11650,13 @@ impl Object {
     }
 
     pub unsafe fn ObjectProtoToString(this: *mut Self, context: Local_Context) -> MaybeLocal_String_ {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_Object_ObjectProtoToString,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_ObjectProtoToString);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_String_(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Cast_String__Object_MaybeHandle(
                 Execution::CallBuiltin(
                     i_isolate,
@@ -11732,14 +11684,14 @@ impl Object {
 
     pub unsafe fn SetIntegrityLevel(this: *mut Self, context: Local_Context, level_: IntegrityLevel) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_SetIntegrityLevel,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let i_level: PropertyAttributes = if level_ == integrity_level::kFrozen { FROZEN } else { SEALED };
         JSReceiver::SetIntegrityLevel(i_isolate, self_, i_level, kThrowOnError)
@@ -11750,24 +11702,24 @@ impl Object {
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         if IsJSProxy_Tagged_HeapObject(self_.op_deref().base) {
-            let mut api_scope = rt::room!(EnterV8Scope);
+            rt::local!(api_scope, EnterV8Scope);
             EnterV8Scope::ctor_Isolate_ptr_93fc(
-                &raw mut api_scope,
+                api_scope,
                 i_isolate,
                 context,
                 runtime_call_counter_id::kAPI_Object_Delete,
             );
-            let _api_scope = rt::guard(&raw mut api_scope);
+            let _api_scope = rt::guard(api_scope);
             Runtime::DeleteObjectProperty(i_isolate, self_, key_obj, language_mode::kSloppy)
         } else {
-            let mut api_scope = rt::room!(EnterV8NoScriptScope);
+            rt::local!(api_scope, EnterV8NoScriptScope);
             EnterV8NoScriptScope::ctor_Local_Context_7d93(
-                &raw mut api_scope,
+                api_scope,
                 i_isolate,
                 context,
                 runtime_call_counter_id::kAPI_Object_Delete,
             );
-            let _api_scope_2 = rt::guard(&raw mut api_scope);
+            let _api_scope_2 = rt::guard(api_scope);
             Runtime::DeleteObjectProperty(i_isolate, self_, key_obj, language_mode::kSloppy)
         }
     }
@@ -11776,14 +11728,14 @@ impl Object {
         let i_isolate = Isolate::Current();
         // In case of private symbols, i::Runtime::DeleteObjectProperty does not run
         // any author script.
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_Delete,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Private::op_deref(&raw const key) as *const Data, false);
         Runtime::DeleteObjectProperty(i_isolate, self_, key_obj, language_mode::kSloppy)
@@ -11791,14 +11743,9 @@ impl Object {
 
     pub unsafe fn Has_Local_Value(this: *mut Self, context: Local_Context, key: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Has,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Has);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false);
         // Check if the given key is an array index.
@@ -11820,28 +11767,18 @@ impl Object {
 
     pub unsafe fn Delete(this: *mut Self, context: Local_Context, index: u32) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Delete,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Delete);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         JSReceiver::DeleteElement(i_isolate, self_, index, language_mode::kSloppy)
     }
 
     pub unsafe fn Has(this: *mut Self, context: Local_Context, index: u32) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Object_Has,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Object_Has);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         JSReceiver::HasElement(i_isolate, self_, index)
     }
@@ -11860,14 +11797,14 @@ pub unsafe fn ObjectSetAccessor_fn_fn_Local_Data(
     setter_side_effect_type: SideEffectType,
 ) -> Maybe_bool {
     let i_isolate = Isolate::Current();
-    let mut api_scope = rt::room!(EnterV8NoScriptScope);
+    rt::local!(api_scope, EnterV8NoScriptScope);
     EnterV8NoScriptScope::ctor_Local_Context_7d93(
-        &raw mut api_scope,
+        api_scope,
         i_isolate,
         context,
         runtime_call_counter_id::kAPI_Object_SetAccessor,
     );
-    let _api_scope = rt::guard(&raw mut api_scope);
+    let _api_scope = rt::guard(api_scope);
     if !IsJSObject_Tagged_HeapObject(Utils::OpenDirectHandle_Object_ptr(self_, false).op_deref().base) {
         return Just_bool_148(false);
     }
@@ -12005,14 +11942,14 @@ impl Object {
 
     pub unsafe fn HasOwnProperty_Local_Name(this: *mut Self, context: Local_Context, key: Local_Name) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_HasOwnProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_val = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
         JSReceiver::HasOwnProperty_DirectHandle_Name(i_isolate, self_, key_val)
@@ -12020,28 +11957,28 @@ impl Object {
 
     pub unsafe fn HasOwnProperty(this: *mut Self, context: Local_Context, index: u32) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_HasOwnProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         JSReceiver::HasOwnProperty(i_isolate, self_, index as usize)
     }
 
     pub unsafe fn HasRealNamedProperty(this: *mut Self, context: Local_Context, key: Local_Name) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_HasRealNamedProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         if !IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
             return Just_bool_148(false);
@@ -12056,14 +11993,14 @@ impl Object {
 
     pub unsafe fn HasRealIndexedProperty(this: *mut Self, context: Local_Context, index: u32) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_HasRealIndexedProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         if !IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
             return Just_bool_148(false);
@@ -12077,14 +12014,14 @@ impl Object {
 
     pub unsafe fn HasRealNamedCallbackProperty(this: *mut Self, context: Local_Context, key: Local_Name) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_HasRealNamedCallbackProperty,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         if !IsJSObject_Tagged_HeapObject(self_.op_deref().base) {
             return Just_bool_148(false);
@@ -12122,14 +12059,14 @@ impl Object {
         context: Local_Context,
         key: Local_Name,
     ) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
+        rt::local!(api_scope, PrepareForExecutionScope);
         PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
+            api_scope,
             context,
             runtime_call_counter_id::kAPI_Object_GetRealNamedPropertyInPrototypeChain,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         if !IsJSObject_Tagged_HeapObject(self_.op_deref().base)
             && !IsWasmObject_Tagged_HeapObject(self_.op_deref().base)
@@ -12137,37 +12074,38 @@ impl Object {
             return MaybeLocal_Value::new();
         }
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
-        let mut iter = rt::room!(PrototypeIterator);
+        rt::local!(iter, PrototypeIterator);
         PrototypeIterator::ctor_DirectHandle_JSReceiver(
-            &raw mut iter,
+            iter,
             i_isolate,
             self_,
             kStartAtPrototype,
             PrototypeIterator::END_AT_NULL,
         );
-        if PrototypeIterator::IsAtEnd(&raw const iter) {
+        if PrototypeIterator::IsAtEnd(iter) {
             return MaybeLocal_Value::new();
         }
-        let proto = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(&raw const iter);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
-        let mut it = rt::room!(LookupIterator);
+        let proto = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(iter);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             i_isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
-            lookup_key,
+            *lookup_key,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(proto),
             LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
         );
-        let result = Utils::ToMaybeLocal_MaybeHandle_Object(crate::src::objects::objects::Object::GetProperty(
-            &raw mut it,
-            false,
-        ));
-        if !LookupIterator::IsFound(&raw const it) {
+        let result =
+            Utils::ToMaybeLocal_MaybeHandle_Object(crate::src::objects::objects::Object::GetProperty(it, false));
+        if !LookupIterator::IsFound(it) {
             return MaybeLocal_Value::new();
         }
-        EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Value(&raw mut api_scope.base, result)
+        EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Value(
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
+            result,
+        )
     }
 
     pub unsafe fn GetRealNamedPropertyAttributesInPrototypeChain(
@@ -12176,14 +12114,14 @@ impl Object {
         key: Local_Name,
     ) -> Maybe_PropertyAttribute {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_GetRealNamedPropertyAttributesInPrototypeChain,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         if !IsJSObject_Tagged_HeapObject(self_.op_deref().base)
             && !IsWasmObject_Tagged_HeapObject(self_.op_deref().base)
@@ -12191,34 +12129,34 @@ impl Object {
             return Maybe_PropertyAttribute::new();
         }
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
-        let mut iter = rt::room!(PrototypeIterator);
+        rt::local!(iter, PrototypeIterator);
         PrototypeIterator::ctor_DirectHandle_JSReceiver(
-            &raw mut iter,
+            iter,
             i_isolate,
             self_,
             kStartAtPrototype,
             PrototypeIterator::END_AT_NULL,
         );
-        if PrototypeIterator::IsAtEnd(&raw const iter) {
+        if PrototypeIterator::IsAtEnd(iter) {
             return Maybe_PropertyAttribute::new();
         }
-        let proto = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(&raw const iter);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
-        let mut it = rt::room!(LookupIterator);
+        let proto = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(iter);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             i_isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
-            lookup_key,
+            *lookup_key,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(proto),
             LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
         );
-        let result = JSReceiver::GetPropertyAttributes(&raw mut it);
+        let result = JSReceiver::GetPropertyAttributes(it);
         if result.IsNothing() {
             return Maybe_PropertyAttribute::new();
         }
-        if !LookupIterator::IsFound(&raw const it) {
+        if !LookupIterator::IsFound(it) {
             return Maybe_PropertyAttribute::new();
         }
         if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
@@ -12228,35 +12166,32 @@ impl Object {
     }
 
     pub unsafe fn GetRealNamedProperty(this: *mut Self, context: Local_Context, key: Local_Name) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_Object_GetRealNamedProperty,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Object_GetRealNamedProperty);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             i_isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
-            lookup_key,
+            *lookup_key,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
             LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
         );
-        let result = Utils::ToMaybeLocal_MaybeHandle_Object(crate::src::objects::objects::Object::GetProperty(
-            &raw mut it,
-            false,
-        ));
-        if !LookupIterator::IsFound(&raw const it) {
+        let result =
+            Utils::ToMaybeLocal_MaybeHandle_Object(crate::src::objects::objects::Object::GetProperty(it, false));
+        if !LookupIterator::IsFound(it) {
             return MaybeLocal_Value::new();
         }
-        EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Value(&raw mut api_scope.base, result)
+        EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Value(
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
+            result,
+        )
     }
 
     pub unsafe fn GetRealNamedPropertyAttributes(
@@ -12265,32 +12200,32 @@ impl Object {
         key: Local_Name,
     ) -> Maybe_PropertyAttribute {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_GetRealNamedPropertyAttributes,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let key_obj = Utils::OpenDirectHandle_Name_ptr(Local_Name::op_deref(&raw const key), false);
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut lookup_key, i_isolate, key_obj);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(lookup_key, i_isolate, key_obj);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             i_isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
-            lookup_key,
+            *lookup_key,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(self_),
             LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
         );
-        let result = JSReceiver::GetPropertyAttributes(&raw mut it);
+        let result = JSReceiver::GetPropertyAttributes(it);
         if result.IsNothing() {
             return Maybe_PropertyAttribute::new();
         }
-        if !LookupIterator::IsFound(&raw const it) {
+        if !LookupIterator::IsFound(it) {
             return Maybe_PropertyAttribute::new();
         }
         if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
@@ -12566,29 +12501,25 @@ impl Object {
         argv: *mut Local_Value,
     ) -> MaybeLocal_Value {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_CallAsFunction,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let recv_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const recv) as *const Data, false);
         let args = PrepareArguments(argc, argv);
         EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Value(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             Utils::ToMaybeLocal_MaybeHandle_Object(Execution::Call(
                 i_isolate,
                 DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -12605,29 +12536,25 @@ impl Object {
         argv: *mut Local_Value,
     ) -> MaybeLocal_Value {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Object_CallAsConstructor,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this, false);
         let args = PrepareArguments(argc, argv);
         MaybeLocal_Value::new_Object_MaybeLocal_Object(
             EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Object(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
                 Utils::ToMaybeLocal_MaybeDirectHandle_JSReceiver(Execution::New_DirectHandle_Object(
                     i_isolate,
                     DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -12686,24 +12613,20 @@ impl Function {
         side_effect_type: SideEffectType,
     ) -> MaybeLocal_Object {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Function_NewInstance,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let self_ = Utils::OpenDirectHandle_Function_ptr(this, false);
         if side_effect_type == side_effect_type::kHasNoSideEffect {
             rt::check!(
@@ -12738,7 +12661,7 @@ impl Function {
         }
         let args = PrepareArguments(argc, argv);
         EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             Utils::ToMaybeLocal_MaybeDirectHandle_JSReceiver(Execution::New_DirectHandle_Object(
                 i_isolate,
                 DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -12758,24 +12681,20 @@ impl Function {
         argv: *mut Local_Value,
     ) -> MaybeLocal_Value {
         let i_isolate = isolate as *mut Isolate;
-        let mut api_scope = rt::room!(EnterV8Scope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8Scope_InternalEscapableScope);
         EnterV8Scope_InternalEscapableScope::ctor_Isolate_ptr_cebd(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Function_Call,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let mut timer_scope = rt::room!(TimerEventScope_TimerEventExecute);
-        TimerEventScope_TimerEventExecute::ctor(&raw mut timer_scope, i_isolate);
-        let _timer_scope = rt::guard(&raw mut timer_scope);
-        let mut execute_timer = rt::room!(NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            &raw mut execute_timer,
-            Counters::execute(Isolate::counters(i_isolate)),
-            i_isolate,
-        );
-        let _execute_timer = rt::guard(&raw mut execute_timer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(timer_scope, TimerEventScope_TimerEventExecute);
+        TimerEventScope_TimerEventExecute::ctor(timer_scope, i_isolate);
+        let _timer_scope = rt::guard(timer_scope);
+        rt::local!(execute_timer, NestedTimedHistogramScope);
+        NestedTimedHistogramScope::ctor(execute_timer, Counters::execute(Isolate::counters(i_isolate)), i_isolate);
+        let _execute_timer = rt::guard(execute_timer);
         let self_ = Utils::OpenDirectHandle_Function_ptr(this, false);
         Utils::ApiCheck(
             !self_.is_null(),
@@ -12785,7 +12704,7 @@ impl Function {
         let recv_obj = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const recv) as *const Data, false);
         let args = PrepareArguments(argc, argv);
         EnterV8InternalScope_InternalEscapableScope_1::EscapeMaybe_Value(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_1,
             Utils::ToMaybeLocal_MaybeHandle_Object(Execution::Call(
                 i_isolate,
                 DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(self_),
@@ -12872,9 +12791,9 @@ impl Function {
         let self_ = Utils::OpenDirectHandle_Function_ptr(this, false);
         if !IsJSFunction_Tagged_HeapObject(self_.op_deref().base) {
             return {
-                let mut v_1 = rt::room!(ScriptOrigin);
+                rt::local!(v_1, ScriptOrigin);
                 ScriptOrigin::ctor(
-                    &raw mut v_1,
+                    v_1,
                     Local_Value::new(),
                     0,
                     0,
@@ -12886,7 +12805,7 @@ impl Function {
                     false,
                     Local_Data::new(),
                 );
-                v_1
+                *v_1
             };
         }
         let func = Cast_JSFunction_d281(self_, SourceLocation::CurrentIfDebug());
@@ -12902,9 +12821,9 @@ impl Function {
             return GetScriptOriginForScript(Isolate::Current(), script);
         }
         {
-            let mut v_2 = rt::room!(ScriptOrigin);
+            rt::local!(v_2, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut v_2,
+                v_2,
                 Local_Value::new(),
                 0,
                 0,
@@ -12916,7 +12835,7 @@ impl Function {
                 false,
                 Local_Data::new(),
             );
-            v_2
+            *v_2
         }
     }
 }
@@ -13074,32 +12993,32 @@ impl Function {
             SharedFunctionInfo::GetBytecodeArray_Isolate(sfi.op_arrow(), i_isolate),
             i_isolate,
         );
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-        let _it = rt::guard(&raw mut it);
-        if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kLdaUndefined {
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+        let _it = rt::guard(it);
+        if BytecodeArrayIterator::current_bytecode(it) != bytecode::kLdaUndefined {
             return false;
         }
-        BytecodeArrayIterator::Advance(&raw mut it);
-        if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kReturn {
+        BytecodeArrayIterator::Advance(it);
+        if BytecodeArrayIterator::current_bytecode(it) != bytecode::kReturn {
             return false;
         }
-        BytecodeArrayIterator::Advance(&raw mut it);
+        BytecodeArrayIterator::Advance(it);
         true
     }
 
     pub unsafe fn FunctionProtoToString(this: *mut Self, context: Local_Context) -> MaybeLocal_String_ {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
+        rt::local!(api_scope, PrepareForExecutionScope);
         PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
+            api_scope,
             context,
             runtime_call_counter_id::kAPI_Function_FunctionProtoToString,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Function_ptr(this, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_String_(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Cast_String__Object_MaybeHandle(
                 Execution::CallBuiltin(
                     i_isolate,
@@ -15141,15 +15060,15 @@ impl Context {
         let env = Utils::OpenDirectHandle_Context_ptr(this, false);
         let i_isolate = Isolate::Current();
         let context = Utils::ToLocal_DirectHandle_NativeContext(env);
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Context_DeepFreeze,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        rt::large!(vfreezer, ObjectVisitorDeepFreezer);
+        let _api_scope = rt::guard(api_scope);
+        rt::local!(vfreezer, ObjectVisitorDeepFreezer);
         ObjectVisitorDeepFreezer::ctor(vfreezer, i_isolate, delegate);
         let _vfreezer = rt::guard(vfreezer);
         if !ObjectVisitorDeepFreezer::DeepFreeze(
@@ -15438,17 +15357,13 @@ impl Context {
 
 impl ObjectTemplate {
     pub unsafe fn NewInstance(this: *mut Self, context: Local_Context) -> MaybeLocal_Object {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_ObjectTemplate_NewInstance,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_ObjectTemplate_NewInstance);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_ObjectTemplate_ptr(this, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_JSObject(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             ApiNatives::InstantiateObject(i_isolate, self_, DirectHandle_JSReceiver::new()),
         )
     }
@@ -15498,17 +15413,13 @@ impl Signature {
 
 impl FunctionTemplate {
     pub unsafe fn GetFunction(this: *mut Self, context: Local_Context) -> MaybeLocal_Function {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(
-            &raw mut api_scope,
-            context,
-            runtime_call_counter_id::kAPI_FunctionTemplate_GetFunction,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_FunctionTemplate_GetFunction);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_FunctionTemplate_ptr(this, false);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_JSFunction(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             ApiNatives::InstantiateFunction_DirectHandle_NativeContext(
                 i_isolate,
                 DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(i_isolate)),
@@ -16328,13 +16239,13 @@ impl Date {
             // Introduce only canonical NaN value into the VM, to avoid signaling NaNs.
             time = f64::NAN;
         }
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Date_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Date_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         MaybeLocal_Value::new_Object_MaybeLocal_Object(
             EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Object(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
                 Utils::ToMaybeLocal_MaybeDirectHandle_JSDate(JSDate::New(
                     i_isolate,
                     DirectHandle_JSFunction::new_JSFunction(Isolate::date_function(i_isolate)),
@@ -16346,15 +16257,15 @@ impl Date {
     }
 
     pub unsafe fn Parse(context: Local_Context, value: Local_String_) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Date_Parse);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Date_Parse);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let string = Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const value), false);
         let time = ParseDateTimeString(i_isolate, string);
         MaybeLocal_Value::new_Object_MaybeLocal_Object(
             EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_Object(
-                &raw mut api_scope.base,
+                api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
                 Utils::ToMaybeLocal_MaybeDirectHandle_JSDate(JSDate::New(
                     i_isolate,
                     DirectHandle_JSFunction::new_JSFunction(Isolate::date_function(i_isolate)),
@@ -16375,7 +16286,7 @@ impl Date {
         let obj = Utils::OpenDirectHandle_Object_ptr(this as *const Object, false);
         let jsdate = Cast_JSDate_JSReceiver_DirectHandle(obj, SourceLocation::CurrentIfDebug());
         let i_isolate = Isolate::Current();
-        rt::large!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, SmallVector_i8_128);
         ToDateString(
             buffer,
             JSDate::value(jsdate.op_arrow().op_arrow().op_arrow()),
@@ -16398,7 +16309,7 @@ impl Date {
         let obj = Utils::OpenDirectHandle_Object_ptr(this as *const Object, false);
         let jsdate = Cast_JSDate_JSReceiver_DirectHandle(obj, SourceLocation::CurrentIfDebug());
         let i_isolate = Isolate::Current();
-        rt::large!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, SmallVector_i8_128);
         ToDateString(
             buffer,
             JSDate::value(jsdate.op_arrow().op_arrow().op_arrow()),
@@ -16420,12 +16331,12 @@ impl Date {
 
 impl RegExp {
     pub unsafe fn New(context: Local_Context, pattern: Local_String_, flags: RegExp_Flags) -> MaybeLocal_RegExp {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_RegExp_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_RegExp_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_JSRegExp(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             JSRegExp::New(
                 i_isolate,
                 Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const pattern), false),
@@ -16451,12 +16362,12 @@ impl RegExp {
             c"v8::RegExp::NewWithBacktrackLimit".as_ptr(),
             c"Must set backtrack_limit".as_ptr(),
         );
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_RegExp_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_RegExp_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_JSRegExp(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             JSRegExp::New(
                 i_isolate,
                 Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const pattern), false),
@@ -16489,10 +16400,10 @@ impl RegExp {
     }
 
     pub unsafe fn ExecV2(this: *mut Self, context: Local_Context, subject: Local_String_) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_RegExp_Exec);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_RegExp_Exec);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let regexp = Utils::OpenHandle_RegExp_ptr(this, false);
         let subject_string = Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const subject), false);
         // TODO(jgruber): regexp::Utils::RegExpExec was not written with efficiency in
@@ -16513,7 +16424,7 @@ impl RegExp {
             return MaybeLocal_Value::new();
         }
         MaybeLocal_Value::new_Value(EnterV8InternalScope_InternalEscapableScope_0::Escape_Value(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             ToApiHandle_Value(DirectHandle_Object::new_JSAny_DirectHandle_JSAny(result)),
         ))
     }
@@ -16584,10 +16495,10 @@ impl Array {
         length: usize,
         next_value_callback: *mut __Cr_function_fn_3bd7d,
     ) -> MaybeLocal_Array {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Array_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Array_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let factory = Isolate::factory(i_isolate);
         let len = length as u32;
         let backing = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
@@ -16614,7 +16525,7 @@ impl Array {
             );
         }
         MaybeLocal_Array::new_Array(EnterV8InternalScope_InternalEscapableScope_0::Escape_Array(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements_u32(
                 factory,
                 DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(backing),
@@ -16677,9 +16588,9 @@ pub unsafe fn FastIterateArray(
     if !CanUseFastIteration(isolate, array) {
         return fast_iterate_result::kSlowPath;
     }
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     let length = GetLength(array.op_deref());
     if length == 0 {
         return fast_iterate_result::kFinished;
@@ -16877,14 +16788,9 @@ impl Array {
             return JustVoid();
         }
         // Slow path: retrieving elements could have side effects.
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            isolate,
-            context,
-            runtime_call_counter_id::kAPI_Array_Iterate,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, isolate, context, runtime_call_counter_id::kAPI_Array_Iterate);
+        let _api_scope = rt::guard(api_scope);
         let mut i: u32 = 0;
         while i < GetLength(array.op_deref()) {
             let mut element = DirectHandle_Object::new();
@@ -16966,15 +16872,15 @@ impl Map {
     }
 
     pub unsafe fn Get(this: *mut Self, context: Local_Context, key: Local_Value) -> MaybeLocal_Value {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Map_Get);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Map_Get);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle(this, false);
         let mut args: [DirectHandle_Object; 1] =
             [Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false)];
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_Object(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Execution::CallBuiltin(
                 i_isolate,
                 DirectHandle_JSFunction::new_JSFunction(Isolate::map_get(i_isolate)),
@@ -16986,17 +16892,17 @@ impl Map {
     }
 
     pub unsafe fn Set(this: *mut Self, context: Local_Context, key: Local_Value, value: Local_Value) -> MaybeLocal_Map {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Map_Set);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Map_Set);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle(this, false);
         let mut args: [DirectHandle_Object; 2] = [
             Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false),
             Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false),
         ];
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_JSMap(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Cast_JSMap_Object_MaybeHandle(
                 Execution::CallBuiltin(
                     i_isolate,
@@ -17012,14 +16918,9 @@ impl Map {
 
     pub unsafe fn Has(this: *mut Self, context: Local_Context, key: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Map_Has,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Map_Has);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle(this, false);
         let mut result = DirectHandle_Object::new();
         let mut args: [DirectHandle_Object; 1] =
@@ -17040,14 +16941,9 @@ impl Map {
 
     pub unsafe fn Delete(this: *mut Self, context: Local_Context, key: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Map_Delete,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Map_Delete);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle(this, false);
         let mut result = DirectHandle_Object::new();
         let mut args: [DirectHandle_Object; 1] =
@@ -17222,15 +17118,15 @@ impl Set {
     }
 
     pub unsafe fn Add(this: *mut Self, context: Local_Context, key: Local_Value) -> MaybeLocal_Set {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Set_Add);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Set_Add);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Set_ptr(this, false);
         let mut args: [DirectHandle_Object; 1] =
             [Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const key) as *const Data, false)];
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeHandle_JSSet(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Cast_JSSet_Object_MaybeHandle(
                 Execution::CallBuiltin(
                     i_isolate,
@@ -17246,14 +17142,9 @@ impl Set {
 
     pub unsafe fn Has(this: *mut Self, context: Local_Context, key: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Set_Has,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Set_Has);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Set_ptr(this, false);
         let mut result = DirectHandle_Object::new();
         let mut args: [DirectHandle_Object; 1] =
@@ -17274,14 +17165,9 @@ impl Set {
 
     pub unsafe fn Delete(this: *mut Self, context: Local_Context, key: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
-        EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
-            i_isolate,
-            context,
-            runtime_call_counter_id::kAPI_Set_Delete,
-        );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        rt::local!(api_scope, EnterV8Scope);
+        EnterV8Scope::ctor_Isolate_ptr_93fc(api_scope, i_isolate, context, runtime_call_counter_id::kAPI_Set_Delete);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Set_ptr(this, false);
         let mut result = DirectHandle_Object::new();
         let mut args: [DirectHandle_Object; 1] =
@@ -17399,10 +17285,10 @@ impl Set {
 
 impl Promise_Resolver {
     pub unsafe fn New(context: Local_Context) -> MaybeLocal_Resolver {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Promise_Resolver_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Promise_Resolver_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let result: Local_Resolver = Utils::ToLocal_Handle_JSObject(Cast_JSObject_JSPromise_Handle(
             Factory::NewJSPromise(Isolate::factory(i_isolate), DirectHandle_Object::new()),
             SourceLocation::CurrentIfDebug(),
@@ -17415,7 +17301,7 @@ impl Promise_Resolver {
             return MaybeLocal_Resolver::new();
         }
         MaybeLocal_Resolver::new_Resolver(EnterV8InternalScope_InternalEscapableScope_0::Escape_Resolver(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             result,
         ))
     }
@@ -17427,14 +17313,14 @@ impl Promise_Resolver {
 
     pub unsafe fn Resolve(this: *mut Self, context: Local_Context, value: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Promise_Resolver_Resolve,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this as *const Object, false);
         let promise = Cast_JSPromise_422a(self_, SourceLocation::CurrentIfDebug());
         if JSPromise::is_native_resolver_invoked(promise.op_arrow().op_arrow().op_arrow()) {
@@ -17456,14 +17342,14 @@ impl Promise_Resolver {
 
     pub unsafe fn Reject(this: *mut Self, context: Local_Context, value: Local_Value) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8Scope);
+        rt::local!(api_scope, EnterV8Scope);
         EnterV8Scope::ctor_Isolate_ptr_93fc(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Promise_Resolver_Reject,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let self_ = Utils::OpenDirectHandle_Object_ptr(this as *const Object, false);
         let promise = Cast_JSPromise_422a(self_, SourceLocation::CurrentIfDebug());
         if JSPromise::is_native_resolver_invoked(promise.op_arrow().op_arrow().op_arrow()) {
@@ -17486,10 +17372,10 @@ impl Promise_Resolver {
 
 impl Promise {
     pub unsafe fn Catch(this: *mut Self, context: Local_Context, handler: Local_Function) -> MaybeLocal_Promise {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Promise_Catch);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Promise_Catch);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Promise_ptr(this, false);
         let return_promise = Factory::NewJSPromise(
             Isolate::factory(i_isolate),
@@ -17519,16 +17405,16 @@ impl Promise {
             return MaybeLocal_Promise::new();
         }
         MaybeLocal_Promise::new_Promise(EnterV8InternalScope_InternalEscapableScope_0::Escape_Promise(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_Handle_JSPromise(return_promise),
         ))
     }
 
     pub unsafe fn Then(this: *mut Self, context: Local_Context, handler: Local_Function) -> MaybeLocal_Promise {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Promise_Then);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Promise_Then);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Promise_ptr(this, false);
         let return_promise = Factory::NewJSPromise(
             Isolate::factory(i_isolate),
@@ -17558,7 +17444,7 @@ impl Promise {
             return MaybeLocal_Promise::new();
         }
         MaybeLocal_Promise::new_Promise(EnterV8InternalScope_InternalEscapableScope_0::Escape_Promise(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_Handle_JSPromise(return_promise),
         ))
     }
@@ -17569,10 +17455,10 @@ impl Promise {
         on_fulfilled: Local_Function,
         on_rejected: Local_Function,
     ) -> MaybeLocal_Promise {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Promise_Then);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Promise_Then);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::OpenDirectHandle_Promise_ptr(this, false);
         let return_promise = Factory::NewJSPromise(
             Isolate::factory(i_isolate),
@@ -17603,7 +17489,7 @@ impl Promise {
             return MaybeLocal_Promise::new();
         }
         MaybeLocal_Promise::new_Promise(EnterV8InternalScope_InternalEscapableScope_0::Escape_Promise(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             Utils::ToLocal_Handle_JSPromise(return_promise),
         ))
     }
@@ -17696,17 +17582,17 @@ impl Proxy {
         local_target: Local_Object,
         local_handler: Local_Object,
     ) -> MaybeLocal_Proxy {
-        let mut api_scope = rt::room!(PrepareForExecutionScope);
-        PrepareForExecutionScope::ctor(&raw mut api_scope, context, runtime_call_counter_id::kAPI_Proxy_New);
-        let _api_scope = rt::guard(&raw mut api_scope);
-        let i_isolate = PrepareForExecutionScope::i_isolate(&raw const api_scope);
+        rt::local!(api_scope, PrepareForExecutionScope);
+        PrepareForExecutionScope::ctor(api_scope, context, runtime_call_counter_id::kAPI_Proxy_New);
+        let _api_scope = rt::guard(api_scope);
+        let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let target = Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const local_target), false);
         let handler = Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const local_handler), false);
         // The API doesn't distinguish revocable proxies, so we must assume that all
         // objects created through it are revocable.
         let api_proxies_assumed_revocable: bool = true;
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_JSProxy(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             JSProxy::New(
                 i_isolate,
                 DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(target),
@@ -17771,15 +17657,15 @@ impl CompiledWasmModule {
                 h,
             );
         }
-        let mut wasm_serializer = rt::room!(WasmSerializer);
-        WasmSerializer::ctor(&raw mut wasm_serializer, (*this).native_module_.get());
-        let _wasm_serializer = rt::guard(&raw mut wasm_serializer);
-        let buffer_size = WasmSerializer::GetSerializedNativeModuleSize(&raw const wasm_serializer);
+        rt::local!(wasm_serializer, WasmSerializer);
+        WasmSerializer::ctor(wasm_serializer, (*this).native_module_.get());
+        let _wasm_serializer = rt::guard(wasm_serializer);
+        let buffer_size = WasmSerializer::GetSerializedNativeModuleSize(wasm_serializer);
         let mut buffer = rt::room!(UniqueArray_u8);
         UniqueArray_u8::NewForOverwrite(&raw mut buffer, buffer_size);
         let _buffer = rt::guard(&raw mut buffer);
         if !WasmSerializer::SerializeNativeModule(
-            &raw const wasm_serializer,
+            wasm_serializer,
             Vector_u8::new_u8_18446744073709551615(UniqueArray_u8::as_span(&raw const buffer)),
         ) {
             *ret = OwnedBuffer::new();
@@ -17889,25 +17775,25 @@ impl WasmModuleObject {
         wire_bytes: span_const_u8,
         options: *const WasmModuleObject_CompileOptions,
     ) -> MaybeLocal_WasmModuleObject {
-        let mut compile_imports = rt::room!(CompileTimeImports);
-        CompileTimeImportsFromOptions(&raw mut compile_imports, options);
-        let _compile_imports = rt::guard(&raw mut compile_imports);
-        let mut bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(compile_imports, CompileTimeImports);
+        CompileTimeImportsFromOptions(compile_imports, options);
+        let _compile_imports = rt::guard(compile_imports);
+        rt::local!(bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_span_const_u8(t_1.p(), wire_bytes);
-            UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
         }
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         let i_isolate = v8_isolate as *mut Isolate;
         // We don't check for `IsWasmCodegenAllowed` here, because this function is
         // used for ESM integration, which in terms of security is equivalent to
         // <script> tags rather than to {eval}.
         let mut maybe_compiled = MaybeDirectHandle_WasmModuleObject::new();
         {
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, c"WasmModuleObject::Compile()".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, c"WasmModuleObject::Compile()".as_ptr());
+            let _thrower = rt::guard(thrower);
             let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
             {
                 rt::temp!(t_2, CompileTimeImports);
@@ -17917,12 +17803,12 @@ impl WasmModuleObject {
                     i_isolate,
                     enabled_features,
                     {
-                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), &raw mut compile_imports);
+                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), compile_imports);
                         t_2.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
-                        UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                        UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                         t_3.live()
                     },
                     (*options).source_url,
@@ -18108,14 +17994,14 @@ impl ArrayBuffer {
             }
             return Just_bool_148(true);
         }
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_ArrayBuffer_Detach,
         );
-        let _api_scope_2 = rt::guard(&raw mut api_scope);
+        let _api_scope_2 = rt::guard(api_scope);
         if key.base.base.IsEmpty() {
             return JSArrayBuffer::Detach(obj, false, DirectHandle_Object::new());
         }
@@ -19309,16 +19195,16 @@ impl BigInt {
         words: *const usize,
     ) -> MaybeLocal_BigInt {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope_InternalEscapableScope);
+        rt::local!(api_scope, EnterV8NoScriptScope_InternalEscapableScope);
         EnterV8NoScriptScope_InternalEscapableScope::ctor_Local_Context_4a18(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_BigInt_NewFromWords,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         EnterV8InternalScope_InternalEscapableScope_0::EscapeMaybe_MaybeDirectHandle_BigInt(
-            &raw mut api_scope.base,
+            api_scope as *mut EnterV8InternalScope_InternalEscapableScope_0,
             crate::src::objects::bigint::BigInt::FromWords64(i_isolate, sign_bit, word_count as u32, words),
         )
     }
@@ -20311,13 +20197,13 @@ impl crate::include::v8_isolate::Isolate {
         frames_limit: usize,
         sample_info: *mut SampleInfo,
     ) {
-        let mut regs = rt::room!(RegisterState);
-        RegisterState::ctor_RegisterState_ref(&raw mut regs, state);
-        let _regs = rt::guard(&raw mut regs);
+        rt::local!(regs, RegisterState);
+        RegisterState::ctor_RegisterState_ref(regs, state);
+        let _regs = rt::guard(regs);
         let i_isolate = this as *mut Isolate;
         if TickSample::GetStackSample(
             i_isolate,
-            &raw mut regs,
+            regs,
             TickSample::kSkipCEntryFrame,
             frames,
             frames_limit,
@@ -20523,13 +20409,13 @@ impl crate::include::v8_isolate::Isolate {
     pub unsafe fn LowMemoryNotification(this: *mut Self) {
         let i_isolate = this as *mut Isolate;
         {
-            let mut idle_notification_scope = rt::room!(NestedTimedHistogramScope);
+            rt::local!(idle_notification_scope, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut idle_notification_scope,
+                idle_notification_scope,
                 Counters::gc_low_memory_notification(Isolate::counters(i_isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _idle_notification_scope = rt::guard(&raw mut idle_notification_scope);
+            let _idle_notification_scope = rt::guard(idle_notification_scope);
             let mut trace_event_unique_category_group_enabled10920: *const u8 =
                 Acquire_Load_isize(Isolate_LowMemoryNotification_trace_event_unique_atomic10920.p()) as usize
                     as *const u8;
@@ -20860,9 +20746,9 @@ impl crate::include::v8_isolate::Isolate {
 
     pub unsafe fn InstallConditionalFeatures(this: *mut Self, context: Local_Context) {
         let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(this));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let i_isolate = this as *mut Isolate;
         if Isolate::is_execution_terminating(i_isolate) {
             return;
@@ -21110,13 +20996,13 @@ impl crate::include::v8_isolate::Isolate {
 
     pub unsafe fn ValidateAndCanonicalizeUnicodeLocaleId(ret: *mut Maybe_string, this: *mut Self, tag: string_view) {
         let i_isolate = this as *mut Isolate;
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_RuntimeCallCounterId(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             runtime_call_counter_id::kAPI_Isolate_ValidateAndCanonicalizeUnicodeLocaleId,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         Intl::ValidateAndCanonicalizeUnicodeLocaleId(ret, i_isolate, tag);
     }
 
@@ -21227,9 +21113,9 @@ impl String__Utf8Value {
         let context = crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate);
         let _api_scope = rt::scoped(EnterV8BasicScope::new(i_isolate));
         let _scope = rt::scoped(HandleScope::new(i_isolate));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_isolate);
+        let _try_catch = rt::guard(try_catch);
         let mut str_ = Local_String_::new();
         if !MaybeLocal_String_::ToLocal_String_(
             &Value::ToString(Local_Value::op_arrow(&raw const obj), context),
@@ -21264,9 +21150,9 @@ impl String__Value {
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         let context = crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate);
         let _api_scope = rt::scoped(EnterV8BasicScope::new(i_isolate));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_isolate);
+        let _try_catch = rt::guard(try_catch);
         let mut str_ = Local_String_::new();
         if !MaybeLocal_String_::ToLocal_String_(
             &Value::ToString(Local_Value::op_arrow(&raw const obj), context),
@@ -21686,14 +21572,14 @@ impl Exception {
 
     pub unsafe fn CaptureStackTrace(context: Local_Context, object: Local_Object) -> Maybe_bool {
         let i_isolate = Isolate::Current();
-        let mut api_scope = rt::room!(EnterV8NoScriptScope);
+        rt::local!(api_scope, EnterV8NoScriptScope);
         EnterV8NoScriptScope::ctor_Local_Context_7d93(
-            &raw mut api_scope,
+            api_scope,
             i_isolate,
             context,
             runtime_call_counter_id::kAPI_Exception_CaptureStackTrace,
         );
-        let _api_scope = rt::guard(&raw mut api_scope);
+        let _api_scope = rt::guard(api_scope);
         let obj = Utils::OpenHandle_Object_ptr(Local_Object::op_deref(&raw const object), false);
         if !IsJSObject_Tagged_HeapObject(obj.op_deref().base) {
             return Just_bool_148(false);
@@ -22085,23 +21971,23 @@ impl crate::include::v8_profiler::CpuProfiler {
     }
 
     pub unsafe fn Start(this: *mut Self, title: Local_String_, record_samples: bool) -> CpuProfilingResult {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             if record_samples { CpuProfilingOptions::kNoSampleLimit } else { 0 },
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kUnspecified,
         );
-        let _options = rt::guard(&raw mut options);
+        let _options = rt::guard(options);
         {
             rt::temp!(t_1, CpuProfilingOptions);
             CpuProfiler::StartProfiling_Tagged_String_(
                 this as *mut CpuProfiler,
                 Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const title), false).op_deref(),
                 {
-                    CpuProfilingOptions::ctor(t_1.p(), &raw mut options);
+                    CpuProfilingOptions::ctor(t_1.p(), options);
                     t_1.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
@@ -22116,23 +22002,23 @@ impl crate::include::v8_profiler::CpuProfiler {
         record_samples: bool,
         max_samples: u32,
     ) -> CpuProfilingResult {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             mode,
             if record_samples { max_samples } else { 0 },
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kUnspecified,
         );
-        let _options = rt::guard(&raw mut options);
+        let _options = rt::guard(options);
         {
             rt::temp!(t_1, CpuProfilingOptions);
             CpuProfiler::StartProfiling_Tagged_String_(
                 this as *mut CpuProfiler,
                 Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const title), false).op_deref(),
                 {
-                    CpuProfilingOptions::ctor(t_1.p(), &raw mut options);
+                    CpuProfilingOptions::ctor(t_1.p(), options);
                     t_1.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
@@ -22427,10 +22313,10 @@ impl HeapSnapshot {
             c"v8::HeapSnapshot::Serialize".as_ptr(),
             c"Invalid stream chunk size".as_ptr(),
         );
-        let mut serializer = rt::room!(HeapSnapshotJSONSerializer);
-        HeapSnapshotJSONSerializer::ctor(&raw mut serializer, ToInternal_HeapSnapshot_ptr(this));
-        let _serializer = rt::guard(&raw mut serializer);
-        HeapSnapshotJSONSerializer::Serialize(&raw mut serializer, stream);
+        rt::local!(serializer, HeapSnapshotJSONSerializer);
+        HeapSnapshotJSONSerializer::ctor(serializer, ToInternal_HeapSnapshot_ptr(this));
+        let _serializer = rt::guard(serializer);
+        HeapSnapshotJSONSerializer::Serialize(serializer, stream);
     }
 }
 
@@ -22828,15 +22714,15 @@ pub unsafe fn InvokeAccessorGetterCallback(property: Local_Name, info: *const Pr
             return;
         }
     }
-    let mut call_scope = rt::room!(ExternalCallbackScope);
+    rt::local!(call_scope, ExternalCallbackScope);
     ExternalCallbackScope::ctor(
-        &raw mut call_scope,
+        call_scope,
         i_isolate,
         rt::fn_address(getter),
         exception_context::kAttributeGet,
         info as *const rt::c_void,
     );
-    let _call_scope = rt::guard(&raw mut call_scope);
+    let _call_scope = rt::guard(call_scope);
     rt::known(getter)(rt::same_bytes(property), info);
 }
 
@@ -22857,15 +22743,15 @@ pub unsafe fn InvokeNamedInterceptorGetterCallback(
     {
         return 0;
     }
-    let mut call_scope = rt::room!(ExternalCallbackScope);
+    rt::local!(call_scope, ExternalCallbackScope);
     ExternalCallbackScope::ctor(
-        &raw mut call_scope,
+        call_scope,
         i_isolate,
         rt::fn_address(getter),
         exception_context::kNamedGetter,
         info as *const rt::c_void,
     );
-    let _call_scope = rt::guard(&raw mut call_scope);
+    let _call_scope = rt::guard(call_scope);
     let intercepted: Intercepted = rt::known(getter)(rt::same_bytes(property), info);
     intercepted
 }
@@ -22888,15 +22774,15 @@ pub unsafe fn InvokeNamedInterceptorSetterCallback(
     {
         return 0;
     }
-    let mut call_scope = rt::room!(ExternalCallbackScope);
+    rt::local!(call_scope, ExternalCallbackScope);
     ExternalCallbackScope::ctor(
-        &raw mut call_scope,
+        call_scope,
         i_isolate,
         rt::fn_address(setter),
         exception_context::kNamedSetter,
         info as *const rt::c_void,
     );
-    let _call_scope = rt::guard(&raw mut call_scope);
+    let _call_scope = rt::guard(call_scope);
     let intercepted: Intercepted = rt::known(setter)(rt::same_bytes(property), rt::same_bytes(value), info);
     intercepted
 }
@@ -22932,9 +22818,9 @@ pub unsafe fn InvokeFunctionCallback(info: *const FunctionCallbackInfo_Value, mo
         }
         _ => {}
     }
-    let mut call_scope = rt::room!(ExternalCallbackScope);
+    rt::local!(call_scope, ExternalCallbackScope);
     ExternalCallbackScope::ctor(
-        &raw mut call_scope,
+        call_scope,
         i_isolate,
         rt::fn_address(callback),
         if FunctionCallbackInfo_Value::IsConstructCall(info) {
@@ -22944,7 +22830,7 @@ pub unsafe fn InvokeFunctionCallback(info: *const FunctionCallbackInfo_Value, mo
         },
         info as *const rt::c_void,
     );
-    let _call_scope = rt::guard(&raw mut call_scope);
+    let _call_scope = rt::guard(call_scope);
     rt::known(callback)(info);
 }
 
@@ -22969,9 +22855,9 @@ pub unsafe fn InvokeFinalizationRegistryCleanupFromTask(
         return;
     }
     let api_context = Utils::ToLocal_DirectHandle_NativeContext(native_context);
-    let mut call_depth_scope = rt::room!(CallDepthScope_1);
-    CallDepthScope_1::ctor(&raw mut call_depth_scope, i_isolate, api_context);
-    let _call_depth_scope = rt::guard(&raw mut call_depth_scope);
+    rt::local!(call_depth_scope, CallDepthScope_1);
+    CallDepthScope_1::ctor(call_depth_scope, i_isolate, api_context);
+    let _call_depth_scope = rt::guard(call_depth_scope);
     let _state = rt::scoped(VMState_5::new(i_isolate));
     JSFinalizationRegistry::Cleanup(i_isolate, finalization_registry);
 }
@@ -23376,7 +23262,7 @@ impl SourceLocation {
             return;
         }
         {
-            rt::large_temp!(t_1, ostringstream);
+            rt::temp!(t_1, ostringstream);
             ostringstream::ctor(t_1.p());
             ostringstream::str_(
                 ret,

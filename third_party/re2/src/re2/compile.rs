@@ -1188,7 +1188,7 @@ impl Compiler {
     // to run over the input string backward (reverses all concatenations).
     // The reversed flag is also recorded in the returned program.
     pub unsafe fn Compile(re: *mut Regexp, reversed: bool, max_mem: isize) -> *mut Prog {
-        rt::large!(c, Self);
+        rt::local!(c, Self);
         Self::ctor(c);
         let _c = rt::guard(c);
         Self::Setup(c, Regexp::parse_flags(re), max_mem, RE2::UNANCHORED);
@@ -1252,12 +1252,12 @@ impl Compiler {
         Prog::Flatten((*this).prog_);
         Prog::ComputeByteMap((*this).prog_);
         if !Prog::reversed((*this).prog_) {
-            let mut prefix = rt::room!(string);
-            string::ctor(&raw mut prefix);
-            let _prefix = rt::guard(&raw mut prefix);
+            rt::local!(prefix, string);
+            string::ctor(prefix);
+            let _prefix = rt::guard(prefix);
             let mut prefix_foldcase = false;
-            if Regexp::RequiredPrefixForAccel(re, &raw mut prefix, &raw mut prefix_foldcase) {
-                Prog::ConfigurePrefixAccel((*this).prog_, &raw const prefix, prefix_foldcase);
+            if Regexp::RequiredPrefixForAccel(re, prefix, &raw mut prefix_foldcase) {
+                Prog::ConfigurePrefixAccel((*this).prog_, prefix, prefix_foldcase);
             }
         }
         // Record remaining memory for DFA.
@@ -1298,7 +1298,7 @@ impl Compiler {
 
     // Compiles RE set to Prog.
     pub unsafe fn CompileSet(re: *mut Regexp, anchor: RE2_Anchor, max_mem: isize) -> *mut Prog {
-        rt::large!(c, Self);
+        rt::local!(c, Self);
         Self::ctor(c);
         let _c = rt::guard(c);
         Self::Setup(c, Regexp::parse_flags(re), max_mem, anchor);

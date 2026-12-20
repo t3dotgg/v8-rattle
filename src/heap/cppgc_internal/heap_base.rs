@@ -150,30 +150,30 @@ impl AgeTableResetter {
 
 impl CheckedAllocationSampler {
     pub unsafe fn GetSampleInterval(this: *const Self) -> usize {
-        let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _no_gc = rt::guard(&raw mut no_gc);
+        rt::local!(no_gc, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _no_gc = rt::guard(no_gc);
         ((**((*this).sampler_ as *const *const AllocationSampler_vtable)).GetSampleInterval)((*this).sampler_)
     }
 
     pub unsafe fn OnAllocated(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _no_gc = rt::guard(&raw mut no_gc);
+        rt::local!(no_gc, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _no_gc = rt::guard(no_gc);
         ((**((*this).sampler_ as *const *const AllocationSampler_vtable)).OnAllocated)((*this).sampler_, address, size)
     }
 
     pub unsafe fn OnFreed(this: *mut Self, address: *mut rt::c_void) {
-        let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _no_gc = rt::guard(&raw mut no_gc);
+        rt::local!(no_gc, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _no_gc = rt::guard(no_gc);
         ((**((*this).sampler_ as *const *const AllocationSampler_vtable)).OnFreed)((*this).sampler_, address);
     }
 
     pub unsafe fn OnMove(this: *mut Self, from: *mut rt::c_void, to: *mut rt::c_void, size: usize) -> bool {
-        let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _no_gc = rt::guard(&raw mut no_gc);
+        rt::local!(no_gc, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(no_gc, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _no_gc = rt::guard(no_gc);
         ((**((*this).sampler_ as *const *const AllocationSampler_vtable)).OnMove)((*this).sampler_, from, to, size)
     }
 }
@@ -373,9 +373,9 @@ impl HeapBase {
 
     pub unsafe fn ExecutePreFinalizers(this: *mut Self) -> usize {
         // Pre finalizers are forbidden from allocating objects.
-        let mut no_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut no_gc_scope, &raw mut (*this).base_HeapHandle);
-        let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+        rt::local!(no_gc_scope, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(no_gc_scope, &raw mut (*this).base_HeapHandle);
+        let _no_gc_scope = rt::guard(no_gc_scope);
         PreFinalizerHandler::InvokePreFinalizers((*this).prefinalizer_handler_.op_arrow());
         PreFinalizerHandler::ExtractBytesAllocatedInPrefinalizers((*this).prefinalizer_handler_.op_arrow())
     }
@@ -424,9 +424,9 @@ impl HeapBase {
             PersistentRegionBase::ClearAllUsedNodes(&raw mut (*this).strong_persistent_region_.base);
             PersistentRegionBase::ClearAllUsedNodes(&raw mut (*this).weak_persistent_region_.base);
             {
-                let mut guard = rt::room!(PersistentRegionLock);
-                PersistentRegionLock::ctor(&raw mut guard);
-                let _guard = rt::guard(&raw mut guard);
+                rt::local!(guard, PersistentRegionLock);
+                PersistentRegionLock::ctor(guard);
+                let _guard = rt::guard(guard);
                 CrossThreadPersistentRegion::ClearAllUsedNodes(&raw mut (*this).strong_cross_thread_persistent_region_);
                 CrossThreadPersistentRegion::ClearAllUsedNodes(&raw mut (*this).weak_cross_thread_persistent_region_);
             }
@@ -434,8 +434,8 @@ impl HeapBase {
                 // Unmark the heap so that the sweeper destructs all objects.
                 // TODO(chromium:1029379): Merge two heap iterations (unmarking +
                 // sweeping) into forced finalization.
-                let mut unmarker = rt::room!(SequentialUnmarker);
-                SequentialUnmarker::ctor(&raw mut unmarker, Self::raw_heap(this));
+                rt::local!(unmarker, SequentialUnmarker);
+                SequentialUnmarker::ctor(unmarker, Self::raw_heap(this));
             }
             (*this).in_atomic_pause_ = true;
             StatsCollector::NotifyMarkingStarted(
@@ -476,9 +476,9 @@ impl HeapBase {
             CmpEQImpl_u32_usize(0, PersistentRegionBase::NodesInUse(&raw const (*this).weak_persistent_region_.base));
         rt::check!(_cmp, V8_Fatal, c"0u == weak_persistent_region_.NodesInUse()");
         {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard_2 = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard_2 = rt::guard(guard);
             let _cmp = CmpEQImpl_u32_usize(
                 0,
                 CrossThreadPersistentRegion::NodesInUse(&raw const (*this).strong_cross_thread_persistent_region_),
@@ -506,9 +506,9 @@ pub struct HeapBase_Terminate_Lambda {
 impl HeapBase_Terminate_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         CrossThreadPersistentRegion::NodesInUse(&raw const (*(*this).this_).strong_cross_thread_persistent_region_) != 0
             || CrossThreadPersistentRegion::NodesInUse(&raw const (*(*this).this_).weak_cross_thread_persistent_region_)
                 != 0

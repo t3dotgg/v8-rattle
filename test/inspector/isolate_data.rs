@@ -96,13 +96,13 @@ pub const kContextGroupIdIndex: i32 = 3;
 
 pub unsafe fn Print(isolate: *mut Isolate, string: *const StringView) {
     let v8_string = ToV8String_StringView_ref(isolate, string);
-    let mut utf8_string = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8_string, isolate, Local_Value::new_String_(v8_string));
-    let _utf8_string = rt::guard(&raw mut utf8_string);
+    rt::local!(utf8_string, String__Utf8Value);
+    String__Utf8Value::ctor(utf8_string, isolate, Local_Value::new_String_(v8_string));
+    let _utf8_string = rt::guard(utf8_string);
     fwrite(
-        String__Utf8Value::op_deref(&raw mut utf8_string) as *const rt::c_void,
+        String__Utf8Value::op_deref(utf8_string) as *const rt::c_void,
         size_of::<i8>(),
-        String__Utf8Value::length(&raw const utf8_string),
+        String__Utf8Value::length(utf8_string),
         *stdout.p(),
     );
 }
@@ -187,7 +187,7 @@ impl InspectorIsolateData {
         (*this).not_inspectable_private_ = Global_Private::new();
         (*this).resource_name_prefix_ = Global_String_::new();
         (*this).additional_console_api_ = Global_String_::new();
-        rt::large!(params, Isolate_CreateParams);
+        rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
         unique_ptr_Allocator::reset(
@@ -343,9 +343,9 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn ResetContextGroup(this: *mut Self, context_group_id: i32) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::resetContextGroup(this_1 as *mut V8InspectorImpl, context_group_id);
     }
@@ -416,13 +416,13 @@ impl InspectorIsolateData {
     ) -> MaybeLocal_Module {
         // TODO(v8:11189) Consider JSON modules support in the InspectorClient
         let data = Self::FromContext(context);
-        let mut str_ = rt::room!(string);
+        rt::local!(str_, string);
         {
             rt::temp!(t_1, String__Utf8Value);
             String__Utf8Value::ctor(t_1.p(), Self::isolate(data), Local_Value::new_String_(specifier));
-            string::ctor_0(&raw mut str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
+            string::ctor_0(str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
         }
-        let _str = rt::guard(&raw mut str_);
+        let _str = rt::guard(str_);
         let maybe_module: MaybeLocal_Module = {
             rt::temp!(t_2, __Cr_vector_u16_afb8d);
             ToVector(t_2.p(), Self::isolate(data), specifier);
@@ -496,9 +496,9 @@ impl InspectorIsolateData {
         session_id: i32,
         context_task_runner: *mut TaskRunner,
     ) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
         if op_eq___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
             rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
@@ -518,9 +518,9 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn SendMessage(this: *mut Self, session_id: i32, message: *const StringView) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
         if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
             let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
@@ -540,16 +540,14 @@ impl InspectorIsolateData {
         reason: *const StringView,
         details: *const StringView,
     ) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         {
-            let mut range_1 = rt::room!(vector_i32);
-            Self::GetSessionIds(&raw mut range_1, this, context_group_id);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for session_id in
-                rt::values(vector_i32::begin(&raw mut range_1).__i_, vector_i32::end(&raw mut range_1).__i_)
-            {
+            rt::local!(range_1, vector_i32);
+            Self::GetSessionIds(range_1, this, context_group_id);
+            let ___range2 = rt::guard(range_1);
+            for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
                 if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
                     let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
@@ -562,9 +560,9 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn Stop(this: *mut Self, session_id: i32) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
         if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
             let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
@@ -580,16 +578,14 @@ impl InspectorIsolateData {
         reason: *const StringView,
         details: *const StringView,
     ) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         {
-            let mut range_1 = rt::room!(vector_i32);
-            Self::GetSessionIds(&raw mut range_1, this, context_group_id);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for session_id in
-                rt::values(vector_i32::begin(&raw mut range_1).__i_, vector_i32::end(&raw mut range_1).__i_)
-            {
+            rt::local!(range_1, vector_i32);
+            Self::GetSessionIds(range_1, this, context_group_id);
+            let ___range2 = rt::guard(range_1);
+            for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
                 if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
                     let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
@@ -606,16 +602,14 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn CancelPauseOnNextStatement(this: *mut Self, context_group_id: i32) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         {
-            let mut range_1 = rt::room!(vector_i32);
-            Self::GetSessionIds(&raw mut range_1, this, context_group_id);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for session_id in
-                rt::values(vector_i32::begin(&raw mut range_1).__i_, vector_i32::end(&raw mut range_1).__i_)
-            {
+            rt::local!(range_1, vector_i32);
+            Self::GetSessionIds(range_1, this, context_group_id);
+            let ___range2 = rt::guard(range_1);
+            for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
                 if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
                     let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
@@ -628,57 +622,57 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn AsyncTaskScheduled(this: *mut Self, name: *const StringView, task: *mut rt::c_void, recurring: bool) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::asyncTaskScheduled(this_1 as *mut V8InspectorImpl, *name, task, recurring);
     }
 
     pub unsafe fn AsyncTaskStarted(this: *mut Self, task: *mut rt::c_void) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::asyncTaskStarted(this_1 as *mut V8InspectorImpl, task);
     }
 
     pub unsafe fn AsyncTaskFinished(this: *mut Self, task: *mut rt::c_void) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::asyncTaskFinished(this_1 as *mut V8InspectorImpl, task);
     }
 
     pub unsafe fn StoreCurrentStackTrace(this: *mut Self, description: *const StringView) -> V8StackTraceId {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::storeCurrentStackTrace(this_1 as *mut V8InspectorImpl, *description)
     }
 
     pub unsafe fn ExternalAsyncTaskStarted(this: *mut Self, parent: *const V8StackTraceId) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::externalAsyncTaskStarted(this_1 as *mut V8InspectorImpl, parent);
     }
 
     pub unsafe fn ExternalAsyncTaskFinished(this: *mut Self, parent: *const V8StackTraceId) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::externalAsyncTaskFinished(this_1 as *mut V8InspectorImpl, parent);
     }
 
     pub unsafe fn AddInspectedObject(this: *mut Self, session_id: i32, object: Local_Value) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
         if op_eq___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
             return;
@@ -700,16 +694,16 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn SetMaxAsyncTaskStacksForTest(this: *mut Self, limit: i32) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         SetMaxAsyncTaskStacksForTest((*this).inspector_.get(), limit);
     }
 
     pub unsafe fn DumpAsyncTaskStacksStateForTest(this: *mut Self) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         DumpAsyncTaskStacksStateForTest((*this).inspector_.get());
     }
 
@@ -745,12 +739,12 @@ impl InspectorIsolateData {
             .wrapping_add(1);
         }
         let detailed_message = StringView::new();
-        let mut message_text_string = rt::room!(__Cr_vector_u16_afb8d);
-        ToVector(&raw mut message_text_string, isolate, Message::Get(Local_Message::op_arrow(&raw const message)));
-        let _message_text_string = rt::guard(&raw mut message_text_string);
+        rt::local!(message_text_string, __Cr_vector_u16_afb8d);
+        ToVector(message_text_string, isolate, Message::Get(Local_Message::op_arrow(&raw const message)));
+        let _message_text_string = rt::guard(message_text_string);
         let message_text = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut message_text_string),
-            __Cr_vector_u16_afb8d::size(&raw const message_text_string),
+            __Cr_vector_u16_afb8d::data(message_text_string),
+            __Cr_vector_u16_afb8d::size(message_text_string),
         );
         let mut url_string = __Cr_vector_u16_afb8d::new();
         let _url_string = rt::guard(&raw mut url_string);
@@ -776,9 +770,9 @@ impl InspectorIsolateData {
             __Cr_vector_u16_afb8d::data(&raw mut url_string),
             __Cr_vector_u16_afb8d::size(&raw const url_string),
         );
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, isolate);
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, isolate);
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         V8InspectorImpl::exceptionThrown(
             inspector as *mut V8InspectorImpl,
             context,
@@ -822,9 +816,9 @@ impl InspectorIsolateData {
                 return;
             }
             let inspector: *mut V8Inspector = (*Self::FromContext(context)).inspector_.get();
-            let mut seal_handle_scope = rt::room!(SealHandleScope);
-            SealHandleScope::ctor(&raw mut seal_handle_scope, isolate);
-            let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+            rt::local!(seal_handle_scope, SealHandleScope);
+            SealHandleScope::ctor(seal_handle_scope, isolate);
+            let _seal_handle_scope = rt::guard(seal_handle_scope);
             let reason_str: *const i8 = c"Handler added to rejected promise".as_ptr();
             V8InspectorImpl::exceptionRevoked(
                 inspector as *mut V8InspectorImpl,
@@ -851,17 +845,17 @@ impl InspectorIsolateData {
     pub unsafe fn FireContextCreated(this: *mut Self, context: Local_Context, context_group_id: i32, name: StringView) {
         let mut info = V8ContextInfo::new(context, context_group_id, name);
         info.hasMemoryOnConsole = true;
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::contextCreated(this_1 as *mut V8InspectorImpl, &raw const info);
     }
 
     pub unsafe fn FireContextDestroyed(this: *mut Self, context: Local_Context) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::contextDestroyed(this_1 as *mut V8InspectorImpl, context);
     }
@@ -898,9 +892,9 @@ impl InspectorIsolateData {
 
     pub unsafe fn isInspectableHeapObject(this: *mut Self, object: Local_Object) -> bool {
         let context = Isolate::GetCurrentContext(Self::isolate(this));
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
         !Object::HasPrivate(
             Local_Object::op_arrow(&raw const object),
             context,
@@ -959,32 +953,32 @@ impl InspectorIsolateData {
     }
 
     pub unsafe fn runMessageLoopOnPause(this: *mut Self, p1: i32) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         // Pumping the message loop below may trigger the execution of a stackless
         // GC. We need to override the embedder stack state, to force scanning the
         // stack, if this happens.
         let heap = crate::src::execution::isolate::Isolate::heap(
             TaskRunner::isolate((*this).task_runner_) as *mut crate::src::execution::isolate::Isolate
         );
-        let mut scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut scope,
+            scope,
             heap,
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kMayContainHeapPointers,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         TaskRunner::RunMessageLoop((*this).task_runner_, true);
     }
 
     pub unsafe fn runIfWaitingForDebugger(this: *mut Self, p1: i32) { Self::quitMessageLoopOnPause(this); }
 
     pub unsafe fn quitMessageLoopOnPause(this: *mut Self) {
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, Self::isolate(this));
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         TaskRunner::QuitMessageLoop((*this).task_runner_);
     }
 
@@ -997,9 +991,9 @@ impl InspectorIsolateData {
         // kHasSideEffect). The function body is irrelevant; only the side effect type
         // matters for the IsUnsafeCommandLineAPIFn check in v8-console.cc.
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let noop = InspectorIsolateData_installAdditionalCommandLineAPI_Lambda { _empty: 0 };
             let fn_ = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
                 context,
@@ -1041,12 +1035,12 @@ impl InspectorIsolateData {
         );
         rt::check!(_cmp, V8_Fatal, c"v8::Isolate::GetCurrent() == isolate()");
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope_2 = rt::guard(&raw mut context_scope);
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope_2 = rt::guard(context_scope);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(String_::NewFromUtf8Literal_21(
                 Self::isolate(this),
                 c"internal-console-api".as_ptr() as *const [i8; 21],
@@ -1064,7 +1058,7 @@ impl InspectorIsolateData {
         );
         let mut scriptSource = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             PersistentBase_String_::Get(&raw const (*this).additional_console_api_.base, Self::isolate(this)),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );

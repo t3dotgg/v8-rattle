@@ -1243,7 +1243,7 @@ pub unsafe fn StringReplaceGlobalRegExpWithString(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
-    rt::large!(compiled_replacement, CompiledReplacement);
+    rt::local!(compiled_replacement, CompiledReplacement);
     CompiledReplacement::ctor(compiled_replacement, isolate);
     let _compiled_replacement = rt::guard(compiled_replacement);
     let simple_replace = CompiledReplacement::Compile(
@@ -1279,22 +1279,17 @@ pub unsafe fn StringReplaceGlobalRegExpWithString(
             );
         }
     }
-    let mut runner = rt::room!(GlobalExecRunner);
-    GlobalExecRunner::ctor(
-        &raw mut runner,
-        direct_handle_RegExpData(regexp_data.op_deref(), isolate),
-        subject,
-        isolate,
-    );
-    let _runner = rt::guard(&raw mut runner);
-    if GlobalExecRunner::HasException(&raw const runner) {
+    rt::local!(runner, GlobalExecRunner);
+    GlobalExecRunner::ctor(runner, direct_handle_RegExpData(regexp_data.op_deref(), isolate), subject, isolate);
+    let _runner = rt::guard(runner);
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
-    let mut current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+    let mut current_match = GlobalExecRunner::FetchNext(runner);
     if current_match.is_null() {
-        if GlobalExecRunner::HasException(&raw const runner) {
+        if GlobalExecRunner::HasException(runner) {
             return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
             );
@@ -1308,44 +1303,44 @@ pub unsafe fn StringReplaceGlobalRegExpWithString(
         CompiledReplacement::parts(compiled_replacement).wrapping_add(1).wrapping_mul(4).wrapping_add(1);
     // TODO(v8:12843): improve the situation where the expected_parts exceeds
     // the maximum size of the backing store.
-    let mut builder = rt::room!(ReplacementStringBuilder);
-    ReplacementStringBuilder::ctor(&raw mut builder, Isolate::heap(isolate), subject, expected_parts);
+    rt::local!(builder, ReplacementStringBuilder);
+    ReplacementStringBuilder::ctor(builder, Isolate::heap(isolate), subject, expected_parts);
     let mut prev: i32 = 0;
     loop {
         let start = *current_match.add(0);
         let end = *current_match.add(1);
         if prev < start {
-            ReplacementStringBuilder::AddSubjectSlice(&raw mut builder, prev, start);
+            ReplacementStringBuilder::AddSubjectSlice(builder, prev, start);
         }
         if simple_replace {
-            ReplacementStringBuilder::AddString(&raw mut builder, replacement);
+            ReplacementStringBuilder::AddString(builder, replacement);
         } else {
-            CompiledReplacement::Apply(compiled_replacement, &raw mut builder, start, end, current_match);
+            CompiledReplacement::Apply(compiled_replacement, builder, start, end, current_match);
         }
         prev = end;
-        current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+        current_match = GlobalExecRunner::FetchNext(runner);
         if current_match.is_null() {
             break;
         }
     }
-    if GlobalExecRunner::HasException(&raw const runner) {
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
     if prev < subject_length {
-        ReplacementStringBuilder::AddSubjectSlice(&raw mut builder, prev, subject_length);
+        ReplacementStringBuilder::AddSubjectSlice(builder, prev, subject_length);
     }
     RegExp::SetLastMatchInfo(
         isolate,
         last_match_info,
         subject,
         capture_count,
-        GlobalExecRunner::LastSuccessfulMatch(&raw const runner),
+        GlobalExecRunner::LastSuccessfulMatch(runner),
     );
     let mut result__ = DirectHandle_String_::new();
     let isolate__ = isolate;
-    if !ReplacementStringBuilder::ToString(&raw mut builder).To_String_(&raw mut result__) {
+    if !ReplacementStringBuilder::ToString(builder).To_String_(&raw mut result__) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception(),
         );
@@ -1385,22 +1380,17 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
             );
         }
     }
-    let mut runner = rt::room!(GlobalExecRunner);
-    GlobalExecRunner::ctor(
-        &raw mut runner,
-        direct_handle_RegExpData(regexp_data.op_deref(), isolate),
-        subject,
-        isolate,
-    );
-    let _runner = rt::guard(&raw mut runner);
-    if GlobalExecRunner::HasException(&raw const runner) {
+    rt::local!(runner, GlobalExecRunner);
+    GlobalExecRunner::ctor(runner, direct_handle_RegExpData(regexp_data.op_deref(), isolate), subject, isolate);
+    let _runner = rt::guard(runner);
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
-    let mut current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+    let mut current_match = GlobalExecRunner::FetchNext(runner);
     if current_match.is_null() {
-        if GlobalExecRunner::HasException(&raw const runner) {
+        if GlobalExecRunner::HasException(runner) {
             return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
             );
@@ -1458,12 +1448,12 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
             position = position.wrapping_add(start.wrapping_sub(prev));
         }
         prev = end;
-        current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+        current_match = GlobalExecRunner::FetchNext(runner);
         if current_match.is_null() {
             break;
         }
     }
-    if GlobalExecRunner::HasException(&raw const runner) {
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
@@ -1473,7 +1463,7 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
         last_match_info,
         subject,
         capture_count,
-        GlobalExecRunner::LastSuccessfulMatch(&raw const runner),
+        GlobalExecRunner::LastSuccessfulMatch(runner),
     );
     if prev < subject_length {
         // Add substring subject[prev;length] to answer string.
@@ -1528,22 +1518,17 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
             );
         }
     }
-    let mut runner = rt::room!(GlobalExecRunner);
-    GlobalExecRunner::ctor(
-        &raw mut runner,
-        direct_handle_RegExpData(regexp_data.op_deref(), isolate),
-        subject,
-        isolate,
-    );
-    let _runner = rt::guard(&raw mut runner);
-    if GlobalExecRunner::HasException(&raw const runner) {
+    rt::local!(runner, GlobalExecRunner);
+    GlobalExecRunner::ctor(runner, direct_handle_RegExpData(regexp_data.op_deref(), isolate), subject, isolate);
+    let _runner = rt::guard(runner);
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
-    let mut current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+    let mut current_match = GlobalExecRunner::FetchNext(runner);
     if current_match.is_null() {
-        if GlobalExecRunner::HasException(&raw const runner) {
+        if GlobalExecRunner::HasException(runner) {
             return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
             );
@@ -1601,12 +1586,12 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
             position = position.wrapping_add(start.wrapping_sub(prev));
         }
         prev = end;
-        current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+        current_match = GlobalExecRunner::FetchNext(runner);
         if current_match.is_null() {
             break;
         }
     }
-    if GlobalExecRunner::HasException(&raw const runner) {
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_ExceptionHole(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
@@ -1616,7 +1601,7 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
         last_match_info,
         subject,
         capture_count,
-        GlobalExecRunner::LastSuccessfulMatch(&raw const runner),
+        GlobalExecRunner::LastSuccessfulMatch(runner),
     );
     if prev < subject_length {
         // Add substring subject[prev;length] to answer string.
@@ -2362,25 +2347,25 @@ pub unsafe fn local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_Di
             SearchRegExpMultiple_1_Lambda::call(f_get_capture, capture_ix),
             isolate,
         );
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(groups),
             DirectHandle_Name::new_String__DirectHandle_String_(capture_name),
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(groups),
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::IsFound(&raw const it) {
+        if LookupIterator::IsFound(it) {
             if !IsUndefined(capture_value.op_deref()) {
                 rt::check!(
-                    Maybe_bool::ToChecked(&Object::SetDataProperty(&raw mut it, capture_value)),
+                    Maybe_bool::ToChecked(&Object::SetDataProperty(it, capture_value)),
                     V8_Fatal,
                     c"Object::SetDataProperty(&it, capture_value).ToChecked()"
                 );
             }
         } else {
-            rt::check!(Object::AddDataProperty(&raw mut it, capture_value, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
+            rt::check!(Object::AddDataProperty(it, capture_value, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
         }
     }
     groups
@@ -2416,25 +2401,25 @@ pub unsafe fn local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_Di
             __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction_Lambda::call(f_get_capture, capture_ix),
             isolate,
         );
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(groups),
             DirectHandle_Name::new_String__DirectHandle_String_(capture_name),
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(groups),
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::IsFound(&raw const it) {
+        if LookupIterator::IsFound(it) {
             if !IsUndefined(capture_value.op_deref()) {
                 rt::check!(
-                    Maybe_bool::ToChecked(&Object::SetDataProperty(&raw mut it, capture_value)),
+                    Maybe_bool::ToChecked(&Object::SetDataProperty(it, capture_value)),
                     V8_Fatal,
                     c"Object::SetDataProperty(&it, capture_value).ToChecked()"
                 );
             }
         } else {
-            rt::check!(Object::AddDataProperty(&raw mut it, capture_value, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
+            rt::check!(Object::AddDataProperty(it, capture_value, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
         }
     }
     groups
@@ -2631,15 +2616,10 @@ pub unsafe fn SearchRegExpMultiple_0(
             }
         }
     }
-    let mut runner = rt::room!(GlobalExecRunner);
-    GlobalExecRunner::ctor(
-        &raw mut runner,
-        direct_handle_RegExpData(regexp_data.op_deref(), isolate),
-        subject,
-        isolate,
-    );
-    let _runner = rt::guard(&raw mut runner);
-    if GlobalExecRunner::HasException(&raw const runner) {
+    rt::local!(runner, GlobalExecRunner);
+    GlobalExecRunner::ctor(runner, direct_handle_RegExpData(regexp_data.op_deref(), isolate), subject, isolate);
+    let _runner = rt::guard(runner);
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_e1bc::new_ReadOnly_ExceptionHole(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
     }
     let mut builder = FixedArrayBuilder::Lazy(isolate);
@@ -2656,7 +2636,7 @@ pub unsafe fn SearchRegExpMultiple_0(
         );
     }
     loop {
-        let current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+        let current_match = GlobalExecRunner::FetchNext(runner);
         if current_match.is_null() {
             break;
         }
@@ -2696,7 +2676,7 @@ pub unsafe fn SearchRegExpMultiple_0(
             );
         }
     }
-    if GlobalExecRunner::HasException(&raw const runner) {
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_e1bc::new_ReadOnly_ExceptionHole(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
     }
     if match_start >= 0 {
@@ -2713,7 +2693,7 @@ pub unsafe fn SearchRegExpMultiple_0(
             last_match_array,
             subject,
             capture_count,
-            GlobalExecRunner::LastSuccessfulMatch(&raw const runner),
+            GlobalExecRunner::LastSuccessfulMatch(runner),
         );
         if subject_length > SearchRegExpMultiple_0_kMinLengthToCache {
             // Store the last successful match into the array for caching.
@@ -2724,7 +2704,7 @@ pub unsafe fn SearchRegExpMultiple_0(
                 allocation_type::kYoung,
                 AllocationHint::new(),
             ));
-            let mut last_match = GlobalExecRunner::LastSuccessfulMatch(&raw const runner);
+            let mut last_match = GlobalExecRunner::LastSuccessfulMatch(runner);
             for i in 0..capture_registers {
                 TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
                     last_match_cache.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
@@ -2833,15 +2813,10 @@ pub unsafe fn SearchRegExpMultiple_1(
             }
         }
     }
-    let mut runner = rt::room!(GlobalExecRunner);
-    GlobalExecRunner::ctor(
-        &raw mut runner,
-        direct_handle_RegExpData(regexp_data.op_deref(), isolate),
-        subject,
-        isolate,
-    );
-    let _runner = rt::guard(&raw mut runner);
-    if GlobalExecRunner::HasException(&raw const runner) {
+    rt::local!(runner, GlobalExecRunner);
+    GlobalExecRunner::ctor(runner, direct_handle_RegExpData(regexp_data.op_deref(), isolate), subject, isolate);
+    let _runner = rt::guard(runner);
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_e1bc::new_ReadOnly_ExceptionHole(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
     }
     let mut builder = FixedArrayBuilder::Lazy(isolate);
@@ -2858,7 +2833,7 @@ pub unsafe fn SearchRegExpMultiple_1(
         );
     }
     loop {
-        let current_match = GlobalExecRunner::FetchNext(&raw mut runner);
+        let current_match = GlobalExecRunner::FetchNext(runner);
         if current_match.is_null() {
             break;
         }
@@ -2982,7 +2957,7 @@ pub unsafe fn SearchRegExpMultiple_1(
             );
         }
     }
-    if GlobalExecRunner::HasException(&raw const runner) {
+    if GlobalExecRunner::HasException(runner) {
         return Tagged_e1bc::new_ReadOnly_ExceptionHole(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
     }
     if match_start >= 0 {
@@ -2999,7 +2974,7 @@ pub unsafe fn SearchRegExpMultiple_1(
             last_match_array,
             subject,
             capture_count,
-            GlobalExecRunner::LastSuccessfulMatch(&raw const runner),
+            GlobalExecRunner::LastSuccessfulMatch(runner),
         );
         if subject_length > SearchRegExpMultiple_1_kMinLengthToCache {
             // Store the last successful match into the array for caching.
@@ -3010,7 +2985,7 @@ pub unsafe fn SearchRegExpMultiple_1(
                 allocation_type::kYoung,
                 AllocationHint::new(),
             ));
-            let mut last_match = GlobalExecRunner::LastSuccessfulMatch(&raw const runner);
+            let mut last_match = GlobalExecRunner::LastSuccessfulMatch(runner);
             for i in 0..capture_registers {
                 TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
                     last_match_cache.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
@@ -3133,10 +3108,10 @@ pub unsafe fn RegExpReplace(
                 SKIP_WRITE_BARRIER,
             );
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             Factory::NewSubString_String__DirectHandle(factory, string, 0, start_index as u32),
         );
         if String_::length(replace.op_arrow().op_arrow().op_arrow()) > 0 {
@@ -3147,10 +3122,10 @@ pub unsafe fn RegExpReplace(
             {
                 return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
             }
-            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, replacement);
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, replacement);
         }
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             Factory::NewSubString_String__DirectHandle(
                 factory,
                 string,
@@ -3158,7 +3133,7 @@ pub unsafe fn RegExpReplace(
                 String_::length(string.op_arrow().op_arrow().op_arrow()),
             ),
         );
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError)
+        IncrementalStringBuilder::Finish(builder, kThrowOnError)
     } else {
         if Utils::SetLastIndex(isolate, DirectHandle_JSReceiver::new_JSRegExp_DirectHandle_JSRegExp(regexp), 0)
             .IsEmpty()
@@ -3334,10 +3309,10 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
             SKIP_WRITE_BARRIER,
         );
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-        &raw mut builder,
+        builder,
         Factory::NewSubString_String__DirectHandle(factory, subject, 0, index as u32),
     );
     // The number of captures plus one for the match.
@@ -3369,34 +3344,33 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
             false,
         );
     }
-    let mut arguments = rt::room!(DirectHandleVector_Object);
-    DirectHandleVector_Object::ctor_Isolate(&raw mut arguments, isolate, argc as usize);
-    let _arguments = rt::guard(&raw mut arguments);
+    rt::local!(arguments, DirectHandleVector_Object);
+    DirectHandleVector_Object::ctor_Isolate(arguments, isolate, argc as usize);
+    let _arguments = rt::guard(arguments);
     let mut cursor: i32 = 0;
     for j in 0..m {
         let mut ok = false;
         let capture =
             DirectHandle_String_::new_String_(Utils::GenericCaptureGetter(isolate, match_indices, j, &raw mut ok));
         if ok {
-            *DirectHandleVector_Object::op_index(&raw mut arguments, cursor as usize) =
+            *DirectHandleVector_Object::op_index(arguments, cursor as usize) =
                 DirectHandle_Object::new_String__DirectHandle_String_(capture);
             cursor = cursor.wrapping_add(1);
         } else {
-            *DirectHandleVector_Object::op_index(&raw mut arguments, cursor as usize) =
-                DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                    factory as *mut FactoryBase_Factory,
-                ));
+            *DirectHandleVector_Object::op_index(arguments, cursor as usize) = DirectHandle_Object::new_Undefined(
+                FactoryBase_Factory::undefined_value(factory as *mut FactoryBase_Factory),
+            );
             cursor = cursor.wrapping_add(1);
         }
     }
-    *DirectHandleVector_Object::op_index(&raw mut arguments, cursor as usize) =
+    *DirectHandleVector_Object::op_index(arguments, cursor as usize) =
         DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(index), isolate));
     cursor = cursor.wrapping_add(1);
-    *DirectHandleVector_Object::op_index(&raw mut arguments, cursor as usize) =
+    *DirectHandleVector_Object::op_index(arguments, cursor as usize) =
         DirectHandle_Object::new_String__DirectHandle_String_(subject);
     cursor = cursor.wrapping_add(1);
     if has_named_captures {
-        *DirectHandleVector_Object::op_index(&raw mut arguments, cursor as usize) = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_DirectHandle_TrustedFixedArray_Lamb_15f8b(isolate, capture_map, &__RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction_Lambda { arguments: &raw mut arguments }));
+        *DirectHandleVector_Object::op_index(arguments, cursor as usize) = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_DirectHandle_TrustedFixedArray_Lamb_15f8b(isolate, capture_map, &__RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction_Lambda { arguments }));
         cursor = cursor.wrapping_add(1);
     }
     let mut replacement_obj = DirectHandle_Object::new();
@@ -3405,8 +3379,7 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
         isolate,
         DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(replace_obj),
         DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(factory as *mut FactoryBase_Factory)),
-        VectorOf_DirectHandleVector_Object_ref(&raw mut arguments)
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+        VectorOf_DirectHandleVector_Object_ref(arguments).to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     )
     .To_Object_DirectHandle_Object_ptr(&raw mut replacement_obj)
     {
@@ -3421,9 +3394,9 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
     }
-    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, replacement);
+    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, replacement);
     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-        &raw mut builder,
+        builder,
         Factory::NewSubString_String__DirectHandle(
             factory,
             subject,
@@ -3433,7 +3406,7 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
     );
     let mut result__ = DirectHandle_String_::new();
     let isolate___6 = isolate;
-    if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
         );
@@ -3906,7 +3879,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
             );
         }
     }
-    rt::large!(results, DirectHandleSmallVector_JSAny_8);
+    rt::local!(results, DirectHandleSmallVector_JSAny_8);
     DirectHandleSmallVector_JSAny_8::ctor_Isolate(results, isolate);
     let _results = rt::guard(results);
     loop {
@@ -3965,8 +3938,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
         }
     }
     // TODO(jgruber): Look into ReplacementStringBuilder instead.
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
     let mut next_source_position: u32 = 0;
     let mut begin_1 = DirectHandleSmallVector_JSAny_8::begin(results);
     let end_1 = DirectHandleSmallVector_JSAny_8::end(results);
@@ -4036,7 +4009,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
             }
             let position: u32 = PositiveNumberToUint32(position_obj.op_deref()).min(length);
             // Do not reserve capacity since captures_length is user-controlled.
-            rt::large!(captures, DirectHandleSmallVector_Object_8);
+            rt::local!(captures, DirectHandleSmallVector_Object_8);
             DirectHandleSmallVector_Object_8::ctor_Isolate(captures, isolate);
             let _captures = rt::guard(captures);
             DirectHandleSmallVector_Object_8::emplace_back_DirectHandle_String__ref(captures, &raw mut match_);
@@ -4098,28 +4071,28 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
                         false,
                     );
                 }
-                let mut call_args = rt::room!(DirectHandleVector_Object);
-                DirectHandleVector_Object::ctor_Isolate(&raw mut call_args, isolate, argc as usize);
-                let _call_args = rt::guard(&raw mut call_args);
+                rt::local!(call_args, DirectHandleVector_Object);
+                DirectHandleVector_Object::ctor_Isolate(call_args, isolate, argc as usize);
+                let _call_args = rt::guard(call_args);
                 let mut cursor: i32 = 0;
                 let mut j: u32 = 0;
                 while (j as usize) < DirectHandleSmallVector_Object_8::size(captures) {
-                    *DirectHandleVector_Object::op_index(&raw mut call_args, cursor as usize) =
+                    *DirectHandleVector_Object::op_index(call_args, cursor as usize) =
                         *DirectHandleSmallVector_Object_8::op_index(captures, j as usize);
                     cursor = cursor.wrapping_add(1);
                     j = j.wrapping_add(1);
                 }
-                *DirectHandleVector_Object::op_index(&raw mut call_args, cursor as usize) =
+                *DirectHandleVector_Object::op_index(call_args, cursor as usize) =
                     DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
                         Smi::FromInt(position as i32),
                         isolate,
                     ));
                 cursor = cursor.wrapping_add(1);
-                *DirectHandleVector_Object::op_index(&raw mut call_args, cursor as usize) =
+                *DirectHandleVector_Object::op_index(call_args, cursor as usize) =
                     DirectHandle_Object::new_String__DirectHandle_String_(string);
                 cursor = cursor.wrapping_add(1);
                 if has_named_captures {
-                    *DirectHandleVector_Object::op_index(&raw mut call_args, cursor as usize) = groups_obj;
+                    *DirectHandleVector_Object::op_index(call_args, cursor as usize) = groups_obj;
                     cursor = cursor.wrapping_add(1);
                 }
                 let mut replacement_obj = DirectHandle_Object::new();
@@ -4130,7 +4103,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
                     DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
                         factory as *mut FactoryBase_Factory,
                     )),
-                    VectorOf_DirectHandleVector_Object_ref(&raw mut call_args)
+                    VectorOf_DirectHandleVector_Object_ref(call_args)
                         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 )
                 .To_Object_DirectHandle_Object_ptr(&raw mut replacement_obj)
@@ -4156,18 +4129,10 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
                         );
                     }
                 }
-                let mut m = rt::room!(VectorBackedMatch);
-                VectorBackedMatch::ctor(
-                    &raw mut m,
-                    isolate,
-                    string,
-                    match_,
-                    position,
-                    VectorOf_ba73(captures),
-                    groups_obj,
-                );
+                rt::local!(m, VectorBackedMatch);
+                VectorBackedMatch::ctor(m, isolate, string, match_, position, VectorOf_ba73(captures), groups_obj);
                 let isolate___23 = isolate;
-                if !String_::GetSubstitution(isolate, &raw mut m as *mut String__Match, replace, 0)
+                if !String_::GetSubstitution(isolate, m as *mut String__Match, replace, 0)
                     .To_String_(&raw mut replacement)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
@@ -4177,10 +4142,10 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
             }
             if position >= next_source_position {
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                    &raw mut builder,
+                    builder,
                     Factory::NewSubString_String__DirectHandle(factory, string, next_source_position, position),
                 );
-                IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, replacement);
+                IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, replacement);
                 next_source_position = position.wrapping_add(match_length as u32);
             }
         }
@@ -4188,13 +4153,13 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
     }
     if next_source_position < length {
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             Factory::NewSubString_String__DirectHandle(factory, string, next_source_position, length),
         );
     }
     let mut result__ = DirectHandle_String_::new();
     let isolate___24 = isolate;
-    if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___24).exception().base.base.base,
         );

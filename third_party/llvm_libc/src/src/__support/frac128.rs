@@ -36,9 +36,9 @@ impl Frac128 {
 
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        let mut v_1 = rt::room!(Frac64);
-        Frac64::ctor(&raw mut v_1, *array_usize_2::op_index_const(&raw const (*this).base.val, 1));
-        v_1
+        rt::local!(v_1, Frac64);
+        Frac64::ctor(v_1, *array_usize_2::op_index_const(&raw const (*this).base.val, 1));
+        *v_1
     }
 
     #[inline]

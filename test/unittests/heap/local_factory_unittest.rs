@@ -79,11 +79,15 @@ pub unsafe fn DecodeUtf8(ret: *mut __Cr_vector_u16_afb8d, string: *const string)
         string::data_const(string),
         string::length(string),
     ));
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, utf8_data);
-    __Cr_vector_u16_afb8d::ctor(ret, decoder.base.utf16_length() as usize);
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, utf8_data);
+    __Cr_vector_u16_afb8d::ctor(ret, (*decoder).base.utf16_length() as usize);
     let _utf16 = rt::guard(ret);
-    Utf8DecoderBase_Utf8Decoder::Decode_u16(&raw mut decoder.base, __Cr_vector_u16_afb8d::op_index(ret, 0), utf8_data);
+    Utf8DecoderBase_Utf8Decoder::Decode_u16(
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
+        __Cr_vector_u16_afb8d::op_index(ret, 0),
+        utf8_data,
+    );
     _utf16.forget();
 }
 
@@ -171,13 +175,13 @@ impl LocalFactoryTest {
 
     #[inline]
     pub unsafe fn ParseProgram(this: *mut Self, source: *const i8) -> *mut FunctionLiteral {
-        let mut utf16_source = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(utf16_source, __Cr_vector_u16_afb8d);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), source, rt::zeroed!(allocator_i8));
-            DecodeUtf8(&raw mut utf16_source, t_1.live());
+            DecodeUtf8(utf16_source, t_1.live());
         }
-        let _utf16_source = rt::guard(&raw mut utf16_source);
+        let _utf16_source = rt::guard(utf16_source);
         // Normally this would be an external string or whatever, we don't have to
         // worry about it for now.
         (*this).source_string_ = Factory::NewStringFromUtf8(
@@ -200,11 +204,11 @@ impl LocalFactoryTest {
         ParseInfo::set_character_stream(
             &raw mut (*this).parse_info_,
             ScannerStream::ForTesting_u16_ptr(
-                __Cr_vector_u16_afb8d::data(&raw mut utf16_source),
-                __Cr_vector_u16_afb8d::size(&raw const utf16_source),
+                __Cr_vector_u16_afb8d::data(utf16_source),
+                __Cr_vector_u16_afb8d::size(utf16_source),
             ),
         );
-        rt::large!(parser, Parser);
+        rt::local!(parser, Parser);
         Parser::ctor(parser, Self::local_isolate(this), Self::parse_info(this));
         let _parser = rt::guard(parser);
         Parser::InitializeEmptyScopeChain(parser, Self::parse_info(this));
@@ -297,12 +301,12 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
         let string_vector = StaticOneByteVector_4(c"foo".as_ptr() as *const [i8; 4]);
         let mut string = DirectHandle_String_::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             let local_string =
                 Handle_String_::new_InternalizedString(FactoryBase_LocalFactory::InternalizeString_Vector_const_u8(
                     LocalFactoryTest::local_factory(this as *mut LocalFactoryTest) as *mut FactoryBase_LocalFactory,
@@ -599,12 +603,12 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
         let mut string_1 = DirectHandle_String_::new();
         let mut string_2 = DirectHandle_String_::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             let local_string_1 =
                 Handle_String_::new_InternalizedString(FactoryBase_LocalFactory::InternalizeString_Vector_const_u8(
                     LocalFactoryTest::local_factory(this as *mut LocalFactoryTest) as *mut FactoryBase_LocalFactory,
@@ -828,25 +832,25 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_value_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
-        let raw_string = AstValueFactory::GetOneByteString(&raw mut ast_value_factory, c"foo".as_ptr());
+        let _ast_value_factory = rt::guard(ast_value_factory);
+        let raw_string = AstValueFactory::GetOneByteString(ast_value_factory, c"foo".as_ptr());
         let mut string = DirectHandle_String_::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             AstValueFactory::Internalize_LocalIsolate(
-                &raw mut ast_value_factory,
+                ast_value_factory,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
             string =
@@ -1032,32 +1036,32 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ast_value_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+        let _ast_value_factory = rt::guard(ast_value_factory);
         let mut string = DirectHandle_String_::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
-            let foo_string = AstValueFactory::GetOneByteString(&raw mut ast_value_factory, c"foo".as_ptr());
+            let _handle_scope = rt::guard(handle_scope);
+            let foo_string = AstValueFactory::GetOneByteString(ast_value_factory, c"foo".as_ptr());
             let bar_string =
-                AstValueFactory::GetOneByteString(&raw mut ast_value_factory, c"bar-plus-padding-for-length".as_ptr());
+                AstValueFactory::GetOneByteString(ast_value_factory, c"bar-plus-padding-for-length".as_ptr());
             let foobar_string = AstValueFactory::NewConsString_AstRawString_ptr_AstRawString_ptr(
-                &raw mut ast_value_factory,
+                ast_value_factory,
                 foo_string,
                 bar_string,
             );
             AstValueFactory::Internalize_LocalIsolate(
-                &raw mut ast_value_factory,
+                ast_value_factory,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
             string = DirectHandle_String_::new_String_(LocalHeap::NewPersistentHandle_String__Handle(
@@ -1244,12 +1248,12 @@ impl LocalFactoryTest_EmptyScript_Test {
         let program = LocalFactoryTest::ParseProgram(this as *mut LocalFactoryTest, rt::EMPTY.as_ptr());
         let mut shared = DirectHandle_SharedFunctionInfo::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                 LocalHeap::NewPersistentHandle_SharedFunctionInfo_Handle(
                     LocalIsolate::heap(LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest)),
@@ -1397,12 +1401,12 @@ impl LocalFactoryTest_LazyFunction_Test {
         ));
         let mut shared = DirectHandle_SharedFunctionInfo::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                 LocalHeap::NewPersistentHandle_SharedFunctionInfo_Handle(
                     LocalIsolate::heap(LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest)),
@@ -1671,12 +1675,12 @@ impl LocalFactoryTest_EagerFunction_Test {
         )) as *mut AstNode);
         let mut shared = DirectHandle_SharedFunctionInfo::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                 LocalHeap::NewPersistentHandle_SharedFunctionInfo_Handle(
                     LocalIsolate::heap(LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest)),
@@ -1908,12 +1912,12 @@ impl LocalFactoryTest_ImplicitNameFunction_Test {
         )) as *mut AstNode);
         let mut shared = DirectHandle_SharedFunctionInfo::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                 LocalHeap::NewPersistentHandle_SharedFunctionInfo_Handle(
                     LocalIsolate::heap(LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest)),
@@ -2109,12 +2113,12 @@ impl LocalFactoryTest_GCDuringPublish_Test {
         )) as *mut AstNode);
         let mut shared = DirectHandle_SharedFunctionInfo::new();
         {
-            let mut handle_scope = rt::room!(LocalHandleScope);
+            rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
-                &raw mut handle_scope,
+                handle_scope,
                 LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest),
             );
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let _handle_scope = rt::guard(handle_scope);
             shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                 LocalHeap::NewPersistentHandle_SharedFunctionInfo_Handle(
                     LocalIsolate::heap(LocalFactoryTest::local_isolate(this as *mut LocalFactoryTest)),

@@ -65,17 +65,17 @@ impl PrintExtension {
                     rt::printf(c" ".as_ptr(), rt::va!());
                 }
                 let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-                let mut str_ = rt::room!(String__Utf8Value);
+                rt::local!(str_, String__Utf8Value);
                 String__Utf8Value::ctor(
-                    &raw mut str_,
+                    str_,
                     FunctionCallbackInfo_Value::GetIsolate(info),
                     FunctionCallbackInfo_Value::op_index(info, i),
                 );
-                let _str = rt::guard(&raw mut str_);
-                if String__Utf8Value::op_deref(&raw mut str_).is_null() {
+                let _str = rt::guard(str_);
+                if String__Utf8Value::op_deref(str_).is_null() {
                     return;
                 }
-                rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(&raw mut str_)));
+                rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(str_)));
             }
             i = i.wrapping_add(1);
         }

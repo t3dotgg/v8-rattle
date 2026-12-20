@@ -46,7 +46,7 @@ impl FrameInspector {
         (*this).is_optimized_ = false;
         (*this).is_constructor_ = false;
         // Extract the relevant information from the frame summary and discard it.
-        rt::large!(summary, FrameSummary);
+        rt::local!(summary, FrameSummary);
         FrameSummary::Get(summary, frame, inlined_frame_index);
         let _summary = rt::guard(summary);
         FrameSummary::EnsureSourcePositionsAvailable(summary);
@@ -115,7 +115,7 @@ impl FrameInspector {
                 (*this).isolate_,
             );
             let top_func_index: i32 = {
-                rt::large_temp!(t_1, FrameSummary);
+                rt::temp!(t_1, FrameSummary);
                 FrameSummary::Get(t_1.p(), wasm_frame as *const CommonFrame, (*this).inlined_frame_index_);
                 FrameSummary_WasmFrameSummary::function_index(FrameSummary::AsWasm(t_1.live())) as i32
             };
@@ -165,11 +165,11 @@ impl RedirectActiveFunctions {
         let original_bytecode = DebugInfo::OriginalBytecodeArray(debug_info.op_arrow(), isolate);
         let debug_bytecode = DebugInfo::DebugBytecodeArray(debug_info.op_arrow(), isolate);
         {
-            let mut it = rt::room!(JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(&raw mut it, isolate, top);
-            while !JavaScriptStackFrameIterator::done(&raw const it) {
+            rt::local!(it, JavaScriptStackFrameIterator);
+            JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(it, isolate, top);
+            while !JavaScriptStackFrameIterator::done(it) {
                 'next: {
-                    let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+                    let frame = JavaScriptStackFrameIterator::frame(it);
                     // Skip live-edited frames, they'll be restarted from scratch anyway.
                     if Debug::ShouldRestartFrame(Isolate::debug(isolate), StackFrame::id(frame as *const StackFrame)) {
                         break 'next;
@@ -208,7 +208,7 @@ impl RedirectActiveFunctions {
                         InterpretedFrame::PatchBytecodeArray(interpreted_frame, original_bytecode);
                     }
                 }
-                JavaScriptStackFrameIterator::Advance(&raw mut it);
+                JavaScriptStackFrameIterator::Advance(it);
             }
         }
     }

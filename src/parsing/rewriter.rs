@@ -966,27 +966,26 @@ impl Rewriter {
                 Scope::AsDeclarationScope(scope) as *mut Scope,
                 AstValueFactory::dot_result_string(ParseInfo::ast_value_factory(info)),
             );
-            let mut processor = rt::room!(Processor);
+            rt::local!(processor, Processor);
             Processor::ctor(
-                &raw mut processor,
+                processor,
                 ParseInfo::stack_limit(info),
                 Scope::AsDeclarationScope(scope),
                 result,
                 ParseInfo::ast_value_factory(info),
                 ParseInfo::zone(info),
             );
-            Processor::Process(&raw mut processor, body);
-            if Processor::HasStackOverflow(&raw const processor) {
+            Processor::Process(processor, body);
+            if Processor::HasStackOverflow(processor) {
                 *out_has_stack_overflow = true;
                 return optional_VariableProxy_ptr::new(nullopt);
             }
-            if Processor::result_assigned(&raw const processor) {
+            if Processor::result_assigned(processor) {
                 let pos: i32 = kNoSourcePosition;
-                let result_value =
-                    AstNodeFactory::NewVariableProxy(Processor::factory(&raw mut processor), result, pos);
+                let result_value = AstNodeFactory::NewVariableProxy(Processor::factory(processor), result, pos);
                 if !(*ParseInfo::flags(info)).is_repl_mode() {
                     let result_statement: *mut Statement = &raw mut (*AstNodeFactory::NewReturnStatement(
-                        Processor::factory(&raw mut processor),
+                        Processor::factory(processor),
                         result_value as *mut Expression,
                         pos,
                         ReturnStatement::kFunctionLiteralReturnPosition,

@@ -37,7 +37,7 @@ impl StackTrace {
     }
 
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
         Self::OutputToStream(this, (stream as *mut u8).add(16) as *mut ostream);

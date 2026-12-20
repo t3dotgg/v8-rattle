@@ -277,35 +277,33 @@ pub unsafe fn ShortFunctionName(ret: *mut string, symbol: *const string) {
 pub unsafe fn CrashFrames(ret: *mut vector_string, stderr_text: *const string) {
     *ret = vector_string::__Cr_new_5aa64();
     let _frames = rt::guard(ret);
-    let mut module = rt::room!(string);
-    string::ctor(&raw mut module);
-    let _module = rt::guard(&raw mut module);
-    let mut symbol = rt::room!(string);
-    string::ctor(&raw mut symbol);
-    let _symbol = rt::guard(&raw mut symbol);
+    rt::local!(module, string);
+    string::ctor(module);
+    let _module = rt::guard(module);
+    rt::local!(symbol, string);
+    string::ctor(symbol);
+    let _symbol = rt::guard(symbol);
     {
-        let mut range_1 = rt::room!(vector_string_view);
-        Lines(&raw mut range_1, string::to_string_view(stderr_text));
-        let ___range1 = rt::guard(&raw mut range_1);
-        for line in
-            rt::values(vector_string_view::begin(&raw mut range_1).__i_, vector_string_view::end(&raw mut range_1).__i_)
-        {
-            if ParseBacktraceFrame(line, &raw mut module, &raw mut symbol) {
-                let mut function = rt::room!(string);
-                ShortFunctionName(&raw mut function, &raw const symbol);
-                let _function = rt::guard(&raw mut function);
-                if IsNoiseFrame(&raw const function, string::to_string_view(&raw const module)) {
+        rt::local!(range_1, vector_string_view);
+        Lines(range_1, string::to_string_view(stderr_text));
+        let ___range1 = rt::guard(range_1);
+        for line in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
+            if ParseBacktraceFrame(line, module, symbol) {
+                rt::local!(function, string);
+                ShortFunctionName(function, symbol);
+                let _function = rt::guard(function);
+                if IsNoiseFrame(function, string::to_string_view(module)) {
                     continue;
                 }
-                vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const function);
-            } else if ParseSanitizerFrame(line, &raw mut symbol) {
-                let mut function = rt::room!(string);
-                ShortFunctionName(&raw mut function, &raw const symbol);
-                let _function_2 = rt::guard(&raw mut function);
-                if IsNoiseFrame(&raw const function, string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 }) {
+                vector_string::__Cr_push_back_string_ref_ccded(ret, function);
+            } else if ParseSanitizerFrame(line, symbol) {
+                rt::local!(function, string);
+                ShortFunctionName(function, symbol);
+                let _function_2 = rt::guard(function);
+                if IsNoiseFrame(function, string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 }) {
                     continue;
                 }
-                vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const function);
+                vector_string::__Cr_push_back_string_ref_ccded(ret, function);
             }
         }
     }
@@ -313,20 +311,20 @@ pub unsafe fn CrashFrames(ret: *mut vector_string, stderr_text: *const string) {
 }
 
 pub unsafe fn RecursionCycle(ret: *mut vector_string, frames: *const vector_string) {
-    let mut counts = rt::room!(map_string_usize);
-    map_string_usize::__Cr_ctor_b1dd9(&raw mut counts);
-    let _counts = rt::guard(&raw mut counts);
+    rt::local!(counts, map_string_usize);
+    map_string_usize::__Cr_ctor_b1dd9(counts);
+    let _counts = rt::guard(counts);
     for frame in
         rt::each(vector_string::__Cr_begin_const_912fb(frames).__i_, vector_string::__Cr_end_const_a4519(frames).__i_)
     {
-        let p_1 = map_string_usize::__Cr_op_index_string_ref_8ef5c(&raw mut counts, frame);
+        let p_1 = map_string_usize::__Cr_op_index_string_ref_8ef5c(counts, frame);
         *p_1 = (*p_1).wrapping_add(1);
     }
     let mut cycle = vector_string::__Cr_new_5aa64();
     let _cycle = rt::guard(&raw mut cycle);
     let mut covered: usize = 0;
-    let mut begin_2 = map_string_usize::begin(&raw mut counts);
-    let end_2 = map_string_usize::end(&raw mut counts);
+    let mut begin_2 = map_string_usize::begin(counts);
+    let end_2 = map_string_usize::end(counts);
     while op_ne___map_iterator_4b37_ref(begin_2, end_2) {
         let parts: *const pair_const_string_usize = __map_iterator_4b37::op_deref(&raw const begin_2);
         let function: *const string = get_0_const_string_usize(parts);
@@ -361,16 +359,16 @@ impl CrashSignature {
     pub unsafe fn FromOutput(ret: *mut Self, signal: i32, exit_code: i32, stderr_text: *const string) {
         Self::ctor(ret);
         let _signature = rt::guard(ret);
-        let mut lines = rt::room!(vector_string_view);
-        Lines(&raw mut lines, string::to_string_view(stderr_text));
-        let _lines = rt::guard(&raw mut lines);
-        let mut text = rt::room!(string);
-        string::ctor(&raw mut text);
-        let _text = rt::guard(&raw mut text);
+        rt::local!(lines, vector_string_view);
+        Lines(lines, string::to_string_view(stderr_text));
+        let _lines = rt::guard(lines);
+        rt::local!(text, string);
+        string::ctor(text);
+        let _text = rt::guard(text);
         // 1. V8 fatal errors and out-of-memory.
         let mut i: usize = 0;
-        while i < vector_string_view::size(&raw const lines) && string::empty(&raw const text) {
-            let line = *vector_string_view::op_index(&raw mut lines, i);
+        while i < vector_string_view::size(lines) && string::empty(text) {
+            let line = *vector_string_view::op_index(lines, i);
             let oom_at: usize = line.find_string_view(*CrashSignature_FromOutput_kOom.p(), 0);
             if oom_at != usize::MAX {
                 {
@@ -384,7 +382,7 @@ impl CrashSignature {
                         );
                         t_2.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_1.live())
+                    string::__Cr_op_assign_string_ref_7549b(text, t_1.live())
                 };
             } else {
                 let js_oom_at: usize = line.find_string_view(*CrashSignature_FromOutput_kJsOom.p(), 0);
@@ -400,10 +398,10 @@ impl CrashSignature {
                             );
                             t_4.live()
                         });
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_3.live())
+                        string::__Cr_op_assign_string_ref_7549b(text, t_3.live())
                     };
                 } else if line.find_string_view(*CrashSignature_FromOutput_kJsInvalidSize.p(), 0) != usize::MAX {
-                    string::op_assign_i8_ptr(&raw mut text, c"oom invalid size".as_ptr());
+                    string::op_assign_i8_ptr(text, c"oom invalid size".as_ptr());
                 } else {
                     let csa_at: usize = line.find_string_view(*CrashSignature_FromOutput_kCsaDcheck.p(), 0);
                     if csa_at != usize::MAX {
@@ -414,9 +412,9 @@ impl CrashSignature {
                             line.__Cr_substr_usize_usize_const_620df(csa_at.wrapping_add(26), usize::MAX);
                         let open: usize = rest.rfind(b'[' as i8, usize::MAX);
                         let close: usize = rest.rfind(b']' as i8, usize::MAX);
-                        let mut location = rt::room!(string);
-                        string::ctor(&raw mut location);
-                        let _location = rt::guard(&raw mut location);
+                        rt::local!(location, string);
+                        string::ctor(location);
+                        let _location = rt::guard(location);
                         if open != usize::MAX && close != usize::MAX && close > open {
                             {
                                 rt::temp!(t_5, string);
@@ -427,7 +425,7 @@ impl CrashSignature {
                                         close.wrapping_sub(open).wrapping_sub(1),
                                     ),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(&raw mut location, t_5.live())
+                                string::__Cr_op_assign_string_ref_7549b(location, t_5.live())
                             };
                         }
                         let first: usize = rest.__Cr_find_i8_ptr_usize_const_47807(c" [".as_ptr(), 0);
@@ -442,11 +440,7 @@ impl CrashSignature {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_7.p(),
                                         {
-                                            op_add_i8_char_traits_i8_allocator_i8(
-                                                t_8.p(),
-                                                c"csa ".as_ptr(),
-                                                &raw const location,
-                                            );
+                                            op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"csa ".as_ptr(), location);
                                             t_8.live()
                                         },
                                         c" ".as_ptr(),
@@ -458,7 +452,7 @@ impl CrashSignature {
                                     t_9.live()
                                 },
                             );
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_6.live())
+                            string::__Cr_op_assign_string_ref_7549b(text, t_6.live())
                         };
                     } else {
                         let fatal_at: usize = line.find_string_view(*CrashSignature_FromOutput_kFatal.p(), 0);
@@ -466,9 +460,9 @@ impl CrashSignature {
                             let rest: string_view =
                                 line.__Cr_substr_usize_usize_const_620df(fatal_at.wrapping_add(15), usize::MAX);
                             let comma: usize = rest.__Cr_find_i8_ptr_usize_const_47807(c", line ".as_ptr(), 0);
-                            let mut location = rt::room!(string);
-                            string::ctor(&raw mut location);
-                            let _location_2 = rt::guard(&raw mut location);
+                            rt::local!(location, string);
+                            string::ctor(location);
+                            let _location_2 = rt::guard(location);
                             if comma != usize::MAX {
                                 {
                                     rt::temp!(t_12, string);
@@ -503,28 +497,24 @@ impl CrashSignature {
                                             t_13.live()
                                         },
                                     );
-                                    string::__Cr_op_assign_string_ref_7549b(&raw mut location, t_10.live())
+                                    string::__Cr_op_assign_string_ref_7549b(location, t_10.live())
                                 };
                             } else {
                                 {
                                     rt::temp!(t_14, string);
                                     string::ctor_string_view_0(t_14.p(), Trim(rest), rt::zeroed!(allocator_i8));
-                                    string::__Cr_op_assign_string_ref_7549b(&raw mut location, t_14.live())
+                                    string::__Cr_op_assign_string_ref_7549b(location, t_14.live())
                                 };
                             }
                             {
                                 rt::temp!(t_15, string);
-                                op_add_i8_char_traits_i8_allocator_i8(
-                                    t_15.p(),
-                                    c"fatal ".as_ptr(),
-                                    &raw const location,
-                                );
-                                string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_15.live())
+                                op_add_i8_char_traits_i8_allocator_i8(t_15.p(), c"fatal ".as_ptr(), location);
+                                string::__Cr_op_assign_string_ref_7549b(text, t_15.live())
                             };
                             // The check that failed usually follows within a few lines.
                             let mut j: usize = i.wrapping_add(1);
-                            while j < vector_string_view::size(&raw const lines) && j < i.wrapping_add(6) {
-                                let next = *vector_string_view::op_index(&raw mut lines, j);
+                            while j < vector_string_view::size(lines) && j < i.wrapping_add(6) {
+                                let next = *vector_string_view::op_index(lines, j);
                                 let at: usize = next.find_string_view(*CrashSignature_FromOutput_kCheck.p(), 0);
                                 if at != usize::MAX {
                                     {
@@ -541,7 +531,7 @@ impl CrashSignature {
                                             );
                                             t_17.live()
                                         });
-                                        string::op_add_assign_string_ref(&raw mut text, t_16.live())
+                                        string::op_add_assign_string_ref(text, t_16.live())
                                     };
                                     break;
                                 }
@@ -550,7 +540,7 @@ impl CrashSignature {
                                     || next.__Cr_find_i8_ptr_usize_const_47807(c"sandbox violation".as_ptr(), 0)
                                         != usize::MAX
                                 {
-                                    string::op_add_assign_i8_ptr(&raw mut text, c" sandbox violation".as_ptr());
+                                    string::op_add_assign_i8_ptr(text, c" sandbox violation".as_ptr());
                                     break;
                                 }
                                 j = j.wrapping_add(1);
@@ -562,10 +552,8 @@ impl CrashSignature {
             i = i.wrapping_add(1);
         }
         // 2. Sanitizer reports.
-        if string::empty(&raw const text) {
-            for line in
-                rt::values(vector_string_view::begin(&raw mut lines).__i_, vector_string_view::end(&raw mut lines).__i_)
-            {
+        if string::empty(text) {
+            for line in rt::values(vector_string_view::begin(lines).__i_, vector_string_view::end(lines).__i_) {
                 let pos: usize = line.__Cr_find_i8_ptr_usize_const_47807(c"ERROR: ".as_ptr(), 0);
                 if pos == usize::MAX {
                     continue;
@@ -591,33 +579,31 @@ impl CrashSignature {
                         string::ctor_string_view_0(t_19.p(), kind, rt::zeroed!(allocator_i8));
                         t_19.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_18.live())
+                    string::__Cr_op_assign_string_ref_7549b(text, t_18.live())
                 };
-                let mut frames = rt::room!(vector_string);
-                CrashFrames(&raw mut frames, stderr_text);
-                let _frames = rt::guard(&raw mut frames);
-                if !vector_string::__Cr_empty_const_18faa(&raw const frames) {
+                rt::local!(frames, vector_string);
+                CrashFrames(frames, stderr_text);
+                let _frames = rt::guard(frames);
+                if !vector_string::__Cr_empty_const_18faa(frames) {
                     {
                         rt::temp!(t_20, string);
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_20.p(),
                             c" ".as_ptr(),
-                            vector_string::__Cr_op_index_usize_63c67(&raw mut frames, 0),
+                            vector_string::__Cr_op_index_usize_63c67(frames, 0),
                         );
-                        string::op_add_assign_string_ref(&raw mut text, t_20.live())
+                        string::op_add_assign_string_ref(text, t_20.live())
                     };
                 }
                 break;
             }
         }
         // 3. Signals with a stack trace.
-        if string::empty(&raw const text) {
-            let mut head = rt::room!(string);
-            StringPrintf(&raw mut head, c"sig%d".as_ptr(), rt::va!(signal));
-            let _head = rt::guard(&raw mut head);
-            for line in
-                rt::values(vector_string_view::begin(&raw mut lines).__i_, vector_string_view::end(&raw mut lines).__i_)
-            {
+        if string::empty(text) {
+            rt::local!(head, string);
+            StringPrintf(head, c"sig%d".as_ptr(), rt::va!(signal));
+            let _head = rt::guard(head);
+            for line in rt::values(vector_string_view::begin(lines).__i_, vector_string_view::end(lines).__i_) {
                 let pos: usize = line.find_string_view(*CrashSignature_FromOutput_kSignal.p(), 0);
                 if pos == usize::MAX {
                     continue;
@@ -640,37 +626,37 @@ impl CrashSignature {
                             string::ctor_string_view_0(t_22.p(), code, rt::zeroed!(allocator_i8));
                             t_22.live()
                         });
-                        string::op_add_assign_string_ref(&raw mut head, t_21.live())
+                        string::op_add_assign_string_ref(head, t_21.live())
                     };
                 }
                 break;
             }
-            let mut frames = rt::room!(vector_string);
-            CrashFrames(&raw mut frames, stderr_text);
-            let _frames_2 = rt::guard(&raw mut frames);
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut text, &raw const head);
-            let mut cycle = rt::room!(vector_string);
-            RecursionCycle(&raw mut cycle, &raw const frames);
-            let _cycle = rt::guard(&raw mut cycle);
-            if !vector_string::__Cr_empty_const_18faa(&raw const cycle) {
-                string::op_add_assign_i8_ptr(&raw mut text, c" stack-overflow".as_ptr());
+            rt::local!(frames, vector_string);
+            CrashFrames(frames, stderr_text);
+            let _frames_2 = rt::guard(frames);
+            string::__Cr_op_assign_string_ref_d0e05(text, head);
+            rt::local!(cycle, vector_string);
+            RecursionCycle(cycle, frames);
+            let _cycle = rt::guard(cycle);
+            if !vector_string::__Cr_empty_const_18faa(cycle) {
+                string::op_add_assign_i8_ptr(text, c" stack-overflow".as_ptr());
                 let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_b1cb9(&raw const cycle) {
+                while i < vector_string::__Cr_size_const_b1cb9(cycle) {
                     {
                         rt::temp!(t_23, string);
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_23.p(),
                             if i == 0 { c" ".as_ptr() } else { c" | ".as_ptr() },
-                            vector_string::__Cr_op_index_usize_63c67(&raw mut cycle, i),
+                            vector_string::__Cr_op_index_usize_63c67(cycle, i),
                         );
-                        string::op_add_assign_string_ref(&raw mut text, t_23.live())
+                        string::op_add_assign_string_ref(text, t_23.live())
                     };
                     i = i.wrapping_add(1);
                 }
             }
             let mut i: usize = 0;
-            while vector_string::__Cr_empty_const_18faa(&raw const cycle)
-                && i < vector_string::__Cr_size_const_b1cb9(&raw const frames)
+            while vector_string::__Cr_empty_const_18faa(cycle)
+                && i < vector_string::__Cr_size_const_b1cb9(frames)
                 && i < 3
             {
                 {
@@ -678,22 +664,22 @@ impl CrashSignature {
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_24.p(),
                         if i == 0 { c" ".as_ptr() } else { c" < ".as_ptr() },
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut frames, i),
+                        vector_string::__Cr_op_index_usize_63c67(frames, i),
                     );
-                    string::op_add_assign_string_ref(&raw mut text, t_24.live())
+                    string::op_add_assign_string_ref(text, t_24.live())
                 };
                 i = i.wrapping_add(1);
             }
-            if signal == 0 && vector_string::__Cr_empty_const_18faa(&raw const frames) {
+            if signal == 0 && vector_string::__Cr_empty_const_18faa(frames) {
                 {
                     rt::temp!(t_25, string);
                     StringPrintf(t_25.p(), c"exit%d".as_ptr(), rt::va!(exit_code));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut text, t_25.live())
+                    string::__Cr_op_assign_string_ref_7549b(text, t_25.live())
                 };
             }
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).text, &raw const text);
-        (*ret).hash = Fnv1a(string::to_string_view(&raw const text));
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).text, text);
+        (*ret).hash = Fnv1a(string::to_string_view(text));
         _signature.forget();
     }
 }

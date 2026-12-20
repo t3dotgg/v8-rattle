@@ -216,13 +216,13 @@ pub unsafe fn JsonPrintBytecodeSource(
     BytecodeArray::PrintJson(bytecode_array.op_arrow().op_arrow().op_arrow(), os);
     op_shl_char_traits_i8_i8_ptr(os, c", \"feedbackVector\": \"".as_ptr());
     if !feedback_vector.base.is_null() {
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
         Print_1_usize_ostream_ref(feedback_vector.base.base, (stream as *mut u8).add(16) as *mut ostream);
-        let mut newlines_re = rt::room!(regex);
-        regex::ctor_i8_ptr(&raw mut newlines_re, c"\n+".as_ptr(), ECMAScript);
-        let _newlines_re = rt::guard(&raw mut newlines_re);
+        rt::local!(newlines_re, regex);
+        regex::ctor_i8_ptr(newlines_re, c"\n+".as_ptr(), ECMAScript);
+        let _newlines_re = rt::guard(newlines_re);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
@@ -232,7 +232,7 @@ pub unsafe fn JsonPrintBytecodeSource(
                     stringstream::str__const(t_2.p(), stream);
                     t_2.live()
                 },
-                &raw const newlines_re,
+                newlines_re,
                 c"\\n".as_ptr(),
                 match_default,
             );
@@ -273,7 +273,7 @@ pub unsafe fn JsonPrintFunctionSource(
         let source_name = Script::name(script.op_arrow().op_arrow().op_arrow());
         op_shl_char_traits_i8_i8_ptr(os, c", \"sourceName\": \"".as_ptr());
         if IsString(source_name) {
-            rt::large!(escaped_name, ostringstream);
+            rt::local!(escaped_name, ostringstream);
             ostringstream::ctor(escaped_name);
             let _escaped_name = rt::guard(escaped_name);
             op_shl_char_traits_i8_i8_ptr(
@@ -328,7 +328,7 @@ pub unsafe fn JsonPrintFunctionSource(
                 WasmExportedFunctionData::instance_data(function_data.op_arrow()).op_arrow(),
             );
             let module = NativeModule::module(native_module);
-            rt::large!(str_, ostringstream);
+            rt::local!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
             DisassembleFunction(
@@ -413,12 +413,12 @@ pub unsafe fn JsonPrintAllBytecodeSources(
         JSFunction::feedback_vector(OptimizedCompilationInfo::closure(info).op_arrow().op_arrow()),
     );
     let inlined: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
-    let mut id_assigner = rt::room!(SourceIdAssigner);
+    rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
-        &raw mut id_assigner,
+        id_assigner,
         vector_InlinedFunctionHolder::size(OptimizedCompilationInfo::inlined_functions(info)),
     );
-    let _id_assigner = rt::guard(&raw mut id_assigner);
+    let _id_assigner = rt::guard(id_assigner);
     let mut id: u32 = 0;
     while (id as usize) < vector_InlinedFunctionHolder::size(inlined) {
         'next: {
@@ -430,7 +430,7 @@ pub unsafe fn JsonPrintAllBytecodeSources(
                 break 'next;
             }
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-            let source_id = SourceIdAssigner::GetIdFor(&raw mut id_assigner, shared_info);
+            let source_id = SourceIdAssigner::GetIdFor(id_assigner, shared_info);
             // TODO(nicohartmann): We could print some feedback for the inlined
             // functions, too.
             JsonPrintBytecodeSource(
@@ -485,17 +485,17 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
         true,
     );
     let inlined: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
-    let mut id_assigner = rt::room!(SourceIdAssigner);
+    rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
-        &raw mut id_assigner,
+        id_assigner,
         vector_InlinedFunctionHolder::size(OptimizedCompilationInfo::inlined_functions(info)),
     );
-    let _id_assigner = rt::guard(&raw mut id_assigner);
+    let _id_assigner = rt::guard(id_assigner);
     let mut id: u32 = 0;
     while (id as usize) < vector_InlinedFunctionHolder::size(inlined) {
         op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         let shared = (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info;
-        let source_id = SourceIdAssigner::GetIdFor(&raw mut id_assigner, shared);
+        let source_id = SourceIdAssigner::GetIdFor(id_assigner, shared);
         JsonPrintFunctionSource(
             os,
             source_id,
@@ -521,7 +521,7 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
         if need_comma {
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         }
-        let source_id = SourceIdAssigner::GetIdAt(&raw const id_assigner, id as usize);
+        let source_id = SourceIdAssigner::GetIdAt(id_assigner, id as usize);
         JsonPrintInlinedFunctionInfo(
             os,
             source_id,
@@ -593,7 +593,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             if optional_ModuleWireBytes::to_bool(&raw const maybe_wire_bytes) {
                 module_bytes = (*optional_ModuleWireBytes::op_arrow(&raw mut maybe_wire_bytes)).module_bytes();
             }
-            rt::large!(wasm_str, ostringstream);
+            rt::local!(wasm_str, ostringstream);
             ostringstream::ctor(wasm_str);
             let _wasm_str = rt::guard(wasm_str);
             DisassembleFunction_Vector_const_u8(
@@ -753,7 +753,7 @@ pub unsafe fn GetVisualizerLogFileName(
         &(b':' as i8),
         &(b'-' as i8),
     );
-    rt::large!(base_dir, array_i8_256);
+    rt::local!(base_dir, array_i8_256);
     if !optional_base_dir.is_null() {
         SNPrintF(
             span_i8::new_i8_256(base_dir),
@@ -763,7 +763,7 @@ pub unsafe fn GetVisualizerLogFileName(
     } else {
         *array_i8_256::op_index(base_dir, 0) = 0;
     }
-    rt::large!(full_filename, array_i8_256);
+    rt::local!(full_filename, array_i8_256);
     if phase.is_null() && !source_available {
         SNPrintF(
             span_i8::new_i8_256(full_filename),
@@ -850,29 +850,29 @@ impl JSONGraphWriter {
     }
 
     pub unsafe fn Print(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut tmp_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut tmp_zone, &raw mut allocator, c"Print".as_ptr());
-        let _tmp_zone = rt::guard(&raw mut tmp_zone);
-        (*this).zone_ = &raw mut tmp_zone;
-        let mut all = rt::room!(AllNodes);
-        AllNodes::ctor(&raw mut all, (*this).zone_, (*this).graph_, false);
-        let mut live = rt::room!(AllNodes);
-        AllNodes::ctor(&raw mut live, (*this).zone_, (*this).graph_, true);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(tmp_zone, Zone);
+        Zone::ctor(tmp_zone, allocator, c"Print".as_ptr());
+        let _tmp_zone = rt::guard(tmp_zone);
+        (*this).zone_ = tmp_zone;
+        rt::local!(all, AllNodes);
+        AllNodes::ctor(all, (*this).zone_, (*this).graph_, false);
+        rt::local!(live, AllNodes);
+        AllNodes::ctor(live, (*this).zone_, (*this).graph_, true);
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"{\n\"nodes\":[".as_ptr());
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut all.reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut all.reachable),
+            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
+            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
         ) {
-            Self::PrintNode(this, node, AllNodes::IsLive(&raw const live, node));
+            Self::PrintNode(this, node, AllNodes::IsLive(live, node));
         }
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"],\n\"edges\":[".as_ptr());
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut all.reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut all.reachable),
+            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
+            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
         ) {
             Self::PrintEdges(this, node);
         }
@@ -887,13 +887,13 @@ impl JSONGraphWriter {
         } else {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c",\n".as_ptr());
         }
-        rt::large!(label, ostringstream);
+        rt::local!(label, ostringstream);
         ostringstream::ctor(label);
         let _label = rt::guard(label);
-        rt::large!(title, ostringstream);
+        rt::local!(title, ostringstream);
         ostringstream::ctor(title);
         let _title = rt::guard(title);
-        rt::large!(properties, ostringstream);
+        rt::local!(properties, ostringstream);
         ostringstream::ctor(properties);
         let _properties = rt::guard(properties);
         Operator::PrintTo(Node::op(node), label as *mut ostream, operator_print_verbosity::kSilent);
@@ -1053,7 +1053,7 @@ impl JSONGraphWriter {
         let mut type_opt: __Cr_optional_Type_d4014 =
             ((**(this as *const *const JSONGraphWriter_vtable)).GetType)(this, node);
         if type_opt.to_bool() {
-            rt::large!(type_out, ostringstream);
+            rt::local!(type_out, ostringstream);
             ostringstream::ctor(type_out);
             let _type_out = rt::guard(type_out);
             Type::PrintTo(__Cr_optional_Type_d4014::op_arrow(&raw mut type_opt), type_out as *mut ostream);
@@ -1144,9 +1144,9 @@ impl JSONGraphWriter {
 }
 
 pub unsafe fn op_shl_GraphAsJSON_ref(os: *mut ostream, ad: *const GraphAsJSON) -> *mut ostream {
-    let mut writer = rt::room!(JSONGraphWriter);
-    JSONGraphWriter::ctor(&raw mut writer, os, (*ad).graph, (*ad).positions, (*ad).origins);
-    JSONGraphWriter::Print(&raw mut writer);
+    rt::local!(writer, JSONGraphWriter);
+    JSONGraphWriter::ctor(writer, os, (*ad).graph, (*ad).positions, (*ad).origins);
+    JSONGraphWriter::Print(writer);
     os
 }
 
@@ -1757,37 +1757,31 @@ impl GraphC1Visualizer {
 }
 
 pub unsafe fn op_shl_AsC1VCompilation_ref(os: *mut ostream, ac: *const AsC1VCompilation) -> *mut ostream {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut tmp_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut tmp_zone, &raw mut allocator, c"operator<<".as_ptr());
-    let _tmp_zone = rt::guard(&raw mut tmp_zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(tmp_zone, Zone);
+    Zone::ctor(tmp_zone, allocator, c"operator<<".as_ptr());
+    let _tmp_zone = rt::guard(tmp_zone);
     {
-        let mut t_1 = rt::room!(GraphC1Visualizer);
-        GraphC1Visualizer::ctor(&raw mut t_1, os, &raw mut tmp_zone);
-        GraphC1Visualizer::PrintCompilation(&raw mut t_1, (*ac).info_);
+        rt::local!(t_1, GraphC1Visualizer);
+        GraphC1Visualizer::ctor(t_1, os, tmp_zone);
+        GraphC1Visualizer::PrintCompilation(t_1, (*ac).info_);
     }
     os
 }
 
 pub unsafe fn op_shl(os: *mut ostream, ac: *const AsC1V) -> *mut ostream {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut tmp_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut tmp_zone, &raw mut allocator, c"operator<<".as_ptr());
-    let _tmp_zone = rt::guard(&raw mut tmp_zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(tmp_zone, Zone);
+    Zone::ctor(tmp_zone, allocator, c"operator<<".as_ptr());
+    let _tmp_zone = rt::guard(tmp_zone);
     {
-        let mut t_1 = rt::room!(GraphC1Visualizer);
-        GraphC1Visualizer::ctor(&raw mut t_1, os, &raw mut tmp_zone);
-        GraphC1Visualizer::PrintSchedule(
-            &raw mut t_1,
-            (*ac).phase_,
-            (*ac).schedule_,
-            (*ac).positions_,
-            (*ac).instructions_,
-        );
+        rt::local!(t_1, GraphC1Visualizer);
+        GraphC1Visualizer::ctor(t_1, os, tmp_zone);
+        GraphC1Visualizer::PrintSchedule(t_1, (*ac).phase_, (*ac).schedule_, (*ac).positions_, (*ac).instructions_);
     }
     os
 }
@@ -1796,16 +1790,16 @@ pub unsafe fn op_shl_AsC1VRegisterAllocationData_ref(
     os: *mut ostream,
     ac: *const AsC1VRegisterAllocationData,
 ) -> *mut ostream {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut tmp_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut tmp_zone, &raw mut allocator, c"operator<<".as_ptr());
-    let _tmp_zone = rt::guard(&raw mut tmp_zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(tmp_zone, Zone);
+    Zone::ctor(tmp_zone, allocator, c"operator<<".as_ptr());
+    let _tmp_zone = rt::guard(tmp_zone);
     {
-        let mut t_1 = rt::room!(GraphC1Visualizer);
-        GraphC1Visualizer::ctor(&raw mut t_1, os, &raw mut tmp_zone);
-        GraphC1Visualizer::PrintLiveRanges(&raw mut t_1, (*ac).phase_, (*ac).data_);
+        rt::local!(t_1, GraphC1Visualizer);
+        GraphC1Visualizer::ctor(t_1, os, tmp_zone);
+        GraphC1Visualizer::PrintLiveRanges(t_1, (*ac).phase_, (*ac).data_);
     }
     os
 }
@@ -1817,15 +1811,14 @@ pub const kOnStack: i32 = 1;
 pub const kVisited: i32 = 2;
 
 pub unsafe fn op_shl_AsRPO_ref(os: *mut ostream, ar: *const AsRPO) -> *mut ostream {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut local_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut local_zone, &raw mut allocator, c"operator<<".as_ptr());
-    let _local_zone = rt::guard(&raw mut local_zone);
-    let mut state =
-        ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, &raw mut local_zone);
-    let mut stack = ZoneStack_Node_ptr::new(&raw mut local_zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(local_zone, Zone);
+    Zone::ctor(local_zone, allocator, c"operator<<".as_ptr());
+    let _local_zone = rt::guard(local_zone);
+    let mut state = ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, local_zone);
+    let mut stack = ZoneStack_Node_ptr::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
     stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_27656(
         &raw mut stack.base,
@@ -2194,27 +2187,24 @@ pub unsafe fn op_shl_RegisterAllocationDataAsJSON_ref(
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(os, c"\"fixed_double_live_ranges\": ".as_ptr());
     {
-        let mut t_1 = rt::room!(ZoneVector_TopLevelLiveRange_ptr);
+        rt::local!(t_1, ZoneVector_TopLevelLiveRange_ptr);
         ZoneVector_TopLevelLiveRange_ptr::ctor(
-            &raw mut t_1,
+            t_1,
             RegisterAllocationData::fixed_double_live_ranges_const((*ac).data_),
         );
-        PrintTopLevelLiveRanges(os, &raw mut t_1, (*ac).code_);
+        PrintTopLevelLiveRanges(os, t_1, (*ac).code_);
     }
     op_shl_char_traits_i8_i8_ptr(os, c",\"fixed_live_ranges\": ".as_ptr());
     {
-        let mut t_2 = rt::room!(ZoneVector_TopLevelLiveRange_ptr);
-        ZoneVector_TopLevelLiveRange_ptr::ctor(
-            &raw mut t_2,
-            RegisterAllocationData::fixed_live_ranges_const((*ac).data_),
-        );
-        PrintTopLevelLiveRanges(os, &raw mut t_2, (*ac).code_);
+        rt::local!(t_2, ZoneVector_TopLevelLiveRange_ptr);
+        ZoneVector_TopLevelLiveRange_ptr::ctor(t_2, RegisterAllocationData::fixed_live_ranges_const((*ac).data_));
+        PrintTopLevelLiveRanges(os, t_2, (*ac).code_);
     }
     op_shl_char_traits_i8_i8_ptr(os, c",\"live_ranges\": ".as_ptr());
     {
-        let mut t_3 = rt::room!(ZoneVector_TopLevelLiveRange_ptr);
-        ZoneVector_TopLevelLiveRange_ptr::ctor(&raw mut t_3, RegisterAllocationData::live_ranges_const((*ac).data_));
-        PrintTopLevelLiveRanges(os, &raw mut t_3, (*ac).code_);
+        rt::local!(t_3, ZoneVector_TopLevelLiveRange_ptr);
+        ZoneVector_TopLevelLiveRange_ptr::ctor(t_3, RegisterAllocationData::live_ranges_const((*ac).data_));
+        PrintTopLevelLiveRanges(os, t_3, (*ac).code_);
     }
     os
 }
@@ -2304,7 +2294,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                 c"\",".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\"tooltip\": \"".as_ptr());
-            rt::large!(tooltip, stringstream);
+            rt::local!(tooltip, stringstream);
             stringstream::ctor(tooltip);
             let _tooltip = rt::guard(tooltip);
             crate::src::compiler::backend::instruction::op_shl(
@@ -2350,7 +2340,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                         c"\",".as_ptr(),
                     );
                     op_shl_char_traits_i8_i8_ptr(os, c"\"tooltip\": \"".as_ptr());
-                    rt::large!(tooltip, stringstream);
+                    rt::local!(tooltip, stringstream);
                     stringstream::ctor(tooltip);
                     let _tooltip_2 = rt::guard(tooltip);
                     crate::src::compiler::backend::instruction::op_shl(

@@ -183,11 +183,11 @@ impl ScopeExit {
 // {"strategy": NAME, "params": {...}} of a selector as built, for the
 // `start` event.
 pub unsafe fn EffectiveSelector_const_Program(ret: *mut string, selector: *const Selector_const_Program) {
-    let mut o = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut o);
-    let _o = rt::guard(&raw mut o);
+    rt::local!(o, JsonObject);
+    JsonObject::ctor(o);
+    let _o = rt::guard(o);
     JsonObject::Add_string_view(
-        &raw mut o,
+        o,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         ((**(selector as *const *const Selector_const_Program_vtable)).name)(selector),
     );
@@ -195,7 +195,7 @@ pub unsafe fn EffectiveSelector_const_Program(ret: *mut string, selector: *const
         rt::temp!(t_2, JsonObject);
         rt::temp!(t_1, string);
         JsonObject::AddRaw(
-            &raw mut o,
+            o,
             string_view { __data_: c"params".as_ptr(), __size_: 6 },
             string::to_string_view({
                 JsonObject::ToString(t_1.p(), {
@@ -206,15 +206,15 @@ pub unsafe fn EffectiveSelector_const_Program(ret: *mut string, selector: *const
             }),
         )
     };
-    JsonObject::ToString(ret, &raw const o);
+    JsonObject::ToString(ret, o);
 }
 
 pub unsafe fn EffectiveSelector_Generator(ret: *mut string, selector: *const Selector_Generator) {
-    let mut o = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut o);
-    let _o = rt::guard(&raw mut o);
+    rt::local!(o, JsonObject);
+    JsonObject::ctor(o);
+    let _o = rt::guard(o);
     JsonObject::Add_string_view(
-        &raw mut o,
+        o,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         ((**(selector as *const *const Selector_Generator_vtable)).name)(selector),
     );
@@ -222,7 +222,7 @@ pub unsafe fn EffectiveSelector_Generator(ret: *mut string, selector: *const Sel
         rt::temp!(t_2, JsonObject);
         rt::temp!(t_1, string);
         JsonObject::AddRaw(
-            &raw mut o,
+            o,
             string_view { __data_: c"params".as_ptr(), __size_: 6 },
             string::to_string_view({
                 JsonObject::ToString(t_1.p(), {
@@ -233,15 +233,15 @@ pub unsafe fn EffectiveSelector_Generator(ret: *mut string, selector: *const Sel
             }),
         )
     };
-    JsonObject::ToString(ret, &raw const o);
+    JsonObject::ToString(ret, o);
 }
 
 pub unsafe fn EffectiveSelector_Mutator(ret: *mut string, selector: *const Selector_Mutator) {
-    let mut o = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut o);
-    let _o = rt::guard(&raw mut o);
+    rt::local!(o, JsonObject);
+    JsonObject::ctor(o);
+    let _o = rt::guard(o);
     JsonObject::Add_string_view(
-        &raw mut o,
+        o,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         ((**(selector as *const *const Selector_Mutator_vtable)).name)(selector),
     );
@@ -249,7 +249,7 @@ pub unsafe fn EffectiveSelector_Mutator(ret: *mut string, selector: *const Selec
         rt::temp!(t_2, JsonObject);
         rt::temp!(t_1, string);
         JsonObject::AddRaw(
-            &raw mut o,
+            o,
             string_view { __data_: c"params".as_ptr(), __size_: 6 },
             string::to_string_view({
                 JsonObject::ToString(t_1.p(), {
@@ -260,7 +260,7 @@ pub unsafe fn EffectiveSelector_Mutator(ret: *mut string, selector: *const Selec
             }),
         )
     };
-    JsonObject::ToString(ret, &raw const o);
+    JsonObject::ToString(ret, o);
 }
 
 pub unsafe fn FormatDuration(ret: *mut string, seconds: usize) {
@@ -349,7 +349,7 @@ impl Worker {
     // reported before any thread runs.
     #[inline]
     pub unsafe fn Start(this: *mut Self, error: *mut string) -> bool {
-        rt::large!(target, TargetOptions);
+        rt::local!(target, TargetOptions);
         TargetOptions::redline_ctor_TargetOptions_ref_5ac21(
             target,
             &raw const (*Fuzzer::config((*this).fuzzer_)).target,
@@ -445,20 +445,20 @@ impl Worker {
     // returns what it printed on fuzzout. Called before Launch().
     #[inline]
     pub unsafe fn Introspect(this: *mut Self, json: *mut string, error: *mut string) -> bool {
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
         let timeout_us: usize = rt::f64_to_usize((*Self::config(this)).introspect_timeout_ms * 1000.0);
         if !ScriptRunner::RunWithoutEvaluation(
             (*this).runner_.op_arrow(),
             Environment::IntrospectionScript(),
             timeout_us,
-            &raw mut execution,
+            execution,
             error,
         ) {
             return false;
         }
-        if !Execution::succeeded(&raw const execution) {
+        if !Execution::succeeded(execution) {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
@@ -466,9 +466,9 @@ impl Worker {
                     t_1.p(),
                     c"introspection script %s: %s".as_ptr(),
                     rt::va!(
-                        OutcomeName(execution.outcome),
+                        OutcomeName((*execution).outcome),
                         string::c_str({
-                            Self::FirstLines(t_2.p(), &raw const execution.stderr_output);
+                            Self::FirstLines(t_2.p(), &raw const (*execution).stderr_output);
                             t_2.live()
                         })
                     ),
@@ -477,7 +477,7 @@ impl Worker {
             };
             return false;
         }
-        string::__Cr_op_assign_string_ref_d0e05(json, &raw const execution.fuzzout);
+        string::__Cr_op_assign_string_ref_d0e05(json, &raw const (*execution).fuzzout);
         true
     }
 
@@ -553,9 +553,9 @@ impl Worker {
         if timeout_us == 0 {
             timeout_us = (*Self::config(this)).target.timeout_us;
         }
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
         let mut ok = false;
         if string::empty(&raw const (*Self::config(this)).prelude) {
             ok = ScriptRunner::RunWithoutEvaluation(
@@ -563,7 +563,7 @@ impl Worker {
                 string::to_string_view(source),
                 timeout_us,
                 execution,
-                &raw mut error,
+                error,
             );
         } else {
             {
@@ -576,7 +576,7 @@ impl Worker {
                     }),
                     timeout_us,
                     execution,
-                    &raw mut error,
+                    error,
                 );
             }
         }
@@ -591,7 +591,7 @@ impl Worker {
                         StringPrintf(
                             t_2.p(),
                             c"worker %d: target keeps failing: %s".as_ptr(),
-                            rt::va!((*this).id_, string::c_str(&raw const error)),
+                            rt::va!((*this).id_, string::c_str(error)),
                         );
                         t_2.live()
                     });
@@ -601,7 +601,7 @@ impl Worker {
                     log_level::kWarning,
                     kLog.p() as *const i8,
                     c"worker %d: execution failed: %s".as_ptr(),
-                    rt::va!((*this).id_, string::c_str(&raw const error)),
+                    rt::va!((*this).id_, string::c_str(error)),
                 );
             }
             return false;
@@ -785,13 +785,13 @@ impl Worker {
         __atomic_base_usize_1::op_post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).invalid.base, 0);
         if GetLogLevel() == log_level::kVerbose {
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event = rt::guard(event);
             JsonObject::Add_string_view(
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"invalid".as_ptr(),
                     ),
@@ -804,7 +804,7 @@ impl Worker {
             JsonObject::Add_i32(
                 JsonObject::Add_u32(
                     JsonObject::Add_string_view(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"error".as_ptr(), __size_: 5 },
                         string::to_string_view(message),
                     ),
@@ -814,13 +814,13 @@ impl Worker {
                 string_view { __data_: c"worker".as_ptr(), __size_: 6 },
                 (*this).id_,
             );
-            Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+            Fuzzer::LogEvent((*this).fuzzer_, event);
         }
-        let mut why = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut why);
-        let _why = rt::guard(&raw mut why);
+        rt::local!(why, JsonObject);
+        JsonObject::ctor(why);
+        let _why = rt::guard(why);
         JsonObject::Add_string_view(
-            &raw mut why,
+            why,
             string_view { __data_: c"error".as_ptr(), __size_: 5 },
             string::to_string_view(message),
         );
@@ -831,7 +831,7 @@ impl Worker {
             string::to_string_view(Component::name(mutator as *const Component)),
             parent,
             source,
-            &raw const why,
+            why,
         );
         Self::LogMutant(this, mutator, detail, ancestor_id, c"invalid".as_ptr(), std::ptr::null::<Execution>(), 0);
     }
@@ -906,10 +906,10 @@ impl Worker {
     #[inline]
     pub unsafe fn ImportPhase(this: *mut Self) {
         __atomic_base_i32_1::op_post_inc(&raw mut (*(*this).fuzzer_).workers_importing_.base, 0);
-        let mut options = rt::room!(ImportOptions);
-        ImportOptions::ctor(&raw mut options);
-        let _options = rt::guard(&raw mut options);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut options.root, &raw const (*Self::config(this)).import_root);
+        rt::local!(options, ImportOptions);
+        ImportOptions::ctor(options);
+        let _options = rt::guard(options);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*options).root, &raw const (*Self::config(this)).import_root);
         while !Self::stopping(this) {
             let index = __atomic_base_usize_1::fetch_add(
                 &raw mut (*(*this).fuzzer_).next_import_.base,
@@ -922,7 +922,7 @@ impl Worker {
             Self::ImportFile(
                 this,
                 vector_string::__Cr_op_index_usize_63c67(&raw mut (*(*this).fuzzer_).import_files_, index),
-                &raw const options,
+                options,
             );
         }
         __atomic_base_i32_1::op_post_dec(&raw mut (*(*this).fuzzer_).workers_importing_.base, 0);
@@ -932,13 +932,13 @@ impl Worker {
     pub unsafe fn ImportFile(this: *mut Self, path: *const string, options: *const ImportOptions) {
         Self::MaybeRespawnForTargets(this);
         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_total.base, 0);
-        let mut event = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut event);
-        let _event = rt::guard(&raw mut event);
+        rt::local!(event, JsonObject);
+        JsonObject::ctor(event);
+        let _event = rt::guard(event);
         JsonObject::Add_i32(
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"event".as_ptr(), __size_: 5 },
                     c"import".as_ptr(),
                 ),
@@ -948,32 +948,31 @@ impl Worker {
             string_view { __data_: c"worker".as_ptr(), __size_: 6 },
             (*this).id_,
         );
-        let mut source = rt::room!(string);
-        string::ctor(&raw mut source);
-        let _source = rt::guard(&raw mut source);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !ReadFileToString(path, &raw mut source, &raw mut error) {
+        rt::local!(source, string);
+        string::ctor(source);
+        let _source = rt::guard(source);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !ReadFileToString(path, source, error) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"result".as_ptr(), __size_: 6 },
                         c"unreadable".as_ptr(),
                     ),
                     string_view { __data_: c"error".as_ptr(), __size_: 5 },
-                    string::to_string_view(&raw const error),
+                    string::to_string_view(error),
                 ),
             );
             return;
         }
         let mut info = ImportInfo::new();
         let _info = rt::guard(&raw mut info);
-        let mut tree =
-            ImportSource(string::to_string_view(&raw const source), path, options, &raw mut info, &raw mut error);
+        let mut tree = ImportSource(string::to_string_view(source), path, options, &raw mut info, error);
         let _tree = rt::guard(&raw mut tree);
         if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
@@ -981,76 +980,76 @@ impl Worker {
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"result".as_ptr(), __size_: 6 },
                         c"parse_error".as_ptr(),
                     ),
                     string_view { __data_: c"error".as_ptr(), __size_: 5 },
-                    string::to_string_view(&raw const error),
+                    string::to_string_view(error),
                 ),
             );
             return;
         }
         if !vector_string::__Cr_empty_const_18faa(&raw const info.inlined) {
             JsonObject::AddArray_vector_string_ref(
-                &raw mut event,
+                event,
                 string_view { __data_: c"inlined".as_ptr(), __size_: 7 },
                 &raw const info.inlined,
             );
         }
         if !vector_string::__Cr_empty_const_18faa(&raw const info.dropped) {
             JsonObject::AddArray_vector_string_ref(
-                &raw mut event,
+                event,
                 string_view { __data_: c"dropped_loads".as_ptr(), __size_: 13 },
                 &raw const info.dropped,
             );
         }
-        let mut lineage = rt::room!(Lineage);
-        Lineage::ctor(&raw mut lineage);
-        let _lineage = rt::guard(&raw mut lineage);
-        string::op_assign_i8_ptr(&raw mut lineage.origin, c"import".as_ptr());
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut lineage.detail, path);
-        lineage.worker = (*this).id_;
+        rt::local!(lineage, Lineage);
+        Lineage::ctor(lineage);
+        let _lineage = rt::guard(lineage);
+        string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, path);
+        (*lineage).worker = (*this).id_;
         let mut program: shared_ptr_Program = {
             rt::temp!(t_1, Lineage);
             Program::FromTree(unique_ptr_Tree::new(&raw mut tree), {
-                Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), &raw const lineage);
+                Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), lineage);
                 t_1.live()
             })
         };
         let _program = rt::guard(&raw mut program);
-        let mut message = rt::room!(string);
-        string::ctor(&raw mut message);
-        let _message = rt::guard(&raw mut message);
+        rt::local!(message, string);
+        string::ctor(message);
+        let _message = rt::guard(message);
         if !SyntaxChecker::Accepts(
             (*this).checker_.op_arrow(),
             string::to_string_view(Program::source(program.op_arrow())),
-            &raw mut message,
+            message,
         ) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"result".as_ptr(), __size_: 6 },
                         c"syntax_error".as_ptr(),
                     ),
                     string_view { __data_: c"error".as_ptr(), __size_: 5 },
-                    string::to_string_view(&raw const message),
+                    string::to_string_view(message),
                 ),
             );
             return;
         }
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        if !Self::Execute(this, Program::source(program.op_arrow()), &raw mut execution, 0) {
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        if !Self::Execute(this, Program::source(program.op_arrow()), execution, 0) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"result".as_ptr(), __size_: 6 },
                     c"infrastructure_failure".as_ptr(),
                 ),
@@ -1058,71 +1057,65 @@ impl Worker {
             return;
         }
         JsonObject::Add(
-            &raw mut event,
+            event,
             string_view { __data_: c"exec_time_ms".as_ptr(), __size_: 12 },
-            execution.exec_time_us as f64 / 1000.0,
+            (*execution).exec_time_us as f64 / 1000.0,
         );
-        if Execution::crashed(&raw const execution) {
+        if Execution::crashed(execution) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"result".as_ptr(), __size_: 6 },
                     c"crashed".as_ptr(),
                 ),
             );
-            Self::ProcessCrash(
-                this,
-                Program::source(program.op_arrow()),
-                program.op_deref(),
-                &raw const execution,
-                &raw const lineage,
-            );
+            Self::ProcessCrash(this, Program::source(program.op_arrow()), program.op_deref(), execution, lineage);
             return;
         }
-        if !Execution::succeeded(&raw const execution) {
+        if !Execution::succeeded(execution) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             JsonObject::Add_i8_ptr(
-                &raw mut event,
+                event,
                 string_view { __data_: c"result".as_ptr(), __size_: 6 },
-                if Execution::timed_out(&raw const execution) { c"timed_out".as_ptr() } else { c"failed".as_ptr() },
+                if Execution::timed_out(execution) { c"timed_out".as_ptr() } else { c"failed".as_ptr() },
             );
             {
                 rt::temp!(t_2, string);
                 JsonObject::Add_string_view(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"stderr".as_ptr(), __size_: 6 },
                     string::to_string_view({
                         Self::FirstLines(
                             t_2.p(),
-                            if string::empty(&raw const execution.stderr_output) {
-                                &raw mut execution.stdout_output
+                            if string::empty(&raw const (*execution).stderr_output) {
+                                &raw mut (*execution).stdout_output
                             } else {
-                                &raw mut execution.stderr_output
+                                &raw mut (*execution).stderr_output
                             },
                         );
                         t_2.live()
                     }),
                 )
             };
-            Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+            Fuzzer::LogEvent((*this).fuzzer_, event);
             return;
         }
-        let mut claimed = rt::room!(vector_u32);
+        rt::local!(claimed, vector_u32);
         SharedCoverage::ClaimNewEdges(
-            &raw mut claimed,
+            claimed,
             &raw mut (*(*this).fuzzer_).coverage_,
             CoverageMap::bitmap(ScriptRunner::coverage((*this).runner_.op_arrow())),
         );
-        let _claimed = rt::guard(&raw mut claimed);
-        Fuzzer::KeepFocused((*this).fuzzer_, &raw mut claimed);
-        if vector_u32::empty(&raw const claimed) && !(*Self::config(this)).import_all {
+        let _claimed = rt::guard(claimed);
+        Fuzzer::KeepFocused((*this).fuzzer_, claimed);
+        if vector_u32::empty(claimed) && !(*Self::config(this)).import_all {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_redundant.base, 0);
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"result".as_ptr(), __size_: 6 },
                     c"redundant".as_ptr(),
                 ),
@@ -1132,8 +1125,8 @@ impl Worker {
         let mut added = Self::Commit(
             this,
             shared_ptr_Program::new_shared_ptr_Program_ref(program),
-            &mut rt::scoped(vector_u32::new_vector_u32_ref(&raw mut claimed)).0,
-            &raw const execution,
+            &mut rt::scoped(vector_u32::new_vector_u32_ref(claimed)).0,
+            execution,
             (*Self::config(this)).minimize_imports,
             std::ptr::null_mut::<Mutator>(),
         );
@@ -1143,7 +1136,7 @@ impl Worker {
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"result".as_ptr(), __size_: 6 },
                     c"flaky".as_ptr(),
                 ),
@@ -1156,7 +1149,7 @@ impl Worker {
             JsonObject::Add_usize(
                 JsonObject::Add_u32(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"result".as_ptr(), __size_: 6 },
                         c"added".as_ptr(),
                     ),
@@ -1208,13 +1201,13 @@ impl Worker {
             __atomic_base_usize_1::op_post_inc(&raw mut (*st).successes.base, 0);
         }
         if (*FuzzConfig::stage_const(Self::config(this), stage::kPick)).events {
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event = rt::guard(event);
             JsonObject::Add_u32(
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"pick".as_ptr(),
                     ),
@@ -1224,7 +1217,7 @@ impl Worker {
                 string_view { __data_: c"program".as_ptr(), __size_: 7 },
                 if from_empty { 0 } else { (*parent.op_arrow()).id },
             );
-            Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+            Fuzzer::LogEvent((*this).fuzzer_, event);
         }
         // The corpus program the chain of consecutive mutations started from
         // (the scheduler's feedback and the lineage refer to it), and the
@@ -1245,9 +1238,9 @@ impl Worker {
             && !(*(*this).fuzzer_).prefix_mutator_.is_null()
         {
             let prefix_time = Stopwatch::new();
-            let mut detail = rt::room!(string);
-            string::ctor(&raw mut detail);
-            let _detail = rt::guard(&raw mut detail);
+            rt::local!(detail, string);
+            string::ctor(detail);
+            let _detail = rt::guard(detail);
             let mut prefixed = ApplyMutation(
                 (*(*this).fuzzer_).prefix_mutator_,
                 parent.op_deref(),
@@ -1256,7 +1249,7 @@ impl Worker {
                 env,
                 generators,
                 1,
-                &raw mut detail,
+                detail,
                 std::ptr::null_mut::<vector_ExploreProbe>(),
             );
             let _prefixed = rt::guard(&raw mut prefixed);
@@ -1299,13 +1292,13 @@ impl Worker {
                 }
             }
             if (*FuzzConfig::stage_const(Self::config(this), stage::kPrefix)).events {
-                let mut event = rt::room!(JsonObject);
-                JsonObject::ctor(&raw mut event);
-                let _event_2 = rt::guard(&raw mut event);
+                rt::local!(event, JsonObject);
+                JsonObject::ctor(event);
+                let _event_2 = rt::guard(event);
                 JsonObject::Add_u32(
                     JsonObject::Add_i32(
                         JsonObject::Add_i8_ptr(
-                            &raw mut event,
+                            event,
                             string_view { __data_: c"event".as_ptr(), __size_: 5 },
                             c"prefix".as_ptr(),
                         ),
@@ -1317,14 +1310,14 @@ impl Worker {
                 );
                 JsonObject::Add_string_view(
                     JsonObject::Add_bool(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"applied".as_ptr(), __size_: 7 },
                         !op_eq_Tree_default_delete_Tree(prefixed, std::ptr::null_mut::<rt::c_void>()),
                     ),
                     string_view { __data_: c"detail".as_ptr(), __size_: 6 },
-                    string::to_string_view(&raw const detail),
+                    string::to_string_view(detail),
                 );
-                Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+                Fuzzer::LogEvent((*this).fuzzer_, event);
             }
         }
         // A chain from the empty program uses only CodeGen for its first
@@ -1356,9 +1349,9 @@ impl Worker {
                 let stage_time = Stopwatch::new();
                 let mutate_stage: *mut StageStats = Self::stage(this, stage::kMutate);
                 __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).invocations.base, 0);
-                let mut detail = rt::room!(string);
-                string::ctor(&raw mut detail);
-                let _detail_2 = rt::guard(&raw mut detail);
+                rt::local!(detail, string);
+                string::ctor(detail);
+                let _detail_2 = rt::guard(detail);
                 let mut probes = vector_ExploreProbe::new();
                 let _probes = rt::guard(&raw mut probes);
                 // Sub-mutations per application: a fixed number if configured,
@@ -1381,26 +1374,26 @@ impl Worker {
                     env,
                     generators,
                     rounds,
-                    &raw mut detail,
+                    detail,
                     &raw mut probes,
                 );
                 let _tree = rt::guard(&raw mut tree);
                 // The generators this mutation used share the credit for its result.
-                let mut used_generators = rt::room!(vector_Generator_ptr);
-                GeneratorsUsed(&raw mut used_generators);
-                let _used_generators = rt::guard(&raw mut used_generators);
+                rt::local!(used_generators, vector_Generator_ptr);
+                GeneratorsUsed(used_generators);
+                let _used_generators = rt::guard(used_generators);
                 // Every target execution of this step (the mutant, instrumented
                 // probe runs, determinism reruns, minimizer runs, crash triage)
                 // counts as spent by the mutator and by the generators it used.
                 let _credit_spent = rt::scoped({
-                    rt::large_temp!(t_5, __Cr_function_fn_d0930);
+                    rt::temp!(t_5, __Cr_function_fn_d0930);
                     __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_8ec10(
                         t_5.p(),
                         Worker_FuzzOne_Lambda {
                             this_: this,
                             spent_before: &raw const spent_before,
                             mutator: &raw mut mutator,
-                            used_generators: &raw const used_generators,
+                            used_generators: used_generators,
                         },
                     );
                     ScopeExit::new(t_5.live())
@@ -1435,7 +1428,7 @@ impl Worker {
                     Self::LogMutant(
                         this,
                         mutator,
-                        &raw const detail,
+                        detail,
                         (*ancestor.op_arrow()).id,
                         c"noop".as_ptr(),
                         std::ptr::null::<Execution>(),
@@ -1450,7 +1443,7 @@ impl Worker {
                         mutator,
                         tree.get(),
                         &raw const probes,
-                        &raw mut detail,
+                        detail,
                         &raw mut crashed,
                     ) {
                         __atomic_base_usize_1::op_add_assign(
@@ -1483,7 +1476,7 @@ impl Worker {
                         Self::LogMutant(
                             this,
                             mutator,
-                            &raw const detail,
+                            detail,
                             (*ancestor.op_arrow()).id,
                             c"noop".as_ptr(),
                             std::ptr::null::<Execution>(),
@@ -1492,59 +1485,39 @@ impl Worker {
                         break 'next;
                     }
                 }
-                let mut source = rt::room!(string);
-                Print(&raw mut source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
-                let _source = rt::guard(&raw mut source);
-                let mut message = rt::room!(string);
-                string::ctor(&raw mut message);
-                let _message = rt::guard(&raw mut message);
+                rt::local!(source, string);
+                Print(source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
+                let _source = rt::guard(source);
+                rt::local!(message, string);
+                string::ctor(message);
+                let _message = rt::guard(message);
                 if (*Self::config(this)).syntax_check
-                    && !SyntaxChecker::Accepts(
-                        (*this).checker_.op_arrow(),
-                        string::to_string_view(&raw const source),
-                        &raw mut message,
-                    )
+                    && !SyntaxChecker::Accepts((*this).checker_.op_arrow(), string::to_string_view(source), message)
                 {
-                    Self::CountInvalid(
-                        this,
-                        mutator,
-                        &raw const detail,
-                        (*ancestor.op_arrow()).id,
-                        parent.get(),
-                        &raw const source,
-                        &raw const message,
-                    );
+                    Self::CountInvalid(this, mutator, detail, (*ancestor.op_arrow()).id, parent.get(), source, message);
                     __atomic_base_usize_1::op_add_assign(
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::ElapsedUs(&raw const stage_time),
                     );
                     break 'next;
                 }
-                let mut execution = rt::room!(Execution);
-                Execution::ctor(&raw mut execution);
-                let _execution = rt::guard(&raw mut execution);
-                if !Self::Execute(this, &raw const source, &raw mut execution, 0) {
+                rt::local!(execution, Execution);
+                Execution::ctor(execution);
+                let _execution = rt::guard(execution);
+                if !Self::Execute(this, source, execution, 0) {
                     if __atomic_base_bool_0::load(&raw const (*(*this).fuzzer_).failed_.base, memory_order_seq_cst) {
                         return;
                     }
                     break 'next;
                 }
-                if !(*Self::config(this)).syntax_check && Execution::IsParseError(&raw const execution) {
+                if !(*Self::config(this)).syntax_check && Execution::IsParseError(execution) {
                     // The target did the parsing: same verdict, no in-process V8.
                     {
                         rt::temp!(t_11, string);
-                        Self::CountInvalid(
-                            this,
-                            mutator,
-                            &raw const detail,
-                            (*ancestor.op_arrow()).id,
-                            parent.get(),
-                            &raw const source,
-                            {
-                                Execution::ExceptionSignature(t_11.p(), &raw const execution);
-                                t_11.live()
-                            },
-                        );
+                        Self::CountInvalid(this, mutator, detail, (*ancestor.op_arrow()).id, parent.get(), source, {
+                            Execution::ExceptionSignature(t_11.p(), execution);
+                            t_11.live()
+                        });
                     }
                     __atomic_base_usize_1::op_add_assign(
                         &raw mut (*mutate_stage).time_us.base,
@@ -1552,27 +1525,27 @@ impl Worker {
                     );
                     break 'next;
                 }
-                Self::Account(Component::stats(mutator as *mut Component), &raw const execution);
+                Self::Account(Component::stats(mutator as *mut Component), execution);
                 for g in rt::values(
-                    vector_Generator_ptr::begin_const(&raw const used_generators).__i_,
-                    vector_Generator_ptr::end_const(&raw const used_generators).__i_,
+                    vector_Generator_ptr::begin_const(used_generators).__i_,
+                    vector_Generator_ptr::end_const(used_generators).__i_,
                 ) {
-                    Self::Account(Component::stats(g as *mut Component), &raw const execution);
+                    Self::Account(Component::stats(g as *mut Component), execution);
                 }
-                Self::AccountFuzzExecution(this, &raw const execution);
-                Self::ReportToSelector(this, mutator, &raw const execution);
+                Self::AccountFuzzExecution(this, execution);
+                Self::ReportToSelector(this, mutator, execution);
                 let a_12 = CountNodes(Tree::root(tree.op_arrow()) as *const Node);
                 __atomic_base_usize_1::op_add_assign(&raw mut (*Self::stats(this)).fuzz_nodes.base, a_12);
                 __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).executions.base, 0);
                 __atomic_base_usize_1::op_add_assign(
                     &raw mut (*mutate_stage).exec_time_us.base,
-                    execution.exec_time_us,
+                    (*execution).exec_time_us,
                 );
                 __atomic_base_usize_1::op_add_assign(
                     &raw mut (*mutate_stage).time_us.base,
                     Stopwatch::ElapsedUs(&raw const stage_time),
                 );
-                if execution.outcome == outcome::kTimedOut {
+                if (*execution).outcome == outcome::kTimedOut {
                     __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).timeouts.base, 0);
                     {
                         rt::temp!(t_13, JsonObject);
@@ -1582,14 +1555,14 @@ impl Worker {
                             capture_trigger::kTimeout,
                             string::to_string_view(Component::name(mutator as *const Component)),
                             parent.get(),
-                            &raw const source,
+                            source,
                             {
                                 JsonObject::ctor(t_13.p());
                                 t_13.live()
                             },
                         );
                     }
-                } else if execution.outcome == outcome::kFailed {
+                } else if (*execution).outcome == outcome::kFailed {
                     {
                         rt::temp!(t_14, JsonObject);
                         Self::Capture(
@@ -1598,14 +1571,14 @@ impl Worker {
                             capture_trigger::kFailed,
                             string::to_string_view(Component::name(mutator as *const Component)),
                             parent.get(),
-                            &raw const source,
+                            source,
                             {
                                 JsonObject::ctor(t_14.p());
                                 t_14.live()
                             },
                         );
                     }
-                } else if execution.outcome == outcome::kCrashed {
+                } else if (*execution).outcome == outcome::kCrashed {
                     {
                         rt::temp!(t_15, JsonObject);
                         Self::Capture(
@@ -1614,7 +1587,7 @@ impl Worker {
                             capture_trigger::kCrash,
                             string::to_string_view(Component::name(mutator as *const Component)),
                             parent.get(),
-                            &raw const source,
+                            source,
                             {
                                 JsonObject::ctor(t_15.p());
                                 t_15.live()
@@ -1622,45 +1595,45 @@ impl Worker {
                         );
                     }
                 }
-                let mut lineage = rt::room!(Lineage);
-                Lineage::ctor(&raw mut lineage);
-                let _lineage = rt::guard(&raw mut lineage);
+                rt::local!(lineage, Lineage);
+                Lineage::ctor(lineage);
+                let _lineage = rt::guard(lineage);
                 string::__Cr_op_assign_string_ref_d0e05(
-                    &raw mut lineage.origin,
+                    &raw mut (*lineage).origin,
                     Component::name(mutator as *const Component),
                 );
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut lineage.detail, &raw const detail);
-                lineage.parent_hash = Program::hash(parent.op_arrow());
-                lineage.parent_id = (*ancestor.op_arrow()).id;
-                lineage.chain = chain.wrapping_add(1);
-                lineage.partner_hash = if !op_eq_const_Program(partner, std::ptr::null_mut::<rt::c_void>()) {
+                string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, detail);
+                (*lineage).parent_hash = Program::hash(parent.op_arrow());
+                (*lineage).parent_id = (*ancestor.op_arrow()).id;
+                (*lineage).chain = chain.wrapping_add(1);
+                (*lineage).partner_hash = if !op_eq_const_Program(partner, std::ptr::null_mut::<rt::c_void>()) {
                     Program::hash(partner.op_arrow())
                 } else {
                     0
                 };
-                lineage.generation = (*Program::lineage(parent.op_arrow())).generation.wrapping_add(1);
-                lineage.worker = (*this).id_;
-                match execution.outcome {
+                (*lineage).generation = (*Program::lineage(parent.op_arrow())).generation.wrapping_add(1);
+                (*lineage).worker = (*this).id_;
+                match (*execution).outcome {
                     outcome::kSucceeded => {
-                        let mut claimed = rt::room!(vector_u32);
+                        rt::local!(claimed, vector_u32);
                         SharedCoverage::ClaimNewEdges(
-                            &raw mut claimed,
+                            claimed,
                             &raw mut (*(*this).fuzzer_).coverage_,
                             CoverageMap::bitmap(ScriptRunner::coverage((*this).runner_.op_arrow())),
                         );
-                        let _claimed = rt::guard(&raw mut claimed);
-                        Fuzzer::KeepFocused((*this).fuzzer_, &raw mut claimed);
+                        let _claimed = rt::guard(claimed);
+                        Fuzzer::KeepFocused((*this).fuzzer_, claimed);
                         let mut child: shared_ptr_Program = {
                             rt::temp!(t_16, Lineage);
                             rt::temp!(t_17, string);
                             Program::FromTree_string(
                                 unique_ptr_Tree::new(&raw mut tree),
                                 {
-                                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_16.p(), &raw const lineage);
+                                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_16.p(), lineage);
                                     t_16.live()
                                 },
                                 {
-                                    string::__Cr_ctor_string_ref_366d5(t_17.p(), &raw const source);
+                                    string::__Cr_ctor_string_ref_366d5(t_17.p(), source);
                                     t_17.live()
                                 },
                             )
@@ -1668,15 +1641,15 @@ impl Worker {
                         let _child = rt::guard(&raw mut child);
                         let mut added = ProgramPtr::new();
                         let _added = rt::guard(&raw mut added);
-                        let new_edges = vector_u32::size(&raw const claimed);
-                        if !vector_u32::empty(&raw const claimed) {
+                        let new_edges = vector_u32::size(claimed);
+                        if !vector_u32::empty(claimed) {
                             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).candidates.base, 0);
                             __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).successes.base, 0);
-                            let mut why = rt::room!(JsonObject);
-                            JsonObject::ctor(&raw mut why);
-                            let _why = rt::guard(&raw mut why);
+                            rt::local!(why, JsonObject);
+                            JsonObject::ctor(why);
+                            let _why = rt::guard(why);
                             JsonObject::Add_usize(
-                                &raw mut why,
+                                why,
                                 string_view { __data_: c"new_edges".as_ptr(), __size_: 9 },
                                 new_edges,
                             );
@@ -1686,16 +1659,16 @@ impl Worker {
                                 capture_trigger::kInteresting,
                                 string::to_string_view(Component::name(mutator as *const Component)),
                                 parent.get(),
-                                &raw const source,
-                                &raw const why,
+                                source,
+                                why,
                             );
                             ProgramPtr::__Cr_op_assign_ProgramPtr_ref_194b8(
                                 &raw mut added,
                                 &mut rt::scoped(Self::Commit(
                                     this,
                                     shared_ptr_Program::new_shared_ptr_Program_ref(child),
-                                    &mut rt::scoped(vector_u32::new_vector_u32_ref(&raw mut claimed)).0,
-                                    &raw const execution,
+                                    &mut rt::scoped(vector_u32::new_vector_u32_ref(claimed)).0,
+                                    execution,
                                     (*Self::config(this)).minimize,
                                     mutator,
                                 ))
@@ -1705,8 +1678,8 @@ impl Worker {
                                 // Each generator the mutant used gets the full credit.
                                 let targets = Self::TargetFeatures(&raw const (*added.op_arrow()).edges);
                                 for g in rt::values(
-                                    vector_Generator_ptr::begin_const(&raw const used_generators).__i_,
-                                    vector_Generator_ptr::end_const(&raw const used_generators).__i_,
+                                    vector_Generator_ptr::begin_const(used_generators).__i_,
+                                    vector_Generator_ptr::end_const(used_generators).__i_,
                                 ) {
                                     __atomic_base_usize_1::op_post_inc(
                                         &raw mut (*Component::stats(g as *mut Component)).interesting.base,
@@ -1726,10 +1699,10 @@ impl Worker {
                         Self::LogMutant(
                             this,
                             mutator,
-                            &raw const detail,
+                            detail,
                             (*ancestor.op_arrow()).id,
-                            OutcomeName(execution.outcome),
-                            &raw const execution,
+                            OutcomeName((*execution).outcome),
+                            execution,
                             new_edges,
                         );
                         if (*ancestor.op_arrow()).id != 0 {
@@ -1759,10 +1732,10 @@ impl Worker {
                         Self::LogMutant(
                             this,
                             mutator,
-                            &raw const detail,
+                            detail,
                             (*ancestor.op_arrow()).id,
-                            OutcomeName(execution.outcome),
-                            &raw const execution,
+                            OutcomeName((*execution).outcome),
+                            execution,
                             0,
                         );
                         let mut child: shared_ptr_Program = {
@@ -1771,33 +1744,27 @@ impl Worker {
                             Program::FromTree_string(
                                 unique_ptr_Tree::new(&raw mut tree),
                                 {
-                                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_18.p(), &raw const lineage);
+                                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_18.p(), lineage);
                                     t_18.live()
                                 },
                                 {
-                                    string::__Cr_ctor_string_ref_366d5(t_19.p(), &raw const source);
+                                    string::__Cr_ctor_string_ref_366d5(t_19.p(), source);
                                     t_19.live()
                                 },
                             )
                         };
                         let _child_2 = rt::guard(&raw mut child);
-                        Self::ProcessCrash(
-                            this,
-                            &raw const source,
-                            child.op_deref(),
-                            &raw const execution,
-                            &raw const lineage,
-                        );
+                        Self::ProcessCrash(this, source, child.op_deref(), execution, lineage);
                         return;
                     }
                     outcome::kFailed | outcome::kTimedOut => {
                         Self::LogMutant(
                             this,
                             mutator,
-                            &raw const detail,
+                            detail,
                             (*ancestor.op_arrow()).id,
-                            OutcomeName(execution.outcome),
-                            &raw const execution,
+                            OutcomeName((*execution).outcome),
+                            execution,
                             0,
                         );
                         if (*ancestor.op_arrow()).id != 0 {
@@ -1859,14 +1826,14 @@ impl Worker {
         if !(*FuzzConfig::stage_const(Self::config(this), stage::kMutate)).events {
             return;
         }
-        let mut event = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut event);
-        let _event = rt::guard(&raw mut event);
+        rt::local!(event, JsonObject);
+        JsonObject::ctor(event);
+        let _event = rt::guard(event);
         JsonObject::Add_string_view(
             JsonObject::Add_string_view(
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"mutant".as_ptr(),
                     ),
@@ -1880,19 +1847,19 @@ impl Worker {
             string::to_string_view(detail),
         );
         JsonObject::Add_i8_ptr(
-            JsonObject::Add_u32(&raw mut event, string_view { __data_: c"parent".as_ptr(), __size_: 6 }, parent_id),
+            JsonObject::Add_u32(event, string_view { __data_: c"parent".as_ptr(), __size_: 6 }, parent_id),
             string_view { __data_: c"outcome".as_ptr(), __size_: 7 },
             outcome,
         );
         if !execution.is_null() {
             JsonObject::Add(
-                &raw mut event,
+                event,
                 string_view { __data_: c"exec_ms".as_ptr(), __size_: 7 },
                 (*execution).exec_time_us as f64 / 1000.0,
             );
         }
-        JsonObject::Add_usize(&raw mut event, string_view { __data_: c"new_edges".as_ptr(), __size_: 9 }, new_edges);
-        Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+        JsonObject::Add_usize(event, string_view { __data_: c"new_edges".as_ptr(), __size_: 9 }, new_edges);
+        Fuzzer::LogEvent((*this).fuzzer_, event);
     }
 
     // Saves `parent` (if any) and `child` (if not empty) under
@@ -1952,92 +1919,86 @@ impl Worker {
             });
         }
         let _instrumented = rt::guard(&raw mut instrumented);
-        let mut message = rt::room!(string);
-        string::ctor(&raw mut message);
-        let _message = rt::guard(&raw mut message);
+        rt::local!(message, string);
+        string::ctor(message);
+        let _message = rt::guard(message);
         if (*Self::config(this)).syntax_check
             && !SyntaxChecker::Accepts(
                 (*this).checker_.op_arrow(),
                 string::to_string_view(&raw const instrumented),
-                &raw mut message,
+                message,
             )
         {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
             return false;
         }
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        if !Self::Execute(this, &raw const instrumented, &raw mut execution, 0) {
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        if !Self::Execute(this, &raw const instrumented, execution, 0) {
             return false;
         }
         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).explore_executions.base, 0);
         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stage(this, stage::kMutate)).executions.base, 0);
         __atomic_base_usize_1::op_add_assign(
             &raw mut (*Self::stage(this, stage::kMutate)).exec_time_us.base,
-            execution.exec_time_us,
+            (*execution).exec_time_us,
         );
-        if Execution::crashed(&raw const execution) {
+        if Execution::crashed(execution) {
             // Crashes of the instrumented program count like any other crash; the
             // saved program includes the runtime so that it reproduces.
             *crashed = true;
-            Self::Account(Component::stats(mutator as *mut Component), &raw const execution);
-            Self::AccountFuzzExecution(this, &raw const execution);
-            Self::ReportToSelector(this, mutator as *mut Mutator, &raw const execution);
-            let mut lineage = rt::room!(Lineage);
-            Lineage::ctor(&raw mut lineage);
-            let _lineage = rt::guard(&raw mut lineage);
+            Self::Account(Component::stats(mutator as *mut Component), execution);
+            Self::AccountFuzzExecution(this, execution);
+            Self::ReportToSelector(this, mutator as *mut Mutator, execution);
+            rt::local!(lineage, Lineage);
+            Lineage::ctor(lineage);
+            let _lineage = rt::guard(lineage);
             string::__Cr_op_assign_string_ref_d0e05(
-                &raw mut lineage.origin,
+                &raw mut (*lineage).origin,
                 Component::name(mutator as *const Component),
             );
-            string::op_assign_i8_ptr(&raw mut lineage.detail, c"instrumented program".as_ptr());
-            lineage.worker = (*this).id_;
+            string::op_assign_i8_ptr(&raw mut (*lineage).detail, c"instrumented program".as_ptr());
+            (*lineage).worker = (*this).id_;
             let mut program: shared_ptr_Program = {
                 rt::temp!(t_4, Lineage);
                 Program::Parse(
                     string::to_string_view(&raw const instrumented),
                     {
-                        Lineage::redline_ctor_Lineage_ref_fa2f5(t_4.p(), &raw const lineage);
+                        Lineage::redline_ctor_Lineage_ref_fa2f5(t_4.p(), lineage);
                         t_4.live()
                     },
-                    &raw mut message,
+                    message,
                 )
             };
             let _program = rt::guard(&raw mut program);
             if !op_eq_Program(program, std::ptr::null_mut::<rt::c_void>()) {
-                Self::ProcessCrash(
-                    this,
-                    &raw const instrumented,
-                    program.op_deref(),
-                    &raw const execution,
-                    &raw const lineage,
-                );
+                Self::ProcessCrash(this, &raw const instrumented, program.op_deref(), execution, lineage);
             }
             return false;
         }
-        if Execution::timed_out(&raw const execution) {
+        if Execution::timed_out(execution) {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).explore_timeouts.base, 0);
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stage(this, stage::kMutate)).timeouts.base, 0);
         }
-        if string::empty(&raw const execution.fuzzout) {
+        if string::empty(&raw const (*execution).fuzzout) {
             return false;
         }
         let mutation_time = Stopwatch::new();
-        rt::large!(builder, Builder);
+        rt::local!(builder, Builder);
         Builder::ctor(builder, tree, &raw mut (*this).rng_);
         let _builder = rt::guard(builder);
-        let mut ctx = rt::room!(MutationContext);
-        MutationContext::ctor(&raw mut ctx);
-        let _ctx = rt::guard(&raw mut ctx);
-        ctx.env = (*(*this).fuzzer_).env_;
-        ctx.generators = Fuzzer::generators((*this).fuzzer_);
+        rt::local!(ctx, MutationContext);
+        MutationContext::ctor(ctx);
+        let _ctx = rt::guard(ctx);
+        (*ctx).env = (*(*this).fuzzer_).env_;
+        (*ctx).generators = Fuzzer::generators((*this).fuzzer_);
         let applied: i32 = ((**(mutator as *const *const RuntimeAssistedMutator_vtable)).Apply)(
             mutator,
             builder,
             probes,
-            &raw const execution.fuzzout,
-            &raw mut ctx,
+            &raw const (*execution).fuzzout,
+            ctx,
             detail,
         );
         let a_5 = Stopwatch::ElapsedUs(&raw const mutation_time);
@@ -2061,9 +2022,9 @@ impl Worker {
         mutator: *mut Mutator,
     ) -> ProgramPtr {
         let _program = rt::guard(&raw mut program);
-        let mut pin_ = rt::room!(FlagPin);
-        FlagPin::ctor(&raw mut pin_, ScriptRunner::child((*this).runner_.op_arrow()));
-        let _pin = rt::guard(&raw mut pin_);
+        rt::local!(pin_, FlagPin);
+        FlagPin::ctor(pin_, ScriptRunner::child((*this).runner_.op_arrow()));
+        let _pin = rt::guard(pin_);
         let shared: *mut SharedCoverage = &raw mut (*(*this).fuzzer_).coverage_;
         let claimed_was_empty = vector_u32::empty(claimed);
         let mut edges = vector_u32::new_vector_u32_ref(claimed);
@@ -2099,56 +2060,52 @@ impl Worker {
             if reruns >= (*Self::config(this)).max_reruns {
                 break;
             }
-            let mut execution = rt::room!(Execution);
-            Execution::ctor(&raw mut execution);
-            let _execution = rt::guard(&raw mut execution);
-            if !Self::Execute(this, Program::source(program.op_arrow()), &raw mut execution, 0) {
+            rt::local!(execution, Execution);
+            Execution::ctor(execution);
+            let _execution = rt::guard(execution);
+            if !Self::Execute(this, Program::source(program.op_arrow()), execution, 0) {
                 deterministic = false;
                 break;
             }
             reruns = reruns.wrapping_add(1);
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
             __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).executions.base, 0);
-            __atomic_base_usize_1::op_add_assign(&raw mut (*check_stage).exec_time_us.base, execution.exec_time_us);
-            if execution.outcome == outcome::kTimedOut {
+            __atomic_base_usize_1::op_add_assign(&raw mut (*check_stage).exec_time_us.base, (*execution).exec_time_us);
+            if (*execution).outcome == outcome::kTimedOut {
                 __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).timeouts.base, 0);
                 rerun_timeout = true;
             }
-            if Execution::crashed(&raw const execution) {
+            if Execution::crashed(execution) {
                 Self::HarvestCrash(
                     this,
                     Program::source(program.op_arrow()),
-                    &raw const execution,
+                    execution,
                     Program::lineage(program.op_arrow()),
                     c"determinism rerun".as_ptr(),
                 );
             }
-            if !Execution::succeeded(&raw const execution) {
+            if !Execution::succeeded(execution) {
                 deterministic = false;
                 break;
             }
-            exec_time_us = exec_time_us.min(execution.exec_time_us);
-            let mut missing = rt::room!(vector_u32);
-            CoverageMap::MissingEdges(
-                &raw mut missing,
-                ScriptRunner::coverage((*this).runner_.op_arrow()),
-                &raw const edges,
-            );
-            let _missing = rt::guard(&raw mut missing);
-            if vector_u32::empty(&raw const missing) {
+            exec_time_us = exec_time_us.min((*execution).exec_time_us);
+            rt::local!(missing, vector_u32);
+            CoverageMap::MissingEdges(missing, ScriptRunner::coverage((*this).runner_.op_arrow()), &raw const edges);
+            let _missing = rt::guard(missing);
+            if vector_u32::empty(missing) {
                 stable = stable.wrapping_add(1);
                 continue;
             }
             stable = 0;
-            dropped = dropped.wrapping_add(vector_u32::size(&raw const missing));
-            Worker_Commit_Lambda_938::call(&raw const drop_, &raw const missing);
+            dropped = dropped.wrapping_add(vector_u32::size(missing));
+            Worker_Commit_Lambda_938::call(&raw const drop_, missing);
             let mut kept = vector_u32::new();
             let _kept = rt::guard(&raw mut kept);
             set_difference_99f2(
                 vector_u32::begin(&raw mut edges),
                 vector_u32::end(&raw mut edges),
-                vector_u32::begin(&raw mut missing),
-                vector_u32::end(&raw mut missing),
+                vector_u32::begin(missing),
+                vector_u32::end(missing),
                 back_inserter_vector_u32(&raw mut kept),
             );
             vector_u32::swap(&raw mut edges, &raw mut kept);
@@ -2166,13 +2123,13 @@ impl Worker {
             __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).successes.base, 0);
         }
         if (*FuzzConfig::stage_const(Self::config(this), stage::kCheck)).events {
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event = rt::guard(event);
             JsonObject::Add_string_view(
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"check".as_ptr(),
                     ),
@@ -2183,13 +2140,13 @@ impl Worker {
                 string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
             );
             JsonObject::Add_usize(
-                JsonObject::Add_i32(&raw mut event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
+                JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
                 string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
                 dropped,
             );
             JsonObject::Add_bool(
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"kept_edges".as_ptr(), __size_: 10 },
                     vector_u32::size(&raw const edges),
                 ),
@@ -2198,27 +2155,27 @@ impl Worker {
             );
             JsonObject::Add_bool(
                 JsonObject::Add_bool(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
                     deterministic,
                 ),
                 string_view { __data_: c"converged".as_ptr(), __size_: 9 },
                 converged,
             );
-            Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+            Fuzzer::LogEvent((*this).fuzzer_, event);
         }
         if !survived || rerun_timeout {
-            let mut why = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut why);
-            let _why = rt::guard(&raw mut why);
+            rt::local!(why, JsonObject);
+            JsonObject::ctor(why);
+            let _why = rt::guard(why);
             JsonObject::Add_usize(
-                JsonObject::Add_i32(&raw mut why, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
+                JsonObject::Add_i32(why, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
                 string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
                 dropped,
             );
             JsonObject::Add_bool(
                 JsonObject::Add_bool(
-                    &raw mut why,
+                    why,
                     string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
                     deterministic,
                 ),
@@ -2232,19 +2189,19 @@ impl Worker {
                 string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
                 std::ptr::null::<Program>(),
                 Program::source(program.op_arrow()),
-                &raw const why,
+                why,
             );
         }
         if !survived {
             Worker_Commit_Lambda_938::call(&raw const drop_, &raw const edges);
             SharedCoverage::Release(shared, &raw const release);
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).flaky.base, 0);
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event_2 = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event_2 = rt::guard(event);
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"event".as_ptr(), __size_: 5 },
                     c"flaky".as_ptr(),
                 ),
@@ -2253,7 +2210,7 @@ impl Worker {
             );
             JsonObject::Add_i32(
                 JsonObject::Add_bool(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
                     deterministic,
                 ),
@@ -2261,11 +2218,11 @@ impl Worker {
                 (*this).id_,
             );
             JsonObject::Add_usize(
-                JsonObject::Add_i32(&raw mut event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
+                JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
                 string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
                 dropped,
             );
-            Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+            Fuzzer::LogEvent((*this).fuzzer_, event);
             return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         SharedCoverage::Release(shared, &raw const release);
@@ -2287,7 +2244,7 @@ impl Worker {
             let mut property = rt::room!(vector_u32);
             Self::MinimizationProperty(&raw mut property, this, &raw const edges, &raw mut fragile_only);
             let _property = rt::guard(&raw mut property);
-            rt::large!(oracle, __Cr_function_fn_59488);
+            rt::local!(oracle, __Cr_function_fn_59488);
             __Cr_function_fn_59488::__Cr_ctor_Lambda_void_Lambda_647_a7ded(
                 oracle,
                 Worker_Commit_Lambda_1073 {
@@ -2329,14 +2286,14 @@ impl Worker {
                 let mut attempt: i32 = 0;
                 'outer: while attempt < (*Self::config(this)).verify_attempts && !Self::stopping(this) {
                     'next: {
-                        let mut execution = rt::room!(Execution);
-                        Execution::ctor(&raw mut execution);
-                        let _execution_2 = rt::guard(&raw mut execution);
-                        if !Self::Execute(this, Program::source(candidate.op_arrow()), &raw mut execution, 0) {
+                        rt::local!(execution, Execution);
+                        Execution::ctor(execution);
+                        let _execution_2 = rt::guard(execution);
+                        if !Self::Execute(this, Program::source(candidate.op_arrow()), execution, 0) {
                             break 'outer;
                         }
                         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                        if !Execution::succeeded(&raw const execution) {
+                        if !Execution::succeeded(execution) {
                             break 'outer;
                         }
                         if !CoverageMap::AllEdgesSet(
@@ -2351,7 +2308,7 @@ impl Worker {
                                 .wrapping_sub(Program::node_count(candidate.op_arrow())),
                         );
                         shared_ptr_Program::op_assign(&raw mut program, candidate);
-                        exec_time_us = execution.exec_time_us;
+                        exec_time_us = (*execution).exec_time_us;
                         edges_hit = CoverageMap::CountCurrentEdges(ScriptRunner::coverage((*this).runner_.op_arrow()));
                         minimized = true;
                         break 'outer;
@@ -2360,11 +2317,11 @@ impl Worker {
                 }
                 if !minimized {
                     __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).minimizer_rejected.base, 0);
-                    let mut why = rt::room!(JsonObject);
-                    JsonObject::ctor(&raw mut why);
-                    let _why_2 = rt::guard(&raw mut why);
+                    rt::local!(why, JsonObject);
+                    JsonObject::ctor(why);
+                    let _why_2 = rt::guard(why);
                     JsonObject::Add_i32(
-                        &raw mut why,
+                        why,
                         string_view { __data_: c"tests".as_ptr(), __size_: 5 },
                         minimization.tests,
                     );
@@ -2375,7 +2332,7 @@ impl Worker {
                         string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
                         program.get(),
                         Program::source(candidate.op_arrow()),
-                        &raw const why,
+                        why,
                     );
                 }
             }
@@ -2387,13 +2344,13 @@ impl Worker {
                 __atomic_base_usize_1::op_post_inc(&raw mut (*minimize_stage).successes.base, 0);
             }
             if (*FuzzConfig::stage_const(Self::config(this), stage::kMinimize)).events {
-                let mut event = rt::room!(JsonObject);
-                JsonObject::ctor(&raw mut event);
-                let _event_3 = rt::guard(&raw mut event);
+                rt::local!(event, JsonObject);
+                JsonObject::ctor(event);
+                let _event_3 = rt::guard(event);
                 JsonObject::Add_string_view(
                     JsonObject::Add_i32(
                         JsonObject::Add_i8_ptr(
-                            &raw mut event,
+                            event,
                             string_view { __data_: c"event".as_ptr(), __size_: 5 },
                             c"minimize".as_ptr(),
                         ),
@@ -2405,7 +2362,7 @@ impl Worker {
                 );
                 JsonObject::Add_i32(
                     JsonObject::Add_i32(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"tests".as_ptr(), __size_: 5 },
                         minimization.tests,
                     ),
@@ -2413,25 +2370,21 @@ impl Worker {
                     minimization.accepted,
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"nodes_before".as_ptr(), __size_: 12 },
                     nodes_before,
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"nodes_after".as_ptr(), __size_: 11 },
                     Program::node_count(program.op_arrow()),
                 );
                 JsonObject::Add(
-                    JsonObject::Add_bool(
-                        &raw mut event,
-                        string_view { __data_: c"minimized".as_ptr(), __size_: 9 },
-                        minimized,
-                    ),
+                    JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, minimized),
                     string_view { __data_: c"time_ms".as_ptr(), __size_: 7 },
                     minimization.time_us as f64 / 1000.0,
                 );
-                Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+                Fuzzer::LogEvent((*this).fuzzer_, event);
             }
         }
         // 3. Publish.
@@ -2447,22 +2400,22 @@ impl Worker {
             let mut hit = vector_u32::new();
             let _hit = rt::guard(&raw mut hit);
             for run in 0..2i32 {
-                let mut execution = rt::room!(Execution);
-                Execution::ctor(&raw mut execution);
-                let _execution_3 = rt::guard(&raw mut execution);
-                if !Self::Execute(this, Program::source(program.op_arrow()), &raw mut execution, 0)
-                    || !Execution::succeeded(&raw const execution)
+                rt::local!(execution, Execution);
+                Execution::ctor(execution);
+                let _execution_3 = rt::guard(execution);
+                if !Self::Execute(this, Program::source(program.op_arrow()), execution, 0)
+                    || !Execution::succeeded(execution)
                 {
                     vector_u32::clear(&raw mut hit);
                     break;
                 }
                 __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                let mut current = rt::room!(vector_u32);
-                CoverageMap::CurrentEdges(&raw mut current, ScriptRunner::coverage((*this).runner_.op_arrow()));
-                let _current = rt::guard(&raw mut current);
-                sort___wrap_iter_u32_ptr(vector_u32::begin(&raw mut current), vector_u32::end(&raw mut current));
+                rt::local!(current, vector_u32);
+                CoverageMap::CurrentEdges(current, ScriptRunner::coverage((*this).runner_.op_arrow()));
+                let _current = rt::guard(current);
+                sort___wrap_iter_u32_ptr(vector_u32::begin(current), vector_u32::end(current));
                 if run == 0 {
-                    vector_u32::swap(&raw mut hit, &raw mut current);
+                    vector_u32::swap(&raw mut hit, current);
                     continue;
                 }
                 let mut both = vector_u32::new();
@@ -2470,8 +2423,8 @@ impl Worker {
                 set_intersection_8470(
                     vector_u32::begin(&raw mut hit),
                     vector_u32::end(&raw mut hit),
-                    vector_u32::begin(&raw mut current),
-                    vector_u32::end(&raw mut current),
+                    vector_u32::begin(current),
+                    vector_u32::end(current),
                     back_inserter_vector_u32(&raw mut both),
                 );
                 vector_u32::swap(&raw mut hit, &raw mut both);
@@ -2509,12 +2462,12 @@ impl Worker {
             &raw mut (*publish_stage).time_us.base,
             Stopwatch::ElapsedUs(&raw const publish_time),
         );
-        let mut event = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut event);
-        let _event_4 = rt::guard(&raw mut event);
+        rt::local!(event, JsonObject);
+        JsonObject::ctor(event);
+        let _event_4 = rt::guard(event);
         JsonObject::Add_u32(
             JsonObject::Add_i8_ptr(
-                &raw mut event,
+                event,
                 string_view { __data_: c"event".as_ptr(), __size_: 5 },
                 c"corpus_add".as_ptr(),
             ),
@@ -2523,7 +2476,7 @@ impl Worker {
         );
         JsonObject::Add_u32(
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"edges".as_ptr(), __size_: 5 },
                 vector_u32::size(&raw const edges),
             ),
@@ -2532,7 +2485,7 @@ impl Worker {
         );
         JsonObject::Add_string_view(
             JsonObject::Add_string_view(
-                &raw mut event,
+                event,
                 string_view { __data_: c"origin".as_ptr(), __size_: 6 },
                 string::to_string_view(&raw const (*Program::lineage(added.op_arrow())).origin),
             ),
@@ -2541,7 +2494,7 @@ impl Worker {
         );
         JsonObject::Add_i32(
             JsonObject::Add_u32(
-                &raw mut event,
+                event,
                 string_view { __data_: c"parent".as_ptr(), __size_: 6 },
                 (*Program::lineage(added.op_arrow())).parent_id,
             ),
@@ -2549,31 +2502,31 @@ impl Worker {
             (*Program::lineage(added.op_arrow())).chain,
         );
         JsonObject::Add_i32(
-            &raw mut event,
+            event,
             string_view { __data_: c"generation".as_ptr(), __size_: 10 },
             (*Program::lineage(added.op_arrow())).generation,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"nodes".as_ptr(), __size_: 5 },
             Program::node_count(added.op_arrow()),
         );
         JsonObject::Add_usize(
-            JsonObject::Add_i32(&raw mut event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
+            JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
             string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
             dropped,
         );
         JsonObject::Add(
-            &raw mut event,
+            event,
             string_view { __data_: c"exec_time_ms".as_ptr(), __size_: 12 },
             exec_time_us as f64 / 1000.0,
         );
-        JsonObject::Add_i32(&raw mut event, string_view { __data_: c"worker".as_ptr(), __size_: 6 }, (*this).id_);
+        JsonObject::Add_i32(event, string_view { __data_: c"worker".as_ptr(), __size_: 6 }, (*this).id_);
         if (*Self::config(this)).randomize_d8_flags {
             {
                 rt::temp!(t_3, string);
                 JsonObject::Add_string_view(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"d8_random_args".as_ptr(), __size_: 14 },
                     string::to_string_view({
                         Self::RandomArgsText(t_3.p(), this);
@@ -2584,36 +2537,32 @@ impl Worker {
         }
         if minimize {
             JsonObject::Add_i32(
-                JsonObject::Add_bool(
-                    &raw mut event,
-                    string_view { __data_: c"minimized".as_ptr(), __size_: 9 },
-                    minimized,
-                ),
+                JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, minimized),
                 string_view { __data_: c"min_tests".as_ptr(), __size_: 9 },
                 minimization.tests,
             );
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"min_nodes_before".as_ptr(), __size_: 16 },
                 minimization.nodes_before,
             );
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"min_nodes_after".as_ptr(), __size_: 15 },
                 minimization.nodes_after,
             );
             JsonObject::Add(
-                &raw mut event,
+                event,
                 string_view { __data_: c"min_time_ms".as_ptr(), __size_: 11 },
                 minimization.time_us as f64 / 1000.0,
             );
         }
         JsonObject::Add(
-            &raw mut event,
+            event,
             string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
             SharedCoverage::coverage_fraction(shared),
         );
-        Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+        Fuzzer::LogEvent((*this).fuzzer_, event);
         _added.forget();
         added
     }
@@ -2654,18 +2603,18 @@ impl Worker_Commit_Lambda_1073 {
         if Worker::stopping((*this).this_) {
             return false;
         }
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
-        if !Worker::Execute((*this).this_, candidate, &raw mut execution, *(*this).probe_timeout_us) {
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
+        if !Worker::Execute((*this).this_, candidate, execution, *(*this).probe_timeout_us) {
             return false;
         }
         __atomic_base_usize_1::op_post_inc(&raw mut (*(*this).minimize_stage).executions.base, 0);
         __atomic_base_usize_1::op_add_assign(
             &raw mut (*(*this).minimize_stage).exec_time_us.base,
-            execution.exec_time_us,
+            (*execution).exec_time_us,
         );
-        if execution.outcome == outcome::kTimedOut {
+        if (*execution).outcome == outcome::kTimedOut {
             __atomic_base_usize_1::op_post_inc(&raw mut (*(*this).minimize_stage).timeouts.base, 0);
             {
                 rt::temp!(t_1, JsonObject);
@@ -2683,17 +2632,17 @@ impl Worker_Commit_Lambda_1073 {
                 );
             }
         }
-        if Execution::crashed(&raw const execution) {
+        if Execution::crashed(execution) {
             Worker::HarvestCrash(
                 (*this).this_,
                 candidate,
-                &raw const execution,
+                execution,
                 Program::lineage((*(*this).program).op_arrow()),
                 c"minimizer probe".as_ptr(),
             );
             return false;
         }
-        Execution::succeeded(&raw const execution)
+        Execution::succeeded(execution)
             && CoverageMap::AllEdgesSet(ScriptRunner::coverage((*(*this).this_).runner_.op_arrow()), (*this).property)
     }
 }
@@ -2715,16 +2664,16 @@ impl Worker {
         let mut i: usize = vector_string::__Cr_size_const_b1cb9(history).wrapping_sub(count);
         while i < vector_string::__Cr_size_const_b1cb9(history) {
             {
-                let mut e = rt::room!(Execution);
-                Execution::ctor(&raw mut e);
-                let _e = rt::guard(&raw mut e);
+                rt::local!(e, Execution);
+                Execution::ctor(e);
+                let _e = rt::guard(e);
                 if Self::stopping(this)
-                    || !Self::Execute(this, vector_string::__Cr_op_index_usize_const_b1690(history, i), &raw mut e, 0)
+                    || !Self::Execute(this, vector_string::__Cr_op_index_usize_const_b1690(history, i), e, 0)
                 {
                     return false;
                 }
                 __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crash_replay_executions.base, 0);
-                if Execution::crashed(&raw const e) || Execution::timed_out(&raw const e) {
+                if Execution::crashed(e) || Execution::timed_out(e) {
                     return false;
                 }
             }
@@ -2954,26 +2903,21 @@ impl Worker {
             Self::ScriptFor(t_2.p(), this, source);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut scripts, t_2.live());
         }
-        rt::large!(target, TargetOptions);
+        rt::local!(target, TargetOptions);
         Self::CurrentTarget(target, this);
         let _target = rt::guard(target);
         let mut path = rt::room!(string);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(&raw mut path, base, c".bundle.js".as_ptr());
         let _path = rt::guard(&raw mut path);
-        let mut signature = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut signature, &raw const (*info).signature.text);
-        let _signature = rt::guard(&raw mut signature);
-        replace___wrap_iter_i8_ptr_i8(
-            string::begin(&raw mut signature),
-            string::end(&raw mut signature),
-            &(b'\n' as i8),
-            &(b' ' as i8),
-        );
-        let mut header = rt::room!(string);
+        rt::local!(signature, string);
+        string::__Cr_ctor_string_ref_366d5(signature, &raw const (*info).signature.text);
+        let _signature = rt::guard(signature);
+        replace___wrap_iter_i8_ptr_i8(string::begin(signature), string::end(signature), &(b'\n' as i8), &(b' ' as i8));
+        rt::local!(header, string);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            StringPrintf(&raw mut header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(vector_string::__Cr_size_const_b1cb9(history), string::c_str(&raw const signature), string::c_str({
+            StringPrintf(header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(vector_string::__Cr_size_const_b1cb9(history), string::c_str(signature), string::c_str({
                 TargetOptions::CommandLine(t_3.p(), target);
                 t_3.live()
             }), string::c_str({
@@ -2981,34 +2925,34 @@ impl Worker {
                 t_4.live()
             })));
         }
-        let _header = rt::guard(&raw mut header);
-        let mut bundle = rt::room!(string);
-        string::ctor(&raw mut bundle);
-        let _bundle = rt::guard(&raw mut bundle);
-        if !MakeReprlBundle(&raw const header, &raw const scripts, &raw mut bundle) {
+        let _header = rt::guard(header);
+        rt::local!(bundle, string);
+        string::ctor(bundle);
+        let _bundle = rt::guard(bundle);
+        if !MakeReprlBundle(header, &raw const scripts, bundle) {
             string::op_assign_i8_ptr(&raw mut (*info).bundle_note, c"a program contains the bundle marker".as_ptr());
             return;
         }
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !WriteStringToFile(&raw const path, string::to_string_view(&raw const bundle), &raw mut error) {
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*info).bundle_note, &raw const error);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !WriteStringToFile(&raw const path, string::to_string_view(bundle), error) {
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*info).bundle_note, error);
             return;
         }
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*info).bundle_path, &raw const path);
-        let mut args = rt::room!(vector_string);
-        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut args, &raw const (*target).args);
-        let _args = rt::guard(&raw mut args);
+        rt::local!(args, vector_string);
+        vector_string::__Cr_ctor_vector_string_ref_80f08(args, &raw const (*target).args);
+        let _args = rt::guard(args);
         {
             rt::temp!(t_5, string);
             string::ctor_0(t_5.p(), c"--bundle-reprl".as_ptr(), rt::zeroed!(allocator_i8));
-            vector_string::__Cr_push_back_string_ref_206d1(&raw mut args, t_5.live());
+            vector_string::__Cr_push_back_string_ref_206d1(args, t_5.live());
         }
-        vector_string::__Cr_push_back_string_ref_ccded(&raw mut args, &raw const path);
-        let mut env = rt::room!(vector_pair_string_string);
-        TargetOptions::PlainEnvironment(&raw mut env, target);
-        let _env = rt::guard(&raw mut env);
+        vector_string::__Cr_push_back_string_ref_ccded(args, &raw const path);
+        rt::local!(env, vector_pair_string_string);
+        TargetOptions::PlainEnvironment(env, target);
+        let _env = rt::guard(env);
         let timeout_us: usize = (*Self::config(this))
             .target
             .timeout_us
@@ -3021,20 +2965,17 @@ impl Worker {
                 string::op_assign_i8_ptr(&raw mut (*info).bundle_note, c"time budget used up".as_ptr());
                 break;
             }
-            let mut run = rt::room!(ProcessResult);
-            RunProcess(
-                &raw mut run,
-                &raw const (*target).executable,
-                &raw const args,
-                &raw const env,
-                timeout_us,
-                256 * 1024,
-            );
-            let _run = rt::guard(&raw mut run);
-            if !run.started {
+            rt::local!(run, ProcessResult);
+            RunProcess(run, &raw const (*target).executable, args, env, timeout_us, 256 * 1024);
+            let _run = rt::guard(run);
+            if !(*run).started {
                 {
                     rt::temp!(t_6, string);
-                    op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c"cannot start d8: ".as_ptr(), &raw const run.error);
+                    op_add_i8_char_traits_i8_allocator_i8(
+                        t_6.p(),
+                        c"cannot start d8: ".as_ptr(),
+                        &raw const (*run).error,
+                    );
                     string::__Cr_op_assign_string_ref_7549b(&raw mut (*info).bundle_note, t_6.live())
                 };
                 break;
@@ -3042,10 +2983,15 @@ impl Worker {
             (*info).bundle_runs = (*info).bundle_runs.wrapping_add(1);
             if {
                 rt::temp!(t_7, CrashSignature);
-                !run.timed_out
+                !(*run).timed_out
                     && CrashSignature::op_eq(
                         {
-                            CrashSignature::FromOutput(t_7.p(), run.signal, run.exit_code, &raw const run.stderr_text);
+                            CrashSignature::FromOutput(
+                                t_7.p(),
+                                (*run).signal,
+                                (*run).exit_code,
+                                &raw const (*run).stderr_text,
+                            );
                             t_7.live()
                         },
                         &raw const (*info).signature,
@@ -3121,22 +3067,22 @@ impl Worker {
         if !(*Self::config(this)).harvest_crashes {
             return;
         }
-        let mut lineage = rt::room!(Lineage);
-        Lineage::redline_ctor_Lineage_ref_fa2f5(&raw mut lineage, parent);
-        let _lineage = rt::guard(&raw mut lineage);
-        string::op_assign_i8_ptr(&raw mut lineage.detail, detail);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        rt::local!(lineage, Lineage);
+        Lineage::redline_ctor_Lineage_ref_fa2f5(lineage, parent);
+        let _lineage = rt::guard(lineage);
+        string::op_assign_i8_ptr(&raw mut (*lineage).detail, detail);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
         let mut program: shared_ptr_Program = {
             rt::temp!(t_1, Lineage);
             Program::Parse(
                 string::to_string_view(source),
                 {
-                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), &raw const lineage);
+                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), lineage);
                     t_1.live()
                 },
-                &raw mut error,
+                error,
             )
         };
         let _program = rt::guard(&raw mut program);
@@ -3144,7 +3090,7 @@ impl Worker {
             return;
         }
         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).harvested_crashes.base, 0);
-        Self::ProcessCrash(this, source, program.op_deref(), execution, &raw const lineage);
+        Self::ProcessCrash(this, source, program.op_deref(), execution, lineage);
     }
 
     #[inline]
@@ -3155,9 +3101,9 @@ impl Worker {
         execution: *const Execution,
         lineage: *const Lineage,
     ) {
-        let mut pin_ = rt::room!(FlagPin);
-        FlagPin::ctor(&raw mut pin_, ScriptRunner::child((*this).runner_.op_arrow()));
-        let _pin = rt::guard(&raw mut pin_);
+        rt::local!(pin_, FlagPin);
+        FlagPin::ctor(pin_, ScriptRunner::child((*this).runner_.op_arrow()));
+        let _pin = rt::guard(pin_);
         let shared: *mut SharedCoverage = &raw mut (*(*this).fuzzer_).coverage_;
         let unique = SharedCoverage::ClaimNewCrashEdges(
             shared,
@@ -3173,7 +3119,7 @@ impl Worker {
             crash_edges = vector_u32::new();
         }
         let _crash_edges = rt::guard(&raw mut crash_edges);
-        rt::large!(info, Worker_CrashInfo);
+        rt::local!(info, Worker_CrashInfo);
         Worker_CrashInfo::ctor(info);
         let _info = rt::guard(info);
         {
@@ -3185,17 +3131,17 @@ impl Worker {
         // (Execute() appended the crasher itself; drop it).
         (*info).child_age =
             ReprlChild::execs_since_spawn(ScriptRunner::child((*this).runner_.op_arrow())).wrapping_sub(1).max(0);
-        let mut history = rt::room!(vector_string);
+        rt::local!(history, vector_string);
         vector_string::ctor_8951(
-            &raw mut history,
+            history,
             deque_string::__Cr_begin_be175(&raw mut (*this).history_),
             deque_string::__Cr_end_68496(&raw mut (*this).history_),
         );
-        let _history = rt::guard(&raw mut history);
-        if !vector_string::__Cr_empty_const_18faa(&raw const history) {
-            vector_string::__Cr_pop_back_055db(&raw mut history);
+        let _history = rt::guard(history);
+        if !vector_string::__Cr_empty_const_18faa(history) {
+            vector_string::__Cr_pop_back_055db(history);
         }
-        (*info).history_available = vector_string::__Cr_size_const_b1cb9(&raw const history);
+        (*info).history_available = vector_string::__Cr_size_const_b1cb9(history);
         let decision = Fuzzer::RegisterCrash((*this).fuzzer_, hash, &raw const (*info).signature);
         if unique {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).unique_crashes.base, 0);
@@ -3221,21 +3167,21 @@ impl Worker {
         let mut exec_time_us = (*execution).exec_time_us;
         'outer: while (*info).reruns < (*Self::config(this)).crash_reruns && !Self::stopping(this) {
             'next: {
-                let mut again = rt::room!(Execution);
-                Execution::ctor(&raw mut again);
-                let _again = rt::guard(&raw mut again);
-                if !Self::Execute(this, source, &raw mut again, 0) {
+                rt::local!(again, Execution);
+                Execution::ctor(again);
+                let _again = rt::guard(again);
+                if !Self::Execute(this, source, again, 0) {
                     break 'outer;
                 }
                 __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                exec_time_us = exec_time_us.max(again.exec_time_us);
-                if !Execution::crashed(&raw const again) {
+                exec_time_us = exec_time_us.max((*again).exec_time_us);
+                if !Execution::crashed(again) {
                     break 'next;
                 }
                 (*info).reproduced = (*info).reproduced.wrapping_add(1);
                 if {
                     rt::temp!(t_2, CrashSignature);
-                    CrashSignature::FromExecution(t_2.p(), &raw const again);
+                    CrashSignature::FromExecution(t_2.p(), again);
                     CrashSignature::op_eq(t_2.live(), &raw const (*info).signature)
                 } {
                     (*info).same_signature = (*info).same_signature.wrapping_add(1);
@@ -3266,7 +3212,7 @@ impl Worker {
         };
         if !Worker_CrashInfo::reproducible(info)
             && decision.save
-            && !vector_string::__Cr_empty_const_18faa(&raw const history)
+            && !vector_string::__Cr_empty_const_18faa(history)
             && replay_budget_us > 0
             && !Self::stopping(this)
         {
@@ -3275,25 +3221,19 @@ impl Worker {
                 &raw const (*Self::stats(this)).crash_replay_executions.base.base,
                 memory_order_seq_cst,
             );
-            let mut e = rt::room!(Execution);
-            Execution::ctor(&raw mut e);
-            let _e = rt::guard(&raw mut e);
-            if Self::ReplayCrash(
-                this,
-                &raw const history,
-                vector_string::__Cr_size_const_b1cb9(&raw const history),
-                source,
-                &raw mut e,
-            ) {
+            rt::local!(e, Execution);
+            Execution::ctor(e);
+            let _e = rt::guard(e);
+            if Self::ReplayCrash(this, history, vector_string::__Cr_size_const_b1cb9(history), source, e) {
                 (*info).state_dependent = true;
                 let mut low: usize = 0;
-                let mut high = vector_string::__Cr_size_const_b1cb9(&raw const history);
+                let mut high = vector_string::__Cr_size_const_b1cb9(history);
                 while high.wrapping_sub(low) > 1
                     && !Worker_ProcessCrash_Lambda_1544::call(&raw const over_budget)
                     && !Self::stopping(this)
                 {
                     let mid: usize = low.wrapping_add(high.wrapping_sub(low) / 2);
-                    if Self::ReplayCrash(this, &raw const history, mid, source, &raw mut e) {
+                    if Self::ReplayCrash(this, history, mid, source, e) {
                         high = mid;
                     } else {
                         low = mid;
@@ -3301,12 +3241,12 @@ impl Worker {
                 }
                 (*info).history_needed = high;
                 vector_string::erase___wrap_iter_const_string_ptr___wrap_iter_const_(
-                    &raw mut history,
+                    history,
                     __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                        vector_string::__Cr_begin_03773(&raw mut history),
+                        vector_string::__Cr_begin_03773(history),
                     ),
                     __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                        vector_string::__Cr_end_a9b74(&raw mut history).__Cr_op_sub_isize_const_001ef(high as isize),
+                        vector_string::__Cr_end_a9b74(history).__Cr_op_sub_isize_const_001ef(high as isize),
                     ),
                 );
                 __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashes_state_dependent.base, 0);
@@ -3324,7 +3264,7 @@ impl Worker {
             {
                 rt::temp!(t_3, string);
                 Self::CrashBase(t_3.p(), this, (*execution).signal, hash);
-                Self::WriteReprlBundle(this, &raw const history, source, t_3.live(), info);
+                Self::WriteReprlBundle(this, history, source, t_3.live(), info);
             }
         }
         // 2b. If it does not reproduce alone: the amplify step searches for a
@@ -3338,11 +3278,11 @@ impl Worker {
             && !Self::stopping(this)
             && Fuzzer::ClaimAmplify((*this).fuzzer_, &raw const (*info).signature)
         {
-            rt::large!(request, AmplifyRequest);
+            rt::local!(request, AmplifyRequest);
             AmplifyRequest::ctor(request);
             let _request = rt::guard(request);
             {
-                rt::large_temp!(t_4, TargetOptions);
+                rt::temp!(t_4, TargetOptions);
                 Self::CurrentTarget(t_4.p(), this);
                 TargetOptions::redline_op_assign_TargetOptions_ref_ead44(&raw mut (*request).target, t_4.live())
             };
@@ -3410,9 +3350,9 @@ impl Worker {
         // 3. Minimization, against the same signature so that the reduction
         //    cannot wander off into a different bug. Crashes are rare, so they
         //    get their own, larger budget.
-        let mut final_source = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut final_source, source);
-        let _final_source = rt::guard(&raw mut final_source);
+        rt::local!(final_source, string);
+        string::__Cr_ctor_string_ref_366d5(final_source, source);
+        let _final_source = rt::guard(final_source);
         if Worker_CrashInfo::reproducible(info)
             && (*Self::config(this)).minimize_crashes
             && decision.minimize
@@ -3422,7 +3362,7 @@ impl Worker {
             let _work = rt::guard(&raw mut work);
             let probe_timeout_us = Self::ProbeTimeout(this, exec_time_us);
             let wanted: *const CrashSignature = &raw const (*info).signature;
-            rt::large!(oracle, __Cr_function_fn_59488);
+            rt::local!(oracle, __Cr_function_fn_59488);
             __Cr_function_fn_59488::__Cr_ctor_Lambda_void_Lambda_647_e0ecc(
                 oracle,
                 Worker_ProcessCrash_Lambda_1625 { this_: this, probe_timeout_us: &raw const probe_timeout_us, wanted },
@@ -3440,25 +3380,25 @@ impl Worker {
                 (*info).minimization.time_us,
             );
             if (*info).minimization.accepted > 0 {
-                let mut candidate = rt::room!(string);
-                Print(&raw mut candidate, Tree::root(work.op_arrow()) as *const Node, &PrintOptions::new());
-                let _candidate = rt::guard(&raw mut candidate);
+                rt::local!(candidate, string);
+                Print(candidate, Tree::root(work.op_arrow()) as *const Node, &PrintOptions::new());
+                let _candidate = rt::guard(candidate);
                 let mut attempt: i32 = 0;
                 'outer: while attempt < (*Self::config(this)).verify_attempts && !Self::stopping(this) {
                     'next: {
-                        let mut e = rt::room!(Execution);
-                        Execution::ctor(&raw mut e);
-                        let _e_2 = rt::guard(&raw mut e);
-                        if !Self::Execute(this, &raw const candidate, &raw mut e, 0) {
+                        rt::local!(e, Execution);
+                        Execution::ctor(e);
+                        let _e_2 = rt::guard(e);
+                        if !Self::Execute(this, candidate, e, 0) {
                             break 'outer;
                         }
                         __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
                         if {
                             rt::temp!(t_8, CrashSignature);
-                            !Execution::crashed(&raw const e)
+                            !Execution::crashed(e)
                                 || CrashSignature::op_ne(
                                     {
-                                        CrashSignature::FromExecution(t_8.p(), &raw const e);
+                                        CrashSignature::FromExecution(t_8.p(), e);
                                         t_8.live()
                                     },
                                     wanted,
@@ -3466,7 +3406,7 @@ impl Worker {
                         } {
                             break 'next;
                         }
-                        string::__Cr_op_assign_string_ref_d0e05(&raw mut final_source, &raw const candidate);
+                        string::__Cr_op_assign_string_ref_d0e05(final_source, candidate);
                         (*info).minimized = true;
                         break 'outer;
                     }
@@ -3478,25 +3418,14 @@ impl Worker {
             }
         }
         // 4. Store.
-        let mut path = rt::room!(string);
-        string::ctor(&raw mut path);
-        let _path = rt::guard(&raw mut path);
+        rt::local!(path, string);
+        string::ctor(path);
+        let _path = rt::guard(path);
         if decision.save {
             {
                 rt::temp!(t_9, string);
-                Self::SaveCrash(
-                    t_9.p(),
-                    this,
-                    source,
-                    &raw const final_source,
-                    execution,
-                    lineage,
-                    info,
-                    unique,
-                    hash,
-                    &raw const history,
-                );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut path, t_9.live())
+                Self::SaveCrash(t_9.p(), this, source, final_source, execution, lineage, info, unique, hash, history);
+                string::__Cr_op_assign_string_ref_7549b(path, t_9.live())
             };
         }
         Fuzzer::RecordCrashOutcome(
@@ -3505,16 +3434,16 @@ impl Worker {
             decision.save,
             (*info).minimized,
             Worker_CrashInfo::reproducible(info) || (*info).state_dependent,
-            &raw const path,
+            path,
         );
-        let mut event = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut event);
-        let _event = rt::guard(&raw mut event);
+        rt::local!(event, JsonObject);
+        JsonObject::ctor(event);
+        let _event = rt::guard(event);
         {
             rt::temp!(t_10, string);
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"event".as_ptr(), __size_: 5 },
                     c"crash".as_ptr(),
                 ),
@@ -3526,14 +3455,14 @@ impl Worker {
             )
         };
         JsonObject::Add_string_view(
-            &raw mut event,
+            event,
             string_view { __data_: c"signature".as_ptr(), __size_: 9 },
             string::to_string_view(&raw const (*info).signature.text),
         );
         {
             rt::temp!(t_11, string);
             JsonObject::Add_string_view(
-                &raw mut event,
+                event,
                 string_view { __data_: c"signature_hash".as_ptr(), __size_: 14 },
                 string::to_string_view({
                     StringPrintf(t_11.p(), c"%016llx".as_ptr(), rt::va!((*info).signature.hash as u64));
@@ -3542,14 +3471,14 @@ impl Worker {
             )
         };
         JsonObject::Add_i32(
-            &raw mut event,
+            event,
             string_view { __data_: c"signature_count".as_ptr(), __size_: 15 },
             decision.signature_count,
         );
         JsonObject::Add_bool(
             JsonObject::Add_bool(
                 JsonObject::Add_i32(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"signal".as_ptr(), __size_: 6 },
                     (*execution).signal,
                 ),
@@ -3561,7 +3490,7 @@ impl Worker {
         );
         JsonObject::Add_i32(
             JsonObject::Add_bool(
-                &raw mut event,
+                event,
                 string_view { __data_: c"reproducible".as_ptr(), __size_: 12 },
                 Worker_CrashInfo::reproducible(info),
             ),
@@ -3570,7 +3499,7 @@ impl Worker {
         );
         JsonObject::Add_i32(
             JsonObject::Add_i32(
-                &raw mut event,
+                event,
                 string_view { __data_: c"reproduced".as_ptr(), __size_: 10 },
                 (*info).reproduced,
             ),
@@ -3578,55 +3507,47 @@ impl Worker {
             (*info).same_signature,
         );
         JsonObject::Add_bool(
-            JsonObject::Add_i32(
-                &raw mut event,
-                string_view { __data_: c"child_age".as_ptr(), __size_: 9 },
-                (*info).child_age,
-            ),
+            JsonObject::Add_i32(event, string_view { __data_: c"child_age".as_ptr(), __size_: 9 }, (*info).child_age),
             string_view { __data_: c"replayed".as_ptr(), __size_: 8 },
             (*info).replayed,
         );
         JsonObject::Add_bool(
-            &raw mut event,
+            event,
             string_view { __data_: c"state_dependent".as_ptr(), __size_: 15 },
             (*info).state_dependent,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"history_needed".as_ptr(), __size_: 14 },
             (*info).history_needed,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"history_available".as_ptr(), __size_: 17 },
             (*info).history_available,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"replay_executions".as_ptr(), __size_: 17 },
             (*info).replay_executions,
         );
         JsonObject::Add_i32(
-            JsonObject::Add_bool(
-                &raw mut event,
-                string_view { __data_: c"minimized".as_ptr(), __size_: 9 },
-                (*info).minimized,
-            ),
+            JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, (*info).minimized),
             string_view { __data_: c"min_tests".as_ptr(), __size_: 9 },
             (*info).minimization.tests,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"min_nodes_before".as_ptr(), __size_: 16 },
             (*info).minimization.nodes_before,
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"min_nodes_after".as_ptr(), __size_: 15 },
             (*info).minimization.nodes_after,
         );
         JsonObject::Add_i8_ptr(
-            &raw mut event,
+            event,
             string_view { __data_: c"amplify".as_ptr(), __size_: 7 },
             if (*info).amplify_ran {
                 if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }
@@ -3638,7 +3559,7 @@ impl Worker {
             JsonObject::Add_i32(
                 JsonObject::Add_i32(
                     JsonObject::Add_string_view(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"bundle".as_ptr(), __size_: 6 },
                         string::to_string_view(&raw const (*info).bundle_path),
                     ),
@@ -3651,13 +3572,13 @@ impl Worker {
         }
         if (*info).amplify_ran {
             JsonObject::Add_string_view(
-                &raw mut event,
+                event,
                 string_view { __data_: c"amplified_args".as_ptr(), __size_: 14 },
                 string::to_string_view(&raw const (*info).amplify.args),
             );
             JsonObject::Add_i32(
                 JsonObject::Add_i32(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"amplified_hits".as_ptr(), __size_: 14 },
                     (*info).amplify.hits,
                 ),
@@ -3665,13 +3586,13 @@ impl Worker {
                 (*info).amplify.processes,
             );
             JsonObject::Add_i32(
-                &raw mut event,
+                event,
                 string_view { __data_: c"amplify_processes".as_ptr(), __size_: 17 },
                 (*info).amplify.total_processes,
             );
             JsonObject::Add_string_view(
                 JsonObject::Add(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"amplify_time_sec".as_ptr(), __size_: 16 },
                     (*info).amplify.time_sec,
                 ),
@@ -3682,7 +3603,7 @@ impl Worker {
         JsonObject::Add_u32(
             JsonObject::Add_string_view(
                 JsonObject::Add_string_view(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"origin".as_ptr(), __size_: 6 },
                     string::to_string_view(&raw const (*lineage).origin),
                 ),
@@ -3694,9 +3615,9 @@ impl Worker {
         );
         JsonObject::Add_i32(
             JsonObject::Add_string_view(
-                &raw mut event,
+                event,
                 string_view { __data_: c"path".as_ptr(), __size_: 4 },
-                string::to_string_view(&raw const path),
+                string::to_string_view(path),
             ),
             string_view { __data_: c"worker".as_ptr(), __size_: 6 },
             (*this).id_,
@@ -3705,7 +3626,7 @@ impl Worker {
             {
                 rt::temp!(t_12, string);
                 JsonObject::Add_string_view(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"d8_random_args".as_ptr(), __size_: 14 },
                     string::to_string_view({
                         Self::RandomArgsText(t_12.p(), this);
@@ -3717,7 +3638,7 @@ impl Worker {
         {
             rt::temp!(t_13, string);
             JsonObject::Add_string_view(
-                &raw mut event,
+                event,
                 string_view { __data_: c"stderr".as_ptr(), __size_: 6 },
                 string::to_string_view({
                     Self::FirstLines(t_13.p(), &raw const (*execution).stderr_output);
@@ -3725,7 +3646,7 @@ impl Worker {
                 }),
             )
         };
-        Fuzzer::LogEvent((*this).fuzzer_, &raw const event);
+        Fuzzer::LogEvent((*this).fuzzer_, event);
     }
 }
 
@@ -3768,17 +3689,15 @@ impl Worker_ProcessCrash_Lambda_1625 {
         if Worker::stopping((*this).this_) {
             return false;
         }
-        let mut e = rt::room!(Execution);
-        Execution::ctor(&raw mut e);
-        let _e = rt::guard(&raw mut e);
-        if !Worker::Execute((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
-            || !Execution::crashed(&raw const e)
-        {
+        rt::local!(e, Execution);
+        Execution::ctor(e);
+        let _e = rt::guard(e);
+        if !Worker::Execute((*this).this_, candidate, e, *(*this).probe_timeout_us) || !Execution::crashed(e) {
             return false;
         }
         {
             rt::temp!(t_1, CrashSignature);
-            CrashSignature::FromExecution(t_1.p(), &raw const e);
+            CrashSignature::FromExecution(t_1.p(), e);
             CrashSignature::op_eq(t_1.live(), (*this).wanted)
         }
     }
@@ -3804,9 +3723,9 @@ impl Worker {
         let mut base = rt::room!(string);
         Self::CrashBase(&raw mut base, this, (*execution).signal, hash);
         let _base = rt::guard(&raw mut base);
-        let mut status = rt::room!(string);
-        string::ctor(&raw mut status);
-        let _status = rt::guard(&raw mut status);
+        rt::local!(status, string);
+        string::ctor(status);
+        let _status = rt::guard(status);
         if Worker_CrashInfo::reproducible(info) {
             {
                 rt::temp!(t_1, string);
@@ -3815,7 +3734,7 @@ impl Worker {
                     c"reproducible (%d/%d fresh-target runs crashed)".as_ptr(),
                     rt::va!((*info).reproduced, (*info).reruns),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut status, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(status, t_1.live())
             };
         } else if (*info).state_dependent {
             {
@@ -3825,7 +3744,7 @@ impl Worker {
                     string::substr(t_3.p(), &raw const base, string::rfind(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
                     t_3.live()
                 })));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut status, t_2.live())
+                string::__Cr_op_assign_string_ref_7549b(status, t_2.live())
             };
             if !string::empty(&raw const (*info).bundle_path) {
                 {
@@ -3843,14 +3762,14 @@ impl Worker {
                             (*info).bundle_runs
                         ),
                     );
-                    string::op_add_assign_string_ref(&raw mut status, t_4.live())
+                    string::op_add_assign_string_ref(status, t_4.live())
                 };
             }
         } else if (*info).amplify.amplified {
             {
                 rt::temp!(t_6, string);
                 StringPrintf(t_6.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, string::c_str(&raw const (*info).amplify.args)));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut status, t_6.live())
+                string::__Cr_op_assign_string_ref_7549b(status, t_6.live())
             };
         } else {
             {
@@ -3867,14 +3786,14 @@ impl Worker {
                         }
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut status, t_7.live())
+                string::__Cr_op_assign_string_ref_7549b(status, t_7.live())
             };
         }
-        let mut header = rt::room!(string);
+        rt::local!(header, string);
         {
-            rt::large_temp!(t_9, TargetOptions);
+            rt::temp!(t_9, TargetOptions);
             rt::temp!(t_8, string);
-            StringPrintf(&raw mut header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, string::c_str(&raw const (*info).signature.text), string::c_str(&raw const status), (*this).id_, (*info).child_age, string::c_str(&raw const (*lineage).origin), string::c_str(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, string::c_str({
+            StringPrintf(header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, string::c_str(&raw const (*info).signature.text), string::c_str(status), (*this).id_, (*info).child_age, string::c_str(&raw const (*lineage).origin), string::c_str(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, string::c_str({
                 TargetOptions::CommandLine(t_8.p(), {
                     Self::CurrentTarget(t_9.p(), this);
                     t_9.live()
@@ -3882,18 +3801,18 @@ impl Worker {
                 t_8.live()
             })));
         }
-        let _header = rt::guard(&raw mut header);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        let _header = rt::guard(header);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const base, c".js".as_ptr());
         let _path = rt::guard(ret);
         if {
             rt::temp!(t_10, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_10.p(), &raw const header, final_source);
-            !WriteStringToFile(ret, string::to_string_view(t_10.live()), &raw mut error)
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_10.p(), header, final_source);
+            !WriteStringToFile(ret, string::to_string_view(t_10.live()), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         }
         if (*info).minimized {
             {
@@ -3907,22 +3826,18 @@ impl Worker {
                 WriteStringToFile(
                     t_11.live(),
                     string::to_string_view({
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
-                            t_12.p(),
-                            &raw const header,
-                            source,
-                        );
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_12.p(), header, source);
                         t_12.live()
                     }),
-                    &raw mut error,
+                    error,
                 )
             };
         }
         // The program the amplified flags reproduce, if the amplify step
         // changed it (wrapped in try/catch).
-        let mut amplified_program = rt::room!(string);
-        string::ctor(&raw mut amplified_program);
-        let _amplified_program = rt::guard(&raw mut amplified_program);
+        rt::local!(amplified_program, string);
+        string::ctor(amplified_program);
+        let _amplified_program = rt::guard(amplified_program);
         if (*info).amplify.amplified && !string::empty(&raw const (*info).amplify.program) {
             {
                 rt::temp!(t_14, string);
@@ -3940,7 +3855,7 @@ impl Worker {
                     },
                     c".amplified.js".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut amplified_program, t_13.live())
+                string::__Cr_op_assign_string_ref_7549b(amplified_program, t_13.live())
             };
             {
                 rt::temp!(t_15, string);
@@ -3955,12 +3870,12 @@ impl Worker {
                     string::to_string_view({
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
                             t_16.p(),
-                            &raw const header,
+                            header,
                             &raw const (*info).amplify.program,
                         );
                         t_16.live()
                     }),
-                    &raw mut error,
+                    error,
                 )
             };
         }
@@ -3972,7 +3887,7 @@ impl Worker {
                 c".history".as_ptr(),
             );
             let _dir = rt::guard(&raw mut dir);
-            if MakeDirectories(&raw const dir, &raw mut error) {
+            if MakeDirectories(&raw const dir, error) {
                 let mut i: usize = 0;
                 while i < vector_string::__Cr_size_const_b1cb9(history) {
                     {
@@ -3981,21 +3896,16 @@ impl Worker {
                         WriteStringToFile(
                             t_17.live(),
                             string::to_string_view(vector_string::__Cr_op_index_usize_const_b1690(history, i)),
-                            &raw mut error,
+                            error,
                         )
                     };
                     i = i.wrapping_add(1);
                 }
             } else {
-                Log(
-                    log_level::kWarning,
-                    kLog.p() as *const i8,
-                    c"%s".as_ptr(),
-                    rt::va!(string::c_str(&raw const error)),
-                );
+                Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
             }
         }
-        let mut report = rt::room!(string);
+        rt::local!(report, string);
         {
             rt::temp!(t_18, string);
             rt::temp!(t_19, string);
@@ -4003,11 +3913,11 @@ impl Worker {
             rt::temp!(t_21, string);
             rt::temp!(t_22, string);
             rt::temp!(t_23, string);
-            StringPrintf(&raw mut report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, string::c_str(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if Worker_CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, string::c_str({
+            StringPrintf(report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, string::c_str(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if Worker_CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, string::c_str({
                 Self::RandomArgsText(t_18.p(), this);
                 t_18.live()
             }), string::c_str({
-                Self::AmplifyReportLines(t_19.p(), info, &raw const amplified_program);
+                Self::AmplifyReportLines(t_19.p(), info, amplified_program);
                 t_19.live()
             }), string::c_str({
                 Self::BundleReportLines(t_20.p(), info);
@@ -4023,11 +3933,11 @@ impl Worker {
                 t_23.live()
             })));
         }
-        let _report = rt::guard(&raw mut report);
+        let _report = rt::guard(report);
         {
             rt::temp!(t_24, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_24.p(), &raw const base, c".txt".as_ptr());
-            WriteStringToFile(t_24.live(), string::to_string_view(&raw const report), &raw mut error)
+            WriteStringToFile(t_24.live(), string::to_string_view(report), error)
         };
         Log(
             log_level::kWarning,
@@ -4189,12 +4099,12 @@ impl Fuzzer {
         }
         // The amplify step (DESIGN.md 5.8); FuzzConfig::Load validated it.
         {
-            let mut amplify_params = rt::room!(JsonValue);
-            JsonValue::ctor(&raw mut amplify_params);
-            let _amplify_params = rt::guard(&raw mut amplify_params);
+            rt::local!(amplify_params, JsonValue);
+            JsonValue::ctor(amplify_params);
+            let _amplify_params = rt::guard(amplify_params);
             if !JsonValue::Parse(
                 string::to_string_view(&raw const (*this).config_.amplify_params),
-                &raw mut amplify_params,
+                amplify_params,
                 error,
             ) {
                 return false;
@@ -4203,7 +4113,7 @@ impl Fuzzer {
                 &raw mut (*this).amplifier_,
                 &mut rt::scoped(CreateAmplifyStrategy(
                     string::to_string_view(&raw const (*this).config_.amplify_strategy),
-                    &raw const amplify_params,
+                    amplify_params,
                     error,
                 ))
                 .0,
@@ -4223,20 +4133,17 @@ impl Fuzzer {
         if op_eq_e648(seeds, std::ptr::null_mut::<rt::c_void>()) {
             return false;
         }
-        let mut partner_config = rt::room!(SelectionConfig);
+        rt::local!(partner_config, SelectionConfig);
         SelectionConfig::redline_ctor_SelectionConfig_ref_e256e(
-            &raw mut partner_config,
+            partner_config,
             &raw const (*this).config_.selection.partners,
         );
-        let _partner_config = rt::guard(&raw mut partner_config);
-        if string::empty(&raw const partner_config.strategy) {
-            string::op_assign_i8_ptr(&raw mut partner_config.strategy, c"uniform-partner".as_ptr());
+        let _partner_config = rt::guard(partner_config);
+        if string::empty(&raw const (*partner_config).strategy) {
+            string::op_assign_i8_ptr(&raw mut (*partner_config).strategy, c"uniform-partner".as_ptr());
         }
-        let mut partners = SelectorRegistry_const_Program::Create(
-            SelectorRegistry_const_Program::Instance(),
-            &raw const partner_config,
-            error,
-        );
+        let mut partners =
+            SelectorRegistry_const_Program::Create(SelectorRegistry_const_Program::Instance(), partner_config, error);
         let _partners = rt::guard(&raw mut partners);
         if op_eq_e648(partners, std::ptr::null_mut::<rt::c_void>()) {
             return false;
@@ -4307,17 +4214,17 @@ impl Fuzzer {
         }
         (*this).prefix_mutator_ =
             MutatorSet::Find((*this).mutators_.op_arrow(), string_view { __data_: c"Prefix".as_ptr(), __size_: 6 });
-        let mut empty = rt::room!(Lineage);
-        Lineage::ctor(&raw mut empty);
-        let _empty = rt::guard(&raw mut empty);
-        string::op_assign_i8_ptr(&raw mut empty.origin, c"empty".as_ptr());
+        rt::local!(empty, Lineage);
+        Lineage::ctor(empty);
+        let _empty = rt::guard(empty);
+        string::op_assign_i8_ptr(&raw mut (*empty).origin, c"empty".as_ptr());
         {
             rt::temp!(t_4, Lineage);
             rt::temp!(t_5, shared_ptr_Program);
             *t_5.p() = Program::Parse(
                 string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                 {
-                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_4.p(), &raw const empty);
+                    Lineage::redline_ctor_Lineage_ref_fa2f5(t_4.p(), empty);
                     t_4.live()
                 },
                 error,
@@ -4378,34 +4285,34 @@ impl Fuzzer {
         }
         // Ask the target what it offers beyond the hand-written model.
         if (*this).config_.introspect {
-            let mut json = rt::room!(string);
-            string::ctor(&raw mut json);
-            let _json = rt::guard(&raw mut json);
-            let mut problem = rt::room!(string);
-            string::ctor(&raw mut problem);
-            let _problem = rt::guard(&raw mut problem);
+            rt::local!(json, string);
+            string::ctor(json);
+            let _json = rt::guard(json);
+            rt::local!(problem, string);
+            string::ctor(problem);
+            let _problem = rt::guard(problem);
             if !Worker::Introspect(
                 (*vector_unique_ptr_Worker::op_index(&raw mut (*this).workers_, 0)).op_arrow(),
-                &raw mut json,
-                &raw mut problem,
+                json,
+                problem,
             ) {
                 Log(
                     log_level::kWarning,
                     kLog.p() as *const i8,
                     c"environment introspection failed (%s); using the built-in model only".as_ptr(),
-                    rt::va!(string::c_str(&raw const problem)),
+                    rt::va!(string::c_str(problem)),
                 );
             } else {
                 unique_ptr_Environment::op_assign(
                     &raw mut (*this).discovered_env_,
-                    &mut rt::scoped(Environment::WithDiscovered(&raw const json, &raw mut problem)).0,
+                    &mut rt::scoped(Environment::WithDiscovered(json, problem)).0,
                 );
                 if op_eq_Environment_932b((*this).discovered_env_, std::ptr::null_mut::<rt::c_void>()) {
                     Log(
                         log_level::kWarning,
                         kLog.p() as *const i8,
                         c"environment introspection unusable (%s); using the built-in model only".as_ptr(),
-                        rt::va!(string::c_str(&raw const problem)),
+                        rt::va!(string::c_str(problem)),
                     );
                 } else {
                     (*this).env_ = (*this).discovered_env_.get();
@@ -4514,9 +4421,9 @@ impl Fuzzer {
         if score <= 0.0 {
             return;
         }
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).target_flags_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).target_flags_mutex_);
+        let _lock = rt::guard(lock);
         for entry in rt::each(
             vector_TargetFlagEntry::begin(&raw mut (*this).target_flags_).__i_,
             vector_TargetFlagEntry::end(&raw mut (*this).target_flags_).__i_,
@@ -4580,13 +4487,13 @@ impl Fuzzer {
         let mut profile: D8FlagProfile = d8_flag_profile::kMaglev;
         ParseD8FlagProfile(&raw const (*this).config_.d8_flag_profile, &raw mut profile);
         let fixed: *const vector_string = &raw const (*this).config_.target.args;
-        let mut fresh = rt::room!(vector_string);
-        RandomD8Flags(&raw mut fresh, rng, profile, fixed);
-        let _fresh = rt::guard(&raw mut fresh);
+        rt::local!(fresh, vector_string);
+        RandomD8Flags(fresh, rng, profile, fixed);
+        let _fresh = rt::guard(fresh);
         if vector_pair_u32_f64::empty(&raw const (*this).targets_)
             || !__atomic_base_bool_0::load(&raw const (*this).has_target_flags_.base, memory_order_relaxed)
         {
-            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut fresh);
+            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
             return;
         }
         // When most children reach target edges, `EffectiveTargetGuidedChance` lowers
@@ -4596,17 +4503,17 @@ impl Fuzzer {
         let hit = __atomic_base_usize_0::load(&raw const (*this).target_children_hit_.base.base, memory_order_relaxed);
         let effective_guided_chance = EffectiveTargetGuidedChance(completed, hit);
         if !Random::Chance(rng, effective_guided_chance) {
-            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut fresh);
+            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
             return;
         }
         let mut base = vector_string::__Cr_new_5aa64();
         let _base = rt::guard(&raw mut base);
         {
-            let mut lock = rt::room!(scoped_lock_mutex);
-            scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).target_flags_mutex_);
-            let _lock = rt::guard(&raw mut lock);
+            rt::local!(lock, scoped_lock_mutex);
+            scoped_lock_mutex::ctor(lock, &raw mut (*this).target_flags_mutex_);
+            let _lock = rt::guard(lock);
             if vector_TargetFlagEntry::empty(&raw const (*this).target_flags_) {
-                *ret = vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut fresh);
+                *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
                 return;
             }
             let mut best = Random::Index(rng, vector_TargetFlagEntry::size(&raw const (*this).target_flags_));
@@ -4625,7 +4532,7 @@ impl Fuzzer {
             );
         }
         if Random::Chance(rng, TargetMutateChance()) {
-            CombineD8Flags(ret, &raw const base, &raw const fresh, rng, fixed);
+            CombineD8Flags(ret, &raw const base, fresh, rng, fixed);
             return;
         }
         *ret = vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut base);
@@ -4823,14 +4730,14 @@ impl Fuzzer {
             vector_string::__Cr_begin_03773(&raw mut (*this).config_.imports).__i_,
             vector_string::__Cr_end_a9b74(&raw mut (*this).config_.imports).__i_,
         ) {
-            let mut files = rt::room!(vector_string);
+            rt::local!(files, vector_string);
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
-                ListFiles(&raw mut files, path, t_1.live());
+                ListFiles(files, path, t_1.live());
             }
-            let _files = rt::guard(&raw mut files);
-            if vector_string::__Cr_empty_const_18faa(&raw const files) {
+            let _files = rt::guard(files);
+            if vector_string::__Cr_empty_const_18faa(files) {
                 Log(
                     log_level::kWarning,
                     kLog.p() as *const i8,
@@ -4843,8 +4750,8 @@ impl Fuzzer {
                 __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
                     vector_string::__Cr_end_a9b74(&raw mut (*this).import_files_),
                 ),
-                vector_string::__Cr_begin_03773(&raw mut files),
-                vector_string::__Cr_end_a9b74(&raw mut files),
+                vector_string::__Cr_begin_03773(files),
+                vector_string::__Cr_end_a9b74(files),
             );
         }
         // Spread big directories over the workers in a reproducible order that
@@ -4865,9 +4772,9 @@ impl Fuzzer {
 
     pub unsafe fn Fail(this: *mut Self, message: *const string) {
         {
-            let mut lock = rt::room!(scoped_lock_mutex);
-            scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).failure_mutex_);
-            let _lock = rt::guard(&raw mut lock);
+            rt::local!(lock, scoped_lock_mutex);
+            scoped_lock_mutex::ctor(lock, &raw mut (*this).failure_mutex_);
+            let _lock = rt::guard(lock);
             if string::empty(&raw const (*this).failure_) {
                 string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).failure_, message);
             }
@@ -4877,9 +4784,9 @@ impl Fuzzer {
     }
 
     pub unsafe fn ClaimAmplify(this: *mut Self, signature: *const CrashSignature) -> bool {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).crash_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
+        let _lock = rt::guard(lock);
         let info: *mut Fuzzer_SignatureInfo =
             map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
         if op_eq_AmplifyStrategy_0c43((*this).amplifier_, std::ptr::null_mut::<rt::c_void>())
@@ -4899,9 +4806,9 @@ impl Fuzzer {
         source_hash: usize,
         signature: *const CrashSignature,
     ) -> Fuzzer_CrashDecision {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).crash_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
+        let _lock = rt::guard(lock);
         let mut decision = Fuzzer_CrashDecision::new();
         let info: *mut Fuzzer_SignatureInfo =
             map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
@@ -4939,9 +4846,9 @@ impl Fuzzer {
         reproduced: bool,
         path: *const string,
     ) {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).crash_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
+        let _lock = rt::guard(lock);
         let info: *mut Fuzzer_SignatureInfo =
             map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
         // RegisterCrash reserved a save slot and a minimize slot; give back the
@@ -4961,13 +4868,13 @@ impl Fuzzer {
 
     // Called with crash_mutex_ held.
     pub unsafe fn WriteSignatureSummary(this: *mut Self) {
-        let mut text = rt::room!(string);
+        rt::local!(text, string);
         string::ctor_0(
-            &raw mut text,
+            text,
             c"# signature | crashes | saved | minimized | reproduced | first seen (s) | first file\n".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _text = rt::guard(&raw mut text);
+        let _text = rt::guard(text);
         let mut begin_1 = map_usize_SignatureInfo::begin(&raw mut (*this).crash_signatures_);
         let end_1 = map_usize_SignatureInfo::end(&raw mut (*this).crash_signatures_);
         while op_ne___map_iterator_cdbd_ref(begin_1, end_1) {
@@ -4989,13 +4896,13 @@ impl Fuzzer {
                         string::c_str(&raw const (*info).first_path)
                     ),
                 );
-                string::op_add_assign_string_ref(&raw mut text, t_1.live())
+                string::op_add_assign_string_ref(text, t_1.live())
             };
             __map_iterator_cdbd::op_inc(&raw mut begin_1);
         }
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
         if {
             rt::temp!(t_2, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
@@ -5003,37 +4910,33 @@ impl Fuzzer {
                 &raw const (*this).config_.out_dir,
                 c"/crashes/signatures.txt".as_ptr(),
             );
-            !WriteStringToFile(t_2.live(), string::to_string_view(&raw const text), &raw mut error)
+            !WriteStringToFile(t_2.live(), string::to_string_view(text), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         }
     }
 
     pub unsafe fn SaveCorpusProgram(this: *mut Self, program: *const Program) -> bool {
         let lineage: *const Lineage = Program::lineage(program);
-        let mut header = rt::room!(string);
-        StringPrintf(&raw mut header, c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, string::c_str(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, vector_u32::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if string::empty(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, string::c_str(&raw const (*lineage).detail)));
-        let _header = rt::guard(&raw mut header);
-        let mut path = rt::room!(string);
+        rt::local!(header, string);
+        StringPrintf(header, c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, string::c_str(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, vector_u32::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if string::empty(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, string::c_str(&raw const (*lineage).detail)));
+        let _header = rt::guard(header);
+        rt::local!(path, string);
         StringPrintf(
-            &raw mut path,
+            path,
             c"%s/corpus/%06u.js".as_ptr(),
             rt::va!(string::c_str(&raw const (*this).config_.out_dir), (*program).id),
         );
-        let _path = rt::guard(&raw mut path);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        let _path = rt::guard(path);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
         if {
             rt::temp!(t_1, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
-                t_1.p(),
-                &raw const header,
-                Program::source(program),
-            );
-            !WriteStringToFile(&raw const path, string::to_string_view(t_1.live()), &raw mut error)
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_1.p(), header, Program::source(program));
+            !WriteStringToFile(path, string::to_string_view(t_1.live()), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
             return false;
         }
         true
@@ -5042,29 +4945,29 @@ impl Fuzzer {
     pub unsafe fn LogEvent(this: *mut Self, event: *const JsonObject) {
         // Every event carries the session time so logs of different runs can be
         // aligned.
-        let mut stamped = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut stamped);
-        let _stamped = rt::guard(&raw mut stamped);
+        rt::local!(stamped, JsonObject);
+        JsonObject::ctor(stamped);
+        let _stamped = rt::guard(stamped);
         JsonObject::Add(
-            &raw mut stamped,
+            stamped,
             string_view { __data_: c"t".as_ptr(), __size_: 1 },
             WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
         );
-        let mut line = rt::room!(string);
-        JsonObject::ToString(&raw mut line, &raw const stamped);
-        let _line = rt::guard(&raw mut line);
-        let mut body = rt::room!(string);
-        JsonObject::ToString(&raw mut body, event);
-        let _body = rt::guard(&raw mut body);
+        rt::local!(line, string);
+        JsonObject::ToString(line, stamped);
+        let _line = rt::guard(line);
+        rt::local!(body, string);
+        JsonObject::ToString(body, event);
+        let _body = rt::guard(body);
         // {"t":1.5} + {"event":...} -> {"t":1.5,"event":...}
-        string::pop_back(&raw mut line);
-        string::op_add_assign(&raw mut line, b',' as i8);
+        string::pop_back(line);
+        string::op_add_assign(line, b',' as i8);
         {
             rt::temp!(t_1, string);
-            string::substr(t_1.p(), &raw const body, 1, usize::MAX);
-            string::op_add_assign_string_ref(&raw mut line, t_1.live())
+            string::substr(t_1.p(), body, 1, usize::MAX);
+            string::op_add_assign_string_ref(line, t_1.live())
         };
-        JsonlWriter::WriteLine(&raw mut (*this).events_, string::to_string_view(&raw const line));
+        JsonlWriter::WriteLine(&raw mut (*this).events_, string::to_string_view(line));
     }
 
     pub unsafe fn ShouldStop(this: *const Self) -> bool {
@@ -5132,7 +5035,7 @@ impl Fuzzer {
             });
             string::op_add_assign_string_ref(ret, t_2.live())
         };
-        rt::large!(enabled, [bool; 6]);
+        rt::local!(enabled, [bool; 6]);
         for i in 0..kNumStages {
             *(enabled as *mut bool).offset(i as isize) =
                 (*(&raw const (*this).config_.stages as *const StageOptions).offset(i as isize)).stats;
@@ -5176,27 +5079,23 @@ impl Fuzzer {
     }
 
     pub unsafe fn WriteStatsEvent(this: *mut Self) {
-        let mut event = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut event);
-        let _event = rt::guard(&raw mut event);
-        JsonObject::Add_i8_ptr(
-            &raw mut event,
-            string_view { __data_: c"event".as_ptr(), __size_: 5 },
-            c"stats".as_ptr(),
-        );
+        rt::local!(event, JsonObject);
+        JsonObject::ctor(event);
+        let _event = rt::guard(event);
+        JsonObject::Add_i8_ptr(event, string_view { __data_: c"event".as_ptr(), __size_: 5 }, c"stats".as_ptr());
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"executions".as_ptr(), __size_: 10 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.executions.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"fuzz_executions".as_ptr(), __size_: 15 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_executions.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"succeeded".as_ptr(), __size_: 9 },
                 __atomic_base_usize_0::load(&raw const (*this).stats_.succeeded.base.base, memory_order_seq_cst),
             ),
@@ -5205,7 +5104,7 @@ impl Fuzzer {
         );
         JsonObject::Add_usize(
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"timed_out".as_ptr(), __size_: 9 },
                 __atomic_base_usize_0::load(&raw const (*this).stats_.timed_out.base.base, memory_order_seq_cst),
             ),
@@ -5214,7 +5113,7 @@ impl Fuzzer {
         );
         JsonObject::Add_usize(
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"invalid".as_ptr(), __size_: 7 },
                 __atomic_base_usize_0::load(&raw const (*this).stats_.invalid.base.base, memory_order_seq_cst),
             ),
@@ -5223,7 +5122,7 @@ impl Fuzzer {
         );
         JsonObject::Add_usize(
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"candidates".as_ptr(), __size_: 10 },
                 __atomic_base_usize_0::load(&raw const (*this).stats_.candidates.base.base, memory_order_seq_cst),
             ),
@@ -5231,23 +5130,23 @@ impl Fuzzer {
             __atomic_base_usize_0::load(&raw const (*this).stats_.flaky.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"corpus".as_ptr(), __size_: 6 },
             Corpus::size((*this).corpus_.op_arrow()),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"corpus_added".as_ptr(), __size_: 12 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst),
         );
         JsonObject::Add(
-            &raw mut event,
+            event,
             string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
             SharedCoverage::coverage_fraction(&raw const (*this).coverage_),
         );
         JsonObject::Add_u32(
             JsonObject::Add_u32(
-                &raw mut event,
+                event,
                 string_view { __data_: c"found_edges".as_ptr(), __size_: 11 },
                 SharedCoverage::found_edges(&raw const (*this).coverage_),
             ),
@@ -5255,38 +5154,38 @@ impl Fuzzer {
             SharedCoverage::num_edges(&raw const (*this).coverage_),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"suppressed_flaky_edges".as_ptr(), __size_: 22 },
             SharedCoverage::suppressed_flaky_edges(&raw const (*this).coverage_),
         );
-        Self::AddCoverageStats(this, &raw mut event);
+        Self::AddCoverageStats(this, event);
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"unique_crashes".as_ptr(), __size_: 14 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.unique_crashes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"duplicate_crashes".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.duplicate_crashes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"harvested_crashes".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.harvested_crashes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crash_signatures".as_ptr(), __size_: 16 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.crash_signatures.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crashes_reproduced".as_ptr(), __size_: 18 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_reproduced.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crashes_state_dependent".as_ptr(), __size_: 23 },
             __atomic_base_usize_0::load(
                 &raw const (*this).stats_.crashes_state_dependent.base.base,
@@ -5294,27 +5193,27 @@ impl Fuzzer {
             ),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crashes_amplified".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_amplified.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"amplify_processes".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.amplify_processes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crashes_bundled".as_ptr(), __size_: 15 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_bundled.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"bundle_processes".as_ptr(), __size_: 16 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.bundle_processes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"crash_replay_executions".as_ptr(), __size_: 23 },
             __atomic_base_usize_0::load(
                 &raw const (*this).stats_.crash_replay_executions.base.base,
@@ -5322,37 +5221,37 @@ impl Fuzzer {
             ),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"imports_total".as_ptr(), __size_: 13 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.imports_total.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"imports_added".as_ptr(), __size_: 13 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.imports_added.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"imports_failed".as_ptr(), __size_: 14 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.imports_failed.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"imports_redundant".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.imports_redundant.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"minimizer_tests".as_ptr(), __size_: 15 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"minimizer_time_us".as_ptr(), __size_: 17 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_time_us.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"minimizer_nodes_removed".as_ptr(), __size_: 23 },
             __atomic_base_usize_0::load(
                 &raw const (*this).stats_.minimizer_nodes_removed.base.base,
@@ -5360,52 +5259,52 @@ impl Fuzzer {
             ),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"minimizer_rejected".as_ptr(), __size_: 18 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_rejected.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"rerun_executions".as_ptr(), __size_: 16 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.rerun_executions.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"explore_executions".as_ptr(), __size_: 18 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.explore_executions.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"explore_applied".as_ptr(), __size_: 15 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.explore_applied.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"explore_timeouts".as_ptr(), __size_: 16 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.explore_timeouts.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"exec_time_us".as_ptr(), __size_: 12 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.exec_time_us.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"fuzz_nodes".as_ptr(), __size_: 10 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_nodes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"corpus_nodes".as_ptr(), __size_: 12 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_nodes.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"mutation_time_us".as_ptr(), __size_: 16 },
             __atomic_base_usize_0::load(&raw const (*this).stats_.mutation_time_us.base.base, memory_order_seq_cst),
         );
         JsonObject::Add_usize(
-            &raw mut event,
+            event,
             string_view { __data_: c"infrastructure_failures".as_ptr(), __size_: 23 },
             __atomic_base_usize_0::load(
                 &raw const (*this).stats_.infrastructure_failures.base.base,
@@ -5415,7 +5314,7 @@ impl Fuzzer {
         {
             rt::temp!(t_1, string);
             JsonObject::AddRaw(
-                &raw mut event,
+                event,
                 string_view { __data_: c"stages".as_ptr(), __size_: 6 },
                 string::to_string_view({
                     StageTable::ToJson(t_1.p(), &raw const (*this).stages_);
@@ -5423,7 +5322,7 @@ impl Fuzzer {
                 }),
             )
         };
-        Self::LogEvent(this, &raw const event);
+        Self::LogEvent(this, event);
     }
 
     pub unsafe fn WriteCapture(
@@ -5460,21 +5359,16 @@ impl Fuzzer {
             });
         }
         let _dir = rt::guard(&raw mut dir);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !MakeDirectories(&raw const dir, &raw mut error) {
-            Log(
-                log_level::kWarning,
-                kLog.p() as *const i8,
-                c"capture: %s".as_ptr(),
-                rt::va!(string::c_str(&raw const error)),
-            );
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !MakeDirectories(&raw const dir, error) {
+            Log(log_level::kWarning, kLog.p() as *const i8, c"capture: %s".as_ptr(), rt::va!(string::c_str(error)));
             return false;
         }
-        let mut base = rt::room!(string);
+        rt::local!(base, string);
         StringPrintf(
-            &raw mut base,
+            base,
             c"%s/%04llu-%.*s%s%.*s".as_ptr(),
             rt::va!(
                 string::c_str(&raw const dir),
@@ -5486,35 +5380,27 @@ impl Fuzzer {
                 mutator.__Cr_data_const_6cc5d()
             ),
         );
-        let _base = rt::guard(&raw mut base);
+        let _base = rt::guard(base);
         if !parent.is_null() {
             {
                 rt::temp!(t_3, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_3.p(),
-                    &raw const base,
-                    c".parent.js".as_ptr(),
-                );
-                WriteStringToFile(t_3.live(), string::to_string_view(Program::source(parent)), &raw mut error)
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_3.p(), base, c".parent.js".as_ptr());
+                WriteStringToFile(t_3.live(), string::to_string_view(Program::source(parent)), error)
             };
         }
         if !string::empty(child) {
             {
                 rt::temp!(t_4, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_4.p(),
-                    &raw const base,
-                    c".child.js".as_ptr(),
-                );
-                WriteStringToFile(t_4.live(), string::to_string_view(child), &raw mut error)
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), base, c".child.js".as_ptr());
+                WriteStringToFile(t_4.live(), string::to_string_view(child), error)
             };
         }
-        let mut sidecar = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut sidecar);
-        let _sidecar = rt::guard(&raw mut sidecar);
+        rt::local!(sidecar, JsonObject);
+        JsonObject::ctor(sidecar);
+        let _sidecar = rt::guard(sidecar);
         JsonObject::Add_string_view(
             JsonObject::Add_string_view(
-                &raw mut sidecar,
+                sidecar,
                 string_view { __data_: c"stage".as_ptr(), __size_: 5 },
                 StageName(stage),
             ),
@@ -5522,31 +5408,23 @@ impl Fuzzer {
             CaptureTriggerName(trigger),
         );
         JsonObject::Add_i32(
-            JsonObject::Add_string_view(
-                &raw mut sidecar,
-                string_view { __data_: c"mutator".as_ptr(), __size_: 7 },
-                mutator,
-            ),
+            JsonObject::Add_string_view(sidecar, string_view { __data_: c"mutator".as_ptr(), __size_: 7 }, mutator),
             string_view { __data_: c"worker".as_ptr(), __size_: 6 },
             worker,
         );
         JsonObject::Add(
-            &raw mut sidecar,
+            sidecar,
             string_view { __data_: c"elapsed_sec".as_ptr(), __size_: 11 },
             WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
         );
         if !parent.is_null() {
             JsonObject::Add_string_view(
-                JsonObject::Add_u32(
-                    &raw mut sidecar,
-                    string_view { __data_: c"parent_id".as_ptr(), __size_: 9 },
-                    (*parent).id,
-                ),
+                JsonObject::Add_u32(sidecar, string_view { __data_: c"parent_id".as_ptr(), __size_: 9 }, (*parent).id),
                 string_view { __data_: c"parent_origin".as_ptr(), __size_: 13 },
                 string::to_string_view(&raw const (*Program::lineage(parent)).origin),
             );
             JsonObject::Add_string_view(
-                &raw mut sidecar,
+                sidecar,
                 string_view { __data_: c"parent_detail".as_ptr(), __size_: 13 },
                 string::to_string_view(&raw const (*Program::lineage(parent)).detail),
             );
@@ -5554,7 +5432,7 @@ impl Fuzzer {
         {
             rt::temp!(t_5, string);
             JsonObject::AddRaw(
-                &raw mut sidecar,
+                sidecar,
                 string_view { __data_: c"details".as_ptr(), __size_: 7 },
                 string::to_string_view({
                     JsonObject::ToString(t_5.p(), details);
@@ -5566,21 +5444,21 @@ impl Fuzzer {
             rt::temp!(t_6, string);
             rt::temp!(t_8, string);
             rt::temp!(t_7, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_6.p(), &raw const base, c".json".as_ptr());
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_6.p(), base, c".json".as_ptr());
             WriteStringToFile(
                 t_6.live(),
                 string::to_string_view({
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_7.p(),
                         {
-                            JsonObject::ToString(t_8.p(), &raw const sidecar);
+                            JsonObject::ToString(t_8.p(), sidecar);
                             t_8.live()
                         },
                         c"\n".as_ptr(),
                     );
                     t_7.live()
                 }),
-                &raw mut error,
+                error,
             )
         };
         if index.wrapping_add(1) == (*rule).max as usize {
@@ -5623,14 +5501,14 @@ impl Fuzzer {
     pub unsafe fn Run(this: *mut Self) -> i32 {
         (*this).start_ms_ = WallClockNowMs();
         {
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event = rt::guard(event);
             {
                 rt::temp!(t_1, string);
                 JsonObject::AddRaw(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"start".as_ptr(),
                     ),
@@ -5642,13 +5520,13 @@ impl Fuzzer {
                 )
             };
             // The strategies as built, with every parameter filled in.
-            let mut selectors = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut selectors);
-            let _selectors = rt::guard(&raw mut selectors);
+            rt::local!(selectors, JsonObject);
+            JsonObject::ctor(selectors);
+            let _selectors = rt::guard(selectors);
             {
                 rt::temp!(t_2, string);
                 JsonObject::AddRaw(
-                    &raw mut selectors,
+                    selectors,
                     string_view { __data_: c"seeds".as_ptr(), __size_: 5 },
                     string::to_string_view({
                         EffectiveSelector_const_Program(t_2.p(), Corpus::seeds((*this).corpus_.op_arrow()));
@@ -5659,7 +5537,7 @@ impl Fuzzer {
             {
                 rt::temp!(t_3, string);
                 JsonObject::AddRaw(
-                    &raw mut selectors,
+                    selectors,
                     string_view { __data_: c"partners".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         EffectiveSelector_const_Program(t_3.p(), Corpus::partners((*this).corpus_.op_arrow()));
@@ -5670,7 +5548,7 @@ impl Fuzzer {
             {
                 rt::temp!(t_4, string);
                 JsonObject::AddRaw(
-                    &raw mut selectors,
+                    selectors,
                     string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         EffectiveSelector_Mutator(t_4.p(), MutatorSet::selector((*this).mutators_.op_arrow()));
@@ -5681,7 +5559,7 @@ impl Fuzzer {
             {
                 rt::temp!(t_5, string);
                 JsonObject::AddRaw(
-                    &raw mut selectors,
+                    selectors,
                     string_view { __data_: c"generators".as_ptr(), __size_: 10 },
                     string::to_string_view({
                         EffectiveSelector_Generator(t_5.p(), GeneratorSet::selector((*this).generators_.op_arrow()));
@@ -5692,33 +5570,33 @@ impl Fuzzer {
             {
                 rt::temp!(t_6, string);
                 JsonObject::AddRaw(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"selectors".as_ptr(), __size_: 9 },
                     string::to_string_view({
-                        JsonObject::ToString(t_6.p(), &raw const selectors);
+                        JsonObject::ToString(t_6.p(), selectors);
                         t_6.live()
                     }),
                 )
             };
             JsonObject::Add_usize(
-                &raw mut event,
+                event,
                 string_view { __data_: c"imports".as_ptr(), __size_: 7 },
                 vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_),
             );
             JsonObject::Add_u32(
-                &raw mut event,
+                event,
                 string_view { __data_: c"num_edges".as_ptr(), __size_: 9 },
                 SharedCoverage::num_edges(&raw const (*this).coverage_),
             );
             JsonObject::Add_i8_ptr(
-                &raw mut event,
+                event,
                 string_view { __data_: c"coverage_mode".as_ptr(), __size_: 13 },
                 if (*this).geometry_.counters { c"counters".as_ptr() } else { c"bits".as_ptr() },
             );
             if (*this).geometry_.counters {
                 JsonObject::Add_u32(
                     JsonObject::Add_u32(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"watched_edges".as_ptr(), __size_: 13 },
                         (*this).geometry_.watched,
                     ),
@@ -5726,7 +5604,7 @@ impl Fuzzer {
                     (*this).geometry_.optimized_count,
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"target_edges".as_ptr(), __size_: 12 },
                     if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
                         vector_u32::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
@@ -5735,7 +5613,7 @@ impl Fuzzer {
                     },
                 );
                 JsonObject::Add_u32(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"focus_edges".as_ptr(), __size_: 11 },
                     if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
                         FeatureWeights::focus_edges((*this).feature_weights_.op_arrow())
@@ -5745,12 +5623,12 @@ impl Fuzzer {
                 );
             } else if (*this).geometry_.optimized_count != 0 {
                 JsonObject::Add_u32(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"optimized_features".as_ptr(), __size_: 18 },
                     (*this).geometry_.optimized_count,
                 );
             }
-            Self::LogEvent(this, &raw const event);
+            Self::LogEvent(this, event);
         }
         Log(log_level::kInfo, kLog.p() as *const i8, c"session: %d worker(s), seed %llu, %u edges in target, %zu file(s) to import, seeds %.*s, partners %.*s, mutators %.*s, generators %.*s, output %s".as_ptr(), rt::va!((*this).config_.jobs, (*this).config_.seed as u64, SharedCoverage::num_edges(&raw const (*this).coverage_), vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_), ({
             let this_7 = Corpus::seeds((*this).corpus_.op_arrow());
@@ -5822,12 +5700,12 @@ impl Fuzzer {
                         Corpus::size((*this).corpus_.op_arrow())
                     ),
                 );
-                let mut event = rt::room!(JsonObject);
-                JsonObject::ctor(&raw mut event);
-                let _event_2 = rt::guard(&raw mut event);
+                rt::local!(event, JsonObject);
+                JsonObject::ctor(event);
+                let _event_2 = rt::guard(event);
                 JsonObject::Add_usize(
                     JsonObject::Add_i8_ptr(
-                        &raw mut event,
+                        event,
                         string_view { __data_: c"event".as_ptr(), __size_: 5 },
                         c"import_done".as_ptr(),
                     ),
@@ -5838,7 +5716,7 @@ impl Fuzzer {
                     ),
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"added".as_ptr(), __size_: 5 },
                     __atomic_base_usize_0::load(
                         &raw const (*this).stats_.imports_added.base.base,
@@ -5846,7 +5724,7 @@ impl Fuzzer {
                     ),
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"redundant".as_ptr(), __size_: 9 },
                     __atomic_base_usize_0::load(
                         &raw const (*this).stats_.imports_redundant.base.base,
@@ -5854,7 +5732,7 @@ impl Fuzzer {
                     ),
                 );
                 JsonObject::Add_usize(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"failed".as_ptr(), __size_: 6 },
                     __atomic_base_usize_0::load(
                         &raw const (*this).stats_.imports_failed.base.base,
@@ -5862,11 +5740,11 @@ impl Fuzzer {
                     ),
                 );
                 JsonObject::Add(
-                    &raw mut event,
+                    event,
                     string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
                     SharedCoverage::coverage_fraction(&raw const (*this).coverage_),
                 );
-                Self::LogEvent(this, &raw const event);
+                Self::LogEvent(this, event);
             }
             if (*this).config_.stats_interval_sec > 0.0
                 && now.wrapping_sub(last_stats_ms) as f64 / 1000.0 >= (*this).config_.stats_interval_sec
@@ -5911,15 +5789,11 @@ impl Fuzzer {
         }
         Self::WriteStatsEvent(this);
         {
-            let mut event = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut event);
-            let _event_3 = rt::guard(&raw mut event);
+            rt::local!(event, JsonObject);
+            JsonObject::ctor(event);
+            let _event_3 = rt::guard(event);
             JsonObject::Add_i8_ptr(
-                JsonObject::Add_i8_ptr(
-                    &raw mut event,
-                    string_view { __data_: c"event".as_ptr(), __size_: 5 },
-                    c"end".as_ptr(),
-                ),
+                JsonObject::Add_i8_ptr(event, string_view { __data_: c"event".as_ptr(), __size_: 5 }, c"end".as_ptr()),
                 string_view { __data_: c"reason".as_ptr(), __size_: 6 },
                 if __atomic_base_bool_0::load(&raw const (*this).failed_.base, memory_order_seq_cst) {
                     c"failure".as_ptr()
@@ -5928,11 +5802,11 @@ impl Fuzzer {
                 },
             );
             JsonObject::Add(
-                &raw mut event,
+                event,
                 string_view { __data_: c"elapsed_sec".as_ptr(), __size_: 11 },
                 WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
             );
-            Self::LogEvent(this, &raw const event);
+            Self::LogEvent(this, event);
         }
         JsonlWriter::Flush(&raw mut (*this).events_);
         {

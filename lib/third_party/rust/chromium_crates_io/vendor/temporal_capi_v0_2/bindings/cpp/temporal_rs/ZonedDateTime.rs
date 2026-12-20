@@ -659,15 +659,15 @@ impl ZonedDateTime {
 
     #[inline]
     pub unsafe fn offset(ret: *mut result_string_TemporalError, this: *const Self) {
-        let mut output = rt::room!(string);
-        string::ctor(&raw mut output);
-        let _output = rt::guard(&raw mut output);
-        let mut write = WriteFromString(&raw mut output);
+        rt::local!(output, string);
+        string::ctor(output);
+        let _output = rt::guard(output);
+        let mut write = WriteFromString(output);
         let result = temporal_rs_ZonedDateTime_offset(Self::AsFFI(this), &raw mut write);
         {
             rt::temp!(t_1, Ok__string);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), &raw mut output);
+                Ok__string::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
                 *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(
@@ -770,10 +770,10 @@ impl ZonedDateTime {
         options: temporal_rs_ToStringRoundingOptions,
         p: *const Provider,
     ) {
-        let mut output = rt::room!(string);
-        string::ctor(&raw mut output);
-        let _output = rt::guard(&raw mut output);
-        let mut write = WriteFromString(&raw mut output);
+        rt::local!(output, string);
+        string::ctor(output);
+        let _output = rt::guard(output);
+        let mut write = WriteFromString(output);
         let result = temporal_rs_ZonedDateTime_to_ixdtf_string_with_provider(
             Self::AsFFI(this),
             display_offset.AsFFI(),
@@ -786,7 +786,7 @@ impl ZonedDateTime {
         {
             rt::temp!(t_1, Ok__string);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), &raw mut output);
+                Ok__string::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
                 *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(

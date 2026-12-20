@@ -100,7 +100,7 @@ impl OutputVisitor {
     #[inline]
     pub unsafe fn call_usize(this: *const Self, value: usize) {
         {
-            rt::large!(t_1, AlphaNum);
+            rt::local!(t_1, AlphaNum);
             StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref((*this).out, &AlphaNum::new(c"i: ".as_ptr()), {
                 AlphaNum::ctor_usize(t_1, value);
                 t_1

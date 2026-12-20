@@ -358,12 +358,12 @@ impl ThresholdRunner {
     #[inline]
     pub unsafe fn Measure(this: *mut Self, which: ThresholdRunner_Which) {
         let mut estimate: u32 = 0;
-        let mut base_name = rt::room!(string);
-        string::ctor(&raw mut base_name);
-        let _base_name = rt::guard(&raw mut base_name);
-        let mut other_name = rt::room!(string);
-        string::ctor(&raw mut other_name);
-        let _other_name = rt::guard(&raw mut other_name);
+        rt::local!(base_name, string);
+        string::ctor(base_name);
+        let _base_name = rt::guard(base_name);
+        rt::local!(other_name, string);
+        string::ctor(other_name);
+        let _other_name = rt::guard(other_name);
         let mut base: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut other: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut a_len_factor: u32 = 1;
@@ -372,55 +372,55 @@ impl ThresholdRunner {
                 estimate = kKaratsubaThreshold;
                 base = Some(Self::Schoolbook);
                 other = Some(Self::Karatsuba);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Schoolbook".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Karatsuba".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Karatsuba".as_ptr());
             }
             Self::kBurnikel => {
                 a_len_factor = 2;
                 estimate = kBurnikelThreshold;
                 base = Some(Self::DivideSchoolbook);
                 other = Some(Self::Burnikel);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Schoolbook".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Burnikel-Ziegler".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Burnikel-Ziegler".as_ptr());
             }
             Self::kToString => {
                 estimate = kToStringFastThreshold;
-                string::op_assign_i8_ptr(&raw mut base_name, c"Classic".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Fast ToString".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Fast ToString".as_ptr());
             }
             Self::kFromString => {
                 estimate = kFromStringLargeThreshold;
-                string::op_assign_i8_ptr(&raw mut base_name, c"Classic".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Large FromString".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Large FromString".as_ptr());
             }
             Self::kToom => {
                 estimate = kToomThreshold;
                 base = Some(Self::Karatsuba);
                 other = Some(Self::Toom);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Karatsuba".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Toom-Cook".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Karatsuba".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Toom-Cook".as_ptr());
             }
             Self::kFFT => {
                 estimate = kFftThreshold;
                 base = Some(Self::Toom);
                 other = Some(Self::FFT);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Toom-Cook".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"FFT".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Toom-Cook".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"FFT".as_ptr());
             }
             Self::kBarrett => {
                 a_len_factor = 2;
                 estimate = kBarrettThreshold;
                 base = Some(Self::Burnikel);
                 other = Some(Self::Barrett);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Burnikel-Ziegler".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Barrett".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Burnikel-Ziegler".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Barrett".as_ptr());
             }
             Self::kNewton => {
                 estimate = kNewtonInversionThreshold;
                 base = Some(Self::Invert);
                 other = Some(Self::Newton);
-                string::op_assign_i8_ptr(&raw mut base_name, c"Invert".as_ptr());
-                string::op_assign_i8_ptr(&raw mut other_name, c"Newton".as_ptr());
+                string::op_assign_i8_ptr(base_name, c"Invert".as_ptr());
+                string::op_assign_i8_ptr(other_name, c"Newton".as_ptr());
             }
             _ => {}
         }
@@ -430,11 +430,11 @@ impl ThresholdRunner {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(cout.p(), c"##  ".as_ptr()),
-                        &raw const base_name,
+                        base_name,
                     ),
                     c" vs. ".as_ptr(),
                 ),
-                &raw const other_name,
+                other_name,
             ),
             c"\n".as_ptr(),
         );
@@ -630,7 +630,7 @@ impl ThresholdRunner {
                                                         ),
                                                         c" ".as_ptr(),
                                                     ),
-                                                    &raw const base_name,
+                                                    base_name,
                                                 ),
                                                 c": ".as_ptr(),
                                             ),
@@ -638,7 +638,7 @@ impl ThresholdRunner {
                                         ),
                                         c" μs, ".as_ptr(),
                                     ),
-                                    &raw const other_name,
+                                    other_name,
                                 ),
                                 c": ".as_ptr(),
                             ),
@@ -777,7 +777,7 @@ impl Runner {
             error_: false,
             runs_: 1,
             random_seed_: 314159265359,
-            rng_: rt::room!(RNG),
+            rng_: rt::zeroed!(RNG),
             processor_: unique_ptr_Processor_Destroyer::new_Destroyer_0(),
             platform_: std::ptr::null_mut::<Platform>(),
         }
@@ -1590,17 +1590,17 @@ impl Runner {
     #[inline]
     pub unsafe fn RunThresholds(this: *mut Self) {
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"Thresholds testing mode selected.\nThe plotted vertical line represents the performance of the respective\n\"smaller\" algorithm; the stars represent the relative performance of the\n\"larger\" algorithm. Less is better. So as threshold you want to pick the\nsize where the starry line crosses the vertical line towards the left.\n\n".as_ptr());
-        let mut runner = rt::room!(ThresholdRunner);
-        ThresholdRunner::ctor(&raw mut runner, Self::processor(this), &raw mut (*this).rng_);
-        let _runner = rt::guard(&raw mut runner);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kKaratsuba);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kBurnikel);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kToString);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kFromString);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kToom);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kFFT);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kNewton);
-        ThresholdRunner::Measure(&raw mut runner, ThresholdRunner::kBarrett);
+        rt::local!(runner, ThresholdRunner);
+        ThresholdRunner::ctor(runner, Self::processor(this), &raw mut (*this).rng_);
+        let _runner = rt::guard(runner);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kKaratsuba);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kBurnikel);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kToString);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kFromString);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kToom);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kFFT);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kNewton);
+        ThresholdRunner::Measure(runner, ThresholdRunner::kBarrett);
     }
 
     #[inline]

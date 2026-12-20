@@ -41,7 +41,7 @@ use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector_CFunctionInfoWithDetails;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn GetTypedArrayElementsKind(type_: CTypeInfo_Type) -> ElementsKind {
     match type_ {
@@ -183,7 +183,7 @@ impl FastApiCallBuilder {
         let builtin_slot_offset = IsolateData::BuiltinSlotOffset(centry_id);
         let centry_stub =
             GraphAssembler::Load(Self::gasm(this), MachineType::Pointer(), isolate_root, builtin_slot_offset);
-        rt::large!(inputs, [*mut Node; 6]);
+        rt::local!(inputs, [*mut Node; 6]);
         let mut count: i32 = 0;
         let v_1 = count;
         count = v_1.wrapping_add(1);
@@ -216,9 +216,9 @@ impl FastApiCallBuilder {
         let c_signature = c_function.signature;
         let c_arg_count = (*c_signature).ArgumentCount() as i32;
         // Hint to fast path.
-        rt::large!(if_success, GraphAssemblerLabel_0);
+        rt::local!(if_success, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(if_success, Self::gasm(this));
-        rt::large!(if_error, GraphAssemblerLabel_0);
+        rt::local!(if_error, GraphAssemblerLabel_0);
         GraphAssembler::MakeDeferredLabel(if_error, Self::gasm(this));
         let kFastTargetAddressInputIndex: i32 = 0;
         let kFastTargetAddressInputCount: i32 = 1;
@@ -314,9 +314,9 @@ impl FastApiCallBuilder {
             GraphAssembler::LoadRootRegister(Self::gasm(this)),
             IsolateData::root_slot_offset(root_index::kTheHoleValue),
         );
-        rt::large!(throw_label, GraphAssemblerLabel_0);
+        rt::local!(throw_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeDeferredLabel(throw_label, Self::gasm(this));
-        rt::large!(done, GraphAssemblerLabel_0);
+        rt::local!(done, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(done, Self::gasm(this));
         GraphAssembler::GotoIfNot(
             Self::gasm(this),
@@ -382,17 +382,17 @@ pub unsafe fn GetFastApiCallTarget(
     if !(*v8_flags.p()).turbo_fast_api_calls.to_bool() {
         return FastApiCallFunction { address: 0, signature: std::ptr::null::<CFunctionInfo>() };
     }
-    let mut overloads = rt::room!(ZoneVector_CFunctionInfoWithDetails);
-    FunctionTemplateInfoRef::c_functions_with_signatures(&raw mut overloads, &raw const function_template_info, broker);
-    let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(&raw const overloads);
+    rt::local!(overloads, ZoneVector_CFunctionInfoWithDetails);
+    FunctionTemplateInfoRef::c_functions_with_signatures(overloads, &raw const function_template_info, broker);
+    let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(overloads);
     // Only considers entries whose type list length matches arg_count.
     for i in 0..overloads_count {
-        let c_signature = (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i)).signature;
+        let c_signature = (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i)).signature;
         let len = (*c_signature).ArgumentCount().wrapping_sub(GetFastApiCallTarget_kReceiver as u32) as usize;
         let optimize_to_fast_call: bool = len == arg_count && CanOptimizeFastSignature(c_signature);
         if optimize_to_fast_call {
             return FastApiCallFunction {
-                address: (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i)).address,
+                address: (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i)).address,
                 signature: c_signature,
             };
         }

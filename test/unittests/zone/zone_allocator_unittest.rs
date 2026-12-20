@@ -39,27 +39,27 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
-    let mut accounting_allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut accounting_allocator);
-    let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestWithStdContainers".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+    rt::local!(accounting_allocator, AccountingAllocator);
+    AccountingAllocator::ctor(accounting_allocator);
+    let _accounting_allocator = rt::guard(accounting_allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, accounting_allocator, c"TestWithStdContainers".as_ptr());
+    let _zone = rt::guard(zone);
+    let zone_allocator = RecyclingZoneAllocator_i32::new(zone);
     // Vector does not require allocator rebinding, list and set do.
     {
-        let mut v = rt::room!(vector_i32_RecyclingZoneAllocator_i32);
-        vector_i32_RecyclingZoneAllocator_i32::ctor(&raw mut v, 10, zone_allocator);
-        let _v = rt::guard(&raw mut v);
+        rt::local!(v, vector_i32_RecyclingZoneAllocator_i32);
+        vector_i32_RecyclingZoneAllocator_i32::ctor(v, 10, zone_allocator);
+        let _v = rt::guard(v);
         let mut i: i32 = 1;
         while i <= 100 {
-            vector_i32_RecyclingZoneAllocator_i32::push_back(&raw mut v, &raw const i);
+            vector_i32_RecyclingZoneAllocator_i32::push_back(v, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_v: i32 = 0;
         for i in rt::values(
-            vector_i32_RecyclingZoneAllocator_i32::begin(&raw mut v).__i_,
-            vector_i32_RecyclingZoneAllocator_i32::end(&raw mut v).__i_,
+            vector_i32_RecyclingZoneAllocator_i32::begin(v).__i_,
+            vector_i32_RecyclingZoneAllocator_i32::end(v).__i_,
         ) {
             sum_of_v = sum_of_v.wrapping_add(i);
         }
@@ -67,17 +67,17 @@ pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
         rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_v");
     }
     {
-        let mut l = rt::room!(list_i32_RecyclingZoneAllocator_i32);
-        list_i32_RecyclingZoneAllocator_i32::ctor(&raw mut l, zone_allocator);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, list_i32_RecyclingZoneAllocator_i32);
+        list_i32_RecyclingZoneAllocator_i32::ctor(l, zone_allocator);
+        let _l = rt::guard(l);
         let mut i: i32 = 1;
         while i <= 100 {
-            list_i32_RecyclingZoneAllocator_i32::push_back(&raw mut l, &raw const i);
+            list_i32_RecyclingZoneAllocator_i32::push_back(l, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_l: i32 = 0;
-        let mut begin_2 = list_i32_RecyclingZoneAllocator_i32::begin(&raw mut l);
-        let end_2 = list_i32_RecyclingZoneAllocator_i32::end(&raw mut l);
+        let mut begin_2 = list_i32_RecyclingZoneAllocator_i32::begin(l);
+        let end_2 = list_i32_RecyclingZoneAllocator_i32::end(l);
         while op_ne___list_iterator_i32_void_ptr_ref(begin_2, end_2) {
             let mut i = *begin_2.op_deref();
             sum_of_l = sum_of_l.wrapping_add(i);
@@ -87,17 +87,17 @@ pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
         rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_l");
     }
     {
-        let mut s = rt::room!(set_i32_less_i32_0a0e);
-        set_i32_less_i32_0a0e::ctor(&raw mut s, zone_allocator);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, set_i32_less_i32_0a0e);
+        set_i32_less_i32_0a0e::ctor(s, zone_allocator);
+        let _s = rt::guard(s);
         let mut i: i32 = 1;
         while i <= 100 {
-            set_i32_less_i32_0a0e::insert(&raw mut s, &raw const i);
+            set_i32_less_i32_0a0e::insert(s, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_0a0e::begin(&raw mut s);
-        let end_3 = set_i32_less_i32_0a0e::end(&raw mut s);
+        let mut begin_3 = set_i32_less_i32_0a0e::begin(s);
+        let end_3 = set_i32_less_i32_0a0e::end(s);
         while op_ne___tree_const_iterator_i32_50d3_ref(begin_3, end_3) {
             let mut i = *__tree_const_iterator_i32_50d3::op_deref(&raw const begin_3);
             sum_of_s = sum_of_s.wrapping_add(i);
@@ -109,45 +109,42 @@ pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
 }
 
 pub unsafe fn TestWithStdContainers_ZoneAllocator() {
-    let mut accounting_allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut accounting_allocator);
-    let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestWithStdContainers".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let zone_allocator = ZoneIntAllocator::new(&raw mut zone);
+    rt::local!(accounting_allocator, AccountingAllocator);
+    AccountingAllocator::ctor(accounting_allocator);
+    let _accounting_allocator = rt::guard(accounting_allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, accounting_allocator, c"TestWithStdContainers".as_ptr());
+    let _zone = rt::guard(zone);
+    let zone_allocator = ZoneIntAllocator::new(zone);
     // Vector does not require allocator rebinding, list and set do.
     {
-        let mut v = rt::room!(vector_i32_ZoneIntAllocator);
-        vector_i32_ZoneIntAllocator::ctor(&raw mut v, 10, zone_allocator);
-        let _v = rt::guard(&raw mut v);
+        rt::local!(v, vector_i32_ZoneIntAllocator);
+        vector_i32_ZoneIntAllocator::ctor(v, 10, zone_allocator);
+        let _v = rt::guard(v);
         let mut i: i32 = 1;
         while i <= 100 {
-            vector_i32_ZoneIntAllocator::push_back(&raw mut v, &raw const i);
+            vector_i32_ZoneIntAllocator::push_back(v, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_v: i32 = 0;
-        for i in rt::values(
-            vector_i32_ZoneIntAllocator::begin(&raw mut v).__i_,
-            vector_i32_ZoneIntAllocator::end(&raw mut v).__i_,
-        ) {
+        for i in rt::values(vector_i32_ZoneIntAllocator::begin(v).__i_, vector_i32_ZoneIntAllocator::end(v).__i_) {
             sum_of_v = sum_of_v.wrapping_add(i);
         }
         let _cmp = CmpEQImpl_i32_i32(5050, sum_of_v);
         rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_v");
     }
     {
-        let mut l = rt::room!(list_i32_ZoneIntAllocator);
-        list_i32_ZoneIntAllocator::ctor(&raw mut l, zone_allocator);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, list_i32_ZoneIntAllocator);
+        list_i32_ZoneIntAllocator::ctor(l, zone_allocator);
+        let _l = rt::guard(l);
         let mut i: i32 = 1;
         while i <= 100 {
-            list_i32_ZoneIntAllocator::push_back(&raw mut l, &raw const i);
+            list_i32_ZoneIntAllocator::push_back(l, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_l: i32 = 0;
-        let mut begin_2 = list_i32_ZoneIntAllocator::begin(&raw mut l);
-        let end_2 = list_i32_ZoneIntAllocator::end(&raw mut l);
+        let mut begin_2 = list_i32_ZoneIntAllocator::begin(l);
+        let end_2 = list_i32_ZoneIntAllocator::end(l);
         while op_ne___list_iterator_i32_void_ptr_ref(begin_2, end_2) {
             let mut i = *begin_2.op_deref();
             sum_of_l = sum_of_l.wrapping_add(i);
@@ -157,17 +154,17 @@ pub unsafe fn TestWithStdContainers_ZoneAllocator() {
         rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_l");
     }
     {
-        let mut s = rt::room!(set_i32_less_i32_ZoneIntAllocator);
-        set_i32_less_i32_ZoneIntAllocator::ctor(&raw mut s, zone_allocator);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, set_i32_less_i32_ZoneIntAllocator);
+        set_i32_less_i32_ZoneIntAllocator::ctor(s, zone_allocator);
+        let _s = rt::guard(s);
         let mut i: i32 = 1;
         while i <= 100 {
-            set_i32_less_i32_ZoneIntAllocator::insert(&raw mut s, &raw const i);
+            set_i32_less_i32_ZoneIntAllocator::insert(s, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_ZoneIntAllocator::begin(&raw mut s);
-        let end_3 = set_i32_less_i32_ZoneIntAllocator::end(&raw mut s);
+        let mut begin_3 = set_i32_less_i32_ZoneIntAllocator::begin(s);
+        let end_3 = set_i32_less_i32_ZoneIntAllocator::end(s);
         while op_ne___tree_const_iterator_i32_50d3_ref(begin_3, end_3) {
             let mut i = *__tree_const_iterator_i32_50d3::op_deref(&raw const begin_3);
             sum_of_s = sum_of_s.wrapping_add(i);
@@ -319,13 +316,13 @@ impl RecyclingZoneAllocatorTest_ReuseSameSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut accounting_allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut accounting_allocator);
-        let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+        rt::local!(accounting_allocator, AccountingAllocator);
+        AccountingAllocator::ctor(accounting_allocator);
+        let _accounting_allocator = rt::guard(accounting_allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut zone_allocator = RecyclingZoneAllocator_i32::new(zone);
         let allocated = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 10);
         RecyclingZoneAllocator_i32::deallocate(&raw mut zone_allocator, allocated, 10);
         let _cmp =
@@ -430,13 +427,13 @@ impl RecyclingZoneAllocatorTest_ReuseSmallerSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut accounting_allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut accounting_allocator);
-        let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+        rt::local!(accounting_allocator, AccountingAllocator);
+        AccountingAllocator::ctor(accounting_allocator);
+        let _accounting_allocator = rt::guard(accounting_allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut zone_allocator = RecyclingZoneAllocator_i32::new(zone);
         let allocated = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 100);
         RecyclingZoneAllocator_i32::deallocate(&raw mut zone_allocator, allocated, 100);
         let _cmp =
@@ -542,13 +539,13 @@ impl RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut accounting_allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut accounting_allocator);
-        let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+        rt::local!(accounting_allocator, AccountingAllocator);
+        AccountingAllocator::ctor(accounting_allocator);
+        let _accounting_allocator = rt::guard(accounting_allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut zone_allocator = RecyclingZoneAllocator_i32::new(zone);
         // The sizeof(FreeBlock) will be larger than a single int, so we can't keep
         // store the free list in the deallocated block.
         let allocated = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 1);
@@ -656,13 +653,13 @@ impl RecyclingZoneAllocatorTest_ReuseMultipleSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut accounting_allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut accounting_allocator);
-        let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+        rt::local!(accounting_allocator, AccountingAllocator);
+        AccountingAllocator::ctor(accounting_allocator);
+        let _accounting_allocator = rt::guard(accounting_allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut zone_allocator = RecyclingZoneAllocator_i32::new(zone);
         let allocated1 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 10);
         let allocated2 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 20);
         let allocated3 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 30);
@@ -778,13 +775,13 @@ impl RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut accounting_allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut accounting_allocator);
-        let _accounting_allocator = rt::guard(&raw mut accounting_allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut zone_allocator = RecyclingZoneAllocator_i32::new(&raw mut zone);
+        rt::local!(accounting_allocator, AccountingAllocator);
+        AccountingAllocator::ctor(accounting_allocator);
+        let _accounting_allocator = rt::guard(accounting_allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut zone_allocator = RecyclingZoneAllocator_i32::new(zone);
         let allocated1 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 10);
         let allocated2 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 5);
         let allocated3 = RecyclingZoneAllocator_i32::allocate(&raw mut zone_allocator, 10);

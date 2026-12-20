@@ -94,10 +94,10 @@ impl InfiniteLooperThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut isolate_wrapper = rt::room!(IsolateWithContextWrapper);
-        IsolateWithContextWrapper::ctor(&raw mut isolate_wrapper);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let v8_isolate = IsolateWithContextWrapper::v8_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWithContextWrapper);
+        IsolateWithContextWrapper::ctor(isolate_wrapper);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let v8_isolate = IsolateWithContextWrapper::v8_isolate(isolate_wrapper);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(v8_isolate));
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -116,7 +116,7 @@ impl InfiniteLooperThread {
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
             (*this).sema_execute_start_,
             crate::src::execution::isolate::Isolate::main_thread_local_isolate(IsolateWithContextWrapper::isolate(
-                &raw const isolate_wrapper,
+                isolate_wrapper,
             )),
         );
         {
@@ -175,13 +175,13 @@ impl GlobalSafepointTest_Interrupt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kThreads: i32 = 4;
         let i_main_isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
-        rt::large!(sema_ready, ParkingSemaphore);
+        rt::local!(sema_ready, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_ready, 0);
         let _sema_ready = rt::guard(sema_ready);
-        rt::large!(sema_execute_start, ParkingSemaphore);
+        rt::local!(sema_execute_start, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_execute_start, 0);
         let _sema_execute_start = rt::guard(sema_execute_start);
-        rt::large!(sema_execute_complete, ParkingSemaphore);
+        rt::local!(sema_execute_complete, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_execute_complete, 0);
         let _sema_execute_complete = rt::guard(sema_execute_complete);
         let mut threads = vector_unique_ptr_InfiniteLooperThread::new();
@@ -205,9 +205,9 @@ impl GlobalSafepointTest_Interrupt_Test {
             // looping. Otherwise the safepoint may be reached during allocation, such
             // as of FeedbackVectors, and we wouldn't be testing the interrupt check.
             OS::Sleep(TimeDelta::FromMilliseconds(500));
-            let mut global_safepoint = rt::room!(GlobalSafepointScope);
-            GlobalSafepointScope::ctor(&raw mut global_safepoint, i_main_isolate);
-            let _global_safepoint = rt::guard(&raw mut global_safepoint);
+            rt::local!(global_safepoint, GlobalSafepointScope);
+            GlobalSafepointScope::ctor(global_safepoint, i_main_isolate);
+            let _global_safepoint = rt::guard(global_safepoint);
             GlobalSafepoint::internal_IterateSharedSpaceAndClientIsolates_Lambda_Lambda_206_60187(
                 crate::src::execution::isolate::Isolate::global_safepoint(i_main_isolate),
                 GlobalSafepointTest_Interrupt_Test_TestBody_Lambda { _empty: 0 },

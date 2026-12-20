@@ -79,21 +79,21 @@ pub unsafe fn CheckDeterminism(
     let mut i: i32 = 0;
     'outer: while i < attempts && !vector_u32::empty(new_edges) {
         'next: {
-            let mut execution = rt::room!(Execution);
-            Execution::ctor(&raw mut execution);
-            let _execution = rt::guard(&raw mut execution);
+            rt::local!(execution, Execution);
+            Execution::ctor(execution);
+            let _execution = rt::guard(execution);
             if !ScriptRunner::RunWithoutEvaluation(
                 runner,
                 string::to_string_view(script),
                 (*ScriptRunner::options(runner)).timeout_us,
-                &raw mut execution,
+                execution,
                 error,
             ) {
                 break 'outer;
             }
             let mut missing = vector_u32::new();
             let _missing = rt::guard(&raw mut missing);
-            if !Execution::succeeded(&raw const execution) {
+            if !Execution::succeeded(execution) {
                 // A program that does not reliably succeed does not reliably cover
                 // anything either.
                 vector_u32::__Cr_op_assign_vector_u32_ref_45721(&raw mut missing, new_edges);
@@ -133,81 +133,73 @@ pub unsafe fn CheckDeterminism(
 }
 
 pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
-    rt::large!(target, TargetOptions);
+    rt::local!(target, TargetOptions);
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
-    let mut error = rt::room!(string);
-    string::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    if !TargetOptions::FromFlags(flags, target, &raw mut error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    rt::local!(error, string);
+    string::ctor(error);
+    let _error = rt::guard(error);
+    if !TargetOptions::FromFlags(flags, target, error) {
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
-    let mut inputs = rt::room!(vector_string);
-    Flags::GetList(&raw mut inputs, flags, string_view { __data_: c"corpus".as_ptr(), __size_: 6 }, b',' as i8);
-    let _inputs = rt::guard(&raw mut inputs);
+    rt::local!(inputs, vector_string);
+    Flags::GetList(inputs, flags, string_view { __data_: c"corpus".as_ptr(), __size_: 6 }, b',' as i8);
+    let _inputs = rt::guard(inputs);
     let range_1: *const vector_string = Flags::positional(flags);
     for p in
         rt::each(vector_string::__Cr_begin_const_912fb(range_1).__i_, vector_string::__Cr_end_const_a4519(range_1).__i_)
     {
-        vector_string::__Cr_push_back_string_ref_ccded(&raw mut inputs, p);
+        vector_string::__Cr_push_back_string_ref_ccded(inputs, p);
     }
-    if vector_string::__Cr_empty_const_18faa(&raw const inputs) {
+    if vector_string::__Cr_empty_const_18faa(inputs) {
         Log(log_level::kError, *kLog.p(), c"No corpus given: pass --corpus=DIR or directories".as_ptr(), rt::va!());
         return kExitUsage;
     }
-    let mut suffix = rt::room!(string);
+    rt::local!(suffix, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(&raw mut suffix, flags, string_view { __data_: c"suffix".as_ptr(), __size_: 6 }, {
+        Flags::GetString(suffix, flags, string_view { __data_: c"suffix".as_ptr(), __size_: 6 }, {
             string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
             t_1.live()
         });
     }
-    let _suffix = rt::guard(&raw mut suffix);
+    let _suffix = rt::guard(suffix);
     let max_files = Flags::GetInt(flags, string_view { __data_: c"max-files".as_ptr(), __size_: 9 }, 0);
     let shuffle = Flags::GetBool(flags, string_view { __data_: c"shuffle".as_ptr(), __size_: 7 }, false);
     let seed = Flags::GetInt(flags, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, 1) as usize;
     let determinism = Flags::GetInt(flags, string_view { __data_: c"determinism".as_ptr(), __size_: 11 }, 0) as i32;
-    let mut events_path = rt::room!(string);
+    rt::local!(events_path, string);
     {
         rt::temp!(t_2, string);
-        Flags::GetString(&raw mut events_path, flags, string_view { __data_: c"events".as_ptr(), __size_: 6 }, {
+        Flags::GetString(events_path, flags, string_view { __data_: c"events".as_ptr(), __size_: 6 }, {
             string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_2.live()
         });
     }
-    let _events_path = rt::guard(&raw mut events_path);
-    let mut dump_edges_path = rt::room!(string);
+    let _events_path = rt::guard(events_path);
+    rt::local!(dump_edges_path, string);
     {
         rt::temp!(t_3, string);
-        Flags::GetString(
-            &raw mut dump_edges_path,
-            flags,
-            string_view { __data_: c"dump-edges".as_ptr(), __size_: 10 },
-            {
-                string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_3.live()
-            },
-        );
+        Flags::GetString(dump_edges_path, flags, string_view { __data_: c"dump-edges".as_ptr(), __size_: 10 }, {
+            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_3.live()
+        });
     }
-    let _dump_edges_path = rt::guard(&raw mut dump_edges_path);
+    let _dump_edges_path = rt::guard(dump_edges_path);
     let progress_every = Flags::GetInt(flags, string_view { __data_: c"progress-every".as_ptr(), __size_: 14 }, 500);
     let mut files = vector_string::__Cr_new_5aa64();
     let _files = rt::guard(&raw mut files);
-    for input in rt::each(
-        vector_string::__Cr_begin_03773(&raw mut inputs).__i_,
-        vector_string::__Cr_end_a9b74(&raw mut inputs).__i_,
-    ) {
-        let mut listed = rt::room!(vector_string);
-        ListFiles(&raw mut listed, input, &raw const suffix);
-        let _listed = rt::guard(&raw mut listed);
-        if vector_string::__Cr_empty_const_18faa(&raw const listed) {
+    for input in rt::each(vector_string::__Cr_begin_03773(inputs).__i_, vector_string::__Cr_end_a9b74(inputs).__i_) {
+        rt::local!(listed, vector_string);
+        ListFiles(listed, input, suffix);
+        let _listed = rt::guard(listed);
+        if vector_string::__Cr_empty_const_18faa(listed) {
             Log(
                 log_level::kWarning,
                 *kLog.p(),
                 c"No *%s files found in %s".as_ptr(),
-                rt::va!(string::c_str(&raw const suffix), string::c_str(input)),
+                rt::va!(string::c_str(suffix), string::c_str(input)),
             );
         }
         vector_string::insert___wrap_iter_string_ptr_0(
@@ -215,12 +207,12 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
             __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
                 vector_string::__Cr_end_a9b74(&raw mut files),
             ),
-            vector_string::__Cr_begin_03773(&raw mut listed),
-            vector_string::__Cr_end_a9b74(&raw mut listed),
+            vector_string::__Cr_begin_03773(listed),
+            vector_string::__Cr_end_a9b74(listed),
         );
     }
     if shuffle {
-        rt::large!(rng, mt19937_64);
+        rt::local!(rng, mt19937_64);
         mt19937_64::ctor(rng, seed);
         shuffle_82f6(
             vector_string::__Cr_begin_03773(&raw mut files),
@@ -239,18 +231,13 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let _events = rt::guard(&raw mut events);
     let mut all_covered_edges = vector_u32::new();
     let _all_covered_edges = rt::guard(&raw mut all_covered_edges);
-    if !string::empty(&raw const events_path) && !JsonlWriter::Open(&raw mut events, &raw const events_path, true) {
+    if !string::empty(events_path) && !JsonlWriter::Open(&raw mut events, events_path, true) {
         return kExitFailure;
     }
-    let mut runner = ScriptRunner::Create(target, 0, &raw mut error);
+    let mut runner = ScriptRunner::Create(target, 0, error);
     let _runner = rt::guard(&raw mut runner);
-    if !runner.to_bool() || !ScriptRunner::Initialize(runner.op_arrow(), &raw mut error) {
-        Log(
-            log_level::kError,
-            *kLog.p(),
-            c"Cannot start target: %s".as_ptr(),
-            rt::va!(string::c_str(&raw const error)),
-        );
+    if !runner.to_bool() || !ScriptRunner::Initialize(runner.op_arrow(), error) {
+        Log(log_level::kError, *kLog.p(), c"Cannot start target: %s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     {
@@ -275,9 +262,9 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         ),
     );
     if JsonlWriter::is_open(&raw const events) {
-        let mut header = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut header);
-        let _header = rt::guard(&raw mut header);
+        rt::local!(header, JsonObject);
+        JsonObject::ctor(header);
+        let _header = rt::guard(header);
         {
             rt::temp!(t_5, string);
             rt::temp!(t_6, string);
@@ -290,7 +277,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                     JsonObject::Add_string_view(
                                         JsonObject::Add_i8_ptr(
                                             JsonObject::Add_i8_ptr(
-                                                &raw mut header,
+                                                header,
                                                 string_view { __data_: c"event".as_ptr(), __size_: 5 },
                                                 c"start".as_ptr(),
                                             ),
@@ -325,7 +312,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 WallClockNowMs(),
             )
         };
-        JsonlWriter::Write(&raw mut events, &raw const header);
+        JsonlWriter::Write(&raw mut events, header);
     }
     let stopwatch = Stopwatch::new();
     let mut totals = ReplayTotals::new();
@@ -334,32 +321,27 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         'next: {
             let path: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut files, i);
             totals.files = totals.files.wrapping_add(1);
-            let mut script = rt::room!(string);
-            string::ctor(&raw mut script);
-            let _script = rt::guard(&raw mut script);
-            if !ReadFileToString(path, &raw mut script, &raw mut error) {
-                Log(log_level::kWarning, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            rt::local!(script, string);
+            string::ctor(script);
+            let _script = rt::guard(script);
+            if !ReadFileToString(path, script, error) {
+                Log(log_level::kWarning, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
                 totals.unreadable = totals.unreadable.wrapping_add(1);
                 break 'next;
             }
-            let mut result = rt::room!(ScriptRunner_Result_);
-            ScriptRunner_Result_::ctor(&raw mut result);
-            let _result = rt::guard(&raw mut result);
-            if !ScriptRunner::Run(
-                runner.op_arrow(),
-                string::to_string_view(&raw const script),
-                &raw mut result,
-                &raw mut error,
-            ) {
+            rt::local!(result, ScriptRunner_Result_);
+            ScriptRunner_Result_::ctor(result);
+            let _result = rt::guard(result);
+            if !ScriptRunner::Run(runner.op_arrow(), string::to_string_view(script), result, error) {
                 Log(
                     log_level::kError,
                     *kLog.p(),
                     c"%s: %s".as_ptr(),
-                    rt::va!(string::c_str(path), string::c_str(&raw const error)),
+                    rt::va!(string::c_str(path), string::c_str(error)),
                 );
                 return kExitFailure;
             }
-            let execution: *const Execution = &raw const result.execution;
+            let execution: *const Execution = &raw const (*result).execution;
             match (*execution).outcome {
                 outcome::kSucceeded => {
                     totals.succeeded = totals.succeeded.wrapping_add(1);
@@ -382,31 +364,25 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 _ => {}
             }
             let mut flaky: usize = 0;
-            if !vector_u32::empty(&raw const result.new_edges) && determinism > 0 {
-                flaky = CheckDeterminism(
-                    runner.get(),
-                    &raw const script,
-                    &raw mut result.new_edges,
-                    determinism,
-                    &raw mut error,
-                );
+            if !vector_u32::empty(&raw const (*result).new_edges) && determinism > 0 {
+                flaky = CheckDeterminism(runner.get(), script, &raw mut (*result).new_edges, determinism, error);
                 totals.determinism_runs = totals.determinism_runs.wrapping_add(determinism as usize);
                 totals.nondeterministic_edges = totals.nondeterministic_edges.wrapping_add(flaky);
             }
-            if !vector_u32::empty(&raw const result.new_edges) {
+            if !vector_u32::empty(&raw const (*result).new_edges) {
                 vector_u32::insert___wrap_iter_u32_ptr_0(
                     &raw mut all_covered_edges,
                     __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(&raw mut all_covered_edges)),
-                    vector_u32::begin(&raw mut result.new_edges),
-                    vector_u32::end(&raw mut result.new_edges),
+                    vector_u32::begin(&raw mut (*result).new_edges),
+                    vector_u32::end(&raw mut (*result).new_edges),
                 );
                 totals.with_new_edges = totals.with_new_edges.wrapping_add(1);
-                totals.new_edges = totals.new_edges.wrapping_add(vector_u32::size(&raw const result.new_edges));
+                totals.new_edges = totals.new_edges.wrapping_add(vector_u32::size(&raw const (*result).new_edges));
             }
             if JsonlWriter::is_open(&raw const events) {
-                let mut event = rt::room!(JsonObject);
-                JsonObject::ctor(&raw mut event);
-                let _event = rt::guard(&raw mut event);
+                rt::local!(event, JsonObject);
+                JsonObject::ctor(event);
+                let _event = rt::guard(event);
                 JsonObject::Add_u32(
                     JsonObject::Add_usize(
                         JsonObject::Add_usize(
@@ -418,7 +394,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                                 JsonObject::Add_string_view(
                                                     JsonObject::Add_usize(
                                                         JsonObject::Add_i8_ptr(
-                                                            &raw mut event,
+                                                            event,
                                                             string_view { __data_: c"event".as_ptr(), __size_: 5 },
                                                             c"file".as_ptr(),
                                                         ),
@@ -441,10 +417,10 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                     (*execution).exec_time_us,
                                 ),
                                 string_view { __data_: c"edges_hit".as_ptr(), __size_: 9 },
-                                result.edges_hit,
+                                (*result).edges_hit,
                             ),
                             string_view { __data_: c"new_edges".as_ptr(), __size_: 9 },
-                            vector_u32::size(&raw const result.new_edges),
+                            vector_u32::size(&raw const (*result).new_edges),
                         ),
                         string_view { __data_: c"flaky_edges".as_ptr(), __size_: 11 },
                         flaky,
@@ -452,7 +428,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                     string_view { __data_: c"found_edges".as_ptr(), __size_: 11 },
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.op_arrow())),
                 );
-                JsonlWriter::Write(&raw mut events, &raw const event);
+                JsonlWriter::Write(&raw mut events, event);
             }
             if progress_every > 0 && rt::rem(i.wrapping_add(1), progress_every as usize) == 0 {
                 Log(
@@ -483,9 +459,9 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())) as u64, (*stats).infrastructure_failures as u64))
     };
     if JsonlWriter::is_open(&raw const events) {
-        let mut summary = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut summary);
-        let _summary = rt::guard(&raw mut summary);
+        rt::local!(summary, JsonObject);
+        JsonObject::ctor(summary);
+        let _summary = rt::guard(summary);
         JsonObject::Add(
             JsonObject::Add_usize(
                 JsonObject::Add_usize(
@@ -503,7 +479,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                                                 JsonObject::Add_usize(
                                                                     JsonObject::Add_usize(
                                                                         JsonObject::Add_i8_ptr(
-                                                                            &raw mut summary,
+                                                                            summary,
                                                                             string_view {
                                                                                 __data_: c"event".as_ptr(),
                                                                                 __size_: 5,
@@ -567,15 +543,15 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
             string_view { __data_: c"wall_s".as_ptr(), __size_: 6 },
             wall_s,
         );
-        JsonlWriter::Write(&raw mut events, &raw const summary);
+        JsonlWriter::Write(&raw mut events, summary);
         JsonlWriter::Flush(&raw mut events);
     }
-    if !string::empty(&raw const dump_edges_path) {
+    if !string::empty(dump_edges_path) {
         sort___wrap_iter_u32_ptr(
             vector_u32::begin(&raw mut all_covered_edges),
             vector_u32::end(&raw mut all_covered_edges),
         );
-        let f = fopen(string::c_str(&raw const dump_edges_path), c"w".as_ptr());
+        let f = fopen(string::c_str(dump_edges_path), c"w".as_ptr());
         if !f.is_null() {
             for e in rt::values(
                 vector_u32::begin(&raw mut all_covered_edges).__i_,

@@ -143,7 +143,7 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
     if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
         let mut raw_result = Tagged_JSAny::new();
         {
-            rt::large!(custom, FunctionCallbackArguments);
+            rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_DirectHandle_Object(
                 custom,
                 isolate,
@@ -211,7 +211,7 @@ pub unsafe fn HandleApiCallHelper_1_usize(
     if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
         let mut raw_result = Tagged_JSAny::new();
         {
-            rt::large!(custom, FunctionCallbackArguments);
+            rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_usize_Tagged_HeapObject(
                 custom,
                 isolate,
@@ -278,7 +278,7 @@ pub unsafe fn HandleApiCallHelper_1_DirectHandle_Object(
     if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
         let mut raw_result = Tagged_JSAny::new();
         {
-            rt::large!(custom, FunctionCallbackArguments);
+            rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_DirectHandle_Object_Tagged_HeapObject(
                 custom,
                 isolate,
@@ -444,7 +444,7 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
         if is_construct_call {
-            rt::large!(custom, FunctionCallbackArguments);
+            rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_usize_Tagged_HeapObject(
                 custom,
                 isolate,
@@ -456,7 +456,7 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
             let _custom = rt::guard(custom);
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);
         } else {
-            rt::large!(custom, FunctionCallbackArguments);
+            rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_usize(custom, isolate, templ, receiver.op_deref().base, args);
             let _custom_2 = rt::guard(custom);
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);

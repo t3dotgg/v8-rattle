@@ -13,7 +13,7 @@ use crate::src::zone::zone::Zone;
 
 impl LoopUnrollingPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(analyzer, LoopUnrollingAnalyzer);
+        rt::local!(analyzer, LoopUnrollingAnalyzer);
         LoopUnrollingAnalyzer::ctor(analyzer, temp_zone, PipelineData::graph(data), PipelineData::is_wasm(data));
         let _analyzer = rt::guard(analyzer);
         if LoopUnrollingAnalyzer::CanUnrollAtLeastOneLoop(analyzer) {

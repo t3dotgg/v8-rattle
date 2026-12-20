@@ -619,7 +619,7 @@ impl GCTracer {
         }
         (*this).previous_ = (*this).current_;
         {
-            rt::large!(t_1, GCTracer_Event);
+            rt::local!(t_1, GCTracer_Event);
             GCTracer_Event::ctor(
                 t_1,
                 type_,
@@ -798,7 +798,7 @@ impl GCTracer {
             & TracingCategoryObserver::ENABLED_BY_TRACING)
             != 0
         {
-            rt::large!(heap_stats, stringstream);
+            rt::local!(heap_stats, stringstream);
             stringstream::ctor(heap_stats);
             let _heap_stats = rt::guard(heap_stats);
             Heap::DumpJSONHeapStatistics((*this).heap_, heap_stats);
@@ -1130,7 +1130,7 @@ impl GCTracer {
             OS::VPrint(format, &raw mut arguments as *mut __va_list_tag);
         }
         let kBufferSize: i32 = 256;
-        rt::large!(raw_buffer, [i8; 256]);
+        rt::local!(raw_buffer, [i8; 256]);
         let buffer = Vector_i8::new_i8_ptr(raw_buffer as *mut i8, kBufferSize as usize);
         let mut arguments2 = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut arguments2 as *mut rt::VaList, va_);
@@ -1169,7 +1169,7 @@ impl GCTracer {
         }
         // Avoid data races when printing the background scopes.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).background_scopes_mutex_));
-        rt::large!(json, UnsafeJsonEmitter);
+        rt::local!(json, UnsafeJsonEmitter);
         UnsafeJsonEmitter::ctor(json);
         let _json = rt::guard(json);
         UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_const_i8_ptr(UnsafeJsonEmitter::p_const_i8_ptr(UnsafeJsonEmitter::p_bool(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_bool(UnsafeJsonEmitter::p_const_i8_ptr(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::object_start(json), c"pause".as_ptr(), TimeDelta::InMillisecondsF(&raw const duration)), c"mutator".as_ptr(), TimeDelta::InMillisecondsF(&raw const spent_in_mutator)), c"gc".as_ptr(), ToString((*this).current_.type_, true)), c"reduce_memory".as_ptr(), (*this).current_.reduce_memory), c"time_to_safepoint".as_ptr(), TimeDelta::InMillisecondsF(&raw const (*this).current_.scopes[140])), c"stack".as_ptr(), (*this).current_.gc_with_stack), c"reason".as_ptr(), ToString_GarbageCollectionReason((*this).current_.gc_reason)), c"collector_reason".as_ptr(), if !(*this).current_.collector_reason.is_null() { (*this).current_.collector_reason } else { rt::EMPTY.as_ptr() }), c"start_object_size".as_ptr(), (*this).current_.start_object_size), c"end_object_size".as_ptr(), (*this).current_.end_object_size), c"start_memory_size".as_ptr(), (*this).current_.start_memory_size), c"end_memory_size".as_ptr(), (*this).current_.end_memory_size), c"start_holes_size".as_ptr(), (*this).current_.start_holes_size), c"end_holes_size".as_ptr(), (*this).current_.end_holes_size), c"start_old_gen_consumed_size".as_ptr(), (*this).current_.start_old_generation_consumed_size), c"end_old_gen_consumed_size".as_ptr(), (*this).current_.end_old_generation_consumed_size), c"start_global_consumed_size".as_ptr(), (*this).current_.start_global_consumed_size), c"end_global_consumed_size".as_ptr(), (*this).current_.end_global_consumed_size), c"pool_local_chunks".as_ptr(), MemoryAllocator::GetPooledChunksCount(Heap::memory_allocator((*this).heap_))), c"pool_shared_chunks".as_ptr(), MemoryAllocator::GetSharedPooledChunksCount(Heap::memory_allocator((*this).heap_))), c"pool_total_chunks".as_ptr(), MemoryAllocator::GetTotalPooledChunksCount(Heap::memory_allocator((*this).heap_))), c"new_space_capacity".as_ptr(), if !Heap::new_space((*this).heap_).is_null() {
@@ -1192,14 +1192,14 @@ impl GCTracer {
             gc_tracer_event_type::START => {}
             _ => {}
         }
-        let mut json_str = rt::room!(string);
-        UnsafeJsonEmitter::ToString(&raw mut json_str, UnsafeJsonEmitter::object_end(json));
-        let _json_str = rt::guard(&raw mut json_str);
+        rt::local!(json_str, string);
+        UnsafeJsonEmitter::ToString(json_str, UnsafeJsonEmitter::object_end(json));
+        let _json_str = rt::guard(json_str);
         if (*v8_flags.p()).trace_gc_nvp.to_bool() {
             Isolate::PrintWithTimestamp(
                 Heap::isolate((*this).heap_),
                 c"GC: %s\n".as_ptr(),
-                rt::va!(string::c_str(&raw const json_str)),
+                rt::va!(string::c_str(json_str)),
             );
         }
         if Heap::is_gc_tracing_category_enabled((*this).heap_) {}
@@ -1387,7 +1387,7 @@ impl GCTracer {
         let sum = RingBuffer_f64::Reduce_Lambda(
             &raw const (*this).recorded_survival_ratios_,
             GCTracer_AverageSurvivalRatio_Lambda { _empty: 0 },
-            0.0,
+            &0.0,
         );
         sum / RingBuffer_f64::Size(&raw const (*this).recorded_survival_ratios_) as i32 as f64
     }
@@ -1595,7 +1595,7 @@ impl GCTracer {
         if !vector_2f5f::empty(&raw const (*this).incremental_sweep_batched_events_.events) {
             FlushBatchedEvents_9def(&raw mut (*this).incremental_sweep_batched_events_, Heap::isolate((*this).heap_));
         }
-        rt::large!(event, GarbageCollectionFullCycle);
+        rt::local!(event, GarbageCollectionFullCycle);
         GarbageCollectionFullCycle::ctor(event);
         (*event).reason = (*this).current_.gc_reason;
         (*event).incremental_marking_reason = (*this).current_.incremental_marking_reason;
@@ -1812,7 +1812,7 @@ impl GCTracer {
             CppHeap_MetricRecorderAdapter::ClearCachedYoungEvents(CppHeap::GetMetricRecorder(cpp_heap));
             return;
         }
-        rt::large!(event, GarbageCollectionYoungCycle);
+        rt::local!(event, GarbageCollectionYoungCycle);
         GarbageCollectionYoungCycle::ctor(event);
         // Reason:
         (*event).reason = (*this).current_.gc_reason;

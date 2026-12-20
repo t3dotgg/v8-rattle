@@ -905,7 +905,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut params = *WithParamInterface_BoundedLoop::GetParam();
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_6d4ac(
             test,
             this as *mut ReducerTest,
@@ -913,15 +913,15 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
             &LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda { params: &raw mut params },
         );
         let _test = rt::guard(test);
-        rt::large!(analyzer, LoopUnrollingAnalyzer);
+        rt::local!(analyzer, LoopUnrollingAnalyzer);
         LoopUnrollingAnalyzer::ctor(analyzer, TestInstance::zone(test), TestInstance::graph(test), false);
         let _analyzer = rt::guard(analyzer);
-        let mut stack_checks_to_remove = rt::room!(ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
+        rt::local!(stack_checks_to_remove, ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
         ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32::ctor(
-            &raw mut stack_checks_to_remove,
+            stack_checks_to_remove,
             Graph::stack_checks_to_remove(TestInstance::graph(test)),
         );
-        let _stack_checks_to_remove = rt::guard(&raw mut stack_checks_to_remove);
+        let _stack_checks_to_remove = rt::guard(stack_checks_to_remove);
         let loop_: *const Block = GetFirstLoop(TestInstance::graph(test));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -930,7 +930,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
                 c"1u".as_ptr(),
                 c"stack_checks_to_remove.size()".as_ptr(),
                 &1,
-                &raw_hash_set_1128::size(&raw const stack_checks_to_remove.base.base),
+                &raw_hash_set_1128::size(&raw const (*stack_checks_to_remove).base.base),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -954,7 +954,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(raw_hash_set_1128::contains_u32(
-                    &raw const stack_checks_to_remove.base.base,
+                    &raw const (*stack_checks_to_remove).base.base,
                     &Block::index(loop_).id(),
                 )),
                 expected_result: true,
@@ -1084,22 +1084,22 @@ pub struct LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_L
 impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let mut index = rt::room!(ScopedVar_Word32_Assembler_VariableReducer);
+        rt::local!(index, ScopedVar_Word32_Assembler_VariableReducer);
         ScopedVar_Word32_Assembler_VariableReducer::ctor(
-            &raw mut index,
+            index,
             Asm,
             ConstOrV_Word32_u32::new((*(*this).params).init as u32),
         );
-        let _index = rt::guard(&raw mut index);
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_ad9f::ControlFlowHelper_While(
                     parts,
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                     {
-                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_850b9(t_1.p(), LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index: &raw mut index });
+                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_850b9(t_1.p(), LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index });
                         t_1.live()
                     },
                 );
@@ -1118,11 +1118,13 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda 
                 );
                 // Advance the {index}.
                 Var_Word32_Assembler_VariableReducer::op_assign(
-                    &raw mut index.base,
+                    index as *mut Var_Word32_Assembler_VariableReducer,
                     ConstOrV_Word32_u32::new_Word32(EmitBinop(
                         Asm,
                         (*(*this).params).binop,
-                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(&raw const index.base),
+                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(
+                            index as *const Var_Word32_Assembler_VariableReducer,
+                        ),
                         ConstOrV_Word32_u32::new((*(*this).params).increment as u32),
                     )),
                 );
@@ -1136,7 +1138,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda 
         }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            Var_Word32_Assembler_VariableReducer::to_OpIndex(&raw const index.base),
+            Var_Word32_Assembler_VariableReducer::to_OpIndex(index as *const Var_Word32_Assembler_VariableReducer),
         );
     }
 }
@@ -1365,7 +1367,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut params = *WithParamInterface_BoundedLoop::GetParam();
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_ca613(
             test,
             this as *mut ReducerTest,
@@ -1373,15 +1375,15 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
             &LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda { params: &raw mut params },
         );
         let _test = rt::guard(test);
-        rt::large!(analyzer, LoopUnrollingAnalyzer);
+        rt::local!(analyzer, LoopUnrollingAnalyzer);
         LoopUnrollingAnalyzer::ctor(analyzer, TestInstance::zone(test), TestInstance::graph(test), false);
         let _analyzer = rt::guard(analyzer);
-        let mut stack_checks_to_remove = rt::room!(ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
+        rt::local!(stack_checks_to_remove, ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
         ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32::ctor(
-            &raw mut stack_checks_to_remove,
+            stack_checks_to_remove,
             Graph::stack_checks_to_remove(TestInstance::graph(test)),
         );
-        let _stack_checks_to_remove = rt::guard(&raw mut stack_checks_to_remove);
+        let _stack_checks_to_remove = rt::guard(stack_checks_to_remove);
         let loop_: *const Block = GetFirstLoop(TestInstance::graph(test));
         if params.expected_iter_count as usize <= LoopUnrollingAnalyzer::kMaxIterForStackCheckRemoval {
             {
@@ -1391,7 +1393,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                     c"1u".as_ptr(),
                     c"stack_checks_to_remove.size()".as_ptr(),
                     &1,
-                    &raw_hash_set_1128::size(&raw const stack_checks_to_remove.base.base),
+                    &raw_hash_set_1128::size(&raw const (*stack_checks_to_remove).base.base),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1414,7 +1416,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(raw_hash_set_1128::contains_u32(
-                        &raw const stack_checks_to_remove.base.base,
+                        &raw const (*stack_checks_to_remove).base.base,
                         &Block::index(loop_).id(),
                     )),
                     expected_result: true,
@@ -1542,7 +1544,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                     c"0u".as_ptr(),
                     c"stack_checks_to_remove.size()".as_ptr(),
                     &0,
-                    &raw_hash_set_1128::size(&raw const stack_checks_to_remove.base.base),
+                    &raw_hash_set_1128::size(&raw const (*stack_checks_to_remove).base.base),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1565,7 +1567,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(raw_hash_set_1128::contains_u32(
-                        &raw const stack_checks_to_remove.base.base,
+                        &raw const (*stack_checks_to_remove).base.base,
                         &Block::index(loop_).id(),
                     )),
                     expected_result: false,
@@ -1713,22 +1715,22 @@ pub struct LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_L
 impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let mut index = rt::room!(ScopedVar_Word32_Assembler_VariableReducer);
+        rt::local!(index, ScopedVar_Word32_Assembler_VariableReducer);
         ScopedVar_Word32_Assembler_VariableReducer::ctor(
-            &raw mut index,
+            index,
             Asm,
             ConstOrV_Word32_u32::new((*(*this).params).init as u32),
         );
-        let _index = rt::guard(&raw mut index);
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_ad9f::ControlFlowHelper_While(
                     parts,
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                     {
-                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_09228(t_1.p(), LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index: &raw mut index });
+                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_09228(t_1.p(), LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index });
                         t_1.live()
                     },
                 );
@@ -1747,11 +1749,13 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda 
                 );
                 // Advance the {index}.
                 Var_Word32_Assembler_VariableReducer::op_assign(
-                    &raw mut index.base,
+                    index as *mut Var_Word32_Assembler_VariableReducer,
                     ConstOrV_Word32_u32::new_Word32(EmitBinop(
                         Asm,
                         (*(*this).params).binop,
-                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(&raw const index.base),
+                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(
+                            index as *const Var_Word32_Assembler_VariableReducer,
+                        ),
                         ConstOrV_Word32_u32::new((*(*this).params).increment as u32),
                     )),
                 );
@@ -1765,7 +1769,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda 
         }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            Var_Word32_Assembler_VariableReducer::to_OpIndex(&raw const index.base),
+            Var_Word32_Assembler_VariableReducer::to_OpIndex(index as *const Var_Word32_Assembler_VariableReducer),
         );
     }
 }
@@ -1994,7 +1998,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut params = *WithParamInterface_BoundedLoop::GetParam();
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_9482e(
             test,
             this as *mut ReducerTest,
@@ -2002,15 +2006,15 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
             &LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda { params: &raw mut params },
         );
         let _test = rt::guard(test);
-        rt::large!(analyzer, LoopUnrollingAnalyzer);
+        rt::local!(analyzer, LoopUnrollingAnalyzer);
         LoopUnrollingAnalyzer::ctor(analyzer, TestInstance::zone(test), TestInstance::graph(test), false);
         let _analyzer = rt::guard(analyzer);
-        let mut stack_checks_to_remove = rt::room!(ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
+        rt::local!(stack_checks_to_remove, ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32);
         ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32::ctor(
-            &raw mut stack_checks_to_remove,
+            stack_checks_to_remove,
             Graph::stack_checks_to_remove(TestInstance::graph(test)),
         );
-        let _stack_checks_to_remove = rt::guard(&raw mut stack_checks_to_remove);
+        let _stack_checks_to_remove = rt::guard(stack_checks_to_remove);
         let loop_: *const Block = GetFirstLoop(TestInstance::graph(test));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2019,7 +2023,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
                 c"0u".as_ptr(),
                 c"stack_checks_to_remove.size()".as_ptr(),
                 &0,
-                &raw_hash_set_1128::size(&raw const stack_checks_to_remove.base.base),
+                &raw_hash_set_1128::size(&raw const (*stack_checks_to_remove).base.base),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2042,7 +2046,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(raw_hash_set_1128::contains_u32(
-                    &raw const stack_checks_to_remove.base.base,
+                    &raw const (*stack_checks_to_remove).base.base,
                     &Block::index(loop_).id(),
                 )),
                 expected_result: false,
@@ -2144,22 +2148,22 @@ pub struct LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_La
 impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let mut index = rt::room!(ScopedVar_Word32_Assembler_VariableReducer);
+        rt::local!(index, ScopedVar_Word32_Assembler_VariableReducer);
         ScopedVar_Word32_Assembler_VariableReducer::ctor(
-            &raw mut index,
+            index,
             Asm,
             ConstOrV_Word32_u32::new((*(*this).params).init as u32),
         );
-        let _index = rt::guard(&raw mut index);
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_ad9f::ControlFlowHelper_While(
                     parts,
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                     {
-                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_8f673(t_1.p(), LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index: &raw mut index });
+                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_8f673(t_1.p(), LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index });
                         t_1.live()
                     },
                 );
@@ -2178,11 +2182,13 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda {
                 );
                 // Advance the {index}.
                 Var_Word32_Assembler_VariableReducer::op_assign(
-                    &raw mut index.base,
+                    index as *mut Var_Word32_Assembler_VariableReducer,
                     ConstOrV_Word32_u32::new_Word32(EmitBinop(
                         Asm,
                         (*(*this).params).binop,
-                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(&raw const index.base),
+                        Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(
+                            index as *const Var_Word32_Assembler_VariableReducer,
+                        ),
                         ConstOrV_Word32_u32::new((*(*this).params).increment as u32),
                     )),
                 );
@@ -2196,7 +2202,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda {
         }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            Var_Word32_Assembler_VariableReducer::to_OpIndex(&raw const index.base),
+            Var_Word32_Assembler_VariableReducer::to_OpIndex(index as *const Var_Word32_Assembler_VariableReducer),
         );
     }
 }
@@ -2491,7 +2497,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut params = *WithParamInterface_BoundedPartialLoop::GetParam();
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_83caa(
             test,
             this as *mut ReducerTest,
@@ -2500,7 +2506,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
         );
         let _test = rt::guard(test);
         let is_wasm: bool = true;
-        rt::large!(analyzer, LoopUnrollingAnalyzer);
+        rt::local!(analyzer, LoopUnrollingAnalyzer);
         LoopUnrollingAnalyzer::ctor(analyzer, TestInstance::zone(test), TestInstance::graph(test), is_wasm);
         let _analyzer = rt::guard(analyzer);
         let loop_: *const Block = GetFirstLoop(TestInstance::graph(test));
@@ -2587,22 +2593,22 @@ pub struct LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBo
 impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let mut index = rt::room!(ScopedVar_Word32_Assembler_VariableReducer);
+        rt::local!(index, ScopedVar_Word32_Assembler_VariableReducer);
         ScopedVar_Word32_Assembler_VariableReducer::ctor(
-            &raw mut index,
+            index,
             Asm,
             ConstOrV_Word32_u32::new((*(*this).params).init as u32),
         );
-        let _index = rt::guard(&raw mut index);
+        let _index = rt::guard(index);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_ad9f::ControlFlowHelper_While(
                     parts,
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                     {
-                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_f4227(t_1.p(), LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index: &raw mut index });
+                        __Cr_function_fn_f9fd1::__Cr_ctor_Lambda_void_Lambda_647_f4227(t_1.p(), LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda_call_TestInstance_Lambda { Asm, params: (*this).params, index });
                         t_1.live()
                     },
                 );
@@ -2620,11 +2626,13 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
                 let mut i: u32 = 0;
                 while i < (*(*this).params).loop_body_size {
                     Var_Word32_Assembler_VariableReducer::op_assign(
-                        &raw mut index.base,
+                        index as *mut Var_Word32_Assembler_VariableReducer,
                         ConstOrV_Word32_u32::new_Word32(EmitBinop(
                             Asm,
                             (*(*this).params).binop,
-                            Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(&raw const index.base),
+                            Var_Word32_Assembler_VariableReducer::to_ConstOrV_Word32_u32_Word32(
+                                index as *const Var_Word32_Assembler_VariableReducer,
+                            ),
                             ConstOrV_Word32_u32::new(1),
                         )),
                     );
@@ -2640,7 +2648,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
         }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            Var_Word32_Assembler_VariableReducer::to_OpIndex(&raw const index.base),
+            Var_Word32_Assembler_VariableReducer::to_OpIndex(index as *const Var_Word32_Assembler_VariableReducer),
         );
     }
 }

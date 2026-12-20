@@ -12339,7 +12339,7 @@ impl SmallVector_TranslatedFrame_3 {
     pub unsafe fn push_back(this: *mut Self, x: *mut TranslatedFrame) {
         if (*this).end_ == (*this).end_of_storage_ {
             {
-                rt::large_temp!(t_1, TranslatedFrame);
+                rt::temp!(t_1, TranslatedFrame);
                 TranslatedFrame::ctor(t_1.p(), x);
                 Self::grow_and_push_back(this, t_1.live());
             }

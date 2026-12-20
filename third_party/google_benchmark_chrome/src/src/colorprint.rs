@@ -41,7 +41,7 @@ pub unsafe fn FormatString___va_list_tag_ptr(ret: *mut string, msg: *const i8, a
     let mut args_cp = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp as *mut rt::VaList, args as *mut rt::VaList);
     let mut size: usize = 256;
-    rt::large!(local_buff, [i8; 256]);
+    rt::local!(local_buff, [i8; 256]);
     let mut ret_ = vsnprintf(local_buff as *mut i8, size, msg, &raw mut args_cp as *mut __va_list_tag);
     GetNullLogInstance();
     if ret_ == 0 {

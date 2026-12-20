@@ -4757,9 +4757,9 @@ impl JSOperatorBuilder {
         feedback: *const FeedbackSource,
         internal_function: Handle_WasmInternalFunction,
     ) -> *const Operator {
-        let mut parameters = rt::room!(JSWasmCallParameters);
+        rt::local!(parameters, JSWasmCallParameters);
         JSWasmCallParameters::ctor(
-            &raw mut parameters,
+            parameters,
             native_module,
             wasm_function_index,
             shared_fct_info,
@@ -4771,13 +4771,13 @@ impl JSOperatorBuilder {
             &mut IrOpcode::kJSWasmCall,
             &mut Operator::kNoProperties,
             c"JSWasmCall".as_ptr() as *const [i8; 11],
-            &mut JSWasmCallParameters::input_count(&raw const parameters),
+            &mut JSWasmCallParameters::input_count(parameters),
             &mut 1,
             &mut 1,
             &mut 1,
             &mut 1,
             &mut 2,
-            &raw mut parameters,
+            parameters,
         ) as *const Operator
     }
 
@@ -5352,8 +5352,8 @@ impl JSOperatorBuilder {
     }
 
     pub unsafe fn LoadContextNoCell(this: *mut Self, depth: usize, index: usize, immutable: bool) -> *const Operator {
-        let mut access = rt::room!(ContextAccess);
-        ContextAccess::ctor(&raw mut access, depth, index, immutable);
+        rt::local!(access, ContextAccess);
+        ContextAccess::ctor(access, depth, index, immutable);
         Zone::New_31f3(
             Self::zone(this),
             &mut IrOpcode::kJSLoadContextNoCell,
@@ -5365,13 +5365,13 @@ impl JSOperatorBuilder {
             &mut 1,
             &mut 1,
             &mut 0,
-            &raw mut access,
+            access,
         ) as *const Operator
     }
 
     pub unsafe fn LoadContext(this: *mut Self, depth: usize, index: usize) -> *const Operator {
-        let mut access = rt::room!(ContextAccess);
-        ContextAccess::ctor(&raw mut access, depth, index, false);
+        rt::local!(access, ContextAccess);
+        ContextAccess::ctor(access, depth, index, false);
         Zone::New_20ba(
             Self::zone(this),
             &mut IrOpcode::kJSLoadContext,
@@ -5383,13 +5383,13 @@ impl JSOperatorBuilder {
             &mut 1,
             &mut 1,
             &mut 1,
-            &raw mut access,
+            access,
         ) as *const Operator
     }
 
     pub unsafe fn StoreContextNoCell(this: *mut Self, depth: usize, index: usize) -> *const Operator {
-        let mut access = rt::room!(ContextAccess);
-        ContextAccess::ctor(&raw mut access, depth, index, false);
+        rt::local!(access, ContextAccess);
+        ContextAccess::ctor(access, depth, index, false);
         Zone::New_ec57(
             Self::zone(this),
             &mut IrOpcode::kJSStoreContextNoCell,
@@ -5401,13 +5401,13 @@ impl JSOperatorBuilder {
             &mut 0,
             &mut 1,
             &mut 0,
-            &raw mut access,
+            access,
         ) as *const Operator
     }
 
     pub unsafe fn StoreContext(this: *mut Self, depth: usize, index: usize) -> *const Operator {
-        let mut access = rt::room!(ContextAccess);
-        ContextAccess::ctor(&raw mut access, depth, index, false);
+        rt::local!(access, ContextAccess);
+        ContextAccess::ctor(access, depth, index, false);
         Zone::New_c344(
             Self::zone(this),
             &mut IrOpcode::kJSStoreContext,
@@ -5419,7 +5419,7 @@ impl JSOperatorBuilder {
             &mut 0,
             &mut 1,
             &mut 1,
-            &raw mut access,
+            access,
         ) as *const Operator
     }
 

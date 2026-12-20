@@ -4183,7 +4183,7 @@ impl GlobalsProxy {
         );
         let _native_module = rt::guard(&raw mut native_module);
         let names = NativeModule::GetNamesProvider(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         NamesProvider::PrintGlobalName(names, sb, index, NamesProvider::kDontPrintIndex);
@@ -4247,7 +4247,7 @@ impl MemoriesProxy {
         );
         let _native_module = rt::guard(&raw mut native_module);
         let names = NativeModule::GetNamesProvider(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         NamesProvider::PrintMemoryName(names, sb, index, NamesProvider::kDontPrintIndex);
@@ -4314,7 +4314,7 @@ impl TablesProxy {
         );
         let _native_module = rt::guard(&raw mut native_module);
         let names = NativeModule::GetNamesProvider(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         NamesProvider::PrintTableName(names, sb, index, NamesProvider::kDontPrintIndex);
@@ -4433,7 +4433,7 @@ impl LocalsProxy {
             .base,
         ));
         let names = NativeModule::GetNamesProvider(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         NamesProvider::PrintLocalName(names, sb, function_index as u32, index, NamesProvider::kDontPrintIndex);
@@ -5133,16 +5133,16 @@ impl DebugWasmScopeIterator {
 
     #[inline]
     pub unsafe fn GetStartLocation(this: *mut Self) -> Location {
-        let mut v_1 = rt::room!(Location);
-        Location::ctor(&raw mut v_1);
-        v_1
+        rt::local!(v_1, Location);
+        Location::ctor(v_1);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn GetEndLocation(this: *mut Self) -> Location {
-        let mut v_1 = rt::room!(Location);
-        Location::ctor(&raw mut v_1);
-        v_1
+        rt::local!(v_1, Location);
+        Location::ctor(v_1);
+        *v_1
     }
 
     #[inline]
@@ -5152,7 +5152,7 @@ impl DebugWasmScopeIterator {
 pub unsafe fn WasmSimd128ToString(isolate: *mut Isolate, s128: Simd128) -> DirectHandle_String_ {
     // We use the canonical format as described in:
     // https://github.com/WebAssembly/simd/blob/master/proposals/simd/TextSIMD.md
-    rt::large!(buffer, array_i8_50);
+    rt::local!(buffer, array_i8_50);
     let mut i32x4 = Simd128::to_i32x4(&raw const s128);
     SNPrintF(
         span_i8::new_i8_50(buffer),
@@ -5172,7 +5172,7 @@ pub unsafe fn WasmSimd128ToString(isolate: *mut Isolate, s128: Simd128) -> Direc
 }
 
 pub unsafe fn GetRefTypeName(isolate: *mut Isolate, type_: CanonicalValueType) -> DirectHandle_String_ {
-    rt::large!(name, StringBuilder);
+    rt::local!(name, StringBuilder);
     StringBuilder::ctor(name);
     let _name = rt::guard(name);
     CanonicalTypeNamesProvider::PrintValueType(GetCanonicalTypeNamesProvider(), name, type_);
@@ -5355,7 +5355,7 @@ impl StructProxyImpl_CustomMapProxy_8_WasmCustomMap {
             .op_arrow(),
         )
         .ref_index();
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         CanonicalTypeNamesProvider::PrintFieldName(GetCanonicalTypeNamesProvider(), sb, struct_index, index);
@@ -5373,7 +5373,7 @@ impl StructProxyImpl_StructProxy_7_WasmStruct {
             .op_arrow(),
         )
         .ref_index();
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         CanonicalTypeNamesProvider::PrintFieldName(GetCanonicalTypeNamesProvider(), sb, struct_index, index);
@@ -5514,7 +5514,7 @@ impl WasmValueObject {
                     v = ref_;
                 } else {
                     // Fail gracefully.
-                    rt::large!(error, array_i8_64);
+                    rt::local!(error, array_i8_64);
                     let len = SNPrintF(span_i8::new_i8_64(error), c"unimplemented object type: %d".as_ptr(), rt::va!(Map::instance_type(HeapObject::map(Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow()) as i32));
                     t = GetRefTypeName(isolate, WasmValue::type_(value));
                     v = DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view::new_i8_ptr_usize(array_i8_64::data(error), len as usize)));
@@ -5542,7 +5542,7 @@ pub unsafe fn GetWasmFunctionDebugName(
 ) -> DirectHandle_String_ {
     let native_module = WasmTrustedInstanceData::native_module(instance_data.op_arrow().op_arrow().op_arrow());
     let names = NativeModule::GetNamesProvider(native_module);
-    rt::large!(sb, StringBuilder);
+    rt::local!(sb, StringBuilder);
     StringBuilder::ctor(sb);
     let _sb = rt::guard(sb);
     let behavior: NamesProvider_FunctionNamesBehavior = NamesProvider::kDevTools;
@@ -5687,7 +5687,7 @@ pub unsafe fn AddWasmTableObjectInternalProperties(
                 .op_arrow(),
             );
         }
-        rt::large!(wasm_value, WasmValue);
+        rt::local!(wasm_value, WasmValue);
         WasmValue::ctor_DirectHandle_Object(
             wasm_value,
             entry,

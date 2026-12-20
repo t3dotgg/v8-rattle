@@ -1326,7 +1326,7 @@ impl JSHeapBroker {
         (*this).boilerplate_migration_mutex_depth_ = 0;
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -1350,7 +1350,7 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn Trace(ret: *mut string, this: *const Self) {
-        rt::large!(oss, ostringstream);
+        rt::local!(oss, ostringstream);
         ostringstream::ctor(oss);
         let _oss = rt::guard(oss);
         op_shl_char_traits_i8_i8_ptr(
@@ -1392,7 +1392,7 @@ impl JSHeapBroker {
         rt::check!(_cmp, V8_Fatal, c"mode_ == kSerializing");
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -1415,7 +1415,7 @@ impl JSHeapBroker {
         rt::check!(_cmp, V8_Fatal, c"mode_ == kSerialized");
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -10632,58 +10632,58 @@ impl KeyedAccessMode {
         if IsKeyedLoadICKind(kind) {
             let string_keys: bool = FeedbackNexus::GetKeyType(nexus) == ic_check_type::kProperty;
             return {
-                let mut v_1 = rt::room!(Self);
-                Self::ctor(&raw mut v_1, access_mode::kLoad, FeedbackNexus::GetKeyedAccessLoadMode(nexus), string_keys);
-                v_1
+                rt::local!(v_1, Self);
+                Self::ctor(v_1, access_mode::kLoad, FeedbackNexus::GetKeyedAccessLoadMode(nexus), string_keys);
+                *v_1
             };
         }
         if IsKeyedHasICKind(kind) {
             return {
-                let mut v_2 = rt::room!(Self);
+                rt::local!(v_2, Self);
                 Self::ctor(
-                    &raw mut v_2,
+                    v_2,
                     access_mode::kHas,
                     FeedbackNexus::GetKeyedAccessLoadMode(nexus),
                     kStringKeysUnsupported,
                 );
-                v_2
+                *v_2
             };
         }
         if IsDefineKeyedOwnICKind(kind) {
             return {
-                let mut v_3 = rt::room!(Self);
+                rt::local!(v_3, Self);
                 Self::ctor_KeyedAccessStoreMode(
-                    &raw mut v_3,
+                    v_3,
                     access_mode::kDefine,
                     FeedbackNexus::GetKeyedAccessStoreMode(nexus),
                     kStringKeysUnsupported,
                 );
-                v_3
+                *v_3
             };
         }
         if IsKeyedStoreICKind(kind) {
             let string_keys: bool = FeedbackNexus::GetKeyType(nexus) == ic_check_type::kProperty;
             return {
-                let mut v_4 = rt::room!(Self);
+                rt::local!(v_4, Self);
                 Self::ctor_KeyedAccessStoreMode(
-                    &raw mut v_4,
+                    v_4,
                     access_mode::kStore,
                     FeedbackNexus::GetKeyedAccessStoreMode(nexus),
                     string_keys,
                 );
-                v_4
+                *v_4
             };
         }
         if IsStoreInArrayLiteralICKind(kind) || IsDefineKeyedOwnPropertyInLiteralKind(kind) {
             return {
-                let mut v_5 = rt::room!(Self);
+                rt::local!(v_5, Self);
                 Self::ctor_KeyedAccessStoreMode(
-                    &raw mut v_5,
+                    v_5,
                     access_mode::kStoreInLiteral,
                     FeedbackNexus::GetKeyedAccessStoreMode(nexus),
                     kStringKeysUnsupported,
                 );
-                v_5
+                *v_5
             };
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -10850,14 +10850,14 @@ impl JSHeapBroker {
         if Self::HasFeedback(this, source) {
             return (*Self::GetFeedback(this, source)).slot_kind();
         }
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        FeedbackNexus::kind(&raw const nexus)
+        FeedbackNexus::kind(nexus)
     }
 
     pub unsafe fn FeedbackIsInsufficient(this: *const Self, source: *const FeedbackSource) -> bool {
@@ -10865,13 +10865,13 @@ impl JSHeapBroker {
             return (*Self::GetFeedback(this, source)).IsInsufficient();
         }
         {
-            let mut t_1 = rt::room!(FeedbackNexus);
+            rt::local!(t_1, FeedbackNexus);
             let mut t_2 = rt::room!(NexusConfig);
-            FeedbackNexus::ctor_Handle_FeedbackVector(&raw mut t_1, (*source).vector, (*source).slot, {
+            FeedbackNexus::ctor_Handle_FeedbackVector(t_1, (*source).vector, (*source).slot, {
                 t_2 = Self::feedback_nexus_config(this);
                 &raw const t_2
             });
-            FeedbackNexus::IsUninitialized(&raw mut t_1)
+            FeedbackNexus::IsUninitialized(t_1)
         }
     }
 
@@ -10886,22 +10886,22 @@ impl JSHeapBroker {
         static_name: OptionalNameRef,
         allow_homomorphic: bool,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        let mut kind = FeedbackNexus::kind(&raw const nexus);
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
+        let mut kind = FeedbackNexus::kind(nexus);
+        if FeedbackNexus::IsUninitialized(nexus) {
             return Self::NewInsufficientFeedback(this, kind);
         }
         let mut maps = ZoneVector_MapRef::new(Self::zone(this));
         let mut handlers = ZoneVector_OptionalObjectRef::new(Self::zone(this));
         let mut has_deprecated_map_without_migration_target: bool = false;
         FeedbackNexus::IterateMapsWithUnclearedHandler_Lambda(
-            &raw const nexus,
+            nexus,
             JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
                 this_: this,
                 maps: &raw mut maps,
@@ -10910,9 +10910,9 @@ impl JSHeapBroker {
             },
         );
         let name: OptionalNameRef =
-            if static_name.has_value() { static_name } else { Self::GetNameFeedback(this, &raw const nexus) };
-        if FeedbackNexus::ic_state(&raw const nexus) == inline_cache_state::MEGADOM {
-            let maybe_handler = FeedbackNexus::ExtractMegaDOMHandler(&raw mut nexus);
+            if static_name.has_value() { static_name } else { Self::GetNameFeedback(this, nexus) };
+        if FeedbackNexus::ic_state(nexus) == inline_cache_state::MEGADOM {
+            let maybe_handler = FeedbackNexus::ExtractMegaDOMHandler(nexus);
             if maybe_handler.is_null() {
                 return Self::NewInsufficientFeedback(this, kind);
             }
@@ -10934,13 +10934,13 @@ impl JSHeapBroker {
             );
             return Zone::New_aa15(Self::zone(this), &raw mut info, &raw mut kind) as *const ProcessedFeedback;
         }
-        if allow_homomorphic && FeedbackNexus::ic_state(&raw const nexus) == inline_cache_state::HOMOMORPHIC {
+        if allow_homomorphic && FeedbackNexus::ic_state(nexus) == inline_cache_state::HOMOMORPHIC {
             let mut handler = Tagged_Smi::new();
-            if !TryCast_Smi_MaybeObject_Tagged(FeedbackNexus::GetFeedbackExtra(&raw const nexus), &raw mut handler) {
+            if !TryCast_Smi_MaybeObject_Tagged(FeedbackNexus::GetFeedbackExtra(nexus), &raw mut handler) {
                 return Self::NewInsufficientFeedback(this, kind);
             }
             let mut feedback_object = Tagged_HeapObject::new();
-            if !FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfStrong(&raw mut feedback_object) {
+            if !FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfStrong(&raw mut feedback_object) {
                 return Self::NewInsufficientFeedback(this, kind);
             }
             let mut homomorphic_array = MakeRefAssumeMemoryFence_WeakHomomorphicFixedArray(
@@ -10958,8 +10958,8 @@ impl JSHeapBroker {
         // If no maps were found for a non-megamorphic access, then our maps died
         // and we should soft-deopt.
         if ZoneVector_MapRef::empty(&raw const maps)
-            && FeedbackNexus::ic_state(&raw const nexus) != inline_cache_state::MEGAMORPHIC
-            && FeedbackNexus::ic_state(&raw const nexus) != inline_cache_state::HOMOMORPHIC
+            && FeedbackNexus::ic_state(nexus) != inline_cache_state::MEGAMORPHIC
+            && FeedbackNexus::ic_state(nexus) != inline_cache_state::HOMOMORPHIC
         {
             return Self::NewInsufficientFeedback(this, kind);
         }
@@ -11002,7 +11002,7 @@ impl JSHeapBroker {
                             );
                             let count = ObjectRef::AsSmi(&count_obj.value());
                             let invocation_count = FeedbackVector::invocation_count_RelaxedLoadTag(
-                                FeedbackNexus::vector(&raw const nexus).op_arrow(),
+                                FeedbackNexus::vector(nexus).op_arrow(),
                                 kRelaxedLoad,
                             );
                             let mut frequency: f32 = count as f32 / invocation_count.max(1) as f32;
@@ -11033,20 +11033,16 @@ impl JSHeapBroker {
                 &raw mut kind,
                 &raw mut has_deprecated_map_without_migration_target,
             ) as *const ProcessedFeedback
-        } else if FeedbackNexus::GetKeyType(&raw const nexus) == ic_check_type::kElement
+        } else if FeedbackNexus::GetKeyType(nexus) == ic_check_type::kElement
             && !ZoneVector_MapRef::empty(&raw const maps)
         {
-            Self::ProcessFeedbackMapsForElementAccess(
-                this,
-                &raw mut maps,
-                &KeyedAccessMode::FromNexus(&raw const nexus),
-                kind,
-            ) as *const ProcessedFeedback
-        } else if FeedbackNexus::IsOneMapManyNames(&raw const nexus) && ZoneVector_MapRef::size(&raw const maps) == 1 {
+            Self::ProcessFeedbackMapsForElementAccess(this, &raw mut maps, &KeyedAccessMode::FromNexus(nexus), kind)
+                as *const ProcessedFeedback
+        } else if FeedbackNexus::IsOneMapManyNames(nexus) && ZoneVector_MapRef::size(&raw const maps) == 1 {
             Self::ProcessFeedbackMapsForKeyedPropertyAccess(
                 this,
                 &raw mut maps,
-                &KeyedAccessMode::FromNexus(&raw const nexus),
+                &KeyedAccessMode::FromNexus(nexus),
                 kind,
             ) as *const ProcessedFeedback
         } else {
@@ -11054,7 +11050,7 @@ impl JSHeapBroker {
             Zone::New_ce82(
                 Self::zone(this),
                 &mut Self::zone(this),
-                &mut KeyedAccessMode::FromNexus(&raw const nexus),
+                &mut KeyedAccessMode::FromNexus(nexus),
                 &raw mut kind,
             ) as *const ProcessedFeedback
         }
@@ -11130,25 +11126,24 @@ impl JSHeapBroker {
         broker: *mut Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        if FeedbackNexus::ic_state(&raw const nexus) != inline_cache_state::MONOMORPHIC
-            || FeedbackNexus::GetFeedback(&raw const nexus).base.IsCleared()
+        if FeedbackNexus::ic_state(nexus) != inline_cache_state::MONOMORPHIC
+            || FeedbackNexus::GetFeedback(nexus).base.IsCleared()
         {
-            return Zone::New_b508(Self::zone(this), &mut FeedbackNexus::kind(&raw const nexus))
-                as *const ProcessedFeedback;
+            return Zone::New_b508(Self::zone(this), &mut FeedbackNexus::kind(nexus)) as *const ProcessedFeedback;
         }
         let feedback_value = Self::CanonicalPersistentHandle_Object_Tagged_Object(
             this,
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectOrSmi(),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectOrSmi(),
         );
         if IsSmi_Tagged_Object(feedback_value.op_deref()) {
             // The wanted name belongs to a script-scope variable and the feedback
@@ -11185,7 +11180,7 @@ impl JSHeapBroker {
                 &raw mut context,
                 &raw const context_slot_index,
                 &raw mut immutable,
-                &mut FeedbackNexus::kind(&raw const nexus),
+                &mut FeedbackNexus::kind(nexus),
             ) as *const ProcessedFeedback;
         }
         rt::check!(IsPropertyCell(feedback_value.op_deref()), V8_Fatal, c"IsPropertyCell(*feedback_value)");
@@ -11197,7 +11192,7 @@ impl JSHeapBroker {
                 this,
                 Cast_PropertyCell_Object_Handle(feedback_value, SourceLocation::CurrentIfDebug()),
             ),
-            &mut FeedbackNexus::kind(&raw const nexus),
+            &mut FeedbackNexus::kind(nexus),
         ) as *const ProcessedFeedback
     }
 
@@ -11205,36 +11200,35 @@ impl JSHeapBroker {
         this: *const Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        let mut hint = FeedbackNexus::GetBinaryOperationFeedback(&raw const nexus);
-        Zone::New_c0dd(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(&raw const nexus))
-            as *const ProcessedFeedback
+        let mut hint = FeedbackNexus::GetBinaryOperationFeedback(nexus);
+        Zone::New_c0dd(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(nexus)) as *const ProcessedFeedback
     }
 
     pub unsafe fn ReadFeedbackForTypeOf(this: *const Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         &raw const (*Zone::New_TypeOfOpFeedback_973c(
             Self::zone(this),
-            &mut FeedbackNexus::GetTypeOfFeedback(&raw const nexus),
-            &mut FeedbackNexus::kind(&raw const nexus),
+            &mut FeedbackNexus::GetTypeOfFeedback(nexus),
+            &mut FeedbackNexus::kind(nexus),
         ))
         .base
         .base
@@ -11244,34 +11238,33 @@ impl JSHeapBroker {
         this: *const Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        let mut hint = FeedbackNexus::GetCompareOperationFeedback(&raw const nexus);
-        Zone::New_194e(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(&raw const nexus))
-            as *const ProcessedFeedback
+        let mut hint = FeedbackNexus::GetCompareOperationFeedback(nexus);
+        Zone::New_194e(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(nexus)) as *const ProcessedFeedback
     }
 
     pub unsafe fn ReadFeedbackForForIn(this: *const Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        let mut hint = FeedbackNexus::GetForInFeedback(&raw const nexus);
-        Zone::New_ForInFeedback_d294(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(&raw const nexus))
+        let mut hint = FeedbackNexus::GetForInFeedback(nexus);
+        Zone::New_ForInFeedback_d294(Self::zone(this), &raw mut hint, &mut FeedbackNexus::kind(nexus))
             as *const ProcessedFeedback
     }
 
@@ -11279,72 +11272,63 @@ impl JSHeapBroker {
         this: *mut Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut optional_constructor = OptionalJSObjectRef::new();
-        let maybe_constructor = FeedbackNexus::GetConstructorFeedback(&raw const nexus);
+        let maybe_constructor = FeedbackNexus::GetConstructorFeedback(nexus);
         let mut constructor = DirectHandle_JSObject::new();
         if maybe_constructor.ToHandle_JSObject(&raw mut constructor) {
             // Written by generated code so this needs TryMakeRef.
             optional_constructor =
                 TryMakeRef_JSObject_Tagged_JSObject(this, constructor.op_deref(), GetOrCreateDataFlags::new());
         }
-        &raw const (*Zone::New_c41b(
-            Self::zone(this),
-            &raw mut optional_constructor,
-            &mut FeedbackNexus::kind(&raw const nexus),
-        ))
-        .base
-        .base
+        &raw const (*Zone::New_c41b(Self::zone(this), &raw mut optional_constructor, &mut FeedbackNexus::kind(nexus)))
+            .base
+            .base
     }
 
     pub unsafe fn ReadFeedbackForJumpLoop(this: *mut Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        let mut mode = FeedbackNexus::GetSpeculationMode(&raw mut nexus);
-        &raw const (*Zone::New_JumpLoopFeedback_e946(
-            Self::zone(this),
-            &raw mut mode,
-            &mut FeedbackNexus::kind(&raw const nexus),
-        ))
-        .base
-        .base
+        let mut mode = FeedbackNexus::GetSpeculationMode(nexus);
+        &raw const (*Zone::New_JumpLoopFeedback_e946(Self::zone(this), &raw mut mode, &mut FeedbackNexus::kind(nexus)))
+            .base
+            .base
     }
 
     pub unsafe fn ReadFeedbackForArrayOrObjectLiteral(
         this: *mut Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut object = Tagged_HeapObject::new();
-        if !FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object)
-        {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if !FeedbackNexus::GetFeedback(nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         // Written by generated code so this needs TryMakeRef.
         let site = TryMakeRef_AllocationSite(
@@ -11353,12 +11337,12 @@ impl JSHeapBroker {
             GetOrCreateDataFlags::new(),
         );
         if !site.has_value() {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         &raw const (*Zone::New_LiteralFeedback_e664(
             Self::zone(this),
             &mut site.op_deref(),
-            &mut FeedbackNexus::kind(&raw const nexus),
+            &mut FeedbackNexus::kind(nexus),
         ))
         .base
         .base
@@ -11368,48 +11352,44 @@ impl JSHeapBroker {
         this: *mut Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut object = Tagged_HeapObject::new();
-        if !FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object)
-        {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if !FeedbackNexus::GetFeedback(nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut boilerplate = MakeRefAssumeMemoryFence_RegExpBoilerplateDescription(
             this,
             Cast_22b1(object, SourceLocation::CurrentIfDebug()),
         );
-        &raw const (*Zone::New_3832(Self::zone(this), &raw mut boilerplate, &mut FeedbackNexus::kind(&raw const nexus)))
-            .base
-            .base
+        &raw const (*Zone::New_3832(Self::zone(this), &raw mut boilerplate, &mut FeedbackNexus::kind(nexus))).base.base
     }
 
     pub unsafe fn ReadFeedbackForTemplateObject(
         this: *mut Self,
         source: *const FeedbackSource,
     ) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut object = Tagged_HeapObject::new();
-        if !FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object)
-        {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if !FeedbackNexus::GetFeedback(nexus).base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut object) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         // Written by generated code so this needs TryMakeRef.
         let array = TryMakeRef_JSArray(
@@ -11418,30 +11398,24 @@ impl JSHeapBroker {
             GetOrCreateDataFlags::new(),
         );
         if !array.has_value() {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
-        &raw const (*Zone::New_9050(
-            Self::zone(this),
-            &mut array.op_deref(),
-            &mut FeedbackNexus::kind(&raw const nexus),
-        ))
-        .base
-        .base
+        &raw const (*Zone::New_9050(Self::zone(this), &mut array.op_deref(), &mut FeedbackNexus::kind(nexus))).base.base
     }
 
     pub unsafe fn ReadFeedbackForCall(this: *mut Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor_Handle_FeedbackVector(
-            &raw mut nexus,
+            nexus,
             (*source).vector,
             (*source).slot,
             &Self::feedback_nexus_config(this),
         );
-        if FeedbackNexus::IsUninitialized(&raw const nexus) {
-            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(&raw const nexus));
+        if FeedbackNexus::IsUninitialized(nexus) {
+            return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
         }
         let mut target_ref = OptionalHeapObjectRef::new();
-        let maybe_target = FeedbackNexus::GetFeedback(&raw const nexus);
+        let maybe_target = FeedbackNexus::GetFeedback(nexus);
         let mut target_object = Tagged_HeapObject::new();
         if maybe_target.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut target_object)
             && (!IsJSFunction_Tagged_HeapObject(target_object)
@@ -11455,8 +11429,8 @@ impl JSHeapBroker {
         {
             target_ref = TryMakeRef_HeapObject_Tagged_HeapObject(this, target_object, GetOrCreateDataFlags::new());
         }
-        let mut frequency = FeedbackNexus::ComputeCallFrequency(&raw mut nexus);
-        let mut mode = FeedbackNexus::GetSpeculationMode(&raw mut nexus);
+        let mut frequency = FeedbackNexus::ComputeCallFrequency(nexus);
+        let mut mode = FeedbackNexus::GetSpeculationMode(nexus);
         let mut content: CallFeedbackContent = call_feedback_content::kTarget;
         if target_ref.has_value()
             && MapRef::is_callable(&HeapObjectRef::map(
@@ -11464,7 +11438,7 @@ impl JSHeapBroker {
                 this,
             ))
         {
-            content = FeedbackNexus::GetCallFeedbackContent(&raw mut nexus);
+            content = FeedbackNexus::GetCallFeedbackContent(nexus);
         }
         Zone::New_CallFeedback_068f(
             Self::zone(this),
@@ -11472,7 +11446,7 @@ impl JSHeapBroker {
             &raw mut frequency,
             &raw mut mode,
             &raw mut content,
-            &mut FeedbackNexus::kind(&raw const nexus),
+            &mut FeedbackNexus::kind(nexus),
         ) as *const ProcessedFeedback
     }
 
@@ -11693,7 +11667,7 @@ impl JSHeapBroker {
         mut slot_kind: FeedbackSlotKind,
     ) -> *const ElementAccessFeedback {
         // Collect possible transition targets.
-        rt::large!(possible_transition_targets, MapHandles);
+        rt::local!(possible_transition_targets, MapHandles);
         MapHandles::ctor_Isolate(possible_transition_targets, Self::isolate(this));
         let _possible_transition_targets = rt::guard(possible_transition_targets);
         MapHandles::reserve(possible_transition_targets, ZoneVector_MapRef::size(maps));
@@ -11705,9 +11679,9 @@ impl JSHeapBroker {
                 MapHandles::push_back(possible_transition_targets, DirectHandle_Map::new_Map(MapRef::object(map)));
             }
         }
-        let mut transition_groups = rt::room!(ZoneMap_MapRef_ZoneVector_MapRef);
-        ZoneMap_MapRef_ZoneVector_MapRef::ctor(&raw mut transition_groups, Self::zone(this));
-        let _transition_groups = rt::guard(&raw mut transition_groups);
+        rt::local!(transition_groups, ZoneMap_MapRef_ZoneVector_MapRef);
+        ZoneMap_MapRef_ZoneVector_MapRef::ctor(transition_groups, Self::zone(this));
+        let _transition_groups = rt::guard(transition_groups);
         // Separate the actual receiver maps and the possible transition sources.
         for map in rt::values(ZoneVector_MapRef::begin(maps), ZoneVector_MapRef::end(maps)) {
             let mut transition_target = Tagged_Map::new();
@@ -11715,9 +11689,9 @@ impl JSHeapBroker {
             if !MapRef::is_stable(&raw const map) {
                 // The lock is needed for UnusedPropertyFields (called deep inside
                 // FindElementsKindTransitionedMap).
-                let mut mumd_scope = rt::room!(JSHeapBroker_MapUpdaterGuardIfNeeded);
-                JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(&raw mut mumd_scope, this);
-                let _mumd_scope = rt::guard(&raw mut mumd_scope);
+                rt::local!(mumd_scope, JSHeapBroker_MapUpdaterGuardIfNeeded);
+                JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, this);
+                let _mumd_scope = rt::guard(mumd_scope);
                 transition_target = Map::FindElementsKindTransitionedMap(
                     MapRef::object(&raw const map).op_arrow().op_arrow(),
                     Self::isolate(this),
@@ -11728,18 +11702,18 @@ impl JSHeapBroker {
             if transition_target.base.is_null() {
                 let mut group = ZoneVector_MapRef::new_usize(1, map, Self::zone(this));
                 {
-                    let mut t_1 = rt::room!(pair_const_MapRef_ZoneVector_MapRef);
-                    pair_const_MapRef_ZoneVector_MapRef::ctor_MapRef_ref_5f96(&raw mut t_1, map, &raw mut group);
-                    map_MapRef_3bac::insert(&raw mut transition_groups.base, &raw mut t_1)
+                    rt::local!(t_1, pair_const_MapRef_ZoneVector_MapRef);
+                    pair_const_MapRef_ZoneVector_MapRef::ctor_MapRef_ref_5f96(t_1, map, &raw mut group);
+                    map_MapRef_3bac::insert(transition_groups as *mut map_MapRef_3bac, t_1)
                 };
             } else {
                 let target = MakeRefAssumeMemoryFence_Map_Tagged_Map(this, transition_target);
                 let mut new_group = ZoneVector_MapRef::new_usize(1, target, Self::zone(this));
                 let actual_group: *mut ZoneVector_MapRef = {
-                    let mut t_2 = rt::room!(pair_const_MapRef_ZoneVector_MapRef);
-                    pair_const_MapRef_ZoneVector_MapRef::ctor_MapRef_ref_5f96(&raw mut t_2, target, &raw mut new_group);
+                    rt::local!(t_2, pair_const_MapRef_ZoneVector_MapRef);
+                    pair_const_MapRef_ZoneVector_MapRef::ctor_MapRef_ref_5f96(t_2, target, &raw mut new_group);
                     &raw mut (*__map_iterator_57c2::op_arrow(
-                        &map_MapRef_3bac::insert(&raw mut transition_groups.base, &raw mut t_2).first,
+                        &map_MapRef_3bac::insert(transition_groups as *mut map_MapRef_3bac, t_2).first,
                     ))
                     .second
                 };
@@ -11747,8 +11721,8 @@ impl JSHeapBroker {
             }
         }
         let result = Zone::New_7f46(Self::zone(this), &mut Self::zone(this), keyed_mode, &raw mut slot_kind);
-        let mut begin_3 = map_MapRef_3bac::begin(&raw mut transition_groups.base);
-        let end_3 = map_MapRef_3bac::end(&raw mut transition_groups.base);
+        let mut begin_3 = map_MapRef_3bac::begin(transition_groups as *mut map_MapRef_3bac);
+        let end_3 = map_MapRef_3bac::end(transition_groups as *mut map_MapRef_3bac);
         while op_ne___map_iterator_57c2_ref(begin_3, end_3) {
             let entry: *mut pair_const_MapRef_ZoneVector_MapRef = __map_iterator_57c2::op_deref(&raw const begin_3);
             ElementAccessFeedback::AddGroup(result, &raw mut (*entry).second);
@@ -11805,12 +11779,12 @@ impl JSHeapBroker {
             PropertyAccessInfo::compiler_ctor_PropertyAccessInfo_ref_68478(ret, &raw const (*it.op_arrow()).second);
             return;
         }
-        let mut factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut factory, this, Self::zone(this));
-        AccessInfoFactory::ComputePropertyAccessInfo(ret, &raw const factory, map, name, access_mode, handler);
+        rt::local!(factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(factory, this, Self::zone(this));
+        AccessInfoFactory::ComputePropertyAccessInfo(ret, factory, map, name, access_mode, handler);
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -11841,7 +11815,7 @@ impl JSHeapBroker {
             };
         }
         {
-            rt::large!(t_3, pair_454e);
+            rt::local!(t_3, pair_454e);
             pair_454e::ctor_33e1(t_3, &raw mut target, ret);
             unordered_map_e2e3::insert(&raw mut (*this).property_access_infos_.base, t_3)
         };
@@ -16067,7 +16041,7 @@ impl TraceScope {
         let this = Self { broker_: broker };
         if JSHeapBroker::tracing_enabled(this.broker_) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -16186,9 +16160,9 @@ pub unsafe fn TryMakeRefFromData_AllocationSite(
         return OptionalAllocationSiteRef::new();
     }
     OptionalAllocationSiteRef::new_AllocationSiteRef({
-        let mut v_1 = rt::room!(AllocationSiteRef);
-        AllocationSiteRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, AllocationSiteRef);
+        AllocationSiteRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16200,9 +16174,9 @@ pub unsafe fn TryMakeRefFromData_ArgumentsMarker(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16214,9 +16188,9 @@ pub unsafe fn TryMakeRefFromData_ArrayBoilerplateDescription(
         return OptionalArrayBoilerplateDescriptionRef::new();
     }
     OptionalArrayBoilerplateDescriptionRef::new_ArrayBoilerplateDescriptionRef({
-        let mut v_1 = rt::room!(ArrayBoilerplateDescriptionRef);
-        ArrayBoilerplateDescriptionRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ArrayBoilerplateDescriptionRef);
+        ArrayBoilerplateDescriptionRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16225,9 +16199,9 @@ pub unsafe fn TryMakeRefFromData_ArrayList(broker: *mut JSHeapBroker, data: *mut
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16239,9 +16213,9 @@ pub unsafe fn TryMakeRefFromData_BasicBlockCountersMarker(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16250,9 +16224,9 @@ pub unsafe fn TryMakeRefFromData_ByteArray(broker: *mut JSHeapBroker, data: *mut
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16264,9 +16238,9 @@ pub unsafe fn TryMakeRefFromData_BytecodeArray(
         return OptionalBytecodeArrayRef::new();
     }
     OptionalBytecodeArrayRef::new_BytecodeArrayRef({
-        let mut v_1 = rt::room!(BytecodeArrayRef);
-        BytecodeArrayRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, BytecodeArrayRef);
+        BytecodeArrayRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16275,9 +16249,9 @@ pub unsafe fn TryMakeRefFromData_Cell(broker: *mut JSHeapBroker, data: *mut Obje
         return OptionalCellRef::new();
     }
     OptionalCellRef::new_CellRef({
-        let mut v_1 = rt::room!(CellRef);
-        CellRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, CellRef);
+        CellRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16289,9 +16263,9 @@ pub unsafe fn TryMakeRefFromData_ClosureFeedbackCellArray(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16300,9 +16274,9 @@ pub unsafe fn TryMakeRefFromData_Code(broker: *mut JSHeapBroker, data: *mut Obje
         return OptionalCodeRef::new();
     }
     OptionalCodeRef::new_CodeRef({
-        let mut v_1 = rt::room!(CodeRef);
-        CodeRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, CodeRef);
+        CodeRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16311,9 +16285,9 @@ pub unsafe fn TryMakeRefFromData_Context(broker: *mut JSHeapBroker, data: *mut O
         return OptionalContextRef::new();
     }
     OptionalContextRef::new_ContextRef({
-        let mut v_1 = rt::room!(ContextRef);
-        ContextRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ContextRef);
+        ContextRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16325,9 +16299,9 @@ pub unsafe fn TryMakeRefFromData_ContextCell(
         return OptionalContextCellRef::new();
     }
     OptionalContextCellRef::new_ContextCellRef({
-        let mut v_1 = rt::room!(ContextCellRef);
-        ContextCellRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ContextCellRef);
+        ContextCellRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16339,9 +16313,9 @@ pub unsafe fn TryMakeRefFromData_DescriptorArray(
         return OptionalDescriptorArrayRef::new();
     }
     OptionalDescriptorArrayRef::new_DescriptorArrayRef({
-        let mut v_1 = rt::room!(DescriptorArrayRef);
-        DescriptorArrayRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, DescriptorArrayRef);
+        DescriptorArrayRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16350,9 +16324,9 @@ pub unsafe fn TryMakeRefFromData_EnumCache(broker: *mut JSHeapBroker, data: *mut
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16364,9 +16338,9 @@ pub unsafe fn TryMakeRefFromData_ExceptionHole(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16375,9 +16349,9 @@ pub unsafe fn TryMakeRefFromData_False(broker: *mut JSHeapBroker, data: *mut Obj
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16389,9 +16363,9 @@ pub unsafe fn TryMakeRefFromData_FeedbackCell(
         return OptionalFeedbackCellRef::new();
     }
     OptionalFeedbackCellRef::new_FeedbackCellRef({
-        let mut v_1 = rt::room!(FeedbackCellRef);
-        FeedbackCellRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, FeedbackCellRef);
+        FeedbackCellRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16403,9 +16377,9 @@ pub unsafe fn TryMakeRefFromData_FeedbackMetadata(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16414,9 +16388,9 @@ pub unsafe fn TryMakeRefFromData_FixedArray(broker: *mut JSHeapBroker, data: *mu
         return OptionalFixedArrayRef::new();
     }
     OptionalFixedArrayRef::new_FixedArrayRef({
-        let mut v_1 = rt::room!(FixedArrayRef);
-        FixedArrayRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, FixedArrayRef);
+        FixedArrayRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16428,9 +16402,9 @@ pub unsafe fn TryMakeRefFromData_FixedArrayBase(
         return OptionalFixedArrayBaseRef::new();
     }
     OptionalFixedArrayBaseRef::new_FixedArrayBaseRef({
-        let mut v_1 = rt::room!(FixedArrayBaseRef);
-        FixedArrayBaseRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, FixedArrayBaseRef);
+        FixedArrayBaseRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16442,9 +16416,9 @@ pub unsafe fn TryMakeRefFromData_FunctionTemplateInfo(
         return OptionalFunctionTemplateInfoRef::new();
     }
     OptionalFunctionTemplateInfoRef::new_FunctionTemplateInfoRef({
-        let mut v_1 = rt::room!(FunctionTemplateInfoRef);
-        FunctionTemplateInfoRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, FunctionTemplateInfoRef);
+        FunctionTemplateInfoRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16456,9 +16430,9 @@ pub unsafe fn TryMakeRefFromData_HashSeedWrapper(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16470,9 +16444,9 @@ pub unsafe fn TryMakeRefFromData_HashTableHole(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16481,9 +16455,9 @@ pub unsafe fn TryMakeRefFromData_HeapNumber(broker: *mut JSHeapBroker, data: *mu
         return OptionalHeapNumberRef::new();
     }
     OptionalHeapNumberRef::new_HeapNumberRef({
-        let mut v_1 = rt::room!(HeapNumberRef);
-        HeapNumberRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapNumberRef);
+        HeapNumberRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16492,9 +16466,9 @@ pub unsafe fn TryMakeRefFromData_HeapObject(broker: *mut JSHeapBroker, data: *mu
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16506,9 +16480,9 @@ pub unsafe fn TryMakeRefFromData_InterceptorInfo(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16520,9 +16494,9 @@ pub unsafe fn TryMakeRefFromData_InternalizedString(
         return OptionalInternalizedStringRef::new();
     }
     OptionalInternalizedStringRef::new_InternalizedStringRef({
-        let mut v_1 = rt::room!(InternalizedStringRef);
-        InternalizedStringRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, InternalizedStringRef);
+        InternalizedStringRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16531,9 +16505,9 @@ pub unsafe fn TryMakeRefFromData_JSArray(broker: *mut JSHeapBroker, data: *mut O
         return OptionalJSArrayRef::new();
     }
     OptionalJSArrayRef::new_JSArrayRef({
-        let mut v_1 = rt::room!(JSArrayRef);
-        JSArrayRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSArrayRef);
+        JSArrayRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16542,9 +16516,9 @@ pub unsafe fn TryMakeRefFromData_JSFunction(broker: *mut JSHeapBroker, data: *mu
         return OptionalJSFunctionRef::new();
     }
     OptionalJSFunctionRef::new_JSFunctionRef({
-        let mut v_1 = rt::room!(JSFunctionRef);
-        JSFunctionRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSFunctionRef);
+        JSFunctionRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16556,9 +16530,9 @@ pub unsafe fn TryMakeRefFromData_JSGlobalObject(
         return OptionalJSGlobalObjectRef::new();
     }
     OptionalJSGlobalObjectRef::new_JSGlobalObjectRef({
-        let mut v_1 = rt::room!(JSGlobalObjectRef);
-        JSGlobalObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSGlobalObjectRef);
+        JSGlobalObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16570,9 +16544,9 @@ pub unsafe fn TryMakeRefFromData_JSGlobalProxy(
         return OptionalJSGlobalProxyRef::new();
     }
     OptionalJSGlobalProxyRef::new_JSGlobalProxyRef({
-        let mut v_1 = rt::room!(JSGlobalProxyRef);
-        JSGlobalProxyRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSGlobalProxyRef);
+        JSGlobalProxyRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16581,9 +16555,9 @@ pub unsafe fn TryMakeRefFromData_JSObject(broker: *mut JSHeapBroker, data: *mut 
         return OptionalJSObjectRef::new();
     }
     OptionalJSObjectRef::new_JSObjectRef({
-        let mut v_1 = rt::room!(JSObjectRef);
-        JSObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSObjectRef);
+        JSObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16592,9 +16566,9 @@ pub unsafe fn TryMakeRefFromData_Map(broker: *mut JSHeapBroker, data: *mut Objec
         return OptionalMapRef::new();
     }
     OptionalMapRef::new_MapRef({
-        let mut v_1 = rt::room!(MapRef);
-        MapRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, MapRef);
+        MapRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16603,9 +16577,9 @@ pub unsafe fn TryMakeRefFromData_Name(broker: *mut JSHeapBroker, data: *mut Obje
         return OptionalNameRef::new();
     }
     OptionalNameRef::new_NameRef({
-        let mut v_1 = rt::room!(NameRef);
-        NameRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, NameRef);
+        NameRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16617,9 +16591,9 @@ pub unsafe fn TryMakeRefFromData_NameDictionary(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16631,9 +16605,9 @@ pub unsafe fn TryMakeRefFromData_NativeContext(
         return OptionalNativeContextRef::new();
     }
     OptionalNativeContextRef::new_NativeContextRef({
-        let mut v_1 = rt::room!(NativeContextRef);
-        NativeContextRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, NativeContextRef);
+        NativeContextRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16642,9 +16616,9 @@ pub unsafe fn TryMakeRefFromData_Null(broker: *mut JSHeapBroker, data: *mut Obje
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16656,9 +16630,9 @@ pub unsafe fn TryMakeRefFromData_NumberDictionary(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16677,9 +16651,9 @@ pub unsafe fn TryMakeRefFromData_ObjectBoilerplateDescription(
         return OptionalObjectBoilerplateDescriptionRef::new();
     }
     OptionalObjectBoilerplateDescriptionRef::new_ObjectBoilerplateDescriptionRef({
-        let mut v_1 = rt::room!(ObjectBoilerplateDescriptionRef);
-        ObjectBoilerplateDescriptionRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ObjectBoilerplateDescriptionRef);
+        ObjectBoilerplateDescriptionRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16691,9 +16665,9 @@ pub unsafe fn TryMakeRefFromData_OptimizedOut(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16705,9 +16679,9 @@ pub unsafe fn TryMakeRefFromData_OrderedHashMap(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16719,9 +16693,9 @@ pub unsafe fn TryMakeRefFromData_OrderedHashSet(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16733,9 +16707,9 @@ pub unsafe fn TryMakeRefFromData_OrderedNameDictionary(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16747,9 +16721,9 @@ pub unsafe fn TryMakeRefFromData_PromiseHole(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16761,9 +16735,9 @@ pub unsafe fn TryMakeRefFromData_PropertyArray(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16775,9 +16749,9 @@ pub unsafe fn TryMakeRefFromData_PropertyCell(
         return OptionalPropertyCellRef::new();
     }
     OptionalPropertyCellRef::new_PropertyCellRef({
-        let mut v_1 = rt::room!(PropertyCellRef);
-        PropertyCellRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, PropertyCellRef);
+        PropertyCellRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16789,9 +16763,9 @@ pub unsafe fn TryMakeRefFromData_PropertyCellHole(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16803,9 +16777,9 @@ pub unsafe fn TryMakeRefFromData_RegExpBoilerplateDescription(
         return OptionalRegExpBoilerplateDescriptionRef::new();
     }
     OptionalRegExpBoilerplateDescriptionRef::new_RegExpBoilerplateDescriptionRef({
-        let mut v_1 = rt::room!(RegExpBoilerplateDescriptionRef);
-        RegExpBoilerplateDescriptionRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, RegExpBoilerplateDescriptionRef);
+        RegExpBoilerplateDescriptionRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16817,9 +16791,9 @@ pub unsafe fn TryMakeRefFromData_RegisteredSymbolTable(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16828,9 +16802,9 @@ pub unsafe fn TryMakeRefFromData_ScopeInfo(broker: *mut JSHeapBroker, data: *mut
         return OptionalScopeInfoRef::new();
     }
     OptionalScopeInfoRef::new_ScopeInfoRef({
-        let mut v_1 = rt::room!(ScopeInfoRef);
-        ScopeInfoRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ScopeInfoRef);
+        ScopeInfoRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16842,9 +16816,9 @@ pub unsafe fn TryMakeRefFromData_ScriptContextTable(
         return OptionalScriptContextTableRef::new();
     }
     OptionalScriptContextTableRef::new_ScriptContextTableRef({
-        let mut v_1 = rt::room!(ScriptContextTableRef);
-        ScriptContextTableRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, ScriptContextTableRef);
+        ScriptContextTableRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16856,9 +16830,9 @@ pub unsafe fn TryMakeRefFromData_SelfReferenceMarker(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16870,9 +16844,9 @@ pub unsafe fn TryMakeRefFromData_SharedFunctionInfo(
         return OptionalSharedFunctionInfoRef::new();
     }
     OptionalSharedFunctionInfoRef::new_SharedFunctionInfoRef({
-        let mut v_1 = rt::room!(SharedFunctionInfoRef);
-        SharedFunctionInfoRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, SharedFunctionInfoRef);
+        SharedFunctionInfoRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16891,9 +16865,9 @@ pub unsafe fn TryMakeRefFromData_StaleRegister(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16902,9 +16876,9 @@ pub unsafe fn TryMakeRefFromData_String_(broker: *mut JSHeapBroker, data: *mut O
         return OptionalStringRef::new();
     }
     OptionalStringRef::new_StringRef({
-        let mut v_1 = rt::room!(StringRef);
-        StringRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, StringRef);
+        StringRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16916,9 +16890,9 @@ pub unsafe fn TryMakeRefFromData_SwissNameDictionary(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16927,9 +16901,9 @@ pub unsafe fn TryMakeRefFromData_Symbol(broker: *mut JSHeapBroker, data: *mut Ob
         return OptionalSymbolRef::new();
     }
     OptionalSymbolRef::new_SymbolRef({
-        let mut v_1 = rt::room!(SymbolRef);
-        SymbolRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, SymbolRef);
+        SymbolRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16938,9 +16912,9 @@ pub unsafe fn TryMakeRefFromData_TdzHole(broker: *mut JSHeapBroker, data: *mut O
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16952,9 +16926,9 @@ pub unsafe fn TryMakeRefFromData_TemplateObjectDescription(
         return OptionalTemplateObjectDescriptionRef::new();
     }
     OptionalTemplateObjectDescriptionRef::new_TemplateObjectDescriptionRef({
-        let mut v_1 = rt::room!(TemplateObjectDescriptionRef);
-        TemplateObjectDescriptionRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, TemplateObjectDescriptionRef);
+        TemplateObjectDescriptionRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16966,9 +16940,9 @@ pub unsafe fn TryMakeRefFromData_TerminationException(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16977,9 +16951,9 @@ pub unsafe fn TryMakeRefFromData_TheHole(broker: *mut JSHeapBroker, data: *mut O
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16988,9 +16962,9 @@ pub unsafe fn TryMakeRefFromData_True(broker: *mut JSHeapBroker, data: *mut Obje
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -16999,9 +16973,9 @@ pub unsafe fn TryMakeRefFromData_Undefined(broker: *mut JSHeapBroker, data: *mut
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17013,9 +16987,9 @@ pub unsafe fn TryMakeRefFromData_UninitializedHole(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17024,9 +16998,9 @@ pub unsafe fn TryMakeRefFromData_JSCallable(broker: *mut JSHeapBroker, data: *mu
         return OptionalJSReceiverRef::new();
     }
     OptionalJSReceiverRef::new_JSReceiverRef({
-        let mut v_1 = rt::room!(JSReceiverRef);
-        JSReceiverRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, JSReceiverRef);
+        JSReceiverRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17097,9 +17071,9 @@ pub unsafe fn TryMakeRefFromData_WasmNull(broker: *mut JSHeapBroker, data: *mut 
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17111,9 +17085,9 @@ pub unsafe fn TryMakeRefFromData_WeakArrayList(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17125,9 +17099,9 @@ pub unsafe fn TryMakeRefFromData_WeakFixedArray(
         return OptionalHeapObjectRef::new();
     }
     OptionalHeapObjectRef::new_HeapObjectRef({
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17139,9 +17113,9 @@ pub unsafe fn TryMakeRefFromData_WeakHomomorphicFixedArray(
         return OptionalWeakHomomorphicFixedArrayRef::new();
     }
     OptionalWeakHomomorphicFixedArrayRef::new_WeakHomomorphicFixedArrayRef({
-        let mut v_1 = rt::room!(WeakHomomorphicFixedArrayRef);
-        WeakHomomorphicFixedArrayRef::ctor(&raw mut v_1, data, true);
-        v_1
+        rt::local!(v_1, WeakHomomorphicFixedArrayRef);
+        WeakHomomorphicFixedArrayRef::ctor(v_1, data, true);
+        *v_1
     })
 }
 
@@ -17162,7 +17136,7 @@ pub unsafe fn TryMakeRef_AllocationSite(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17184,7 +17158,7 @@ pub unsafe fn TryMakeRef_BytecodeArray_Tagged_BytecodeArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17206,7 +17180,7 @@ pub unsafe fn TryMakeRef_Cell_Tagged_Cell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17228,7 +17202,7 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray_Tagged_ClosureFeedbackCellArra
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17250,7 +17224,7 @@ pub unsafe fn TryMakeRef_Code(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17272,7 +17246,7 @@ pub unsafe fn TryMakeRef_Context_Tagged_Context(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17294,7 +17268,7 @@ pub unsafe fn TryMakeRef_DescriptorArray_Tagged_DescriptorArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17316,7 +17290,7 @@ pub unsafe fn TryMakeRef_FeedbackCell_Tagged_FeedbackCell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17338,7 +17312,7 @@ pub unsafe fn TryMakeRef_FixedArray_Tagged_FixedArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17360,7 +17334,7 @@ pub unsafe fn TryMakeRef_FixedArrayBase(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17382,7 +17356,7 @@ pub unsafe fn TryMakeRef_FunctionTemplateInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17404,7 +17378,7 @@ pub unsafe fn TryMakeRef_HeapObject_Tagged_HeapObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17426,7 +17400,7 @@ pub unsafe fn TryMakeRef_InternalizedString_Tagged_InternalizedString(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17448,7 +17422,7 @@ pub unsafe fn TryMakeRef_JSArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17470,7 +17444,7 @@ pub unsafe fn TryMakeRef_JSFunction_Tagged_JSFunction(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17492,7 +17466,7 @@ pub unsafe fn TryMakeRef_JSGlobalObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17514,7 +17488,7 @@ pub unsafe fn TryMakeRef_JSGlobalProxy(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17536,7 +17510,7 @@ pub unsafe fn TryMakeRef_JSObject_Tagged_JSObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17558,7 +17532,7 @@ pub unsafe fn TryMakeRef_Map_Tagged_Map(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17580,7 +17554,7 @@ pub unsafe fn TryMakeRef_Name_Tagged_Name(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17602,7 +17576,7 @@ pub unsafe fn TryMakeRef_NativeContext(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17624,7 +17598,7 @@ pub unsafe fn TryMakeRef_Object_Tagged_Object(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17646,7 +17620,7 @@ pub unsafe fn TryMakeRef_PropertyCell_Tagged_PropertyCell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17668,7 +17642,7 @@ pub unsafe fn TryMakeRef_RegExpBoilerplateDescription(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17690,7 +17664,7 @@ pub unsafe fn TryMakeRef_ScopeInfo_Tagged_ScopeInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17712,7 +17686,7 @@ pub unsafe fn TryMakeRef_ScriptContextTable(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17734,7 +17708,7 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17756,7 +17730,7 @@ pub unsafe fn TryMakeRef_Smi(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17778,7 +17752,7 @@ pub unsafe fn TryMakeRef_String__Tagged_String_(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17800,7 +17774,7 @@ pub unsafe fn TryMakeRef_JSCallable(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17822,7 +17796,7 @@ pub unsafe fn TryMakeRef_JSPrototype(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17844,7 +17818,7 @@ pub unsafe fn TryMakeRef_Union_Smi_AllocationSite(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17866,7 +17840,7 @@ pub unsafe fn TryMakeRef_0da7(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17888,7 +17862,7 @@ pub unsafe fn TryMakeRef_JSAny(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17910,7 +17884,7 @@ pub unsafe fn TryMakeRef_Number(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17932,7 +17906,7 @@ pub unsafe fn TryMakeRef_7e22(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17954,7 +17928,7 @@ pub unsafe fn TryMakeRef_Union_TheHole_JSObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17976,7 +17950,7 @@ pub unsafe fn TryMakeRef_3052(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -17998,7 +17972,7 @@ pub unsafe fn TryMakeRef_WeakHomomorphicFixedArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18020,7 +17994,7 @@ pub unsafe fn TryMakeRef_ArgumentsMarker(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18042,7 +18016,7 @@ pub unsafe fn TryMakeRef_ArrayBoilerplateDescription(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18064,7 +18038,7 @@ pub unsafe fn TryMakeRef_ArrayList(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18086,7 +18060,7 @@ pub unsafe fn TryMakeRef_BasicBlockCountersMarker(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18108,7 +18082,7 @@ pub unsafe fn TryMakeRef_ByteArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18130,7 +18104,7 @@ pub unsafe fn TryMakeRef_BytecodeArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18152,7 +18126,7 @@ pub unsafe fn TryMakeRef_Cell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18174,7 +18148,7 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18196,7 +18170,7 @@ pub unsafe fn TryMakeRef_Context(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18218,7 +18192,7 @@ pub unsafe fn TryMakeRef_ContextCell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18240,7 +18214,7 @@ pub unsafe fn TryMakeRef_DescriptorArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18262,7 +18236,7 @@ pub unsafe fn TryMakeRef_EnumCache(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18284,7 +18258,7 @@ pub unsafe fn TryMakeRef_ExceptionHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18306,7 +18280,7 @@ pub unsafe fn TryMakeRef_False(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18328,7 +18302,7 @@ pub unsafe fn TryMakeRef_FeedbackCell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18350,7 +18324,7 @@ pub unsafe fn TryMakeRef_FeedbackMetadata(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18372,7 +18346,7 @@ pub unsafe fn TryMakeRef_FixedArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18394,7 +18368,7 @@ pub unsafe fn TryMakeRef_HashSeedWrapper(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18416,7 +18390,7 @@ pub unsafe fn TryMakeRef_HashTableHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18438,7 +18412,7 @@ pub unsafe fn TryMakeRef_HeapNumber(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18460,7 +18434,7 @@ pub unsafe fn TryMakeRef_HeapObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18482,7 +18456,7 @@ pub unsafe fn TryMakeRef_InterceptorInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18504,7 +18478,7 @@ pub unsafe fn TryMakeRef_InternalizedString(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18526,7 +18500,7 @@ pub unsafe fn TryMakeRef_JSFunction(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18548,7 +18522,7 @@ pub unsafe fn TryMakeRef_JSObject(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18570,7 +18544,7 @@ pub unsafe fn TryMakeRef_Map(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18592,7 +18566,7 @@ pub unsafe fn TryMakeRef_Name(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18614,7 +18588,7 @@ pub unsafe fn TryMakeRef_NameDictionary(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18636,7 +18610,7 @@ pub unsafe fn TryMakeRef_Null(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18658,7 +18632,7 @@ pub unsafe fn TryMakeRef_NumberDictionary(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18680,7 +18654,7 @@ pub unsafe fn TryMakeRef_Object(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18702,7 +18676,7 @@ pub unsafe fn TryMakeRef_ObjectBoilerplateDescription(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18724,7 +18698,7 @@ pub unsafe fn TryMakeRef_OptimizedOut(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18746,7 +18720,7 @@ pub unsafe fn TryMakeRef_OrderedHashMap(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18768,7 +18742,7 @@ pub unsafe fn TryMakeRef_OrderedHashSet(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18790,7 +18764,7 @@ pub unsafe fn TryMakeRef_OrderedNameDictionary(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18812,7 +18786,7 @@ pub unsafe fn TryMakeRef_PromiseHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18834,7 +18808,7 @@ pub unsafe fn TryMakeRef_PropertyArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18856,7 +18830,7 @@ pub unsafe fn TryMakeRef_PropertyCell(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18878,7 +18852,7 @@ pub unsafe fn TryMakeRef_PropertyCellHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18900,7 +18874,7 @@ pub unsafe fn TryMakeRef_RegisteredSymbolTable(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18922,7 +18896,7 @@ pub unsafe fn TryMakeRef_ScopeInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18944,7 +18918,7 @@ pub unsafe fn TryMakeRef_SelfReferenceMarker(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18966,7 +18940,7 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -18988,7 +18962,7 @@ pub unsafe fn TryMakeRef_StaleRegister(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19010,7 +18984,7 @@ pub unsafe fn TryMakeRef_String_(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19032,7 +19006,7 @@ pub unsafe fn TryMakeRef_SwissNameDictionary(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19054,7 +19028,7 @@ pub unsafe fn TryMakeRef_Symbol(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19076,7 +19050,7 @@ pub unsafe fn TryMakeRef_TdzHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19098,7 +19072,7 @@ pub unsafe fn TryMakeRef_TemplateObjectDescription(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19120,7 +19094,7 @@ pub unsafe fn TryMakeRef_TerminationException(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19142,7 +19116,7 @@ pub unsafe fn TryMakeRef_TheHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19164,7 +19138,7 @@ pub unsafe fn TryMakeRef_True(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19186,7 +19160,7 @@ pub unsafe fn TryMakeRef_Undefined(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19208,7 +19182,7 @@ pub unsafe fn TryMakeRef_UninitializedHole(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19230,7 +19204,7 @@ pub unsafe fn TryMakeRef_WasmNull(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19252,7 +19226,7 @@ pub unsafe fn TryMakeRef_WeakArrayList(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -19274,7 +19248,7 @@ pub unsafe fn TryMakeRef_WeakFixedArray(
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {

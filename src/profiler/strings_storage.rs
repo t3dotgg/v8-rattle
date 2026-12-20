@@ -80,7 +80,7 @@ impl StringsStorage {
             return rt::EMPTY.as_ptr();
         }
         let capacity = (AstRawString::length(src) as u32).wrapping_mul(Utf8::kMaxEncodedSize) as usize;
-        rt::large!(utf8_buffer, SmallVector_i8_128);
+        rt::local!(utf8_buffer, SmallVector_i8_128);
         SmallVector_i8_128::ctor(utf8_buffer);
         let _utf8_buffer = rt::guard(utf8_buffer);
         SmallVector_i8_128::resize_no_init(utf8_buffer, capacity.wrapping_add(1));

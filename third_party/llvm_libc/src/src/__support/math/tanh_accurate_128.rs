@@ -49,8 +49,8 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     // Normalized mantissa of |x| and m_x^2:
     //   m_x_frac = m_x / 2            (lsb = 2^-127)
     //   m_x2     = mant_x^2 * 2^-126  (lsb = 2^-126)
-    let mut m_x_frac = rt::room!(Frac128);
-    Frac128::ctor_usize_array_ref(&raw mut m_x_frac, &[0, mant_x]);
+    rt::local!(m_x_frac, Frac128);
+    Frac128::ctor_usize_array_ref(m_x_frac, &[0, mant_x]);
     let m_x2: BigInt_128_0 = {
         let mut t_1 = rt::room!(BigInt_64_0);
         let mut t_2 = rt::room!(BigInt_64_0);
@@ -61,7 +61,7 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     // Since Frac128(m_x2.val) represents m_x^2 / 4 (lsb = 2^-128) and m_x_frac
     // represents m_x / 2 (lsb = 2^-127), their Frac128 product (>> 128)
     // represents m_x^3 / 8 with lsb = 2^-125:
-    let m_x3 = Frac128::op_mul(&Frac128::new(m_x2.val), m_x_frac);
+    let m_x3 = Frac128::op_mul(&Frac128::new(m_x2.val), *m_x_frac);
     // Scale m_x^2 / 4 by 2^(2 * exp_x + 8) to obtain w = 64 * x^2 in (0, 1) with
     // lsb = 2^-128. Since exp_x is in [-27, -4], shift_w = -2 * exp_x - 8 is in
     // [0, 46]:
@@ -85,9 +85,9 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
         p_lo = Frac64::op_sub(&raw mut t_3, Frac64::op_mul(&raw const p_lo, w_hi));
     }
     // Low-degree alternating Horner steps (k = 7..0) in 128-bit fixed-point:
-    let mut p = rt::room!(Frac128);
+    rt::local!(p, Frac128);
     Frac128::ctor_usize_array_ref(
-        &raw mut p,
+        p,
         &[
             *array_usize_1::op_index(&raw mut p_lo.base.val, 0),
             *array_usize_2::op_index_const(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 1),
@@ -95,8 +95,8 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     );
     let mut i: i32 = 7;
     while i >= 0 {
-        let a_5 = Frac128::op_mul(&raw const p, w);
-        p = (*(TANH_SMALL_W_128.p() as *const Frac128).offset(i as isize)).op_sub(a_5);
+        let a_5 = Frac128::op_mul(p, w);
+        *p = (*(TANH_SMALL_W_128.p() as *const Frac128).offset(i as isize)).op_sub(a_5);
         i = i.wrapping_sub(1);
     }
     // Reconstruction of |tanh(x)| = |x| - |x|^3 * P(64 * x^2):
@@ -105,14 +105,14 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     //   2^(3 * exp_x) * m_x^3 * P(w)
     // to the same scale as m_x_frac (lsb = 2^(exp_x - 127)):
     let shift = (-2i32).wrapping_mul(exp_x).wrapping_sub(2) as u32;
-    let y_poly = Frac128::op_mul(&raw const m_x3, p);
+    let y_poly = Frac128::op_mul(&raw const m_x3, *p);
     let y_m: Frac128 = y_poly.op_shr(shift as usize);
     // Subtract |x|^3 * P(w) from |x| and round to double in the current rounding
     // mode (DFloat128 normalizes x_m if the leading bit shifts to bit 126):
-    let x_m: BigInt_128_0 = m_x_frac.base.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_c1813(&mut { y_m.base });
-    let mut r = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_Sign(&raw mut r, xbits.base.base.base.sign(), exp_x.wrapping_sub(127), x_m);
-    DyadicFloat_128::to_f64_f64_void(&raw const r)
+    let x_m: BigInt_128_0 = (*m_x_frac).base.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_c1813(&mut { y_m.base });
+    rt::local!(r, DyadicFloat_128);
+    DyadicFloat_128::ctor_Sign(r, xbits.base.base.base.sign(), exp_x.wrapping_sub(127), x_m);
+    DyadicFloat_128::to_f64_f64_void(r)
 }
 
 #[inline(never)]
@@ -156,13 +156,10 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     //   den = m_final + 2^-hi_p in (1.0, 3.0)
     // fit in Frac128 without overflow:
     let m_half: Frac128 = m_final.op_shr(1);
-    let mut one_neg_hi = rt::room!(Frac128);
-    Frac128::ctor_usize_array_ref(
-        &raw mut one_neg_hi,
-        &[0, 1u64.wrapping_shl(62i32.wrapping_sub(hi_p) as u32) as usize],
-    );
-    let num: Frac128 = m_half.op_sub(one_neg_hi);
-    let mut den: Frac128 = m_half.op_add(one_neg_hi);
+    rt::local!(one_neg_hi, Frac128);
+    Frac128::ctor_usize_array_ref(one_neg_hi, &[0, 1u64.wrapping_shl(62i32.wrapping_sub(hi_p) as u32) as usize]);
+    let num: Frac128 = m_half.op_sub(*one_neg_hi);
+    let mut den: Frac128 = m_half.op_add(*one_neg_hi);
     // Normalize den to d_norm in (1, 2) with lsb = 2^-127 (shift_d is 0 if
     // m_final + 2^-hi_p >= 2, or 1 if m_final + 2^-hi_p < 2):
     let shift_d = (*array_usize_2::op_index(&raw mut den.base.val, 1) >> 63 == 0) as u32;
@@ -180,16 +177,16 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     let d_d: f64 = d_hi_53 as f64 * 2.220446049250313e-16;
     let r0_d: f64 = 1.0 / d_d * 4.611686018427388e18;
     let r0_hi: usize = (rt::f64_to_isize(r0_d) as usize) << 2;
-    let mut r0 = rt::room!(Frac128);
-    Frac128::ctor_usize_array_ref(&raw mut r0, &[0, r0_hi]);
-    let dr0 = Frac128::op_mul(&raw const d_norm, r0);
-    let r1: Frac128 = Frac128::op_mul(&raw const r0, Frac128::op_not(&raw const dr0)).op_shl(1);
+    rt::local!(r0, Frac128);
+    Frac128::ctor_usize_array_ref(r0, &[0, r0_hi]);
+    let dr0 = Frac128::op_mul(&raw const d_norm, *r0);
+    let r1: Frac128 = Frac128::op_mul(r0, Frac128::op_not(&raw const dr0)).op_shl(1);
     let dr1 = Frac128::op_mul(&raw const d_norm, r1);
     let r2: Frac128 = Frac128::op_mul(&raw const r1, Frac128::op_not(&raw const dr1)).op_shl(1);
     // Quotient q = n_norm * r2 ~ num / den = tanh(|x|) in (0.12, 1) with
     // lsb = 2^-127:
     let q = Frac128::op_mul(&raw const n_norm, r2);
-    let mut r = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_Sign(&raw mut r, xbits.base.base.base.sign(), -127, q.base);
-    DyadicFloat_128::to_f64_f64_void(&raw const r)
+    rt::local!(r, DyadicFloat_128);
+    DyadicFloat_128::ctor_Sign(r, xbits.base.base.base.sign(), -127, q.base);
+    DyadicFloat_128::to_f64_f64_void(r)
 }

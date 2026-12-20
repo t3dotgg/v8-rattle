@@ -28,7 +28,7 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::objects::js_weak_refs_unittest::{
     JSWeakRefsTest_TestRemoveUnregisterToken_Test_TestBody_Lambda, NullifyWeakCell_Lambda,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl JSFinalizationRegistry {
     #[inline]

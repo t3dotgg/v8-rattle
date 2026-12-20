@@ -105,23 +105,23 @@ impl BranchEliminationTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self) {
-        let mut javascript = rt::room!(JSOperatorBuilder);
+        rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
-            &raw mut javascript,
+            javascript,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut javascript,
+            javascript,
             std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
             Self::machine(this),
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -132,16 +132,16 @@ impl BranchEliminationTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut branch_condition_elimination = rt::room!(BranchElimination);
+        rt::local!(branch_condition_elimination, BranchElimination);
         BranchElimination::ctor(
-            &raw mut branch_condition_elimination,
+            branch_condition_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             BranchElimination::kLATE,
         );
-        let _branch_condition_elimination = rt::guard(&raw mut branch_condition_elimination);
-        GraphReducer::AddReducer(graph_reducer, &raw mut branch_condition_elimination as *mut Reducer);
+        let _branch_condition_elimination = rt::guard(branch_condition_elimination);
+        GraphReducer::AddReducer(graph_reducer, branch_condition_elimination as *mut Reducer);
         GraphReducer::ReduceGraph(graph_reducer);
     }
 }

@@ -192,10 +192,10 @@ impl GapJumpRecord {
         } else {
             // This is the first explored gap jump to target block.
             let ins: pair_159c = {
-                let mut t_1 = rt::room!(pair_const_RpoNumber_2ac4);
+                rt::local!(t_1, pair_const_RpoNumber_2ac4);
                 let mut t_2: ZoneVector_Record = ZoneVector_Record::new((*this).zone_);
-                pair_const_RpoNumber_2ac4::ctor_RpoNumber_ref_2fea(&raw mut t_1, target_block, &raw mut t_2);
-                unordered_map_RpoNumber_8105::insert(&raw mut (*this).gap_jump_records_.base, &raw mut t_1)
+                pair_const_RpoNumber_2ac4::ctor_RpoNumber_ref_2fea(t_1, target_block, &raw mut t_2);
+                unordered_map_RpoNumber_8105::insert(&raw mut (*this).gap_jump_records_.base, t_1)
             };
             if ins.second {
                 ZoneVector_Record::reserve(&raw mut (*ins.first.op_arrow()).second, 4);
@@ -223,9 +223,9 @@ impl JumpThreading {
         let mut empty_deconstruct_frame_return_size: i32 = 0;
         let mut empty_no_deconstruct_frame_return_block = RpoNumber::Invalid();
         let mut empty_no_deconstruct_frame_return_size: i32 = 0;
-        let mut record = rt::room!(GapJumpRecord);
-        GapJumpRecord::ctor(&raw mut record, local_zone);
-        let _record = rt::guard(&raw mut record);
+        rt::local!(record, GapJumpRecord);
+        GapJumpRecord::ctor(record, local_zone);
+        let _record = rt::guard(record);
         // Iterate over the blocks forward, pushing the blocks onto the stack.
         let range_1: *const ZoneVector_InstructionBlock_ptr = InstructionSequence::instruction_blocks(code);
         for instruction_block in rt::values(
@@ -273,7 +273,7 @@ impl JumpThreading {
                                 if !(InstructionBlock::must_deconstruct_frame(block)
                                     || InstructionBlock::must_construct_frame(block))
                                     && GapJumpRecord::CanForwardGapJump(
-                                        &raw mut record,
+                                        record,
                                         instr,
                                         InstructionBlock::rpo_number(block),
                                         InstructionSequence::InputRpo(code, instr, 0),

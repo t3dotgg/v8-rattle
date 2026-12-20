@@ -14,12 +14,12 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, in_: span_const_u16) {
 }
 
 pub unsafe fn UTF8ToUTF16(ret: *mut __Cr_vector_u16_afb8d, in_: span_const_u8) {
-    let mut utf16 = rt::room!(u16string);
-    crate::src::inspector::v8_string_conversions::UTF8ToUTF16(&raw mut utf16, in_.data() as *const i8, in_.size());
-    let _utf16 = rt::guard(&raw mut utf16);
+    rt::local!(utf16, u16string);
+    crate::src::inspector::v8_string_conversions::UTF8ToUTF16(utf16, in_.data() as *const i8, in_.size());
+    let _utf16 = rt::guard(utf16);
     __Cr_vector_u16_afb8d::ctor_const_u16_ptr_0(
         ret,
-        u16string::data(&raw mut utf16),
-        (u16string::data(&raw mut utf16) as *const u16).add(u16string::size(&raw const utf16)),
+        u16string::data(utf16),
+        (u16string::data(utf16) as *const u16).add(u16string::size(utf16)),
     );
 }

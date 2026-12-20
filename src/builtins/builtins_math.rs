@@ -51,7 +51,7 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
             false,
         );
     }
-    rt::large!(xsum, Xsum);
+    rt::local!(xsum, Xsum);
     Xsum::ctor(xsum);
     let mut only_ints: bool = false;
     let mut int_sum: isize = 0;

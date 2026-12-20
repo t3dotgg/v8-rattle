@@ -3134,9 +3134,9 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat_128; 4]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn log10_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
-    let mut e_x_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f32_0(&raw mut e_x_f128, e_x as f32);
-    let mut sum = quick_mul_128(LOG10_2.p(), &raw const e_x_f128);
+    rt::local!(e_x_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f32_0(e_x_f128, e_x as f32);
+    let mut sum = quick_mul_128(LOG10_2.p(), e_x_f128);
     sum = quick_add_128(sum, *(&raw const (*LOG10_TABLE.p()).step_1 as *const DyadicFloat_128).offset(index as isize));
     let v_f128 = log_range_reduction(m_x, LOG10_TABLE.p(), &raw mut sum);
     // Polynomial approximation

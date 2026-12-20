@@ -742,26 +742,19 @@ impl NativeModuleCache {
         }
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let prefix_hash = Self::PrefixHash(wire_bytes);
-        let mut key = rt::room!(NativeModuleCache_Key);
+        rt::local!(key, NativeModuleCache_Key);
         {
             rt::temp!(t_1, CompileTimeImports);
             CompileTimeImports::wasm_ctor_CompileTimeImports_ref_a7bfb(t_1.p(), compile_imports);
-            NativeModuleCache_Key::ctor_usize(
-                &raw mut key,
-                prefix_hash,
-                enabled_features,
-                t_1.live(),
-                &raw const wire_bytes,
-            );
+            NativeModuleCache_Key::ctor_usize(key, prefix_hash, enabled_features, t_1.live(), &raw const wire_bytes);
         }
-        let _key = rt::guard(&raw mut key);
+        let _key = rt::guard(key);
         loop {
-            let it = map_Key_20a9::find(&raw mut (*this).map_, &raw const key);
+            let it = map_Key_20a9::find(&raw mut (*this).map_, key);
             if op_eq___map_iterator_c526_ref(it, map_Key_20a9::end(&raw mut (*this).map_)) {
                 // Insert a {nullopt} entry to let other threads know that this
                 // {NativeModule} is already being created on another thread.
-                let mut parts =
-                    map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, &raw mut key, nullopt_.p());
+                let mut parts = map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, key, nullopt_.p());
                 let iterator: *mut __map_iterator_c526 = get_0_5a6a(&raw mut parts);
                 let inserted: *mut bool = get_1_fa93(&raw mut parts);
                 return shared_ptr_NativeModule::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
@@ -826,20 +819,14 @@ impl NativeModuleCache {
         {
             return false;
         }
-        let mut key = rt::room!(NativeModuleCache_Key);
+        rt::local!(key, NativeModuleCache_Key);
         {
             rt::temp!(t_4, CompileTimeImports);
             CompileTimeImports::wasm_ctor_CompileTimeImports_ref_a7bfb(t_4.p(), compile_imports);
-            NativeModuleCache_Key::ctor_usize(
-                &raw mut key,
-                prefix_hash,
-                enabled_features,
-                t_4.live(),
-                &Vector_const_u8::new(),
-            );
+            NativeModuleCache_Key::ctor_usize(key, prefix_hash, enabled_features, t_4.live(), &Vector_const_u8::new());
         }
-        let _key = rt::guard(&raw mut key);
-        map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, &raw mut key, nullopt_.p());
+        let _key = rt::guard(key);
+        map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, key, nullopt_.p());
         true
     }
 
@@ -853,20 +840,14 @@ impl NativeModuleCache {
             return;
         }
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let mut key = rt::room!(NativeModuleCache_Key);
+        rt::local!(key, NativeModuleCache_Key);
         {
             rt::temp!(t_1, CompileTimeImports);
             CompileTimeImports::wasm_ctor_CompileTimeImports_ref_a7bfb(t_1.p(), compile_imports);
-            NativeModuleCache_Key::ctor_usize(
-                &raw mut key,
-                prefix_hash,
-                enabled_features,
-                t_1.live(),
-                &Vector_const_u8::new(),
-            );
+            NativeModuleCache_Key::ctor_usize(key, prefix_hash, enabled_features, t_1.live(), &Vector_const_u8::new());
         }
-        let _key = rt::guard(&raw mut key);
-        map_Key_20a9::erase(&raw mut (*this).map_, &raw const key);
+        let _key = rt::guard(key);
+        map_Key_20a9::erase(&raw mut (*this).map_, key);
         ConditionVariable::NotifyAll(&raw mut (*this).cache_cv_);
     }
 
@@ -903,20 +884,14 @@ impl NativeModuleCache {
             );
             map_Key_20a9::erase(&raw mut (*this).map_, t_1.live())
         };
-        let mut key = rt::room!(NativeModuleCache_Key);
+        rt::local!(key, NativeModuleCache_Key);
         {
             rt::temp!(t_4, CompileTimeImports);
             CompileTimeImports::wasm_ctor_CompileTimeImports_ref_a7bfb(t_4.p(), compile_imports);
-            NativeModuleCache_Key::ctor_usize(
-                &raw mut key,
-                prefix_hash,
-                enabled_features,
-                t_4.live(),
-                &raw const wire_bytes,
-            );
+            NativeModuleCache_Key::ctor_usize(key, prefix_hash, enabled_features, t_4.live(), &raw const wire_bytes);
         }
-        let _key = rt::guard(&raw mut key);
-        let it = map_Key_20a9::find(&raw mut (*this).map_, &raw const key);
+        let _key = rt::guard(key);
+        let it = map_Key_20a9::find(&raw mut (*this).map_, key);
         if op_ne___map_iterator_c526_ref(it, map_Key_20a9::end(&raw mut (*this).map_)) {
             if __optional_storage_base_weak_ptr_NativeModule::has_value(
                 &raw const (*__map_iterator_c526::op_arrow(&raw const it)).second.base.base.base.base.base,
@@ -942,7 +917,7 @@ impl NativeModuleCache {
             // the map.
             let mut parts = map_Key_20a9::emplace_Key_ref_63d3(
                 &raw mut (*this).map_,
-                &raw const key,
+                key,
                 &mut rt::scoped(optional_weak_ptr_NativeModule::new_shared_ptr_NativeModule_ref_0(native_module)).0,
             );
             let iterator: *mut __map_iterator_c526 = get_0_5a6a(&raw mut parts);
@@ -991,21 +966,21 @@ impl NativeModuleCache {
     pub unsafe fn PrefixHash(wire_bytes: Vector_const_u8) -> usize {
         // Compute the hash as a combined hash of the sections up to the code section
         // header, to mirror the way streaming compilation does it.
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, wire_bytes.begin(), wire_bytes.end(), 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        Decoder::consume_bytes(&raw mut decoder, 8, c"module header".as_ptr());
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, wire_bytes.begin(), wire_bytes.end(), 0);
+        let _decoder = rt::guard(decoder);
+        Decoder::consume_bytes(decoder, 8, c"module header".as_ptr());
         let mut section_id: SectionCode = kUnknownSectionCode;
         let mut hasher = Hasher::new();
-        while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
-            section_id = Decoder::consume_u8(&raw mut decoder, c"uint8_t".as_ptr()) as SectionCode;
-            let section_size = Decoder::consume_u32v(&raw mut decoder, c"section size".as_ptr());
+        while Decoder::ok(decoder) && Decoder::more(decoder) {
+            section_id = Decoder::consume_u8(decoder, c"uint8_t".as_ptr()) as SectionCode;
+            let section_size = Decoder::consume_u32v(decoder, c"section size".as_ptr());
             if section_id == kCodeSectionCode {
                 Hasher::Add_u32(&raw mut hasher, section_size);
                 break;
             }
-            let payload_start = Decoder::pc(&raw const decoder);
-            Decoder::consume_bytes(&raw mut decoder, section_size, c"section payload".as_ptr());
+            let payload_start = Decoder::pc(decoder);
+            Decoder::consume_bytes(decoder, section_size, c"section payload".as_ptr());
             Hasher::AddRange_Vector_const_u8(&raw mut hasher, VectorOf_const_u8(payload_start, section_size as usize));
         }
         hasher.hash()
@@ -1271,9 +1246,9 @@ impl WasmEngine {
             return false;
         }
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule_Isolate_ptr(
-            &raw mut result,
+            result,
             isolate,
             enabled,
             bytes,
@@ -1281,20 +1256,20 @@ impl WasmEngine {
             decoding_method::kSync,
             &raw mut unused_detected_features,
         );
-        let _result = rt::guard(&raw mut result);
-        if Result__shared_ptr_WasmModule::failed(&raw const result) {
+        let _result = rt::guard(result);
+        if Result__shared_ptr_WasmModule::failed(result) {
             return false;
         }
-        let mut error = rt::room!(WasmError);
+        rt::local!(error, WasmError);
         ValidateAndSetBuiltinImports(
-            &raw mut error,
-            (*Result__shared_ptr_WasmModule::value_const(&raw const result)).get(),
+            error,
+            (*Result__shared_ptr_WasmModule::value_const(result)).get(),
             bytes,
             compile_imports,
             &raw mut unused_detected_features,
         );
-        let _error = rt::guard(&raw mut error);
-        !WasmError::has_error(&raw const error)
+        let _error = rt::guard(error);
+        !WasmError::has_error(error)
     }
 
     pub unsafe fn SyncCompile(
@@ -1319,9 +1294,9 @@ impl WasmEngine {
         {
             // This is where sync / sync streaming compilations validate function
             // bodies. See {DecodeWasmModule} for an overview.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            rt::local!(result, Result__shared_ptr_WasmModule);
             DecodeWasmModule_Isolate_ptr(
-                &raw mut result,
+                result,
                 isolate,
                 enabled_features,
                 Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(bytes)),
@@ -1329,33 +1304,30 @@ impl WasmEngine {
                 decoding_method::kSync,
                 &raw mut detected_features,
             );
-            let _result = rt::guard(&raw mut result);
-            if Result__shared_ptr_WasmModule::failed(&raw const result) {
-                ErrorThrower::CompileFailed(thrower, Result__shared_ptr_WasmModule::error_const(&raw const result));
+            let _result = rt::guard(result);
+            if Result__shared_ptr_WasmModule::failed(result) {
+                ErrorThrower::CompileFailed(thrower, Result__shared_ptr_WasmModule::error_const(result));
                 return MaybeDirectHandle_WasmModuleObject::new();
             }
             shared_ptr_WasmModule::__Cr_op_assign_shared_ptr_WasmModule_ref_7050f(
                 &raw mut module,
-                Result__shared_ptr_WasmModule::value(&raw mut result),
+                Result__shared_ptr_WasmModule::value(result),
             );
             {
-                let mut error = rt::room!(WasmError);
+                rt::local!(error, WasmError);
                 ValidateAndSetBuiltinImports(
-                    &raw mut error,
+                    error,
                     module.get(),
                     Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(bytes)),
                     compile_imports,
                     &raw mut detected_features,
                 );
-                let _error = rt::guard(&raw mut error);
-                if WasmError::to_bool(&raw const error) {
+                let _error = rt::guard(error);
+                if WasmError::to_bool(error) {
                     ErrorThrower::CompileError(
                         thrower,
                         c"%s @+%u".as_ptr(),
-                        rt::va!(
-                            string::c_str(WasmError::message(&raw const error)),
-                            WasmError::offset(&raw const error)
-                        ),
+                        rt::va!(string::c_str(WasmError::message(error)), WasmError::offset(error)),
                     );
                     return MaybeDirectHandle_WasmModuleObject::new();
                 }
@@ -1433,26 +1405,20 @@ impl WasmEngine {
         imports: MaybeDirectHandle_JSReceiver,
     ) {
         let _resolver = rt::guard(&raw mut resolver);
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"WebAssembly.instantiate()".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"WebAssembly.instantiate()".as_ptr());
+        let _thrower = rt::guard(thrower);
         // Instantiate a TryCatch so that caught exceptions won't propagate out.
         // They will still be set as exceptions on the isolate.
         // TODO(clemensb): Avoid TryCatch, use Execution::TryCall internally to invoke
         // start function and report thrown exception explicitly via out argument.
-        let mut catcher = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut catcher, isolate as *mut crate::include::v8_isolate::Isolate);
-        let _catcher = rt::guard(&raw mut catcher);
-        TryCatch::SetVerbose(&raw mut catcher, false);
-        TryCatch::SetCaptureMessage(&raw mut catcher, false);
-        let instance_object = Self::SyncInstantiate(
-            this,
-            isolate,
-            &raw mut thrower,
-            module_object,
-            imports,
-            MaybeDirectHandle_Map::new(),
-        );
+        rt::local!(catcher, TryCatch);
+        TryCatch::ctor(catcher, isolate as *mut crate::include::v8_isolate::Isolate);
+        let _catcher = rt::guard(catcher);
+        TryCatch::SetVerbose(catcher, false);
+        TryCatch::SetCaptureMessage(catcher, false);
+        let instance_object =
+            Self::SyncInstantiate(this, isolate, thrower, module_object, imports, MaybeDirectHandle_Map::new());
         if !instance_object.is_null() {
             let this_1 = resolver.op_arrow();
             ((**(this_1 as *const *const InstantiationResultResolver_vtable)).OnInstantiationSucceeded)(
@@ -1462,7 +1428,7 @@ impl WasmEngine {
             return;
         }
         if Isolate::has_exception(isolate) {
-            ErrorThrower::Reset(&raw mut thrower);
+            ErrorThrower::Reset(thrower);
             if Isolate::is_execution_terminating(isolate) {
                 return;
             }
@@ -1482,9 +1448,7 @@ impl WasmEngine {
             let this_3 = resolver.op_arrow();
             ((**(this_3 as *const *const InstantiationResultResolver_vtable)).OnInstantiationFailed)(
                 this_3,
-                rt::same_bytes(DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(
-                    &raw mut thrower,
-                ))),
+                rt::same_bytes(DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(thrower))),
             );
         }
     }
@@ -1503,9 +1467,9 @@ impl WasmEngine {
             __atomic_base_i32_1::fetch_add(&raw mut (*this).next_compilation_id_.base, 1, memory_order_seq_cst);
         if FlagValues::wasm_jitless.to_bool() {
             // Asynchronous compilation disabled; fall back on synchronous compilation.
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, api_method_name_for_errors);
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, api_method_name_for_errors);
+            let _thrower = rt::guard(thrower);
             let mut module_object = MaybeDirectHandle_WasmModuleObject::new();
             {
                 rt::temp!(t_1, CompileTimeImports);
@@ -1516,7 +1480,7 @@ impl WasmEngine {
                     isolate,
                     enabled,
                     t_1.live(),
-                    &raw mut thrower,
+                    thrower,
                     {
                         UniqueArray_const_u8::ctor_const_u8(t_2.p(), bytes);
                         t_2.live()
@@ -1525,12 +1489,12 @@ impl WasmEngine {
                     MaybeDirectHandle_Map::new(),
                 );
             }
-            if ErrorThrower::error(&raw const thrower) {
+            if ErrorThrower::error(thrower) {
                 let this_3 = resolver.op_arrow();
                 ((**(this_3 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
                     this_3,
                     rt::same_bytes(DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(
-                        &raw mut thrower,
+                        thrower,
                     ))),
                 );
                 return;
@@ -1565,7 +1529,7 @@ impl WasmEngine {
             let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
             StreamingDecoder::InitializeIsolateSpecificInfo(streaming_decoder.op_arrow(), isolate);
             let rng = Isolate::random_number_generator(isolate);
-            rt::large!(ranges, SmallVector_Vector_const_u8_16);
+            rt::local!(ranges, SmallVector_Vector_const_u8_16);
             SmallVector_Vector_const_u8_16::ctor(ranges);
             let _ranges = rt::guard(ranges);
             if !UniqueArray_const_u8::empty(bytes) {
@@ -1724,9 +1688,9 @@ impl WasmEngine {
                 __hash_const_iterator_a11d::op_inc(&raw mut begin_1);
             }
         }
-        let mut ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut ref_scope);
-        let _ref_scope = rt::guard(&raw mut ref_scope);
+        rt::local!(ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(ref_scope);
+        let _ref_scope = rt::guard(ref_scope);
         for native_module in rt::each(
             vector_shared_ptr_NativeModule::begin(&raw mut native_modules).__i_,
             vector_shared_ptr_NativeModule::end(&raw mut native_modules).__i_,
@@ -1801,9 +1765,9 @@ impl WasmEngine {
                 DebugInfo::RemoveIsolate(NativeModule::GetDebugInfo((*native_module).op_arrow()), isolate);
             }
             if remove_debug_code {
-                let mut ref_scope = rt::room!(WasmCodeRefScope);
-                WasmCodeRefScope::ctor(&raw mut ref_scope);
-                let _ref_scope = rt::guard(&raw mut ref_scope);
+                rt::local!(ref_scope, WasmCodeRefScope);
+                WasmCodeRefScope::ctor(ref_scope);
+                let _ref_scope = rt::guard(ref_scope);
                 NativeModule::RemoveCompiledCode(
                     (*native_module).op_arrow(),
                     native_module_remove_filter::kRemoveDebugCode,
@@ -1864,7 +1828,7 @@ pub unsafe fn CreateWasmScript(
     } else {
         // Limit the printed hash to 8 characters.
         let hash = GetWireBytesHash(wire_bytes) as u32;
-        rt::large!(buffer, array_i8_32);
+        rt::local!(buffer, array_i8_32);
         if (*module).name.is_empty() {
             // Build the URL in the form "wasm://wasm/<hash>".
             let url_len = SNPrintF(span_i8::new_i8_32(buffer), c"wasm://wasm/%08x".as_ptr(), rt::va!(hash));
@@ -2073,9 +2037,9 @@ impl WasmEngine {
         // NativeModule.
         let mut native_modules = vector_shared_ptr_NativeModule::new();
         let _native_modules = rt::guard(&raw mut native_modules);
-        let mut ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut ref_scope);
-        let _ref_scope = rt::guard(&raw mut ref_scope);
+        rt::local!(ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(ref_scope);
+        let _ref_scope = rt::guard(ref_scope);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let mut begin_1 = unordered_map_NativeModule_ptr_9eca::begin(&raw mut (*this).native_modules_);
         let end_1 = unordered_map_NativeModule_ptr_9eca::end(&raw mut (*this).native_modules_);
@@ -2131,7 +2095,7 @@ impl WasmEngine {
     pub unsafe fn DumpAndResetTurboStatistics(this: *mut Self) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         if !op_eq_CompilationStatistics((*this).compilation_stats_, std::ptr::null_mut::<rt::c_void>()) {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os = rt::guard(os);
             ostream::__Cr_op_shl_fn_54236(
@@ -2462,12 +2426,12 @@ impl WasmEngine {
         // deadlock when code actually dies, as that requires taking the {mutex_}.
         // Also, keep the NativeModules themselves alive. The isolate is shutting
         // down, so the heap will not do that any more.
-        let mut native_modules_with_code_to_log = rt::room!(set_shared_ptr_NativeModule);
-        set_shared_ptr_NativeModule::ctor(&raw mut native_modules_with_code_to_log);
-        let _native_modules_with_code_to_log = rt::guard(&raw mut native_modules_with_code_to_log);
-        let mut code_ref_scope_for_dead_code = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope_for_dead_code);
-        let _code_ref_scope_for_dead_code = rt::guard(&raw mut code_ref_scope_for_dead_code);
+        rt::local!(native_modules_with_code_to_log, set_shared_ptr_NativeModule);
+        set_shared_ptr_NativeModule::ctor(native_modules_with_code_to_log);
+        let _native_modules_with_code_to_log = rt::guard(native_modules_with_code_to_log);
+        rt::local!(code_ref_scope_for_dead_code, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope_for_dead_code);
+        let _code_ref_scope_for_dead_code = rt::guard(code_ref_scope_for_dead_code);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         // Lookup the IsolateInfo; do not remove it yet (that happens below).
         let isolates_it = unordered_map_Isolate_ptr_ab09::find(&raw mut (*this).isolates_, &raw const isolate);
@@ -2517,7 +2481,7 @@ impl WasmEngine {
             let code_to_log: *mut WasmEngine_IsolateInfo_CodeToLogPerModule = get_1_4588(parts);
             if !op_eq_NativeModule((*code_to_log).native_module, std::ptr::null_mut::<rt::c_void>()) {
                 set_shared_ptr_NativeModule::insert(
-                    &raw mut native_modules_with_code_to_log,
+                    native_modules_with_code_to_log,
                     &raw mut (*code_to_log).native_module,
                 );
             }
@@ -2799,7 +2763,7 @@ impl WasmEngine {
                         WasmCode::LogCode(code, isolate, rt::EMPTY.as_ptr(), -1);
                     }
                 } else {
-                    rt::large!(scripts, SmallVector_ScriptData_2);
+                    rt::local!(scripts, SmallVector_ScriptData_2);
                     SmallVector_ScriptData_2::ctor(scripts);
                     let _scripts = rt::guard(scripts);
                     {
@@ -3003,9 +2967,9 @@ impl WasmEngine {
             }
         }
         if remove_all_code {
-            let mut ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut ref_scope);
-            let _ref_scope = rt::guard(&raw mut ref_scope);
+            rt::local!(ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(ref_scope);
+            let _ref_scope = rt::guard(ref_scope);
             NativeModule::RemoveCompiledCode(native_module, native_module_remove_filter::kRemoveNonDebugCode);
         }
     }
@@ -3227,9 +3191,9 @@ pub unsafe fn ReportLiveCodeFromFrameForGC(
 
 impl WasmEngine {
     pub unsafe fn ReportLiveCodeFromStackForGC(this: *mut Self, isolate: *mut Isolate) {
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         let mut live_wasm_code = unordered_set_WasmCode_ptr::new();
         let _live_wasm_code = rt::guard(&raw mut live_wasm_code);
         let range_1: *mut vector_unique_ptr_StackMemory = Isolate::wasm_stacks(isolate);
@@ -3261,27 +3225,27 @@ impl WasmEngine {
                 continue;
             }
             {
-                let mut it = rt::room!(StackFrameIterator);
-                StackFrameIterator::ctor_StackMemory_ptr(&raw mut it, isolate, (*stack).get());
-                while !StackFrameIteratorBase::done(&raw const it.base) {
-                    let frame = StackFrameIterator::frame(&raw const it);
+                rt::local!(it, StackFrameIterator);
+                StackFrameIterator::ctor_StackMemory_ptr(it, isolate, (*stack).get());
+                while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                    let frame = StackFrameIterator::frame(it);
                     ReportLiveCodeFromFrameForGC(isolate, frame, &raw mut live_wasm_code);
-                    StackFrameIterator::Advance(&raw mut it);
+                    StackFrameIterator::Advance(it);
                 }
             }
         }
         {
-            let mut it = rt::room!(StackFrameIterator);
+            rt::local!(it, StackFrameIterator);
             StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr_FirstStackOnly(
-                &raw mut it,
+                it,
                 isolate,
                 Isolate::thread_local_top(isolate),
                 StackFrameIterator_FirstStackOnly { _empty: 0 },
             );
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                let frame = StackFrameIterator::frame(&raw const it);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                let frame = StackFrameIterator::frame(it);
                 ReportLiveCodeFromFrameForGC(isolate, frame, &raw mut live_wasm_code);
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
         CheckNoArchivedThreads(isolate);

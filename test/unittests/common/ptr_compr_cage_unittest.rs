@@ -139,7 +139,7 @@ impl PtrComprCageTest_PtrComprCageAndIsolateRoot_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -258,7 +258,7 @@ impl PtrComprCageTest_PtrComprCageCodeRange_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -387,7 +387,7 @@ impl PtrComprCageTest_SharedPtrComprCage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -497,7 +497,7 @@ impl PtrComprCageTest_SharedPtrComprCageCodeRange_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -621,7 +621,7 @@ impl IsolateAllocatingThread {
     pub unsafe fn Run(this: *mut Self) {
         let mut isolates = vector_Isolate_ptr::new();
         let _isolates = rt::guard(&raw mut isolates);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator_;
@@ -684,7 +684,7 @@ impl PtrComprCageTest_SharedPtrComprCageRace_Test {
         // Repeat twice to enforce multiple initializations of CodeRange instances.
         let kRepeats: i32 = 2;
         for _ in 0..kRepeats {
-            rt::large!(create_params, Isolate_CreateParams);
+            rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
             let _create_params = rt::guard(create_params);
             (*create_params).array_buffer_allocator =

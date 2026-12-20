@@ -64,22 +64,22 @@ impl GlobalContext {
         (*this).macros_for_cc_debug_output_ = vector_pair_TorqueMacro_ptr_SourceId::new();
         set_pair_TorqueMacro_ptr_SourceId::ctor(&raw mut (*this).macros_for_cc_debug_output_set_);
         (*this).instance_types_initialized_ = false;
-        let mut current_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(current_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_mutrtcvoid(
-            &raw mut current_scope,
+            current_scope,
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
-        let _current_scope = rt::guard(&raw mut current_scope);
-        let mut current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+        let _current_scope = rt::guard(current_scope);
+        rt::local!(current_source_position, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-            &raw mut current_source_position,
+            current_source_position,
             &mut SourcePosition {
                 source: *ContextualVariable_CurrentSourceFile_SourceId::Get(),
                 start: LineAndColumn::Invalid(),
                 end: LineAndColumn::Invalid(),
             },
         );
-        let _current_source_position = rt::guard(&raw mut current_source_position);
+        let _current_source_position = rt::guard(current_source_position);
         (*this).default_namespace_ =
             Self::RegisterDeclarable_Namespace(this, make_unique_Namespace_i8_ptr_ref_0(*kBaseNamespaceName.p()));
     }

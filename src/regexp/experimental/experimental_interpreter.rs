@@ -189,7 +189,7 @@ impl FilterGroups {
         bytecode: Vector_const_Instruction,
         zone: *mut Zone,
     ) -> Vector_i32 {
-        rt::large_temp!(t_1, Self);
+        rt::temp!(t_1, Self);
         Self::ctor(t_1.p(), pc, bytecode, zone);
         Self::Run(t_1.live(), registers, quantifiers_clocks, capture_clocks, lookaround_clocks, filtered_registers)
     }
@@ -3433,7 +3433,7 @@ impl ExperimentalRegExpInterpreter {
             String_::GetFlatContent(&raw mut t_1, input.op_arrow(), &raw const no_gc);
             String__FlatContent::IsOneByte(&raw mut t_1)
         } {
-            rt::large!(interpreter, NfaInterpreter_u8);
+            rt::local!(interpreter, NfaInterpreter_u8);
             NfaInterpreter_u8::ctor(
                 interpreter,
                 isolate,
@@ -3447,7 +3447,7 @@ impl ExperimentalRegExpInterpreter {
             let _interpreter = rt::guard(interpreter);
             NfaInterpreter_u8::FindMatches(interpreter, output_registers, output_register_count)
         } else {
-            rt::large!(interpreter, NfaInterpreter_u16);
+            rt::local!(interpreter, NfaInterpreter_u16);
             NfaInterpreter_u16::ctor(
                 interpreter,
                 isolate,

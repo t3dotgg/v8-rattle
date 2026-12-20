@@ -146,31 +146,31 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
+        rt::local!(simplified, SimplifiedOperatorBuilder);
         SimplifiedOperatorBuilder::ctor(
-            &raw mut simplified,
+            simplified,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             Self::javascript(this),
-            &raw mut simplified,
-            &raw mut machine,
+            simplified,
+            machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -181,17 +181,17 @@ impl JSCallReducerTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(JSCallReducer);
+        rt::local!(reducer, JSCallReducer);
         JSCallReducer::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             base_Flags_Flag_u32_6ef9c::new_Flag(JSCallReducer::kNoFlags),
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        JSCallReducer::Reduce(&raw mut reducer, node)
+        let _reducer = rt::guard(reducer);
+        JSCallReducer::Reduce(reducer, node)
     }
 
     #[inline]
@@ -337,9 +337,9 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn op_name_for(ret: *mut string, this: *mut Self, fnc: *const i8) {
-        let mut string_fnc = rt::room!(string);
-        string::ctor_0(&raw mut string_fnc, fnc, rt::zeroed!(allocator_i8));
-        let _string_fnc = rt::guard(&raw mut string_fnc);
+        rt::local!(string_fnc, string);
+        string::ctor_0(string_fnc, fnc, rt::zeroed!(allocator_i8));
+        let _string_fnc = rt::guard(string_fnc);
         let initial = toupper(*fnc.add(0) as i32) as i8;
         {
             rt::temp!(t_2, string);
@@ -354,7 +354,7 @@ impl JSCallReducerTest {
                 initial,
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
-                string::substr(t_3.p(), &raw const string_fnc, 1, usize::MAX);
+                string::substr(t_3.p(), string_fnc, 1, usize::MAX);
                 t_3.live()
             });
         }
@@ -362,23 +362,18 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn Call(this: *mut Self, arity: i32) -> *const Operator {
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut spec_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        FeedbackVectorSpec::AddCallICSlot(&raw mut spec_);
-        let vector = FeedbackVector::NewForTesting(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            &raw const spec_,
-        );
-        let mut feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor_Handle_FeedbackVector(&raw mut feedback, vector, FeedbackSlot::new_i32(0));
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        FeedbackVectorSpec::AddCallICSlot(spec_);
+        let vector =
+            FeedbackVector::NewForTesting(TestWithNativeContext::isolate(this as *const TestWithNativeContext), spec_);
+        rt::local!(feedback, FeedbackSource);
+        FeedbackSource::ctor_Handle_FeedbackVector(feedback, vector, FeedbackSlot::new_i32(0));
         JSOperatorBuilder::Call(
             Self::javascript(this),
             JSCallOrConstructNode::ArityForArgc(arity) as usize,
             &CallFrequency::new(),
-            &raw const feedback,
+            feedback,
             convert_receiver_mode::kAny,
             speculation_mode::kAllowSpeculation,
             call_feedback_relation::kTarget,
@@ -1190,11 +1185,11 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
             let mut fnc_done: bool = false;
             while !fnc_done {
                 {
-                    let mut gtest_trace_223 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_223, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_223,
+                            gtest_trace_223,
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             223,
                             Message::op_shl_const_i8(
@@ -1212,7 +1207,7 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_223 = rt::guard(&raw mut gtest_trace_223);
+                    let _gtest_trace_223 = rt::guard(gtest_trace_223);
                     while !fnc_done {
                         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1427,11 +1422,11 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
             let mut fnc_done: bool = false;
             while !fnc_done {
                 {
-                    let mut gtest_trace_251 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_251, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_251,
+                            gtest_trace_251,
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             251,
                             Message::op_shl_const_i8(
@@ -1449,7 +1444,7 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_251 = rt::guard(&raw mut gtest_trace_251);
+                    let _gtest_trace_251 = rt::guard(gtest_trace_251);
                     while !fnc_done {
                         let jsfunction: *mut Node = {
                             rt::temp!(t_2, string);

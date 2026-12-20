@@ -81,20 +81,16 @@ impl SharedArrayBufferBuiltinsAssembler {
             shift,
         );
         if shift != 0 {
-            let mut offset_var = rt::room!(TypedCodeAssemblerVariable_WordT);
-            TypedCodeAssemblerVariable_WordT::ctor(
-                &raw mut offset_var,
-                offset,
-                &raw mut (*this).base.base_CodeAssembler,
-            );
-            let _offset_var = rt::guard(&raw mut offset_var);
-            let mut no_mask = rt::room!(CodeAssemblerLabel);
+            rt::local!(offset_var, TypedCodeAssemblerVariable_WordT);
+            TypedCodeAssemblerVariable_WordT::ctor(offset_var, offset, &raw mut (*this).base.base_CodeAssembler);
+            let _offset_var = rt::guard(offset_var);
+            rt::local!(no_mask, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut no_mask,
+                no_mask,
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _no_mask = rt::guard(&raw mut no_mask);
+            let _no_mask = rt::guard(no_mask);
             // Use UniqueInt32Constant instead of BoolConstant here in order to ensure
             // that the graph structure does not depend on the value of the predicate
             // (BoolConstant uses cached nodes).
@@ -104,23 +100,23 @@ impl SharedArrayBufferBuiltinsAssembler {
                     &raw mut (*this).base.base_CodeAssembler,
                     kRequiresTypedArrayAccessMasks as i32,
                 )),
-                &raw mut no_mask,
+                no_mask,
                 goto_hint::kNone,
             );
             TypedCodeAssemblerVariable_WordT::op_assign(
-                &raw mut offset_var,
+                offset_var,
                 CodeAssembler::WordAnd(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_WordT::value(&raw const offset_var),
+                    TypedCodeAssemblerVariable_WordT::value(offset_var),
                     TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrConstant(
                         &raw mut (*this).base.base_CodeAssembler,
                         kBoundedSizeMask,
                     )),
                 ),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut no_mask);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut no_mask);
-            offset = TypedCodeAssemblerVariable_WordT::value(&raw const offset_var);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, no_mask);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, no_mask);
+            offset = TypedCodeAssemblerVariable_WordT::value(offset_var);
         }
         CodeAssembler::Unsigned(&raw mut (*this).base.base_CodeAssembler, offset)
     }
@@ -135,20 +131,16 @@ impl SharedArrayBufferBuiltinsAssembler {
         fail: *mut CodeAssemblerLabel,
         access_mode: TypedArrayAccessMode,
     ) {
-        let mut not_float_or_clamped = rt::room!(CodeAssemblerLabel);
+        rt::local!(not_float_or_clamped, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut not_float_or_clamped,
+            not_float_or_clamped,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _not_float_or_clamped = rt::guard(&raw mut not_float_or_clamped);
-        let mut invalid = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut invalid,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _invalid = rt::guard(&raw mut invalid);
+        let _not_float_or_clamped = rt::guard(not_float_or_clamped);
+        rt::local!(invalid, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(invalid, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _invalid = rt::guard(invalid);
         // Fail if it is not a heap object.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -156,7 +148,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(maybe_array),
             )),
-            &raw mut invalid,
+            invalid,
             goto_hint::kNone,
         );
         // Fail if the array's instance type is not JSTypedArray.
@@ -171,27 +163,23 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSTypedArrayMap(this as *mut CodeStubAssembler, map)),
-            &raw mut invalid,
+            invalid,
             goto_hint::kNone,
         );
         let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(
             &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, maybe_array, rt::EMPTY.as_ptr()),
         );
-        let mut ok = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut ok,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _ok = rt::guard(&raw mut ok);
+        rt::local!(ok, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(ok, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _ok = rt::guard(ok);
         CodeStubAssembler::IsJSArrayBufferViewValid(
             this as *mut CodeStubAssembler,
             TNode_JSArrayBufferView::new_JSTypedArray(array),
             access_mode,
-            &raw mut ok,
+            ok,
             fail,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut ok);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ok);
         // clang-format off
         let elements_kind = CodeStubAssembler::GetNonRabGsabElementsKind(
             this as *mut CodeStubAssembler,
@@ -207,11 +195,11 @@ impl SharedArrayBufferBuiltinsAssembler {
                     LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32,
                 )),
             )),
-            &raw mut not_float_or_clamped,
-            &raw mut invalid,
+            not_float_or_clamped,
+            invalid,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut invalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
             context,
@@ -220,7 +208,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             optional_TNode_Object::new_nullopt_t(nullopt),
             optional_TNode_Object::new_nullopt_t(nullopt),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut not_float_or_clamped);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, not_float_or_clamped);
         *out_elements_kind = elements_kind;
         let array_buffer = CodeStubAssembler::GetTypedArrayBuffer(this as *mut CodeStubAssembler, context, array);
         let backing_store =
@@ -245,33 +233,29 @@ impl SharedArrayBufferBuiltinsAssembler {
         context: TNode_Context,
         elements_kind: TNode_Int32T,
     ) -> TNode_UintPtrT {
-        let mut done = rt::room!(CodeAssemblerLabel);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
+        rt::local!(range_error, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut done,
+            range_error,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _done = rt::guard(&raw mut done);
-        let mut range_error = rt::room!(CodeAssemblerLabel);
+        let _range_error = rt::guard(range_error);
+        rt::local!(unreachable, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut range_error,
+            unreachable,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _range_error = rt::guard(&raw mut range_error);
-        let mut unreachable = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut unreachable,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _unreachable = rt::guard(&raw mut unreachable);
+        let _unreachable = rt::guard(unreachable);
         // 1. Let length be TypedArrayLength(taRecord).
         let array_length = CodeStubAssembler::LoadJSTypedArrayLengthAndValidate(
             this as *mut CodeStubAssembler,
             array,
             typed_array_access_mode::kRead,
-            &raw mut unreachable,
+            unreachable,
             optional_TNode_Int32T::new_TNode_Int32T_ref_0(elements_kind),
         );
         // 2. Let accessIndex be ? ToIndex(requestIndex).
@@ -279,7 +263,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             context,
             index,
-            &raw mut range_error,
+            range_error,
         );
         // 3. Assert: accessIndex ≥ 0.
         // 4. If accessIndex ≥ length, throw a RangeError exception.
@@ -290,14 +274,14 @@ impl SharedArrayBufferBuiltinsAssembler {
                 TNode_WordT::new_UintPtrT(index_uintptr),
                 TNode_WordT::new_UintPtrT(array_length),
             )),
-            &raw mut done,
-            &raw mut range_error,
+            done,
+            range_error,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut unreachable);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, unreachable);
         // This should not happen, since we've just called ValidateIntegerTypedArray.
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut range_error);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, range_error);
         CodeStubAssembler::ThrowRangeError(
             this as *mut CodeStubAssembler,
             context,
@@ -306,7 +290,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             optional_TNode_Object::new_nullopt_t(nullopt),
             optional_TNode_Object::new_nullopt_t(nullopt),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         index_uintptr
     }
 
@@ -319,20 +303,12 @@ impl SharedArrayBufferBuiltinsAssembler {
         elements_kind: TNode_Int32T,
         detached_or_out_of_bounds: *mut CodeAssemblerLabel,
     ) {
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut done,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _done = rt::guard(&raw mut done);
-        let mut range_error = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut range_error,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _range_error = rt::guard(&raw mut range_error);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
+        rt::local!(range_error, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(range_error, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _range_error = rt::guard(range_error);
         // 2. Let taRecord be ? ValidateTypedArrayBounds(typedArray, ~unordered~).
         let array_length = CodeStubAssembler::LoadJSTypedArrayLengthAndValidate(
             this as *mut CodeStubAssembler,
@@ -350,11 +326,11 @@ impl SharedArrayBufferBuiltinsAssembler {
                 TNode_WordT::new_UintPtrT(index_word),
                 TNode_WordT::new_UintPtrT(array_length),
             )),
-            &raw mut done,
-            &raw mut range_error,
+            done,
+            range_error,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut range_error);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, range_error);
         CodeStubAssembler::ThrowRangeError(
             this as *mut CodeStubAssembler,
             context,
@@ -366,7 +342,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             optional_TNode_Object::new_nullopt_t(nullopt),
             optional_TNode_Object::new_nullopt_t(nullopt),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
     pub unsafe fn BigIntFromSigned64(this: *mut Self, signed64: TNode_IntPtrT) -> TNode_BigInt {
@@ -414,13 +390,13 @@ impl AtomicsLoadAssembler {
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
-        let mut validate_failed = rt::room!(CodeAssemblerLabel);
+        rt::local!(validate_failed, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut validate_failed,
+            validate_failed,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _validate_failed = rt::guard(&raw mut validate_failed);
+        let _validate_failed = rt::guard(validate_failed);
         let mut elements_kind = TNode_Int32T::new();
         let mut backing_store = TNode_RawPtrT::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
@@ -429,7 +405,7 @@ impl AtomicsLoadAssembler {
             context,
             &raw mut elements_kind,
             &raw mut backing_store,
-            &raw mut validate_failed,
+            validate_failed,
             typed_array_access_mode::kRead,
         );
         let array =
@@ -452,74 +428,42 @@ impl AtomicsLoadAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
         // Steps 3-5.
         //
         // (Not copied from ecma262 due to the axiomatic nature of the memory model.)
-        let mut i8_ = rt::room!(CodeAssemblerLabel);
+        rt::local!(i8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i8 = rt::guard(i8_);
+        rt::local!(u8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u8 = rt::guard(u8_);
+        rt::local!(i16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i16 = rt::guard(i16_);
+        rt::local!(u16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u16 = rt::guard(u16_);
+        rt::local!(i32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i32 = rt::guard(i32_);
+        rt::local!(u32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u32 = rt::guard(u32_);
+        rt::local!(i64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i64 = rt::guard(i64_);
+        rt::local!(u64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u64 = rt::guard(u64_);
+        rt::local!(other, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut i8_,
+            other,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _i8 = rt::guard(&raw mut i8_);
-        let mut u8_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u8_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u8 = rt::guard(&raw mut u8_);
-        let mut i16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i16 = rt::guard(&raw mut i16_);
-        let mut u16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u16 = rt::guard(&raw mut u16_);
-        let mut i32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i32 = rt::guard(&raw mut i32_);
-        let mut u32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u32 = rt::guard(&raw mut u32_);
-        let mut i64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i64 = rt::guard(&raw mut i64_);
-        let mut u64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u64 = rt::guard(&raw mut u64_);
-        let mut other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut other,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _other = rt::guard(&raw mut other);
+        let _other = rt::guard(other);
         let mut case_values: [i32; 8] = [
             INT8_ELEMENTS as i32,
             UINT8_ELEMENTS as i32,
@@ -530,25 +474,16 @@ impl AtomicsLoadAssembler {
             BIGINT64_ELEMENTS as i32,
             BIGUINT64_ELEMENTS as i32,
         ];
-        let mut case_labels: [*mut CodeAssemblerLabel; 8] = [
-            &raw mut i8_,
-            &raw mut u8_,
-            &raw mut i16_,
-            &raw mut u16_,
-            &raw mut i32_,
-            &raw mut u32_,
-            &raw mut i64_,
-            &raw mut u64_,
-        ];
+        let mut case_labels: [*mut CodeAssemblerLabel; 8] = [i8_, u8_, i16_, u16_, i32_, u32_, i64_, u64_];
         CodeAssembler::Switch(
             &raw mut (*this).base.base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut other,
+            other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 8]>(),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -561,7 +496,7 @@ impl AtomicsLoadAssembler {
                 )),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -574,7 +509,7 @@ impl AtomicsLoadAssembler {
                 )),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -591,7 +526,7 @@ impl AtomicsLoadAssembler {
                 )),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -608,7 +543,7 @@ impl AtomicsLoadAssembler {
                 )),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
@@ -625,7 +560,7 @@ impl AtomicsLoadAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
@@ -642,7 +577,7 @@ impl AtomicsLoadAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
@@ -659,7 +594,7 @@ impl AtomicsLoadAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
@@ -676,9 +611,9 @@ impl AtomicsLoadAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut other);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut validate_failed);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
         CodeStubAssembler::ThrowTypeError(
             &raw mut (*this).base.base,
             context,
@@ -723,17 +658,17 @@ impl AtomicsLoadAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsLoad(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsLoadAssembler);
-        AtomicsLoadAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsLoadAssembler);
+        AtomicsLoadAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsLoad".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             287,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsLoad);
-        AtomicsLoadAssembler::GenerateAtomicsLoadImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsLoad);
+        AtomicsLoadAssembler::GenerateAtomicsLoadImpl(assembler);
     }
 }
 
@@ -778,13 +713,13 @@ impl AtomicsStoreAssembler {
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
-        let mut validate_failed = rt::room!(CodeAssemblerLabel);
+        rt::local!(validate_failed, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut validate_failed,
+            validate_failed,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _validate_failed = rt::guard(&raw mut validate_failed);
+        let _validate_failed = rt::guard(validate_failed);
         let mut elements_kind = TNode_Int32T::new();
         let mut backing_store = TNode_RawPtrT::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
@@ -793,7 +728,7 @@ impl AtomicsStoreAssembler {
             context,
             &raw mut elements_kind,
             &raw mut backing_store,
-            &raw mut validate_failed,
+            validate_failed,
             typed_array_access_mode::kWrite,
         );
         let array =
@@ -809,41 +744,25 @@ impl AtomicsStoreAssembler {
             context,
             elements_kind,
         );
-        let mut u8_ = rt::room!(CodeAssemblerLabel);
+        rt::local!(u8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u8 = rt::guard(u8_);
+        rt::local!(u16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u16 = rt::guard(u16_);
+        rt::local!(u32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u32 = rt::guard(u32_);
+        rt::local!(u64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u64 = rt::guard(u64_);
+        rt::local!(other, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut u8_,
+            other,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _u8 = rt::guard(&raw mut u8_);
-        let mut u16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u16 = rt::guard(&raw mut u16_);
-        let mut u32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u32 = rt::guard(&raw mut u32_);
-        let mut u64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u64 = rt::guard(&raw mut u64_);
-        let mut other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut other,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _other = rt::guard(&raw mut other);
+        let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         CodeAssembler::GotoIf(
@@ -856,7 +775,7 @@ impl AtomicsStoreAssembler {
                     INT32_ELEMENTS as i32,
                 )),
             )),
-            &raw mut u64_,
+            u64_,
             goto_hint::kNone,
         );
         // 3. Else, let coerced be 𝔽(? ToIntegerOrInfinity(value)).
@@ -872,7 +791,7 @@ impl AtomicsStoreAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
@@ -890,17 +809,16 @@ impl AtomicsStoreAssembler {
             INT32_ELEMENTS as i32,
             UINT32_ELEMENTS as i32,
         ];
-        let mut case_labels: [*mut CodeAssemblerLabel; 6] =
-            [&raw mut u8_, &raw mut u8_, &raw mut u16_, &raw mut u16_, &raw mut u32_, &raw mut u32_];
+        let mut case_labels: [*mut CodeAssemblerLabel; 6] = [u8_, u8_, u16_, u16_, u32_, u32_];
         CodeAssembler::Switch(
             &raw mut (*this).base.base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut other,
+            other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 6]>(),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::AtomicStore(
             &raw mut (*this).base.base.base_CodeAssembler,
             machine_representation::kWord8,
@@ -917,7 +835,7 @@ impl AtomicsStoreAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(value_integer),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::AtomicStore(
             &raw mut (*this).base.base.base_CodeAssembler,
             machine_representation::kWord16,
@@ -934,7 +852,7 @@ impl AtomicsStoreAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(value_integer),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::AtomicStore(
             &raw mut (*this).base.base.base_CodeAssembler,
             machine_representation::kWord32,
@@ -951,7 +869,7 @@ impl AtomicsStoreAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(value_integer),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         let value_bigint =
@@ -963,24 +881,24 @@ impl AtomicsStoreAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
-        let mut var_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_low, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_low = rt::guard(&raw mut var_low);
-        let mut var_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_high, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_high = rt::guard(&raw mut var_high);
+        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_low = rt::guard(var_low);
+        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
             value_bigint,
-            &raw mut var_low,
-            &raw mut var_high,
+            var_low,
+            var_high,
         );
         let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
             TNode_UintPtrT::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_high)
+            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
         };
         CodeAssembler::AtomicStore64(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -991,16 +909,16 @@ impl AtomicsStoreAssembler {
                 index_word,
                 3,
             )),
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low),
+            TypedCodeAssemblerVariable_UintPtrT::value(var_low),
             high,
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(value_bigint),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut other);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut validate_failed);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
         CodeStubAssembler::ThrowTypeError(
             &raw mut (*this).base.base,
             context,
@@ -1045,17 +963,17 @@ impl AtomicsStoreAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsStore(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsStoreAssembler);
-        AtomicsStoreAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsStoreAssembler);
+        AtomicsStoreAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsStore".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             366,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsStore);
-        AtomicsStoreAssembler::GenerateAtomicsStoreImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsStore);
+        AtomicsStoreAssembler::GenerateAtomicsStoreImpl(assembler);
     }
 }
 
@@ -1100,13 +1018,13 @@ impl AtomicsExchangeAssembler {
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
-        let mut validate_failed = rt::room!(CodeAssemblerLabel);
+        rt::local!(validate_failed, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut validate_failed,
+            validate_failed,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _validate_failed = rt::guard(&raw mut validate_failed);
+        let _validate_failed = rt::guard(validate_failed);
         let mut elements_kind = TNode_Int32T::new();
         let mut backing_store = TNode_RawPtrT::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
@@ -1115,7 +1033,7 @@ impl AtomicsExchangeAssembler {
             context,
             &raw mut elements_kind,
             &raw mut backing_store,
-            &raw mut validate_failed,
+            validate_failed,
             typed_array_access_mode::kWrite,
         );
         let array =
@@ -1131,76 +1049,40 @@ impl AtomicsExchangeAssembler {
             context,
             elements_kind,
         );
-        let mut i8_ = rt::room!(CodeAssemblerLabel);
+        rt::local!(i8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i8 = rt::guard(i8_);
+        rt::local!(u8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u8 = rt::guard(u8_);
+        rt::local!(i16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i16 = rt::guard(i16_);
+        rt::local!(u16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u16 = rt::guard(u16_);
+        rt::local!(i32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i32 = rt::guard(i32_);
+        rt::local!(u32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u32 = rt::guard(u32_);
+        rt::local!(i64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i64 = rt::guard(i64_);
+        rt::local!(u64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u64 = rt::guard(u64_);
+        rt::local!(big, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(big, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _big = rt::guard(big);
+        rt::local!(other, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut i8_,
+            other,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _i8 = rt::guard(&raw mut i8_);
-        let mut u8_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u8_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u8 = rt::guard(&raw mut u8_);
-        let mut i16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i16 = rt::guard(&raw mut i16_);
-        let mut u16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u16 = rt::guard(&raw mut u16_);
-        let mut i32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i32 = rt::guard(&raw mut i32_);
-        let mut u32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u32 = rt::guard(&raw mut u32_);
-        let mut i64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i64 = rt::guard(&raw mut i64_);
-        let mut u64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u64 = rt::guard(&raw mut u64_);
-        let mut big = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut big,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _big = rt::guard(&raw mut big);
-        let mut other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut other,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _other = rt::guard(&raw mut other);
+        let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         CodeAssembler::GotoIf(
@@ -1213,7 +1095,7 @@ impl AtomicsExchangeAssembler {
                     INT32_ELEMENTS as i32,
                 )),
             )),
-            &raw mut big,
+            big,
             goto_hint::kNone,
         );
         // 3. Else, let coerced be 𝔽(? ToIntegerOrInfinity(value)).
@@ -1229,7 +1111,7 @@ impl AtomicsExchangeAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
@@ -1247,17 +1129,16 @@ impl AtomicsExchangeAssembler {
             INT32_ELEMENTS as i32,
             UINT32_ELEMENTS as i32,
         ];
-        let mut case_labels: [*mut CodeAssemblerLabel; 6] =
-            [&raw mut i8_, &raw mut u8_, &raw mut i16_, &raw mut u16_, &raw mut i32_, &raw mut u32_];
+        let mut case_labels: [*mut CodeAssemblerLabel; 6] = [i8_, u8_, i16_, u16_, i32_, u32_];
         CodeAssembler::Switch(
             &raw mut (*this).base.base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut other,
+            other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 6]>(),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1278,7 +1159,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1299,7 +1180,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1320,7 +1201,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1341,7 +1222,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
@@ -1362,7 +1243,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
@@ -1383,7 +1264,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut big);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, big);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         let value_bigint =
@@ -1395,24 +1276,24 @@ impl AtomicsExchangeAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
-        let mut var_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_low, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_low = rt::guard(&raw mut var_low);
-        let mut var_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_high, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_high = rt::guard(&raw mut var_high);
+        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_low = rt::guard(var_low);
+        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
             value_bigint,
-            &raw mut var_low,
-            &raw mut var_high,
+            var_low,
+            var_high,
         );
         let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
             TNode_UintPtrT::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_high)
+            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1424,7 +1305,7 @@ impl AtomicsExchangeAssembler {
                     BIGINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut i64_,
+            i64_,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -1437,11 +1318,11 @@ impl AtomicsExchangeAssembler {
                     BIGUINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut u64_,
+            u64_,
             goto_hint::kNone,
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
@@ -1454,12 +1335,12 @@ impl AtomicsExchangeAssembler {
                         index_word,
                         3,
                     ),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_low),
                     high,
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
@@ -1472,14 +1353,14 @@ impl AtomicsExchangeAssembler {
                         index_word,
                         3,
                     ),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_low),
                     high,
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut other);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut validate_failed);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
         CodeStubAssembler::ThrowTypeError(
             &raw mut (*this).base.base,
             context,
@@ -1524,17 +1405,17 @@ impl AtomicsExchangeAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsExchange(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsExchangeAssembler);
-        AtomicsExchangeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsExchangeAssembler);
+        AtomicsExchangeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsExchange".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             463,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsExchange);
-        AtomicsExchangeAssembler::GenerateAtomicsExchangeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsExchange);
+        AtomicsExchangeAssembler::GenerateAtomicsExchangeImpl(assembler);
     }
 }
 
@@ -1584,13 +1465,13 @@ impl AtomicsCompareExchangeAssembler {
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
-        let mut validate_failed = rt::room!(CodeAssemblerLabel);
+        rt::local!(validate_failed, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut validate_failed,
+            validate_failed,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _validate_failed = rt::guard(&raw mut validate_failed);
+        let _validate_failed = rt::guard(validate_failed);
         let mut elements_kind = TNode_Int32T::new();
         let mut backing_store = TNode_RawPtrT::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
@@ -1599,7 +1480,7 @@ impl AtomicsCompareExchangeAssembler {
             context,
             &raw mut elements_kind,
             &raw mut backing_store,
-            &raw mut validate_failed,
+            validate_failed,
             typed_array_access_mode::kWrite,
         );
         let array =
@@ -1615,76 +1496,40 @@ impl AtomicsCompareExchangeAssembler {
             context,
             elements_kind,
         );
-        let mut i8_ = rt::room!(CodeAssemblerLabel);
+        rt::local!(i8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i8 = rt::guard(i8_);
+        rt::local!(u8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u8_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u8 = rt::guard(u8_);
+        rt::local!(i16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i16 = rt::guard(i16_);
+        rt::local!(u16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u16_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u16 = rt::guard(u16_);
+        rt::local!(i32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i32 = rt::guard(i32_);
+        rt::local!(u32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u32_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u32 = rt::guard(u32_);
+        rt::local!(i64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i64 = rt::guard(i64_);
+        rt::local!(u64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u64_, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u64 = rt::guard(u64_);
+        rt::local!(big, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(big, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _big = rt::guard(big);
+        rt::local!(other, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut i8_,
+            other,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _i8 = rt::guard(&raw mut i8_);
-        let mut u8_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u8_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u8 = rt::guard(&raw mut u8_);
-        let mut i16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i16 = rt::guard(&raw mut i16_);
-        let mut u16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u16_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u16 = rt::guard(&raw mut u16_);
-        let mut i32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i32 = rt::guard(&raw mut i32_);
-        let mut u32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u32_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u32 = rt::guard(&raw mut u32_);
-        let mut i64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i64 = rt::guard(&raw mut i64_);
-        let mut u64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u64_,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u64 = rt::guard(&raw mut u64_);
-        let mut big = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut big,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _big = rt::guard(&raw mut big);
-        let mut other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut other,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _other = rt::guard(&raw mut other);
+        let _other = rt::guard(other);
         // 4. If typedArray.[[ContentType]] is ~bigint~, then
         //   a. Let expected be ? ToBigInt(expectedValue).
         //   b. Let replacement be ? ToBigInt(replacementValue).
@@ -1698,7 +1543,7 @@ impl AtomicsCompareExchangeAssembler {
                     INT32_ELEMENTS as i32,
                 )),
             )),
-            &raw mut big,
+            big,
             goto_hint::kNone,
         );
         // 5. Else,
@@ -1721,7 +1566,7 @@ impl AtomicsCompareExchangeAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
         let old_value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
@@ -1744,17 +1589,16 @@ impl AtomicsCompareExchangeAssembler {
             INT32_ELEMENTS as i32,
             UINT32_ELEMENTS as i32,
         ];
-        let mut case_labels: [*mut CodeAssemblerLabel; 6] =
-            [&raw mut i8_, &raw mut u8_, &raw mut i16_, &raw mut u16_, &raw mut i32_, &raw mut u32_];
+        let mut case_labels: [*mut CodeAssemblerLabel; 6] = [i8_, u8_, i16_, u16_, i32_, u32_];
         CodeAssembler::Switch(
             &raw mut (*this).base.base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut other,
+            other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 6]>(),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1776,7 +1620,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u8_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1798,7 +1642,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1820,7 +1664,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u16_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -1842,7 +1686,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
@@ -1864,7 +1708,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u32_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
@@ -1886,7 +1730,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut big);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, big);
         // 4. If typedArray.[[ContentType]] is ~bigint~, then
         //   a. Let expected be ? ToBigInt(expectedValue).
         //   b. Let replacement be ? ToBigInt(replacementValue).
@@ -1901,41 +1745,41 @@ impl AtomicsCompareExchangeAssembler {
             index_word,
             context,
             elements_kind,
-            &raw mut validate_failed,
+            validate_failed,
         );
-        let mut var_old_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_old_low, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_old_low = rt::guard(&raw mut var_old_low);
-        let mut var_old_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_old_high, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_old_high = rt::guard(&raw mut var_old_high);
-        let mut var_new_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_new_low, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_new_low = rt::guard(&raw mut var_new_low);
-        let mut var_new_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_new_high, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_new_high = rt::guard(&raw mut var_new_high);
+        rt::local!(var_old_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_old_low, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_old_low = rt::guard(var_old_low);
+        rt::local!(var_old_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_old_high, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_old_high = rt::guard(var_old_high);
+        rt::local!(var_new_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_new_low, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_new_low = rt::guard(var_new_low);
+        rt::local!(var_new_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_new_high, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_new_high = rt::guard(var_new_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
             old_value_bigint,
-            &raw mut var_old_low,
-            &raw mut var_old_high,
+            var_old_low,
+            var_old_high,
         );
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
             new_value_bigint,
-            &raw mut var_new_low,
-            &raw mut var_new_high,
+            var_new_low,
+            var_new_high,
         );
         let old_high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
             TNode_UintPtrT::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_old_high)
+            TypedCodeAssemblerVariable_UintPtrT::value(var_old_high)
         };
         let new_high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
             TNode_UintPtrT::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_new_high)
+            TypedCodeAssemblerVariable_UintPtrT::value(var_new_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1947,7 +1791,7 @@ impl AtomicsCompareExchangeAssembler {
                     BIGINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut i64_,
+            i64_,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -1960,11 +1804,11 @@ impl AtomicsCompareExchangeAssembler {
                     BIGUINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut u64_,
+            u64_,
             goto_hint::kNone,
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut i64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, i64_);
         // This uses Uint64() intentionally: AtomicCompareExchange is not implemented
         // for Int64(), which is fine because the machine instruction only cares
         // about words.
@@ -1980,14 +1824,14 @@ impl AtomicsCompareExchangeAssembler {
                         index_word,
                         3,
                     )),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_old_low),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_new_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_old_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_new_low),
                     old_high,
                     new_high,
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut u64_);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
@@ -2000,16 +1844,16 @@ impl AtomicsCompareExchangeAssembler {
                         index_word,
                         3,
                     )),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_old_low),
-                    TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_new_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_old_low),
+                    TypedCodeAssemblerVariable_UintPtrT::value(var_new_low),
                     old_high,
                     new_high,
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut other);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut validate_failed);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
         CodeStubAssembler::ThrowTypeError(
             &raw mut (*this).base.base,
             context,
@@ -2054,17 +1898,17 @@ impl AtomicsCompareExchangeAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsCompareExchange(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsCompareExchangeAssembler);
-        AtomicsCompareExchangeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsCompareExchangeAssembler);
+        AtomicsCompareExchangeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsCompareExchange".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             598,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsCompareExchange);
-        AtomicsCompareExchangeAssembler::GenerateAtomicsCompareExchangeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsCompareExchange);
+        AtomicsCompareExchangeAssembler::GenerateAtomicsCompareExchangeImpl(assembler);
     }
 }
 
@@ -2156,17 +2000,17 @@ impl AtomicsAddAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsAdd(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsAddAssembler);
-        AtomicsAddAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsAddAssembler);
+        AtomicsAddAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsAdd".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             758,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsAdd);
-        AtomicsAddAssembler::GenerateAtomicsAddImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsAdd);
+        AtomicsAddAssembler::GenerateAtomicsAddImpl(assembler);
     }
 }
 
@@ -2258,17 +2102,17 @@ impl AtomicsSubAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsSub(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsSubAssembler);
-        AtomicsSubAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsSubAssembler);
+        AtomicsSubAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsSub".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             760,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsSub);
-        AtomicsSubAssembler::GenerateAtomicsSubImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsSub);
+        AtomicsSubAssembler::GenerateAtomicsSubImpl(assembler);
     }
 }
 
@@ -2360,17 +2204,17 @@ impl AtomicsAndAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsAnd(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsAndAssembler);
-        AtomicsAndAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsAndAssembler);
+        AtomicsAndAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsAnd".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             762,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsAnd);
-        AtomicsAndAssembler::GenerateAtomicsAndImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsAnd);
+        AtomicsAndAssembler::GenerateAtomicsAndImpl(assembler);
     }
 }
 
@@ -2462,17 +2306,17 @@ impl AtomicsOrAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsOr(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsOrAssembler);
-        AtomicsOrAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsOrAssembler);
+        AtomicsOrAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsOr".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             764,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsOr);
-        AtomicsOrAssembler::GenerateAtomicsOrImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsOr);
+        AtomicsOrAssembler::GenerateAtomicsOrImpl(assembler);
     }
 }
 
@@ -2564,17 +2408,17 @@ impl AtomicsXorAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsXor(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AtomicsXorAssembler);
-        AtomicsXorAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AtomicsXorAssembler);
+        AtomicsXorAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AtomicsXor".as_ptr(),
             c"../../src/builtins/builtins-sharedarraybuffer-gen.cc".as_ptr(),
             766,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::AtomicsXor);
-        AtomicsXorAssembler::GenerateAtomicsXorImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::AtomicsXor);
+        AtomicsXorAssembler::GenerateAtomicsXorImpl(assembler);
     }
 }
 
@@ -2596,13 +2440,13 @@ impl SharedArrayBufferBuiltinsAssembler {
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
-        let mut validate_failed = rt::room!(CodeAssemblerLabel);
+        rt::local!(validate_failed, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut validate_failed,
+            validate_failed,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _validate_failed = rt::guard(&raw mut validate_failed);
+        let _validate_failed = rt::guard(validate_failed);
         let mut elements_kind = TNode_Int32T::new();
         let mut backing_store = TNode_RawPtrT::new();
         Self::ValidateIntegerTypedArray(
@@ -2611,83 +2455,43 @@ impl SharedArrayBufferBuiltinsAssembler {
             context,
             &raw mut elements_kind,
             &raw mut backing_store,
-            &raw mut validate_failed,
+            validate_failed,
             access_mode,
         );
         let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(
             &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, maybe_array, rt::EMPTY.as_ptr()),
         );
         let index_word = Self::ValidateAtomicAccess(this, array, index, context, elements_kind);
-        let mut i8_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i8_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i8 = rt::guard(&raw mut i8_);
-        let mut u8_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u8_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u8 = rt::guard(&raw mut u8_);
-        let mut i16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i16_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i16 = rt::guard(&raw mut i16_);
-        let mut u16_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u16_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u16 = rt::guard(&raw mut u16_);
-        let mut i32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i32_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i32 = rt::guard(&raw mut i32_);
-        let mut u32_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u32_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u32 = rt::guard(&raw mut u32_);
-        let mut i64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut i64_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _i64 = rt::guard(&raw mut i64_);
-        let mut u64_ = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut u64_,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _u64 = rt::guard(&raw mut u64_);
-        let mut big = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut big,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _big = rt::guard(&raw mut big);
-        let mut other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut other,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _other = rt::guard(&raw mut other);
+        rt::local!(i8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i8 = rt::guard(i8_);
+        rt::local!(u8_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u8_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u8 = rt::guard(u8_);
+        rt::local!(i16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i16_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i16 = rt::guard(i16_);
+        rt::local!(u16_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u16_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u16 = rt::guard(u16_);
+        rt::local!(i32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i32_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i32 = rt::guard(i32_);
+        rt::local!(u32_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u32_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u32 = rt::guard(u32_);
+        rt::local!(i64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(i64_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _i64 = rt::guard(i64_);
+        rt::local!(u64_, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(u64_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _u64 = rt::guard(u64_);
+        rt::local!(big, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(big, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _big = rt::guard(big);
+        rt::local!(other, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(other, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         CodeAssembler::GotoIf(
@@ -2700,7 +2504,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                     INT32_ELEMENTS as i32,
                 )),
             )),
-            &raw mut big,
+            big,
             goto_hint::kNone,
         );
         // 3. Else, let coerced be 𝔽(? ToIntegerOrInfinity(value)).
@@ -2710,7 +2514,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             value,
         );
         // 4. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
-        Self::RevalidateAtomicAccess(this, array, index_word, context, elements_kind, &raw mut validate_failed);
+        Self::RevalidateAtomicAccess(this, array, index_word, context, elements_kind, validate_failed);
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             this as *mut CodeStubAssembler,
             context,
@@ -2727,17 +2531,16 @@ impl SharedArrayBufferBuiltinsAssembler {
             INT32_ELEMENTS as i32,
             UINT32_ELEMENTS as i32,
         ];
-        let mut case_labels: [*mut CodeAssemblerLabel; 6] =
-            [&raw mut i8_, &raw mut u8_, &raw mut i16_, &raw mut u16_, &raw mut i32_, &raw mut u32_];
+        let mut case_labels: [*mut CodeAssemblerLabel; 6] = [i8_, u8_, i16_, u16_, i32_, u32_];
         CodeAssembler::Switch(
             &raw mut (*this).base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut other,
+            other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 6]>(),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut i8_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -2756,7 +2559,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut u8_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -2775,7 +2578,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut i16_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -2794,7 +2597,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut u16_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
@@ -2813,7 +2616,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut i32_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
@@ -2832,7 +2635,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut u32_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
@@ -2851,29 +2654,29 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut big);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, big);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         let value_bigint =
             CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, TNode_Object::new_JSAny(value));
         // 4. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
-        Self::RevalidateAtomicAccess(this, array, index_word, context, elements_kind, &raw mut validate_failed);
-        let mut var_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_low, &raw mut (*this).base.base_CodeAssembler);
-        let _var_low = rt::guard(&raw mut var_low);
-        let mut var_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_high, &raw mut (*this).base.base_CodeAssembler);
-        let _var_high = rt::guard(&raw mut var_high);
+        Self::RevalidateAtomicAccess(this, array, index_word, context, elements_kind, validate_failed);
+        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        let _var_low = rt::guard(var_low);
+        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
             value_bigint,
-            &raw mut var_low,
-            &raw mut var_high,
+            var_low,
+            var_high,
         );
         let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base_CodeAssembler) {
             TNode_UintPtrT::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_high)
+            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -2885,7 +2688,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                     BIGINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut i64_,
+            i64_,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -2898,11 +2701,11 @@ impl SharedArrayBufferBuiltinsAssembler {
                     BIGUINT64_ELEMENTS as i32,
                 )),
             )),
-            &raw mut u64_,
+            u64_,
             goto_hint::kNone,
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut i64_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_BigInt(Self::BigIntFromSigned64(
@@ -2913,12 +2716,12 @@ impl SharedArrayBufferBuiltinsAssembler {
                     function_int_64.adjust(&raw mut (*this).base.base_CodeAssembler),
                     rt::same_bytes(backing_store),
                     rt::same_bytes(Self::ComputeStoreOffset(this, index_word, 3)),
-                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low)),
+                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
                     rt::same_bytes(high),
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut u64_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_BigInt(Self::BigIntFromUnsigned64(
@@ -2929,14 +2732,14 @@ impl SharedArrayBufferBuiltinsAssembler {
                     function_uint_64.adjust(&raw mut (*this).base.base_CodeAssembler),
                     rt::same_bytes(backing_store),
                     rt::same_bytes(Self::ComputeStoreOffset(this, index_word, 3)),
-                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low)),
+                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
                     rt::same_bytes(high),
                 ),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut other);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut validate_failed);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, validate_failed);
         if access_mode == typed_array_access_mode::kWrite {
             CodeStubAssembler::ThrowTypeError(
                 this as *mut CodeStubAssembler,

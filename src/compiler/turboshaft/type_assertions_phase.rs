@@ -16,16 +16,16 @@ use crate::src::zone::zone::Zone;
 
 impl TypeAssertionsPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
-        let mut typing_args = rt::room!(ContextualVariable_222a_Scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
+        rt::local!(typing_args, ContextualVariable_222a_Scope);
         ContextualVariable_222a_Scope::ctor_InputGraphTyping_5af8(
-            &raw mut typing_args,
+            typing_args,
             type_inference_reducer_args_input_graph_typing::kPrecise,
             type_inference_reducer_args_output_graph_typing::kPreserveFromInputGraph,
         );
-        let _typing_args = rt::guard(&raw mut typing_args);
+        let _typing_args = rt::guard(typing_args);
         CopyingPhase_7b84::Run(data, temp_zone);
     }
 }

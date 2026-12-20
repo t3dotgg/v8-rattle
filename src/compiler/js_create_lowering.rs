@@ -94,7 +94,7 @@ use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneVector_pair_FieldAccess_Node_ptr, internal_ZoneVector_Node_ptr_45226};
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Retrieves the frame state holding actual argument values.
 pub unsafe fn GetArgumentsFrameState(mut frame_state: FrameState) -> FrameState {
@@ -1782,9 +1782,9 @@ impl JSCreateLowering {
             );
             CompilationDependencies::DependOnElementsKind(Self::dependencies(this), site);
             let length: *mut Node = JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr();
-            let mut slack_tracking_prediction = rt::room!(SlackTrackingPrediction);
+            rt::local!(slack_tracking_prediction, SlackTrackingPrediction);
             SlackTrackingPrediction::ctor(
-                &raw mut slack_tracking_prediction,
+                slack_tracking_prediction,
                 initial_map,
                 MapRef::instance_size(&raw const initial_map),
             );
@@ -1795,7 +1795,7 @@ impl JSCreateLowering {
                 0,
                 initial_map,
                 MapRef::elements_kind(&raw const initial_map),
-                &raw const slack_tracking_prediction,
+                slack_tracking_prediction,
                 &FeedbackSource::new(),
             );
         }
@@ -2585,9 +2585,9 @@ impl JSCreateLowering {
             return optional_Node_ptr::new();
         }
         // Prevent concurrent migrations of boilerplate objects.
-        let mut boilerplate_access_guard = rt::room!(JSHeapBroker_BoilerplateMigrationGuardIfNeeded);
-        JSHeapBroker_BoilerplateMigrationGuardIfNeeded::ctor(&raw mut boilerplate_access_guard, Self::broker(this));
-        let _boilerplate_access_guard = rt::guard(&raw mut boilerplate_access_guard);
+        rt::local!(boilerplate_access_guard, JSHeapBroker_BoilerplateMigrationGuardIfNeeded);
+        JSHeapBroker_BoilerplateMigrationGuardIfNeeded::ctor(boilerplate_access_guard, Self::broker(this));
+        let _boilerplate_access_guard = rt::guard(boilerplate_access_guard);
         // Now that we hold the migration lock, get the current map.
         let boilerplate_map = HeapObjectRef::map(&raw const boilerplate.base.base, Self::broker(this));
         // Protect against concurrent changes to the boilerplate object by checking
@@ -2662,9 +2662,9 @@ impl JSCreateLowering {
                 let mut index =
                     FieldIndex::ForDetails(MapRef::object(&raw const boilerplate_map).op_deref(), property_details);
                 let const_field_info = ConstFieldInfo::new_MapRef(boilerplate_map);
-                let mut access = rt::room!(FieldAccess);
+                rt::local!(access, FieldAccess);
                 FieldAccess::ctor(
-                    &raw mut access,
+                    access,
                     kTaggedBase,
                     index.offset(),
                     MaybeHandle_Name::new_Name(NameRef::object(&raw const property_name)),
@@ -2708,7 +2708,7 @@ impl JSCreateLowering {
                 if ObjectRef::equals(&raw const boilerplate_value, uninitialized_marker)
                     || ObjectRef::IsUninitializedHeapNumber(&raw const boilerplate_value)
                 {
-                    access.const_field_info = ConstFieldInfo::None_();
+                    (*access).const_field_info = ConstFieldInfo::None_();
                 }
                 let mut value = std::ptr::null_mut::<Node>();
                 if ObjectRef::IsJSObject(&raw const boilerplate_value) {
@@ -2764,7 +2764,7 @@ impl JSCreateLowering {
                 }
                 ZoneVector_pair_FieldAccess_Node_ptr::push_back(
                     &raw mut inobject_fields,
-                    &mut make_pair_FieldAccess_ref_Node_ptr_ref(&raw mut access, value),
+                    &mut make_pair_FieldAccess_ref_Node_ptr_ref(access, value),
                 );
             }
             InternalIndex::op_inc(&raw mut begin_1);

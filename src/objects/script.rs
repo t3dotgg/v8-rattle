@@ -1481,12 +1481,12 @@ impl Script {
             Cast_String__Object_Tagged(maybe_script_source, SourceLocation::CurrentIfDebug()),
             isolate,
         );
-        rt::large!(formatted_hash, [i8; 65]);
+        rt::local!(formatted_hash, [i8; 65]);
         let mut string_val =
             String_::ToCString(src_text.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>());
         let _string_val = rt::guard(&raw mut string_val);
         let len: usize = rt::strlen(string_val.get());
-        rt::large!(hash, [u8; 32]);
+        rt::local!(hash, [u8; 32]);
         SHA256_hash(string_val.get() as *const rt::c_void, len, hash as *mut u8);
         FormatBytesToHex(
             formatted_hash as *mut i8,

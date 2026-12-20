@@ -118,9 +118,9 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let global =
             Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
         let property_name = String_::NewFromUtf8Literal_4(
@@ -128,15 +128,15 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let mut prop_desc = rt::room!(PropertyDescriptor);
-        PropertyDescriptor::ctor(&raw mut prop_desc);
-        let _prop_desc = rt::guard(&raw mut prop_desc);
-        PropertyDescriptor::set_configurable(&raw mut prop_desc, false);
+        rt::local!(prop_desc, PropertyDescriptor);
+        PropertyDescriptor::ctor(prop_desc);
+        let _prop_desc = rt::guard(prop_desc);
+        PropertyDescriptor::set_configurable(prop_desc, false);
         Maybe_bool::ToChecked(&Object::DefineProperty(
             Local_Object::op_arrow(&raw const global),
             TestWithContext::context(this as *const TestWithContext),
             Local_Name::new_String_(property_name),
-            &raw mut prop_desc,
+            prop_desc,
         ));
         let result = Object::SetNativeDataProperty(
             Local_Object::op_arrow(&raw const global),
@@ -225,7 +225,7 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -641,9 +641,9 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
             Local_Value::new_String_(object_key),
             Local_Value::new_Object(object),
         ));
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, caller_context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, caller_context);
+        let _scope = rt::guard(scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -1025,9 +1025,9 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
             Local_Value::new_String_(object_key),
             Local_Value::new_Object(object),
         ));
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, caller_context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, caller_context);
+        let _scope = rt::guard(scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -1400,9 +1400,9 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
             Local_Value::new_String_(interface_key),
             Local_Value::new_Function(interface),
         ));
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, caller_context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, caller_context);
+        let _scope = rt::guard(scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -1608,20 +1608,20 @@ impl TryGetWithNoSideEffectsTest {
         key: Local_Name,
         context: Local_Context,
     ) -> MaybeLocal_Value {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut no_script = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(no_script, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
-            &raw mut no_script,
+            no_script,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
         );
-        let _no_script = rt::guard(&raw mut no_script);
+        let _no_script = rt::guard(no_script);
         let result = Object::TryGetWithNoSideEffects(Local_Object::op_arrow(&raw const object), context, key);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);

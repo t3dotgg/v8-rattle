@@ -257,7 +257,7 @@ pub unsafe fn large_add_from_62(x: *mut stackvec_62, y: span_usize, start: usize
 #[inline]
 pub unsafe fn long_mul_62(x: *mut stackvec_62, y: span_usize) -> bool {
     let xs = span_usize::new(&raw mut (*x).data as *const usize, stackvec_62::len(x));
-    rt::large!(z, stackvec_62);
+    rt::local!(z, stackvec_62);
     stackvec_62::ctor_span_usize(z, xs);
     let zs = span_usize::new(&raw mut (*z).data as *const usize, stackvec_62::len(z));
     if y.len() != 0 {
@@ -267,7 +267,7 @@ pub unsafe fn long_mul_62(x: *mut stackvec_62, y: span_usize) -> bool {
         }
         for index in 1..y.len() {
             let yi = *y.op_index(index);
-            rt::large!(zi, stackvec_62);
+            rt::local!(zi, stackvec_62);
             stackvec_62::ctor(zi);
             if yi != 0 {
                 // re-use the same buffer throughout

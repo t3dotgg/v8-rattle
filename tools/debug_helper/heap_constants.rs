@@ -39,22 +39,22 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
     string::ctor(ret);
     let _result = rt::guard(ret);
     if (*heap_addresses).map_space_first_page == 0 {
-        let mut sub_result = rt::room!(string);
-        FindKnownObjectInMapSpace(&raw mut sub_result, offset_in_page);
-        let _sub_result = rt::guard(&raw mut sub_result);
-        if !string::empty(&raw const sub_result) {
+        rt::local!(sub_result, string);
+        FindKnownObjectInMapSpace(sub_result, offset_in_page);
+        let _sub_result = rt::guard(sub_result);
+        if !string::empty(sub_result) {
             {
                 rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"maybe ".as_ptr(), &raw const sub_result);
+                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"maybe ".as_ptr(), sub_result);
                 string::op_add_assign_string_ref(ret, t_1.live())
             };
         }
     }
     if (*heap_addresses).old_space_first_page == 0 {
-        let mut sub_result = rt::room!(string);
-        FindKnownObjectInOldSpace(&raw mut sub_result, offset_in_page);
-        let _sub_result_2 = rt::guard(&raw mut sub_result);
-        if !string::empty(&raw const sub_result) {
+        rt::local!(sub_result, string);
+        FindKnownObjectInOldSpace(sub_result, offset_in_page);
+        let _sub_result_2 = rt::guard(sub_result);
+        if !string::empty(sub_result) {
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
@@ -80,17 +80,17 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                         );
                         t_3.live()
                     },
-                    &raw const sub_result,
+                    sub_result,
                 );
                 string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
             };
         }
     }
     if (*heap_addresses).read_only_space_first_page == 0 {
-        let mut sub_result = rt::room!(string);
-        FindKnownObjectInReadOnlySpace(&raw mut sub_result, offset_in_page);
-        let _sub_result_3 = rt::guard(&raw mut sub_result);
-        if !string::empty(&raw const sub_result) {
+        rt::local!(sub_result, string);
+        FindKnownObjectInReadOnlySpace(sub_result, offset_in_page);
+        let _sub_result_3 = rt::guard(sub_result);
+        if !string::empty(sub_result) {
             {
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, string);
@@ -116,7 +116,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                         );
                         t_6.live()
                     },
-                    &raw const sub_result,
+                    sub_result,
                 );
                 string::__Cr_op_assign_string_ref_7549b(ret, t_5.live())
             };

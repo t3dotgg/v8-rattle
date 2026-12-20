@@ -7,23 +7,32 @@
 
 #[cfg(feature = "zap")]
 mod on {
+    use crate::libc::getenv;
     use crate::{Global, c_void, direct};
+    use core::ffi::CStr;
     use core::mem::{MaybeUninit, size_of};
 
     unsafe extern "C" {
-        /// native/zap.c: the byte for new memory and the one for dead memory.
-        fn rt_zap() -> *const u8;
         fn malloc_usable_size(room: *mut c_void) -> usize;
     }
 
-    static BYTES: Global<*const u8> = Global::new(core::ptr::null());
+    /// The byte for new memory and the one for dead memory, or 0 before the first question.
+    static BYTES: Global<u32> = Global::new(0);
 
     #[inline(always)]
     unsafe fn byte(which: usize) -> i32 {
-        if (*BYTES.p()).is_null() {
-            *BYTES.p() = rt_zap();
+        if *BYTES.p() == 0 {
+            *BYTES.p() = chosen();
         }
-        *(*BYTES.p()).add(which) as i32
+        (*BYTES.p() >> (8 - 8 * which) & 255) as i32
+    }
+
+    #[cold]
+    #[inline(never)]
+    unsafe fn chosen() -> u32 {
+        let text = getenv(c"V8R_ZAP".as_ptr());
+        let given = if text.is_null() { None } else { CStr::from_ptr(text).to_str().ok().and_then(|it| u32::from_str_radix(it, 16).ok()) };
+        1 << 16 | given.unwrap_or(0xaadd)
     }
 
     /// Memory for an object that isn't made yet.

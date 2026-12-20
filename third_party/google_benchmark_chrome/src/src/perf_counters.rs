@@ -163,7 +163,7 @@ pub unsafe fn QueryCPUPMUTypes(ret: *mut optional_vector_usize) {
         }
         let name_str = string_view::__Cr_new_i8_ptr_1bb49(&raw mut (*ent).d_name as *const i8);
         let node_path = QueryCPUPMUTypes_Lambda { ent: &raw mut ent };
-        rt::large!(st, stat);
+        rt::local!(st, stat);
         if {
             rt::temp!(t_1, string);
             op_eq_i8_char_traits_i8_1(name_str, string_view { __data_: c"cpu".as_ptr(), __size_: 3 })
@@ -249,11 +249,11 @@ pub unsafe fn GetPMUTypesForEvent(ret: *mut vector_usize, attr: *const perf_even
     // Replicate generic hardware events on all CPU PMUs.
     if (*attr).type_ == PERF_TYPE_HARDWARE && (*attr).config < PERF_COUNT_HW_MAX as u64 {
         {
-            let mut types = rt::room!(optional_vector_usize);
-            QueryCPUPMUTypes(&raw mut types);
-            let _types = rt::guard(&raw mut types);
-            if optional_vector_usize::to_bool(&raw const types) {
-                vector_usize::ctor_vector_usize_ref(ret, optional_vector_usize::op_deref(&raw mut types));
+            rt::local!(types, optional_vector_usize);
+            QueryCPUPMUTypes(types);
+            let _types = rt::guard(types);
+            if optional_vector_usize::to_bool(types) {
+                vector_usize::ctor_vector_usize_ref(ret, optional_vector_usize::op_deref(types));
                 return;
             }
         }
@@ -401,12 +401,12 @@ impl PerfCounters {
                 attr.read_format = PERF_FORMAT_GROUP as u64;
                 let base_config = attr.config as usize;
                 {
-                    let mut range_1 = rt::room!(vector_usize);
-                    GetPMUTypesForEvent(&raw mut range_1, &raw const attr);
-                    let ___range3 = rt::guard(&raw mut range_1);
+                    rt::local!(range_1, vector_usize);
+                    GetPMUTypesForEvent(range_1, &raw const attr);
+                    let ___range3 = rt::guard(range_1);
                     for pmu in rt::values(
-                        vector_usize::__Cr_begin_0d1a4(&raw mut range_1).__i_,
-                        vector_usize::__Cr_end_cc3a1(&raw mut range_1).__i_,
+                        vector_usize::__Cr_begin_0d1a4(range_1).__i_,
+                        vector_usize::__Cr_end_cc3a1(range_1).__i_,
                     ) {
                         attr.config = ((pmu << 32) | base_config) as u64;
                         let mut id: i32 = -1;

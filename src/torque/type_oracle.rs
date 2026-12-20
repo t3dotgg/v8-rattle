@@ -119,12 +119,12 @@ impl TypeOracle {
             // parent scope, hence the following block.
             {
                 let requester_scope = *ContextualVariable_CurrentScope_Scope_ptr::Get();
-                let mut generic_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+                rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
                 ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-                    &raw mut generic_scope,
+                    generic_scope,
                     Declarable::ParentScope(generic_type as *const Declarable),
                 );
-                let _generic_scope = rt::guard(&raw mut generic_scope);
+                let _generic_scope = rt::guard(generic_scope);
                 {
                     rt::temp!(t_1, SpecializationKey_GenericType);
                     rt::temp!(t_3, MaybeSpecializationKey);
@@ -395,7 +395,7 @@ impl TypeOracle {
         };
         let result: *const BuiltinPointerType = {
             rt::temp!(t_3, vector_const_Type_ptr);
-            rt::large_temp!(t_2, BuiltinPointerType);
+            rt::temp!(t_2, BuiltinPointerType);
             Deduplicator_BuiltinPointerType::Add(&raw mut (*self_).function_pointer_types_, {
                 BuiltinPointerType::ctor_Type_ptr(
                     t_2.p(),
@@ -1077,26 +1077,26 @@ impl TypeOracle {
     pub unsafe fn ImplicitlyConvertableFrom(to: *const Type, mut from: *const Type) -> optional_const_Type_ptr {
         while !from.is_null() {
             {
-                let mut range_1 = rt::room!(vector_GenericCallable_ptr);
+                rt::local!(range_1, vector_GenericCallable_ptr);
                 {
                     rt::temp!(t_1, string);
-                    rt::ok!(Declarations::LookupGeneric(&raw mut range_1, {
+                    rt::ok!(Declarations::LookupGeneric(range_1, {
                         string::ctor_0(t_1.p(), *kFromConstexprMacroName.p(), rt::zeroed!(allocator_i8));
                         t_1.live()
                     }));
                 }
-                let ___range4 = rt::guard(&raw mut range_1);
+                let ___range4 = rt::guard(range_1);
                 for from_constexpr in rt::values(
-                    vector_GenericCallable_ptr::begin(&raw mut range_1).__i_,
-                    vector_GenericCallable_ptr::end(&raw mut range_1).__i_,
+                    vector_GenericCallable_ptr::begin(range_1).__i_,
+                    vector_GenericCallable_ptr::end(range_1).__i_,
                 ) {
                     {
-                        let mut specialization = rt::room!(optional_const_Callable_ptr);
+                        rt::local!(specialization, optional_const_Callable_ptr);
                         {
                             let mut t_3 = rt::room!([*const Type; 2]);
                             rt::temp!(t_2, vector_const_Type_ptr);
                             optional_const_Callable_ptr::ctor_Callable_ptr_0(
-                                &raw mut specialization,
+                                specialization,
                                 &mut GenericDeclarable_Callable_ptr_6e9c::GetSpecialization(
                                     from_constexpr as *const GenericDeclarable_Callable_ptr_6e9c,
                                     {
@@ -1116,7 +1116,7 @@ impl TypeOracle {
                                 ),
                             );
                         }
-                        if specialization.to_bool() {
+                        if (*specialization).to_bool() {
                             if {
                                 rt::temp!(t_4, vector_const_Type_ptr);
                                 let mut t_6 = rt::room!([*const Type; 1]);
@@ -1125,9 +1125,7 @@ impl TypeOracle {
                                     {
                                         Signature::GetExplicitTypes(
                                             t_4.p(),
-                                            Callable::signature(*optional_const_Callable_ptr::op_deref(
-                                                &raw mut specialization,
-                                            )),
+                                            Callable::signature(*optional_const_Callable_ptr::op_deref(specialization)),
                                         );
                                         t_4.live()
                                     },

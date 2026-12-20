@@ -154,13 +154,13 @@ impl ManualOptimizationTable {
         if !(*v8_flags.p()).allow_natives_syntax.to_bool() {
             return false;
         }
-        let mut mutex_guard = rt::room!(MutexGuardIfOffThread_LocalIsolate);
+        rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
         MutexGuardIfOffThread_LocalIsolate::ctor(
-            &raw mut mutex_guard,
+            mutex_guard,
             LocalIsolate::shared_function_info_access(isolate),
             isolate,
         );
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        let _mutex_guard = rt::guard(mutex_guard);
         let table = Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(
             LocalIsolate::GetMainThreadIsolateUnsafe(isolate),
         ));

@@ -99,9 +99,9 @@ impl RuntimeTest_ReturnsPrototype_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let i_result = DirectHandle_JSArray::new_JSArray(
             Runtime::GetInternalProperties(
@@ -141,7 +141,7 @@ impl RuntimeTest_ReturnsPrototype_Test {
                 }
             }
         }
-        rt::large!(name_buffer, [i8; 100]);
+        rt::local!(name_buffer, [i8; 100]);
         String_::WriteUtf8(
             Local_String_::op_arrow(
                 &MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
@@ -298,9 +298,9 @@ impl RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let object_template = ObjectTemplate::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_FunctionTemplate::new(),

@@ -30,13 +30,13 @@ pub unsafe fn WriteBytecode(
     has_tsa_version: bool,
 ) {
     if Bytecodes::BytecodeHasHandler(bytecode, operand_scale) {
-        let mut name = rt::room!(string);
-        Bytecodes::ToString_OperandScale(&raw mut name, bytecode, operand_scale, rt::EMPTY.as_ptr());
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        Bytecodes::ToString_OperandScale(name, bytecode, operand_scale, rt::EMPTY.as_ptr());
+        let _name = rt::guard(name);
         // The handler for Star0 is used for all short star codes. Rename it to
         // something more generic.
         if bytecode == bytecode::kStar0 {
-            string::op_assign_i8_ptr(&raw mut name, c"ShortStar".as_ptr());
+            string::op_assign_i8_ptr(name, c"ShortStar".as_ptr());
         }
         if has_tsa_version {
             op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c" \\\n  IF_TSA(V_TSA, V, ".as_ptr());
@@ -48,7 +48,7 @@ pub unsafe fn WriteBytecode(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_OperandScale_ref(
                         op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(out as *mut ostream, &raw const name),
+                            op_shl_i8_char_traits_i8_allocator_i8(out as *mut ostream, name),
                             c"Handler, interpreter::OperandScale::k".as_ptr(),
                         ),
                         &raw const operand_scale,
@@ -67,7 +67,7 @@ pub unsafe fn WriteBytecode(
 }
 
 pub unsafe fn WriteHeader(header_filename: *const i8) {
-    rt::large!(out, ofstream);
+    rt::local!(out, ofstream);
     ofstream::ctor_i8_ptr(out, header_filename, ios_base::out);
     let _out = rt::guard(out);
     op_shl_char_traits_i8_i8_ptr(
@@ -101,7 +101,7 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
         ),
         c"#define BUILTIN_LIST_BYTECODE_HANDLERS(V_TSA, V)".as_ptr(),
     );
-    rt::large!(offset_table, [i32; 651]);
+    rt::local!(offset_table, [i32; 651]);
     let mut count: i32 = 0;
     let mut index: i32 = 0;
     let mut operand_scale: OperandScale = operand_scale::kSingle;
@@ -4053,7 +4053,7 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
 // The same list for Rust, for port/modules/builtin_definitions.rs: a handler's
 // name, the scale of its operands and its bytecode.
 pub unsafe fn WriteRust(filename: *const i8) {
-    rt::large!(out, ofstream);
+    rt::local!(out, ofstream);
     ofstream::ctor_i8_ptr(out, filename, ios_base::out);
     let _out = rt::guard(out);
     op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"//! The bytecode handlers. Written by bytecode_builtins_list_generator.\n\nmacro_rules! handler_list {\n    ([$($next:tt)+] $($before:tt)*) => { $($next)+! { $($before)*\n".as_ptr());

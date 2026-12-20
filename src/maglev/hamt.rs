@@ -878,7 +878,7 @@ impl HAMT_ValueNode_ptr_Range {
         let brB: *mut HAMT_ValueNode_ptr_Range_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_ValueNode_ptr_Range_Node; 32] = {
-            rt::large!(v_1, [HAMT_ValueNode_ptr_Range_Node; 32]);
+            rt::local!(v_1, [HAMT_ValueNode_ptr_Range_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_ValueNode_ptr_Range_Node, 32usize, |e_2| {
                 *e_2 = HAMT_ValueNode_ptr_Range_Node::new()
             });

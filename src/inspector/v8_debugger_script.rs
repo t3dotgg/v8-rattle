@@ -73,15 +73,15 @@ pub unsafe fn calculateHash(ret: *mut String16, isolate: *mut Isolate, source: L
     );
     let sizeInBytes: usize = size_of::<u16>().wrapping_mul(length as usize);
     let data: *const u8 = buffer.get() as *const u8;
-    rt::large!(hash, [u8; 32]);
+    rt::local!(hash, [u8; 32]);
     SHA256_hash(data as *const rt::c_void, sizeInBytes, hash as *mut u8);
-    let mut formatted_hash = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut formatted_hash);
-    let _formatted_hash = rt::guard(&raw mut formatted_hash);
+    rt::local!(formatted_hash, String16Builder);
+    String16Builder::ctor(formatted_hash);
+    let _formatted_hash = rt::guard(formatted_hash);
     for i in 0..kSizeOfSha256Digest {
-        String16Builder::appendUnsignedAsHex(&raw mut formatted_hash, *(hash as *mut u8).add(i));
+        String16Builder::appendUnsignedAsHex(formatted_hash, *(hash as *mut u8).add(i));
     }
-    String16Builder::toString(ret, &raw mut formatted_hash);
+    String16Builder::toString(ret, formatted_hash);
 }
 
 impl V8DebuggerScript {
@@ -266,15 +266,15 @@ impl V8DebuggerScript {
     pub unsafe fn offset(this: *const Self, lineNumber: i32, columnNumber: i32) -> Maybe_i32 {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         {
-            let mut t_1 = rt::room!(Location);
+            rt::local!(t_1, Location);
             Script::GetSourceOffset(
                 v8_Local_Script_dacc5::op_arrow(&v8_PersistentBase_Script_92194::Get(
                     &raw const (*this).m_script.base,
                     (*this).m_isolate,
                 )),
                 {
-                    Location::ctor_i32(&raw mut t_1, lineNumber, columnNumber);
-                    &raw mut t_1
+                    Location::ctor_i32(t_1, lineNumber, columnNumber);
+                    t_1
                 },
                 script_get_source_offset_mode::kStrict,
             )
@@ -346,15 +346,15 @@ impl V8DebuggerScript {
                 WasmScript::GetModuleBuildId(WasmScript::Cast(v8_Local_Script_dacc5::op_deref(&raw const script)));
             if Maybe_span_const_u8::IsJust(&raw const maybe_build_id) {
                 let buildId = Maybe_span_const_u8::FromJust(&raw const maybe_build_id);
-                let mut buildIdFormatter = rt::room!(String16Builder);
-                String16Builder::ctor(&raw mut buildIdFormatter);
-                let _buildIdFormatter = rt::guard(&raw mut buildIdFormatter);
+                rt::local!(buildIdFormatter, String16Builder);
+                String16Builder::ctor(buildIdFormatter);
+                let _buildIdFormatter = rt::guard(buildIdFormatter);
                 for i in 0..buildId.size() {
-                    String16Builder::appendUnsignedAsHex(&raw mut buildIdFormatter, *buildId.op_index(i));
+                    String16Builder::appendUnsignedAsHex(buildIdFormatter, *buildId.op_index(i));
                 }
                 {
                     rt::temp!(t_1, String16);
-                    String16Builder::toString(t_1.p(), &raw mut buildIdFormatter);
+                    String16Builder::toString(t_1.p(), buildIdFormatter);
                     String16::v8_inspector_op_assign_String16_ref_3cee2(
                         &raw mut (*(this as *mut Self)).m_buildId,
                         t_1.live(),
@@ -417,19 +417,17 @@ impl V8DebuggerScript {
             &raw mut v8Name,
         ) && String_::Length(Local_String_::op_arrow(&raw const v8Name)) > 0
         {
-            let mut name = rt::room!(String16);
-            toProtocolString(&raw mut name, isolate, v8Name);
-            let _name = rt::guard(&raw mut name);
-            let mut url: unique_ptr_StringBuffer = ((**(client as *const *const V8InspectorClient_vtable))
-                .resourceNameToUrl)(
-                client, &toStringView(&raw const name)
-            );
+            rt::local!(name, String16);
+            toProtocolString(name, isolate, v8Name);
+            let _name = rt::guard(name);
+            let mut url: unique_ptr_StringBuffer =
+                ((**(client as *const *const V8InspectorClient_vtable)).resourceNameToUrl)(client, &toStringView(name));
             let _url = rt::guard(&raw mut url);
             if url.to_bool() {
                 let this_1 = url.op_arrow() as *const StringBuffer;
                 toString16(ret, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
             } else {
-                String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const name);
+                String16::v8_inspector_ctor_String16_ref_58ce5(ret, name);
             }
             return;
         }

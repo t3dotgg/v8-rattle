@@ -362,7 +362,7 @@ impl BackingStore {
             }
             let allocate_buffer = BackingStore_Allocate_Lambda { allocator, initialized };
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f7959);
+                rt::temp!(t_1, __Cr_function_fn_f7959);
                 buffer_start = Heap::AllocateExternalBackingStore(
                     Isolate::heap(isolate),
                     {

@@ -130,7 +130,7 @@ impl StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_23d5e(
             test,
             this as *mut ReducerTest,

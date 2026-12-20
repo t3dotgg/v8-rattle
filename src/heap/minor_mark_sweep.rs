@@ -1188,10 +1188,10 @@ impl MinorMarkSweepCollector {
             IncrementalMarking::Stop(incremental_marking);
             MarkingBarrier::PublishYoung((*this).heap_);
         }
-        let mut root_visitor = rt::room!(YoungGenerationRootMarkingVisitor);
-        YoungGenerationRootMarkingVisitor::ctor(&raw mut root_visitor, this);
-        let _root_visitor = rt::guard(&raw mut root_visitor);
-        Self::MarkRoots(this, &raw mut root_visitor, was_marked_incrementally);
+        rt::local!(root_visitor, YoungGenerationRootMarkingVisitor);
+        YoungGenerationRootMarkingVisitor::ctor(root_visitor, this);
+        let _root_visitor = rt::guard(root_visitor);
+        Self::MarkRoots(this, root_visitor, was_marked_incrementally);
         // CppGC starts parallel marking tasks that will trace TracedReferences.
         CppHeap::EnterFinalPause(CppHeap::From(Heap::cpp_heap((*this).heap_)), (*(*this).heap_).embedder_stack_state_);
         {
@@ -1216,7 +1216,7 @@ impl MinorMarkSweepCollector {
                 GCTracer_Scope::MINOR_MS_MARK_CONSERVATIVE_STACK,
                 thread_kind::kMain,
             ));
-            Self::MarkRootsFromConservativeStack(this, &raw mut root_visitor);
+            Self::MarkRootsFromConservativeStack(this, root_visitor);
         }
         {
             let _gc_tracer_scope14 = rt::scoped(GCTracer_Scope::new(
@@ -1235,9 +1235,9 @@ impl MinorMarkSweepCollector {
         if was_marked_incrementally {
             // Disable the marking barrier after concurrent/parallel marking has
             // finished as it will reset page flags.
-            let mut pause_sweeping_scope = rt::room!(Sweeper_PauseMajorSweepingScope);
-            Sweeper_PauseMajorSweepingScope::ctor(&raw mut pause_sweeping_scope, Heap::sweeper((*this).heap_));
-            let _pause_sweeping_scope = rt::guard(&raw mut pause_sweeping_scope);
+            rt::local!(pause_sweeping_scope, Sweeper_PauseMajorSweepingScope);
+            Sweeper_PauseMajorSweepingScope::ctor(pause_sweeping_scope, Heap::sweeper((*this).heap_));
+            let _pause_sweeping_scope = rt::guard(pause_sweeping_scope);
             MarkingBarrier::DeactivateYoung((*this).heap_);
         }
         unique_ptr_YoungGenerationMarkingVisitor_0::reset(

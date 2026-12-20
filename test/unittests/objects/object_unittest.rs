@@ -9121,9 +9121,9 @@ impl ObjectTest_AddDataPropertyNameCollision_Test {
             c"corrupt".as_ptr(),
             allocation_type::kYoung,
         ));
-        let mut outer_it = rt::room!(LookupIterator);
+        rt::local!(outer_it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut outer_it,
+            outer_it,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
             DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -9131,16 +9131,16 @@ impl ObjectTest_AddDataPropertyNameCollision_Test {
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
         {
-            let mut inner_it = rt::room!(LookupIterator);
+            rt::local!(inner_it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-                &raw mut inner_it,
+                inner_it,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                 DirectHandle_Name::new_String__DirectHandle_String_(key),
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                 LookupIterator::OWN_SKIP_INTERCEPTOR,
             );
-            rt::check!(Object::AddDataProperty(&raw mut inner_it, value1, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&inner_it, value1, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
+            rt::check!(Object::AddDataProperty(inner_it, value1, NONE, Just_ShouldThrow_148(kThrowOnError), store_origin::kNamed, enforce_define_semantics::kSet).IsJust(), V8_Fatal, c"Object::AddDataProperty(&inner_it, value1, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
         }
         loop {
             if jump == 0 && AlwaysTrue() {
@@ -9171,7 +9171,7 @@ impl ObjectTest_AddDataPropertyNameCollision_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 Object::AddDataProperty(
-                                    &raw mut outer_it,
+                                    outer_it,
                                     value2,
                                     NONE,
                                     Just_ShouldThrow_148(kThrowOnError),
@@ -9368,9 +9368,9 @@ impl ObjectTest_AddDataPropertyNameCollisionDeprecatedMap_Test {
             c"corrupt".as_ptr(),
             allocation_type::kYoung,
         ));
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut it,
+            it,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(a),
             DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -9416,7 +9416,7 @@ impl ObjectTest_AddDataPropertyNameCollisionDeprecatedMap_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 Object::AddDataProperty(
-                                    &raw mut it,
+                                    it,
                                     value,
                                     NONE,
                                     Just_ShouldThrow_148(kThrowOnError),
@@ -9567,100 +9567,99 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
         let length_str = v8_str(ii, c"length".as_ptr());
         rt::check!(
             !{
-                let mut t_1 = rt::room!(LookupIterator);
+                rt::local!(t_1, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                    &raw mut t_1,
+                    t_1,
                     ii,
                     DirectHandle_JSAny::new_String_(str_),
                     DirectHandle_Name::new_String__DirectHandle_String_(v8_str(ii, c"abc".as_ptr())),
                     LookupIterator::DEFAULT,
                 );
-                LookupIterator::IsFound(&raw mut t_1)
+                LookupIterator::IsFound(t_1)
             },
             V8_Fatal,
             c"!LookupIterator(ii, str, v8_str(ii, \"abc\")).IsFound()"
         );
         rt::check!(
             !{
-                let mut t_2 = rt::room!(LookupIterator);
+                rt::local!(t_2, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                    &raw mut t_2,
+                    t_2,
                     ii,
                     DirectHandle_JSAny::new_String_(str_),
                     DirectHandle_Name::new_String__DirectHandle_String_(v8_str(ii, c"-10".as_ptr())),
                     LookupIterator::DEFAULT,
                 );
-                LookupIterator::IsFound(&raw mut t_2)
+                LookupIterator::IsFound(t_2)
             },
             V8_Fatal,
             c"!LookupIterator(ii, str, v8_str(ii, \"-10\")).IsFound()"
         );
         {
             // Various operations with "abc".length.
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 ii,
                 DirectHandle_JSAny::new_String_(str_),
                 DirectHandle_Name::new_String__DirectHandle_String_(length_str),
                 LookupIterator::DEFAULT,
             );
-            rt::check!(LookupIterator::IsFound(&raw const it), V8_Fatal, c"it.IsFound()");
-            let _cmp =
-                CmpEQImpl_i32_i32(9, Smi::ToInt(Object::GetProperty(&raw mut it, false).ToHandleChecked().op_deref()));
+            rt::check!(LookupIterator::IsFound(it), V8_Fatal, c"it.IsFound()");
+            let _cmp = CmpEQImpl_i32_i32(9, Smi::ToInt(Object::GetProperty(it, false).ToHandleChecked().op_deref()));
             rt::check!(_cmp, V8_Fatal, c"9 == Smi::ToInt(*Object::GetProperty(&it).ToHandleChecked())");
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe_bool::FromJust(&mut Object::SetProperty(
-                    &raw mut it,
+                    it,
                     DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())),
                     store_origin::kMaybeKeyed,
                     Just_ShouldThrow_148(kDontThrow),
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            rt::check!(Object::SetProperty(&raw mut it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            rt::check!(Object::SetProperty(it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         {
             // Various operations with other named properties.
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 ii,
                 DirectHandle_JSAny::new_String_(str_),
                 DirectHandle_Name::new_String__DirectHandle_String_(v8_str(ii, c"blah".as_ptr())),
                 LookupIterator::DEFAULT,
             );
-            rt::check!(!LookupIterator::IsFound(&raw const it), V8_Fatal, c"!it.IsFound()");
+            rt::check!(!LookupIterator::IsFound(it), V8_Fatal, c"!it.IsFound()");
             rt::check!(
-                IsUndefined(Object::GetProperty(&raw mut it, false).ToHandleChecked().op_deref()),
+                IsUndefined(Object::GetProperty(it, false).ToHandleChecked().op_deref()),
                 V8_Fatal,
                 c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
             );
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe_bool::FromJust(&mut Object::SetProperty(
-                    &raw mut it,
+                    it,
                     DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())),
                     store_origin::kMaybeKeyed,
                     Just_ShouldThrow_148(kDontThrow),
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            rt::check!(Object::SetProperty(&raw mut it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            rt::check!(Object::SetProperty(it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         {
             // Various operations with indexed properties.
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, ii, DirectHandle_JSAny::new_String_(str_), 1, LookupIterator::DEFAULT);
-            rt::check!(LookupIterator::IsFound(&raw const it), V8_Fatal, c"it.IsFound()");
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, ii, DirectHandle_JSAny::new_String_(str_), 1, LookupIterator::DEFAULT);
+            rt::check!(LookupIterator::IsFound(it), V8_Fatal, c"it.IsFound()");
             rt::check!(
                 String_::Equals(
                     v8_str(ii, c"o".as_ptr()).op_arrow().op_arrow().op_arrow(),
                     Cast_String__Object_Tagged(
-                        Object::GetProperty(&raw mut it, false).ToHandleChecked().op_deref(),
+                        Object::GetProperty(it, false).ToHandleChecked().op_deref(),
                         SourceLocation::CurrentIfDebug()
                     )
                 ),
@@ -9670,23 +9669,23 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe_bool::FromJust(&mut Object::SetProperty(
-                    &raw mut it,
+                    it,
                     DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())),
                     store_origin::kMaybeKeyed,
                     Just_ShouldThrow_148(kDontThrow),
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            rt::check!(Object::SetProperty(&raw mut it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            rt::check!(Object::SetProperty(it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
                 // Various operations with indexed properties.
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     ii,
                     DirectHandle_JSAny::new_String_(str_),
                     *(ObjectTest_LookupIteratorWithStringLookupStartObject_Test_TestBody_non_existent_indices.p()
@@ -9694,23 +9693,23 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                         .add(i) as usize,
                     LookupIterator::DEFAULT,
                 );
-                rt::check!(!LookupIterator::IsFound(&raw const it), V8_Fatal, c"!it.IsFound()");
+                rt::check!(!LookupIterator::IsFound(it), V8_Fatal, c"!it.IsFound()");
                 rt::check!(
-                    IsUndefined(Object::GetProperty(&raw mut it, false).ToHandleChecked().op_deref()),
+                    IsUndefined(Object::GetProperty(it, false).ToHandleChecked().op_deref()),
                     V8_Fatal,
                     c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
                 );
                 let _cmp = CmpEQImpl_bool_bool(
                     false,
                     Maybe_bool::FromJust(&mut Object::SetProperty(
-                        &raw mut it,
+                        it,
                         DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())),
                         store_origin::kMaybeKeyed,
                         Just_ShouldThrow_148(kDontThrow),
                     )),
                 );
                 rt::check!(_cmp, V8_Fatal, c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-                rt::check!(Object::SetProperty(&raw mut it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+                rt::check!(Object::SetProperty(it, DirectHandle_Object::new_String__DirectHandle_String_(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError)).IsNothing(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
                 Isolate::clear_exception(ii);
             }
             i = i.wrapping_add(1);
@@ -10404,7 +10403,7 @@ impl ObjectTest_CorrectnessFuzzerSuppressionsFatalNoSecurityImpact_Test {
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(v8_TestWithIsolate::isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).correctness_fuzzer_suppressions, true);

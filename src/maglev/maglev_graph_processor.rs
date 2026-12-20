@@ -62043,11 +62043,11 @@ impl GraphProcessor_f0e2 {
             BasicBlock::TruncateAt(block, node);
         } else {
             {
-                let mut t_1 = rt::room!(internal_ZoneVector_Node_ptr_61005);
-                BasicBlock::Split(&raw mut t_1, block, node, Graph::zone((*this).graph_));
+                rt::local!(t_1, internal_ZoneVector_Node_ptr_61005);
+                BasicBlock::Split(t_1, block, node, Graph::zone((*this).graph_));
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
-                    &raw mut t_1,
+                    t_1,
                 )
             };
         }
@@ -62110,11 +62110,11 @@ impl GraphProcessor_dcf7 {
             BasicBlock::TruncateAt(block, node);
         } else {
             {
-                let mut t_1 = rt::room!(internal_ZoneVector_Node_ptr_61005);
-                BasicBlock::Split(&raw mut t_1, block, node, Graph::zone((*this).graph_));
+                rt::local!(t_1, internal_ZoneVector_Node_ptr_61005);
+                BasicBlock::Split(t_1, block, node, Graph::zone((*this).graph_));
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
-                    &raw mut t_1,
+                    t_1,
                 )
             };
         }
@@ -62177,11 +62177,11 @@ impl GraphProcessor_acf3 {
             BasicBlock::TruncateAt(block, node);
         } else {
             {
-                let mut t_1 = rt::room!(internal_ZoneVector_Node_ptr_61005);
-                BasicBlock::Split(&raw mut t_1, block, node, Graph::zone((*this).graph_));
+                rt::local!(t_1, internal_ZoneVector_Node_ptr_61005);
+                BasicBlock::Split(t_1, block, node, Graph::zone((*this).graph_));
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
-                    &raw mut t_1,
+                    t_1,
                 )
             };
         }

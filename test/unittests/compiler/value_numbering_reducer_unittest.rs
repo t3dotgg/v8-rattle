@@ -583,15 +583,15 @@ pub static ValueNumberingReducerTest_OnlyEliminatableNodesAreReduced_Test_VTABLE
 
 impl ValueNumberingReducerTest_OnlyEliminatableNodesAreReduced_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op = rt::room!(TestOperator);
-        TestOperator::ctor(&raw mut op, 0, Flags_Property_u8::new_Property(Operator::kNoProperties), 0, 1);
+        rt::local!(op, TestOperator);
+        TestOperator::ctor(op, 0, Flags_Property_u8::new_Property(Operator::kNoProperties), 0, 1);
         let n0 = TFGraph::NewNode(
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            &raw mut op as *const Operator,
+            op as *const Operator,
         );
         let n1 = TFGraph::NewNode(
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            &raw mut op as *const Operator,
+            op as *const Operator,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -771,7 +771,7 @@ pub static ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test_VTABLE: rt
 
 impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 16]);
+        rt::local!(inputs, [*mut Node; 16]);
         let mut i: usize = 0;
         while i < size_of::<[i8; 16]>() {
             let mut opcode = ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test_TestBody_kMaxInputCount
@@ -795,11 +795,11 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_83 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_83, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_83,
+                                gtest_trace_83,
                                 c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
                                 83,
                                 Message::op_shl_usize(
@@ -817,12 +817,12 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_83 = rt::guard(&raw mut gtest_trace_83);
+                        let _gtest_trace_83 = rt::guard(gtest_trace_83);
                         while !input_count_done {
                             {
-                                let mut op1 = rt::room!(TestOperator);
+                                rt::local!(op1, TestOperator);
                                 TestOperator::ctor(
-                                    &raw mut op1,
+                                    op1,
                                     input_count as u16,
                                     Flags_Property_u8::new_Property(Operator::kIdempotent),
                                     input_count,
@@ -830,7 +830,7 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
                                 );
                                 let n1 = TFGraph::NewNode_i32(
                                     ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    &raw const op1 as *const Operator,
+                                    op1 as *const Operator,
                                     input_count as i32,
                                     inputs as *const *mut Node,
                                     false,
@@ -857,9 +857,9 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
                                         }
                                     }
                                 }
-                                let mut op2 = rt::room!(TestOperator);
+                                rt::local!(op2, TestOperator);
                                 TestOperator::ctor(
-                                    &raw mut op2,
+                                    op2,
                                     input_count as u16,
                                     Flags_Property_u8::new_Property(Operator::kIdempotent),
                                     input_count,
@@ -867,7 +867,7 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
                                 );
                                 let n2 = TFGraph::NewNode_i32(
                                     ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    &raw const op2 as *const Operator,
+                                    op2 as *const Operator,
                                     input_count as i32,
                                     inputs as *const *mut Node,
                                     false,
@@ -1033,7 +1033,7 @@ pub static ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test_V
 
 impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 16]);
+        rt::local!(inputs, [*mut Node; 16]);
         let mut i: usize = 0;
         while i < size_of::<[i8; 16]>() {
             let mut opcode = 2usize.wrapping_add(i) as u16;
@@ -1056,11 +1056,11 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_108 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_108, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_108,
+                                gtest_trace_108,
                                 c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
                                 108,
                                 Message::op_shl_usize(
@@ -1078,12 +1078,12 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_108 = rt::guard(&raw mut gtest_trace_108);
+                        let _gtest_trace_108 = rt::guard(gtest_trace_108);
                         while !input_count_done {
                             {
-                                let mut op1 = rt::room!(TestOperator);
+                                rt::local!(op1, TestOperator);
                                 TestOperator::ctor(
-                                    &raw mut op1,
+                                    op1,
                                     1,
                                     Flags_Property_u8::new_Property(Operator::kIdempotent),
                                     input_count,
@@ -1091,7 +1091,7 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
                                 );
                                 let n = TFGraph::NewNode_i32(
                                     ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    &raw const op1 as *const Operator,
+                                    op1 as *const Operator,
                                     input_count as i32,
                                     inputs as *const *mut Node,
                                     false,
@@ -1123,7 +1123,7 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
                                     this as *mut ValueNumberingReducerTest,
                                     TFGraph::NewNode_i32(
                                         ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                        &raw const op1 as *const Operator,
+                                        op1 as *const Operator,
                                         input_count as i32,
                                         inputs as *const *mut Node,
                                         false,
@@ -1183,7 +1183,7 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
                                     this as *mut ValueNumberingReducerTest,
                                     TFGraph::NewNode_i32(
                                         ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                        &raw const op1 as *const Operator,
+                                        op1 as *const Operator,
                                         input_count as i32,
                                         inputs as *const *mut Node,
                                         false,

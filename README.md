@@ -12,11 +12,13 @@ files for what Linux wants from C (`rt/native/`, `natives.c`).
     ./build.py                      # d8 and all programs of V8's tests, optimized, into out/release
     ./build.py d8                   # only d8
     ./build.py d8 --dev             # d8 in a quick build with debug assertions, into out/dev
+    ./build.py all                  # everything that V8's build makes
     ./build.py --help
 
 It needs x64 Linux with glibc's static libraries, Python 3, Rattle (`--rattle`), clang 24 with lld (`--clang`) for third-party C++ and to link, and a Rust compiler (`--rustc`)
-for third-party crates in Rust. On 16 CPUs d8 takes 2 to 3 minutes from nothing, and after a change of its source 15 s with `--dev`, a minute without. It wants 10 GB of memory with
-`--dev` and 13 GB without; `v8_unittests` needs more than twice as much.
+for third-party crates in Rust. On 16 CPUs d8 takes 2 to 3 minutes from nothing. After a change of its source it takes 30 to 45 s with `--dev`, since the programs that make the
+builtins and the snapshot have changed, too; `--keep-builtins` takes those of before, and 15 s. An optimized d8 takes a minute more. It wants 10 GB of memory with `--dev` and
+14 GB without; `v8_unittests` needs more than twice as much.
 
     out/release/d8 -e 'print(6 * 7)'
 
@@ -30,8 +32,14 @@ V8's tests, expectations and runner are as they are in V8:
     tools/run-tests.py --outdir out/release                       # all suites
     tools/run-tests.py --outdir out/release mjsunit/array-sort    # one test
 
-`test262`, `mozilla`, `wasm-js`, `wasm-spec-tests` and `benchmarks` have data that isn't in V8's repository either. `DEPS` of V8 15.9.128.73 says which versions belong into
-`test/test262/data`, `test/mozilla/data`, `test/benchmarks/data`; `tests.tar.gz` of the other two unpacks to `test/wasm-js/tests` and `test/wasm-spec-tests/tests`.
+Some suites have data that isn't in V8's repository either. Without it their tests aren't found:
+
+| Folder | From | Version |
+|---|---|---|
+| `test/test262/data` | `https://chromium.googlesource.com/external/github.com/tc39/test262.git` | `d53ebc8b1931d9f1541e43d59650776e4b766248` |
+| `test/mozilla/data` | `https://chromium.googlesource.com/v8/deps/third_party/mozilla-tests.git` | `f6c578a10ea707b1a8ab0b88943fe5115ce2b9be` |
+| `test/benchmarks/data` | `https://chromium.googlesource.com/v8/deps/third_party/benchmarks.git` | `05d7188267b4560491ff9155c5ee13e207ecd65f` |
+| `test/wasm-js/tests`, `test/wasm-spec-tests/tests` | `https://storage.googleapis.com/v8-wasm-spec-tests/SHA1`, a `.tar.gz` | the SHA1 in `tests.tar.gz.sha1` beside it |
 
 ## Where things are
 

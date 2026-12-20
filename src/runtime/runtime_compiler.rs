@@ -106,21 +106,21 @@ pub unsafe fn LogExecution(isolate: *mut Isolate, function: DirectHandle_JSFunct
     let name =
         DirectHandle_String_::new_String_(SharedFunctionInfo::DebugName(isolate, sfi, AllowAllocation::new(true)));
     let raw_sfi: Tagged_SharedFunctionInfo = sfi.op_deref();
-    let mut event_name = rt::room!(string);
-    string::ctor_0(&raw mut event_name, c"first-execution".as_ptr(), rt::zeroed!(allocator_i8));
-    let _event_name = rt::guard(&raw mut event_name);
+    rt::local!(event_name, string);
+    string::ctor_0(event_name, c"first-execution".as_ptr(), rt::zeroed!(allocator_i8));
+    let _event_name = rt::guard(event_name);
     let kind = AbstractCode::kind(
         JSFunction::abstract_code_Isolate(function.op_arrow().op_arrow().op_arrow(), isolate).op_arrow(),
     );
     // Not adding "-interpreter" for tooling backwards compatibility.
     if kind != code_kind::INTERPRETED_FUNCTION {
-        string::op_add_assign(&raw mut event_name, b'-' as i8);
-        string::op_add_assign_i8_ptr(&raw mut event_name, CodeKindToString(kind));
+        string::op_add_assign(event_name, b'-' as i8);
+        string::op_add_assign_i8_ptr(event_name, CodeKindToString(kind));
     }
     if (*v8_flags.p()).log.to_bool() {
         V8FileLogger::FunctionEvent(
             Isolate::v8_file_logger(isolate),
-            string::c_str(&raw const event_name),
+            string::c_str(event_name),
             Script::id(
                 Cast_Script_HeapObject_Tagged(
                     SharedFunctionInfo::script(raw_sfi.op_arrow()),
@@ -916,21 +916,21 @@ pub unsafe fn DeoptAllOsrLoopsContainingDeoptExit(
     let mut any_marked: bool = false;
     let mut has_maglev_code: bool = false;
     let mut has_turbofan_code: bool = false;
-    let mut it = rt::room!(BytecodeArrayIterator);
-    BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-    let _it = rt::guard(&raw mut it);
-    while !BytecodeArrayIterator::done(&raw const it) {
+    rt::local!(it, BytecodeArrayIterator);
+    BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+    let _it = rt::guard(it);
+    while !BytecodeArrayIterator::done(it) {
         'next: {
             // We're only interested in loop ranges.
-            if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kJumpLoop {
+            if BytecodeArrayIterator::current_bytecode(it) != bytecode::kJumpLoop {
                 break 'next;
             }
-            let has_osr_code = TryGetOptimizedOsrCode(isolate, vector, &raw const it, &raw mut code);
+            let has_osr_code = TryGetOptimizedOsrCode(isolate, vector, it, &raw mut code);
             if has_osr_code {
                 if IsInRange_i32_i32(
                     deopt_exit_offset.ToInt(),
-                    BytecodeArrayIterator::GetJumpTargetOffset(&raw const it),
-                    BytecodeArrayIterator::current_offset(&raw const it),
+                    BytecodeArrayIterator::GetJumpTargetOffset(it),
+                    BytecodeArrayIterator::current_offset(it),
                 ) {
                     Code::SetMarkedForDeoptimization(code.op_arrow(), isolate, lazy_deoptimize_reason::kEagerDeopt);
                     any_marked = true;
@@ -940,7 +940,7 @@ pub unsafe fn DeoptAllOsrLoopsContainingDeoptExit(
                 }
             }
         }
-        BytecodeArrayIterator::Advance(&raw mut it);
+        BytecodeArrayIterator::Advance(it);
     }
     let fbv = JSFunction::feedback_vector(function.op_arrow());
     if !has_maglev_code && FeedbackVector::maybe_has_maglev_osr_code(fbv.op_arrow()) {
@@ -958,11 +958,11 @@ pub unsafe fn GetOsrOffsetAndFunctionForOSR(
     function: *mut Handle_JSFunction,
 ) {
     // Determine the frame that triggered the OSR request.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(JavaScriptStackFrameIterator::frame(
-        &raw const it,
-    ) as *mut StackFrame);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(
+        JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
+    );
     *osr_offset =
         BytecodeOffset::new(((**(frame as *const *const UnoptimizedJSFrame_vtable)).GetBytecodeOffset)(frame));
     *function = handle_JSFunction(JavaScriptFrame::function(frame as *const JavaScriptFrame), isolate);
@@ -1016,9 +1016,9 @@ pub unsafe fn Runtime_NotifyDeoptimized(args_length: i32, args_object: *mut usiz
 pub unsafe fn __RT_impl_Runtime_NotifyDeoptimized(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let deoptimizer = Deoptimizer::Grab(isolate);
-    let mut timer = rt::room!(TimerEventScope_TimerEventDeoptimizeCode);
-    TimerEventScope_TimerEventDeoptimizeCode::ctor(&raw mut timer, isolate);
-    let _timer = rt::guard(&raw mut timer);
+    rt::local!(timer, TimerEventScope_TimerEventDeoptimizeCode);
+    TimerEventScope_TimerEventDeoptimizeCode::ctor(timer, isolate);
+    let _timer = rt::guard(timer);
     let function = Deoptimizer::function(deoptimizer);
     // For OSR the optimized code isn't installed on the function, so get the
     // code object from deoptimizer.
@@ -1043,9 +1043,9 @@ pub unsafe fn __RT_impl_Runtime_NotifyDeoptimized(args: RuntimeArguments, isolat
         Malloced::op_delete(deoptimizer as *mut rt::c_void);
     }
     // Ensure the context register is updated for materialized objects.
-    let mut top_it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut top_it, isolate);
-    let top_frame = JavaScriptStackFrameIterator::frame(&raw const top_it);
+    rt::local!(top_it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(top_it, isolate);
+    let top_frame = JavaScriptStackFrameIterator::frame(top_it);
     Isolate::set_context(
         isolate,
         Cast_Context_Object_Tagged(JavaScriptFrame::context(top_frame), SourceLocation::CurrentIfDebug()),
@@ -1233,9 +1233,9 @@ pub unsafe fn __RT_impl_Runtime_CompileOptimizedOSRFromMaglev(
 ) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let osr_offset = BytecodeOffset::new(RuntimeArguments::positive_smi_value_at(&raw const args, 0) as i32);
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
     let function = direct_handle_JSFunction(JavaScriptFrame::function(frame as *const JavaScriptFrame), isolate);
     CompileOptimizedOSRFromMaglev(isolate, function, osr_offset)
 }
@@ -1257,9 +1257,9 @@ pub unsafe fn __RT_impl_Runtime_CompileOptimizedOSRFromMaglevInlined(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let osr_offset = BytecodeOffset::new(RuntimeArguments::positive_smi_value_at(&raw const args, 0) as i32);
     let function = DirectHandle_JSFunction::new_JSFunction(RuntimeArguments::at_JSFunction(&raw const args, 1));
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
     if function.op_deref().base.base.op_ne_1_usize(JavaScriptFrame::function(frame as *const JavaScriptFrame).base.base)
     {
         // We are OSRing an inlined function. Mark the top frame one for

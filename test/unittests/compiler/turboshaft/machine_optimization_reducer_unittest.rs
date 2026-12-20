@@ -106,21 +106,21 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_3);
+        rt::local!(reps, SmallVector_RegisterRepresentation_3);
         SmallVector_RegisterRepresentation_3::ctor(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__05589(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
@@ -347,21 +347,21 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_3);
+        rt::local!(reps, SmallVector_RegisterRepresentation_3);
         SmallVector_RegisterRepresentation_3::ctor(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__f685b(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
@@ -588,21 +588,21 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_3);
+        rt::local!(reps, SmallVector_RegisterRepresentation_3);
         SmallVector_RegisterRepresentation_3::ctor(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__1e7b8(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
@@ -831,13 +831,13 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::large!(reps, SmallVector_RegisterRepresentation_9);
+        rt::local!(reps, SmallVector_RegisterRepresentation_9);
         SmallVector_RegisterRepresentation_9::ctor(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
             SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
         }
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4b4ed(
             test,
             this as *mut ReducerTest,
@@ -850,7 +850,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let mut found_ror: bool = false;
         let mut reachable_xors: i32 = 0;
-        rt::large!(worklist, SmallVector_OpIndex_32);
+        rt::local!(worklist, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
@@ -1118,13 +1118,13 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::large!(reps, SmallVector_RegisterRepresentation_9);
+        rt::local!(reps, SmallVector_RegisterRepresentation_9);
         SmallVector_RegisterRepresentation_9::ctor(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
             SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
         }
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a8742(
             test,
             this as *mut ReducerTest,
@@ -1137,7 +1137,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let mut found_ror: bool = false;
         let mut reachable_ors: i32 = 0;
-        rt::large!(worklist, SmallVector_OpIndex_32);
+        rt::local!(worklist, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
@@ -1415,16 +1415,16 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
             return;
         }
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_2);
+        rt::local!(reps, SmallVector_RegisterRepresentation_2);
         SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
+        let _reps = rt::guard(reps);
         {
             let mut t_1 = rt::room!([u32; 3]);
             *(&raw mut t_1 as *mut u32) = 0x1f;
@@ -1432,11 +1432,11 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
             *(&raw mut t_1 as *mut u32).add(2) = 0xffffffff;
             let range_1 = initializer_list_u32 { __begin_: &raw mut t_1 as *const u32, __size_: 3 };
             for mask in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(test, TestInstance);
+                rt::local!(test, TestInstance);
                 ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__c13f5(
                     test,
                     this as *mut ReducerTest,
-                    VectorOf_e655(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                    VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                     &MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda { mask },
                 );
                 let _test = rt::guard(test);
@@ -1653,21 +1653,21 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
             return;
         }
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_2);
+        rt::local!(reps, SmallVector_RegisterRepresentation_2);
         SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__bef2e(
             test,
             this as *mut ReducerTest,
-            VectorOf_e655(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
@@ -1899,21 +1899,21 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         let mut proj1 = OpIndex::new();
         let mut consumer = OpIndex::new();
         let rep32 = RegisterRepresentation::Word32();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_2);
+        rt::local!(reps, SmallVector_RegisterRepresentation_2);
         SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__7986e(
             test,
             this as *mut ReducerTest,
-            VectorOf_e655(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda {
                 tuple: &raw mut tuple,
                 rep32: &raw const rep32,
@@ -2199,11 +2199,11 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         }
         // Verify UseMap ignores MakeTupleOp: unused projection has no uses, and used
         // projection has only consumer (not MakeTupleOp).
-        let mut use_map = rt::room!(UseMap);
-        UseMap::ctor(&raw mut use_map, graph, TestInstance::zone(test));
+        rt::local!(use_map, UseMap);
+        UseMap::ctor(use_map, graph, TestInstance::zone(test));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(UseMap::uses(&raw const use_map, proj1).empty()),
+                assertion_result: AssertionResult::new_bool_0(UseMap::uses(use_map, proj1).empty()),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2239,7 +2239,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                 }
             }
         }
-        let proj0_uses = UseMap::uses(&raw const use_map, proj0);
+        let proj0_uses = UseMap::uses(use_map, proj0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -2788,21 +2788,21 @@ impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep64 = RegisterRepresentation::Word64();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_3);
+        rt::local!(reps, SmallVector_RegisterRepresentation_3);
         SmallVector_RegisterRepresentation_3::ctor(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep64, rep64, rep64] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
-        rt::large!(test, TestInstance);
+        let _reps = rt::guard(reps);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__efe58(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
@@ -3013,24 +3013,24 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
         {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
-            let mut reps = rt::room!(SmallVector_RegisterRepresentation_1);
+            rt::local!(reps, SmallVector_RegisterRepresentation_1);
             SmallVector_RegisterRepresentation_1::ctor(
-                &raw mut reps,
+                reps,
                 initializer_list_RegisterRepresentation {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
                 rt::zeroed!(allocator_RegisterRepresentation),
             );
-            let _reps = rt::guard(&raw mut reps);
+            let _reps = rt::guard(reps);
             {
                 let mut t_1 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_1 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThanOrEqual;
                 *(&raw mut t_1 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThanOrEqual;
                 let range_1 = initializer_list_Kind { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
-                    rt::large!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
+                    rt::local!(test, TestInstance);
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3179,24 +3179,24 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
         {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
-            let mut reps = rt::room!(SmallVector_RegisterRepresentation_1);
+            rt::local!(reps, SmallVector_RegisterRepresentation_1);
             SmallVector_RegisterRepresentation_1::ctor(
-                &raw mut reps,
+                reps,
                 initializer_list_RegisterRepresentation {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
                 rt::zeroed!(allocator_RegisterRepresentation),
             );
-            let _reps_2 = rt::guard(&raw mut reps);
+            let _reps_2 = rt::guard(reps);
             {
                 let mut t_20 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_20 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThanOrEqual;
                 *(&raw mut t_20 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThanOrEqual;
                 let range_2 = initializer_list_Kind { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
-                    rt::large!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
+                    rt::local!(test, TestInstance);
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3495,24 +3495,24 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
         {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
-            let mut reps = rt::room!(SmallVector_RegisterRepresentation_1);
+            rt::local!(reps, SmallVector_RegisterRepresentation_1);
             SmallVector_RegisterRepresentation_1::ctor(
-                &raw mut reps,
+                reps,
                 initializer_list_RegisterRepresentation {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
                 rt::zeroed!(allocator_RegisterRepresentation),
             );
-            let _reps = rt::guard(&raw mut reps);
+            let _reps = rt::guard(reps);
             {
                 let mut t_1 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_1 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThan;
                 *(&raw mut t_1 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThan;
                 let range_1 = initializer_list_Kind { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
-                    rt::large!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
+                    rt::local!(test, TestInstance);
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3661,24 +3661,24 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
         {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
-            let mut reps = rt::room!(SmallVector_RegisterRepresentation_1);
+            rt::local!(reps, SmallVector_RegisterRepresentation_1);
             SmallVector_RegisterRepresentation_1::ctor(
-                &raw mut reps,
+                reps,
                 initializer_list_RegisterRepresentation {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
                 rt::zeroed!(allocator_RegisterRepresentation),
             );
-            let _reps_2 = rt::guard(&raw mut reps);
+            let _reps_2 = rt::guard(reps);
             {
                 let mut t_20 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_20 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThan;
                 *(&raw mut t_20 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThan;
                 let range_2 = initializer_list_Kind { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
-                    rt::large!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
+                    rt::local!(test, TestInstance);
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3976,24 +3976,24 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep_f64 = RegisterRepresentation::Float64();
-        let mut reps = rt::room!(SmallVector_RegisterRepresentation_1);
+        rt::local!(reps, SmallVector_RegisterRepresentation_1);
         SmallVector_RegisterRepresentation_1::ctor(
-            &raw mut reps,
+            reps,
             initializer_list_RegisterRepresentation {
                 __begin_: &[rep_f64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                 __size_: 1,
             },
             rt::zeroed!(allocator_RegisterRepresentation),
         );
-        let _reps = rt::guard(&raw mut reps);
+        let _reps = rt::guard(reps);
         // ReversibleFloat64ToInt64 excludes -0, so converting back to Float64 folds
         // to the original input parameter.
         {
-            rt::large!(test, TestInstance);
+            rt::local!(test, TestInstance);
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__e1479(
                 test,
                 this as *mut ReducerTest,
-                VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570 {
                     _empty: 0,
                 },
@@ -4107,11 +4107,11 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
         // TruncateFloat64ToInt64OverflowUndefined maps -0 to 0, so converting back to
         // Float64 must not fold to the original input.
         {
-            rt::large!(test, TestInstance);
+            rt::local!(test, TestInstance);
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a4705(
                 test,
                 this as *mut ReducerTest,
-                VectorOf_ce73(&raw mut reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588 {
                     _empty: 0,
                 },

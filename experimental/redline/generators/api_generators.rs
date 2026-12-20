@@ -207,13 +207,13 @@ pub unsafe fn EnclosingFunctionNames(ret: *mut vector_string_view, ctx: *mut Gen
 // function there can start the same job again, without end, and the program
 // then times out.
 pub unsafe fn HideEnclosingFunctions(later: *mut GenContext) {
-    let mut names = rt::room!(vector_string_view);
-    EnclosingFunctionNames(&raw mut names, later);
-    let _names = rt::guard(&raw mut names);
-    if vector_string_view::empty(&raw const names) {
+    rt::local!(names, vector_string_view);
+    EnclosingFunctionNames(names, later);
+    let _names = rt::guard(names);
+    if vector_string_view::empty(names) {
         return;
     }
-    erase_if_Variable_5c63(&raw mut (*later).visible, HideEnclosingFunctions_Lambda { names: &raw const names });
+    erase_if_Variable_5c63(&raw mut (*later).visible, HideEnclosingFunctions_Lambda { names: names });
 }
 
 #[repr(C)]
@@ -686,9 +686,9 @@ pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
     let r: *mut Random = GenContext::rng(at);
     let t = GenContext::tree(at);
     let arrow = Random::Chance(r, Tunable::call(kPromiseOpsArrowChance.p()));
-    let mut params = rt::room!(vector_Param);
+    rt::local!(params, vector_Param);
     vector_Param::ctor(
-        &raw mut params,
+        params,
         initializer_list_Param {
             __begin_: &[
                 Param {
@@ -703,20 +703,20 @@ pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
             __size_: 2,
         },
     );
-    let _params = rt::guard(&raw mut params);
-    rt::large!(nested, GenContext);
-    FunctionContext(nested, at, arrow, false, false, &raw const params);
+    let _params = rt::guard(params);
+    rt::local!(nested, GenContext);
+    FunctionContext(nested, at, arrow, false, false, params);
     let _nested = rt::guard(nested);
     let mut inner = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
-    CodeGen::Body(&raw mut body, &raw mut inner, nested, PromiseBodyCount(r));
-    let _body = rt::guard(&raw mut body);
+    rt::local!(body, vector_Statement_ptr);
+    CodeGen::Body(body, &raw mut inner, nested, PromiseBodyCount(r));
+    let _body = rt::guard(body);
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-        &raw mut body,
+        body,
         &mut Settle(
             nested,
-            (*vector_Param::op_index(&raw const params, 0)).name,
-            (*vector_Param::op_index(&raw const params, 1)).name,
+            (*vector_Param::op_index(params, 0)).name,
+            (*vector_Param::op_index(params, 1)).name,
             false,
         ),
     );
@@ -729,8 +729,8 @@ pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
                 t_1.p(),
                 initializer_list_Expression_ptr {
                     __begin_: {
-                        *t_2.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
-                        t_3 = [MakeFunction(t, arrow, false, &raw const params, t_2.live())];
+                        *t_2.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
+                        t_3 = [MakeFunction(t, arrow, false, params, t_2.live())];
                         &raw const t_3
                     } as *const *mut Expression,
                     __size_: 1,
@@ -745,9 +745,9 @@ pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
 // reject call, a throw or nothing.
 pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
     let t = GenContext::tree(at);
-    let mut params = rt::room!(vector_Param);
+    rt::local!(params, vector_Param);
     vector_Param::ctor(
-        &raw mut params,
+        params,
         initializer_list_Param {
             __begin_: &[
                 Param {
@@ -762,24 +762,20 @@ pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
             __size_: 2,
         },
     );
-    let _params = rt::guard(&raw mut params);
-    rt::large!(nested, GenContext);
-    FunctionContext(nested, at, false, false, false, &raw const params);
+    let _params = rt::guard(params);
+    rt::local!(nested, GenContext);
+    FunctionContext(nested, at, false, false, false, params);
     let _nested = rt::guard(nested);
     (*nested).syntax.in_method = true;
     HideEnclosingFunctions(nested);
     let mut inner = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
-    CodeGen::Body(&raw mut body, &raw mut inner, nested, PromiseBodyCount(GenContext::rng(at)));
-    let _body = rt::guard(&raw mut body);
-    let end = Settle(
-        nested,
-        (*vector_Param::op_index(&raw const params, 0)).name,
-        (*vector_Param::op_index(&raw const params, 1)).name,
-        true,
-    );
+    rt::local!(body, vector_Statement_ptr);
+    CodeGen::Body(body, &raw mut inner, nested, PromiseBodyCount(GenContext::rng(at)));
+    let _body = rt::guard(body);
+    let end =
+        Settle(nested, (*vector_Param::op_index(params, 0)).name, (*vector_Param::op_index(params, 1)).name, true);
     if !end.is_null() {
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(&raw mut body, &raw const end);
+        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const end);
     }
     let then: *mut FunctionExpression = {
         let mut t_2 = rt::room!([string_view; 2]);
@@ -793,10 +789,8 @@ pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
                     t_1.p(),
                     initializer_list_string_view {
                         __begin_: {
-                            t_2 = [
-                                (*vector_Param::op_index(&raw const params, 0)).name,
-                                (*vector_Param::op_index(&raw const params, 1)).name,
-                            ];
+                            t_2 =
+                                [(*vector_Param::op_index(params, 0)).name, (*vector_Param::op_index(params, 1)).name];
                             &raw const t_2
                         } as *const string_view,
                         __size_: 2,
@@ -805,7 +799,7 @@ pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
                 t_1.live()
             },
             {
-                *t_3.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                *t_3.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                 t_3.live()
             },
             false,
@@ -948,21 +942,21 @@ pub unsafe fn Callback(at: *mut GenContext, param_count: i32) -> *mut Expression
             },
         );
     }
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     FunctionContext(nested, at, arrow, is_async, false, &raw const params);
     let _nested = rt::guard(nested);
     HideEnclosingFunctions(nested);
     let mut inner = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
-    CodeGen::Body(&raw mut body, &raw mut inner, nested, PromiseBodyCount(r));
-    let _body = rt::guard(&raw mut body);
-    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(&raw mut body, &mut CallbackEnd(nested));
+    rt::local!(body, vector_Statement_ptr);
+    CodeGen::Body(body, &raw mut inner, nested, PromiseBodyCount(r));
+    let _body = rt::guard(body);
+    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(body, &mut CallbackEnd(nested));
     MakeFunction(
         GenContext::tree(at),
         arrow,
         is_async,
         &raw const params,
-        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
     )
 }
 
@@ -1219,14 +1213,14 @@ pub unsafe fn AsyncGenerator(
     let r: *mut Random = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     let name = Builder::FreshName((*ctx).builder, string_view { __data_: c"g".as_ptr(), __size_: 1 });
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, ctx, true, false, true, true);
     let _nested = rt::guard(nested);
     HideEnclosingFunctions(nested);
     let np = Random::Range(r, 0, Tunable::AsInt(kPromiseOpsMaxParams.p()) as isize) as i32;
-    let mut params = rt::room!(vector_Expression_ptr);
+    rt::local!(params, vector_Expression_ptr);
     CodeGen::Parameters(
-        &raw mut params,
+        params,
         cg,
         nested,
         np,
@@ -1234,7 +1228,7 @@ pub unsafe fn AsyncGenerator(
         std::ptr::null_mut::<vector_string_view>(),
         std::ptr::null_mut::<vector_JsType>(),
     );
-    let _params = rt::guard(&raw mut params);
+    let _params = rt::guard(params);
     let mut inner = CodeGen::new(nested);
     // The statements and the yields come in program order. Thus a yield can
     // use the variables of the statements before it.
@@ -1270,7 +1264,7 @@ pub unsafe fn AsyncGenerator(
         true,
         true,
     );
-    vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+    vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(out, &mut (fn_ as *mut Statement));
     GenContext::Declare(ctx, name, js_type::kFunction, false);
     *param_count = np;
@@ -1291,23 +1285,23 @@ pub unsafe fn AsyncSource(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vect
 // `Array.fromAsync(source)`, sometimes with a mapping function.
 pub unsafe fn FromAsync(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) -> *mut Expression {
     let t = GenContext::tree(ctx);
-    let mut args = rt::room!(vector_Expression_ptr);
+    rt::local!(args, vector_Expression_ptr);
     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-        &raw mut args,
+        args,
         initializer_list_Expression_ptr {
             __begin_: &[AsyncSource(ctx, cg, out)] as *const [*mut Expression; 1] as *const *mut Expression,
             __size_: 1,
         },
     );
-    let _args = rt::guard(&raw mut args);
+    let _args = rt::guard(args);
     if Random::Chance(GenContext::rng(ctx), Tunable::call(kPromiseOpsMapperChance.p())) {
-        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(&raw mut args, &mut Callback(ctx, 2));
+        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(args, &mut Callback(ctx, 2));
     }
     CallMethod(
         t,
         Id(t, string_view { __data_: c"Array".as_ptr(), __size_: 5 }) as *mut Expression,
         string_view { __data_: c"fromAsync".as_ptr(), __size_: 9 },
-        &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+        &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
     ) as *mut Expression
 }
 
@@ -1329,19 +1323,19 @@ pub unsafe fn ForAwait(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_
         );
         return;
     }
-    rt::large!(async_ctx, GenContext);
+    rt::local!(async_ctx, GenContext);
     GenContext::Nested(async_ctx, ctx, true, true, true, false);
     let _async_ctx = rt::guard(async_ctx);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-        &raw mut body,
+        body,
         initializer_list_Statement_ptr {
             __begin_: &[ForAwait_Lambda::call(&raw const loop_, async_ctx)] as *const [*mut Statement; 1]
                 as *const *mut Statement,
             __size_: 1,
         },
     );
-    let _body = rt::guard(&raw mut body);
+    let _body = rt::guard(body);
     EmitPromise(
         ctx,
         cg,
@@ -1350,7 +1344,7 @@ pub unsafe fn ForAwait(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_
             Arrow(
                 t,
                 &mut rt::scoped(vector_string_view::new()).0,
-                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
                 true,
             ) as *mut Expression,
             &mut rt::scoped(vector_Expression_ptr::new()).0,
@@ -1372,22 +1366,22 @@ impl ForAwait_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, at: *mut GenContext) -> *mut Statement {
         let x = Builder::FreshName((*(*this).ctx).builder, string_view { __data_: c"x".as_ptr(), __size_: 1 });
-        rt::large!(body_ctx, GenContext);
+        rt::local!(body_ctx, GenContext);
         GenContext::Inner(body_ctx, at, true, false);
         let _body_ctx = rt::guard(body_ctx);
         HideEnclosingFunctions(body_ctx);
         GenContext::Declare(body_ctx, x, js_type::kUnknown, false);
         let mut body_cg = CodeGen::new(body_ctx);
-        let mut body = rt::room!(vector_Statement_ptr);
-        CodeGen::Body(&raw mut body, &raw mut body_cg, body_ctx, PromiseBodyCount((*this).r));
-        let _body = rt::guard(&raw mut body);
+        rt::local!(body, vector_Statement_ptr);
+        CodeGen::Body(body, &raw mut body_cg, body_ctx, PromiseBodyCount((*this).r));
+        let _body = rt::guard(body);
         let kind: VariableKind = if Random::Coin((*this).r) { variable_kind::kConst } else { variable_kind::kLet };
         ForOf(
             *(*this).t,
             kind,
             x,
             *(*this).source,
-            Block(*(*this).t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0)
+            Block(*(*this).t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0)
                 as *mut Statement,
             true,
         ) as *mut Statement
@@ -1767,9 +1761,9 @@ pub unsafe fn InterceptorCallback(
     let r: *mut Random = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     let arrow = Random::Chance(r, Tunable::call(kHostObjectDeclArrowChance.p()));
-    let mut params = rt::room!(vector_Param);
+    rt::local!(params, vector_Param);
     vector_Param::ctor(
-        &raw mut params,
+        params,
         initializer_list_Param {
             __begin_: &[Param {
                 name: Builder::FreshName((*ctx).builder, string_view { __data_: c"k".as_ptr(), __size_: 1 }),
@@ -1778,9 +1772,9 @@ pub unsafe fn InterceptorCallback(
             __size_: 1,
         },
     );
-    let _params = rt::guard(&raw mut params);
-    rt::large!(nested, GenContext);
-    FunctionContext(nested, ctx, arrow, false, false, &raw const params);
+    let _params = rt::guard(params);
+    rt::local!(nested, GenContext);
+    FunctionContext(nested, ctx, arrow, false, false, params);
     let _nested = rt::guard(nested);
     // The receiver of a plain callback is the host object. A load of this.p
     // in the callback calls the callback again, without end.
@@ -1796,7 +1790,7 @@ pub unsafe fn InterceptorCallback(
         let test = Binary(
             t,
             binary_op::kStrictEq,
-            Id(t, (*vector_Param::op_index(&raw const params, 0)).name) as *mut Expression,
+            Id(t, (*vector_Param::op_index(params, 0)).name) as *mut Expression,
             Str(t, *key) as *mut Expression,
         ) as *mut Expression;
         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
@@ -1820,7 +1814,7 @@ pub unsafe fn InterceptorCallback(
         }
     } else {
         // The return statement must not see the variables of the try block.
-        rt::large!(block, GenContext);
+        rt::local!(block, GenContext);
         GenContext::redline_ctor_GenContext_ref_f6c87(block, nested);
         let _block = rt::guard(block);
         let mut block_cg = CodeGen::new(block);
@@ -1851,7 +1845,7 @@ pub unsafe fn InterceptorCallback(
         t,
         arrow,
         false,
-        &raw const params,
+        params,
         &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
     )
 }
@@ -1898,7 +1892,7 @@ pub unsafe fn HostObjectOps(ctx: *mut GenContext, object: *const HostObject, out
     let r: *mut Random = GenContext::rng(ctx);
     let mut t = GenContext::tree(ctx);
     let loop_ = Random::Chance(r, Tunable::call(kHostObjectDeclLoopChance.p()));
-    rt::large!(loop_ctx, GenContext);
+    rt::local!(loop_ctx, GenContext);
     GenContext::Inner(loop_ctx, ctx, true, false);
     let _loop_ctx = rt::guard(loop_ctx);
     let mut counter = string_view::__Cr_new_41bb1();

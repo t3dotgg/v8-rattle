@@ -78,14 +78,14 @@ use crate::src::zone::zone_containers::ZoneUnorderedMap_OpIndex_ValueType;
 
 impl WasmGCTypeAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(loop_finder, LoopFinder);
+        rt::local!(loop_finder, LoopFinder);
         LoopFinder::ctor(loop_finder, (*this).phase_zone_, (*this).graph_, EnumSet_ConfigFlags_i8::new());
         let _loop_finder = rt::guard(loop_finder);
-        let mut iterator = rt::room!(AnalyzerIterator);
-        AnalyzerIterator::ctor(&raw mut iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
-        let _iterator = rt::guard(&raw mut iterator);
-        while AnalyzerIterator::HasNext(&raw const iterator) {
-            let block: *const Block = AnalyzerIterator::Next(&raw mut iterator);
+        rt::local!(iterator, AnalyzerIterator);
+        AnalyzerIterator::ctor(iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
+        let _iterator = rt::guard(iterator);
+        while AnalyzerIterator::HasNext(iterator) {
+            let block: *const Block = AnalyzerIterator::Next(iterator);
             Self::ProcessBlock(this, block);
             // Finish snapshot.
             *FixedSidetable_MaybeSnapshot_BlockIndex::op_index(
@@ -178,7 +178,7 @@ impl WasmGCTypeAnalyzer {
                         if Block::index(block).op_ne(Block::index(loop_header)) {
                             // This will push the successors of the loop header to the iterator
                             // stack, so the loop body will be visited in the next iteration.
-                            AnalyzerIterator::MarkLoopForRevisitSkipHeader(&raw mut iterator);
+                            AnalyzerIterator::MarkLoopForRevisitSkipHeader(iterator);
                         } else {
                             // A single-block loop doesn't have any successors which would be
                             // re-evaluated and which might trigger another re-evaluation of the
@@ -190,7 +190,7 @@ impl WasmGCTypeAnalyzer {
                             // multiple of 2. While this is inefficient, single-block loops are
                             // rare and are either endless loops or need to trigger an exception
                             // (e.g. a wasm trap) to terminate.
-                            AnalyzerIterator::MarkLoopForRevisit(&raw mut iterator);
+                            AnalyzerIterator::MarkLoopForRevisit(iterator);
                         }
                     }
                 }
@@ -300,7 +300,7 @@ impl WasmGCTypeAnalyzer {
                 BitVector::Add(&raw mut (*this).block_is_unreachable_, Block::index(block).id() as i32);
             }
             let branch: *const BranchOp = {
-                rt::large_temp!(t_1, SmallVector_Block_ptr_8);
+                rt::temp!(t_1, SmallVector_Block_ptr_8);
                 Block::Predecessors(t_1.p(), block);
                 Operation::TryCast_BranchOp(Block::turboshaft_LastOperation_Graph_ref_const_70277(
                     *SmallVector_Block_ptr_8::op_index(t_1.live(), 0),
@@ -887,13 +887,13 @@ impl WasmGCTypeAnalyzer {
     }
 
     pub unsafe fn CreateMergeSnapshot(this: *mut Self, block: *const Block) {
-        rt::large!(snapshots, SmallVector_Snapshot_8);
+        rt::local!(snapshots, SmallVector_Snapshot_8);
         SmallVector_Snapshot_8::ctor(snapshots);
         let _snapshots = rt::guard(snapshots);
         // Unreachable predecessors should be ignored when merging but we can't remove
         // them from the predecessors as that would mess up the phi inputs. Therefore
         // the reachability of the predecessors is passed as a separate list.
-        rt::large!(reachable, SmallVector_bool_8);
+        rt::local!(reachable, SmallVector_bool_8);
         SmallVector_bool_8::ctor(reachable);
         let _reachable = rt::guard(reachable);
         let mut all_predecessors_unreachable: bool = true;
@@ -924,7 +924,7 @@ impl WasmGCTypeAnalyzer {
             }
             BitVector::Add(&raw mut (*this).block_is_unreachable_, Block::index(block).id() as i32);
         } else if (*v8_flags.p()).trace_wasm_typer.to_bool() {
-            rt::large!(str_, stringstream);
+            rt::local!(str_, stringstream);
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             let mut i: usize = 0;

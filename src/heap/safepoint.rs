@@ -84,7 +84,7 @@ impl IsolateSafepoint {
             thread_kind::kMain,
         ));
         IsolateSafepoint_Barrier::Arm(&raw mut (*this).barrier_);
-        rt::large!(running_local_heaps, SmallVector_LocalHeap_ptr_4);
+        rt::local!(running_local_heaps, SmallVector_LocalHeap_ptr_4);
         SmallVector_LocalHeap_ptr_4::ctor(running_local_heaps);
         let _running_local_heaps = rt::guard(running_local_heaps);
         Self::SetSafepointRequestedFlags(this, isolate_safepoint_include_main_thread::kNo, running_local_heaps);
@@ -447,21 +447,21 @@ impl IsolateSafepoint {
             if RecursiveMutex::TryLock(&raw mut (*this).local_heaps_mutex_) {
                 // We only need this because EnterLocalSafepointScope() requires this. We
                 // already hold the lock so no GC will happen.
-                let mut safepoint_scope = rt::room!(IsolateSafepointScope);
-                IsolateSafepointScope::ctor(&raw mut safepoint_scope, (*this).heap_);
-                let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+                rt::local!(safepoint_scope, IsolateSafepointScope);
+                IsolateSafepointScope::ctor(safepoint_scope, (*this).heap_);
+                let _safepoint_scope = rt::guard(safepoint_scope);
                 RecursiveMutex::Unlock(&raw mut (*this).local_heaps_mutex_);
-                optional_IsolateSafepointScope::ctor_IsolateSafepointScope_0(ret, &raw mut safepoint_scope);
+                optional_IsolateSafepointScope::ctor_IsolateSafepointScope_0(ret, safepoint_scope);
             } else {
                 *ret = optional_IsolateSafepointScope::new_nullopt_t(nullopt);
             }
         } else {
             // We only need this because EnterLocalSafepointScope() requires this.
             // Without a shared heap EnterLocalSafepointScope() will not trigger a GC.
-            let mut safepoint_scope = rt::room!(IsolateSafepointScope);
-            IsolateSafepointScope::ctor(&raw mut safepoint_scope, (*this).heap_);
-            let _safepoint_scope_2 = rt::guard(&raw mut safepoint_scope);
-            optional_IsolateSafepointScope::ctor_IsolateSafepointScope_0(ret, &raw mut safepoint_scope);
+            rt::local!(safepoint_scope, IsolateSafepointScope);
+            IsolateSafepointScope::ctor(safepoint_scope, (*this).heap_);
+            let _safepoint_scope_2 = rt::guard(safepoint_scope);
+            optional_IsolateSafepointScope::ctor_IsolateSafepointScope_0(ret, safepoint_scope);
         }
     }
 }

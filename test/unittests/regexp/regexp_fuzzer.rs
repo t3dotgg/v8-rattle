@@ -417,7 +417,7 @@ impl RegExpTest_u16 {
 // Domain over all combinations of regexp flags.
 pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     // The unicode and unicode_sets bits are incompatible.
-    rt::large!(bits_supporting_unicode, BitFlagCombinationOfImpl_Flag);
+    rt::local!(bits_supporting_unicode, BitFlagCombinationOfImpl_Flag);
     BitFlagCombinationOf_Flag(
         bits_supporting_unicode,
         initializer_list_Flag {
@@ -434,7 +434,7 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
         },
     );
     let _bits_supporting_unicode = rt::guard(bits_supporting_unicode);
-    rt::large!(bits_supporting_unicode_sets, BitFlagCombinationOfImpl_Flag);
+    rt::local!(bits_supporting_unicode_sets, BitFlagCombinationOfImpl_Flag);
     BitFlagCombinationOf_Flag(
         bits_supporting_unicode_sets,
         initializer_list_Flag {
@@ -451,10 +451,10 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
         },
     );
     let _bits_supporting_unicode_sets = rt::guard(bits_supporting_unicode_sets);
-    rt::large!(bits, OneOfImpl_9ab7);
+    rt::local!(bits, OneOfImpl_9ab7);
     {
-        rt::large_temp!(t_1, BitFlagCombinationOfImpl_Flag);
-        rt::large_temp!(t_2, BitFlagCombinationOfImpl_Flag);
+        rt::temp!(t_1, BitFlagCombinationOfImpl_Flag);
+        rt::temp!(t_2, BitFlagCombinationOfImpl_Flag);
         BitFlagCombinationOfImpl_Flag::ctor_BitFlagCombinationOfImpl_Flag_ref(t_1.p(), bits_supporting_unicode);
         OneOf_4c51(bits, t_1.live(), {
             BitFlagCombinationOfImpl_Flag::ctor_BitFlagCombinationOfImpl_Flag_ref(
@@ -465,9 +465,9 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
         });
     }
     let _bits = rt::guard(bits);
-    rt::large!(flags, MapImpl_Lambda_1679);
+    rt::local!(flags, MapImpl_Lambda_1679);
     {
-        rt::large_temp!(t_3, OneOfImpl_9ab7);
+        rt::temp!(t_3, OneOfImpl_9ab7);
         Map_Lambda_4254(flags, ArbitraryFlags_Lambda_54 { _empty: 0 }, {
             OneOfImpl_9ab7::internal_ctor_OneOfImpl_9ab7_ref_faf07(t_3.p(), bits);
             t_3.live()
@@ -476,8 +476,8 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     let _flags = rt::guard(flags);
     // Filter out any other incompatibilities.
     *ret = {
-        rt::large_temp!(t_5, MapImpl_Lambda_1679);
-        rt::large_temp!(t_4, FilterImpl_Flags);
+        rt::temp!(t_5, MapImpl_Lambda_1679);
+        rt::temp!(t_4, FilterImpl_Flags);
         Filter_30de(t_4.p(), ArbitraryFlags_Lambda_58 { _empty: 0 }, {
             MapImpl_Lambda_1679::internal_ctor_MapImpl_Lambda_1679_ref_fb030(t_5.p(), flags);
             t_5.live()
@@ -514,18 +514,18 @@ impl ArbitraryFlags_Lambda_58 {
 // strings with arbitrary characters.
 pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vector_u8) {
     let signed_to_unsigned = ArbitraryBytes_u8_Lambda { _empty: 0 };
-    rt::large!(just_example, ElementOfImpl_vector_u8);
+    rt::local!(just_example, ElementOfImpl_vector_u8);
     {
         rt::temp!(t_1, vector_u8);
         vector_u8::ctor_vector_u8_ref(t_1.p(), example);
         Just_vector_u8(just_example, t_1.live());
     }
     let _just_example = rt::guard(just_example);
-    rt::large!(simple_char, MapImpl_Lambda_06ff);
+    rt::local!(simple_char, MapImpl_Lambda_06ff);
     {
-        rt::large_temp!(t_3, InRangeImpl_i8);
-        rt::large_temp!(t_4, ElementOfImpl_i8);
-        rt::large_temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
+        rt::temp!(t_3, InRangeImpl_i8);
+        rt::temp!(t_4, ElementOfImpl_i8);
+        rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
             {
@@ -540,10 +540,10 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
         Map_Lambda_af77(simple_char, signed_to_unsigned, t_2.live());
     }
     let _simple_char = rt::guard(simple_char);
-    rt::large!(simple_chars, SequenceContainerOfImpl_vector_u8_8317);
+    rt::local!(simple_chars, SequenceContainerOfImpl_vector_u8_8317);
     {
-        rt::large_temp!(t_6, MapImpl_Lambda_06ff);
-        rt::large_temp!(t_5, SequenceContainerOfImpl_vector_u8_8317);
+        rt::temp!(t_6, MapImpl_Lambda_06ff);
+        rt::temp!(t_5, SequenceContainerOfImpl_vector_u8_8317);
         ContainerOf_vector_u8_f342(t_5.p(), {
             MapImpl_Lambda_06ff::internal_ctor_MapImpl_Lambda_06ff_ref_4b329(t_6.p(), simple_char);
             t_6.live()
@@ -554,9 +554,9 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
         );
     }
     let _simple_chars = rt::guard(simple_chars);
-    rt::large!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_69b67);
+    rt::local!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_69b67);
     {
-        rt::large_temp!(t_7, InRangeImpl_i8);
+        rt::temp!(t_7, InRangeImpl_i8);
         PrintableAsciiChar(t_7.p());
         internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_e2522(
             printable_char,
@@ -565,10 +565,10 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
         );
     }
     let _printable_char = rt::guard(printable_char);
-    rt::large!(printable_chars, SequenceContainerOfImpl_vector_u8_7bbb);
+    rt::local!(printable_chars, SequenceContainerOfImpl_vector_u8_7bbb);
     {
-        rt::large_temp!(t_9, internal_MapImpl_Lambda_InRangeImpl_i8_69b67);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u8_7bbb);
+        rt::temp!(t_9, internal_MapImpl_Lambda_InRangeImpl_i8_69b67);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u8_7bbb);
         ContainerOf_vector_u8_9783(t_8.p(), {
             internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_9b115(
                 t_9.p(),
@@ -582,10 +582,10 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
         );
     }
     let _printable_chars = rt::guard(printable_chars);
-    rt::large!(arbitrary_chars, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+    rt::local!(arbitrary_chars, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
     {
-        rt::large_temp!(t_11, ArbitraryImpl_u8);
-        rt::large_temp!(t_10, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_11, ArbitraryImpl_u8);
+        rt::temp!(t_10, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         ContainerOf_vector_u8_ArbitraryImpl_u8(t_10.p(), {
             Arbitrary_u8(t_11.p());
             t_11.live()
@@ -594,11 +594,11 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::large_temp!(t_13, ElementOfImpl_vector_u8);
-        rt::large_temp!(t_14, SequenceContainerOfImpl_vector_u8_8317);
-        rt::large_temp!(t_15, SequenceContainerOfImpl_vector_u8_7bbb);
-        rt::large_temp!(t_16, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
-        rt::large_temp!(t_12, OneOfImpl_9a48);
+        rt::temp!(t_13, ElementOfImpl_vector_u8);
+        rt::temp!(t_14, SequenceContainerOfImpl_vector_u8_8317);
+        rt::temp!(t_15, SequenceContainerOfImpl_vector_u8_7bbb);
+        rt::temp!(t_16, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_12, OneOfImpl_9a48);
         OneOf_8c3d(
             t_12.p(),
             {
@@ -630,18 +630,18 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
 
 pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __Cr_vector_u16_afb8d) {
     let signed_to_unsigned = ArbitraryBytes_u16_Lambda { _empty: 0 };
-    rt::large!(just_example, ElementOfImpl_vector_u16);
+    rt::local!(just_example, ElementOfImpl_vector_u16);
     {
         rt::temp!(t_1, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_vector_u16_ref(t_1.p(), example);
         Just_vector_u16(just_example, t_1.live());
     }
     let _just_example = rt::guard(just_example);
-    rt::large!(simple_char, MapImpl_Lambda_3ac6);
+    rt::local!(simple_char, MapImpl_Lambda_3ac6);
     {
-        rt::large_temp!(t_3, InRangeImpl_i8);
-        rt::large_temp!(t_4, ElementOfImpl_i8);
-        rt::large_temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
+        rt::temp!(t_3, InRangeImpl_i8);
+        rt::temp!(t_4, ElementOfImpl_i8);
+        rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
             {
@@ -656,10 +656,10 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
         Map_Lambda_a096(simple_char, signed_to_unsigned, t_2.live());
     }
     let _simple_char = rt::guard(simple_char);
-    rt::large!(simple_chars, SequenceContainerOfImpl_vector_u16_fa3a);
+    rt::local!(simple_chars, SequenceContainerOfImpl_vector_u16_fa3a);
     {
-        rt::large_temp!(t_6, MapImpl_Lambda_3ac6);
-        rt::large_temp!(t_5, SequenceContainerOfImpl_vector_u16_fa3a);
+        rt::temp!(t_6, MapImpl_Lambda_3ac6);
+        rt::temp!(t_5, SequenceContainerOfImpl_vector_u16_fa3a);
         ContainerOf_vector_u16_5646(t_5.p(), {
             MapImpl_Lambda_3ac6::internal_ctor_MapImpl_Lambda_3ac6_ref_d82d2(t_6.p(), simple_char);
             t_6.live()
@@ -670,9 +670,9 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
         );
     }
     let _simple_chars = rt::guard(simple_chars);
-    rt::large!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_ff510);
+    rt::local!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_ff510);
     {
-        rt::large_temp!(t_7, InRangeImpl_i8);
+        rt::temp!(t_7, InRangeImpl_i8);
         PrintableAsciiChar(t_7.p());
         internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_3d580(
             printable_char,
@@ -681,10 +681,10 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
         );
     }
     let _printable_char = rt::guard(printable_char);
-    rt::large!(printable_chars, SequenceContainerOfImpl_vector_u16_fd77);
+    rt::local!(printable_chars, SequenceContainerOfImpl_vector_u16_fd77);
     {
-        rt::large_temp!(t_9, internal_MapImpl_Lambda_InRangeImpl_i8_ff510);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u16_fd77);
+        rt::temp!(t_9, internal_MapImpl_Lambda_InRangeImpl_i8_ff510);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u16_fd77);
         ContainerOf_vector_u16_0b78(t_8.p(), {
             internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_8fd4b(
                 t_9.p(),
@@ -698,10 +698,10 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
         );
     }
     let _printable_chars = rt::guard(printable_chars);
-    rt::large!(arbitrary_chars, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
+    rt::local!(arbitrary_chars, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
     {
-        rt::large_temp!(t_11, ArbitraryImpl_u16);
-        rt::large_temp!(t_10, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
+        rt::temp!(t_11, ArbitraryImpl_u16);
+        rt::temp!(t_10, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
         ContainerOf_vector_u16_ArbitraryImpl_u16(t_10.p(), {
             Arbitrary_u16(t_11.p());
             t_11.live()
@@ -710,11 +710,11 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::large_temp!(t_13, ElementOfImpl_vector_u16);
-        rt::large_temp!(t_14, SequenceContainerOfImpl_vector_u16_fa3a);
-        rt::large_temp!(t_15, SequenceContainerOfImpl_vector_u16_fd77);
-        rt::large_temp!(t_16, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
-        rt::large_temp!(t_12, OneOfImpl_2674);
+        rt::temp!(t_13, ElementOfImpl_vector_u16);
+        rt::temp!(t_14, SequenceContainerOfImpl_vector_u16_fa3a);
+        rt::temp!(t_15, SequenceContainerOfImpl_vector_u16_fd77);
+        rt::temp!(t_16, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
+        rt::temp!(t_12, OneOfImpl_2674);
         OneOf_097b(
             t_12.p(),
             {
@@ -798,9 +798,9 @@ pub unsafe fn ArbitraryTwoBytes(ret: *mut Domain_vector_u16) {
 
 impl RegExpTest_u8 {
     pub unsafe fn Test(this: *mut Self, regexp: DirectHandle_JSRegExp, subject: DirectHandle_String_) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(
             (*this).i_isolate_,
             regexp,
@@ -813,9 +813,9 @@ impl RegExpTest_u8 {
 
 impl RegExpTest_u16 {
     pub unsafe fn Test(this: *mut Self, regexp: DirectHandle_JSRegExp, subject: DirectHandle_String_) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(
             (*this).i_isolate_,
             regexp,
@@ -860,9 +860,9 @@ impl RegExpTest_u8 {
                 V8_Fatal,
                 c"!i_isolate_->has_exception()"
             );
-            let mut try_catch_inner = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch_inner, (*this).isolate_);
-            let _try_catch_inner = rt::guard(&raw mut try_catch_inner);
+            rt::local!(try_catch_inner, TryCatch);
+            TryCatch::ctor(try_catch_inner, (*this).isolate_);
+            let _try_catch_inner = rt::guard(try_catch_inner);
             let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
             if !maybe_regexp.ToHandle_JSRegExp(&raw mut regexp) {
                 crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
@@ -927,9 +927,9 @@ impl RegExpTest_u16 {
                 V8_Fatal,
                 c"!i_isolate_->has_exception()"
             );
-            let mut try_catch_inner = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch_inner, (*this).isolate_);
-            let _try_catch_inner = rt::guard(&raw mut try_catch_inner);
+            rt::local!(try_catch_inner, TryCatch);
+            TryCatch::ctor(try_catch_inner, (*this).isolate_);
+            let _try_catch_inner = rt::guard(try_catch_inner);
             let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
             if !maybe_regexp.ToHandle_JSRegExp(&raw mut regexp) {
                 crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
@@ -1198,7 +1198,7 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_8b3c);
-        rt::large_temp!(t_6, InGrammarImpl_PatternNode);
+        rt::temp!(t_6, InGrammarImpl_PatternNode);
         rt::temp!(t_7, Domain_Flags);
         rt::temp!(t_8, Domain_vector_u8);
         rt::temp!(t_1, Registration_181a);
@@ -1480,7 +1480,7 @@ pub unsafe fn start_fuzztest_reg___RegExpTwoByteTest___RunRegExp() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_e905);
-        rt::large_temp!(t_6, InGrammarImpl_PatternNode);
+        rt::temp!(t_6, InGrammarImpl_PatternNode);
         rt::temp!(t_7, Domain_Flags);
         rt::temp!(t_8, Domain_vector_u16);
         rt::temp!(t_1, Registration_a721);

@@ -146,17 +146,17 @@ impl ConstantArrayBuilderTest_AllocateAllEntries_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k16BitCapacity {
             ConstantArrayBuilder::Insert(builder, i as f64 + 0.5);
@@ -165,7 +165,7 @@ impl ConstantArrayBuilderTest_AllocateAllEntries_Test {
         let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::k16BitCapacity);
         rt::check!(_cmp, V8_Fatal, c"builder.size() == k16BitCapacity");
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let mut i: usize = 0;
@@ -291,7 +291,7 @@ impl ConstantArrayBuilderTest_ToFixedArray_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
         for i in 0..ConstantArrayBuilderTest_ToFixedArray_Test_TestBody_kNumberOfElements {
@@ -489,7 +489,7 @@ impl ConstantArrayBuilderTest_ToLargeFixedArray_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
         for i in 0..ConstantArrayBuilderTest_ToLargeFixedArray_Test_TestBody_kNumberOfElements {
@@ -689,17 +689,17 @@ impl ConstantArrayBuilderTest_ToLargeFixedArrayWithReservations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         for i in 0..ConstantArrayBuilderTest_ToLargeFixedArrayWithReservations_Test_TestBody_kNumberOfElements {
             ConstantArrayBuilder::CommitReservedEntry(
                 builder,
@@ -708,7 +708,7 @@ impl ConstantArrayBuilderTest_ToLargeFixedArrayWithReservations_Test {
             );
         }
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let constant_array =
@@ -909,12 +909,12 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
         let mut reserved: usize = 1;
         while reserved < ConstantArrayBuilderTest::k8BitCapacity {
             {
-                rt::large!(builder, ConstantArrayBuilder);
+                rt::local!(builder, ConstantArrayBuilder);
                 ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
                 let _builder = rt::guard(builder);
-                let mut ast_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_factory,
+                    ast_factory,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     Isolate::ast_string_constants(internal_TestWithIsolate::isolate(
                         this as *const internal_TestWithIsolate,
@@ -923,7 +923,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                         this as *const internal_TestWithIsolate,
                     )),
                 );
-                let _ast_factory = rt::guard(&raw mut ast_factory);
+                let _ast_factory = rt::guard(ast_factory);
                 for _ in 0..reserved {
                     let operand_size = ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone);
                     let _cmp = CmpEQImpl_OperandSize_OperandSize(operand_size, operand_size::kByte);
@@ -988,7 +988,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                     ConstantArrayBuilder::DiscardReservedEntry(builder, operand_size::kByte);
                 }
                 AstValueFactory::Internalize_Isolate(
-                    &raw mut ast_factory,
+                    ast_factory,
                     internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                 );
                 let constant_array =
@@ -1144,12 +1144,12 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
         let mut reserved: usize = 1;
         while reserved < ConstantArrayBuilderTest::k8BitCapacity {
             {
-                rt::large!(builder, ConstantArrayBuilder);
+                rt::local!(builder, ConstantArrayBuilder);
                 ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
                 let _builder = rt::guard(builder);
-                let mut ast_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_factory,
+                    ast_factory,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     Isolate::ast_string_constants(internal_TestWithIsolate::isolate(
                         this as *const internal_TestWithIsolate,
@@ -1158,7 +1158,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                         this as *const internal_TestWithIsolate,
                     )),
                 );
-                let _ast_factory = rt::guard(&raw mut ast_factory);
+                let _ast_factory = rt::guard(ast_factory);
                 let mut i: usize = 0;
                 while i < ConstantArrayBuilderTest::k8BitCapacity {
                     ConstantArrayBuilder::CommitReservedEntry(
@@ -1210,7 +1210,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                     i = i.wrapping_add(1);
                 }
                 AstValueFactory::Internalize_Isolate(
-                    &raw mut ast_factory,
+                    ast_factory,
                     internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                 );
                 let constant_array =
@@ -1357,17 +1357,17 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k8BitCapacity {
             let operand_size = ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone);
@@ -1400,7 +1400,7 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
             i = i.wrapping_add(1);
         }
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let constant_array =
@@ -1541,7 +1541,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
         let mut i: usize = 0;
@@ -1553,7 +1553,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
             rt::check!(_cmp, V8_Fatal, c"builder.size() == 0u");
             i = i.wrapping_add(1);
         }
-        rt::large!(values, [f64; 256]);
+        rt::local!(values, [f64; 256]);
         for i in 0..ConstantArrayBuilderTest::k8BitCapacity {
             *(values as *mut f64).add(i) = i as f64 + 0.5;
         }
@@ -1705,17 +1705,17 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let mut i: u32 = 0;
         while i < *ConstantArrayBuilderTest_HolesWithUnusedReservations_Test_TestBody_kNumberOfHoles.p() {
             let _cmp = CmpEQImpl_OperandSize_OperandSize(
@@ -1750,7 +1750,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
             i = i.wrapping_add(1);
         }
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let constant_array =
@@ -1921,17 +1921,17 @@ impl ConstantArrayBuilderTest_ReservationsAtAllScales_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         for _ in 0..256i32 {
             let _cmp = CmpEQImpl_OperandSize_OperandSize(
                 ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone),
@@ -1978,7 +1978,7 @@ impl ConstantArrayBuilderTest_ReservationsAtAllScales_Test {
             ConstantArrayBuilder::DiscardReservedEntry(builder, operand_size::kQuad);
         }
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let constant_array =
@@ -2121,7 +2121,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithFixedReservations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, ConstantArrayBuilder);
+        rt::local!(builder, ConstantArrayBuilder);
         ConstantArrayBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let _builder = rt::guard(builder);
         let mut i: usize = 0;

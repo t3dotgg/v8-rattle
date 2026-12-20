@@ -446,44 +446,41 @@ impl WasmSectionIterator {
 
 #[inline]
 pub unsafe fn DumpModule(module_bytes: Vector_const_u8, ok: bool) {
-    let mut path = rt::room!(string);
-    string::ctor(&raw mut path);
-    let _path = rt::guard(&raw mut path);
+    rt::local!(path, string);
+    string::ctor(path);
+    let _path = rt::guard(path);
     if !(*v8_flags.p()).dump_wasm_module_path.to_i8_ptr().is_null() {
-        string::op_assign_i8_ptr(&raw mut path, (*v8_flags.p()).dump_wasm_module_path.to_i8_ptr());
-        if string::size(&raw const path) != 0
-            && !OS::isDirectorySeparator(*string::op_index(
-                &raw mut path,
-                string::size(&raw const path).wrapping_sub(1),
-            ))
+        string::op_assign_i8_ptr(path, (*v8_flags.p()).dump_wasm_module_path.to_i8_ptr());
+        if string::size(path) != 0
+            && !OS::isDirectorySeparator(*string::op_index(path, string::size(path).wrapping_sub(1)))
         {
-            string::op_add_assign(&raw mut path, OS::DirectorySeparator());
+            string::op_add_assign(path, OS::DirectorySeparator());
         }
     }
     // File are named `<hash>.{ok,failed}.wasm`.
     // Limit the hash to 8 characters (32 bits).
     let hash = GetWireBytesHash(module_bytes) as u32;
-    rt::large!(buf, array_i8_32);
+    rt::local!(buf, array_i8_32);
     SNPrintF(
         span_i8::new_i8_32(buf),
         c"%08x.%s.wasm".as_ptr(),
         rt::va!(hash, if ok { c"ok".as_ptr() } else { c"failed".as_ptr() }),
     );
-    string::op_add_assign_i8_ptr(&raw mut path, array_i8_32::data(buf));
+    string::op_add_assign_i8_ptr(path, array_i8_32::data(buf));
     let mut rv: usize = 0;
-    let file = OS::FOpen(string::c_str(&raw const path), c"wb".as_ptr());
+    let file = OS::FOpen(string::c_str(path), c"wb".as_ptr());
     if !file.is_null() {
         rv = fwrite(module_bytes.begin() as *const rt::c_void, module_bytes.size(), 1, file);
         Fclose(file);
     }
     if rv != 1 {
-        rt::large!(os, OFStream);
+        rt::local!(os, OFStream);
         OFStream::ctor(os, *stderr.p());
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"Error while dumping wasm file to ".as_ptr()),
-                &raw const path,
+                path,
             ),
             Some(endl_i8_char_traits_i8),
         );
@@ -2315,25 +2312,25 @@ impl ModuleDecoderImpl {
         if Decoder::ok(this as *const Decoder)
             && vector_WasmExport::size(&raw const (*(*this).module_.op_arrow()).export_table) > 1
         {
-            let mut sorted_exports = rt::room!(vector_WasmExport);
-            vector_WasmExport::ctor(&raw mut sorted_exports, &raw const (*(*this).module_.op_arrow()).export_table);
-            let _sorted_exports = rt::guard(&raw mut sorted_exports);
+            rt::local!(sorted_exports, vector_WasmExport);
+            vector_WasmExport::ctor(sorted_exports, &raw const (*(*this).module_.op_arrow()).export_table);
+            let _sorted_exports = rt::guard(sorted_exports);
             let cmp_less = ModuleDecoderImpl_DecodeExportSection_Lambda { this_: this };
             stable_sort_5a10(
-                vector_WasmExport::begin(&raw mut sorted_exports),
-                vector_WasmExport::end(&raw mut sorted_exports),
+                vector_WasmExport::begin(sorted_exports),
+                vector_WasmExport::end(sorted_exports),
                 cmp_less,
             );
-            let mut it = vector_WasmExport::begin(&raw mut sorted_exports);
+            let mut it = vector_WasmExport::begin(sorted_exports);
             let mut last: *mut WasmExport = __wrap_iter_WasmExport_ptr::op_post_inc(&raw mut it, 0).op_deref();
-            let end = vector_WasmExport::end(&raw mut sorted_exports);
+            let end = vector_WasmExport::end(sorted_exports);
             while !op_eq___wrap_iter_WasmExport_ptr_ref(it, end) {
                 if !ModuleDecoderImpl_DecodeExportSection_Lambda::call(&raw const cmp_less, *last, *it.op_deref()) {
                     let pc: *const u8 = Decoder::start(this as *const Decoder).offset(
                         Decoder::GetBufferRelativeOffset(this as *const Decoder, (*it.op_arrow()).name.offset())
                             as isize,
                     );
-                    rt::large!(name, TruncatedUserString);
+                    rt::local!(name, TruncatedUserString);
                     TruncatedUserString::ctor_u8_ptr(name, pc, (*it.op_arrow()).name.length() as usize);
                     Decoder::errorf_i32_const_i8_ptr_14ac(
                         this as *mut Decoder,
@@ -2675,40 +2672,40 @@ impl ModuleDecoderImpl {
                 rt::ptr_diff((*this).base.end_, (*this).base.start_) as u32,
             );
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
+            let _inner = rt::guard(inner);
             // Decode all name subsections.
             // Be lenient with their order.
-            while Decoder::ok(&raw const inner) && Decoder::more(&raw const inner) {
-                let name_type = Decoder::consume_u8(&raw mut inner, c"name type".as_ptr());
+            while Decoder::ok(inner) && Decoder::more(inner) {
+                let name_type = Decoder::consume_u8(inner, c"name type".as_ptr());
                 if (name_type & 0x80) != 0 {
-                    Decoder::error_i8_ptr(&raw mut inner, c"name type if not varuint7".as_ptr());
+                    Decoder::error_i8_ptr(inner, c"name type if not varuint7".as_ptr());
                 }
-                let name_payload_len = Decoder::consume_u32v(&raw mut inner, c"name payload length".as_ptr());
-                if !Decoder::checkAvailable(&raw mut inner, name_payload_len) {
+                let name_payload_len = Decoder::consume_u32v(inner, c"name payload length".as_ptr());
+                if !Decoder::checkAvailable(inner, name_payload_len) {
                     break;
                 }
                 // Decode module name, ignore the rest.
                 // Function and local names will be decoded when needed.
                 if name_type == kModuleCode {
                     let name = consume_string_ITracer_ptr(
-                        &raw mut inner,
+                        inner,
                         utf8_variant::kLossyUtf8,
                         c"module name".as_ptr(),
                         *ITracer_NoTrace.p(),
                     );
-                    if Decoder::ok(&raw const inner) && validate_utf8(&raw mut inner, name) {
+                    if Decoder::ok(inner) && validate_utf8(inner, name) {
                         (*(*this).module_.op_arrow()).name = name;
                     }
                 } else {
-                    Decoder::consume_bytes(&raw mut inner, name_payload_len, c"name subsection payload".as_ptr());
+                    Decoder::consume_bytes(inner, name_payload_len, c"name subsection payload".as_ptr());
                 }
             }
         }
@@ -2722,17 +2719,17 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn DecodeSourceMappingURLSection(this: *mut Self) {
-        let mut inner = rt::room!(Decoder);
+        rt::local!(inner, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-            &raw mut inner,
+            inner,
             (*this).base.start_,
             (*this).base.pc_,
             (*this).base.end_,
             (*this).base.buffer_offset_,
         );
-        let _inner = rt::guard(&raw mut inner);
-        let url = consume_utf8_string(&raw mut inner, c"module name".as_ptr(), (*this).tracer_);
-        if Decoder::ok(&raw const inner)
+        let _inner = rt::guard(inner);
+        let url = consume_utf8_string(inner, c"module name".as_ptr(), (*this).tracer_);
+        if Decoder::ok(inner)
             && (*array_WasmDebugSymbols_3::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
@@ -2755,17 +2752,17 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn DecodeExternalDebugInfoSection(this: *mut Self) {
-        let mut inner = rt::room!(Decoder);
+        rt::local!(inner, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-            &raw mut inner,
+            inner,
             (*this).base.start_,
             (*this).base.pc_,
             (*this).base.end_,
             (*this).base.buffer_offset_,
         );
-        let _inner = rt::guard(&raw mut inner);
-        let url = consume_utf8_string(&raw mut inner, c"external symbol file".as_ptr(), (*this).tracer_);
-        if Decoder::ok(&raw const inner) {
+        let _inner = rt::guard(inner);
+        let url = consume_utf8_string(inner, c"external symbol file".as_ptr(), (*this).tracer_);
+        if Decoder::ok(inner) {
             *array_WasmDebugSymbols_3::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::ExternalDWARF as usize,
@@ -2781,17 +2778,17 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn DecodeBuildIdSection(this: *mut Self) {
-        let mut inner = rt::room!(Decoder);
+        rt::local!(inner, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-            &raw mut inner,
+            inner,
             (*this).base.start_,
             (*this).base.pc_,
             (*this).base.end_,
             (*this).base.buffer_offset_,
         );
-        let _inner = rt::guard(&raw mut inner);
-        let build_id = consume_string(&raw mut inner, utf8_variant::kLossyUtf8, c"build_id".as_ptr());
-        if Decoder::ok(&raw const inner) {
+        let _inner = rt::guard(inner);
+        let build_id = consume_string(inner, utf8_variant::kLossyUtf8, c"build_id".as_ptr());
+        if Decoder::ok(inner) {
             (*(*this).module_.op_arrow()).build_id = build_id;
             Self::set_seen_unordered_section(this, kBuildIdSectionCode);
         }
@@ -2813,61 +2810,54 @@ impl ModuleDecoderImpl {
         if !Self::has_seen_unordered_section(this, kInstTraceSectionCode) {
             Self::set_seen_unordered_section(this, kInstTraceSectionCode);
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
+            let _inner = rt::guard(inner);
             let mut inst_traces = vector_tuple_u32_u32_u32::new();
             let _inst_traces = rt::guard(&raw mut inst_traces);
-            let func_count = Decoder::consume_u32v(&raw mut inner, c"number of functions".as_ptr());
+            let func_count = Decoder::consume_u32v(inner, c"number of functions".as_ptr());
             // Keep track of the previous function index to validate the ordering.
             let mut last_func_idx: isize = -1;
             for _ in 0..func_count {
-                let func_idx = Decoder::consume_u32v(&raw mut inner, c"function index".as_ptr());
+                let func_idx = Decoder::consume_u32v(inner, c"function index".as_ptr());
                 if func_idx as isize <= last_func_idx {
-                    Decoder::errorf_u32(&raw mut inner, c"Invalid function index: %d".as_ptr(), func_idx);
+                    Decoder::errorf_u32(inner, c"Invalid function index: %d".as_ptr(), func_idx);
                     break;
                 }
                 last_func_idx = func_idx as isize;
-                let num_traces = Decoder::consume_u32v(&raw mut inner, c"number of trace marks".as_ptr());
+                let num_traces = Decoder::consume_u32v(inner, c"number of trace marks".as_ptr());
                 if FlagValues::trace_wasm_decoder.to_bool() {
                     PrintF(
                         c"DecodeInstTrace[%d] module+%d\n".as_ptr(),
-                        rt::va!(
-                            func_idx,
-                            rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32
-                        ),
+                        rt::va!(func_idx, rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32),
                     );
                 }
                 // Keep track of the previous offset to validate the ordering.
                 let mut last_func_off: isize = -1;
                 for _ in 0..num_traces {
-                    let func_off = Decoder::consume_u32v(&raw mut inner, c"function offset".as_ptr());
-                    let mark_size = Decoder::consume_u32v(&raw mut inner, c"mark size".as_ptr());
+                    let func_off = Decoder::consume_u32v(inner, c"function offset".as_ptr());
+                    let mark_size = Decoder::consume_u32v(inner, c"mark size".as_ptr());
                     let mut trace_mark_id: u32 = 0;
                     // Build the mark id from the individual bytes.
                     for k in 0..mark_size {
-                        trace_mark_id |= (Decoder::consume_u8(&raw mut inner, c"trace mark id".as_ptr()) as i32)
+                        trace_mark_id |= (Decoder::consume_u8(inner, c"trace mark id".as_ptr()) as i32)
                             .wrapping_shl(k.wrapping_mul(8)) as u32;
                     }
                     if func_off as isize <= last_func_off {
-                        Decoder::errorf_u32(&raw mut inner, c"Invalid branch offset: %d".as_ptr(), func_off);
+                        Decoder::errorf_u32(inner, c"Invalid branch offset: %d".as_ptr(), func_off);
                         break;
                     }
                     last_func_off = func_off as isize;
                     if FlagValues::trace_wasm_decoder.to_bool() {
                         PrintF(
                             c"DecodeInstTrace[%d][%d] module+%d\n".as_ptr(),
-                            rt::va!(
-                                func_idx,
-                                func_off,
-                                rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32
-                            ),
+                            rt::va!(func_idx, func_off, rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32),
                         );
                     }
                     // Store the function index, function offset, and mark id into a
@@ -2879,15 +2869,15 @@ impl ModuleDecoderImpl {
                 }
             }
             // Extra unexpected bytes are an error.
-            if Decoder::more(&raw const inner) {
+            if Decoder::more(inner) {
                 Decoder::errorf_i32(
-                    &raw mut inner,
+                    inner,
                     c"Unexpected extra bytes: %d\n".as_ptr(),
-                    rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32,
+                    rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32,
                 );
             }
             // If everything went well, accept the traces for the module.
-            if Decoder::ok(&raw const inner) {
+            if Decoder::ok(inner) {
                 vector_tuple_u32_u32_u32::op_assign(&raw mut (*this).inst_traces_, &raw mut inst_traces);
             }
         }
@@ -2917,62 +2907,55 @@ impl ModuleDecoderImpl {
             WasmDetectedFeatures::add_branch_hinting((*this).detected_features_);
             Self::set_seen_unordered_section(this, kBranchHintsSectionCode);
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
+            let _inner = rt::guard(inner);
             let mut branch_hints = BranchHintInfo::new();
             let _branch_hints = rt::guard(&raw mut branch_hints);
-            let func_count = Decoder::consume_u32v(&raw mut inner, c"number of functions".as_ptr());
+            let func_count = Decoder::consume_u32v(inner, c"number of functions".as_ptr());
             // Keep track of the previous function index to validate the ordering
             let mut last_func_idx: isize = -1;
             for _ in 0..func_count {
-                let mut func_idx = Decoder::consume_u32v(&raw mut inner, c"function index".as_ptr());
+                let mut func_idx = Decoder::consume_u32v(inner, c"function index".as_ptr());
                 if func_idx as isize <= last_func_idx {
-                    Decoder::errorf_u32(&raw mut inner, c"Invalid function index: %d".as_ptr(), func_idx);
+                    Decoder::errorf_u32(inner, c"Invalid function index: %d".as_ptr(), func_idx);
                     break;
                 }
                 last_func_idx = func_idx as isize;
-                let num_hints = Decoder::consume_u32v(&raw mut inner, c"number of hints".as_ptr());
+                let num_hints = Decoder::consume_u32v(inner, c"number of hints".as_ptr());
                 let mut func_branch_hints = BranchHintMap::new();
                 let _func_branch_hints = rt::guard(&raw mut func_branch_hints);
                 if FlagValues::trace_wasm_decoder.to_bool() {
                     PrintF(
                         c"DecodeBranchHints[%d] module+%d\n".as_ptr(),
-                        rt::va!(
-                            func_idx,
-                            rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32
-                        ),
+                        rt::va!(func_idx, rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32),
                     );
                 }
                 // Keep track of the previous branch offset to validate the ordering
                 let mut last_br_off: isize = -1;
                 for _ in 0..num_hints {
-                    let br_off = Decoder::consume_u32v(&raw mut inner, c"branch instruction offset".as_ptr());
+                    let br_off = Decoder::consume_u32v(inner, c"branch instruction offset".as_ptr());
                     if br_off as isize <= last_br_off {
-                        Decoder::errorf_u32(&raw mut inner, c"Invalid branch offset: %d".as_ptr(), br_off);
+                        Decoder::errorf_u32(inner, c"Invalid branch offset: %d".as_ptr(), br_off);
                         break;
                     }
                     last_br_off = br_off as isize;
-                    let data_size = Decoder::consume_u32v(&raw mut inner, c"data size".as_ptr());
+                    let data_size = Decoder::consume_u32v(inner, c"data size".as_ptr());
                     if data_size != 1 {
-                        Decoder::errorf_u32(&raw mut inner, c"Invalid data size: %#x. Expected 1.".as_ptr(), data_size);
+                        Decoder::errorf_u32(inner, c"Invalid data size: %#x. Expected 1.".as_ptr(), data_size);
                         break;
                     }
-                    let br_dir = Decoder::consume_u8(&raw mut inner, c"branch direction".as_ptr()) as u32;
+                    let br_dir = Decoder::consume_u8(inner, c"branch direction".as_ptr()) as u32;
                     if FlagValues::trace_wasm_decoder.to_bool() {
                         PrintF(
                             c"DecodeBranchHints[%d][%d] module+%d\n".as_ptr(),
-                            rt::va!(
-                                func_idx,
-                                br_off,
-                                rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32
-                            ),
+                            rt::va!(func_idx, br_off, rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32),
                         );
                     }
                     let mut hint: BranchHint = 0;
@@ -2986,19 +2969,19 @@ impl ModuleDecoderImpl {
                         _ => {
                             hint = branch_hint::kNone;
                             Decoder::errorf_u32_u8_ptr(
-                                &raw mut inner,
-                                Decoder::pc(&raw const inner),
+                                inner,
+                                Decoder::pc(inner),
                                 c"Invalid branch hint %#x".as_ptr(),
                                 br_dir,
                             );
                         }
                     }
-                    if !Decoder::ok(&raw const inner) {
+                    if !Decoder::ok(inner) {
                         break;
                     }
                     BranchHintMap::insert(&raw mut func_branch_hints, br_off, hint);
                 }
-                if !Decoder::ok(&raw const inner) {
+                if !Decoder::ok(inner) {
                     break;
                 }
                 BranchHintInfo::emplace_u32_ref_BranchHintMap(
@@ -3008,20 +2991,20 @@ impl ModuleDecoderImpl {
                 );
             }
             // Extra unexpected bytes are an error.
-            if Decoder::more(&raw const inner) {
+            if Decoder::more(inner) {
                 Decoder::errorf_i32(
-                    &raw mut inner,
+                    inner,
                     c"Unexpected extra bytes: %d\n".as_ptr(),
-                    rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32,
+                    rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32,
                 );
             }
             // If everything went well, accept the hints for the module.
-            if Decoder::ok(&raw const inner) {
+            if Decoder::ok(inner) {
                 BranchHintInfo::op_assign(&raw mut (*(*this).module_.op_arrow()).branch_hints, &raw mut branch_hints);
             } else if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"DecodeBranchHints error: %s".as_ptr(),
-                    rt::va!(string::c_str(WasmError::message(Decoder::error(&raw const inner)))),
+                    rt::va!(string::c_str(WasmError::message(Decoder::error(inner)))),
                 );
             }
         }
@@ -3049,97 +3032,91 @@ impl ModuleDecoderImpl {
             WasmDetectedFeatures::add_compilation_hints((*this).detected_features_);
             Self::set_seen_unordered_section(this, kCompilationPrioritySectionCode);
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
-            let mut compilation_priorities = rt::room!(CompilationPriorities);
-            CompilationPriorities::ctor(&raw mut compilation_priorities);
-            let _compilation_priorities = rt::guard(&raw mut compilation_priorities);
-            let func_count = Decoder::consume_u32v(&raw mut inner, c"number of functions".as_ptr());
+            let _inner = rt::guard(inner);
+            rt::local!(compilation_priorities, CompilationPriorities);
+            CompilationPriorities::ctor(compilation_priorities);
+            let _compilation_priorities = rt::guard(compilation_priorities);
+            let func_count = Decoder::consume_u32v(inner, c"number of functions".as_ptr());
             let mut last_func_index: isize = -1;
             for _ in 0..func_count {
-                let mut func_index = Decoder::consume_u32v(&raw mut inner, c"function index".as_ptr());
+                let mut func_index = Decoder::consume_u32v(inner, c"function index".as_ptr());
                 if func_index as isize <= last_func_index {
-                    Decoder::error_i8_ptr(&raw mut inner, c"out of order functions".as_ptr());
+                    Decoder::error_i8_ptr(inner, c"out of order functions".as_ptr());
                     break;
                 }
                 last_func_index = func_index as isize;
-                let byte_offset = Decoder::consume_u32v(&raw mut inner, c"byte offset".as_ptr());
+                let byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
                 if byte_offset != 0 {
-                    Decoder::error_i8_ptr(&raw mut inner, c"byte offset has to be 0 (function level only)".as_ptr());
+                    Decoder::error_i8_ptr(inner, c"byte offset has to be 0 (function level only)".as_ptr());
                     break;
                 }
-                let hint_length = Decoder::consume_u32v(&raw mut inner, c"hint length".as_ptr());
-                let pc_after_hint_length = Decoder::pc(&raw const inner);
-                let compilation_priority = Decoder::consume_u32v(&raw mut inner, c"compilation priority".as_ptr());
-                if (hint_length as isize) < rt::ptr_diff(Decoder::pc(&raw const inner), pc_after_hint_length) {
-                    Decoder::error_i8_ptr(
-                        &raw mut inner,
-                        c"Compilation priority longer than declared hint length".as_ptr(),
-                    );
+                let hint_length = Decoder::consume_u32v(inner, c"hint length".as_ptr());
+                let pc_after_hint_length = Decoder::pc(inner);
+                let compilation_priority = Decoder::consume_u32v(inner, c"compilation priority".as_ptr());
+                if (hint_length as isize) < rt::ptr_diff(Decoder::pc(inner), pc_after_hint_length) {
+                    Decoder::error_i8_ptr(inner, c"Compilation priority longer than declared hint length".as_ptr());
                     break;
                 }
                 let mut optimization_priority: i32 = kOptimizationPriorityNotSpecifiedSentinel;
                 // If we exhausted the declared hint length, do not parse optimization
                 // priority.
-                if hint_length as isize > rt::ptr_diff(Decoder::pc(&raw const inner), pc_after_hint_length) {
-                    let parsed_priority = Decoder::consume_u32v(&raw mut inner, c"optimization priority".as_ptr());
+                if hint_length as isize > rt::ptr_diff(Decoder::pc(inner), pc_after_hint_length) {
+                    let parsed_priority = Decoder::consume_u32v(inner, c"optimization priority".as_ptr());
                     if parsed_priority as i32 > kOptimizationPriorityExecutedOnceSentinel {
-                        Decoder::error_i8_ptr(&raw mut inner, c"Optimization priority too large".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"Optimization priority too large".as_ptr());
                         break;
                     }
                     optimization_priority = parsed_priority as i32;
-                    if (hint_length as isize) < rt::ptr_diff(Decoder::pc(&raw const inner), pc_after_hint_length) {
-                        Decoder::error_i8_ptr(
-                            &raw mut inner,
-                            c"Optimization priority overflows declared hint length".as_ptr(),
-                        );
+                    if (hint_length as isize) < rt::ptr_diff(Decoder::pc(inner), pc_after_hint_length) {
+                        Decoder::error_i8_ptr(inner, c"Optimization priority overflows declared hint length".as_ptr());
                         break;
                     }
                 }
                 // Ignore remaining hint bytes.
                 Decoder::consume_bytes(
-                    &raw mut inner,
-                    hint_length.wrapping_sub(rt::ptr_diff(Decoder::pc(&raw const inner), pc_after_hint_length) as u32),
+                    inner,
+                    hint_length.wrapping_sub(rt::ptr_diff(Decoder::pc(inner), pc_after_hint_length) as u32),
                     c"skip".as_ptr(),
                 );
-                if !Decoder::ok(&raw const inner) {
+                if !Decoder::ok(inner) {
                     break;
                 }
                 CompilationPriorities::emplace_u32_ref_CompilationPriority(
-                    &raw mut compilation_priorities,
+                    compilation_priorities,
                     &raw mut func_index,
                     &mut CompilationPriority { compilation_priority, optimization_priority },
                 );
             }
             // Extra unexpected bytes are an error.
-            if Decoder::more(&raw const inner) {
+            if Decoder::more(inner) {
                 Decoder::errorf_i32(
-                    &raw mut inner,
+                    inner,
                     c"Unexpected extra bytes: %d\n".as_ptr(),
-                    rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32,
+                    rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32,
                 );
             }
             // If everything went well, accept the compilation priority hints for the
             // module.
-            if Decoder::ok(&raw const inner) {
+            if Decoder::ok(inner) {
                 CompilationPriorities::op_assign(
                     &raw mut (*(*this).module_.op_arrow()).compilation_priorities,
-                    &raw mut compilation_priorities,
+                    compilation_priorities,
                 );
             } else if FlagValues::trace_wasm_decoder.to_bool() || (*v8_flags.p()).trace_wasm_compilation_hints.to_bool()
             {
                 PrintF(
                     c"DecodeCompilationPriority error, offset %d: %s\n".as_ptr(),
                     rt::va!(
-                        WasmError::offset(Decoder::error(&raw const inner)),
-                        string::c_str(WasmError::message(Decoder::error(&raw const inner)))
+                        WasmError::offset(Decoder::error(inner)),
+                        string::c_str(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3168,79 +3145,79 @@ impl ModuleDecoderImpl {
             WasmDetectedFeatures::add_compilation_hints((*this).detected_features_);
             Self::set_seen_unordered_section(this, kInstFrequenciesSectionCode);
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
-            let mut frequencies = rt::room!(map_u32_vector_pair_u32_u8);
-            map_u32_vector_pair_u32_u8::ctor(&raw mut frequencies);
-            let _frequencies = rt::guard(&raw mut frequencies);
-            let func_count = Decoder::consume_u32v(&raw mut inner, c"number of functions".as_ptr());
+            let _inner = rt::guard(inner);
+            rt::local!(frequencies, map_u32_vector_pair_u32_u8);
+            map_u32_vector_pair_u32_u8::ctor(frequencies);
+            let _frequencies = rt::guard(frequencies);
+            let func_count = Decoder::consume_u32v(inner, c"number of functions".as_ptr());
             let mut last_func_index: isize = -1;
             for _ in 0..func_count {
-                let func_index = Decoder::consume_u32v(&raw mut inner, c"function index".as_ptr());
+                let func_index = Decoder::consume_u32v(inner, c"function index".as_ptr());
                 if func_index as isize <= last_func_index {
-                    Decoder::error_i8_ptr(&raw mut inner, c"out of order functions".as_ptr());
+                    Decoder::error_i8_ptr(inner, c"out of order functions".as_ptr());
                     break;
                 }
                 last_func_index = func_index as isize;
                 let mut last_byte_offset: isize = -1;
-                let hints_count = Decoder::consume_u32v(&raw mut inner, c"hints count".as_ptr());
+                let hints_count = Decoder::consume_u32v(inner, c"hints count".as_ptr());
                 for _ in 0..hints_count {
-                    let mut byte_offset = Decoder::consume_u32v(&raw mut inner, c"byte offset".as_ptr());
+                    let mut byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
                     if byte_offset as isize <= last_byte_offset {
-                        Decoder::error_i8_ptr(&raw mut inner, c"out of order hints".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"out of order hints".as_ptr());
                         break;
                     }
                     last_byte_offset = byte_offset as isize;
-                    let hint_length = Decoder::consume_u32v(&raw mut inner, c"hint length".as_ptr());
+                    let hint_length = Decoder::consume_u32v(inner, c"hint length".as_ptr());
                     if hint_length == 0 {
-                        Decoder::error_i8_ptr(&raw mut inner, c"hint length must be larger than 0".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"hint length must be larger than 0".as_ptr());
                         break;
                     }
-                    let mut frequency = Decoder::consume_u8(&raw mut inner, c"frequency".as_ptr());
+                    let mut frequency = Decoder::consume_u8(inner, c"frequency".as_ptr());
                     if !(frequency <= 64 || frequency == 127) {
-                        Decoder::error_i8_ptr(&raw mut inner, c"invalid frequency".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"invalid frequency".as_ptr());
                         break;
                     }
                     // Skip remaining hint bytes.
                     if hint_length > 1 {
-                        Decoder::consume_bytes(&raw mut inner, hint_length.wrapping_sub(1), c"skip".as_ptr());
+                        Decoder::consume_bytes(inner, hint_length.wrapping_sub(1), c"skip".as_ptr());
                     }
                     vector_pair_u32_u8::emplace_back_u32_ref_u8_ref(
-                        map_u32_vector_pair_u32_u8::op_index(&raw mut frequencies, &raw const func_index),
+                        map_u32_vector_pair_u32_u8::op_index(frequencies, &raw const func_index),
                         &raw mut byte_offset,
                         &raw mut frequency,
                     );
                 }
             }
             // Extra unexpected bytes are an error.
-            if Decoder::more(&raw const inner) {
+            if Decoder::more(inner) {
                 Decoder::errorf_i32(
-                    &raw mut inner,
+                    inner,
                     c"Unexpected extra bytes: %d\n".as_ptr(),
-                    rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32,
+                    rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32,
                 );
             }
             // If everything went well, accept the instruction-frequency hints for the
             // module.
-            if Decoder::ok(&raw const inner) {
+            if Decoder::ok(inner) {
                 map_u32_vector_pair_u32_u8::op_assign(
                     &raw mut (*(*this).module_.op_arrow()).instruction_frequencies,
-                    &raw mut frequencies,
+                    frequencies,
                 );
             } else if FlagValues::trace_wasm_decoder.to_bool() || (*v8_flags.p()).trace_wasm_compilation_hints.to_bool()
             {
                 PrintF(
                     c"DecodeInstructionFrequencies error, offset %d: %s\n".as_ptr(),
                     rt::va!(
-                        WasmError::offset(Decoder::error(&raw const inner)),
-                        string::c_str(WasmError::message(Decoder::error(&raw const inner)))
+                        WasmError::offset(Decoder::error(inner)),
+                        string::c_str(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3269,94 +3246,82 @@ impl ModuleDecoderImpl {
             WasmDetectedFeatures::add_compilation_hints((*this).detected_features_);
             Self::set_seen_unordered_section(this, kCallTargetsSectionCode);
             // Use an inner decoder so that errors don't fail the outer decoder.
-            let mut inner = rt::room!(Decoder);
+            rt::local!(inner, Decoder);
             Decoder::ctor_u8_ptr_u8_ptr_u8_ptr_u32(
-                &raw mut inner,
+                inner,
                 (*this).base.start_,
                 (*this).base.pc_,
                 (*this).base.end_,
                 (*this).base.buffer_offset_,
             );
-            let _inner = rt::guard(&raw mut inner);
-            let mut call_targets = rt::room!(map_u32_8547);
-            map_u32_8547::ctor(&raw mut call_targets);
-            let _call_targets = rt::guard(&raw mut call_targets);
-            let func_count = Decoder::consume_u32v(&raw mut inner, c"number of functions".as_ptr());
+            let _inner = rt::guard(inner);
+            rt::local!(call_targets, map_u32_8547);
+            map_u32_8547::ctor(call_targets);
+            let _call_targets = rt::guard(call_targets);
+            let func_count = Decoder::consume_u32v(inner, c"number of functions".as_ptr());
             let mut last_func_index: isize = -1;
             for _ in 0..func_count {
-                let func_index = Decoder::consume_u32v(&raw mut inner, c"function index".as_ptr());
+                let func_index = Decoder::consume_u32v(inner, c"function index".as_ptr());
                 if func_index as isize <= last_func_index {
-                    Decoder::error_i8_ptr(&raw mut inner, c"out of order functions".as_ptr());
+                    Decoder::error_i8_ptr(inner, c"out of order functions".as_ptr());
                     break;
                 }
                 last_func_index = func_index as isize;
                 let mut last_byte_offset: isize = -1;
-                let hints_count = Decoder::consume_u32v(&raw mut inner, c"hints count".as_ptr());
+                let hints_count = Decoder::consume_u32v(inner, c"hints count".as_ptr());
                 for _ in 0..hints_count {
-                    let mut byte_offset = Decoder::consume_u32v(&raw mut inner, c"byte offset".as_ptr());
+                    let mut byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
                     if byte_offset as isize <= last_byte_offset {
-                        Decoder::error_i8_ptr(&raw mut inner, c"out of order hints".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"out of order hints".as_ptr());
                         break;
                     }
                     last_byte_offset = byte_offset as isize;
-                    let mut hint_length = Decoder::consume_u32v(&raw mut inner, c"hint length".as_ptr());
+                    let mut hint_length = Decoder::consume_u32v(inner, c"hint length".as_ptr());
                     if hint_length == 0 {
-                        Decoder::error_i8_ptr(&raw mut inner, c"hint length must be greater than 0".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"hint length must be greater than 0".as_ptr());
                         break;
                     }
-                    rt::large!(call_targets_for_offset, CallTargetVector);
+                    rt::local!(call_targets_for_offset, CallTargetVector);
                     CallTargetVector::ctor(call_targets_for_offset);
                     let _call_targets_for_offset = rt::guard(call_targets_for_offset);
                     while hint_length > 0 {
-                        let mut parts = Decoder::read_u32v_FullValidationTag(
-                            &raw mut inner,
-                            Decoder::pc(&raw const inner),
-                            c"function index".as_ptr(),
-                        );
+                        let mut parts =
+                            Decoder::read_u32v_FullValidationTag(inner, Decoder::pc(inner), c"function index".as_ptr());
                         let function_index: *mut u32 = get_0_u32_u32(&raw mut parts);
                         let function_index_length: *mut u32 = get_1_u32_u32(&raw mut parts);
-                        if Decoder::failed(&raw const inner) {
+                        if Decoder::failed(inner) {
                             break;
                         }
                         if *function_index_length > hint_length {
-                            Decoder::error_i8_ptr(
-                                &raw mut inner,
-                                c"function length overflows declared hint length".as_ptr(),
-                            );
+                            Decoder::error_i8_ptr(inner, c"function length overflows declared hint length".as_ptr());
                             break;
                         }
                         hint_length = hint_length.wrapping_sub(*function_index_length);
-                        Decoder::consume_bytes(&raw mut inner, *function_index_length, c"skip".as_ptr());
-                        let mut parts_2 = Decoder::read_u32v_FullValidationTag(
-                            &raw mut inner,
-                            Decoder::pc(&raw const inner),
-                            c"call frequency".as_ptr(),
-                        );
+                        Decoder::consume_bytes(inner, *function_index_length, c"skip".as_ptr());
+                        let mut parts_2 =
+                            Decoder::read_u32v_FullValidationTag(inner, Decoder::pc(inner), c"call frequency".as_ptr());
                         let call_frequency: *mut u32 = get_0_u32_u32(&raw mut parts_2);
                         let call_frequency_length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
-                        if Decoder::failed(&raw const inner) {
+                        if Decoder::failed(inner) {
                             break;
                         }
                         if *call_frequency_length > hint_length {
-                            Decoder::error_i8_ptr(
-                                &raw mut inner,
-                                c"call frequency overflows declared hint length".as_ptr(),
-                            );
+                            Decoder::error_i8_ptr(inner, c"call frequency overflows declared hint length".as_ptr());
                             break;
                         }
                         if *call_frequency > 100 {
-                            Decoder::error_i8_ptr(&raw mut inner, c"invalid call frequency percentage".as_ptr());
+                            Decoder::error_i8_ptr(inner, c"invalid call frequency percentage".as_ptr());
                             break;
                         }
                         hint_length = hint_length.wrapping_sub(*call_frequency_length);
-                        Decoder::consume_bytes(&raw mut inner, *call_frequency_length, c"skip".as_ptr());
+                        Decoder::consume_bytes(inner, *call_frequency_length, c"skip".as_ptr());
                         CallTargetVector::emplace_back_u32_ref_u32_ref(
                             call_targets_for_offset,
                             function_index,
                             call_frequency,
                         );
                     }
-                    if Decoder::failed(&raw const inner) {
+                    if Decoder::failed(inner) {
                         break;
                     }
                     let mut sum_of_percentages: u32 = 0;
@@ -3367,37 +3332,37 @@ impl ModuleDecoderImpl {
                         sum_of_percentages = sum_of_percentages.wrapping_add((*call_target).call_frequency_percent);
                     }
                     if sum_of_percentages > 100 {
-                        Decoder::error_i8_ptr(&raw mut inner, c"percentages must sum to at most 100".as_ptr());
+                        Decoder::error_i8_ptr(inner, c"percentages must sum to at most 100".as_ptr());
                         break;
                     }
                     vector_pair_u32_CallTargetVector::emplace_back_u32_ref_CallTargetVector_ref(
-                        map_u32_8547::op_index(&raw mut call_targets, &raw const func_index),
+                        map_u32_8547::op_index(call_targets, &raw const func_index),
                         &raw mut byte_offset,
                         call_targets_for_offset,
                     );
                 }
-                if Decoder::failed(&raw const inner) {
+                if Decoder::failed(inner) {
                     break;
                 }
             }
             // Extra unexpected bytes are an error.
-            if Decoder::more(&raw const inner) {
+            if Decoder::more(inner) {
                 Decoder::errorf_i32(
-                    &raw mut inner,
+                    inner,
                     c"Unexpected extra bytes: %d\n".as_ptr(),
-                    rt::ptr_diff(Decoder::pc(&raw const inner), Decoder::start(&raw const inner)) as i32,
+                    rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32,
                 );
             }
             // If everything went well, accept the call-target hints for the module.
-            if Decoder::ok(&raw const inner) {
-                map_u32_8547::op_assign(&raw mut (*(*this).module_.op_arrow()).call_targets, &raw mut call_targets);
+            if Decoder::ok(inner) {
+                map_u32_8547::op_assign(&raw mut (*(*this).module_.op_arrow()).call_targets, call_targets);
             } else if FlagValues::trace_wasm_decoder.to_bool() || (*v8_flags.p()).trace_wasm_compilation_hints.to_bool()
             {
                 PrintF(
                     c"DecodeCallTargets error, offset %d: %s\n".as_ptr(),
                     rt::va!(
-                        WasmError::offset(Decoder::error(&raw const inner)),
-                        string::c_str(WasmError::message(Decoder::error(&raw const inner)))
+                        WasmError::offset(Decoder::error(inner)),
+                        string::c_str(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3576,15 +3541,15 @@ impl ModuleDecoderImpl {
             }
             return;
         }
-        let mut section_iterator_decoder = rt::room!(Decoder);
+        rt::local!(section_iterator_decoder, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u32(
-            &raw mut section_iterator_decoder,
+            section_iterator_decoder,
             (*this).base.start_.offset(ModuleDecoderImpl_DecodeModule_kWasmHeaderSize as isize),
             (*this).base.end_,
             ModuleDecoderImpl_DecodeModule_kWasmHeaderSize,
         );
-        let _section_iterator_decoder = rt::guard(&raw mut section_iterator_decoder);
-        let mut section_iter = WasmSectionIterator::new(&raw mut section_iterator_decoder, (*this).tracer_);
+        let _section_iterator_decoder = rt::guard(section_iterator_decoder);
+        let mut section_iter = WasmSectionIterator::new(section_iterator_decoder, (*this).tracer_);
         while Decoder::ok(this as *const Decoder) {
             if WasmSectionIterator::section_code(&raw const section_iter) != kUnknownSectionCode {
                 let offset =
@@ -3608,11 +3573,11 @@ impl ModuleDecoderImpl {
         // Check for module structure errors before validating function bodies, to
         // produce consistent error message independent of whether validation
         // happens here or later.
-        if Decoder::failed(&raw const section_iterator_decoder) {
+        if Decoder::failed(section_iterator_decoder) {
             {
                 let mut t_5: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
                 rt::temp!(t_4, VoidResult);
-                Decoder::toResult_mutrtcvoid_mutrtcvoid(t_4.p(), &raw mut section_iterator_decoder, &raw mut t_5);
+                Decoder::toResult_mutrtcvoid_mutrtcvoid(t_4.p(), section_iterator_decoder, &raw mut t_5);
                 VoidResult::to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(ret, t_4.live());
             }
             return;
@@ -3621,21 +3586,21 @@ impl ModuleDecoderImpl {
         let _result = rt::guard(ret);
         if !Result__shared_ptr_WasmModule::failed(ret) && validate_functions {
             {
-                let mut validation_error = rt::room!(WasmError);
+                rt::local!(validation_error, WasmError);
                 ValidateFunctions(
-                    &raw mut validation_error,
+                    validation_error,
                     (*this).module_.get(),
                     (*this).enabled_features_,
                     wire_bytes,
                     (*this).detected_features_,
                 );
-                let _validation_error = rt::guard(&raw mut validation_error);
-                if WasmError::to_bool(&raw const validation_error) {
+                let _validation_error = rt::guard(validation_error);
+                if WasmError::to_bool(validation_error) {
                     {
                         rt::temp!(t_7, WasmError);
                         rt::temp!(t_6, Result__shared_ptr_WasmModule);
                         Result__shared_ptr_WasmModule::ctor(t_6.p(), {
-                            WasmError::wasm_ctor_WasmError_ref_ad0c7(t_7.p(), &raw const validation_error);
+                            WasmError::wasm_ctor_WasmError_ref_ad0c7(t_7.p(), validation_error);
                             t_7.live()
                         });
                         Result__shared_ptr_WasmModule::op_assign(ret, t_6.live())
@@ -4477,7 +4442,7 @@ impl ModuleDecoderImpl {
         {
             // We need a scope for the decoder because its destructor resets some Zone
             // elements, which has to be done before we reset the Zone afterwards.
-            rt::large!(decoder, WasmFullDecoder_a2bc);
+            rt::local!(decoder, WasmFullDecoder_a2bc);
             WasmFullDecoder_a2bc::ctor_WasmModule_ptr_ref(
                 decoder,
                 &raw mut (*this).init_expr_zone_,
@@ -4658,7 +4623,7 @@ impl ModuleDecoderImpl {
         // We don't know the return count yet, so decode the parameters into a
         // temporary SmallVector. This needs to be copied over into the permanent
         // storage later.
-        rt::large!(params, SmallVector_ValueType_8);
+        rt::local!(params, SmallVector_ValueType_8);
         SmallVector_ValueType_8::ctor(params, param_count as usize, rt::zeroed!(allocator_ValueType));
         let _params = rt::guard(params);
         for i in 0..param_count {

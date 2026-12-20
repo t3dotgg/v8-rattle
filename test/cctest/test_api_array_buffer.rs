@@ -107,7 +107,7 @@ pub unsafe fn CheckIsDetached(ta: Local_TypedArray) {
 }
 
 pub unsafe fn CheckIsTypedArrayVarDetached(name: *const i8) {
-    rt::large!(source, array_i8_1024);
+    rt::local!(source, array_i8_1024);
     SNPrintF(
         span_i8::new_i8_1024(source),
         c"%s.byteLength == 0 && %s.byteOffset == 0 && %s.length == 0".as_ptr(),
@@ -332,15 +332,15 @@ pub unsafe fn Externalize_Local_SharedArrayBuffer(ab: Local_SharedArrayBuffer) -
 }
 
 pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
     CheckInternalFieldsAreZero_ArrayBuffer(ab);
@@ -358,8 +358,8 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"ab".as_ptr())),
             Local_Value::new_ArrayBuffer(ab)
         )),
@@ -369,19 +369,13 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     let mut result = CompileRun(c"ab.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_u8(0xFF, *data.add(0));
@@ -393,10 +387,7 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     result = CompileRun(c"u8[0] + u8[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -428,15 +419,15 @@ pub unsafe fn start_register_test_ArrayBuffer_ApiInternalToExternal() {
 }
 
 pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Reasonable-sized ArrayBuffer.
     let mut maybe_ab = ArrayBuffer::MaybeNew(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
@@ -457,8 +448,8 @@ pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"ab".as_ptr())),
             Local_Value::new_ArrayBuffer(ab)
         )),
@@ -468,10 +459,7 @@ pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
     let result = CompileRun(c"ab.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let maybe_ab_2 =
@@ -604,7 +592,7 @@ impl RestrictedAllocator {
 pub unsafe fn TestArrayBuffer_MaxSize() {
     let mut allocator = RestrictedAllocator::new(32768);
     let _allocator = rt::guard(&raw mut allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = &raw mut allocator as *mut ArrayBuffer_Allocator;
@@ -615,15 +603,15 @@ pub unsafe fn TestArrayBuffer_MaxSize() {
             crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
         let gc_count = Heap::gc_count(heap);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut context,
+            context,
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
+        let _context = rt::guard(context);
         // OK size.
         let maybe_ab = ArrayBuffer::MaybeNew(isolate, 32768, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!maybe_ab.IsEmpty(), V8_Fatal, c"!maybe_ab.IsEmpty()");
@@ -788,7 +776,7 @@ impl TotalAllocator {
 pub unsafe fn TestArrayBuffer_TotalSize() {
     let mut allocator = TotalAllocator::new(32768);
     let _allocator = rt::guard(&raw mut allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = &raw mut allocator as *mut ArrayBuffer_Allocator;
@@ -799,22 +787,22 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
             crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
         let gc_count = Heap::gc_count(heap);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut context,
+            context,
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
+        let _context = rt::guard(context);
         // When some allocation below fails, we need to invoke GC without stack,
         // otherwise some objects may not be reclaimed because of conservative
         // stack scanning (CSS). Objects that are to be retained from this GC must
         // be placed in the array of globals, as CSS is disabled.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut globals = vector_Global_ArrayBuffer::new();
         let _globals = rt::guard(&raw mut globals);
         // Too big.
@@ -897,15 +885,15 @@ pub unsafe fn start_register_test_ArrayBuffer_TotalSize() {
 }
 
 pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut result = CompileRun(
         c"var ab1 = new ArrayBuffer(2);var u8_a = new Uint8Array(ab1);u8_a[0] = 0xAA;u8_a[1] = 0xFF; u8_a.buffer"
@@ -923,46 +911,31 @@ pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
     result = CompileRun(c"ab1.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[0]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xAA,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xAA == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xBB,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xBB == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_b[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_usize(2, BackingStore::ByteLength(backing_store.op_arrow()));
@@ -977,10 +950,7 @@ pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
     result = CompileRun(c"u8_a[0] + u8_a[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -1012,15 +982,15 @@ pub unsafe fn start_register_test_ArrayBuffer_JSInternalToExternal() {
 }
 
 pub unsafe fn TestArrayBuffer_DisableDetach() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
@@ -1064,15 +1034,15 @@ pub unsafe fn start_register_test_ArrayBuffer_DisableDetach() {
 }
 
 pub unsafe fn TestArrayBuffer_DetachingApi() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let buffer = ArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
     let u8a = CreateAndCheck_Uint8Array_1(buffer, 1, 1023);
@@ -1142,15 +1112,15 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachingApi() {
 }
 
 pub unsafe fn TestArrayBuffer_DetachingScript() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     CompileRun(c"var ab = new ArrayBuffer(1024);var u8a = new Uint8Array(ab, 1, 1023);var u8c = new Uint8ClampedArray(ab, 1, 1023);var i8a = new Int8Array(ab, 1, 1023);var u16a = new Uint16Array(ab, 2, 511);var i16a = new Int16Array(ab, 2, 511);var u32a = new Uint32Array(ab, 4, 255);var i32a = new Int32Array(ab, 4, 255);var f32a = new Float32Array(ab, 4, 255);var f64a = new Float64Array(ab, 8, 127);var dv = new DataView(ab, 1, 1023);".as_ptr());
     let ab: Local_ArrayBuffer = CompileRun(c"ab".as_ptr()).As_ArrayBuffer();
@@ -1174,18 +1144,18 @@ pub unsafe fn TestArrayBuffer_DetachingScript() {
     CheckIsTypedArrayVarDetached(c"f32a".as_ptr());
     CheckIsTypedArrayVarDetached(c"f64a".as_ptr());
     {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         CompileRun(c"dv.byteLength == 0 ".as_ptr());
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
     {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch_2 = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch_2 = rt::guard(try_catch);
         CompileRun(c"dv.byteOffset == 0".as_ptr());
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
     CheckDataViewIsDetached(dv);
 }
@@ -1217,15 +1187,15 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachingScript() {
 }
 
 pub unsafe fn TestArrayBuffer_WasDetached() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 0, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
@@ -1268,15 +1238,15 @@ pub unsafe fn start_register_test_ArrayBuffer_WasDetached() {
 }
 
 pub unsafe fn TestArrayBuffer_NonDetachableWasDetached() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     CompileRun(c"\n    var wasmMemory = new WebAssembly.Memory({initial: 1, maximum: 2});\n  ".as_ptr());
     let non_detachable: Local_ArrayBuffer = CompileRun(c"wasmMemory.buffer".as_ptr()).As_ArrayBuffer();
@@ -1330,15 +1300,15 @@ pub unsafe fn start_register_test_ArrayBuffer_NonDetachableWasDetached() {
 }
 
 pub unsafe fn TestArrayBuffer_ExternalizeEmpty() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 2, backing_store_initialization_mode::kZeroInitialized);
     CheckInternalFieldsAreZero_ArrayBuffer(ab);
@@ -1387,15 +1357,15 @@ pub unsafe fn start_register_test_ArrayBuffer_ExternalizeEmpty() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
     CheckInternalFieldsAreZero_SharedArrayBuffer(ab);
@@ -1413,8 +1383,8 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"ab".as_ptr())),
             Local_Value::new_SharedArrayBuffer(ab)
         )),
@@ -1424,19 +1394,13 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     let mut result = CompileRun(c"ab.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_u8(0xFF, *data.add(0));
@@ -1448,10 +1412,7 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     result = CompileRun(c"u8[0] + u8[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -1483,15 +1444,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_ApiInternalToExternal() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut result = CompileRun(
         c"var ab1 = new SharedArrayBuffer(2);var u8_a = new Uint8Array(ab1);u8_a[0] = 0xAA;u8_a[1] = 0xFF; u8_a.buffer"
@@ -1514,46 +1475,31 @@ pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
     result = CompileRun(c"ab1.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[0]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xAA,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xAA == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xBB,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xBB == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_b[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_usize(2, BackingStore::ByteLength(backing_store.op_arrow()));
@@ -1568,10 +1514,7 @@ pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
     result = CompileRun(c"u8_a[0] + u8_a[1]".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -1603,15 +1546,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_JSInternalToExternal() {
 }
 
 pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let this_1 = CcTest::array_buffer_allocator();
     let buffer: *mut rt::c_void = ((**(this_1 as *const *const ArrayBuffer_Allocator_vtable)).Allocate)(this_1, 100);
@@ -1702,15 +1645,15 @@ impl TestSkipArrayBufferBackingStoreDuringGC_Lambda {
 }
 
 pub unsafe fn TestSkipArrayBufferDuringScavenge() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Make sure the pointer looks like a heap object
     let tmp = Object::New(isolate);
@@ -1795,15 +1738,15 @@ impl TestSkipArrayBufferDuringScavenge_Lambda {
 }
 
 pub unsafe fn TestRegress1006600() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = CompileRunChecked(isolate, c"new ArrayBuffer()".as_ptr());
     for i in 0..ArrayBufferBase::kEmbedderFieldCount {
@@ -1834,15 +1777,15 @@ pub unsafe fn start_register_test_Regress1006600() {
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewBackingStore_Isolate_ptr(
@@ -1907,15 +1850,15 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore() {
 }
 
 pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewResizableBackingStore(32, 1024)).0,
@@ -1981,15 +1924,15 @@ pub unsafe fn start_register_test_ArrayBuffer_NewResizableBackingStore() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
         &mut rt::scoped(SharedArrayBuffer::NewBackingStore_Isolate_ptr(
@@ -2054,15 +1997,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore_Unreasonable() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = SharedArrayBuffer::NewBackingStore_Isolate_ptr(
         isolate,
@@ -2102,15 +2045,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_Unreasonable
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore_Unreasonable() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = ArrayBuffer::NewBackingStore_Isolate_ptr(
         isolate,
@@ -2234,15 +2177,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_CustomDelete
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let size: usize = 100;
     let this_1 = CcTest::array_buffer_allocator();
@@ -2282,15 +2225,15 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore_EmptyDeleter() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let size: usize = 100;
     let this_1 = CcTest::array_buffer_allocator();
@@ -2330,15 +2273,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_EmptyDeleter
 }
 
 pub unsafe fn TestBackingStore_NotShared() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
@@ -2400,15 +2343,15 @@ pub unsafe fn start_register_test_BackingStore_NotShared() {
 }
 
 pub unsafe fn TestBackingStore_Shared() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
@@ -2474,15 +2417,15 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
     // creates an ArrayBuffer and a TypedArray from this BackingStore. Writing
     // into that TypedArray at index 0 is expected to be a no-op, reading from
     // that TypedArray at index 0 should result in the default value '0'.
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = ArrayBuffer::NewBackingStore(
         std::ptr::null_mut::<rt::c_void>(),
@@ -2495,8 +2438,8 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
         ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"buffer".as_ptr())),
             Local_Value::new_ArrayBuffer(buffer)
         )),
@@ -2506,10 +2449,7 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
     let result = CompileRunChecked(isolate, c"const view = new Int32Array(buffer);view[0] = 14;view[0];".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(env.local()).FromJust()");
 }
@@ -2629,7 +2569,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
     let _allocator = rt::guard(&raw mut allocator);
     let mut allocator_weak = weak_ptr_DummyAllocator::new_DummyAllocator_0(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     __Cr_shared_ptr_Allocator_b4011::op_assign_DummyAllocator_0(
@@ -2652,9 +2592,9 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
         // Create an ArrayBuffer and do not garbage collect it. This should make
         // the allocator be released automatically once the Isolate is disposed.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -2666,7 +2606,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
         let _cmp = CmpEQImpl_usize_i32(
@@ -2704,7 +2644,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
     let _allocator = rt::guard(&raw mut allocator);
     let mut allocator_weak = weak_ptr_DummyAllocator::new_DummyAllocator_0(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     __Cr_shared_ptr_Allocator_b4011::op_assign_DummyAllocator_0(
@@ -2729,9 +2669,9 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
         // Create an ArrayBuffer and do not garbage collect it. This should make
         // the allocator be released automatically once the Isolate is disposed.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -2743,7 +2683,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let ab = ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
         __Cr_shared_ptr_BackingStore_e6e27::op_assign(
             &raw mut backing_store,
@@ -2856,7 +2796,7 @@ pub unsafe fn TestBackingStore_ReleaseAllocator_NullptrBackingStore() {
     let _allocator = rt::guard(&raw mut allocator);
     let mut allocator_weak = weak_ptr_NullptrAllocator::new_NullptrAllocator_0(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     __Cr_shared_ptr_Allocator_b4011::op_assign_NullptrAllocator_0(
@@ -2905,15 +2845,15 @@ pub unsafe fn start_register_test_BackingStore_ReleaseAllocator_NullptrBackingSt
 }
 
 pub unsafe fn TestArrayBuffer_Resizable() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let rab: Local_ArrayBuffer = CompileRun(TestArrayBuffer_Resizable_rab_source.p() as *const i8).As_ArrayBuffer();
     rt::check!(
@@ -2996,15 +2936,15 @@ pub static TestArrayBuffer_Resizable_gsab_source: rt::Const<[i8; 52]> =
     rt::Const::new(rt::chars(b"new SharedArrayBuffer(32, { maxByteLength: 1024 });"));
 
 pub unsafe fn TestArrayBuffer_FixedLength() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Fixed-length ArrayBuffers' byte length are equal to their max byte length.
     let ab: Local_ArrayBuffer = CompileRun(c"new ArrayBuffer(32);".as_ptr()).As_ArrayBuffer();
@@ -3092,15 +3032,15 @@ pub unsafe fn start_register_test_ArrayBuffer_FixedLength() {
 }
 
 pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 0, backing_store_initialization_mode::kZeroInitialized);
     let empty_buffer_ptr = EmptyBackingStoreBuffer();
@@ -3181,18 +3121,18 @@ pub unsafe fn start_register_test_ArrayBuffer_DataApiWithEmptyExternal() {
 }
 
 pub unsafe fn TestArrayBufferViewGetContent(source: *const i8, expected: *mut rt::c_void) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let view = Local_ArrayBufferView::Cast_Value(CompileRun(source));
-    rt::large!(buffer, [u8; 64]);
+    rt::local!(buffer, [u8; 64]);
     let mut storage = span_u8::new_64(buffer);
     storage = ArrayBufferView::GetContents(Local_ArrayBufferView::op_arrow(&raw const view), storage);
     let _cmp = CmpEQImpl_usize_usize(
@@ -3241,7 +3181,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallUint8() {
 pub unsafe fn TestArrayBufferView_GetContentsLargeUint8() {
     let source: *const i8 =
         c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}array".as_ptr();
-    rt::large!(expected, [u8; 100]);
+    rt::local!(expected, [u8; 100]);
     for i in 0..100u8 {
         *(expected as *mut u8).offset(i as isize) = i;
     }
@@ -3311,7 +3251,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallUint32() {
 pub unsafe fn TestArrayBufferView_GetContentsLargeUint16() {
     let source: *const i8 =
         c"let array = new Uint16Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}array".as_ptr();
-    rt::large!(expected, [u16; 100]);
+    rt::local!(expected, [u16; 100]);
     for i in 0..100u16 {
         *(expected as *mut u16).offset(i as isize) = i;
     }
@@ -3383,7 +3323,7 @@ pub unsafe fn TestArrayBufferView_GetContentsLargeDataView() {
     let source: *const i8 =
         c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(array.buffer)"
             .as_ptr();
-    rt::large!(expected, [u8; 100]);
+    rt::local!(expected, [u8; 100]);
     for i in 0..100u8 {
         *(expected as *mut u8).offset(i as isize) = i;
     }
@@ -3474,7 +3414,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsResizableTypedArray
 
 pub unsafe fn TestArrayBufferView_GetContentsLargeResizableDataView() {
     let source: *const i8 = c"let rsab = new ArrayBuffer(100, {maxByteLength: 200});let array = new Uint8Array(rsab);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(rsab)".as_ptr();
-    rt::large!(expected, [u8; 100]);
+    rt::local!(expected, [u8; 100]);
     for i in 0..100u8 {
         *(expected as *mut u8).offset(i as isize) = i;
     }
@@ -3565,15 +3505,15 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsOutOfBounds() {
 }
 
 pub unsafe fn TestArrayBuffer_ImmutableBackingStore() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut backing_store = ArrayBuffer::NewBackingStore_Isolate_ptr(
         isolate,
@@ -3620,15 +3560,15 @@ pub unsafe fn start_register_test_ArrayBuffer_ImmutableBackingStore() {
 }
 
 pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let ab1 = ArrayBuffer::New_usize(isolate, 6, backing_store_initialization_mode::kZeroInitialized);
     let ab2 = ArrayBuffer::New_usize(isolate, 4, backing_store_initialization_mode::kZeroInitialized);
@@ -3792,15 +3732,15 @@ pub unsafe fn start_register_test_ArrayBuffer_CopyArrayBufferBytes() {
 }
 
 pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let ab1 = SharedArrayBuffer::New_usize(isolate, 6, backing_store_initialization_mode::kZeroInitialized);
     let ab2 = SharedArrayBuffer::New_usize(isolate, 4, backing_store_initialization_mode::kZeroInitialized);
@@ -3915,15 +3855,15 @@ pub unsafe fn start_register_test_SharedArrayBuffer_CopyArrayBufferBytes() {
 }
 
 pub unsafe fn TestArrayBuffer_DetachCallback_NonWrapped() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Detaching an unwrapped ArrayBuffer should not trigger the callback.
     Isolate::SetArrayBufferDetachCallback(
@@ -3975,15 +3915,15 @@ impl TestArrayBuffer_DetachCallback_NonWrapped_Lambda {
 }
 
 pub unsafe fn TestArrayBuffer_DetachCallback_Wrapped() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::SetArrayBufferDetachCallback(
         isolate,
@@ -4101,15 +4041,15 @@ impl TestArrayBuffer_DetachCallback_Wrapped_Lambda {
 }
 
 pub unsafe fn TestArrayBufferBase_Methods() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let ab = Local_ArrayBufferBase::new_ArrayBuffer(ArrayBuffer::New_usize(
         isolate,

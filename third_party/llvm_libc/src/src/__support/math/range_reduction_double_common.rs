@@ -142,37 +142,37 @@ impl LargeRangeReduction {
     #[inline]
     pub unsafe fn accurate(this: *const Self) -> DyadicFloat_128 {
         // y_lo = x * c_lo + pm.lo
-        let mut y_lo_0 = rt::room!(DyadicFloat_128);
+        rt::local!(y_lo_0, DyadicFloat_128);
         DyadicFloat_128::ctor_f64_0(
-            &raw mut y_lo_0,
+            y_lo_0,
             (*this).x_reduced * (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[3],
         );
         let y_lo_1 = quick_add_128(
             {
-                let mut v_1 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_1, (*this).y_lo);
-                v_1
+                rt::local!(v_1, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_1, (*this).y_lo);
+                *v_1
             },
-            y_lo_0,
+            *y_lo_0,
         );
         let y_mid_f128 = quick_add_128(
             {
-                let mut v_2 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_2, (*this).y_mid.lo);
-                v_2
+                rt::local!(v_2, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_2, (*this).y_mid.lo);
+                *v_2
             },
             y_lo_1,
         );
         let y_hi_f128 = quick_add_128(
             {
-                let mut v_3 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_3, (*this).y_hi);
-                v_3
+                rt::local!(v_3, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_3, (*this).y_hi);
+                *v_3
             },
             {
-                let mut v_4 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_4, (*this).y_mid.hi);
-                v_4
+                rt::local!(v_4, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_4, (*this).y_mid.hi);
+                *v_4
             },
         );
         let y = quick_add_128(y_hi_f128, y_mid_f128);
@@ -197,26 +197,26 @@ pub unsafe fn range_reduction_small_f128(x: f64) -> DyadicFloat_128 {
     let ONE_TWENTY_EIGHT_OVER_PI_D: f64 = 40.74366543152521;
     let prod_hi: f64 = x * ONE_TWENTY_EIGHT_OVER_PI_D;
     let kd = nearest_integer(prod_hi);
-    let mut mk_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(&raw mut mk_f128, -kd);
-    let mut x_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(&raw mut x_f128, x);
+    rt::local!(mk_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f64_0(mk_f128, -kd);
+    rt::local!(x_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f64_0(x_f128, x);
     let p_hi: DyadicFloat_128 = {
         let mut t_1 = rt::room!(DyadicFloat_128);
         DyadicFloat_128::ctor_f64_0(&raw mut t_1, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][0]);
-        quick_mul_128(&raw const x_f128, &raw mut t_1)
+        quick_mul_128(x_f128, &raw mut t_1)
     };
     let p_mid: DyadicFloat_128 = {
         let mut t_2 = rt::room!(DyadicFloat_128);
         DyadicFloat_128::ctor_f64_0(&raw mut t_2, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][1]);
-        quick_mul_128(&raw const x_f128, &raw mut t_2)
+        quick_mul_128(x_f128, &raw mut t_2)
     };
     let p_lo: DyadicFloat_128 = {
         let mut t_3 = rt::room!(DyadicFloat_128);
         DyadicFloat_128::ctor_f64_0(&raw mut t_3, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][2]);
-        quick_mul_128(&raw const x_f128, &raw mut t_3)
+        quick_mul_128(x_f128, &raw mut t_3)
     };
-    let s_hi = quick_add_128(p_hi, mk_f128);
+    let s_hi = quick_add_128(p_hi, *mk_f128);
     let s_lo = quick_add_128(p_mid, p_lo);
     let y = quick_add_128(s_hi, s_lo);
     quick_mul_128(&raw const y, range_reduction_small_f128_PI_OVER_128_F128.p())

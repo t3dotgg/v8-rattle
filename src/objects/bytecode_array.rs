@@ -350,18 +350,16 @@ impl BytecodeArray {
             return position;
         }
         {
-            let mut it = rt::room!(SourcePositionTableIterator);
+            rt::local!(it, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut it,
+                it,
                 Self::source_position_table(this, kAcquireLoad),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kDontSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const it)
-                && SourcePositionTableIterator::code_offset(&raw const it) <= offset
-            {
-                position = SourcePositionTableIterator::source_position(&raw const it).ScriptOffset();
-                SourcePositionTableIterator::Advance(&raw mut it);
+            while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
+                position = SourcePositionTableIterator::source_position(it).ScriptOffset();
+                SourcePositionTableIterator::Advance(it);
             }
         }
         position
@@ -373,20 +371,18 @@ impl BytecodeArray {
             return position;
         }
         {
-            let mut it = rt::room!(SourcePositionTableIterator);
+            rt::local!(it, SourcePositionTableIterator);
             SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                &raw mut it,
+                it,
                 Self::source_position_table(this, kAcquireLoad),
                 SourcePositionTableIterator::kJavaScriptOnly,
                 SourcePositionTableIterator::kSkipFunctionEntry,
             );
-            while !SourcePositionTableIterator::done(&raw const it)
-                && SourcePositionTableIterator::code_offset(&raw const it) <= offset
-            {
-                if SourcePositionTableIterator::is_statement(&raw const it) {
-                    position = SourcePositionTableIterator::source_position(&raw const it).ScriptOffset();
+            while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
+                if SourcePositionTableIterator::is_statement(it) {
+                    position = SourcePositionTableIterator::source_position(it).ScriptOffset();
                 }
-                SourcePositionTableIterator::Advance(&raw mut it);
+                SourcePositionTableIterator::Advance(it);
             }
         }
         position
@@ -395,12 +391,12 @@ impl BytecodeArray {
     pub unsafe fn PrintJson(this: *mut Self, os: *mut ostream) {
         let mut handle_storage = Tagged_BytecodeArray::new_BytecodeArray_ptr(this);
         let handle = Handle_BytecodeArray::new_usize_ptr(&raw mut handle_storage as *mut usize);
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, handle, 0);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, handle, 0);
+        let _iterator = rt::guard(iterator);
         let mut first_data: bool = true;
         op_shl_char_traits_i8_i8_ptr(os, c"{\"data\": [".as_ptr());
-        while !BytecodeArrayIterator::done(&raw const iterator) {
+        while !BytecodeArrayIterator::done(iterator) {
             if !first_data {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
@@ -408,33 +404,33 @@ impl BytecodeArray {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(os, c"{\"offset\":".as_ptr()),
-                    BytecodeArrayIterator::current_offset(&raw const iterator),
+                    BytecodeArrayIterator::current_offset(iterator),
                 ),
                 c", \"disassembly\":\"".as_ptr(),
             );
-            rt::large!(disassembly_stream, stringstream);
+            rt::local!(disassembly_stream, stringstream);
             stringstream::ctor(disassembly_stream);
             let _disassembly_stream = rt::guard(disassembly_stream);
             BytecodeArrayIterator::PrintCurrentBytecodeTo(
-                &raw const iterator,
+                iterator,
                 (disassembly_stream as *mut u8).add(16) as *mut ostream,
             );
-            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
+            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(iterator)) {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
                             (disassembly_stream as *mut u8).add(16) as *mut ostream,
                             c" (".as_ptr(),
                         ),
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator),
+                        BytecodeArrayIterator::GetJumpTargetOffset(iterator),
                     ),
                     c")".as_ptr(),
                 );
             }
-            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
+            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(iterator)) {
                 op_shl_char_traits_i8_i8_ptr((disassembly_stream as *mut u8).add(16) as *mut ostream, c" {".as_ptr());
                 let mut first_entry: bool = true;
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
                 let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
                 let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
                 while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -460,7 +456,7 @@ impl BytecodeArray {
                 });
                 op_shl_char_traits_i8_i8_ptr(op_shl(os, t_1.live()), c"\"}".as_ptr())
             };
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
         let constant_pool_length = *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
@@ -522,29 +518,29 @@ impl BytecodeArray {
             c"\n".as_ptr(),
         );
         let base_address = Self::GetFirstBytecodeAddress(handle.op_arrow().op_arrow());
-        let mut source_positions = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_positions, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_positions,
+            source_positions,
             Self::SourcePositionTable(handle.op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, handle, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        while !BytecodeArrayIterator::done(&raw const iterator) {
-            if !SourcePositionTableIterator::done(&raw const source_positions)
-                && BytecodeArrayIterator::current_offset(&raw const iterator)
-                    == SourcePositionTableIterator::code_offset(&raw const source_positions)
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, handle, 0);
+        let _iterator = rt::guard(iterator);
+        while !BytecodeArrayIterator::done(iterator) {
+            if !SourcePositionTableIterator::done(source_positions)
+                && BytecodeArrayIterator::current_offset(iterator)
+                    == SourcePositionTableIterator::code_offset(source_positions)
             {
                 ostream::op_shl_i32(
                     op_shl_i8_char_traits_i8(os, setw(5)),
-                    SourcePositionTableIterator::source_position(&raw const source_positions).ScriptOffset(),
+                    SourcePositionTableIterator::source_position(source_positions).ScriptOffset(),
                 );
-                if SourcePositionTableIterator::is_breakable(&raw const source_positions) {
+                if SourcePositionTableIterator::is_breakable(source_positions) {
                     op_shl_char_traits_i8_i8_ptr(
                         os,
-                        if SourcePositionTableIterator::is_statement(&raw const source_positions) {
+                        if SourcePositionTableIterator::is_statement(source_positions) {
                             c" S> ".as_ptr() as *const [i8; 5]
                         } else {
                             c" E> ".as_ptr() as *const [i8; 5]
@@ -553,14 +549,14 @@ impl BytecodeArray {
                 } else {
                     op_shl_char_traits_i8_i8_ptr(
                         os,
-                        if SourcePositionTableIterator::is_statement(&raw const source_positions) {
+                        if SourcePositionTableIterator::is_statement(source_positions) {
                             c" s> ".as_ptr() as *const [i8; 5]
                         } else {
                             c" e> ".as_ptr() as *const [i8; 5]
                         } as *const i8,
                     );
                 }
-                SourcePositionTableIterator::Advance(&raw mut source_positions);
+                SourcePositionTableIterator::Advance(source_positions);
             } else {
                 op_shl_char_traits_i8_i8_ptr(os, c"         ".as_ptr());
             }
@@ -570,22 +566,21 @@ impl BytecodeArray {
                         op_shl_char_traits_i8_i8_ptr(
                             ostream::op_shl_void_ptr(
                                 os,
-                                base_address
-                                    .wrapping_add(BytecodeArrayIterator::current_offset(&raw const iterator) as usize)
+                                base_address.wrapping_add(BytecodeArrayIterator::current_offset(iterator) as usize)
                                     as *const rt::c_void,
                             ),
                             c" @ ".as_ptr(),
                         ),
                         setw(4),
                     ),
-                    BytecodeArrayIterator::current_offset(&raw const iterator),
+                    BytecodeArrayIterator::current_offset(iterator),
                 ),
                 c" : ".as_ptr(),
             );
-            BytecodeArrayIterator::PrintCurrentBytecodeTo(&raw const iterator, os);
-            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
+            BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, os);
+            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(iterator)) {
                 let jump_target: usize =
-                    base_address.wrapping_add(BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as usize);
+                    base_address.wrapping_add(BytecodeArrayIterator::GetJumpTargetOffset(iterator) as usize);
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
@@ -595,15 +590,15 @@ impl BytecodeArray {
                             ),
                             c" @ ".as_ptr(),
                         ),
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator),
+                        BytecodeArrayIterator::GetJumpTargetOffset(iterator),
                     ),
                     c")".as_ptr(),
                 );
             }
-            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
+            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(iterator)) {
                 op_shl_char_traits_i8_i8_ptr(os, c" {".as_ptr());
                 let mut first_entry: bool = true;
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
                 let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
                 let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
                 while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -625,7 +620,7 @@ impl BytecodeArray {
                 op_shl_char_traits_i8_i8_ptr(os, c" }".as_ptr());
             }
             ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_u32(

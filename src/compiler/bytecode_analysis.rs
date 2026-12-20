@@ -88,15 +88,15 @@ impl ResumeJumpTarget {
     }
 
     pub unsafe fn Leaf(suspend_id: i32, target_offset: i32) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, suspend_id, target_offset, target_offset);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, suspend_id, target_offset, target_offset);
+        *v_1
     }
 
     pub unsafe fn AtLoopHeader(loop_header_offset: i32, next: *const Self) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, (*next).suspend_id(), loop_header_offset, (*next).target_offset());
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, (*next).suspend_id(), loop_header_offset, (*next).target_offset());
+        *v_1
     }
 }
 
@@ -5048,22 +5048,19 @@ pub unsafe fn UpdateOutLiveness_0_199(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(199) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5129,22 +5126,19 @@ pub unsafe fn UpdateOutLiveness_0_68(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(68) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5210,22 +5204,19 @@ pub unsafe fn UpdateOutLiveness_0_81(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(81) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5291,22 +5282,19 @@ pub unsafe fn UpdateOutLiveness_0_80(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(80) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5372,22 +5360,19 @@ pub unsafe fn UpdateOutLiveness_0_196(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(196) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5453,22 +5438,19 @@ pub unsafe fn UpdateOutLiveness_0_76(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(76) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5534,22 +5516,19 @@ pub unsafe fn UpdateOutLiveness_0_89(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(89) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5615,22 +5594,19 @@ pub unsafe fn UpdateOutLiveness_0_96(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(96) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5696,22 +5672,19 @@ pub unsafe fn UpdateOutLiveness_0_74(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(74) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5777,22 +5750,19 @@ pub unsafe fn UpdateOutLiveness_0_87(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(87) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5858,22 +5828,19 @@ pub unsafe fn UpdateOutLiveness_0_75(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(75) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -5939,22 +5906,19 @@ pub unsafe fn UpdateOutLiveness_0_88(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(88) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6020,22 +5984,19 @@ pub unsafe fn UpdateOutLiveness_0_104(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(104) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6101,22 +6062,19 @@ pub unsafe fn UpdateOutLiveness_0_116(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(116) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6182,22 +6140,19 @@ pub unsafe fn UpdateOutLiveness_0_106(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(106) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6263,22 +6218,19 @@ pub unsafe fn UpdateOutLiveness_0_107(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(107) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6344,22 +6296,19 @@ pub unsafe fn UpdateOutLiveness_0_108(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(108) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6425,22 +6374,19 @@ pub unsafe fn UpdateOutLiveness_0_105(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(105) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6506,22 +6452,19 @@ pub unsafe fn UpdateOutLiveness_0_114(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(114) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6587,22 +6530,19 @@ pub unsafe fn UpdateOutLiveness_0_115(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(115) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6668,22 +6608,19 @@ pub unsafe fn UpdateOutLiveness_0_110(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(110) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6749,22 +6686,19 @@ pub unsafe fn UpdateOutLiveness_0_111(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(111) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6830,22 +6764,19 @@ pub unsafe fn UpdateOutLiveness_0_112(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(112) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6911,22 +6842,19 @@ pub unsafe fn UpdateOutLiveness_0_109(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(109) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -6992,22 +6920,19 @@ pub unsafe fn UpdateOutLiveness_0_113(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(113) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7073,22 +6998,19 @@ pub unsafe fn UpdateOutLiveness_0_141(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(141) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7154,22 +7076,19 @@ pub unsafe fn UpdateOutLiveness_0_118(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(118) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7235,22 +7154,19 @@ pub unsafe fn UpdateOutLiveness_0_120(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(120) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7316,22 +7232,19 @@ pub unsafe fn UpdateOutLiveness_0_119(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(119) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7397,22 +7310,19 @@ pub unsafe fn UpdateOutLiveness_0_137(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(137) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7478,22 +7388,19 @@ pub unsafe fn UpdateOutLiveness_0_136(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(136) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7559,22 +7466,19 @@ pub unsafe fn UpdateOutLiveness_0_144(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(144) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7640,22 +7544,19 @@ pub unsafe fn UpdateOutLiveness_0_145(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(145) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7721,22 +7622,19 @@ pub unsafe fn UpdateOutLiveness_0_143(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(143) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7802,22 +7700,19 @@ pub unsafe fn UpdateOutLiveness_0_138(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(138) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7883,22 +7778,19 @@ pub unsafe fn UpdateOutLiveness_0_140(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(140) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -7964,22 +7856,19 @@ pub unsafe fn UpdateOutLiveness_0_148(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(148) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8045,22 +7934,19 @@ pub unsafe fn UpdateOutLiveness_0_146(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(146) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8126,22 +8012,19 @@ pub unsafe fn UpdateOutLiveness_0_147(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(147) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8207,22 +8090,19 @@ pub unsafe fn UpdateOutLiveness_0_150(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(150) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8288,22 +8168,19 @@ pub unsafe fn UpdateOutLiveness_0_139(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(139) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8369,22 +8246,19 @@ pub unsafe fn UpdateOutLiveness_0_135(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(135) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8450,22 +8324,19 @@ pub unsafe fn UpdateOutLiveness_0_152(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(152) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8531,22 +8402,19 @@ pub unsafe fn UpdateOutLiveness_0_151(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(151) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8612,22 +8480,19 @@ pub unsafe fn UpdateOutLiveness_0_149(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(149) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8693,22 +8558,19 @@ pub unsafe fn UpdateOutLiveness_0_4(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(4) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8774,22 +8636,19 @@ pub unsafe fn UpdateOutLiveness_0_5(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(5) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8855,22 +8714,19 @@ pub unsafe fn UpdateOutLiveness_0_6(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(6) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -8936,22 +8792,19 @@ pub unsafe fn UpdateOutLiveness_0_7(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(7) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9017,22 +8870,19 @@ pub unsafe fn UpdateOutLiveness_0_8(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(8) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9098,22 +8948,19 @@ pub unsafe fn UpdateOutLiveness_0_9(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(9) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9179,22 +9026,19 @@ pub unsafe fn UpdateOutLiveness_0_10(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(10) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9260,22 +9104,19 @@ pub unsafe fn UpdateOutLiveness_0_3(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(3) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9341,22 +9182,19 @@ pub unsafe fn UpdateOutLiveness_0_2(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(2) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9422,22 +9260,19 @@ pub unsafe fn UpdateOutLiveness_0_197(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(197) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9503,22 +9338,19 @@ pub unsafe fn UpdateOutLiveness_0_94(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(94) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9584,22 +9416,19 @@ pub unsafe fn UpdateOutLiveness_0_63(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(63) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9665,22 +9494,19 @@ pub unsafe fn UpdateOutLiveness_0_65(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(65) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9746,22 +9572,19 @@ pub unsafe fn UpdateOutLiveness_0_60(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(60) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9827,22 +9650,19 @@ pub unsafe fn UpdateOutLiveness_0_61(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(61) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9908,22 +9728,19 @@ pub unsafe fn UpdateOutLiveness_0_101(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(101) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -9989,22 +9806,19 @@ pub unsafe fn UpdateOutLiveness_0_100(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(100) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10070,22 +9884,19 @@ pub unsafe fn UpdateOutLiveness_0_71(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(71) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10151,22 +9962,19 @@ pub unsafe fn UpdateOutLiveness_0_84(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(84) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10232,22 +10040,19 @@ pub unsafe fn UpdateOutLiveness_0_73(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(73) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10313,22 +10118,19 @@ pub unsafe fn UpdateOutLiveness_0_86(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(86) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10394,22 +10196,19 @@ pub unsafe fn UpdateOutLiveness_0_1(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(1) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10475,22 +10274,19 @@ pub unsafe fn UpdateOutLiveness_0_103(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(103) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10556,22 +10352,19 @@ pub unsafe fn UpdateOutLiveness_0_179(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(179) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10637,22 +10430,19 @@ pub unsafe fn UpdateOutLiveness_0_181(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(181) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10718,22 +10508,19 @@ pub unsafe fn UpdateOutLiveness_0_180(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(180) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10799,22 +10586,19 @@ pub unsafe fn UpdateOutLiveness_0_182(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(182) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10880,22 +10664,19 @@ pub unsafe fn UpdateOutLiveness_0_183(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(183) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -10961,22 +10742,19 @@ pub unsafe fn UpdateOutLiveness_0_55(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(55) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11042,22 +10820,19 @@ pub unsafe fn UpdateOutLiveness_0_195(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(195) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11123,22 +10898,19 @@ pub unsafe fn UpdateOutLiveness_0_54(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(54) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11204,22 +10976,19 @@ pub unsafe fn UpdateOutLiveness_0_52(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(52) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11285,22 +11054,19 @@ pub unsafe fn UpdateOutLiveness_0_53(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(53) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11366,22 +11132,19 @@ pub unsafe fn UpdateOutLiveness_0_56(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(56) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11447,22 +11210,19 @@ pub unsafe fn UpdateOutLiveness_0_102(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(102) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11528,22 +11288,19 @@ pub unsafe fn UpdateOutLiveness_0_142(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(142) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11609,22 +11366,19 @@ pub unsafe fn UpdateOutLiveness_0_216(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(216) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11690,22 +11444,19 @@ pub unsafe fn UpdateOutLiveness_0_93(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(93) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11771,22 +11522,19 @@ pub unsafe fn UpdateOutLiveness_0_198(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(198) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11852,22 +11600,19 @@ pub unsafe fn UpdateOutLiveness_0_117(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(117) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -11933,22 +11678,19 @@ pub unsafe fn UpdateOutLiveness_0_154(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(154) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12014,22 +11756,19 @@ pub unsafe fn UpdateOutLiveness_0_155(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(155) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12095,22 +11834,19 @@ pub unsafe fn UpdateOutLiveness_0_170(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(170) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12176,22 +11912,19 @@ pub unsafe fn UpdateOutLiveness_0_162(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(162) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12257,22 +11990,19 @@ pub unsafe fn UpdateOutLiveness_0_177(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(177) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12338,22 +12068,19 @@ pub unsafe fn UpdateOutLiveness_0_164(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(164) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12419,22 +12146,19 @@ pub unsafe fn UpdateOutLiveness_0_176(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(176) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12500,22 +12224,19 @@ pub unsafe fn UpdateOutLiveness_0_163(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(163) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12581,22 +12302,19 @@ pub unsafe fn UpdateOutLiveness_0_172(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(172) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12662,22 +12380,19 @@ pub unsafe fn UpdateOutLiveness_0_157(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(157) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12743,22 +12458,19 @@ pub unsafe fn UpdateOutLiveness_0_174(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(174) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12824,22 +12536,19 @@ pub unsafe fn UpdateOutLiveness_0_159(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(159) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12905,22 +12614,19 @@ pub unsafe fn UpdateOutLiveness_0_171(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(171) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -12986,22 +12692,19 @@ pub unsafe fn UpdateOutLiveness_0_156(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(156) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13067,22 +12770,19 @@ pub unsafe fn UpdateOutLiveness_0_168(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(168) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13148,22 +12848,19 @@ pub unsafe fn UpdateOutLiveness_0_166(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(166) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13229,22 +12926,19 @@ pub unsafe fn UpdateOutLiveness_0_167(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(167) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13310,22 +13004,19 @@ pub unsafe fn UpdateOutLiveness_0_165(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(165) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13391,22 +13082,19 @@ pub unsafe fn UpdateOutLiveness_0_169(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(169) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13472,22 +13160,19 @@ pub unsafe fn UpdateOutLiveness_0_161(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(161) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13553,22 +13238,19 @@ pub unsafe fn UpdateOutLiveness_0_173(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(173) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13634,22 +13316,19 @@ pub unsafe fn UpdateOutLiveness_0_158(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(158) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13715,22 +13394,19 @@ pub unsafe fn UpdateOutLiveness_0_175(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(175) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13796,22 +13472,19 @@ pub unsafe fn UpdateOutLiveness_0_160(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(160) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13877,22 +13550,19 @@ pub unsafe fn UpdateOutLiveness_0_153(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(153) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -13958,22 +13628,19 @@ pub unsafe fn UpdateOutLiveness_0_20(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(20) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14039,22 +13706,19 @@ pub unsafe fn UpdateOutLiveness_0_22(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(22) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14120,22 +13784,19 @@ pub unsafe fn UpdateOutLiveness_0_21(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(21) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14201,22 +13862,19 @@ pub unsafe fn UpdateOutLiveness_0_25(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(25) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14282,22 +13940,19 @@ pub unsafe fn UpdateOutLiveness_0_24(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(24) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14363,22 +14018,19 @@ pub unsafe fn UpdateOutLiveness_0_19(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(19) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14444,22 +14096,19 @@ pub unsafe fn UpdateOutLiveness_0_36(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(36) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14525,22 +14174,19 @@ pub unsafe fn UpdateOutLiveness_0_37(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(37) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14606,22 +14252,19 @@ pub unsafe fn UpdateOutLiveness_0_23(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(23) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14687,22 +14330,19 @@ pub unsafe fn UpdateOutLiveness_0_26(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(26) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14768,22 +14408,19 @@ pub unsafe fn UpdateOutLiveness_0_45(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(45) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14849,22 +14486,19 @@ pub unsafe fn UpdateOutLiveness_0_49(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(49) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -14930,22 +14564,19 @@ pub unsafe fn UpdateOutLiveness_0_44(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(44) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15011,22 +14642,19 @@ pub unsafe fn UpdateOutLiveness_0_48(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(48) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15092,22 +14720,19 @@ pub unsafe fn UpdateOutLiveness_0_46(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(46) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15173,22 +14798,19 @@ pub unsafe fn UpdateOutLiveness_0_50(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(50) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15254,22 +14876,19 @@ pub unsafe fn UpdateOutLiveness_0_43(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(43) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15335,22 +14954,19 @@ pub unsafe fn UpdateOutLiveness_0_47(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(47) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15416,22 +15032,19 @@ pub unsafe fn UpdateOutLiveness_0_57(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(57) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15497,22 +15110,19 @@ pub unsafe fn UpdateOutLiveness_0_15(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(15) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15578,22 +15188,19 @@ pub unsafe fn UpdateOutLiveness_0_13(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(13) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15659,22 +15266,19 @@ pub unsafe fn UpdateOutLiveness_0_17(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(17) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15740,22 +15344,19 @@ pub unsafe fn UpdateOutLiveness_0_16(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(16) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15821,22 +15422,19 @@ pub unsafe fn UpdateOutLiveness_0_18(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(18) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15902,22 +15500,19 @@ pub unsafe fn UpdateOutLiveness_0_14(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(14) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -15983,22 +15578,19 @@ pub unsafe fn UpdateOutLiveness_0_12(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(12) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16064,22 +15656,19 @@ pub unsafe fn UpdateOutLiveness_0_11(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(11) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16145,22 +15734,19 @@ pub unsafe fn UpdateOutLiveness_0_98(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(98) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16226,22 +15812,19 @@ pub unsafe fn UpdateOutLiveness_0_72(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(72) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16307,22 +15890,19 @@ pub unsafe fn UpdateOutLiveness_0_85(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(85) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16388,22 +15968,19 @@ pub unsafe fn UpdateOutLiveness_0_28(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(28) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16469,22 +16046,19 @@ pub unsafe fn UpdateOutLiveness_0_70(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(70) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16550,22 +16124,19 @@ pub unsafe fn UpdateOutLiveness_0_83(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(83) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16631,22 +16202,19 @@ pub unsafe fn UpdateOutLiveness_0_95(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(95) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16712,22 +16280,19 @@ pub unsafe fn UpdateOutLiveness_0_30(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(30) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16793,22 +16358,19 @@ pub unsafe fn UpdateOutLiveness_0_29(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(29) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16874,22 +16436,19 @@ pub unsafe fn UpdateOutLiveness_0_186(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(186) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -16955,22 +16514,19 @@ pub unsafe fn UpdateOutLiveness_0_194(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(194) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17036,22 +16592,19 @@ pub unsafe fn UpdateOutLiveness_0_187(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(187) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17117,22 +16670,19 @@ pub unsafe fn UpdateOutLiveness_0_62(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(62) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17198,22 +16748,19 @@ pub unsafe fn UpdateOutLiveness_0_59(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(59) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17279,22 +16826,19 @@ pub unsafe fn UpdateOutLiveness_0_184(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(184) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17360,22 +16904,19 @@ pub unsafe fn UpdateOutLiveness_0_67(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(67) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17441,22 +16982,19 @@ pub unsafe fn UpdateOutLiveness_0_66(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(66) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17522,22 +17060,19 @@ pub unsafe fn UpdateOutLiveness_0_77(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(77) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17603,22 +17138,19 @@ pub unsafe fn UpdateOutLiveness_0_90(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(90) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17684,22 +17216,19 @@ pub unsafe fn UpdateOutLiveness_0_78(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(78) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17765,22 +17294,19 @@ pub unsafe fn UpdateOutLiveness_0_79(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(79) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17846,22 +17372,19 @@ pub unsafe fn UpdateOutLiveness_0_92(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(92) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -17927,22 +17450,19 @@ pub unsafe fn UpdateOutLiveness_0_91(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(91) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18008,22 +17528,19 @@ pub unsafe fn UpdateOutLiveness_0_41(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(41) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18089,22 +17606,19 @@ pub unsafe fn UpdateOutLiveness_0_39(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(39) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18170,22 +17684,19 @@ pub unsafe fn UpdateOutLiveness_0_42(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(42) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18251,22 +17762,19 @@ pub unsafe fn UpdateOutLiveness_0_40(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(40) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18332,22 +17840,19 @@ pub unsafe fn UpdateOutLiveness_0_38(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(38) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18413,22 +17918,19 @@ pub unsafe fn UpdateOutLiveness_0_64(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(64) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18494,22 +17996,19 @@ pub unsafe fn UpdateOutLiveness_0_51(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(51) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18575,22 +18074,19 @@ pub unsafe fn UpdateOutLiveness_0_58(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(58) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18656,22 +18152,19 @@ pub unsafe fn UpdateOutLiveness_0_215(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(215) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18737,22 +18230,19 @@ pub unsafe fn UpdateOutLiveness_0_205(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(205) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18818,22 +18308,19 @@ pub unsafe fn UpdateOutLiveness_0_204(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(204) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18899,22 +18386,19 @@ pub unsafe fn UpdateOutLiveness_0_203(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(203) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -18980,22 +18464,19 @@ pub unsafe fn UpdateOutLiveness_0_202(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(202) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19061,22 +18542,19 @@ pub unsafe fn UpdateOutLiveness_0_201(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(201) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19142,22 +18620,19 @@ pub unsafe fn UpdateOutLiveness_0_200(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(200) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19223,22 +18698,19 @@ pub unsafe fn UpdateOutLiveness_0_214(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(214) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19304,22 +18776,19 @@ pub unsafe fn UpdateOutLiveness_0_213(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(213) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19385,22 +18854,19 @@ pub unsafe fn UpdateOutLiveness_0_212(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(212) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19466,22 +18932,19 @@ pub unsafe fn UpdateOutLiveness_0_211(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(211) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19547,22 +19010,19 @@ pub unsafe fn UpdateOutLiveness_0_210(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(210) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19628,22 +19088,19 @@ pub unsafe fn UpdateOutLiveness_0_209(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(209) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19709,22 +19166,19 @@ pub unsafe fn UpdateOutLiveness_0_208(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(208) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19790,22 +19244,19 @@ pub unsafe fn UpdateOutLiveness_0_207(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(207) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19871,22 +19322,19 @@ pub unsafe fn UpdateOutLiveness_0_206(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(206) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -19952,22 +19400,19 @@ pub unsafe fn UpdateOutLiveness_0_27(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(27) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20033,22 +19478,19 @@ pub unsafe fn UpdateOutLiveness_0_69(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(69) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20114,22 +19556,19 @@ pub unsafe fn UpdateOutLiveness_0_82(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(82) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20195,22 +19634,19 @@ pub unsafe fn UpdateOutLiveness_0_193(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(193) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20276,22 +19712,19 @@ pub unsafe fn UpdateOutLiveness_0_192(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(192) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20357,22 +19790,19 @@ pub unsafe fn UpdateOutLiveness_0_178(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(178) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20438,22 +19868,19 @@ pub unsafe fn UpdateOutLiveness_0_121(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(121) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20519,22 +19946,19 @@ pub unsafe fn UpdateOutLiveness_0_122(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(122) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20600,22 +20024,19 @@ pub unsafe fn UpdateOutLiveness_0_124(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(124) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20681,22 +20102,19 @@ pub unsafe fn UpdateOutLiveness_0_126(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(126) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20762,22 +20180,19 @@ pub unsafe fn UpdateOutLiveness_0_128(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(128) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20843,22 +20258,19 @@ pub unsafe fn UpdateOutLiveness_0_127(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(127) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -20924,22 +20336,19 @@ pub unsafe fn UpdateOutLiveness_0_123(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(123) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21005,22 +20414,19 @@ pub unsafe fn UpdateOutLiveness_0_125(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(125) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21086,22 +20492,19 @@ pub unsafe fn UpdateOutLiveness_0_33(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(33) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21167,22 +20570,19 @@ pub unsafe fn UpdateOutLiveness_0_31(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(31) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21248,22 +20648,19 @@ pub unsafe fn UpdateOutLiveness_0_35(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(35) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21329,22 +20726,19 @@ pub unsafe fn UpdateOutLiveness_0_34(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(34) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21410,22 +20804,19 @@ pub unsafe fn UpdateOutLiveness_0_32(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(32) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21491,22 +20882,19 @@ pub unsafe fn UpdateOutLiveness_0_185(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(185) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21572,22 +20960,19 @@ pub unsafe fn UpdateOutLiveness_0_191(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(191) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21653,22 +21038,19 @@ pub unsafe fn UpdateOutLiveness_0_188(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(188) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21734,22 +21116,19 @@ pub unsafe fn UpdateOutLiveness_0_190(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(190) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21815,22 +21194,19 @@ pub unsafe fn UpdateOutLiveness_0_189(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(189) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21896,22 +21272,19 @@ pub unsafe fn UpdateOutLiveness_0_134(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(134) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -21977,22 +21350,19 @@ pub unsafe fn UpdateOutLiveness_0_97(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(97) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22058,22 +21428,19 @@ pub unsafe fn UpdateOutLiveness_0_129(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(129) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22139,22 +21506,19 @@ pub unsafe fn UpdateOutLiveness_0_130(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(130) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22220,22 +21584,19 @@ pub unsafe fn UpdateOutLiveness_0_131(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(131) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22301,22 +21662,19 @@ pub unsafe fn UpdateOutLiveness_0_132(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(132) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22382,22 +21740,19 @@ pub unsafe fn UpdateOutLiveness_0_133(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(133) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22463,22 +21818,19 @@ pub unsafe fn UpdateOutLiveness_0_99(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(99) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22544,22 +21896,19 @@ pub unsafe fn UpdateOutLiveness_0_0(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(0) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22632,22 +21981,19 @@ pub unsafe fn UpdateOutLiveness_1_199(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(199) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22720,22 +22066,19 @@ pub unsafe fn UpdateOutLiveness_1_68(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(68) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22808,22 +22151,19 @@ pub unsafe fn UpdateOutLiveness_1_81(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(81) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22896,22 +22236,19 @@ pub unsafe fn UpdateOutLiveness_1_80(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(80) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -22984,22 +22321,19 @@ pub unsafe fn UpdateOutLiveness_1_196(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(196) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23072,22 +22406,19 @@ pub unsafe fn UpdateOutLiveness_1_76(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(76) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23160,22 +22491,19 @@ pub unsafe fn UpdateOutLiveness_1_89(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(89) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23248,22 +22576,19 @@ pub unsafe fn UpdateOutLiveness_1_96(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(96) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23336,22 +22661,19 @@ pub unsafe fn UpdateOutLiveness_1_74(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(74) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23424,22 +22746,19 @@ pub unsafe fn UpdateOutLiveness_1_87(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(87) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23512,22 +22831,19 @@ pub unsafe fn UpdateOutLiveness_1_75(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(75) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23600,22 +22916,19 @@ pub unsafe fn UpdateOutLiveness_1_88(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(88) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23688,22 +23001,19 @@ pub unsafe fn UpdateOutLiveness_1_104(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(104) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23776,22 +23086,19 @@ pub unsafe fn UpdateOutLiveness_1_116(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(116) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23864,22 +23171,19 @@ pub unsafe fn UpdateOutLiveness_1_106(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(106) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -23952,22 +23256,19 @@ pub unsafe fn UpdateOutLiveness_1_107(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(107) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24040,22 +23341,19 @@ pub unsafe fn UpdateOutLiveness_1_108(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(108) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24128,22 +23426,19 @@ pub unsafe fn UpdateOutLiveness_1_105(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(105) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24216,22 +23511,19 @@ pub unsafe fn UpdateOutLiveness_1_114(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(114) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24304,22 +23596,19 @@ pub unsafe fn UpdateOutLiveness_1_115(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(115) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24392,22 +23681,19 @@ pub unsafe fn UpdateOutLiveness_1_110(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(110) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24480,22 +23766,19 @@ pub unsafe fn UpdateOutLiveness_1_111(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(111) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24568,22 +23851,19 @@ pub unsafe fn UpdateOutLiveness_1_112(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(112) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24656,22 +23936,19 @@ pub unsafe fn UpdateOutLiveness_1_109(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(109) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24744,22 +24021,19 @@ pub unsafe fn UpdateOutLiveness_1_113(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(113) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24832,22 +24106,19 @@ pub unsafe fn UpdateOutLiveness_1_141(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(141) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -24920,22 +24191,19 @@ pub unsafe fn UpdateOutLiveness_1_118(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(118) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25008,22 +24276,19 @@ pub unsafe fn UpdateOutLiveness_1_120(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(120) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25096,22 +24361,19 @@ pub unsafe fn UpdateOutLiveness_1_119(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(119) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25184,22 +24446,19 @@ pub unsafe fn UpdateOutLiveness_1_137(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(137) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25272,22 +24531,19 @@ pub unsafe fn UpdateOutLiveness_1_136(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(136) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25360,22 +24616,19 @@ pub unsafe fn UpdateOutLiveness_1_144(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(144) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25448,22 +24701,19 @@ pub unsafe fn UpdateOutLiveness_1_145(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(145) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25536,22 +24786,19 @@ pub unsafe fn UpdateOutLiveness_1_143(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(143) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25624,22 +24871,19 @@ pub unsafe fn UpdateOutLiveness_1_138(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(138) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25712,22 +24956,19 @@ pub unsafe fn UpdateOutLiveness_1_140(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(140) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25800,22 +25041,19 @@ pub unsafe fn UpdateOutLiveness_1_148(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(148) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25888,22 +25126,19 @@ pub unsafe fn UpdateOutLiveness_1_146(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(146) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -25976,22 +25211,19 @@ pub unsafe fn UpdateOutLiveness_1_147(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(147) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26064,22 +25296,19 @@ pub unsafe fn UpdateOutLiveness_1_150(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(150) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26152,22 +25381,19 @@ pub unsafe fn UpdateOutLiveness_1_139(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(139) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26240,22 +25466,19 @@ pub unsafe fn UpdateOutLiveness_1_135(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(135) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26328,22 +25551,19 @@ pub unsafe fn UpdateOutLiveness_1_152(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(152) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26416,22 +25636,19 @@ pub unsafe fn UpdateOutLiveness_1_151(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(151) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26504,22 +25721,19 @@ pub unsafe fn UpdateOutLiveness_1_149(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(149) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26592,22 +25806,19 @@ pub unsafe fn UpdateOutLiveness_1_4(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(4) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26680,22 +25891,19 @@ pub unsafe fn UpdateOutLiveness_1_5(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(5) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26768,22 +25976,19 @@ pub unsafe fn UpdateOutLiveness_1_6(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(6) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26856,22 +26061,19 @@ pub unsafe fn UpdateOutLiveness_1_7(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(7) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -26944,22 +26146,19 @@ pub unsafe fn UpdateOutLiveness_1_8(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(8) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27032,22 +26231,19 @@ pub unsafe fn UpdateOutLiveness_1_9(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(9) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27120,22 +26316,19 @@ pub unsafe fn UpdateOutLiveness_1_10(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(10) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27208,22 +26401,19 @@ pub unsafe fn UpdateOutLiveness_1_3(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(3) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27296,22 +26486,19 @@ pub unsafe fn UpdateOutLiveness_1_2(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(2) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27384,22 +26571,19 @@ pub unsafe fn UpdateOutLiveness_1_197(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(197) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27472,22 +26656,19 @@ pub unsafe fn UpdateOutLiveness_1_94(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(94) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27560,22 +26741,19 @@ pub unsafe fn UpdateOutLiveness_1_63(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(63) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27648,22 +26826,19 @@ pub unsafe fn UpdateOutLiveness_1_65(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(65) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27736,22 +26911,19 @@ pub unsafe fn UpdateOutLiveness_1_60(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(60) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27824,22 +26996,19 @@ pub unsafe fn UpdateOutLiveness_1_61(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(61) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -27912,22 +27081,19 @@ pub unsafe fn UpdateOutLiveness_1_101(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(101) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28000,22 +27166,19 @@ pub unsafe fn UpdateOutLiveness_1_100(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(100) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28088,22 +27251,19 @@ pub unsafe fn UpdateOutLiveness_1_71(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(71) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28176,22 +27336,19 @@ pub unsafe fn UpdateOutLiveness_1_84(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(84) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28264,22 +27421,19 @@ pub unsafe fn UpdateOutLiveness_1_73(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(73) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28352,22 +27506,19 @@ pub unsafe fn UpdateOutLiveness_1_86(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(86) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28440,22 +27591,19 @@ pub unsafe fn UpdateOutLiveness_1_1(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(1) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28528,22 +27676,19 @@ pub unsafe fn UpdateOutLiveness_1_103(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(103) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28616,22 +27761,19 @@ pub unsafe fn UpdateOutLiveness_1_179(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(179) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28704,22 +27846,19 @@ pub unsafe fn UpdateOutLiveness_1_181(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(181) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28792,22 +27931,19 @@ pub unsafe fn UpdateOutLiveness_1_180(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(180) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28880,22 +28016,19 @@ pub unsafe fn UpdateOutLiveness_1_182(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(182) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -28968,22 +28101,19 @@ pub unsafe fn UpdateOutLiveness_1_183(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(183) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29056,22 +28186,19 @@ pub unsafe fn UpdateOutLiveness_1_55(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(55) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29144,22 +28271,19 @@ pub unsafe fn UpdateOutLiveness_1_195(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(195) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29232,22 +28356,19 @@ pub unsafe fn UpdateOutLiveness_1_54(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(54) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29320,22 +28441,19 @@ pub unsafe fn UpdateOutLiveness_1_52(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(52) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29408,22 +28526,19 @@ pub unsafe fn UpdateOutLiveness_1_53(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(53) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29496,22 +28611,19 @@ pub unsafe fn UpdateOutLiveness_1_56(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(56) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29584,22 +28696,19 @@ pub unsafe fn UpdateOutLiveness_1_102(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(102) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29672,22 +28781,19 @@ pub unsafe fn UpdateOutLiveness_1_142(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(142) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29760,22 +28866,19 @@ pub unsafe fn UpdateOutLiveness_1_216(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(216) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29848,22 +28951,19 @@ pub unsafe fn UpdateOutLiveness_1_93(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(93) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -29936,22 +29036,19 @@ pub unsafe fn UpdateOutLiveness_1_198(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(198) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30024,22 +29121,19 @@ pub unsafe fn UpdateOutLiveness_1_117(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(117) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30112,22 +29206,19 @@ pub unsafe fn UpdateOutLiveness_1_154(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(154) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30200,22 +29291,19 @@ pub unsafe fn UpdateOutLiveness_1_155(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(155) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30288,22 +29376,19 @@ pub unsafe fn UpdateOutLiveness_1_170(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(170) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30376,22 +29461,19 @@ pub unsafe fn UpdateOutLiveness_1_162(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(162) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30464,22 +29546,19 @@ pub unsafe fn UpdateOutLiveness_1_177(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(177) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30552,22 +29631,19 @@ pub unsafe fn UpdateOutLiveness_1_164(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(164) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30640,22 +29716,19 @@ pub unsafe fn UpdateOutLiveness_1_176(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(176) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30728,22 +29801,19 @@ pub unsafe fn UpdateOutLiveness_1_163(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(163) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30816,22 +29886,19 @@ pub unsafe fn UpdateOutLiveness_1_172(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(172) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30904,22 +29971,19 @@ pub unsafe fn UpdateOutLiveness_1_157(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(157) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -30992,22 +30056,19 @@ pub unsafe fn UpdateOutLiveness_1_174(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(174) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31080,22 +30141,19 @@ pub unsafe fn UpdateOutLiveness_1_159(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(159) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31168,22 +30226,19 @@ pub unsafe fn UpdateOutLiveness_1_171(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(171) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31256,22 +30311,19 @@ pub unsafe fn UpdateOutLiveness_1_156(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(156) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31344,22 +30396,19 @@ pub unsafe fn UpdateOutLiveness_1_168(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(168) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31432,22 +30481,19 @@ pub unsafe fn UpdateOutLiveness_1_166(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(166) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31520,22 +30566,19 @@ pub unsafe fn UpdateOutLiveness_1_167(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(167) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31608,22 +30651,19 @@ pub unsafe fn UpdateOutLiveness_1_165(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(165) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31696,22 +30736,19 @@ pub unsafe fn UpdateOutLiveness_1_169(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(169) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31784,22 +30821,19 @@ pub unsafe fn UpdateOutLiveness_1_161(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(161) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31872,22 +30906,19 @@ pub unsafe fn UpdateOutLiveness_1_173(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(173) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -31960,22 +30991,19 @@ pub unsafe fn UpdateOutLiveness_1_158(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(158) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32048,22 +31076,19 @@ pub unsafe fn UpdateOutLiveness_1_175(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(175) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32136,22 +31161,19 @@ pub unsafe fn UpdateOutLiveness_1_160(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(160) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32224,22 +31246,19 @@ pub unsafe fn UpdateOutLiveness_1_153(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(153) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32312,22 +31331,19 @@ pub unsafe fn UpdateOutLiveness_1_20(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(20) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32400,22 +31416,19 @@ pub unsafe fn UpdateOutLiveness_1_22(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(22) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32488,22 +31501,19 @@ pub unsafe fn UpdateOutLiveness_1_21(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(21) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32576,22 +31586,19 @@ pub unsafe fn UpdateOutLiveness_1_25(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(25) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32664,22 +31671,19 @@ pub unsafe fn UpdateOutLiveness_1_24(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(24) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32752,22 +31756,19 @@ pub unsafe fn UpdateOutLiveness_1_19(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(19) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32840,22 +31841,19 @@ pub unsafe fn UpdateOutLiveness_1_36(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(36) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -32928,22 +31926,19 @@ pub unsafe fn UpdateOutLiveness_1_37(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(37) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33016,22 +32011,19 @@ pub unsafe fn UpdateOutLiveness_1_23(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(23) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33104,22 +32096,19 @@ pub unsafe fn UpdateOutLiveness_1_26(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(26) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33192,22 +32181,19 @@ pub unsafe fn UpdateOutLiveness_1_45(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(45) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33280,22 +32266,19 @@ pub unsafe fn UpdateOutLiveness_1_49(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(49) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33368,22 +32351,19 @@ pub unsafe fn UpdateOutLiveness_1_44(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(44) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33456,22 +32436,19 @@ pub unsafe fn UpdateOutLiveness_1_48(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(48) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33544,22 +32521,19 @@ pub unsafe fn UpdateOutLiveness_1_46(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(46) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33632,22 +32606,19 @@ pub unsafe fn UpdateOutLiveness_1_50(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(50) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33720,22 +32691,19 @@ pub unsafe fn UpdateOutLiveness_1_43(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(43) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33808,22 +32776,19 @@ pub unsafe fn UpdateOutLiveness_1_47(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(47) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33896,22 +32861,19 @@ pub unsafe fn UpdateOutLiveness_1_57(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(57) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -33984,22 +32946,19 @@ pub unsafe fn UpdateOutLiveness_1_15(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(15) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34072,22 +33031,19 @@ pub unsafe fn UpdateOutLiveness_1_13(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(13) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34160,22 +33116,19 @@ pub unsafe fn UpdateOutLiveness_1_17(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(17) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34248,22 +33201,19 @@ pub unsafe fn UpdateOutLiveness_1_16(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(16) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34336,22 +33286,19 @@ pub unsafe fn UpdateOutLiveness_1_18(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(18) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34424,22 +33371,19 @@ pub unsafe fn UpdateOutLiveness_1_14(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(14) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34512,22 +33456,19 @@ pub unsafe fn UpdateOutLiveness_1_12(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(12) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34600,22 +33541,19 @@ pub unsafe fn UpdateOutLiveness_1_11(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(11) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34688,22 +33626,19 @@ pub unsafe fn UpdateOutLiveness_1_98(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(98) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34776,22 +33711,19 @@ pub unsafe fn UpdateOutLiveness_1_72(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(72) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34864,22 +33796,19 @@ pub unsafe fn UpdateOutLiveness_1_85(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(85) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -34952,22 +33881,19 @@ pub unsafe fn UpdateOutLiveness_1_28(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(28) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35040,22 +33966,19 @@ pub unsafe fn UpdateOutLiveness_1_70(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(70) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35128,22 +34051,19 @@ pub unsafe fn UpdateOutLiveness_1_83(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(83) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35216,22 +34136,19 @@ pub unsafe fn UpdateOutLiveness_1_95(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(95) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35304,22 +34221,19 @@ pub unsafe fn UpdateOutLiveness_1_30(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(30) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35392,22 +34306,19 @@ pub unsafe fn UpdateOutLiveness_1_29(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(29) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35480,22 +34391,19 @@ pub unsafe fn UpdateOutLiveness_1_186(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(186) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35568,22 +34476,19 @@ pub unsafe fn UpdateOutLiveness_1_194(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(194) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35656,22 +34561,19 @@ pub unsafe fn UpdateOutLiveness_1_187(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(187) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35744,22 +34646,19 @@ pub unsafe fn UpdateOutLiveness_1_62(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(62) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35832,22 +34731,19 @@ pub unsafe fn UpdateOutLiveness_1_59(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(59) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -35920,22 +34816,19 @@ pub unsafe fn UpdateOutLiveness_1_184(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(184) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36008,22 +34901,19 @@ pub unsafe fn UpdateOutLiveness_1_67(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(67) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36096,22 +34986,19 @@ pub unsafe fn UpdateOutLiveness_1_66(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(66) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36184,22 +35071,19 @@ pub unsafe fn UpdateOutLiveness_1_77(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(77) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36272,22 +35156,19 @@ pub unsafe fn UpdateOutLiveness_1_90(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(90) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36360,22 +35241,19 @@ pub unsafe fn UpdateOutLiveness_1_78(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(78) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36448,22 +35326,19 @@ pub unsafe fn UpdateOutLiveness_1_79(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(79) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36536,22 +35411,19 @@ pub unsafe fn UpdateOutLiveness_1_92(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(92) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36624,22 +35496,19 @@ pub unsafe fn UpdateOutLiveness_1_91(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(91) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36712,22 +35581,19 @@ pub unsafe fn UpdateOutLiveness_1_41(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(41) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36800,22 +35666,19 @@ pub unsafe fn UpdateOutLiveness_1_39(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(39) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36888,22 +35751,19 @@ pub unsafe fn UpdateOutLiveness_1_42(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(42) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -36976,22 +35836,19 @@ pub unsafe fn UpdateOutLiveness_1_40(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(40) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37064,22 +35921,19 @@ pub unsafe fn UpdateOutLiveness_1_38(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(38) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37152,22 +36006,19 @@ pub unsafe fn UpdateOutLiveness_1_64(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(64) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37240,22 +36091,19 @@ pub unsafe fn UpdateOutLiveness_1_51(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(51) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37328,22 +36176,19 @@ pub unsafe fn UpdateOutLiveness_1_58(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(58) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37416,22 +36261,19 @@ pub unsafe fn UpdateOutLiveness_1_215(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(215) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37504,22 +36346,19 @@ pub unsafe fn UpdateOutLiveness_1_205(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(205) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37592,22 +36431,19 @@ pub unsafe fn UpdateOutLiveness_1_204(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(204) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37680,22 +36516,19 @@ pub unsafe fn UpdateOutLiveness_1_203(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(203) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37768,22 +36601,19 @@ pub unsafe fn UpdateOutLiveness_1_202(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(202) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37856,22 +36686,19 @@ pub unsafe fn UpdateOutLiveness_1_201(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(201) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -37944,22 +36771,19 @@ pub unsafe fn UpdateOutLiveness_1_200(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(200) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38032,22 +36856,19 @@ pub unsafe fn UpdateOutLiveness_1_214(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(214) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38120,22 +36941,19 @@ pub unsafe fn UpdateOutLiveness_1_213(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(213) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38208,22 +37026,19 @@ pub unsafe fn UpdateOutLiveness_1_212(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(212) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38296,22 +37111,19 @@ pub unsafe fn UpdateOutLiveness_1_211(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(211) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38384,22 +37196,19 @@ pub unsafe fn UpdateOutLiveness_1_210(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(210) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38472,22 +37281,19 @@ pub unsafe fn UpdateOutLiveness_1_209(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(209) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38560,22 +37366,19 @@ pub unsafe fn UpdateOutLiveness_1_208(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(208) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38648,22 +37451,19 @@ pub unsafe fn UpdateOutLiveness_1_207(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(207) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38736,22 +37536,19 @@ pub unsafe fn UpdateOutLiveness_1_206(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(206) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38824,22 +37621,19 @@ pub unsafe fn UpdateOutLiveness_1_27(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(27) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -38912,22 +37706,19 @@ pub unsafe fn UpdateOutLiveness_1_69(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(69) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39000,22 +37791,19 @@ pub unsafe fn UpdateOutLiveness_1_82(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(82) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39088,22 +37876,19 @@ pub unsafe fn UpdateOutLiveness_1_193(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(193) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39176,22 +37961,19 @@ pub unsafe fn UpdateOutLiveness_1_192(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(192) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39264,22 +38046,19 @@ pub unsafe fn UpdateOutLiveness_1_178(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(178) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39352,22 +38131,19 @@ pub unsafe fn UpdateOutLiveness_1_121(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(121) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39440,22 +38216,19 @@ pub unsafe fn UpdateOutLiveness_1_122(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(122) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39528,22 +38301,19 @@ pub unsafe fn UpdateOutLiveness_1_124(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(124) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39616,22 +38386,19 @@ pub unsafe fn UpdateOutLiveness_1_126(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(126) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39704,22 +38471,19 @@ pub unsafe fn UpdateOutLiveness_1_128(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(128) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39792,22 +38556,19 @@ pub unsafe fn UpdateOutLiveness_1_127(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(127) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39880,22 +38641,19 @@ pub unsafe fn UpdateOutLiveness_1_123(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(123) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -39968,22 +38726,19 @@ pub unsafe fn UpdateOutLiveness_1_125(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(125) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40056,22 +38811,19 @@ pub unsafe fn UpdateOutLiveness_1_33(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(33) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40144,22 +38896,19 @@ pub unsafe fn UpdateOutLiveness_1_31(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(31) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40232,22 +38981,19 @@ pub unsafe fn UpdateOutLiveness_1_35(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(35) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40320,22 +39066,19 @@ pub unsafe fn UpdateOutLiveness_1_34(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(34) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40408,22 +39151,19 @@ pub unsafe fn UpdateOutLiveness_1_32(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(32) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40496,22 +39236,19 @@ pub unsafe fn UpdateOutLiveness_1_185(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(185) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40584,22 +39321,19 @@ pub unsafe fn UpdateOutLiveness_1_191(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(191) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40672,22 +39406,19 @@ pub unsafe fn UpdateOutLiveness_1_188(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(188) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40760,22 +39491,19 @@ pub unsafe fn UpdateOutLiveness_1_190(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(190) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40848,22 +39576,19 @@ pub unsafe fn UpdateOutLiveness_1_189(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(189) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -40936,22 +39661,19 @@ pub unsafe fn UpdateOutLiveness_1_134(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(134) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41024,22 +39746,19 @@ pub unsafe fn UpdateOutLiveness_1_97(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(97) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41112,22 +39831,19 @@ pub unsafe fn UpdateOutLiveness_1_129(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(129) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41200,22 +39916,19 @@ pub unsafe fn UpdateOutLiveness_1_130(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(130) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41288,22 +40001,19 @@ pub unsafe fn UpdateOutLiveness_1_131(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(131) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41376,22 +40086,19 @@ pub unsafe fn UpdateOutLiveness_1_132(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(132) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41464,22 +40171,19 @@ pub unsafe fn UpdateOutLiveness_1_133(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(133) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41552,22 +40256,19 @@ pub unsafe fn UpdateOutLiveness_1_99(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(99) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -41640,22 +40341,19 @@ pub unsafe fn UpdateOutLiveness_1_0(
     // Update from exception handler (if any).
     if !Bytecodes::IsWithoutExternalSideEffects(0) {
         // TODO(leszeks): We should look up this range only once per entry.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let handler_index =
-            HandlerTable::LookupHandlerIndexForRange(&raw const table, BytecodeArrayIterator::current_offset(iterator));
+            HandlerTable::LookupHandlerIndexForRange(table, BytecodeArrayIterator::current_offset(iterator));
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
             let was_accumulator_live = BytecodeLivenessState::AccumulatorIsLive((*liveness).out);
             BytecodeLivenessState::Union((*liveness).out, {
-                let a_1 = HandlerTable::GetRangeHandler(&raw const table, index);
+                let a_1 = HandlerTable::GetRangeHandler(table, index);
                 (*liveness_map).GetInLiveness(a_1)
             });
-            BytecodeLivenessState::MarkRegisterLive(
-                (*liveness).out,
-                HandlerTable::GetRangeData(&raw const table, index),
-            );
+            BytecodeLivenessState::MarkRegisterLive((*liveness).out, HandlerTable::GetRangeData(table, index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
@@ -52789,7 +51487,7 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
             );
         }
         if (*v8_flags.p()).trace_environment_liveness.to_bool() {
-            rt::large!(of, StdoutStream);
+            rt::local!(of, StdoutStream);
             StdoutStream::ctor(of);
             let _of = rt::guard(of);
             Self::PrintLivenessTo(this, of as *mut ostream);
@@ -52897,11 +51595,11 @@ impl BytecodeAnalysis {
 
 impl BytecodeAnalysis_BytecodeAnalysisImpl {
     pub unsafe fn PrintLivenessTo(this: *const Self, os: *mut ostream) -> *mut ostream {
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, (*this).bytecode_array_, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        while !BytecodeArrayIterator::done(&raw const iterator) {
-            let current_offset = BytecodeArrayIterator::current_offset(&raw const iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, (*this).bytecode_array_, 0);
+        let _iterator = rt::guard(iterator);
+        while !BytecodeArrayIterator::done(iterator) {
+            let current_offset = BytecodeArrayIterator::current_offset(iterator);
             let in_liveness = BytecodeAnalysis::GetInLivenessFor((*this).res_, current_offset);
             let out_liveness = BytecodeAnalysis::GetOutLivenessFor((*this).res_, current_offset);
             {
@@ -52929,10 +51627,10 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
                 )
             };
             ostream::__Cr_op_shl_fn_54236(
-                BytecodeArrayIterator::PrintCurrentBytecodeTo(&raw const iterator, os),
+                BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, os),
                 Some(endl_i8_char_traits_i8),
             );
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         os
     }
@@ -52954,7 +51652,7 @@ impl BytecodeAnalysis {
         (*this).osr_entry_point_ = -1;
         (*this).liveness_map_ = optional_BytecodeLivenessMap::new();
         (*this).bytecode_count_ = -1;
-        rt::large!(analysis, BytecodeAnalysis_BytecodeAnalysisImpl);
+        rt::local!(analysis, BytecodeAnalysis_BytecodeAnalysisImpl);
         BytecodeAnalysis_BytecodeAnalysisImpl::ctor(analysis, this, bytecode_array, zone);
         let _analysis = rt::guard(analysis);
         BytecodeAnalysis_BytecodeAnalysisImpl::Analyze(analysis);

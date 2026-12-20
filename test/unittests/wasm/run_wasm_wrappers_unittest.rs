@@ -128,16 +128,16 @@ pub unsafe fn CompileModule(
 ) -> DirectHandle_WasmInstanceObject {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"CompileAndRunWasmModule".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"CompileAndRunWasmModule".as_ptr());
+    let _thrower = rt::guard(thrower);
     let maybe_instance = CompileAndInstantiateForTesting(
         isolate,
-        &raw mut thrower,
+        thrower,
         VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
     );
-    if ErrorThrower::error(&raw const thrower) {
-        V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(ErrorThrower::error_msg(&raw mut thrower)));
+    if ErrorThrower::error(thrower) {
+        V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(ErrorThrower::error_msg(thrower)));
     }
     maybe_instance.ToHandleChecked()
 }
@@ -229,23 +229,19 @@ impl RunWasmWrappersTest_WrapperBudget_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // This test assumes use of the generic wrapper.
-            let mut use_wasm_generic_wrapper = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(
-                &raw mut use_wasm_generic_wrapper,
-                &raw mut (*v8_flags.p()).wasm_generic_wrapper,
-                true,
-            );
-            let _use_wasm_generic_wrapper = rt::guard(&raw mut use_wasm_generic_wrapper);
+            rt::local!(use_wasm_generic_wrapper, FlagScope_bool);
+            FlagScope_bool::ctor(use_wasm_generic_wrapper, &raw mut (*v8_flags.p()).wasm_generic_wrapper, true);
+            let _use_wasm_generic_wrapper = rt::guard(use_wasm_generic_wrapper);
             // Initialize the environment and create a module builder.
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             // Define the Wasm function.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_ii());
@@ -263,7 +259,7 @@ impl RunWasmWrappersTest_WrapperBudget_Test {
                 },
             );
             // Compile the module.
-            let instance = CompileModule(&raw mut zone, isolate, builder);
+            let instance = CompileModule(zone, isolate, builder);
             // Get the exported function and the function data.
             let main_export: DirectHandle_WasmExportedFunction =
                 GetExportedFunction(isolate, instance, c"main".as_ptr()).ToHandleChecked();
@@ -408,23 +404,19 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // This test assumes use of the generic wrapper.
-            let mut use_wasm_generic_wrapper = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(
-                &raw mut use_wasm_generic_wrapper,
-                &raw mut (*v8_flags.p()).wasm_generic_wrapper,
-                true,
-            );
-            let _use_wasm_generic_wrapper = rt::guard(&raw mut use_wasm_generic_wrapper);
+            rt::local!(use_wasm_generic_wrapper, FlagScope_bool);
+            FlagScope_bool::ctor(use_wasm_generic_wrapper, &raw mut (*v8_flags.p()).wasm_generic_wrapper, true);
+            let _use_wasm_generic_wrapper = rt::guard(use_wasm_generic_wrapper);
             // Initialize the environment and create a module builder.
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             // Define the Wasm function.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
@@ -441,7 +433,7 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                 },
             );
             // Compile the module.
-            let instance = CompileModule(&raw mut zone, isolate, builder);
+            let instance = CompileModule(zone, isolate, builder);
             // Get the exported function and the function data.
             let main_export: DirectHandle_WasmExportedFunction =
                 GetExportedFunction(isolate, instance, c"main".as_ptr()).ToHandleChecked();
@@ -637,23 +629,19 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // This test assumes use of the generic wrapper.
-            let mut use_wasm_generic_wrapper = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(
-                &raw mut use_wasm_generic_wrapper,
-                &raw mut (*v8_flags.p()).wasm_generic_wrapper,
-                true,
-            );
-            let _use_wasm_generic_wrapper = rt::guard(&raw mut use_wasm_generic_wrapper);
+            rt::local!(use_wasm_generic_wrapper, FlagScope_bool);
+            FlagScope_bool::ctor(use_wasm_generic_wrapper, &raw mut (*v8_flags.p()).wasm_generic_wrapper, true);
+            let _use_wasm_generic_wrapper = rt::guard(use_wasm_generic_wrapper);
             // Initialize the environment and create a module builder.
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             // Define three Wasm functions.
             // Two of these functions (add and mult) will share the same signature,
             // while the other one (id) won't.
@@ -700,7 +688,7 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                 },
             );
             // Compile the module.
-            let instance = CompileModule(&raw mut zone, isolate, builder);
+            let instance = CompileModule(zone, isolate, builder);
             // Get the exported functions.
             let add_export: DirectHandle_WasmExportedFunction =
                 GetExportedFunction(isolate, instance, c"add".as_ptr()).ToHandleChecked();
@@ -1009,23 +997,19 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // This test assumes use of the generic wrapper.
-            let mut use_wasm_generic_wrapper = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(
-                &raw mut use_wasm_generic_wrapper,
-                &raw mut (*v8_flags.p()).wasm_generic_wrapper,
-                true,
-            );
-            let _use_wasm_generic_wrapper = rt::guard(&raw mut use_wasm_generic_wrapper);
+            rt::local!(use_wasm_generic_wrapper, FlagScope_bool);
+            FlagScope_bool::ctor(use_wasm_generic_wrapper, &raw mut (*v8_flags.p()).wasm_generic_wrapper, true);
+            let _use_wasm_generic_wrapper = rt::guard(use_wasm_generic_wrapper);
             // Initialize the environment and create a module builder.
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             // Define a Wasm function, but do not add it to the exports.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
@@ -1055,7 +1039,7 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
             // Point from the exported table to the Wasm function.
             WasmModuleBuilder::SetIndirectFunction(builder, table_index, 0, function_index);
             // Compile the module.
-            let instance = CompileModule(&raw mut zone, isolate, builder);
+            let instance = CompileModule(zone, isolate, builder);
             // Get the exported table.
             let table = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
                 Cast_WasmTableObject_Object_Tagged(
@@ -1254,15 +1238,15 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
         let isolate = WasmExecutionTestBase::InitIsolateOnce();
         {
             // Initialize the environment and create a module builder.
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::large!(builder, WasmModuleBuilder);
-            WasmModuleBuilder::ctor(builder, &raw mut zone);
+            rt::local!(builder, WasmModuleBuilder);
+            WasmModuleBuilder::ctor(builder, zone);
             let _builder = rt::guard(builder);
             // Define an exported Wasm function.
             let sigs = rt::room!(TestSignatures);
@@ -1279,7 +1263,7 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
             let _cmp = CmpEQImpl_i32_i32(0, WasmExportWrapperCache::CountWrappersForTesting(isolate));
             rt::check!(_cmp, V8_Fatal, c"0 == WasmExportWrapperCache::CountWrappersForTesting(isolate)");
             // Compile the module.
-            let instance = CompileModule(&raw mut zone, isolate, builder);
+            let instance = CompileModule(zone, isolate, builder);
             let _cmp = CmpEQImpl_i32_i32(
                 if (*v8_flags.p()).wasm_generic_wrapper.to_bool() { 0 } else { 1 },
                 WasmExportWrapperCache::CountWrappersForTesting(isolate),
@@ -1315,9 +1299,9 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
         {
             // Disable stack scanning in case CSS is being used to prevent references
             // that leaked to the C++ stack from keeping the wrapper alive.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(isolate));
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             Cleanup();
         }
         let _cmp = CmpEQImpl_i32_i32(0, WasmExportWrapperCache::CountWrappersForTesting(isolate));

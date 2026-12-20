@@ -146,7 +146,7 @@ pub struct Ostream_AsHex_Test_TestBody_Lambda {
 impl Ostream_AsHex_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, expected: *const i8, value: *const AsHex) {
-        rt::large!(out, ostringstream);
+        rt::local!(out, ostringstream);
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         op_shl(out as *mut ostream, value);
@@ -432,7 +432,7 @@ pub struct Ostream_AsHexBytes_Test_TestBody_Lambda {
 impl Ostream_AsHexBytes_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, expected: *const i8, value: *const AsHexBytes) {
-        rt::large!(out, ostringstream);
+        rt::local!(out, ostringstream);
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         op_shl_AsHexBytes_ref(out as *mut ostream, value);

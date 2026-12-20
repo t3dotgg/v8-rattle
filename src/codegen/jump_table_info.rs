@@ -12,7 +12,7 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_JumpTableInfoEntry_ptr, op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref,
 };
 use crate::src::copies::lib::__vector::vector::vector_JumpTableInfoEntry;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl JumpTableInfoWriter {
     pub unsafe fn Add(this: *mut Self, mut pc_offset: u32, mut target: i32) {

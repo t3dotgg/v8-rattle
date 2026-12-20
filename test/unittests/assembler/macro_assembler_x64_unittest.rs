@@ -212,7 +212,7 @@ impl MacroAssemblerX64Test_TestHardAbort_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -423,7 +423,7 @@ impl MacroAssemblerX64Test_TestCheck_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -795,7 +795,7 @@ impl MacroAssemblerX64Test_SmiMove_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -989,7 +989,7 @@ impl MacroAssemblerX64Test_SmiCompare_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1140,7 +1140,7 @@ impl MacroAssemblerX64Test_SmiTag_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1344,7 +1344,7 @@ impl MacroAssemblerX64Test_SmiCheck_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1539,7 +1539,7 @@ impl MacroAssemblerX64Test_EmbeddedObj_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1575,9 +1575,9 @@ impl MacroAssemblerX64Test_EmbeddedObj_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f =
             GeneratedCode_usize::FromAddress(isolate, Code::instruction_start(code.op_arrow().op_arrow().op_arrow()));
@@ -1591,14 +1591,16 @@ impl MacroAssemblerX64Test_EmbeddedObj_Test {
         // Test the user-facing reloc interface.
         let mode_mask = RelocInfo::EmbeddedObjectModeMask();
         {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_Code(&raw mut it, code.op_deref(), mode_mask);
-            while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
-                let mode = RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base));
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_Code(it, code.op_deref(), mode_mask);
+            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+                let mode = RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo));
                 if RelocInfo::IsCompressedEmbeddedObject(mode) {
                     let _cmp = CmpEQImpl_b471(
                         my_array.op_deref(),
-                        RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)),
+                        RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(
+                            it as *mut RelocIteratorBase_RelocInfo,
+                        )),
                     );
                     rt::check!(_cmp, V8_Fatal, c"*my_array == it.rinfo()->target_object()");
                 } else {
@@ -1609,11 +1611,13 @@ impl MacroAssemblerX64Test_EmbeddedObj_Test {
                     );
                     let _cmp = CmpEQImpl_b471(
                         old_array.op_deref(),
-                        RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)),
+                        RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(
+                            it as *mut RelocIteratorBase_RelocInfo,
+                        )),
                     );
                     rt::check!(_cmp, V8_Fatal, c"*old_array == it.rinfo()->target_object()");
                 }
-                RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
             }
         }
     }
@@ -1722,7 +1726,7 @@ impl MacroAssemblerX64Test_SmiIndex_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1851,7 +1855,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(data, [u32; 256]);
+        rt::local!(data, [u32; 256]);
         for i in 0..256u32 {
             *(data as *mut u32).offset(i as isize) = i.wrapping_mul(0x01010101);
         }
@@ -1863,7 +1867,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -1890,45 +1894,45 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x108));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x109));
         Assembler::leaq_Register_Operand(masm as *mut Assembler, r14, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 3 * kSystemPointerSize);
             *v_1
         });
         Assembler::leaq_Register_Operand(masm as *mut Assembler, r13, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, -3 * kSystemPointerSize);
             *v_2
         });
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, -5 * kSystemPointerSize);
             *v_3
         });
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(2));
         MacroAssembler::Move_Register_usize_Mode(masm, r8, &raw mut (*data)[128] as usize, RelocInfo::NO_INFO);
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
-        rt::large!(sp0, Operand);
+        rt::local!(sp0, Operand);
         Operand::ctor_Register_i32(sp0, rsp, 0);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp0);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x109));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor(v_4, *sp0, 2 * kSystemPointerSize);
             *v_4
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x107));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(sp2, Operand);
+        rt::local!(sp2, Operand);
         Operand::ctor_Register_i32(sp2, rsp, 2 * kSystemPointerSize);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp2);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x107));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor(v_5, *sp2, 2 * kSystemPointerSize);
             *v_5
         });
@@ -1936,14 +1940,14 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor(v_6, *sp2, -2 * kSystemPointerSize);
             *v_6
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x109));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(sp2c2, Operand);
+        rt::local!(sp2c2, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             sp2c2,
             rsp,
@@ -1956,7 +1960,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor(v_7, *sp2c2, 2 * kSystemPointerSize);
             *v_7
         });
@@ -1964,35 +1968,35 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor(v_8, *sp2c2, -2 * kSystemPointerSize);
             *v_8
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x107));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bp0, Operand);
+        rt::local!(bp0, Operand);
         Operand::ctor_Register_i32(bp0, rbp, 0);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp0);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x100));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_9, Operand);
+            rt::local!(v_9, Operand);
             Operand::ctor(v_9, *bp0, -2 * kSystemPointerSize);
             *v_9
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x102));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bp2, Operand);
+        rt::local!(bp2, Operand);
         Operand::ctor_Register_i32(bp2, rbp, -2 * kSystemPointerSize);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp2);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x102));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor(v_10, *bp2, 2 * kSystemPointerSize);
             *v_10
         });
@@ -2000,14 +2004,14 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_11, Operand);
+            rt::local!(v_11, Operand);
             Operand::ctor(v_11, *bp2, -2 * kSystemPointerSize);
             *v_11
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x104));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bp2c4, Operand);
+        rt::local!(bp2c4, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             bp2c4,
             rbp,
@@ -2020,7 +2024,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor(v_12, *bp2c4, 2 * kSystemPointerSize);
             *v_12
         });
@@ -2028,21 +2032,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_13, Operand);
+            rt::local!(v_13, Operand);
             Operand::ctor(v_13, *bp2c4, -2 * kSystemPointerSize);
             *v_13
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x104));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bx0, Operand);
+        rt::local!(bx0, Operand);
         Operand::ctor_Register_i32(bx0, rbx, 0);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx0);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_14, Operand);
+            rt::local!(v_14, Operand);
             Operand::ctor(v_14, *bx0, 5 * kSystemPointerSize);
             *v_14
         });
@@ -2050,21 +2054,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_15, Operand);
+            rt::local!(v_15, Operand);
             Operand::ctor(v_15, *bx0, -4 * kSystemPointerSize);
             *v_15
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x109));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bx2, Operand);
+        rt::local!(bx2, Operand);
         Operand::ctor_Register_i32(bx2, rbx, 2 * kSystemPointerSize);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx2);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x103));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_16, Operand);
+            rt::local!(v_16, Operand);
             Operand::ctor(v_16, *bx2, 2 * kSystemPointerSize);
             *v_16
         });
@@ -2072,14 +2076,14 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_17, Operand);
+            rt::local!(v_17, Operand);
             Operand::ctor(v_17, *bx2, -2 * kSystemPointerSize);
             *v_17
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(bx2c2, Operand);
+        rt::local!(bx2c2, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             bx2c2,
             rbx,
@@ -2092,7 +2096,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_18, Operand);
+            rt::local!(v_18, Operand);
             Operand::ctor(v_18, *bx2c2, 2 * kSystemPointerSize);
             *v_18
         });
@@ -2100,21 +2104,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_19, Operand);
+            rt::local!(v_19, Operand);
             Operand::ctor(v_19, *bx2c2, -2 * kSystemPointerSize);
             *v_19
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x107));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(r80, Operand);
+        rt::local!(r80, Operand);
         Operand::ctor_Register_i32(r80, r8, 0);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r80);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-2139062144));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_20, Operand);
+            rt::local!(v_20, Operand);
             Operand::ctor(v_20, *r80, -8 * kIntSize);
             *v_20
         });
@@ -2122,7 +2126,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_21, Operand);
+            rt::local!(v_21, Operand);
             Operand::ctor(v_21, *r80, 8 * kIntSize);
             *v_21
         });
@@ -2130,7 +2134,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_22, Operand);
+            rt::local!(v_22, Operand);
             Operand::ctor(v_22, *r80, -64 * kIntSize);
             *v_22
         });
@@ -2138,21 +2142,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_23, Operand);
+            rt::local!(v_23, Operand);
             Operand::ctor(v_23, *r80, 64 * kIntSize);
             *v_23
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-1061109568));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(r88, Operand);
+        rt::local!(r88, Operand);
         Operand::ctor_Register_i32(r88, r8, 8 * kIntSize);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r88);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-2004318072));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_24, Operand);
+            rt::local!(v_24, Operand);
             Operand::ctor(v_24, *r88, -8 * kIntSize);
             *v_24
         });
@@ -2160,7 +2164,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_25, Operand);
+            rt::local!(v_25, Operand);
             Operand::ctor(v_25, *r88, 8 * kIntSize);
             *v_25
         });
@@ -2168,7 +2172,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_26, Operand);
+            rt::local!(v_26, Operand);
             Operand::ctor(v_26, *r88, -64 * kIntSize);
             *v_26
         });
@@ -2176,21 +2180,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_27, Operand);
+            rt::local!(v_27, Operand);
             Operand::ctor(v_27, *r88, 64 * kIntSize);
             *v_27
         });
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-926365496));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
-        rt::large!(r864, Operand);
+        rt::local!(r864, Operand);
         Operand::ctor_Register_i32(r864, r8, 64 * kIntSize);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r864);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-1061109568));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_28, Operand);
+            rt::local!(v_28, Operand);
             Operand::ctor(v_28, *r864, -8 * kIntSize);
             *v_28
         });
@@ -2198,7 +2202,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_29, Operand);
+            rt::local!(v_29, Operand);
             Operand::ctor(v_29, *r864, 8 * kIntSize);
             *v_29
         });
@@ -2206,7 +2210,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_30, Operand);
+            rt::local!(v_30, Operand);
             Operand::ctor(v_30, *r864, -64 * kIntSize);
             *v_30
         });
@@ -2214,7 +2218,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_31, Operand);
+            rt::local!(v_31, Operand);
             Operand::ctor(v_31, *r864, 32 * kIntSize);
             *v_31
         });
@@ -2222,7 +2226,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_32, Operand);
+            rt::local!(v_32, Operand);
             Operand::ctor(v_32, *r864, -60 * kIntSize);
             *v_32
         });
@@ -2230,7 +2234,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_33, Operand);
+            rt::local!(v_33, Operand);
             Operand::ctor(v_33, *r864, 60 * kIntSize);
             *v_33
         });
@@ -2238,7 +2242,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_34, Operand);
+            rt::local!(v_34, Operand);
             Operand::ctor(v_34, *r80, 2);
             *v_34
         });
@@ -2246,7 +2250,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_35, Operand);
+            rt::local!(v_35, Operand);
             Operand::ctor(v_35, *r80, -2);
             *v_35
         });
@@ -2254,7 +2258,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_36, Operand);
+            rt::local!(v_36, Operand);
             Operand::ctor(v_36, *r80, 126);
             *v_36
         });
@@ -2262,7 +2266,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_37, Operand);
+            rt::local!(v_37, Operand);
             Operand::ctor(v_37, *r80, -126);
             *v_37
         });
@@ -2270,7 +2274,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_38, Operand);
+            rt::local!(v_38, Operand);
             Operand::ctor(v_38, *r80, 254);
             *v_38
         });
@@ -2278,7 +2282,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-            rt::large!(v_39, Operand);
+            rt::local!(v_39, Operand);
             Operand::ctor(v_39, *r80, -254);
             *v_39
         });
@@ -2288,7 +2292,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(0));
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
-            rt::large!(v_40, Operand);
+            rt::local!(v_40, Operand);
             Operand::ctor_Register_i32(v_40, rbp, kSystemPointerSize);
             *v_40
         });
@@ -2384,7 +2388,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloat16Size);
             *v_1
         },
@@ -2398,7 +2402,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloat16Size);
             *v_2
         },
@@ -2412,7 +2416,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloat16Size);
             *v_3
         },
@@ -2426,7 +2430,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloat16Size);
             *v_4
         },
@@ -2440,7 +2444,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 4 * kFloat16Size);
             *v_5
         },
@@ -2454,7 +2458,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 5 * kFloat16Size);
             *v_6
         },
@@ -2468,7 +2472,7 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 6 * kFloat16Size);
             *v_7
         },
@@ -2482,14 +2486,14 @@ pub unsafe fn TestFloat16x8Abs(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 7 * kFloat16Size);
             *v_8
         },
         kScratchRegister,
     );
     SharedMacroAssemblerBase::Movups_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm0, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 0);
         *v_9
     });
@@ -2502,7 +2506,7 @@ pub unsafe fn TestFloat16x8Abs(
     SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         },
@@ -2515,7 +2519,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(x)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rsp, 0 * kFloat16Size);
         *v_11
     });
@@ -2527,7 +2531,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(y)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, rsp, 1 * kFloat16Size);
         *v_12
     });
@@ -2539,7 +2543,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(z)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, rsp, 2 * kFloat16Size);
         *v_13
     });
@@ -2551,7 +2555,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(w)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_14, Operand);
+        rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rsp, 3 * kFloat16Size);
         *v_14
     });
@@ -2563,7 +2567,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(a)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_15, Operand);
+        rt::local!(v_15, Operand);
         Operand::ctor_Register_i32(v_15, rsp, 4 * kFloat16Size);
         *v_15
     });
@@ -2575,7 +2579,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(b)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_i32(v_16, rsp, 5 * kFloat16Size);
         *v_16
     });
@@ -2587,7 +2591,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(c)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_17, Operand);
+        rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rsp, 6 * kFloat16Size);
         *v_17
     });
@@ -2599,7 +2603,7 @@ pub unsafe fn TestFloat16x8Abs(
         Immediate::new(fp16_ieee_from_fp32_value(rt::math::fabsf(d)) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_18, Operand);
+        rt::local!(v_18, Operand);
         Operand::ctor_Register_i32(v_18, rsp, 7 * kFloat16Size);
         *v_18
     });
@@ -2628,7 +2632,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloat16Size);
             *v_1
         },
@@ -2642,7 +2646,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloat16Size);
             *v_2
         },
@@ -2656,7 +2660,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloat16Size);
             *v_3
         },
@@ -2670,7 +2674,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloat16Size);
             *v_4
         },
@@ -2684,7 +2688,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 4 * kFloat16Size);
             *v_5
         },
@@ -2698,7 +2702,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 5 * kFloat16Size);
             *v_6
         },
@@ -2712,7 +2716,7 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 6 * kFloat16Size);
             *v_7
         },
@@ -2726,14 +2730,14 @@ pub unsafe fn TestFloat16x8Neg(
     Assembler::movw(
         masm as *mut Assembler,
         {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 7 * kFloat16Size);
             *v_8
         },
         kScratchRegister,
     );
     SharedMacroAssemblerBase::Movups_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm0, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 0);
         *v_9
     });
@@ -2746,7 +2750,7 @@ pub unsafe fn TestFloat16x8Neg(
     SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         },
@@ -2759,7 +2763,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-x) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rsp, 0 * kFloat16Size);
         *v_11
     });
@@ -2771,7 +2775,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-y) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, rsp, 1 * kFloat16Size);
         *v_12
     });
@@ -2783,7 +2787,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-z) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, rsp, 2 * kFloat16Size);
         *v_13
     });
@@ -2795,7 +2799,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-w) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_14, Operand);
+        rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rsp, 3 * kFloat16Size);
         *v_14
     });
@@ -2807,7 +2811,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-a) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_15, Operand);
+        rt::local!(v_15, Operand);
         Operand::ctor_Register_i32(v_15, rsp, 4 * kFloat16Size);
         *v_15
     });
@@ -2819,7 +2823,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-b) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_i32(v_16, rsp, 5 * kFloat16Size);
         *v_16
     });
@@ -2831,7 +2835,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-c) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_17, Operand);
+        rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rsp, 6 * kFloat16Size);
         *v_17
     });
@@ -2843,7 +2847,7 @@ pub unsafe fn TestFloat16x8Neg(
         Immediate::new(fp16_ieee_from_fp32_value(-d) as i32),
     );
     Assembler::cmpw_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_18, Operand);
+        rt::local!(v_18, Operand);
         Operand::ctor_Register_i32(v_18, rsp, 7 * kFloat16Size);
         *v_18
     });
@@ -2857,7 +2861,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloatSize);
             *v_1
         },
@@ -2867,7 +2871,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloatSize);
             *v_2
         },
@@ -2877,7 +2881,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloatSize);
             *v_3
         },
@@ -2887,14 +2891,14 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloatSize);
             *v_4
         },
         xmm4,
     );
     SharedMacroAssemblerBase::Movups_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm0, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0);
         *v_5
     });
@@ -2907,7 +2911,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         },
@@ -2916,7 +2920,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm1, rt::math::fabsf(x));
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_7, Operand);
+        rt::local!(v_7, Operand);
         Operand::ctor_Register_i32(v_7, rsp, 0 * kFloatSize);
         *v_7
     });
@@ -2924,7 +2928,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm2, rt::math::fabsf(y));
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_8, Operand);
+        rt::local!(v_8, Operand);
         Operand::ctor_Register_i32(v_8, rsp, 1 * kFloatSize);
         *v_8
     });
@@ -2932,7 +2936,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm3, rt::math::fabsf(z));
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm3, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 2 * kFloatSize);
         *v_9
     });
@@ -2940,7 +2944,7 @@ pub unsafe fn TestFloat32x4Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm4, rt::math::fabsf(w));
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm4, {
-        rt::large!(v_10, Operand);
+        rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rsp, 3 * kFloatSize);
         *v_10
     });
@@ -2954,7 +2958,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloatSize);
             *v_1
         },
@@ -2964,7 +2968,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloatSize);
             *v_2
         },
@@ -2974,7 +2978,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloatSize);
             *v_3
         },
@@ -2984,14 +2988,14 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloatSize);
             *v_4
         },
         xmm4,
     );
     SharedMacroAssemblerBase::Movups_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm0, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0);
         *v_5
     });
@@ -3004,7 +3008,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         },
@@ -3013,7 +3017,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_7, Operand);
+        rt::local!(v_7, Operand);
         Operand::ctor_Register_i32(v_7, rsp, 0 * kFloatSize);
         *v_7
     });
@@ -3021,7 +3025,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_8, Operand);
+        rt::local!(v_8, Operand);
         Operand::ctor_Register_i32(v_8, rsp, 1 * kFloatSize);
         *v_8
     });
@@ -3029,7 +3033,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm3, -z);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm3, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 2 * kFloatSize);
         *v_9
     });
@@ -3037,7 +3041,7 @@ pub unsafe fn TestFloat32x4Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm4, -w);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm4, {
-        rt::large!(v_10, Operand);
+        rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rsp, 3 * kFloatSize);
         *v_10
     });
@@ -3051,7 +3055,7 @@ pub unsafe fn TestFloat64x2Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kDoubleSize);
             *v_1
         },
@@ -3061,14 +3065,14 @@ pub unsafe fn TestFloat64x2Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kDoubleSize);
             *v_2
         },
         xmm2,
     );
     Assembler::movupd_XMMRegister(masm as *mut Assembler, xmm0, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rsp, 0);
         *v_3
     });
@@ -3081,7 +3085,7 @@ pub unsafe fn TestFloat64x2Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::movupd(
         masm as *mut Assembler,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         },
@@ -3090,7 +3094,7 @@ pub unsafe fn TestFloat64x2Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm1, rt::math::fabs(x));
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0 * kDoubleSize);
         *v_5
     });
@@ -3098,7 +3102,7 @@ pub unsafe fn TestFloat64x2Abs(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, rt::math::fabs(y));
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_6, Operand);
+        rt::local!(v_6, Operand);
         Operand::ctor_Register_i32(v_6, rsp, 1 * kDoubleSize);
         *v_6
     });
@@ -3112,7 +3116,7 @@ pub unsafe fn TestFloat64x2Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kDoubleSize);
             *v_1
         },
@@ -3122,14 +3126,14 @@ pub unsafe fn TestFloat64x2Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kDoubleSize);
             *v_2
         },
         xmm2,
     );
     Assembler::movupd_XMMRegister(masm as *mut Assembler, xmm0, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rsp, 0);
         *v_3
     });
@@ -3142,7 +3146,7 @@ pub unsafe fn TestFloat64x2Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::movupd(
         masm as *mut Assembler,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         },
@@ -3151,7 +3155,7 @@ pub unsafe fn TestFloat64x2Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0 * kDoubleSize);
         *v_5
     });
@@ -3159,7 +3163,7 @@ pub unsafe fn TestFloat64x2Neg(masm: *mut MacroAssembler, exit: *mut Label, x: f
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_6, Operand);
+        rt::local!(v_6, Operand);
         Operand::ctor_Register_i32(v_6, rsp, 1 * kDoubleSize);
         *v_6
     });
@@ -3176,7 +3180,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kDoubleSize);
             *v_1
         },
@@ -3186,7 +3190,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kDoubleSize);
             *v_2
         },
@@ -3196,7 +3200,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kDoubleSize);
             *v_3
         },
@@ -3206,14 +3210,14 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kDoubleSize);
             *v_4
         },
         xmm4,
     );
     Assembler::vmovupd_YMMRegister_Operand(masm as *mut Assembler, ymm0, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0);
         *v_5
     });
@@ -3221,7 +3225,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::vmovupd_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         },
@@ -3230,7 +3234,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_7, Operand);
+        rt::local!(v_7, Operand);
         Operand::ctor_Register_i32(v_7, rsp, 0 * kDoubleSize);
         *v_7
     });
@@ -3238,7 +3242,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_8, Operand);
+        rt::local!(v_8, Operand);
         Operand::ctor_Register_i32(v_8, rsp, 1 * kDoubleSize);
         *v_8
     });
@@ -3246,7 +3250,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -z);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 2 * kDoubleSize);
         *v_9
     });
@@ -3254,7 +3258,7 @@ pub unsafe fn TestFloat64x4Neg_0(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -w);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_10, Operand);
+        rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rsp, 3 * kDoubleSize);
         *v_10
     });
@@ -3271,7 +3275,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kDoubleSize);
             *v_1
         },
@@ -3281,7 +3285,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kDoubleSize);
             *v_2
         },
@@ -3291,7 +3295,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kDoubleSize);
             *v_3
         },
@@ -3301,14 +3305,14 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kDoubleSize);
             *v_4
         },
         xmm4,
     );
     Assembler::vmovupd_YMMRegister_Operand(masm as *mut Assembler, ymm0, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rsp, 0);
         *v_5
     });
@@ -3316,7 +3320,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::vmovupd_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         },
@@ -3325,7 +3329,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_7, Operand);
+        rt::local!(v_7, Operand);
         Operand::ctor_Register_i32(v_7, rsp, 0 * kDoubleSize);
         *v_7
     });
@@ -3333,7 +3337,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_8, Operand);
+        rt::local!(v_8, Operand);
         Operand::ctor_Register_i32(v_8, rsp, 1 * kDoubleSize);
         *v_8
     });
@@ -3341,7 +3345,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -z);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 2 * kDoubleSize);
         *v_9
     });
@@ -3349,7 +3353,7 @@ pub unsafe fn TestFloat64x4Neg_1(masm: *mut MacroAssembler, exit: *mut Label, x:
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f64(masm, xmm2, -w);
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_10, Operand);
+        rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rsp, 3 * kDoubleSize);
         *v_10
     });
@@ -3377,7 +3381,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloatSize);
             *v_1
         },
@@ -3387,7 +3391,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloatSize);
             *v_2
         },
@@ -3397,7 +3401,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloatSize);
             *v_3
         },
@@ -3407,7 +3411,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloatSize);
             *v_4
         },
@@ -3417,7 +3421,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 4 * kFloatSize);
             *v_5
         },
@@ -3427,7 +3431,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 5 * kFloatSize);
             *v_6
         },
@@ -3437,7 +3441,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 6 * kFloatSize);
             *v_7
         },
@@ -3447,14 +3451,14 @@ pub unsafe fn TestFloat32x8Neg_0(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 7 * kFloatSize);
             *v_8
         },
         xmm8,
     );
     Assembler::vmovups_YMMRegister_Operand(masm as *mut Assembler, ymm0, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 0);
         *v_9
     });
@@ -3462,7 +3466,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::vmovups_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         },
@@ -3471,7 +3475,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rsp, 0 * kFloatSize);
         *v_11
     });
@@ -3479,7 +3483,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, rsp, 1 * kFloatSize);
         *v_12
     });
@@ -3487,7 +3491,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm3, -z);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm3, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, rsp, 2 * kFloatSize);
         *v_13
     });
@@ -3495,7 +3499,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm4, -w);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm4, {
-        rt::large!(v_14, Operand);
+        rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rsp, 3 * kFloatSize);
         *v_14
     });
@@ -3503,7 +3507,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm5, -a);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm5, {
-        rt::large!(v_15, Operand);
+        rt::local!(v_15, Operand);
         Operand::ctor_Register_i32(v_15, rsp, 4 * kFloatSize);
         *v_15
     });
@@ -3511,7 +3515,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm6, -b);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm6, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_i32(v_16, rsp, 5 * kFloatSize);
         *v_16
     });
@@ -3519,7 +3523,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm7, -c);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm7, {
-        rt::large!(v_17, Operand);
+        rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rsp, 6 * kFloatSize);
         *v_17
     });
@@ -3527,7 +3531,7 @@ pub unsafe fn TestFloat32x8Neg_0(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm8, -d);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm8, {
-        rt::large!(v_18, Operand);
+        rt::local!(v_18, Operand);
         Operand::ctor_Register_i32(v_18, rsp, 7 * kFloatSize);
         *v_18
     });
@@ -3555,7 +3559,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0 * kFloatSize);
             *v_1
         },
@@ -3565,7 +3569,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 1 * kFloatSize);
             *v_2
         },
@@ -3575,7 +3579,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 2 * kFloatSize);
             *v_3
         },
@@ -3585,7 +3589,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 3 * kFloatSize);
             *v_4
         },
@@ -3595,7 +3599,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 4 * kFloatSize);
             *v_5
         },
@@ -3605,7 +3609,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 5 * kFloatSize);
             *v_6
         },
@@ -3615,7 +3619,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 6 * kFloatSize);
             *v_7
         },
@@ -3625,14 +3629,14 @@ pub unsafe fn TestFloat32x8Neg_1(
     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 7 * kFloatSize);
             *v_8
         },
         xmm8,
     );
     Assembler::vmovups_YMMRegister_Operand(masm as *mut Assembler, ymm0, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, rsp, 0);
         *v_9
     });
@@ -3640,7 +3644,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::vmovups_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         },
@@ -3649,7 +3653,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm1, -x);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm1, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rsp, 0 * kFloatSize);
         *v_11
     });
@@ -3657,7 +3661,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm2, -y);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm2, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, rsp, 1 * kFloatSize);
         *v_12
     });
@@ -3665,7 +3669,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm3, -z);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm3, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, rsp, 2 * kFloatSize);
         *v_13
     });
@@ -3673,7 +3677,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm4, -w);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm4, {
-        rt::large!(v_14, Operand);
+        rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rsp, 3 * kFloatSize);
         *v_14
     });
@@ -3681,7 +3685,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm5, -a);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm5, {
-        rt::large!(v_15, Operand);
+        rt::local!(v_15, Operand);
         Operand::ctor_Register_i32(v_15, rsp, 4 * kFloatSize);
         *v_15
     });
@@ -3689,7 +3693,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm6, -b);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm6, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_i32(v_16, rsp, 5 * kFloatSize);
         *v_16
     });
@@ -3697,7 +3701,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm7, -c);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm7, {
-        rt::large!(v_17, Operand);
+        rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rsp, 6 * kFloatSize);
         *v_17
     });
@@ -3705,7 +3709,7 @@ pub unsafe fn TestFloat32x8Neg_1(
     Assembler::incq_Register(masm as *mut Assembler, rax);
     MacroAssembler::Move_XMMRegister_f32(masm, xmm8, -d);
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_Operand(masm as *mut SharedMacroAssemblerBase, xmm8, {
-        rt::large!(v_18, Operand);
+        rt::local!(v_18, Operand);
         Operand::ctor_Register_i32(v_18, rsp, 7 * kFloatSize);
         *v_18
     });
@@ -3765,7 +3769,7 @@ impl MacroAssemblerX64Test_SIMDMacros_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -3959,7 +3963,7 @@ impl MacroAssemblerX64Test_S256Select_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -3974,17 +3978,17 @@ impl MacroAssemblerX64Test_S256Select_Test {
         let src2: YMMRegister = ymm3;
         let tmp: YMMRegister = ymm4;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src1, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src2, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, mask, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         });
@@ -3992,7 +3996,7 @@ impl MacroAssemblerX64Test_S256Select_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, (*kCArgRegs.p())[3], 0);
                 *v_4
             },
@@ -4015,9 +4019,9 @@ impl MacroAssemblerX64Test_S256Select_Test {
                 TestingAssemblerBuffer::start(this_5)
             },
         );
-        let mut test_cases = rt::room!(vector_array_usize_12);
+        rt::local!(test_cases, vector_array_usize_12);
         vector_array_usize_12::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_usize_12 {
                 __begin_: &[
                     array_usize_12 {
@@ -4088,15 +4092,13 @@ impl MacroAssemblerX64Test_S256Select_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut v1 = rt::room!([usize; 4]);
         let mut v2 = rt::room!([usize; 4]);
         let mut c = rt::room!([usize; 4]);
         let mut output = rt::room!([usize; 4]);
-        for arr in rt::each(
-            vector_array_usize_12::begin(&raw mut test_cases).__i_,
-            vector_array_usize_12::end(&raw mut test_cases).__i_,
-        ) {
+        for arr in rt::each(vector_array_usize_12::begin(test_cases).__i_, vector_array_usize_12::end(test_cases).__i_)
+        {
             v1[0] = *array_usize_12::op_index(arr, 0);
             v1[1] = *array_usize_12::op_index(arr, 1);
             v1[2] = *array_usize_12::op_index(arr, 2);
@@ -4330,7 +4332,7 @@ impl MacroAssemblerX64Test_DeoptExitSizeIsFixed_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -4471,7 +4473,7 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -4486,12 +4488,12 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
         let tmp1: XMMRegister = xmm3;
         let tmp2: XMMRegister = xmm4;
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -4499,7 +4501,7 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -4523,9 +4525,9 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
             },
         );
         let uint64_max: usize = usize::MAX;
-        let mut test_cases = rt::room!(vector_array_usize_4);
+        rt::local!(test_cases, vector_array_usize_4);
         vector_array_usize_4::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_usize_4 {
                 __begin_: &[
                     array_usize_4 { __elems_: [1, 2, 3, 4] },
@@ -4537,14 +4539,11 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut left = rt::room!([usize; 2]);
         let mut right = rt::room!([usize; 2]);
         let mut output = rt::room!([usize; 2]);
-        for arr in rt::each(
-            vector_array_usize_4::begin(&raw mut test_cases).__i_,
-            vector_array_usize_4::end(&raw mut test_cases).__i_,
-        ) {
+        for arr in rt::each(vector_array_usize_4::begin(test_cases).__i_, vector_array_usize_4::end(test_cases).__i_) {
             left[0] = *array_usize_4::op_index(arr, 0);
             left[1] = *array_usize_4::op_index(arr, 1);
             right[0] = *array_usize_4::op_index(arr, 2);
@@ -4669,7 +4668,7 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -4684,12 +4683,12 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
         let tmp1: YMMRegister = ymm3;
         let tmp2: YMMRegister = ymm4;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -4697,7 +4696,7 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -4721,9 +4720,9 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
             },
         );
         let uint64_max: usize = usize::MAX;
-        let mut test_cases = rt::room!(vector_array_usize_8);
+        rt::local!(test_cases, vector_array_usize_8);
         vector_array_usize_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_usize_8 {
                 __begin_: &[
                     array_usize_8 { __elems_: [1, 2, 3, 4, 5, 6, 7, 8] },
@@ -4740,14 +4739,11 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut left = rt::room!([usize; 4]);
         let mut right = rt::room!([usize; 4]);
         let mut output = rt::room!([usize; 4]);
-        for arr in rt::each(
-            vector_array_usize_8::begin(&raw mut test_cases).__i_,
-            vector_array_usize_8::end(&raw mut test_cases).__i_,
-        ) {
+        for arr in rt::each(vector_array_usize_8::begin(test_cases).__i_, vector_array_usize_8::end(test_cases).__i_) {
             left[0] = *array_usize_8::op_index(arr, 0);
             left[1] = *array_usize_8::op_index(arr, 1);
             left[2] = *array_usize_8::op_index(arr, 2);
@@ -4880,7 +4876,7 @@ impl MacroAssemblerX64Test_I8x32Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -4893,21 +4889,21 @@ impl MacroAssemblerX64Test_I8x32Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[2], 0);
                 *v_1
             },
             ymm0,
         );
         MacroAssembler::I8x32Splat(masm, ymm0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[3], 0);
                 *v_3
             },
@@ -4932,8 +4928,8 @@ impl MacroAssemblerX64Test_I8x32Splat_Test {
         let range_1 = ValueHelper::int8_vector();
         for mut input in rt::values(range_1.begin(), range_1.end()) {
             let input_addr: *mut i8 = &raw mut input;
-            rt::large!(output1, [i8; 32]);
-            rt::large!(output2, [i8; 32]);
+            rt::local!(output1, [i8; 32]);
+            rt::local!(output2, [i8; 32]);
             GeneratedCode_i32_i8_i8_ptr_i8_ptr_i8_ptr::Call(
                 &raw mut f,
                 input,
@@ -5057,7 +5053,7 @@ impl MacroAssemblerX64Test_I16x16Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -5070,21 +5066,21 @@ impl MacroAssemblerX64Test_I16x16Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[2], 0);
                 *v_1
             },
             ymm0,
         );
         MacroAssembler::I16x16Splat(masm, ymm0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[3], 0);
                 *v_3
             },
@@ -5109,8 +5105,8 @@ impl MacroAssemblerX64Test_I16x16Splat_Test {
         let range_1 = ValueHelper::int16_vector();
         for mut input in rt::values(range_1.begin(), range_1.end()) {
             let input_addr: *mut i16 = &raw mut input;
-            rt::large!(output1, [i16; 16]);
-            rt::large!(output2, [i16; 16]);
+            rt::local!(output1, [i16; 16]);
+            rt::local!(output2, [i16; 16]);
             GeneratedCode_i32_i16_i16_ptr_i16_ptr_i16_ptr::Call(
                 &raw mut f,
                 input,
@@ -5234,7 +5230,7 @@ impl MacroAssemblerX64Test_I32x8Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -5247,21 +5243,21 @@ impl MacroAssemblerX64Test_I32x8Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[2], 0);
                 *v_1
             },
             ymm0,
         );
         MacroAssembler::I32x8Splat(masm, ymm0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[3], 0);
                 *v_3
             },
@@ -5286,8 +5282,8 @@ impl MacroAssemblerX64Test_I32x8Splat_Test {
         let range_1 = ValueHelper::int32_vector();
         for mut input in rt::values(range_1.begin(), range_1.end()) {
             let input_addr: *mut i32 = &raw mut input;
-            rt::large!(output1, [i32; 8]);
-            rt::large!(output2, [i32; 8]);
+            rt::local!(output1, [i32; 8]);
+            rt::local!(output2, [i32; 8]);
             GeneratedCode_i32_i32_i32_ptr_i32_ptr_i32_ptr::Call(
                 &raw mut f,
                 input,
@@ -5411,7 +5407,7 @@ impl MacroAssemblerX64Test_I64x4Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -5424,21 +5420,21 @@ impl MacroAssemblerX64Test_I64x4Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[2], 0);
                 *v_1
             },
             ymm0,
         );
         MacroAssembler::I64x4Splat(masm, ymm0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[3], 0);
                 *v_3
             },
@@ -5588,7 +5584,7 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -5602,12 +5598,12 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
         let rhs: YMMRegister = ymm2;
         let tmp: YMMRegister = ymm3;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -5615,7 +5611,7 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -5639,9 +5635,9 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
         );
         let double_max: f64 = f64::MAX;
         let double_min: f64 = f64::MIN_POSITIVE;
-        let mut test_cases = rt::room!(vector_array_f64_8);
+        rt::local!(test_cases, vector_array_f64_8);
         vector_array_f64_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f64_8 {
                 __begin_: &[
                     array_f64_8 { __elems_: [1.0, 2.0, 7.0, 8.0, 5.0, 6.0, 3.0, 4.0] },
@@ -5658,14 +5654,11 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut left = rt::room!([f64; 4]);
         let mut right = rt::room!([f64; 4]);
         let mut output = rt::room!([f64; 4]);
-        for arr in rt::each(
-            vector_array_f64_8::begin(&raw mut test_cases).__i_,
-            vector_array_f64_8::end(&raw mut test_cases).__i_,
-        ) {
+        for arr in rt::each(vector_array_f64_8::begin(test_cases).__i_, vector_array_f64_8::end(test_cases).__i_) {
             for i in 0..4i32 {
                 *(&raw mut left as *mut f64).offset(i as isize) = *array_f64_8::op_index(arr, i as usize);
                 *(&raw mut right as *mut f64).offset(i as isize) =
@@ -5797,7 +5790,7 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -5811,12 +5804,12 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
         let rhs: YMMRegister = ymm2;
         let tmp: YMMRegister = ymm3;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -5824,7 +5817,7 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -5848,9 +5841,9 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
         );
         let double_max: f64 = f64::MAX;
         let double_min: f64 = f64::MIN_POSITIVE;
-        let mut test_cases = rt::room!(vector_array_f64_8);
+        rt::local!(test_cases, vector_array_f64_8);
         vector_array_f64_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f64_8 {
                 __begin_: &[
                     array_f64_8 { __elems_: [1.0, 2.0, 7.0, 8.0, 5.0, 6.0, 3.0, 4.0] },
@@ -5867,14 +5860,11 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut left = rt::room!([f64; 4]);
         let mut right = rt::room!([f64; 4]);
         let mut output = rt::room!([f64; 4]);
-        for arr in rt::each(
-            vector_array_f64_8::begin(&raw mut test_cases).__i_,
-            vector_array_f64_8::end(&raw mut test_cases).__i_,
-        ) {
+        for arr in rt::each(vector_array_f64_8::begin(test_cases).__i_, vector_array_f64_8::end(test_cases).__i_) {
             for i in 0..4i32 {
                 *(&raw mut left as *mut f64).offset(i as isize) = *array_f64_8::op_index(arr, i as usize);
                 *(&raw mut right as *mut f64).offset(i as isize) =
@@ -6006,7 +5996,7 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -6020,12 +6010,12 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
         let rhs: YMMRegister = ymm2;
         let tmp: YMMRegister = ymm3;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -6033,7 +6023,7 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -6057,9 +6047,9 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
         );
         let float_max: f32 = f32::MAX;
         let float_min: f32 = f32::MIN_POSITIVE;
-        let mut test_cases = rt::room!(vector_array_f32_16);
+        rt::local!(test_cases, vector_array_f32_16);
         vector_array_f32_16::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f32_16 {
                 __begin_: &[
                     array_f32_16 {
@@ -6118,14 +6108,11 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(left, [f32; 8]);
-        rt::large!(right, [f32; 8]);
-        rt::large!(output, [f32; 8]);
-        for arr in rt::each(
-            vector_array_f32_16::begin(&raw mut test_cases).__i_,
-            vector_array_f32_16::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(left, [f32; 8]);
+        rt::local!(right, [f32; 8]);
+        rt::local!(output, [f32; 8]);
+        for arr in rt::each(vector_array_f32_16::begin(test_cases).__i_, vector_array_f32_16::end(test_cases).__i_) {
             for i in 0..8i32 {
                 *(left as *mut f32).offset(i as isize) = *array_f32_16::op_index(arr, i as usize);
                 *(right as *mut f32).offset(i as isize) = *array_f32_16::op_index(arr, i.wrapping_add(8) as usize);
@@ -6253,7 +6240,7 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -6267,12 +6254,12 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
         let rhs: YMMRegister = ymm2;
         let tmp: YMMRegister = ymm3;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, rhs, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -6280,7 +6267,7 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -6304,9 +6291,9 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
         );
         let float_max: f32 = f32::MAX;
         let float_min: f32 = f32::MIN_POSITIVE;
-        let mut test_cases = rt::room!(vector_array_f32_16);
+        rt::local!(test_cases, vector_array_f32_16);
         vector_array_f32_16::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f32_16 {
                 __begin_: &[
                     array_f32_16 {
@@ -6365,14 +6352,11 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(left, [f32; 8]);
-        rt::large!(right, [f32; 8]);
-        rt::large!(output, [f32; 8]);
-        for arr in rt::each(
-            vector_array_f32_16::begin(&raw mut test_cases).__i_,
-            vector_array_f32_16::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(left, [f32; 8]);
+        rt::local!(right, [f32; 8]);
+        rt::local!(output, [f32; 8]);
+        for arr in rt::each(vector_array_f32_16::begin(test_cases).__i_, vector_array_f32_16::end(test_cases).__i_) {
             for i in 0..8i32 {
                 *(left as *mut f32).offset(i as isize) = *array_f32_16::op_index(arr, i as usize);
                 *(right as *mut f32).offset(i as isize) = *array_f32_16::op_index(arr, i.wrapping_add(8) as usize);
@@ -6500,7 +6484,7 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -6513,12 +6497,12 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
         let lhs: XMMRegister = xmm1;
         let tmp: XMMRegister = xmm2;
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, dst, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
@@ -6526,7 +6510,7 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
                 *v_3
             },
@@ -6547,9 +6531,9 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
                 TestingAssemblerBuffer::start(this_4)
             },
         );
-        let mut test_cases = rt::room!(vector_array_i8_32);
+        rt::local!(test_cases, vector_array_i8_32);
         vector_array_i8_32::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_i8_32 {
                 __begin_: &[
                     array_i8_32 {
@@ -6568,14 +6552,11 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
                 __size_: 2,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(left, [i8; 16]);
-        rt::large!(right, [i8; 16]);
-        rt::large!(output, [i16; 8]);
-        for arr in rt::each(
-            vector_array_i8_32::begin(&raw mut test_cases).__i_,
-            vector_array_i8_32::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(left, [i8; 16]);
+        rt::local!(right, [i8; 16]);
+        rt::local!(output, [i16; 8]);
+        for arr in rt::each(vector_array_i8_32::begin(test_cases).__i_, vector_array_i8_32::end(test_cases).__i_) {
             for i in 0..16i32 {
                 *(left as *mut i8).offset(i as isize) = *array_i8_32::op_index(arr, i as usize);
                 *(right as *mut i8).offset(i as isize) = *array_i8_32::op_index(arr, i.wrapping_add(16) as usize);
@@ -6661,7 +6642,7 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -6675,12 +6656,12 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -6703,7 +6684,7 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -6763,7 +6744,7 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -6777,12 +6758,12 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -6805,7 +6786,7 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -6865,7 +6846,7 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -6879,12 +6860,12 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -6907,7 +6888,7 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -6967,7 +6948,7 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -6981,12 +6962,12 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -7009,7 +6990,7 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -7069,7 +7050,7 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -7083,12 +7064,12 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -7111,7 +7092,7 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -7171,7 +7152,7 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
         jit_permission::kMapAsJittable,
     );
     let _buffer = rt::guard(&raw mut buffer);
-    rt::large!(assembler, MacroAssembler);
+    rt::local!(assembler, MacroAssembler);
     MacroAssembler::ctor(
         assembler,
         isolate,
@@ -7185,12 +7166,12 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
     let rhs: XMMRegister = xmm2;
     let tmp: YMMRegister = ymm3;
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
         *v_1
     });
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, rhs, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
         *v_2
     });
@@ -7213,7 +7194,7 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         },
@@ -7919,7 +7900,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -7932,7 +7913,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
         let src: YMMRegister = ymm1;
         let tmp: YMMRegister = ymm2;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -7940,7 +7921,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -7964,9 +7945,9 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
             },
         );
         let int16_max: i16 = i16::MAX;
-        let mut test_cases = rt::room!(vector_array_i16_16);
+        rt::local!(test_cases, vector_array_i16_16);
         vector_array_i16_16::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_i16_16 {
                 __begin_: &[
                     array_i16_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
@@ -7983,13 +7964,10 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
                 __size_: 5,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [i16; 16]);
-        rt::large!(output, [i32; 8]);
-        for arr in rt::each(
-            vector_array_i16_16::begin(&raw mut test_cases).__i_,
-            vector_array_i16_16::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [i16; 16]);
+        rt::local!(output, [i32; 8]);
+        for arr in rt::each(vector_array_i16_16::begin(test_cases).__i_, vector_array_i16_16::end(test_cases).__i_) {
             for i in 0..16i32 {
                 *(input as *mut i16).offset(i as isize) = *array_i16_16::op_index(arr, i as usize);
             }
@@ -8117,7 +8095,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -8130,7 +8108,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
         let src: YMMRegister = ymm1;
         let tmp: YMMRegister = ymm2;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -8138,7 +8116,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -8162,9 +8140,9 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
             },
         );
         let int8_max: i8 = i8::MAX;
-        let mut test_cases = rt::room!(vector_array_i8_32);
+        rt::local!(test_cases, vector_array_i8_32);
         vector_array_i8_32::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_i8_32 {
                 __begin_: &[
                     array_i8_32 {
@@ -8197,13 +8175,10 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [i8; 32]);
-        rt::large!(output, [i16; 16]);
-        for arr in rt::each(
-            vector_array_i8_32::begin(&raw mut test_cases).__i_,
-            vector_array_i8_32::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [i8; 32]);
+        rt::local!(output, [i16; 16]);
+        for arr in rt::each(vector_array_i8_32::begin(test_cases).__i_, vector_array_i8_32::end(test_cases).__i_) {
             for i in 0..32i32 {
                 *(input as *mut i8).offset(i as isize) = *array_i8_32::op_index(arr, i as usize);
             }
@@ -8329,7 +8304,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -8342,7 +8317,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
         let src: YMMRegister = ymm1;
         let tmp: YMMRegister = ymm2;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -8350,7 +8325,7 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -8374,9 +8349,9 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
             },
         );
         let uint16_max: u16 = u16::MAX;
-        let mut test_cases = rt::room!(vector_array_u16_16);
+        rt::local!(test_cases, vector_array_u16_16);
         vector_array_u16_16::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_u16_16 {
                 __begin_: &[
                     array_u16_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
@@ -8393,13 +8368,10 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [u16; 16]);
-        rt::large!(output, [u32; 8]);
-        for arr in rt::each(
-            vector_array_u16_16::begin(&raw mut test_cases).__i_,
-            vector_array_u16_16::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [u16; 16]);
+        rt::local!(output, [u32; 8]);
+        for arr in rt::each(vector_array_u16_16::begin(test_cases).__i_, vector_array_u16_16::end(test_cases).__i_) {
             for i in 0..16i32 {
                 *(input as *mut u16).offset(i as isize) = *array_u16_16::op_index(arr, i as usize);
             }
@@ -8526,7 +8498,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -8539,7 +8511,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
         let src: YMMRegister = ymm1;
         let tmp: YMMRegister = ymm2;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -8547,7 +8519,7 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -8571,9 +8543,9 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
             },
         );
         let uint8_max: u8 = u8::MAX;
-        let mut test_cases = rt::room!(vector_array_u8_32);
+        rt::local!(test_cases, vector_array_u8_32);
         vector_array_u8_32::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_u8_32 {
                 __begin_: &[
                     array_u8_32 {
@@ -8600,13 +8572,10 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
                 __size_: 3,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [u8; 32]);
-        rt::large!(output, [u16; 16]);
-        for arr in rt::each(
-            vector_array_u8_32::begin(&raw mut test_cases).__i_,
-            vector_array_u8_32::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [u8; 32]);
+        rt::local!(output, [u16; 16]);
+        for arr in rt::each(vector_array_u8_32::begin(test_cases).__i_, vector_array_u8_32::end(test_cases).__i_) {
             for i in 0..32i32 {
                 *(input as *mut u8).offset(i as isize) = *array_u8_32::op_index(arr, i as usize);
             }
@@ -8730,7 +8699,7 @@ impl MacroAssemblerX64Test_F64x4Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -8740,7 +8709,7 @@ impl MacroAssemblerX64Test_F64x4Splat_Test {
         let _assembler = rt::guard(assembler);
         let masm = assembler;
         Assembler::vmovsd_XMMRegister_Operand(masm as *mut Assembler, xmm1, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -8748,7 +8717,7 @@ impl MacroAssemblerX64Test_F64x4Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -8897,7 +8866,7 @@ impl MacroAssemblerX64Test_F32x8Splat_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -8907,7 +8876,7 @@ impl MacroAssemblerX64Test_F32x8Splat_Test {
         let _assembler = rt::guard(assembler);
         let masm = assembler;
         Assembler::vmovss_XMMRegister_Operand(masm as *mut Assembler, xmm1, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -8915,7 +8884,7 @@ impl MacroAssemblerX64Test_F32x8Splat_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -8939,7 +8908,7 @@ impl MacroAssemblerX64Test_F32x8Splat_Test {
             },
         );
         let kLaneNum: i32 = 8;
-        rt::large!(output, [f32; 8]);
+        rt::local!(output, [f32; 8]);
         let range_1 = ValueHelper::float32_vector();
         for mut input in rt::values(range_1.begin(), range_1.end()) {
             GeneratedCode_i32_f32_ptr_f32_ptr::Call(&raw mut f, &raw mut input, output as *mut f32);
@@ -9064,7 +9033,7 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -9079,7 +9048,7 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
         let tmp: YMMRegister = ymm2;
         let scratch: Register = r10;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -9087,7 +9056,7 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -9114,9 +9083,9 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
         let float_max: f32 = f32::MAX;
         let float_min: f32 = f32::MIN_POSITIVE;
         let NaN: f32 = f32::NAN;
-        let mut test_cases = rt::room!(vector_array_f32_8);
+        rt::local!(test_cases, vector_array_f32_8);
         vector_array_f32_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f32_8 {
                 __begin_: &[
                     array_f32_8 {
@@ -9160,13 +9129,10 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [f32; 8]);
-        rt::large!(output, [i32; 8]);
-        for arr in rt::each(
-            vector_array_f32_8::begin(&raw mut test_cases).__i_,
-            vector_array_f32_8::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [f32; 8]);
+        rt::local!(output, [i32; 8]);
+        for arr in rt::each(vector_array_f32_8::begin(test_cases).__i_, vector_array_f32_8::end(test_cases).__i_) {
             for i in 0..8i32 {
                 *(input as *mut f32).offset(i as isize) = *array_f32_8::op_index(arr, i as usize);
             }
@@ -9313,7 +9279,7 @@ impl MacroAssemblerX64Test_I16x8SConvertF16x8_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -9328,7 +9294,7 @@ impl MacroAssemblerX64Test_I16x8SConvertF16x8_Test {
         let tmp: YMMRegister = ymm2;
         let scratch: Register = r10;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -9336,7 +9302,7 @@ impl MacroAssemblerX64Test_I16x8SConvertF16x8_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -9365,9 +9331,9 @@ impl MacroAssemblerX64Test_I16x8SConvertF16x8_Test {
         let neg_zero = bit_cast_f32_u32(&0x80000000);
         let inf: f32 = f32::INFINITY;
         let neg_inf: f32 = -f32::INFINITY;
-        let mut test_cases = rt::room!(vector_array_f32_8);
+        rt::local!(test_cases, vector_array_f32_8);
         vector_array_f32_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f32_8 {
                 __begin_: &[
                     array_f32_8 {
@@ -9411,13 +9377,10 @@ impl MacroAssemblerX64Test_I16x8SConvertF16x8_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [u16; 16]);
-        rt::large!(output, [i16; 16]);
-        for arr in rt::each(
-            vector_array_f32_8::begin(&raw mut test_cases).__i_,
-            vector_array_f32_8::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [u16; 16]);
+        rt::local!(output, [i16; 16]);
+        for arr in rt::each(vector_array_f32_8::begin(test_cases).__i_, vector_array_f32_8::end(test_cases).__i_) {
             for i in 0..8i32 {
                 *(input as *mut u16).offset(i as isize) =
                     fp16_ieee_from_fp32_value(*array_f32_8::op_index(arr, i as usize));
@@ -9565,7 +9528,7 @@ impl MacroAssemblerX64Test_I16x8TruncF16x8U_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -9579,7 +9542,7 @@ impl MacroAssemblerX64Test_I16x8TruncF16x8U_Test {
         let src: YMMRegister = ymm1;
         let tmp: YMMRegister = ymm2;
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -9587,7 +9550,7 @@ impl MacroAssemblerX64Test_I16x8TruncF16x8U_Test {
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -9616,9 +9579,9 @@ impl MacroAssemblerX64Test_I16x8TruncF16x8U_Test {
         let neg_zero = bit_cast_f32_u32(&0x80000000);
         let inf: f32 = f32::INFINITY;
         let neg_inf: f32 = -f32::INFINITY;
-        let mut test_cases = rt::room!(vector_array_f32_8);
+        rt::local!(test_cases, vector_array_f32_8);
         vector_array_f32_8::ctor(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_array_f32_8 {
                 __begin_: &[
                     array_f32_8 {
@@ -9662,13 +9625,10 @@ impl MacroAssemblerX64Test_I16x8TruncF16x8U_Test {
                 __size_: 4,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
-        rt::large!(input, [u16; 16]);
-        rt::large!(output, [u16; 16]);
-        for arr in rt::each(
-            vector_array_f32_8::begin(&raw mut test_cases).__i_,
-            vector_array_f32_8::end(&raw mut test_cases).__i_,
-        ) {
+        let _test_cases = rt::guard(test_cases);
+        rt::local!(input, [u16; 16]);
+        rt::local!(output, [u16; 16]);
+        for arr in rt::each(vector_array_f32_8::begin(test_cases).__i_, vector_array_f32_8::end(test_cases).__i_) {
             for i in 0..8i32 {
                 *(input as *mut u16).offset(i as isize) =
                     fp16_ieee_from_fp32_value(*array_f32_8::op_index(arr, i as usize));
@@ -9816,7 +9776,7 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assembler, MacroAssembler);
+        rt::local!(assembler, MacroAssembler);
         MacroAssembler::ctor(
             assembler,
             isolate,
@@ -9830,7 +9790,7 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
         let src: XMMRegister = xmm1;
         let tmp: Register = r8;
         Assembler::vmovsd_XMMRegister_Operand(masm as *mut Assembler, src, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -9838,7 +9798,7 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
         Assembler::vmovss(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -9860,9 +9820,9 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        let mut test_cases = rt::room!(vector_f64);
+        rt::local!(test_cases, vector_f64);
         vector_f64::ctor_initializer_list_f64(
-            &raw mut test_cases,
+            test_cases,
             initializer_list_f64 {
                 __begin_: &[
                     8.940696716308592e-8f64,
@@ -9896,10 +9856,10 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
                 __size_: 27,
             },
         );
-        let _test_cases = rt::guard(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
         let mut input = 0.0f64;
         let mut output = rt::room!([u16; 2]);
-        for val in rt::each(vector_f64::begin(&raw mut test_cases).__i_, vector_f64::end(&raw mut test_cases).__i_) {
+        for val in rt::each(vector_f64::begin(test_cases).__i_, vector_f64::end(test_cases).__i_) {
             input = *val;
             GeneratedCode_i32_f64_ptr_u16_ptr::Call(&raw mut f, &raw mut input, &raw mut output as *mut u16);
             let _cmp = CmpEQImpl_u16_u16(output[0], DoubleToFloat16(*val));
@@ -10017,7 +9977,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
                 jit_permission::kMapAsJittable,
             );
             let _buffer = rt::guard(&raw mut buffer);
-            rt::large!(masm, MacroAssembler);
+            rt::local!(masm, MacroAssembler);
             MacroAssembler::ctor(
                 masm,
                 isolate,
@@ -10026,7 +9986,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
             );
             let _masm = rt::guard(masm);
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm0, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
                 *v_1
             });
@@ -10034,7 +9994,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                     *v_2
                 },
@@ -10073,7 +10033,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
                 jit_permission::kMapAsJittable,
             );
             let _buffer_2 = rt::guard(&raw mut buffer);
-            rt::large!(masm, MacroAssembler);
+            rt::local!(masm, MacroAssembler);
             MacroAssembler::ctor(
                 masm,
                 isolate,
@@ -10082,7 +10042,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
             );
             let _masm_2 = rt::guard(masm);
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm0, {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, (*kCArgRegs.p())[0], 0);
                 *v_4
             });
@@ -10090,7 +10050,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_5, Operand);
+                    rt::local!(v_5, Operand);
                     Operand::ctor_Register_i32(v_5, (*kCArgRegs.p())[1], 0);
                     *v_5
                 },
@@ -10306,7 +10266,7 @@ impl MacroAssemblerX64Test_I8x16ShrS_SignReplication_7_Test_TestBody_Lambda {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             (*this).isolate,
@@ -10315,7 +10275,7 @@ impl MacroAssemblerX64Test_I8x16ShrS_SignReplication_7_Test_TestBody_Lambda {
         );
         let _masm = rt::guard(masm);
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm0, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
@@ -10323,7 +10283,7 @@ impl MacroAssemblerX64Test_I8x16ShrS_SignReplication_7_Test_TestBody_Lambda {
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
                 *v_2
             },
@@ -10414,7 +10374,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                     jit_permission::kMapAsJittable,
                 );
                 let _buffer = rt::guard(&raw mut buffer);
-                rt::large!(masm, MacroAssembler);
+                rt::local!(masm, MacroAssembler);
                 MacroAssembler::ctor(
                     masm,
                     isolate,
@@ -10597,7 +10557,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                     jit_permission::kMapAsJittable,
                 );
                 let _buffer_2 = rt::guard(&raw mut buffer);
-                rt::large!(masm, MacroAssembler);
+                rt::local!(masm, MacroAssembler);
                 MacroAssembler::ctor(
                     masm,
                     isolate,
@@ -10839,7 +10799,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                 jit_permission::kMapAsJittable,
             );
             let _buffer_3 = rt::guard(&raw mut buffer);
-            rt::large!(masm, MacroAssembler);
+            rt::local!(masm, MacroAssembler);
             MacroAssembler::ctor(
                 masm,
                 isolate,
@@ -10852,7 +10812,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_43, Operand);
+                    rt::local!(v_43, Operand);
                     Operand::ctor_Register_i32(v_43, rsp, 0 * kSimd128Size);
                     *v_43
                 },
@@ -10861,7 +10821,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_44, Operand);
+                    rt::local!(v_44, Operand);
                     Operand::ctor_Register_i32(v_44, rsp, 1 * kSimd128Size);
                     *v_44
                 },
@@ -10870,7 +10830,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_45, Operand);
+                    rt::local!(v_45, Operand);
                     Operand::ctor_Register_i32(v_45, rsp, 2 * kSimd128Size);
                     *v_45
                 },
@@ -10878,7 +10838,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             );
             // Test combinations: high-high, high-low, low-high, low-low
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm8, {
-                rt::large!(v_46, Operand);
+                rt::local!(v_46, Operand);
                 Operand::ctor_Register_i32(v_46, (*kCArgRegs.p())[0], 0);
                 *v_46
             });
@@ -10889,7 +10849,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_47, Operand);
+                    rt::local!(v_47, Operand);
                     Operand::ctor_Register_i32(v_47, (*kCArgRegs.p())[1], 0);
                     *v_47
                 },
@@ -10898,7 +10858,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_48, Operand);
+                    rt::local!(v_48, Operand);
                     Operand::ctor_Register_i32(v_48, (*kCArgRegs.p())[1], 16);
                     *v_48
                 },
@@ -10907,7 +10867,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_49, Operand);
+                    rt::local!(v_49, Operand);
                     Operand::ctor_Register_i32(v_49, (*kCArgRegs.p())[1], 32);
                     *v_49
                 },
@@ -10916,7 +10876,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_50, Operand);
+                    rt::local!(v_50, Operand);
                     Operand::ctor_Register_i32(v_50, (*kCArgRegs.p())[1], 48);
                     *v_50
                 },
@@ -10924,17 +10884,17 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
             );
             // Restore callee-saved registers.
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm8, {
-                rt::large!(v_51, Operand);
+                rt::local!(v_51, Operand);
                 Operand::ctor_Register_i32(v_51, rsp, 0 * kSimd128Size);
                 *v_51
             });
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm9, {
-                rt::large!(v_52, Operand);
+                rt::local!(v_52, Operand);
                 Operand::ctor_Register_i32(v_52, rsp, 1 * kSimd128Size);
                 *v_52
             });
             Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm10, {
-                rt::large!(v_53, Operand);
+                rt::local!(v_53, Operand);
                 Operand::ctor_Register_i32(v_53, rsp, 2 * kSimd128Size);
                 *v_53
             });

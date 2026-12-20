@@ -39,26 +39,25 @@ pub unsafe fn DecodeNormally(bytes: *const vector_u8, output: *mut vector_u32) {
 
 pub unsafe fn DecodeUtf16(bytes: *const vector_u8, output: *mut vector_u32) {
     let utf8_data = VectorOf_vector_u8_ref(bytes);
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, utf8_data);
-    let mut utf16 = rt::room!(__Cr_vector_u16_afb8d);
-    __Cr_vector_u16_afb8d::ctor(&raw mut utf16, decoder.base.utf16_length() as usize);
-    let _utf16 = rt::guard(&raw mut utf16);
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, utf8_data);
+    rt::local!(utf16, __Cr_vector_u16_afb8d);
+    __Cr_vector_u16_afb8d::ctor(utf16, (*decoder).base.utf16_length() as usize);
+    let _utf16 = rt::guard(utf16);
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
-        __Cr_vector_u16_afb8d::data(&raw mut utf16),
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
+        __Cr_vector_u16_afb8d::data(utf16),
         utf8_data,
     );
     // Decode back into code points
     let mut i: usize = 0;
-    while i < __Cr_vector_u16_afb8d::size(&raw const utf16) {
-        let b = *__Cr_vector_u16_afb8d::op_index(&raw mut utf16, i);
+    while i < __Cr_vector_u16_afb8d::size(utf16) {
+        let b = *__Cr_vector_u16_afb8d::op_index(utf16, i);
         if Utf16::IsLeadSurrogate(b as i32) {
             i = i.wrapping_add(1);
             vector_u32::__Cr_push_back_u32_ref_6578c(
                 output,
-                &mut (Utf16::CombineSurrogatePair(b as u32, *__Cr_vector_u16_afb8d::op_index(&raw mut utf16, i) as u32)
-                    as u32),
+                &mut (Utf16::CombineSurrogatePair(b as u32, *__Cr_vector_u16_afb8d::op_index(utf16, i) as u32) as u32),
             );
         } else {
             vector_u32::__Cr_push_back_u32_ref_6578c(output, &mut (b as u32));
@@ -122,7 +121,7 @@ pub static UnicodeTest_Utf16BufferReuse_Test_VTABLE: rt::Const<
 impl UnicodeTest_Utf16BufferReuse_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Not enough continuation bytes before string ends.
-        rt::large!(data, [UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase; 7]);
+        rt::local!(data, [UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase; 7]);
         {
             let t_7: [u8; 1] = [0];
             vector_u8::ctor_initializer_list_u8(
@@ -202,27 +201,29 @@ impl UnicodeTest_Utf16BufferReuse_Test {
         }
         let _data = rt::guard(data);
         for at_1 in rt::each_in(data) {
-            let mut test = rt::room!(UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase);
-            UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase::ctor(&raw mut test, at_1);
-            let _test = rt::guard(&raw mut test);
+            rt::local!(test, UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase);
+            UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase::ctor(test, at_1);
+            let _test = rt::guard(test);
             // For figuring out which test fails:
             rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
-            for b in rt::values(vector_u8::begin(&raw mut test.bytes).__i_, vector_u8::end(&raw mut test.bytes).__i_) {
+            for b in
+                rt::values(vector_u8::begin(&raw mut (*test).bytes).__i_, vector_u8::end(&raw mut (*test).bytes).__i_)
+            {
                 rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
             }
             rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
             let mut output_utf16 = vector_u32::new();
             let _output_utf16 = rt::guard(&raw mut output_utf16);
-            DecodeUtf16(&raw const test.bytes, &raw mut output_utf16);
+            DecodeUtf16(&raw const (*test).bytes, &raw mut output_utf16);
             let _cmp = CmpEQImpl_usize_usize(
                 vector_u32::size(&raw const output_utf16),
-                vector_u32::size(&raw const test.unicode_expected),
+                vector_u32::size(&raw const (*test).unicode_expected),
             );
             rt::check!(_cmp, V8_Fatal, c"output_utf16.size() == test.unicode_expected.size()");
             for i in 0..vector_u32::size(&raw const output_utf16) {
                 let _cmp = CmpEQImpl_u32_u32(
                     *vector_u32::op_index(&raw mut output_utf16, i),
-                    *vector_u32::op_index(&raw mut test.unicode_expected, i),
+                    *vector_u32::op_index(&raw mut (*test).unicode_expected, i),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output_utf16[i] == test.unicode_expected[i]");
             }
@@ -479,7 +480,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
         // Unfortunately, V8 has two UTF-8 decoders. This test checks that they
         // produce the same result. This test was inspired by
         // https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-test.txt .
-        rt::large!(data, [UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase; 132]);
+        rt::local!(data, [UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase; 132]);
         {
             let t_132: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
             vector_u8::ctor_initializer_list_u8(
@@ -2278,61 +2279,59 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
         }
         let _data = rt::guard(data);
         for at_1 in rt::each_in(data) {
-            let mut test =
-                rt::room!(UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase);
-            UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase::ctor(
-                &raw mut test,
-                at_1,
-            );
-            let _test = rt::guard(&raw mut test);
+            rt::local!(test, UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase);
+            UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase::ctor(test, at_1);
+            let _test = rt::guard(test);
             // For figuring out which test fails:
             rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
-            for b in rt::values(vector_u8::begin(&raw mut test.bytes).__i_, vector_u8::end(&raw mut test.bytes).__i_) {
+            for b in
+                rt::values(vector_u8::begin(&raw mut (*test).bytes).__i_, vector_u8::end(&raw mut (*test).bytes).__i_)
+            {
                 rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
             }
             rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
             let mut output_normal = vector_u32::new();
             let _output_normal = rt::guard(&raw mut output_normal);
-            DecodeNormally(&raw const test.bytes, &raw mut output_normal);
+            DecodeNormally(&raw const (*test).bytes, &raw mut output_normal);
             let _cmp = CmpEQImpl_usize_usize(
                 vector_u32::size(&raw const output_normal),
-                vector_u32::size(&raw const test.unicode_expected),
+                vector_u32::size(&raw const (*test).unicode_expected),
             );
             rt::check!(_cmp, V8_Fatal, c"output_normal.size() == test.unicode_expected.size()");
             for i in 0..vector_u32::size(&raw const output_normal) {
                 let _cmp = CmpEQImpl_u32_u32(
                     *vector_u32::op_index(&raw mut output_normal, i),
-                    *vector_u32::op_index(&raw mut test.unicode_expected, i),
+                    *vector_u32::op_index(&raw mut (*test).unicode_expected, i),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output_normal[i] == test.unicode_expected[i]");
             }
             let mut output_incremental = vector_u32::new();
             let _output_incremental = rt::guard(&raw mut output_incremental);
-            DecodeIncrementally(&raw const test.bytes, &raw mut output_incremental);
+            DecodeIncrementally(&raw const (*test).bytes, &raw mut output_incremental);
             let _cmp = CmpEQImpl_usize_usize(
                 vector_u32::size(&raw const output_incremental),
-                vector_u32::size(&raw const test.unicode_expected),
+                vector_u32::size(&raw const (*test).unicode_expected),
             );
             rt::check!(_cmp, V8_Fatal, c"output_incremental.size() == test.unicode_expected.size()");
             for i in 0..vector_u32::size(&raw const output_incremental) {
                 let _cmp = CmpEQImpl_u32_u32(
                     *vector_u32::op_index(&raw mut output_incremental, i),
-                    *vector_u32::op_index(&raw mut test.unicode_expected, i),
+                    *vector_u32::op_index(&raw mut (*test).unicode_expected, i),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output_incremental[i] == test.unicode_expected[i]");
             }
             let mut output_utf16 = vector_u32::new();
             let _output_utf16 = rt::guard(&raw mut output_utf16);
-            DecodeUtf16(&raw const test.bytes, &raw mut output_utf16);
+            DecodeUtf16(&raw const (*test).bytes, &raw mut output_utf16);
             let _cmp = CmpEQImpl_usize_usize(
                 vector_u32::size(&raw const output_utf16),
-                vector_u32::size(&raw const test.unicode_expected),
+                vector_u32::size(&raw const (*test).unicode_expected),
             );
             rt::check!(_cmp, V8_Fatal, c"output_utf16.size() == test.unicode_expected.size()");
             for i in 0..vector_u32::size(&raw const output_utf16) {
                 let _cmp = CmpEQImpl_u32_u32(
                     *vector_u32::op_index(&raw mut output_utf16, i),
-                    *vector_u32::op_index(&raw mut test.unicode_expected, i),
+                    *vector_u32::op_index(&raw mut (*test).unicode_expected, i),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output_utf16[i] == test.unicode_expected[i]");
             }

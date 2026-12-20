@@ -605,13 +605,13 @@ impl CFunctionBuilderWithFunction_7fca {
             CFunctionBuilderWithFunction_7fca_Build_1_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_7fca_Build_1_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -622,13 +622,13 @@ impl CFunctionBuilderWithFunction_7fca {
             CFunctionBuilderWithFunction_7fca_Build_0_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_7fca_Build_0_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 }

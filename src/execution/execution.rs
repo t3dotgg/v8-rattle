@@ -260,9 +260,9 @@ pub unsafe fn NewScriptContext(
         );
         return MaybeDirectHandle_Context::new();
     }
-    let mut save = rt::room!(SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(&raw mut save, isolate, JSFunction::context(function.op_arrow().op_arrow().op_arrow()));
-    let _save = rt::guard(&raw mut save);
+    rt::local!(save, SaveAndSwitchContext);
+    SaveAndSwitchContext::ctor(save, isolate, JSFunction::context(function.op_arrow().op_arrow().op_arrow()));
+    let _save = rt::guard(save);
     let sfi = JSFunction::shared(function.op_arrow().op_arrow().op_arrow());
     let mut script = Handle_Script::new_Tagged_Script_Isolate_ptr(
         Cast_Script_HeapObject_Tagged(SharedFunctionInfo::script(sfi.op_arrow()), SourceLocation::CurrentIfDebug()),
@@ -338,8 +338,8 @@ pub unsafe fn NewScriptContext(
                 // exception.
                 // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation 3.d:
                 // If hasRestrictedGlobal is true, throw a SyntaxError exception.
-                let mut location = rt::room!(MessageLocation);
-                MessageLocation::ctor_Handle_Script_i32_i32(&raw mut location, script, 0, 1);
+                rt::local!(location, MessageLocation);
+                MessageLocation::ctor_Handle_Script_i32_i32(location, script, 0, 1);
                 Isolate::ThrowAt(
                     isolate,
                     DirectHandle_JSObject::new_JSObject(Factory::NewSyntaxError_Handle_String_(
@@ -347,7 +347,7 @@ pub unsafe fn NewScriptContext(
                         message_template::kVarRedeclaration,
                         name,
                     )),
-                    &raw mut location,
+                    location,
                 );
                 return MaybeDirectHandle_Context::new();
             }
@@ -452,8 +452,8 @@ impl NewScriptContext_Lambda {
         // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation:
         // If envRec.HasLexicalDeclaration(name) is true, throw a SyntaxError
         // exception.
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor_Handle_Script_i32_i32(&raw mut location, *(*this).script, 0, 1);
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor_Handle_Script_i32_i32(location, *(*this).script, 0, 1);
         Isolate::ThrowAt(
             *(*this).isolate,
             DirectHandle_JSObject::new_JSObject(Factory::NewSyntaxError_DirectHandle_String_(
@@ -461,7 +461,7 @@ impl NewScriptContext_Lambda {
                 message_template::kVarRedeclaration,
                 name,
             )),
-            &raw mut location,
+            location,
         );
         true
     }
@@ -481,13 +481,9 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 isolate,
             )
         {
-            let mut save = rt::room!(SaveAndSwitchContext);
-            SaveAndSwitchContext::ctor(
-                &raw mut save,
-                isolate,
-                JSFunction::context(function.op_arrow().op_arrow().op_arrow()),
-            );
-            let _save = rt::guard(&raw mut save);
+            rt::local!(save, SaveAndSwitchContext);
+            SaveAndSwitchContext::ctor(save, isolate, JSFunction::context(function.op_arrow().op_arrow().op_arrow()));
+            let _save = rt::guard(save);
             let receiver: DirectHandle_Object = if (*params).is_construct {
                 DirectHandle_Object::new_TdzHole(FactoryBase_Factory::tdz_hole_value(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory
@@ -617,9 +613,9 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     let code = JSEntry(isolate, (*params).execution_target, (*params).is_construct);
     {
         // Save and restore context around invocation.
-        let mut save = rt::room!(SaveContext);
-        SaveContext::ctor(&raw mut save, isolate);
-        let _save_2 = rt::guard(&raw mut save);
+        rt::local!(save, SaveContext);
+        SaveContext::ctor(save, isolate);
+        let _save_2 = rt::guard(save);
         if (*v8_flags.p()).clear_exceptions_on_js_entry.to_bool() {
             Isolate::clear_exception(isolate);
         }
@@ -685,12 +681,12 @@ pub unsafe fn InvokeWithTryCatch(isolate: *mut Isolate, params: *const InvokePar
     // duplicate error printing it must be non-verbose.  Also, to avoid
     // creating message objects during stack overflow we shouldn't
     // capture messages.
-    let mut catcher = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut catcher, isolate as *mut crate::include::v8_isolate::Isolate);
-    let _catcher = rt::guard(&raw mut catcher);
-    TryCatch::SetVerbose(&raw mut catcher, false);
-    TryCatch::SetCaptureMessage(&raw mut catcher, false);
-    Isolate::MarkTryCatchInternal(&raw mut catcher);
+    rt::local!(catcher, TryCatch);
+    TryCatch::ctor(catcher, isolate as *mut crate::include::v8_isolate::Isolate);
+    let _catcher = rt::guard(catcher);
+    TryCatch::SetVerbose(catcher, false);
+    TryCatch::SetCaptureMessage(catcher, false);
+    Isolate::MarkTryCatchInternal(catcher);
     maybe_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Invoke(isolate, params));
     if !maybe_result.is_null() {
         return maybe_result;
@@ -701,7 +697,7 @@ pub unsafe fn InvokeWithTryCatch(isolate: *mut Isolate, params: *const InvokePar
     if !(*params).exception_out.is_null() {
         *(*params).exception_out =
             MaybeDirectHandle_Object::new_Object_DirectHandle_Object(Utils::OpenDirectHandle_Data_ptr(
-                Local_Value::op_deref(&TryCatch::Exception(&raw const catcher)) as *const Data,
+                Local_Value::op_deref(&TryCatch::Exception(catcher)) as *const Data,
                 false,
             ));
     }
@@ -848,9 +844,9 @@ impl Execution {
             ));
         // Save and restore context around invocation and block the
         // allocation of handles without explicit handle scopes.
-        let mut save = rt::room!(SaveContext);
-        SaveContext::ctor(&raw mut save, isolate);
-        let _save = rt::guard(&raw mut save);
+        rt::local!(save, SaveContext);
+        SaveContext::ctor(save, isolate);
+        let _save = rt::guard(save);
         let saved_c_entry_fp = *Isolate::c_entry_fp_address(isolate);
         let saved_js_entry_sp = *Isolate::js_entry_sp_address(isolate);
         if saved_js_entry_sp == kNullAddress {

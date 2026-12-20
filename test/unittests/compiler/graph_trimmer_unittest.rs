@@ -84,15 +84,15 @@ impl GraphTrimmerTest {
     #[inline]
     pub unsafe fn TrimGraph_Node_ptr(this: *mut Self, root: *mut Node) {
         let roots: [*mut Node; 1] = [root];
-        let mut trimmer = rt::room!(GraphTrimmer);
+        rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(
-            &raw mut trimmer,
+            trimmer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
         );
-        let _trimmer = rt::guard(&raw mut trimmer);
+        let _trimmer = rt::guard(trimmer);
         GraphTrimmer::TrimGraph_const_Node_ptr_ptr(
-            &raw mut trimmer,
+            trimmer,
             &raw const roots[0],
             (&raw const roots as *const *mut Node).add(size_of::<[i8; 1]>()),
         );
@@ -100,14 +100,14 @@ impl GraphTrimmerTest {
 
     #[inline]
     pub unsafe fn TrimGraph(this: *mut Self) {
-        let mut trimmer = rt::room!(GraphTrimmer);
+        rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(
-            &raw mut trimmer,
+            trimmer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
         );
-        let _trimmer = rt::guard(&raw mut trimmer);
-        GraphTrimmer::TrimGraph(&raw mut trimmer);
+        let _trimmer = rt::guard(trimmer);
+        GraphTrimmer::TrimGraph(trimmer);
     }
 }
 

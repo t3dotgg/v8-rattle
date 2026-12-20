@@ -611955,8 +611955,8 @@ pub unsafe fn make_unique_MutexTestThread_c765(
     __args_4: *mut SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_57,
     __args_5: *mut SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_61,
 ) -> unique_ptr_MutexTestThread {
-    rt::large_temp!(t_2, __Cr_function_fn_af1d5);
-    rt::large_temp!(t_3, __Cr_function_fn_af1d5);
+    rt::temp!(t_2, __Cr_function_fn_af1d5);
+    rt::temp!(t_3, __Cr_function_fn_af1d5);
     let p_1 = rt::operator_new(size_of::<SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread>())
         as *mut SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread;
     SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread::ctor(
@@ -694650,7 +694650,7 @@ pub unsafe fn make_unique_5b45(__args: *mut Handle_Object) -> unique_ptr_MockIns
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2(
     __args: *mut FakeClock_set_time_and_wake_up_runner_Lambda,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694667,7 +694667,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_144,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694684,7 +694684,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_149,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694701,7 +694701,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_150,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694718,7 +694718,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_185,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694735,7 +694735,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_189,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694752,7 +694752,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_193,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694769,7 +694769,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_234,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694786,7 +694786,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_238,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694803,7 +694803,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_242,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694820,7 +694820,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_41,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694837,7 +694837,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_43,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694854,7 +694854,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_44,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694871,7 +694871,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694888,7 +694888,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694905,7 +694905,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694922,7 +694922,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,
@@ -694939,7 +694939,7 @@ pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3(
 pub unsafe fn __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1(
     __args: *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89,
 ) -> __Cr_unique_ptr_TestTask_b76bc {
-    rt::large_temp!(t_2, __Cr_function_fn_d0930);
+    rt::temp!(t_2, __Cr_function_fn_d0930);
     __Cr_unique_ptr_TestTask_b76bc::new_default_delete_TestTask_0(rt::new_at(
         rt::operator_new(size_of::<
             crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::TestTask,

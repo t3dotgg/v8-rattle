@@ -185,9 +185,9 @@ impl WasmCapiTest_Reflect_Test {
         vec_Extern_ptr::make_uninitialized(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
-        let mut export_types = rt::room!(vec_unique_ptr_ExportType_destroyer);
-        Module::exports(&raw mut export_types, WasmCapiTest::module(this as *mut WasmCapiTest));
-        let _export_types = rt::guard(&raw mut export_types);
+        rt::local!(export_types, vec_unique_ptr_ExportType_destroyer);
+        Module::exports(export_types, WasmCapiTest::module(this as *mut WasmCapiTest));
+        let _export_types = rt::guard(export_types);
         let exports: *const vec_unique_ptr_Extern_destroyer = WasmCapiTest::exports(this as *mut WasmCapiTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -196,7 +196,7 @@ impl WasmCapiTest_Reflect_Test {
                 c"exports.size()".as_ptr(),
                 c"export_types.size()".as_ptr(),
                 &vec_unique_ptr_Extern_destroyer::size(exports),
-                &vec_unique_ptr_ExportType_destroyer::size(&raw const export_types),
+                &vec_unique_ptr_ExportType_destroyer::size(export_types),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -246,9 +246,8 @@ impl WasmCapiTest_Reflect_Test {
         let mut i: usize = 0;
         while i < vec_unique_ptr_Extern_destroyer::size(exports) {
             let kind = Extern::kind((*vec_unique_ptr_Extern_destroyer::op_index_const(exports, i)).op_arrow());
-            let extern_type = ExportType::type_(
-                (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-            );
+            let extern_type =
+                ExportType::type_((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_ExternKind_ExternKind(
@@ -279,9 +278,7 @@ impl WasmCapiTest_Reflect_Test {
             if kind == extern_kind::FUNC {
                 ExpectName(
                     *kFuncName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-                    ),
+                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
                 );
                 let type_ = ExternType::func_const(extern_type);
                 let params: *const vec_unique_ptr_ValType_destroyer = FuncType::params(type_);
@@ -561,9 +558,7 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::GLOBAL {
                 ExpectName(
                     *kGlobalName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-                    ),
+                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
                 );
                 let type_ = ExternType::global_const(extern_type);
                 {
@@ -623,9 +618,7 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::TABLE {
                 ExpectName(
                     *kTableName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-                    ),
+                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
                 );
                 let type_ = ExternType::table_const(extern_type);
                 {
@@ -713,9 +706,7 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::MEMORY {
                 ExpectName(
                     *kMemoryName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::op_index(&raw mut export_types, i)).op_arrow(),
-                    ),
+                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
                 );
                 let type_ = ExternType::memory_const(extern_type);
                 let limits = *MemoryType::limits(type_);

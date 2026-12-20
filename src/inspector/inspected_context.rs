@@ -161,9 +161,9 @@ impl InspectedContext {
             Some(InspectedContext_WeakCallbackData::resetContext),
             weak_callback_type::kParameter,
         );
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, (*info).context);
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, (*info).context);
+        let _contextScope = rt::guard(contextScope);
         let _handleScope = rt::scoped(HandleScope::new(V8InspectorImpl::isolate(inspector)));
         let global = Context::Global(Local_Context::op_arrow(&raw const (*info).context));
         let mut console = Local_Value::new();

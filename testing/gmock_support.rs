@@ -220,9 +220,9 @@ impl BitEqMatcherP_f64_gmock_Impl_f64_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
-        let mut gmock_description = rt::room!(string);
-        string::ctor(&raw mut gmock_description);
-        let _gmock_description = rt::guard(&raw mut gmock_description);
+        rt::local!(gmock_description, string);
+        string::ctor(gmock_description);
+        let _gmock_description = rt::guard(gmock_description);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -250,10 +250,10 @@ impl BitEqMatcherP_f64_gmock_Impl_f64_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut gmock_description, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
         };
-        if !string::empty(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !string::empty(gmock_description) {
+            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -363,9 +363,9 @@ impl BitEqMatcherP_f64_gmock_Impl_f64 {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
-        let mut gmock_description = rt::room!(string);
-        string::ctor(&raw mut gmock_description);
-        let _gmock_description = rt::guard(&raw mut gmock_description);
+        rt::local!(gmock_description, string);
+        string::ctor(gmock_description);
+        let _gmock_description = rt::guard(gmock_description);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -393,10 +393,10 @@ impl BitEqMatcherP_f64_gmock_Impl_f64 {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut gmock_description, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
         };
-        if !string::empty(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !string::empty(gmock_description) {
+            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -517,9 +517,9 @@ impl BitEqMatcherP_f32_gmock_Impl_f32 {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
-        let mut gmock_description = rt::room!(string);
-        string::ctor(&raw mut gmock_description);
-        let _gmock_description = rt::guard(&raw mut gmock_description);
+        rt::local!(gmock_description, string);
+        string::ctor(gmock_description);
+        let _gmock_description = rt::guard(gmock_description);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -547,10 +547,10 @@ impl BitEqMatcherP_f32_gmock_Impl_f32 {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut gmock_description, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
         };
-        if !string::empty(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !string::empty(gmock_description) {
+            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -678,9 +678,9 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
-        let mut gmock_description = rt::room!(string);
-        string::ctor(&raw mut gmock_description);
-        let _gmock_description = rt::guard(&raw mut gmock_description);
+        rt::local!(gmock_description, string);
+        string::ctor(gmock_description);
+        let _gmock_description = rt::guard(gmock_description);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -708,10 +708,10 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut gmock_description, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
         };
-        if !string::empty(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !string::empty(gmock_description) {
+            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -850,9 +850,9 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
-        let mut gmock_description = rt::room!(string);
-        string::ctor(&raw mut gmock_description);
-        let _gmock_description = rt::guard(&raw mut gmock_description);
+        rt::local!(gmock_description, string);
+        string::ctor(gmock_description);
+        let _gmock_description = rt::guard(gmock_description);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -880,10 +880,10 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut gmock_description, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
         };
-        if !string::empty(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !string::empty(gmock_description) {
+            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -927,10 +927,10 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
         if !Value::IsString(Local_Value::op_arrow(arg)) {
             return false;
         }
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, Isolate::GetCurrent(), *arg);
-        let _utf8 = rt::guard(&raw mut utf8);
-        strcmp((*this).expected, String__Utf8Value::op_deref(&raw mut utf8)) == 0
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, Isolate::GetCurrent(), *arg);
+        let _utf8 = rt::guard(utf8);
+        strcmp((*this).expected, String__Utf8Value::op_deref(utf8)) == 0
     }
 
     #[inline]

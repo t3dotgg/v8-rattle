@@ -136,9 +136,9 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
         let d: ValueType = kWasmF64.to_ValueType();
         let s: ValueType = kWasmS128.to_ValueType();
         let r: ValueType = kWasmExternRef.base.to_ValueType();
-        let mut distinct_hashes = rt::room!(vector_usize);
+        rt::local!(distinct_hashes, vector_usize);
         vector_usize::ctor_initializer_list_usize(
-            &raw mut distinct_hashes,
+            distinct_hashes,
             initializer_list_usize {
                 __begin_: &[
                     WasmSignatureHashingTest::H(
@@ -230,13 +230,13 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                 __size_: 11,
             },
         );
-        let _distinct_hashes = rt::guard(&raw mut distinct_hashes);
+        let _distinct_hashes = rt::guard(distinct_hashes);
         let mut j: usize = 0;
-        while j < vector_usize::__Cr_size_const_9a6d6(&raw const distinct_hashes) {
+        while j < vector_usize::__Cr_size_const_9a6d6(distinct_hashes) {
             let mut k: usize = j.wrapping_add(1);
-            while k < vector_usize::__Cr_size_const_9a6d6(&raw const distinct_hashes) {
-                let hash_j = *vector_usize::__Cr_op_index_usize_9ebea(&raw mut distinct_hashes, j);
-                let hash_k = *vector_usize::__Cr_op_index_usize_9ebea(&raw mut distinct_hashes, k);
+            while k < vector_usize::__Cr_size_const_9a6d6(distinct_hashes) {
+                let hash_j = *vector_usize::__Cr_op_index_usize_9ebea(distinct_hashes, j);
+                let hash_k = *vector_usize::__Cr_op_index_usize_9ebea(distinct_hashes, k);
                 if hash_j == hash_k {
                     PrintF(c"Hash collision for signatures %zu and %zu\n".as_ptr(), rt::va!(j, k));
                 }

@@ -382,10 +382,10 @@ impl DebugFieldType {
     // Returns the field's size in bytes.
     #[inline]
     pub unsafe fn GetSize(this: *const Self) -> usize {
-        let mut opt_size = rt::room!(optional_tuple_usize_string);
-        rt::ok!(SizeOf(&raw mut opt_size, (*this).name_and_type_.type_));
-        let _opt_size = rt::guard(&raw mut opt_size);
-        if !__optional_storage_base_tuple_usize_string::has_value(&raw const opt_size.base.base.base.base.base) {
+        rt::local!(opt_size, optional_tuple_usize_string);
+        rt::ok!(SizeOf(opt_size, (*this).name_and_type_.type_));
+        let _opt_size = rt::guard(opt_size);
+        if !__optional_storage_base_tuple_usize_string::has_value(&raw const (*opt_size).base.base.base.base.base) {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, MessageBuilder);
@@ -406,7 +406,7 @@ impl DebugFieldType {
             };
             return 0;
         }
-        *get_0_usize_string(optional_tuple_usize_string::__Cr_op_deref_e1566(&raw mut opt_size))
+        *get_0_usize_string(optional_tuple_usize_string::__Cr_op_deref_e1566(opt_size))
     }
 
     // Returns the name of the function for getting this field's address.
@@ -443,11 +443,11 @@ pub unsafe fn GenerateFieldAddressAccessor(
     h_contents: *mut ostream,
     cc_contents: *mut ostream,
 ) {
-    let mut debug_field_type = rt::room!(DebugFieldType);
-    DebugFieldType::ctor(&raw mut debug_field_type, field);
-    let _debug_field_type = rt::guard(&raw mut debug_field_type);
+    rt::local!(debug_field_type, DebugFieldType);
+    DebugFieldType::ctor(debug_field_type, field);
+    let _debug_field_type = rt::guard(debug_field_type);
     let mut address_getter = rt::room!(string);
-    DebugFieldType::GetAddressGetter(&raw mut address_getter, &raw mut debug_field_type);
+    DebugFieldType::GetAddressGetter(&raw mut address_getter, debug_field_type);
     let _address_getter = rt::guard(&raw mut address_getter);
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
@@ -517,11 +517,11 @@ pub unsafe fn GenerateFieldValueAccessor(
     if Type::StructSupertype((*field).name_and_type.type_).to_bool() {
         return;
     }
-    let mut debug_field_type = rt::room!(DebugFieldType);
-    DebugFieldType::ctor(&raw mut debug_field_type, field);
-    let _debug_field_type = rt::guard(&raw mut debug_field_type);
+    rt::local!(debug_field_type, DebugFieldType);
+    DebugFieldType::ctor(debug_field_type, field);
+    let _debug_field_type = rt::guard(debug_field_type);
     let mut address_getter = rt::room!(string);
-    DebugFieldType::GetAddressGetter(&raw mut address_getter, &raw mut debug_field_type);
+    DebugFieldType::GetAddressGetter(&raw mut address_getter, debug_field_type);
     let _address_getter = rt::guard(&raw mut address_getter);
     let mut field_getter = rt::room!(string);
     {
@@ -540,18 +540,18 @@ pub unsafe fn GenerateFieldValueAccessor(
         );
     }
     let _field_getter = rt::guard(&raw mut field_getter);
-    let mut index_param = rt::room!(string);
-    string::ctor(&raw mut index_param);
-    let _index_param = rt::guard(&raw mut index_param);
-    let mut index_offset = rt::room!(string);
-    string::ctor(&raw mut index_offset);
-    let _index_offset = rt::guard(&raw mut index_offset);
+    rt::local!(index_param, string);
+    string::ctor(index_param);
+    let _index_param = rt::guard(index_param);
+    rt::local!(index_offset, string);
+    string::ctor(index_offset);
+    let _index_offset = rt::guard(index_offset);
     if optional_ClassFieldIndexInfo::to_bool(&raw const (*field).index) {
-        string::op_assign_i8_ptr(&raw mut index_param, c", size_t offset".as_ptr());
-        string::op_assign_i8_ptr(&raw mut index_offset, c" + offset * sizeof(value)".as_ptr());
+        string::op_assign_i8_ptr(index_param, c", size_t offset".as_ptr());
+        string::op_assign_i8_ptr(index_offset, c" + offset * sizeof(value)".as_ptr());
     }
     let mut field_value_type = rt::room!(string);
-    rt::ok!(DebugFieldType::GetValueType(&raw mut field_value_type, &raw const debug_field_type, kUncompressed));
+    rt::ok!(DebugFieldType::GetValueType(&raw mut field_value_type, debug_field_type, kUncompressed));
     let _field_value_type = rt::guard(&raw mut field_value_type);
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
@@ -568,7 +568,7 @@ pub unsafe fn GenerateFieldValueAccessor(
                 ),
                 c"(d::MemoryAccessor accessor ".as_ptr(),
             ),
-            &raw const index_param,
+            index_param,
         ),
         c") const;\n".as_ptr(),
     );
@@ -593,7 +593,7 @@ pub unsafe fn GenerateFieldValueAccessor(
                 ),
                 c"(d::MemoryAccessor accessor".as_ptr(),
             ),
-            &raw const index_param,
+            index_param,
         ),
         c") const {\n".as_ptr(),
     );
@@ -601,7 +601,7 @@ pub unsafe fn GenerateFieldValueAccessor(
         rt::temp!(t_3, string);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(cc_contents, c"  ".as_ptr()), {
-                rt::ok!(DebugFieldType::GetValueType(t_3.p(), &raw const debug_field_type, kAsStoredInHeap));
+                rt::ok!(DebugFieldType::GetValueType(t_3.p(), debug_field_type, kAsStoredInHeap));
                 t_3.live()
             }),
             c" value{};\n".as_ptr(),
@@ -616,14 +616,14 @@ pub unsafe fn GenerateFieldValueAccessor(
                 ),
                 c"()".as_ptr(),
             ),
-            &raw const index_offset,
+            index_offset,
         ),
         c", reinterpret_cast<uint8_t*>(&value), sizeof(value));\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(cc_contents, c"  return {validity, ".as_ptr()),
-            if rt::ok!(DebugFieldType::IsTagged(&raw const debug_field_type)) {
+            if rt::ok!(DebugFieldType::IsTagged(debug_field_type)) {
                 c"EnsureDecompressed(value, address_)".as_ptr()
             } else {
                 c"value".as_ptr()
@@ -695,9 +695,9 @@ pub unsafe fn GenerateGetPropsChunkForField(
     get_props_impl: *mut ostream,
     class_name: *mut string,
 ) {
-    let mut debug_field_type = rt::room!(DebugFieldType);
-    DebugFieldType::ctor(&raw mut debug_field_type, field);
-    let _debug_field_type = rt::guard(&raw mut debug_field_type);
+    rt::local!(debug_field_type, DebugFieldType);
+    DebugFieldType::ctor(debug_field_type, field);
+    let _debug_field_type = rt::guard(debug_field_type);
     // If the current field is a struct or bitfield struct, create a vector
     // describing its fields. Otherwise this vector will be empty.
     let mut struct_field_list = rt::room!(string);
@@ -722,13 +722,13 @@ pub unsafe fn GenerateGetPropsChunkForField(
             let mut struct_field = rt::room!(ValueTypeFieldIterator_Result_);
             rt::ok!(ValueTypeFieldIterator::op_deref(&raw mut struct_field, &raw const begin_1));
             let _struct_field = rt::guard(&raw mut struct_field);
-            let mut struct_field_type = rt::room!(DebugFieldType);
+            rt::local!(struct_field_type, DebugFieldType);
             DebugFieldType::ctor_NameAndType_ref(
-                &raw mut struct_field_type,
+                struct_field_type,
                 &raw const struct_field.name_and_type,
                 &raw const struct_field.pos,
             );
-            let _struct_field_type = rt::guard(&raw mut struct_field_type);
+            let _struct_field_type = rt::guard(struct_field_type);
             {
                 rt::temp!(t_1, string);
                 op_shl_char_traits_i8_i8_ptr(
@@ -758,7 +758,7 @@ pub unsafe fn GenerateGetPropsChunkForField(
                                                 {
                                                     rt::ok!(DebugFieldType::GetTypeString(
                                                         t_1.p(),
-                                                        &raw const struct_field_type,
+                                                        struct_field_type,
                                                         kAsStoredInHeap
                                                     ));
                                                     t_1.live()
@@ -802,12 +802,12 @@ pub unsafe fn GenerateGetPropsChunkForField(
         })
     };
     // The number of values and property kind for non-indexed properties:
-    let mut count_value = rt::room!(string);
-    string::ctor_0(&raw mut count_value, c"1".as_ptr(), rt::zeroed!(allocator_i8));
-    let _count_value = rt::guard(&raw mut count_value);
-    let mut property_kind = rt::room!(string);
-    string::ctor_0(&raw mut property_kind, c"d::PropertyKind::kSingle".as_ptr(), rt::zeroed!(allocator_i8));
-    let _property_kind = rt::guard(&raw mut property_kind);
+    rt::local!(count_value, string);
+    string::ctor_0(count_value, c"1".as_ptr(), rt::zeroed!(allocator_i8));
+    let _count_value = rt::guard(count_value);
+    rt::local!(property_kind, string);
+    string::ctor_0(property_kind, c"d::PropertyKind::kSingle".as_ptr(), rt::zeroed!(allocator_i8));
+    let _property_kind = rt::guard(property_kind);
     // If the field is indexed, emit a fetch of the array length, and change
     // count_value and property_kind to be the correct values for an array.
     if optional_ClassFieldIndexInfo::to_bool(&raw const (*field).index) {
@@ -860,7 +860,7 @@ pub unsafe fn GenerateGetPropsChunkForField(
         {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut property_kind, {
+            string::__Cr_op_assign_string_ref_7549b(property_kind, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_5.p(),
                     {
@@ -875,9 +875,9 @@ pub unsafe fn GenerateGetPropsChunkForField(
         {
             rt::temp!(t_7, string);
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(get_props_impl, c"  if (".as_ptr()), &raw const validity), c" == d::MemoryAccessResult::kOk) {\n".as_ptr()), c"    result.push_back(std::make_unique<ObjectProperty>(\"".as_ptr()), &raw const (*field).name_and_type.name), c"\", ".as_ptr()), {
-                rt::ok!(DebugFieldType::GetTypeString(t_7.p(), &raw const debug_field_type, kAsStoredInHeap));
+                rt::ok!(DebugFieldType::GetTypeString(t_7.p(), debug_field_type, kAsStoredInHeap));
                 t_7.live()
-            }), c", ".as_ptr()), c"address_ - i::kHeapObjectTag + std::get<1>(".as_ptr()), &raw const value), c"), ".as_ptr()), c"std::get<2>(".as_ptr()), &raw const value), c")".as_ptr()), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(&raw const debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), &raw const property_kind), c"));\n".as_ptr()), c"  }\n".as_ptr())
+            }), c", ".as_ptr()), c"address_ - i::kHeapObjectTag + std::get<1>(".as_ptr()), &raw const value), c"), ".as_ptr()), c"std::get<2>(".as_ptr()), &raw const value), c")".as_ptr()), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr()), c"  }\n".as_ptr())
         };
         return;
     }
@@ -885,12 +885,12 @@ pub unsafe fn GenerateGetPropsChunkForField(
         rt::temp!(t_8, string);
         rt::temp!(t_9, string);
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(get_props_impl, c"  result.push_back(std::make_unique<ObjectProperty>(\"".as_ptr()), &raw const (*field).name_and_type.name), c"\", ".as_ptr()), {
-            rt::ok!(DebugFieldType::GetTypeString(t_8.p(), &raw const debug_field_type, kAsStoredInHeap));
+            rt::ok!(DebugFieldType::GetTypeString(t_8.p(), debug_field_type, kAsStoredInHeap));
             t_8.live()
         }), c", ".as_ptr()), {
-            DebugFieldType::GetAddressGetter(t_9.p(), &raw mut debug_field_type);
+            DebugFieldType::GetAddressGetter(t_9.p(), debug_field_type);
             t_9.live()
-        }), c"(), ".as_ptr()), &raw const count_value), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(&raw const debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), &raw const property_kind), c"));\n".as_ptr())
+        }), c"(), ".as_ptr()), count_value), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr())
     };
 }
 
@@ -949,9 +949,9 @@ pub unsafe fn GenerateClassDebugReader(
     if ClassType::HasUndefinedLayout(type_) {
         return;
     }
-    let mut name = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut name, AggregateType::name(type_ as *const AggregateType));
-    let _name = rt::guard(&raw mut name);
+    rt::local!(name, string);
+    string::__Cr_ctor_string_ref_366d5(name, AggregateType::name(type_ as *const AggregateType));
+    let _name = rt::guard(name);
     let mut super_name = rt::room!(string);
     if super_type.is_null() {
         string::ctor_0(&raw mut super_name, c"Object".as_ptr(), rt::zeroed!(allocator_i8));
@@ -967,7 +967,7 @@ pub unsafe fn GenerateClassDebugReader(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(h_contents, c"\nclass Tq".as_ptr()),
-                    &raw const name,
+                    name,
                 ),
                 c" : public Tq".as_ptr(),
             ),
@@ -981,7 +981,7 @@ pub unsafe fn GenerateClassDebugReader(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(h_contents, c"  inline Tq".as_ptr()),
-                    &raw const name,
+                    name,
                 ),
                 c"(uintptr_t address) : Tq".as_ptr(),
             ),
@@ -993,38 +993,32 @@ pub unsafe fn GenerateClassDebugReader(
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nconst char* Tq".as_ptr()),
-            &raw const name,
+            name,
         ),
         c"::GetName() const {\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(cc_contents, c"  return \"v8::internal::".as_ptr()),
-            &raw const name,
+            name,
         ),
         c"\";\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"}\n".as_ptr());
     op_shl_char_traits_i8_i8_ptr(
-        op_shl_i8_char_traits_i8_allocator_i8(
-            op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nvoid Tq".as_ptr()),
-            &raw const name,
-        ),
+        op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nvoid Tq".as_ptr()), name),
         c"::Visit(TqObjectVisitor* visitor) const {\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(cc_contents, c"  visitor->Visit".as_ptr()),
-            &raw const name,
+            name,
         ),
         c"(this);\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"}\n".as_ptr());
     op_shl_char_traits_i8_i8_ptr(
-        op_shl_i8_char_traits_i8_allocator_i8(
-            op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nbool Tq".as_ptr()),
-            &raw const name,
-        ),
+        op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nbool Tq".as_ptr()), name),
         c"::IsSuperclassOf(const TqObject* other) const {\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(
@@ -1033,7 +1027,7 @@ pub unsafe fn GenerateClassDebugReader(
                 cc_contents,
                 c"  return GetName() != other->GetName() && dynamic_cast<const Tq".as_ptr(),
             ),
-            &raw const name,
+            name,
         ),
         c"*>(other) != nullptr;\n".as_ptr(),
     );
@@ -1046,11 +1040,11 @@ pub unsafe fn GenerateClassDebugReader(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(visitor, c"  virtual void Visit".as_ptr()),
-                    &raw const name,
+                    name,
                 ),
                 c"(const Tq".as_ptr(),
             ),
-            &raw const name,
+            name,
         ),
         c"* object) {\n".as_ptr(),
     );
@@ -1062,7 +1056,7 @@ pub unsafe fn GenerateClassDebugReader(
         c"(object);\n".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(visitor, c"  }\n".as_ptr());
-    rt::large!(get_props_impl, stringstream);
+    rt::local!(get_props_impl, stringstream);
     stringstream::ctor(get_props_impl);
     let _get_props_impl = rt::guard(get_props_impl);
     let range_1: *const vector_Field = rt::ok!(AggregateType::fields(type_ as *const AggregateType));
@@ -1071,13 +1065,13 @@ pub unsafe fn GenerateClassDebugReader(
             continue;
         }
         if (*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
-            GenerateFieldAddressAccessor(field, &raw const name, h_contents, cc_contents);
-            rt::ok!(GenerateFieldValueAccessor(field, &raw const name, h_contents, cc_contents));
+            GenerateFieldAddressAccessor(field, name, h_contents, cc_contents);
+            rt::ok!(GenerateFieldValueAccessor(field, name, h_contents, cc_contents));
         }
         {
             rt::temp!(t_1, string);
             rt::ok!(GenerateGetPropsChunkForField(field, (get_props_impl as *mut u8).add(16) as *mut ostream, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const name);
+                string::__Cr_ctor_string_ref_366d5(t_1.p(), name);
                 t_1.live()
             }));
         }
@@ -1086,7 +1080,7 @@ pub unsafe fn GenerateClassDebugReader(
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(cc_contents, c"\nstd::vector<std::unique_ptr<ObjectProperty>> Tq".as_ptr()),
-            &raw const name,
+            name,
         ),
         c"::GetProperties(d::MemoryAccessor accessor) const {\n".as_ptr(),
     );
@@ -1115,13 +1109,13 @@ pub unsafe fn GenerateClassDebugReader(
 
 impl ImplementationVisitor {
     pub unsafe fn GenerateClassDebugReaders(this: *mut Self, output_directory: *const string) {
-        let mut file_name = rt::room!(string);
-        string::ctor_0(&raw mut file_name, c"class-debug-readers".as_ptr(), rt::zeroed!(allocator_i8));
-        let _file_name = rt::guard(&raw mut file_name);
-        rt::large!(h_contents, stringstream);
+        rt::local!(file_name, string);
+        string::ctor_0(file_name, c"class-debug-readers".as_ptr(), rt::zeroed!(allocator_i8));
+        let _file_name = rt::guard(file_name);
+        rt::local!(h_contents, stringstream);
         stringstream::ctor(h_contents);
         let _h_contents = rt::guard(h_contents);
-        rt::large!(cc_contents, stringstream);
+        rt::local!(cc_contents, stringstream);
         stringstream::ctor(cc_contents);
         let _cc_contents = rt::guard(cc_contents);
         op_shl_char_traits_i8_i8_ptr(
@@ -1141,19 +1135,15 @@ impl ImplementationVisitor {
             c"// space and must be read using a callback function.\n\n".as_ptr(),
         );
         {
-            let mut include_guard = rt::room!(IncludeGuardScope);
+            rt::local!(include_guard, IncludeGuardScope);
             {
                 rt::temp!(t_1, string);
-                IncludeGuardScope::ctor(&raw mut include_guard, (h_contents as *mut u8).add(16) as *mut ostream, {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                        t_1.p(),
-                        &raw const file_name,
-                        c".h".as_ptr(),
-                    );
+                IncludeGuardScope::ctor(include_guard, (h_contents as *mut u8).add(16) as *mut ostream, {
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), file_name, c".h".as_ptr());
                     t_1.live()
                 });
             }
-            let _include_guard = rt::guard(&raw mut include_guard);
+            let _include_guard = rt::guard(include_guard);
             op_shl_char_traits_i8_i8_ptr(
                 (h_contents as *mut u8).add(16) as *mut ostream,
                 c"#include <cstdint>\n".as_ptr(),
@@ -1201,7 +1191,7 @@ impl ImplementationVisitor {
                         (cc_contents as *mut u8).add(16) as *mut ostream,
                         c"#include \"torque-generated/".as_ptr(),
                     ),
-                    &raw const file_name,
+                    file_name,
                 ),
                 c".h\"\n\n".as_ptr(),
             );
@@ -1218,11 +1208,11 @@ impl ImplementationVisitor {
                 (cc_contents as *mut u8).add(16) as *mut ostream,
                 c"namespace i = v8::internal;\n\n".as_ptr(),
             );
-            let mut h_namespaces = rt::room!(NamespaceScope);
+            rt::local!(h_namespaces, NamespaceScope);
             {
                 rt::temp!(t_3, [string; 3]);
                 NamespaceScope::ctor(
-                    &raw mut h_namespaces,
+                    h_namespaces,
                     (h_contents as *mut u8).add(16) as *mut ostream,
                     initializer_list_string {
                         __begin_: {
@@ -1242,12 +1232,12 @@ impl ImplementationVisitor {
                     },
                 );
             }
-            let _h_namespaces = rt::guard(&raw mut h_namespaces);
-            let mut cc_namespaces = rt::room!(NamespaceScope);
+            let _h_namespaces = rt::guard(h_namespaces);
+            rt::local!(cc_namespaces, NamespaceScope);
             {
                 rt::temp!(t_5, [string; 3]);
                 NamespaceScope::ctor(
-                    &raw mut cc_namespaces,
+                    cc_namespaces,
                     (cc_contents as *mut u8).add(16) as *mut ostream,
                     initializer_list_string {
                         __begin_: {
@@ -1267,8 +1257,8 @@ impl ImplementationVisitor {
                     },
                 );
             }
-            let _cc_namespaces = rt::guard(&raw mut cc_namespaces);
-            rt::large!(visitor, stringstream);
+            let _cc_namespaces = rt::guard(cc_namespaces);
+            rt::local!(visitor, stringstream);
             stringstream::ctor(visitor);
             let _visitor = rt::guard(visitor);
             op_shl_char_traits_i8_i8_ptr(
@@ -1283,12 +1273,12 @@ impl ImplementationVisitor {
             let mut done = unordered_set_const_ClassType_ptr::new();
             let _done = rt::guard(&raw mut done);
             {
-                let mut range_2 = rt::room!(vector_const_ClassType_ptr);
-                TypeOracle::GetClasses(&raw mut range_2);
-                let ___range3 = rt::guard(&raw mut range_2);
+                rt::local!(range_2, vector_const_ClassType_ptr);
+                TypeOracle::GetClasses(range_2);
+                let ___range3 = rt::guard(range_2);
                 for type_ in rt::values(
-                    vector_const_ClassType_ptr::begin(&raw mut range_2).__i_,
-                    vector_const_ClassType_ptr::end(&raw mut range_2).__i_,
+                    vector_const_ClassType_ptr::begin(range_2).__i_,
+                    vector_const_ClassType_ptr::end(range_2).__i_,
                 ) {
                     rt::ok!(GenerateClassDebugReader(
                         type_,
@@ -1329,7 +1319,7 @@ impl ImplementationVisitor {
                                     );
                                     t_10.live()
                                 },
-                                &raw const file_name,
+                                file_name,
                             );
                             t_9.live()
                         },
@@ -1364,7 +1354,7 @@ impl ImplementationVisitor {
                                     );
                                     t_14.live()
                                 },
-                                &raw const file_name,
+                                file_name,
                             );
                             t_13.live()
                         },

@@ -282,9 +282,9 @@ impl BasicCrossThreadPersistent_const_GCed_4fa2 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -314,9 +314,9 @@ impl BasicCrossThreadPersistent_const_GCed_1d10 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -346,9 +346,9 @@ impl BasicCrossThreadPersistent_Child_5888 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -378,9 +378,9 @@ impl BasicCrossThreadPersistent_Child_e950 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -410,9 +410,9 @@ impl BasicCrossThreadPersistent_cf97 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -442,9 +442,9 @@ impl BasicCrossThreadPersistent_3b10 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -474,9 +474,9 @@ impl BasicCrossThreadPersistent_DerivedGCed_74c2 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -506,9 +506,9 @@ impl BasicCrossThreadPersistent_DerivedGCed_7de3 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -538,9 +538,9 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -570,9 +570,9 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -602,9 +602,9 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -634,9 +634,9 @@ impl BasicCrossThreadPersistent_GCed_7daa {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -666,9 +666,9 @@ impl BasicCrossThreadPersistent_GCed_1_85ff {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -698,9 +698,9 @@ impl BasicCrossThreadPersistent_GCed_1_1c30 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -730,9 +730,9 @@ impl BasicCrossThreadPersistent_IncompleteType_40b0 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -762,9 +762,9 @@ impl BasicCrossThreadPersistent_IncompleteType_162e {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -794,9 +794,9 @@ impl BasicCrossThreadPersistent_Parent_a029 {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -826,9 +826,9 @@ impl BasicCrossThreadPersistent_Parent_05db {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -858,9 +858,9 @@ impl BasicCrossThreadPersistent_GCed_74bc {
         // complete type `T`. Uses double-checked locking with a simple thread-safe
         // check for a valid handle based on a node.
         if !CrossThreadPersistentBase::GetNodeSafe(this as *const CrossThreadPersistentBase).is_null() {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             let old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (GetNodeSafe()) does not acquire the lock. Recheck
             // validity while holding the lock to ensure the reference has not been
@@ -1069,9 +1069,9 @@ impl BasicCrossThreadPersistent_const_GCed_4fa2 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1089,9 +1089,9 @@ impl BasicCrossThreadPersistent_const_GCed_1d10 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             WeakCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1109,9 +1109,9 @@ impl BasicCrossThreadPersistent_DerivedGCed_74c2 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1129,9 +1129,9 @@ impl BasicCrossThreadPersistent_DerivedGCed_7de3 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             WeakCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1153,9 +1153,9 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1173,9 +1173,9 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1193,9 +1193,9 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             WeakCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1217,9 +1217,9 @@ impl BasicCrossThreadPersistent_GCed_7daa {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             WeakCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1237,9 +1237,9 @@ impl BasicCrossThreadPersistent_Parent_a029 {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1257,9 +1257,9 @@ impl BasicCrossThreadPersistent_Parent_05db {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             WeakCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1281,9 +1281,9 @@ impl BasicCrossThreadPersistent_GCed_74bc {
         if !Self::IsValid(raw as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         let region: *mut CrossThreadPersistentRegion =
             StrongCrossThreadPersistentPolicy::GetPersistentRegion(raw as *const rt::c_void);
         PersistentBase::SetNode(
@@ -1577,10 +1577,10 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, Self::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, Self::Get(other));
         this
     }
 }
@@ -1591,10 +1591,10 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, Self::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, Self::Get(other));
         this
     }
 }
@@ -1605,10 +1605,10 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, Self::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, Self::Get(other));
         this
     }
 }
@@ -1619,10 +1619,10 @@ impl BasicCrossThreadPersistent_GCed_7daa {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, Self::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, Self::Get(other));
         this
     }
 }
@@ -1633,10 +1633,10 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_DerivedGCed_74c2,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_DerivedGCed_74c2::Get(other) as *mut GCed);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_DerivedGCed_74c2::Get(other) as *mut GCed);
         this
     }
 
@@ -1645,10 +1645,10 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_GCed_e4e9,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_GCed_e4e9::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_GCed_e4e9::Get(other));
         this
     }
 }
@@ -1659,10 +1659,10 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_DerivedGCed_7de3,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_DerivedGCed_7de3::Get(other) as *mut GCed);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_DerivedGCed_7de3::Get(other) as *mut GCed);
         this
     }
 
@@ -1671,10 +1671,10 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_GCed_69a7,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_GCed_69a7::Get(other));
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_GCed_69a7::Get(other));
         this
     }
 }
@@ -1685,10 +1685,10 @@ impl BasicCrossThreadPersistent_Parent_a029 {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_Child_5888,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_Child_5888::Get(other) as *mut Parent);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_Child_5888::Get(other) as *mut Parent);
         this
     }
 }
@@ -1699,10 +1699,10 @@ impl BasicCrossThreadPersistent_Parent_05db {
         this: *mut Self,
         other: *const BasicCrossThreadPersistent_Child_e950,
     ) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, BasicCrossThreadPersistent_Child_e950::Get(other) as *mut Parent);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, BasicCrossThreadPersistent_Child_e950::Get(other) as *mut Parent);
         this
     }
 }
@@ -1717,9 +1717,9 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
             return this;
         }
         Self::Clear(this);
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         (*this).base_CrossThreadPersistentBase.base = (*other).base_CrossThreadPersistentBase.base;
         (*this).base_KeepLocationPolicy = (*other).base_KeepLocationPolicy;
         if !Self::IsValid(PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base)) {
@@ -1748,9 +1748,9 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
             return this;
         }
         Self::Clear(this);
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         (*this).base_CrossThreadPersistentBase.base = (*other).base_CrossThreadPersistentBase.base;
         (*this).base_KeepLocationPolicy = (*other).base_KeepLocationPolicy;
         if !Self::IsValid(PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base)) {
@@ -1779,9 +1779,9 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
             return this;
         }
         Self::Clear(this);
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         (*this).base_CrossThreadPersistentBase.base = (*other).base_CrossThreadPersistentBase.base;
         (*this).base_KeepLocationPolicy = (*other).base_KeepLocationPolicy;
         if !Self::IsValid(PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base)) {
@@ -1810,9 +1810,9 @@ impl BasicCrossThreadPersistent_GCed_7daa {
             return this;
         }
         Self::Clear(this);
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         (*this).base_CrossThreadPersistentBase.base = (*other).base_CrossThreadPersistentBase.base;
         (*this).base_KeepLocationPolicy = (*other).base_KeepLocationPolicy;
         if !Self::IsValid(PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base)) {
@@ -1945,10 +1945,10 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
     // \returns the handle.
     #[inline]
     pub unsafe fn op_assign_SentinelPointer(this: *mut Self, s: SentinelPointer) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, s.internal_to_GCed_ptr_GCed_const_25_09013());
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, s.internal_to_GCed_ptr_GCed_const_25_09013());
         this
     }
 }
@@ -1956,10 +1956,10 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
 impl BasicCrossThreadPersistent_GCed_e4e9 {
     #[inline]
     pub unsafe fn op_assign_SentinelPointer(this: *mut Self, s: SentinelPointer) -> *mut Self {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, s.internal_to_GCed_ptr_GCed_const_25_09013());
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, s.internal_to_GCed_ptr_GCed_const_25_09013());
         this
     }
 }
@@ -2089,12 +2089,12 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
     // Clears the stored object.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         Self::AssignSafe(
             this,
-            &raw mut guard,
+            guard,
             std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>(),
         );
     }
@@ -2103,32 +2103,32 @@ impl BasicCrossThreadPersistent_GCed_9b4e {
 impl BasicCrossThreadPersistent_GCed_69a7 {
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, std::ptr::null_mut::<GCed>());
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, std::ptr::null_mut::<GCed>());
     }
 }
 
 impl BasicCrossThreadPersistent_GCed_e4e9 {
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
-        Self::AssignSafe(this, &raw mut guard, std::ptr::null_mut::<GCed>());
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
+        Self::AssignSafe(this, guard, std::ptr::null_mut::<GCed>());
     }
 }
 
 impl BasicCrossThreadPersistent_GCed_7daa {
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         Self::AssignSafe(
             this,
-            &raw mut guard,
+            guard,
             std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>(),
         );
     }
@@ -2232,9 +2232,9 @@ impl BasicCrossThreadPersistent_GCed_7daa {
 impl BasicCrossThreadPersistent_Parent_a029 {
     #[inline]
     pub unsafe fn To_Child_fadc(ret: *mut BasicCrossThreadPersistent_Child_5888, this: *const Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         BasicCrossThreadPersistent_Child_5888::ctor(
             ret,
             rt::zeroed!(BasicCrossThreadPersistent_Child_5888_UnsafeCtorTag),
@@ -2247,9 +2247,9 @@ impl BasicCrossThreadPersistent_Parent_a029 {
 impl BasicCrossThreadPersistent_Parent_05db {
     #[inline]
     pub unsafe fn To_Child_b82d(ret: *mut BasicCrossThreadPersistent_Child_e950, this: *const Self) {
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard = rt::guard(guard);
         BasicCrossThreadPersistent_Child_e950::ctor(
             ret,
             rt::zeroed!(BasicCrossThreadPersistent_Child_e950_UnsafeCtorTag),
@@ -2527,9 +2527,9 @@ impl BasicCrossThreadPersistent_cf97 {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut Cloner_CrossThreadPersistent) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2559,9 +2559,9 @@ impl BasicCrossThreadPersistent_cf97 {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(
@@ -2578,9 +2578,9 @@ impl BasicCrossThreadPersistent_3b10 {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut Cloner_WeakCrossThreadPersistent) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2610,9 +2610,9 @@ impl BasicCrossThreadPersistent_3b10 {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(
@@ -2629,9 +2629,9 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut GCed) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2661,9 +2661,9 @@ impl BasicCrossThreadPersistent_GCed_69a7 {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(
@@ -2680,9 +2680,9 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut GCed) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2712,9 +2712,9 @@ impl BasicCrossThreadPersistent_GCed_e4e9 {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(
@@ -2731,9 +2731,9 @@ impl BasicCrossThreadPersistent_GCed_1_85ff {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut GCed_1) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2763,9 +2763,9 @@ impl BasicCrossThreadPersistent_GCed_1_85ff {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(
@@ -2782,9 +2782,9 @@ impl BasicCrossThreadPersistent_GCed_1_1c30 {
     pub unsafe fn AssignUnsafe(this: *mut Self, ptr: *mut GCed_1) {
         let mut old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
         if Self::IsValid(old_value) {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             old_value = PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base);
             // The fast path check (IsValid()) does not acquire the lock. Reload
             // the value to ensure the reference has not been cleared.
@@ -2814,9 +2814,9 @@ impl BasicCrossThreadPersistent_GCed_1_1c30 {
         if !Self::IsValid(ptr as *const rt::c_void) {
             return;
         }
-        let mut guard = rt::room!(PersistentRegionLock);
-        PersistentRegionLock::ctor(&raw mut guard);
-        let _guard_2 = rt::guard(&raw mut guard);
+        rt::local!(guard, PersistentRegionLock);
+        PersistentRegionLock::ctor(guard);
+        let _guard_2 = rt::guard(guard);
         PersistentBase::SetNode(
             &raw mut (*this).base_CrossThreadPersistentBase.base,
             CrossThreadPersistentRegion::AllocateNode(

@@ -90,17 +90,17 @@ pub unsafe fn ProcessOne(
 ) {
     Outcome::ctor(ret);
     let _outcome = rt::guard(ret);
-    let mut error = rt::room!(ParseError);
-    ParseError::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
+    rt::local!(error, ParseError);
+    ParseError::ctor(error);
+    let _error = rt::guard(error);
     let mut stopwatch = Stopwatch::new();
-    let mut tree = Parser::ParseScript(string::to_string_view(source), parse_options, &raw mut error);
+    let mut tree = Parser::ParseScript(string::to_string_view(source), parse_options, error);
     let _tree = rt::guard(&raw mut tree);
     (*ret).parse_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
     if !tree.to_bool() {
         {
             rt::temp!(t_1, string);
-            ParseError::ToString(t_1.p(), &raw const error);
+            ParseError::ToString(t_1.p(), error);
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_1.live())
         };
         _outcome.forget();
@@ -114,10 +114,10 @@ pub unsafe fn ProcessOne(
         let _analysis = rt::guard(&raw mut analysis);
         let scope_ms: f64 = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
         if (*scope_flags).dump {
-            let mut dump = rt::room!(string);
-            ScopeAnalysis::Dump(&raw mut dump, analysis.op_arrow());
-            let _dump = rt::guard(&raw mut dump);
-            fwrite(string::data(&raw mut dump) as *const rt::c_void, 1, string::size(&raw const dump), *stdout.p());
+            rt::local!(dump, string);
+            ScopeAnalysis::Dump(dump, analysis.op_arrow());
+            let _dump = rt::guard(dump);
+            fwrite(string::data(dump) as *const rt::c_void, 1, string::size(dump), *stdout.p());
             rt::printf(
                 c"%zu scopes, %zu bindings, %zu unresolved, %.2f ms\n".as_ptr(),
                 rt::va!(
@@ -148,13 +148,13 @@ pub unsafe fn ProcessOne(
         return;
     }
     Stopwatch::Restart(&raw mut stopwatch);
-    let mut printed = rt::room!(string);
-    Print(&raw mut printed, Tree::root(tree.op_arrow()) as *const Node, print_options);
-    let _printed = rt::guard(&raw mut printed);
+    rt::local!(printed, string);
+    Print(printed, Tree::root(tree.op_arrow()) as *const Node, print_options);
+    let _printed = rt::guard(printed);
     (*ret).print_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
     if do_print {
-        fwrite(string::data(&raw mut printed) as *const rt::c_void, 1, string::size(&raw const printed), *stdout.p());
-        if string::empty(&raw const printed) || *string::back(&raw mut printed) as u8 != b'\n' {
+        fwrite(string::data(printed) as *const rt::c_void, 1, string::size(printed), *stdout.p());
+        if string::empty(printed) || *string::back(printed) as u8 != b'\n' {
             fputc(b'\n' as i32, *stdout.p());
         }
     }
@@ -164,16 +164,15 @@ pub unsafe fn ProcessOne(
         plain.node_ids = false;
         let mut first = rt::room!(string);
         if plain.node_ids == (*print_options).node_ids {
-            string::__Cr_ctor_string_ref_366d5(&raw mut first, &raw const printed);
+            string::__Cr_ctor_string_ref_366d5(&raw mut first, printed);
         } else {
             Print(&raw mut first, Tree::root(tree.op_arrow()) as *const Node, &raw const plain);
         }
         let _first = rt::guard(&raw mut first);
-        let mut reparse_error = rt::room!(ParseError);
-        ParseError::ctor(&raw mut reparse_error);
-        let _reparse_error = rt::guard(&raw mut reparse_error);
-        let mut second =
-            Parser::ParseScript(string::to_string_view(&raw const first), parse_options, &raw mut reparse_error);
+        rt::local!(reparse_error, ParseError);
+        ParseError::ctor(reparse_error);
+        let _reparse_error = rt::guard(reparse_error);
+        let mut second = Parser::ParseScript(string::to_string_view(&raw const first), parse_options, reparse_error);
         let _second = rt::guard(&raw mut second);
         if !second.to_bool() {
             (*ret).fixpoint = false;
@@ -181,7 +180,7 @@ pub unsafe fn ProcessOne(
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"printed program does not reparse: ".as_ptr(), {
-                    ParseError::ToString(t_3.p(), &raw const reparse_error);
+                    ParseError::ToString(t_3.p(), reparse_error);
                     t_3.live()
                 });
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_2.live())
@@ -189,15 +188,15 @@ pub unsafe fn ProcessOne(
             _outcome.forget();
             return;
         }
-        let mut again = rt::room!(string);
-        Print(&raw mut again, Tree::root(second.op_arrow()) as *const Node, &raw const plain);
-        let _again = rt::guard(&raw mut again);
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const again, &raw const first) {
+        rt::local!(again, string);
+        Print(again, Tree::root(second.op_arrow()) as *const Node, &raw const plain);
+        let _again = rt::guard(again);
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(again, &raw const first) {
             (*ret).fixpoint = false;
             // Find the first differing line for the report.
             let mut pos: usize = 0;
-            let limit: usize = string::size(&raw const first).min(string::size(&raw const again));
-            while pos < limit && *string::op_index(&raw mut first, pos) == *string::op_index(&raw mut again, pos) {
+            let limit: usize = string::size(&raw const first).min(string::size(again));
+            while pos < limit && *string::op_index(&raw mut first, pos) == *string::op_index(again, pos) {
                 pos = pos.wrapping_add(1);
             }
             let mut line: i32 = 0;
@@ -207,7 +206,7 @@ pub unsafe fn ProcessOne(
                 string::rfind(&raw const first, b'\n' as i8, if pos == 0 { 0 } else { pos.wrapping_sub(1) });
             line_start = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
             let line_end = string::find(&raw const first, b'\n' as i8, pos);
-            let line_end2 = string::find(&raw const again, b'\n' as i8, pos);
+            let line_end2 = string::find(again, b'\n' as i8, pos);
             {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
@@ -223,7 +222,7 @@ pub unsafe fn ProcessOne(
                             t_5.live()
                         }),
                         string::c_str({
-                            string::substr(t_6.p(), &raw const again, line_start, line_end2.wrapping_sub(line_start));
+                            string::substr(t_6.p(), again, line_start, line_end2.wrapping_sub(line_start));
                             t_6.live()
                         })
                     ),
@@ -260,55 +259,55 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
     scope_flags.dump = Flags::GetBool(flags, string_view { __data_: c"scopes".as_ptr(), __size_: 6 }, false);
     if Flags::Has(flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }) {
         scope_flags.rename = true;
-        let mut which = rt::room!(string);
+        rt::local!(which, string);
         {
             rt::temp!(t_1, string);
-            Flags::GetString(&raw mut which, flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }, {
+            Flags::GetString(which, flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }, {
                 string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
             });
         }
-        let _which = rt::guard(&raw mut which);
-        scope_flags.rename_scope = if op_eq_i8_char_traits_i8_allocator_i8(&raw const which, c"all".as_ptr()) {
+        let _which = rt::guard(which);
+        scope_flags.rename_scope = if op_eq_i8_char_traits_i8_allocator_i8(which, c"all".as_ptr()) {
             rename_scope::kAll
         } else {
             rename_scope::kVariables
         };
         do_print = do_print || !scope_flags.dump;
     }
-    let mut inline_source = rt::room!(string);
+    rt::local!(inline_source, string);
     {
         rt::temp!(t_2, string);
-        Flags::GetString(&raw mut inline_source, flags, string_view { __data_: c"source".as_ptr(), __size_: 6 }, {
+        Flags::GetString(inline_source, flags, string_view { __data_: c"source".as_ptr(), __size_: 6 }, {
             string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_2.live()
         });
     }
-    let _inline_source = rt::guard(&raw mut inline_source);
+    let _inline_source = rt::guard(inline_source);
     let mut inputs = vector_pair_string_string::new();
     let _inputs = rt::guard(&raw mut inputs);
     if Flags::Has(flags, string_view { __data_: c"source".as_ptr(), __size_: 6 }) {
         vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1084_e1ee8(
             &raw mut inputs,
             c"<source>".as_ptr() as *const [i8; 9],
-            &raw mut inline_source,
+            inline_source,
         );
     }
     let range_1: *const vector_string = Flags::positional(flags);
     for path in
         rt::each(vector_string::__Cr_begin_const_912fb(range_1).__i_, vector_string::__Cr_end_const_a4519(range_1).__i_)
     {
-        let mut contents = rt::room!(string);
-        string::ctor(&raw mut contents);
-        let _contents = rt::guard(&raw mut contents);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !ReadFileToString(path, &raw mut contents, &raw mut error) {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        rt::local!(contents, string);
+        string::ctor(contents);
+        let _contents = rt::guard(contents);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !ReadFileToString(path, contents, error) {
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
             return kExitFailure;
         }
-        vector_pair_string_string::emplace_back_string_ref_string(&raw mut inputs, path, &raw mut contents);
+        vector_pair_string_string::emplace_back_string_ref_string(&raw mut inputs, path, contents);
     }
     if vector_pair_string_string::__Cr_empty_const_7a811(&raw const inputs) {
         fputs(kUsage.p() as *const i8, *stderr.p());
@@ -324,9 +323,9 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
             let parts: *const pair_string_string = begin_2.op_deref();
             let name: *const string = get_0_string_string(parts);
             let source: *const string = get_1_string_string(parts);
-            let mut outcome = rt::room!(Outcome);
+            rt::local!(outcome, Outcome);
             ProcessOne(
-                &raw mut outcome,
+                outcome,
                 name,
                 source,
                 &raw const parse_options,
@@ -335,37 +334,37 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
                 do_fixpoint,
                 &raw const scope_flags,
             );
-            let _outcome = rt::guard(&raw mut outcome);
-            total_nodes = total_nodes.wrapping_add(outcome.nodes);
-            total_parse_ms += outcome.parse_ms;
-            if !outcome.parsed {
+            let _outcome = rt::guard(outcome);
+            total_nodes = total_nodes.wrapping_add((*outcome).nodes);
+            total_parse_ms += (*outcome).parse_ms;
+            if !(*outcome).parsed {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const outcome.message)),
+                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
                 );
                 break 'next;
             }
-            if !outcome.fixpoint {
+            if !(*outcome).fixpoint {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const outcome.message)),
+                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
                 );
                 break 'next;
             }
             if !quiet && !do_print {
-                rt::printf(c"OK   %s: %zu nodes\n".as_ptr(), rt::va!(string::c_str(name), outcome.nodes));
+                rt::printf(c"OK   %s: %zu nodes\n".as_ptr(), rt::va!(string::c_str(name), (*outcome).nodes));
             }
             if stats {
                 rt::printf(
                     c"     %s: parse %.2f ms, print %.2f ms, %.1f MB/s\n".as_ptr(),
                     rt::va!(
                         string::c_str(name),
-                        outcome.parse_ms,
-                        outcome.print_ms,
-                        if outcome.parse_ms > 0.0 {
-                            string::size(source) as f64 / 1e6 / (outcome.parse_ms / 1000.0)
+                        (*outcome).parse_ms,
+                        (*outcome).print_ms,
+                        if (*outcome).parse_ms > 0.0 {
+                            string::size(source) as f64 / 1e6 / ((*outcome).parse_ms / 1000.0)
                         } else {
                             0.0f64
                         }

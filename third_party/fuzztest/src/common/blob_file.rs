@@ -488,11 +488,11 @@ impl SimpleBlobFileWriter {
             );
             return;
         }
-        let mut packed = rt::room!(vector_u8);
-        PackBytesForAppendFile(&raw mut packed, blob);
-        let _packed = rt::guard(&raw mut packed);
+        rt::local!(packed, vector_u8);
+        PackBytesForAppendFile(packed, blob);
+        let _packed = rt::guard(packed);
         {
-            RemoteFileAppend(ret, (*this).file_, Span_const_u8::new_vector_u8_void_vector_u8_i32(&raw const packed));
+            RemoteFileAppend(ret, (*this).file_, Span_const_u8::new_vector_u8_void_vector_u8_i32(packed));
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
                 _status_value.forget();
@@ -706,12 +706,12 @@ impl DefaultBlobFileReader {
 pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
     *ret = vector_u8::new();
     let _res = rt::guard(ret);
-    let mut hash = rt::room!(string);
-    Hash_Span_const_u8(&raw mut hash, blob);
-    let _hash = rt::guard(&raw mut hash);
+    rt::local!(hash, string);
+    Hash_Span_const_u8(hash, blob);
+    let _hash = rt::guard(hash);
     loop {
         let absl_log_internal_check_op_result =
-            Check_EQImpl_usize_usize(&string::size(&raw const hash), &kHashLen, c"hash.size() == kHashLen".as_ptr());
+            Check_EQImpl_usize_usize(&string::size(hash), &kHashLen, c"hash.size() == kHashLen".as_ptr());
         if absl_log_internal_check_op_result.is_null() {
             break;
         }
@@ -727,7 +727,7 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
         }
     }
     let size: usize = blob.size();
-    rt::large!(size_bytes, [u8; 8]);
+    rt::local!(size_bytes, [u8; 8]);
     (size_bytes as *mut usize).write_unaligned(size);
     vector_u8::insert_const_u8_ptr_0(
         ret,
@@ -738,8 +738,8 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
     vector_u8::insert___wrap_iter_i8_ptr_0(
         ret,
         __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
-        string::begin(&raw mut hash),
-        string::end(&raw mut hash),
+        string::begin(hash),
+        string::end(hash),
     );
     vector_u8::insert_u8_ptr_0(
         ret,
@@ -783,14 +783,9 @@ pub unsafe fn UnpackBytesFromAppendFile(
         if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < kHashLen {
             return;
         }
-        let mut hash = rt::room!(string);
-        string::ctor___wrap_iter_const_u8_ptr_0(
-            &raw mut hash,
-            pos,
-            pos.op_add(kHashLen as isize),
-            rt::zeroed!(allocator_i8),
-        );
-        let _hash = rt::guard(&raw mut hash);
+        rt::local!(hash, string);
+        string::ctor___wrap_iter_const_u8_ptr_0(hash, pos, pos.op_add(kHashLen as isize), rt::zeroed!(allocator_i8));
+        let _hash = rt::guard(hash);
         __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kHashLen as isize);
         if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < size_of::<usize>() {
             return;
@@ -800,9 +795,9 @@ pub unsafe fn UnpackBytesFromAppendFile(
         if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < size {
             return;
         }
-        let mut ba = rt::room!(vector_u8);
-        vector_u8::ctor___wrap_iter_const_u8_ptr_0(&raw mut ba, pos, pos.op_add(size as isize));
-        let _ba = rt::guard(&raw mut ba);
+        rt::local!(ba, vector_u8);
+        vector_u8::ctor___wrap_iter_const_u8_ptr_0(ba, pos, pos.op_add(size as isize));
+        let _ba = rt::guard(ba);
         __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, size as isize);
         if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < kMagicLen {
             return;
@@ -813,16 +808,16 @@ pub unsafe fn UnpackBytesFromAppendFile(
         __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kMagicLen as isize);
         if {
             rt::temp!(t_1, string);
-            Hash_Span_const_u8(t_1.p(), Span_const_u8::new_vector_u8_void_vector_u8_i32(&raw const ba));
-            !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const hash, t_1.live())
+            Hash_Span_const_u8(t_1.p(), Span_const_u8::new_vector_u8_void_vector_u8_i32(ba));
+            !op_eq_i8_char_traits_i8_allocator_i8_string_ref(hash, t_1.live())
         } {
             continue;
         }
         if !unpacked.is_null() {
-            vector_vector_u8::push_back(unpacked, &raw mut ba);
+            vector_vector_u8::push_back(unpacked, ba);
         }
         if !hashes.is_null() {
-            vector_string::__Cr_push_back_string_ref_206d1(hashes, &raw mut hash);
+            vector_string::__Cr_push_back_string_ref_206d1(hashes, hash);
         }
     }
 }

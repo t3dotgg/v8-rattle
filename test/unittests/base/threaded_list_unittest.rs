@@ -760,9 +760,9 @@ impl ThreadedListTest_AppendOutOfScope_Test {
         let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut (*this).base.list), 5);
         rt::check!(_cmp, V8_Fatal, c"list.LengthForTest() == 5");
         {
-            let mut scoped_extra_test_list = rt::room!(ThreadedListBase_fd94);
-            ThreadedListBase_fd94::ctor(&raw mut scoped_extra_test_list);
-            ThreadedListBase_fd94::Append(&raw mut (*this).base.list, &raw mut scoped_extra_test_list);
+            rt::local!(scoped_extra_test_list, ThreadedListBase_fd94);
+            ThreadedListBase_fd94::ctor(scoped_extra_test_list);
+            ThreadedListBase_fd94::Append(&raw mut (*this).base.list, scoped_extra_test_list);
         }
         ThreadedListBase_fd94::Add(&raw mut (*this).base.list, &raw mut local_extra_test_node_0);
         ThreadedListBase_fd94::Verify(&raw const (*this).base.list);
@@ -1103,26 +1103,25 @@ pub static ThreadedListTest_MoveAssign_Test_VTABLE: rt::Const<(rt::VTable<Thread
 
 impl ThreadedListTest_MoveAssign_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut m_list = rt::room!(ThreadedListBase_fd94);
-        ThreadedListBase_fd94::ctor(&raw mut m_list);
+        rt::local!(m_list, ThreadedListBase_fd94);
+        ThreadedListBase_fd94::ctor(m_list);
         let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut (*this).base.extra_test_list), 3);
         rt::check!(_cmp, V8_Fatal, c"extra_test_list.LengthForTest() == 3");
-        ThreadedListBase_fd94::op_assign(&raw mut m_list, &raw mut (*this).base.extra_test_list);
-        ThreadedListBase_fd94::Verify(&raw const m_list);
-        let _cmp =
-            CmpEQImpl_864c(ThreadedListBase_fd94::first(&raw const m_list), &raw mut (*this).base.extra_test_node_0);
+        ThreadedListBase_fd94::op_assign(m_list, &raw mut (*this).base.extra_test_list);
+        ThreadedListBase_fd94::Verify(m_list);
+        let _cmp = CmpEQImpl_864c(ThreadedListBase_fd94::first(m_list), &raw mut (*this).base.extra_test_node_0);
         rt::check!(_cmp, V8_Fatal, c"m_list.first() == &extra_test_node_0");
-        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut m_list), 3);
+        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(m_list), 3);
         rt::check!(_cmp, V8_Fatal, c"m_list.LengthForTest() == 3");
         // move assign from empty list
         ThreadedListBase_fd94::Clear(&raw mut (*this).base.extra_test_list);
         let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut (*this).base.extra_test_list), 0);
         rt::check!(_cmp, V8_Fatal, c"extra_test_list.LengthForTest() == 0");
-        ThreadedListBase_fd94::op_assign(&raw mut m_list, &raw mut (*this).base.extra_test_list);
-        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut m_list), 0);
+        ThreadedListBase_fd94::op_assign(m_list, &raw mut (*this).base.extra_test_list);
+        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(m_list), 0);
         rt::check!(_cmp, V8_Fatal, c"m_list.LengthForTest() == 0");
-        ThreadedListBase_fd94::Verify(&raw const m_list);
-        rt::check!(ThreadedListBase_fd94::first(&raw const m_list).is_null(), V8_Fatal, c"(m_list.first()) == nullptr");
+        ThreadedListBase_fd94::Verify(m_list);
+        rt::check!(ThreadedListBase_fd94::first(m_list).is_null(), V8_Fatal, c"(m_list.first()) == nullptr");
     }
 
     #[inline]
@@ -1221,28 +1220,23 @@ impl ThreadedListTest_MoveCtor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut (*this).base.extra_test_list), 3);
         rt::check!(_cmp, V8_Fatal, c"extra_test_list.LengthForTest() == 3");
-        let mut m_list = rt::room!(ThreadedListBase_fd94);
-        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(&raw mut m_list, &raw mut (*this).base.extra_test_list);
-        ThreadedListBase_fd94::Verify(&raw const m_list);
-        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut m_list), 3);
+        rt::local!(m_list, ThreadedListBase_fd94);
+        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(m_list, &raw mut (*this).base.extra_test_list);
+        ThreadedListBase_fd94::Verify(m_list);
+        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(m_list), 3);
         rt::check!(_cmp, V8_Fatal, c"m_list.LengthForTest() == 3");
-        let _cmp =
-            CmpEQImpl_864c(ThreadedListBase_fd94::first(&raw const m_list), &raw mut (*this).base.extra_test_node_0);
+        let _cmp = CmpEQImpl_864c(ThreadedListBase_fd94::first(m_list), &raw mut (*this).base.extra_test_node_0);
         rt::check!(_cmp, V8_Fatal, c"m_list.first() == &extra_test_node_0");
         // move construct from empty list
         ThreadedListBase_fd94::Clear(&raw mut (*this).base.extra_test_list);
         let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut (*this).base.extra_test_list), 0);
         rt::check!(_cmp, V8_Fatal, c"extra_test_list.LengthForTest() == 0");
-        let mut m_list2 = rt::room!(ThreadedListBase_fd94);
-        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(&raw mut m_list2, &raw mut (*this).base.extra_test_list);
-        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(&raw mut m_list2), 0);
+        rt::local!(m_list2, ThreadedListBase_fd94);
+        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(m_list2, &raw mut (*this).base.extra_test_list);
+        let _cmp = CmpEQImpl_i32_i32(ThreadedListBase_fd94::LengthForTest(m_list2), 0);
         rt::check!(_cmp, V8_Fatal, c"m_list2.LengthForTest() == 0");
-        ThreadedListBase_fd94::Verify(&raw const m_list2);
-        rt::check!(
-            ThreadedListBase_fd94::first(&raw const m_list2).is_null(),
-            V8_Fatal,
-            c"(m_list2.first()) == nullptr"
-        );
+        ThreadedListBase_fd94::Verify(m_list2);
+        rt::check!(ThreadedListBase_fd94::first(m_list2).is_null(), V8_Fatal, c"(m_list2.first()) == nullptr");
     }
 
     #[inline]
@@ -1613,16 +1607,16 @@ pub static ThreadedListTest_IterComp_Test_VTABLE: rt::Const<(rt::VTable<Threaded
 
 impl ThreadedListTest_IterComp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut c_list = rt::room!(ThreadedListBase_fd94);
-        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(&raw mut c_list, &raw mut (*this).base.extra_test_list);
+        rt::local!(c_list, ThreadedListBase_fd94);
+        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(c_list, &raw mut (*this).base.extra_test_list);
         let mut found_first = false;
-        let mut iter = ThreadedListBase_fd94::begin(&raw mut c_list);
+        let mut iter = ThreadedListBase_fd94::begin(c_list);
         while !{
-            let a_1 = ThreadedListBase_fd94::end(&raw mut c_list);
+            let a_1 = ThreadedListBase_fd94::end(c_list);
             iter.op_eq(a_1)
         } {
             // This triggers the operator== on the iterator
-            if iter.op_eq(ThreadedListBase_fd94::begin(&raw mut c_list)) {
+            if iter.op_eq(ThreadedListBase_fd94::begin(c_list)) {
                 found_first = true;
             }
             ThreadedListBase_fd94_Iterator_::op_inc(&raw mut iter);
@@ -1725,16 +1719,16 @@ pub static ThreadedListTest_ConstIterComp_Test_VTABLE: rt::Const<(
 
 impl ThreadedListTest_ConstIterComp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut c_list = rt::room!(ThreadedListBase_fd94);
-        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(&raw mut c_list, &raw mut (*this).base.extra_test_list);
+        rt::local!(c_list, ThreadedListBase_fd94);
+        ThreadedListBase_fd94::ctor_ThreadedListBase_fd94_ref(c_list, &raw mut (*this).base.extra_test_list);
         let mut found_first = false;
-        let mut iter = ThreadedListBase_fd94::begin_const(&raw const c_list);
+        let mut iter = ThreadedListBase_fd94::begin_const(c_list);
         while !{
-            let a_1 = ThreadedListBase_fd94::end_const(&raw const c_list);
+            let a_1 = ThreadedListBase_fd94::end_const(c_list);
             iter.op_eq(a_1)
         } {
             // This triggers the operator== on the iterator
-            if iter.op_eq(ThreadedListBase_fd94::begin_const(&raw const c_list)) {
+            if iter.op_eq(ThreadedListBase_fd94::begin_const(c_list)) {
                 found_first = true;
             }
             ThreadedListBase_fd94_ConstIterator::op_inc(&raw mut iter);

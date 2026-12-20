@@ -104,12 +104,12 @@ pub static ZoneTest_8ByteAlignment_Test_VTABLE: rt::Const<(rt::VTable<ZoneTest_8
 
 impl ZoneTest_8ByteAlignment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         for i in 0..16usize {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -117,7 +117,7 @@ impl ZoneTest_8ByteAlignment_Test {
                     &raw mut gtest_ar,
                     c"reinterpret_cast<intptr_t>(zone.Allocate<ZoneTestTag>(i)) % 8".as_ptr(),
                     c"0".as_ptr(),
-                    &(Zone::Allocate_ZoneTestTag(&raw mut zone, i) as usize as isize % 8),
+                    &(Zone::Allocate_ZoneTestTag(zone, i) as usize as isize % 8),
                     &0,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);

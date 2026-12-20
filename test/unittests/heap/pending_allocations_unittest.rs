@@ -70,14 +70,11 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             return;
         }
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
-        let mut young = rt::room!(YoungPendingAllocations);
-        YoungPendingAllocations::ctor(
-            &raw mut young,
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-        );
-        let _young = rt::guard(&raw mut young);
+        rt::local!(young, YoungPendingAllocations);
+        YoungPendingAllocations::ctor(young, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let _young = rt::guard(young);
         let mut snap = YoungPendingAllocations_Snapshot::new();
-        YoungPendingAllocations::UpdateSnapshotIfOutdated(&raw const young, &raw mut snap);
+        YoungPendingAllocations::UpdateSnapshotIfOutdated(young, &raw mut snap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations_Snapshot::Contains(
@@ -120,8 +117,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations::ContainsSynchronized(
-                    &raw const young,
-                    100,
+                    young, 100,
                 )),
                 expected_result: false,
             };
@@ -183,8 +179,8 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                 }
             }
         }
-        YoungPendingAllocations::UpdateLab(&raw mut young, 100, 200);
-        YoungPendingAllocations::UpdateSnapshotIfOutdated(&raw const young, &raw mut snap);
+        YoungPendingAllocations::UpdateLab(young, 100, 200);
+        YoungPendingAllocations::UpdateSnapshotIfOutdated(young, &raw mut snap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations_Snapshot::Contains(
@@ -305,8 +301,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations::ContainsSynchronized(
-                    &raw const young,
-                    150,
+                    young, 150,
                 )),
                 expected_result: true,
             };
@@ -368,8 +363,8 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                 }
             }
         }
-        YoungPendingAllocations::UpdateLargeObject(&raw mut young, 300);
-        YoungPendingAllocations::UpdateSnapshotIfOutdated(&raw const young, &raw mut snap);
+        YoungPendingAllocations::UpdateLargeObject(young, 300);
+        YoungPendingAllocations::UpdateSnapshotIfOutdated(young, &raw mut snap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations_Snapshot::Contains(
@@ -490,8 +485,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations::ContainsSynchronized(
-                    &raw const young,
-                    300,
+                    young, 300,
                 )),
                 expected_result: true,
             };
@@ -553,8 +547,8 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                 }
             }
         }
-        YoungPendingAllocations::RemoveLab(&raw mut young);
-        YoungPendingAllocations::UpdateSnapshotIfOutdated(&raw const young, &raw mut snap);
+        YoungPendingAllocations::RemoveLab(young);
+        YoungPendingAllocations::UpdateSnapshotIfOutdated(young, &raw mut snap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations_Snapshot::Contains(
@@ -660,8 +654,8 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                 }
             }
         }
-        YoungPendingAllocations::RemoveLargeObject(&raw mut young);
-        YoungPendingAllocations::UpdateSnapshotIfOutdated(&raw const young, &raw mut snap);
+        YoungPendingAllocations::RemoveLargeObject(young);
+        YoungPendingAllocations::UpdateSnapshotIfOutdated(young, &raw mut snap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations_Snapshot::Contains(
@@ -704,8 +698,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(YoungPendingAllocations::ContainsSynchronized(
-                    &raw const young,
-                    300,
+                    young, 300,
                 )),
                 expected_result: false,
             };

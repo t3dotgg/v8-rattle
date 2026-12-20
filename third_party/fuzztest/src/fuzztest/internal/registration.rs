@@ -157,8 +157,8 @@ impl DefaultRegistrationBase_string {
     #[inline]
     pub unsafe fn GetDomains(ret: *mut Domain_tuple_string, this: Self) {
         *ret = {
-            rt::large_temp!(t_2, ArbitraryImpl_string);
-            rt::large_temp!(t_1, AggregateOfImpl_tuple_string_0_cf4a);
+            rt::temp!(t_2, ArbitraryImpl_string);
+            rt::temp!(t_1, AggregateOfImpl_tuple_string_0_cf4a);
             TupleOf_ArbitraryImpl_string(t_1.p(), {
                 Arbitrary_string(t_2.p());
                 t_2.live()
@@ -2276,9 +2276,9 @@ impl Registration_NoFixture_fn_fcce {
         domains_2: *mut SequenceContainerOfImpl_string_InRangeImpl_i8,
     ) {
         {
-            rt::large_temp!(t_2, SequenceContainerOfImpl_string_InRangeImpl_i8);
-            rt::large_temp!(t_3, SequenceContainerOfImpl_string_InRangeImpl_i8);
-            rt::large_temp!(t_1, AggregateOfImpl_ef16);
+            rt::temp!(t_2, SequenceContainerOfImpl_string_InRangeImpl_i8);
+            rt::temp!(t_3, SequenceContainerOfImpl_string_InRangeImpl_i8);
+            rt::temp!(t_1, AggregateOfImpl_ef16);
             TupleOf_16d9(
                 t_1.p(),
                 {
@@ -2304,9 +2304,9 @@ impl Registration_NoFixture_fn_3dd7 {
         domains_2: *mut InRangeImpl_i32,
     ) {
         {
-            rt::large_temp!(t_2, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
-            rt::large_temp!(t_3, InRangeImpl_i32);
-            rt::large_temp!(t_1, AggregateOfImpl_85b5);
+            rt::temp!(t_2, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
+            rt::temp!(t_3, InRangeImpl_i32);
+            rt::temp!(t_1, AggregateOfImpl_85b5);
             TupleOf_20a3(
                 t_1.p(),
                 {
@@ -2331,8 +2331,8 @@ impl Registration_JSONTest_member_0a94 {
         domains: *mut MapImpl_fn_Domain_Value,
     ) {
         {
-            rt::large_temp!(t_2, MapImpl_fn_Domain_Value);
-            rt::large_temp!(t_1, AggregateOfImpl_tuple_string_0_4be0);
+            rt::temp!(t_2, MapImpl_fn_Domain_Value);
+            rt::temp!(t_1, AggregateOfImpl_tuple_string_0_4be0);
             TupleOf_MapImpl_fn_Domain_Value(t_1.p(), {
                 MapImpl_fn_Domain_Value::internal_ctor_MapImpl_fn_Domain_Value_ref_9bf10(t_2.p(), domains);
                 t_2.live()
@@ -2350,8 +2350,8 @@ impl Registration_bda9 {
         domains: *mut AggregateOfImpl_ModuleGraphSpec_b23a,
     ) {
         {
-            rt::large_temp!(t_2, AggregateOfImpl_ModuleGraphSpec_b23a);
-            rt::large_temp!(t_1, AggregateOfImpl_c116);
+            rt::temp!(t_2, AggregateOfImpl_ModuleGraphSpec_b23a);
+            rt::temp!(t_1, AggregateOfImpl_c116);
             TupleOf_5da3(t_1.p(), {
                 AggregateOfImpl_ModuleGraphSpec_b23a::internal_ctor_AggregateOfImpl_ModuleGraphSpec_b23a_ref_f7b50(
                     t_2.p(),
@@ -2377,7 +2377,7 @@ impl Registration_8b3c {
             rt::temp!(t_4, InGrammarImpl_PatternNode);
             rt::temp!(t_2, Domain_Flags);
             rt::temp!(t_3, Domain_vector_u8);
-            rt::large_temp!(t_1, AggregateOfImpl_fd18);
+            rt::temp!(t_1, AggregateOfImpl_fd18);
             TupleOf_edb5(
                 t_1.p(),
                 {
@@ -2411,7 +2411,7 @@ impl Registration_e905 {
             rt::temp!(t_4, InGrammarImpl_PatternNode);
             rt::temp!(t_2, Domain_Flags);
             rt::temp!(t_3, Domain_vector_u16);
-            rt::large_temp!(t_1, AggregateOfImpl_6a30);
+            rt::temp!(t_1, AggregateOfImpl_6a30);
             TupleOf_7fab(
                 t_1.p(),
                 {
@@ -2441,9 +2441,9 @@ impl Registration_5488 {
         domains_2: *mut AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
     ) {
         {
-            rt::large_temp!(t_2, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
-            rt::large_temp!(t_3, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
-            rt::large_temp!(t_1, AggregateOfImpl_0700);
+            rt::temp!(t_2, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
+            rt::temp!(t_3, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
+            rt::temp!(t_1, AggregateOfImpl_0700);
             TupleOf_eacd(
                 t_1.p(),
                 {
@@ -2468,8 +2468,8 @@ impl Registration_ec22 {
         domains: *mut InRangeImpl_i32,
     ) {
         {
-            rt::large_temp!(t_2, InRangeImpl_i32);
-            rt::large_temp!(t_1, AggregateOfImpl_tuple_i32_0_InRangeImpl_i32);
+            rt::temp!(t_2, InRangeImpl_i32);
+            rt::temp!(t_1, AggregateOfImpl_tuple_i32_0_InRangeImpl_i32);
             TupleOf_InRangeImpl_i32(t_1.p(), {
                 InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), domains);
                 t_2.live()
@@ -2490,7 +2490,7 @@ impl Registration_b0f0 {
         {
             rt::temp!(t_3, ElementOfImpl_WasmOpcode);
             rt::temp!(t_2, Domain_Float32);
-            rt::large_temp!(t_1, AggregateOfImpl_501d);
+            rt::temp!(t_1, AggregateOfImpl_501d);
             TupleOf_c1b0(
                 t_1.p(),
                 {
@@ -2520,7 +2520,7 @@ impl Registration_be76 {
             rt::temp!(t_4, ElementOfImpl_WasmOpcode);
             rt::temp!(t_2, Domain_Float32);
             rt::temp!(t_3, Domain_Float32);
-            rt::large_temp!(t_1, AggregateOfImpl_fdc7);
+            rt::temp!(t_1, AggregateOfImpl_fdc7);
             TupleOf_adfa(
                 t_1.p(),
                 {
@@ -2552,11 +2552,11 @@ impl Registration_e44f {
         domains_4: *mut ArbitraryImpl_bool,
     ) {
         {
-            rt::large_temp!(t_2, AggregateOfImpl_array_Simd128_4_f915);
+            rt::temp!(t_2, AggregateOfImpl_array_Simd128_4_f915);
             rt::temp!(t_3, Domain_FuzzExtMulPairwiseTree);
-            rt::large_temp!(t_4, InRangeImpl_i32);
+            rt::temp!(t_4, InRangeImpl_i32);
             rt::temp!(t_5, ArbitraryImpl_bool);
-            rt::large_temp!(t_1, AggregateOfImpl_0eec);
+            rt::temp!(t_1, AggregateOfImpl_0eec);
             TupleOf_6a69(
                 t_1.p(),
                 {
@@ -2596,10 +2596,10 @@ impl Registration_45ce {
     ) {
         {
             rt::temp!(t_4, ElementOfImpl_WasmOpcode);
-            rt::large_temp!(t_2, AggregateOfImpl_array_Simd128_3_fe02);
-            rt::large_temp!(t_3, InRangeImpl_i32);
+            rt::temp!(t_2, AggregateOfImpl_array_Simd128_3_fe02);
+            rt::temp!(t_3, InRangeImpl_i32);
             rt::temp!(t_5, ArbitraryImpl_bool);
-            rt::large_temp!(t_1, AggregateOfImpl_a0e1);
+            rt::temp!(t_1, AggregateOfImpl_a0e1);
             TupleOf_793c(
                 t_1.p(),
                 {
@@ -2641,8 +2641,8 @@ impl Registration_c0f4 {
             rt::temp!(t_4, ElementOfImpl_WasmOpcode);
             rt::temp!(t_5, ElementOfImpl_WasmOpcode);
             rt::temp!(t_2, Domain_Simd128);
-            rt::large_temp!(t_3, FilterImpl_vector_FuzzBinopOp);
-            rt::large_temp!(t_1, AggregateOfImpl_860a);
+            rt::temp!(t_3, FilterImpl_vector_FuzzBinopOp);
+            rt::temp!(t_1, AggregateOfImpl_860a);
             TupleOf_6ddc(
                 t_1.p(),
                 {
@@ -2692,16 +2692,16 @@ impl Registration_14c9 {
             rt::temp!(t_10, ElementOfImpl_WasmOpcode);
             rt::temp!(t_11, ElementOfImpl_WasmOpcode);
             rt::temp!(t_12, ElementOfImpl_WasmOpcode);
-            rt::large_temp!(t_2, AggregateOfImpl_array_Simd128_4_f915);
-            rt::large_temp!(t_3, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_4, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_5, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_6, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_7, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_8, AggregateOfImpl_array_u8_16_0_89f1);
-            rt::large_temp!(t_9, InRangeImpl_i32);
+            rt::temp!(t_2, AggregateOfImpl_array_Simd128_4_f915);
+            rt::temp!(t_3, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_4, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_5, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_6, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_7, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_8, AggregateOfImpl_array_u8_16_0_89f1);
+            rt::temp!(t_9, InRangeImpl_i32);
             rt::temp!(t_13, ArbitraryImpl_bool);
-            rt::large_temp!(t_1, AggregateOfImpl_aa58);
+            rt::temp!(t_1, AggregateOfImpl_aa58);
             TupleOf_5171(
                 t_1.p(),
                 {
@@ -2799,12 +2799,12 @@ impl Registration_7916 {
             rt::temp!(t_7, ElementOfImpl_WasmOpcode);
             rt::temp!(t_8, ElementOfImpl_WasmOpcode);
             rt::temp!(t_9, ElementOfImpl_WasmOpcode);
-            rt::large_temp!(t_2, AggregateOfImpl_array_Simd128_2_fa4c);
-            rt::large_temp!(t_3, OneOfImpl_2538);
-            rt::large_temp!(t_4, InRangeImpl_u8);
-            rt::large_temp!(t_5, InRangeImpl_i32);
+            rt::temp!(t_2, AggregateOfImpl_array_Simd128_2_fa4c);
+            rt::temp!(t_3, OneOfImpl_2538);
+            rt::temp!(t_4, InRangeImpl_u8);
+            rt::temp!(t_5, InRangeImpl_i32);
             rt::temp!(t_10, ArbitraryImpl_bool);
-            rt::large_temp!(t_1, AggregateOfImpl_0be6);
+            rt::temp!(t_1, AggregateOfImpl_0be6);
             TupleOf_dc8a(
                 t_1.p(),
                 {
@@ -2860,8 +2860,8 @@ impl Registration_a3a5 {
         domains: *mut SequenceContainerOfImpl_vector_Module_Domain_Module,
     ) {
         {
-            rt::large_temp!(t_2, SequenceContainerOfImpl_vector_Module_Domain_Module);
-            rt::large_temp!(t_1, AggregateOfImpl_0512);
+            rt::temp!(t_2, SequenceContainerOfImpl_vector_Module_Domain_Module);
+            rt::temp!(t_1, AggregateOfImpl_0512);
             TupleOf_691a(t_1.p(), {
                 SequenceContainerOfImpl_vector_Module_Domain_Module::internal_ctor_SequenceContainerOfImpl_vector_Module_Domain_Mo_7a06f(t_2.p(), domains);
                 t_2.live()
@@ -2883,8 +2883,8 @@ impl Registration_040b {
         {
             rt::temp!(t_3, ArbitraryImpl_i32);
             rt::temp!(t_4, ArbitraryImpl_i32);
-            rt::large_temp!(t_2, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
-            rt::large_temp!(t_1, AggregateOfImpl_daa3);
+            rt::temp!(t_2, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+            rt::temp!(t_1, AggregateOfImpl_daa3);
             TupleOf_fba5(
                 t_1.p(),
                 {
@@ -2918,9 +2918,9 @@ impl Registration_5795 {
         {
             rt::temp!(t_3, ArbitraryImpl_i32);
             rt::temp!(t_4, ArbitraryImpl_i32);
-            rt::large_temp!(t_2, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+            rt::temp!(t_2, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
             rt::temp!(t_5, ArbitraryImpl_bool);
-            rt::large_temp!(t_1, AggregateOfImpl_a415);
+            rt::temp!(t_1, AggregateOfImpl_a415);
             TupleOf_64ad(
                 t_1.p(),
                 {

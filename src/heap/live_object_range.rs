@@ -295,18 +295,18 @@ impl LiveObjectRange_0_iterator {
 impl LiveObjectRange_1 {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> LiveObjectRange_1_iterator {
-        let mut v_1 = rt::room!(LiveObjectRange_1_iterator);
-        LiveObjectRange_1_iterator::ctor(&raw mut v_1, (*this).page_);
-        v_1
+        rt::local!(v_1, LiveObjectRange_1_iterator);
+        LiveObjectRange_1_iterator::ctor(v_1, (*this).page_);
+        *v_1
     }
 }
 
 impl LiveObjectRange_0 {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> LiveObjectRange_0_iterator {
-        let mut v_1 = rt::room!(LiveObjectRange_0_iterator);
-        LiveObjectRange_0_iterator::ctor(&raw mut v_1, (*this).page_);
-        v_1
+        rt::local!(v_1, LiveObjectRange_0_iterator);
+        LiveObjectRange_0_iterator::ctor(v_1, (*this).page_);
+        *v_1
     }
 }
 

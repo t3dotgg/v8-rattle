@@ -2504,339 +2504,339 @@ impl ProtocolTypeTraits_vector_String16 {
 impl ProtocolTypeTraits_vector_i32 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_i32, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_i32::begin_const(value).__i_, vector_i32::end_const(value).__i_) {
             ProtocolTypeTraits_i32::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_BreakLocation {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_BreakLocation, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_BreakLocation::begin(value).__i_,
             vector_unique_ptr_BreakLocation::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_BreakLocation::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_c726d {
     #[inline]
     pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_CallFrame_38dbf, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             __Cr_vector_unique_ptr_CallFrame_38dbf::begin(value).__i_,
             __Cr_vector_unique_ptr_CallFrame_38dbf::end_const(value).__i_,
         ) {
             v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_5fef7::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_DebugSymbols {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_DebugSymbols, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_DebugSymbols::begin(value).__i_,
             vector_unique_ptr_DebugSymbols::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_DebugSymbols::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_Location {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_Location, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in
             rt::each(vector_unique_ptr_Location::begin(value).__i_, vector_unique_ptr_Location::end_const(value).__i_)
         {
             ProtocolTypeTraits_unique_ptr_Location::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_9462 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_ResolvedBreakpoint, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_ResolvedBreakpoint::begin(value).__i_,
             vector_unique_ptr_ResolvedBreakpoint::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_ResolvedBreakpoint::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_Scope {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_Scope, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_unique_ptr_Scope::begin(value).__i_, vector_unique_ptr_Scope::end_const(value).__i_)
         {
             ProtocolTypeTraits_unique_ptr_Scope::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_SearchMatch {
     #[inline]
     pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_SearchMatch_c7530, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             __Cr_vector_unique_ptr_SearchMatch_c7530::begin(value).__i_,
             __Cr_vector_unique_ptr_SearchMatch_c7530::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_SearchMatch::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_f013 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_002f, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_002f::begin(value).__i_, vector_002f::end_const(value).__i_) {
             ProtocolTypeTraits_303f::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_bbe1 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_c41a, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_c41a::begin(value).__i_, vector_c41a::end_const(value).__i_) {
             ProtocolTypeTraits_b07c::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_CoverageRange, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_CoverageRange::begin(value).__i_,
             vector_unique_ptr_CoverageRange::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_CoverageRange::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_1659 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_FunctionCoverage, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_FunctionCoverage::begin(value).__i_,
             vector_unique_ptr_FunctionCoverage::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_FunctionCoverage::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_0b75 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_PositionTickInfo, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_PositionTickInfo::begin(value).__i_,
             vector_unique_ptr_PositionTickInfo::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_PositionTickInfo::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_ProfileNode, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_ProfileNode::begin(value).__i_,
             vector_unique_ptr_ProfileNode::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_ProfileNode::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_ScriptCoverage {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_ScriptCoverage, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_ScriptCoverage::begin(value).__i_,
             vector_unique_ptr_ScriptCoverage::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_ScriptCoverage::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba {
     #[inline]
     pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_CallFrame_bff3d, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             __Cr_vector_unique_ptr_CallFrame_bff3d::begin(value).__i_,
             __Cr_vector_unique_ptr_CallFrame_bff3d::end_const(value).__i_,
         ) {
             v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_EntryPreview, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_EntryPreview::begin(value).__i_,
             vector_unique_ptr_EntryPreview::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_EntryPreview::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_93a0 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_db6f, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_db6f::begin(value).__i_, vector_db6f::end_const(value).__i_) {
             ProtocolTypeTraits_8100::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_ffa3 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_0004, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_0004::begin(value).__i_, vector_0004::end_const(value).__i_) {
             ProtocolTypeTraits_892f::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_98d6 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_PropertyDescriptor, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_PropertyDescriptor::begin(value).__i_,
             vector_unique_ptr_PropertyDescriptor::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_PropertyDescriptor::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_06b0 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_PropertyPreview, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_PropertyPreview::begin_const(value).__i_,
             vector_unique_ptr_PropertyPreview::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_PropertyPreview::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_RemoteObject {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_unique_ptr_RemoteObject, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             vector_unique_ptr_RemoteObject::begin(value).__i_,
             vector_unique_ptr_RemoteObject::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_RemoteObject::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_unique_ptr_Domain {
     #[inline]
     pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_Domain_d7375, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(
             __Cr_vector_unique_ptr_Domain_d7375::begin(value).__i_,
             __Cr_vector_unique_ptr_Domain_d7375::end_const(value).__i_,
         ) {
             ProtocolTypeTraits_unique_ptr_Domain::Serialize(*item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
 impl ProtocolTypeTraits_vector_String16 {
     #[inline]
     pub unsafe fn Serialize(value: *const vector_String16, bytes: *mut vector_u8) {
-        let mut container_serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_String16::begin_const(value).__i_, vector_String16::end_const(value).__i_) {
             ProtocolTypeTraits_String16::Serialize(item, bytes);
         }
-        ContainerSerializer::EncodeStop(&raw mut container_serializer);
+        ContainerSerializer::EncodeStop(container_serializer);
     }
 }
 
@@ -3262,13 +3262,13 @@ impl ProtocolTypeTraits_optional_i32 {
 impl ProtocolTypeTraits_optional_String16 {
     #[inline]
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut optional_String16) -> bool {
-        let mut res = rt::room!(String16);
-        String16::ctor(&raw mut res);
-        let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_String16::Deserialize(state, &raw mut res) {
+        rt::local!(res, String16);
+        String16::ctor(res);
+        let _res = rt::guard(res);
+        if !ProtocolTypeTraits_String16::Deserialize(state, res) {
             return false;
         }
-        optional_String16::op_assign_String16_0(value, &raw mut res);
+        optional_String16::op_assign_String16_0(value, res);
         true
     }
 }
@@ -3738,7 +3738,7 @@ pub struct DeserializableProtocolObject_Domain {
 impl DeserializableProtocolObject_Location {
     #[inline]
     pub unsafe fn ReadFrom(bytes: *mut vector_u8) -> StatusOr_unique_ptr_Location {
-        rt::large!(state, DeserializerState);
+        rt::local!(state, DeserializerState);
         DeserializerState::ctor(state, &mut rt::scoped(vector_u8::new_vector_u8_ref(bytes)).0);
         let _state = rt::guard(state);
         {
@@ -3755,7 +3755,7 @@ impl DeserializableProtocolObject_Location {
 impl DeserializableProtocolObject_PropertyPreview {
     #[inline]
     pub unsafe fn ReadFrom(bytes: *mut vector_u8) -> StatusOr_unique_ptr_PropertyPreview {
-        rt::large!(state, DeserializerState);
+        rt::local!(state, DeserializerState);
         DeserializerState::ctor(state, &mut rt::scoped(vector_u8::new_vector_u8_ref(bytes)).0);
         let _state = rt::guard(state);
         {
@@ -3778,7 +3778,7 @@ impl DeserializableProtocolObject_SearchMatch {
         SearchMatch::ctor(p_1);
         let mut value = __Cr_unique_ptr_SearchMatch_f5056::new_default_delete_SearchMatch_0(p_1);
         let _value = rt::guard(&raw mut value);
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
             *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
@@ -3799,7 +3799,7 @@ impl DeserializableProtocolObject_RemoteObject {
         RemoteObject::ctor(p_1);
         let mut value = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_RemoteObject_ptr(p_1);
         let _value = rt::guard(&raw mut value);
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
             *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
@@ -3821,7 +3821,7 @@ impl DeserializableProtocolObject_StackTrace {
             StackTrace::new(),
         ));
         let _value = rt::guard(&raw mut value);
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
             *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
@@ -3842,7 +3842,7 @@ impl DeserializableProtocolObject_StackTraceId {
         StackTraceId::ctor(p_1);
         let mut value = __Cr_unique_ptr_StackTraceId_8b5b0::new_default_delete_StackTraceId_0_StackTraceId_ptr(p_1);
         let _value = rt::guard(&raw mut value);
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
             *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
@@ -3863,7 +3863,7 @@ impl DeserializableProtocolObject_Domain {
         Domain::ctor(p_1);
         let mut value = __Cr_unique_ptr_Domain_886c1::new_default_delete_Domain_0(p_1);
         let _value = rt::guard(&raw mut value);
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
             *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));

@@ -711,21 +711,21 @@ impl Compiler {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut name = rt::room!(string);
-        string::ctor(&raw mut name);
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        string::ctor(name);
+        let _name = rt::guard(name);
         match kind {
             code_kind::INTERPRETED_FUNCTION => {
-                string::op_assign_i8_ptr(&raw mut name, c"interpreter".as_ptr());
+                string::op_assign_i8_ptr(name, c"interpreter".as_ptr());
             }
             code_kind::BASELINE => {
-                string::op_assign_i8_ptr(&raw mut name, c"baseline".as_ptr());
+                string::op_assign_i8_ptr(name, c"baseline".as_ptr());
             }
             code_kind::MAGLEV => {
-                string::op_assign_i8_ptr(&raw mut name, c"maglev".as_ptr());
+                string::op_assign_i8_ptr(name, c"maglev".as_ptr());
             }
             code_kind::TURBOFAN_JS => {
-                string::op_assign_i8_ptr(&raw mut name, c"turbofan".as_ptr());
+                string::op_assign_i8_ptr(name, c"turbofan".as_ptr());
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -733,7 +733,7 @@ impl Compiler {
         }
         match code_type {
             log_event_listener_code_tag::kEval => {
-                string::op_add_assign_i8_ptr(&raw mut name, c"-eval".as_ptr());
+                string::op_add_assign_i8_ptr(name, c"-eval".as_ptr());
             }
             log_event_listener_code_tag::kScript | log_event_listener_code_tag::kFunction => {}
             _ => {
@@ -748,7 +748,7 @@ impl Compiler {
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::FunctionEvent(
                 Isolate::v8_file_logger(isolate),
-                string::c_str(&raw const name),
+                string::c_str(name),
                 Script::id(script.op_arrow().op_arrow().op_arrow()),
                 time_taken_ms,
                 SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow()),
@@ -797,9 +797,9 @@ impl UnoptimizedCompilationJob {
         shared_info: DirectHandle_SharedFunctionInfo,
         isolate: *mut Isolate,
     ) -> CompilationJob_Status {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let _t = rt::scoped(ScopedTimer::new(if (*v8_flags.p()).log_function_events.to_bool() {
             &raw mut (*this).time_taken_to_finalize_
         } else {
@@ -871,9 +871,9 @@ pub unsafe fn LogUnoptimizedCompilation(
 
 impl OptimizedCompilationJob {
     pub unsafe fn PrepareJob(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let _t = rt::scoped(ScopedTimer::new(&raw mut (*this).time_taken_to_prepare_));
         CompilationJob::UpdateState(
             this as *mut CompilationJob,
@@ -896,9 +896,9 @@ impl OptimizedCompilationJob {
     }
 
     pub unsafe fn FinalizeJob(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let _t = rt::scoped(ScopedTimer::new(&raw mut (*this).time_taken_to_finalize_));
         CompilationJob::UpdateState(
             this as *mut CompilationJob,
@@ -918,10 +918,12 @@ impl OptimizedCompilationJob {
         let _maps = rt::guard(ret);
         let mode_mask = RelocInfo::EmbeddedObjectModeMask();
         {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_Code(&raw mut it, code.op_deref(), mode_mask);
-            while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
-                let target_object = RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base));
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_Code(it, code.op_deref(), mode_mask);
+            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+                let target_object = RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(
+                    it as *mut RelocIteratorBase_RelocInfo,
+                ));
                 if Code::IsWeakObjectInOptimizedCode_Tagged_HeapObject(target_object) {
                     let mut map = Tagged_Map::new();
                     if TryCast_Map_HeapObject_Tagged(target_object, &raw mut map) {
@@ -940,7 +942,7 @@ impl OptimizedCompilationJob {
                         }
                     }
                 }
-                RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
             }
         }
         CanonicalHandlesMap::Clear(canonical_handles.op_arrow());
@@ -1421,13 +1423,13 @@ pub unsafe fn FinalizeSingleUnoptimizedCompilationJob_LocalIsolate(
         );
         let mut coverage_info = MaybeHandle_CoverageInfo::new();
         if UnoptimizedCompilationInfo::has_coverage_info(compilation_info) {
-            let mut mutex_guard = rt::room!(MutexGuardIfOffThread_LocalIsolate);
+            rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
             MutexGuardIfOffThread_LocalIsolate::ctor(
-                &raw mut mutex_guard,
+                mutex_guard,
                 LocalIsolate::shared_function_info_access(isolate),
                 isolate,
             );
-            let _mutex_guard = rt::guard(&raw mut mutex_guard);
+            let _mutex_guard = rt::guard(mutex_guard);
             if !SharedFunctionInfo::HasCoverageInfo(
                 shared_info.op_arrow().op_arrow(),
                 LocalIsolate::GetMainThreadIsolateUnsafe(isolate),
@@ -1732,16 +1734,16 @@ impl OptimizedOSRCodeCache {
             SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), isolate),
             isolate,
         );
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode, osr_offset.ToInt());
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode, osr_offset.ToInt());
+        let _it = rt::guard(it);
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
             &raw mut no_sandbox_access,
             c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
         );
         rt::check!(
-            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
             c"it.CurrentBytecodeIsValidOSREntry()"
         );
@@ -1749,7 +1751,7 @@ impl OptimizedOSRCodeCache {
             feedback_vector.op_arrow(),
             isolate,
             bytecode,
-            BytecodeArrayIterator::GetSlotOperand(&raw const it, 2),
+            BytecodeArrayIterator::GetSlotOperand(it, 2),
         );
         if maybe_code.base.base.base.base.base.has_value() {
             code = *optional_Tagged_Code::value(&raw mut maybe_code);
@@ -1780,23 +1782,23 @@ impl OptimizedOSRCodeCache {
             SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), isolate),
             isolate,
         );
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode, osr_offset.ToInt());
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode, osr_offset.ToInt());
+        let _it = rt::guard(it);
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
             &raw mut no_sandbox_access,
             c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
         );
         rt::check!(
-            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
             c"it.CurrentBytecodeIsValidOSREntry()"
         );
         FeedbackVector::SetOptimizedOsrCode(
             feedback_vector.op_arrow(),
             isolate,
-            BytecodeArrayIterator::GetSlotOperand(&raw const it, 2),
+            BytecodeArrayIterator::GetSlotOperand(it, 2),
             code,
         );
     }
@@ -1811,9 +1813,9 @@ pub unsafe fn PrepareJobWithHandleScope(
     compilation_info: *mut OptimizedCompilationInfo,
     mode: ConcurrencyMode,
 ) -> bool {
-    let mut compilation = rt::room!(CompilationHandleScope);
-    CompilationHandleScope::ctor(&raw mut compilation, isolate, compilation_info);
-    let _compilation = rt::guard(&raw mut compilation);
+    rt::local!(compilation, CompilationHandleScope);
+    CompilationHandleScope::ctor(compilation, isolate, compilation_info);
+    let _compilation = rt::guard(compilation);
     CompilerTracer::TracePrepareJob(isolate, compilation_info, mode);
     OptimizedCompilationInfo::ReopenAndCanonicalizeHandlesInNewScope(compilation_info, isolate);
     OptimizedCompilationJob::PrepareJob(job, isolate) == CompilationJob::SUCCEEDED
@@ -1991,9 +1993,9 @@ pub unsafe fn CompileTurbofan(
 ) -> MaybeHandle_Code {
     let _state = rt::scoped(VMState_4::new(isolate));
     let _optimize_code_timer = rt::scoped(TimerEventScope_TimerEventOptimizeCode::new(isolate));
-    let mut postpone = rt::room!(PostponeInterruptsScope);
-    PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-    let _postpone = rt::guard(&raw mut postpone);
+    rt::local!(postpone, PostponeInterruptsScope);
+    PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+    let _postpone = rt::guard(postpone);
     let has_script: IsScriptAvailable =
         if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow())) {
             is_script_available::kYes
@@ -2112,9 +2114,9 @@ pub unsafe fn CompileMaglev(
         V8_Fatal,
         c"result_behavior == CompileResultBehavior::kDefault"
     );
-    let mut postpone = rt::room!(PostponeInterruptsScope);
-    PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-    let _postpone = rt::guard(&raw mut postpone);
+    rt::local!(postpone, PostponeInterruptsScope);
+    PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+    let _postpone = rt::guard(postpone);
     let is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
         JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
         isolate,
@@ -2595,9 +2597,9 @@ pub unsafe fn CompileToplevel(
     is_compiled_scope: *mut IsCompiledScope,
 ) -> MaybeHandle_SharedFunctionInfo {
     let _top_level_timer = rt::scoped(TimerEventScope_TimerEventCompileCode::new(isolate));
-    let mut postpone = rt::room!(PostponeInterruptsScope);
-    PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-    let _postpone = rt::guard(&raw mut postpone);
+    rt::local!(postpone, PostponeInterruptsScope);
+    PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+    let _postpone = rt::guard(postpone);
     let _state = rt::scoped(VMState_3::new(isolate));
     if ParseInfo::literal(parse_info).is_null()
         && !ParseProgram_MaybeDirectHandle_ScopeInfo(
@@ -2619,9 +2621,9 @@ pub unsafe fn CompileToplevel(
     } else {
         Counters::compile(Isolate::counters(isolate))
     };
-    let mut timer = rt::room!(NestedTimedHistogramScope);
-    NestedTimedHistogramScope::ctor(&raw mut timer, rate, std::ptr::null_mut::<Isolate>());
-    let _timer = rt::guard(&raw mut timer);
+    rt::local!(timer, NestedTimedHistogramScope);
+    NestedTimedHistogramScope::ctor(timer, rate, std::ptr::null_mut::<Isolate>());
+    let _timer = rt::guard(timer);
     // Create the SharedFunctionInfo and add it to the script's list.
     let shared_info = GetOrCreateTopLevelSharedFunctionInfo(
         parse_info,
@@ -2862,7 +2864,7 @@ impl BackgroundCompileTask {
     }
 
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(isolate, LocalIsolate);
+        rt::local!(isolate, LocalIsolate);
         LocalIsolate::ctor(
             isolate,
             (*this).isolate_for_local_isolate_,
@@ -2871,20 +2873,20 @@ impl BackgroundCompileTask {
         );
         let _isolate = rt::guard(isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor_LocalIsolate_ptr(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         Self::Run_LocalIsolate_ptr(this, isolate, reusable_state);
     }
 
     pub unsafe fn RunOnMainThread(this: *mut Self, isolate: *mut Isolate) {
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, Isolate::main_thread_local_isolate(isolate));
-        let _handle_scope = rt::guard(&raw mut handle_scope);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, Isolate::main_thread_local_isolate(isolate));
+        let _handle_scope = rt::guard(handle_scope);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         Self::Run_LocalIsolate_ptr(this, Isolate::main_thread_local_isolate(isolate), reusable_state);
@@ -2919,7 +2921,7 @@ impl BackgroundCompileTask {
             );
         }
         let toplevel_script_compilation: bool = (*this).flags_.is_toplevel();
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor_LocalIsolate_ptr(
             info,
             isolate,
@@ -2968,15 +2970,15 @@ impl BackgroundCompileTask {
             );
             ParseInfo::CheckFlagsForFunctionFromScript(info, (*this).script_.op_deref());
             {
-                let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-                let _access_guard = rt::guard(&raw mut access_guard);
+                rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+                let _access_guard = rt::guard(access_guard);
                 ParseInfo::set_function_name(
                     info,
                     AstValueFactory::GetString(
                         ParseInfo::ast_value_factory(info),
                         SharedFunctionInfo::Name(shared_info.op_arrow().op_arrow().op_arrow()),
-                        &raw const access_guard,
+                        access_guard,
                     ),
                 );
             }
@@ -3008,7 +3010,7 @@ impl BackgroundCompileTask {
             ParseInfo::character_stream(info),
             ParseInfo::runtime_call_stats(info),
         );
-        rt::large!(parser, Parser);
+        rt::local!(parser, Parser);
         Parser::ctor(parser, isolate, info);
         let _parser = rt::guard(parser);
         if Self::flags(this).is_toplevel() {
@@ -3847,9 +3849,9 @@ impl BackgroundMergeTask {
             local_heap,
             unique_ptr_PersistentHandles::new(&raw mut (*this).persistent_handles_),
         );
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut handle_scope, local_heap);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor(handle_scope, local_heap);
+        let _handle_scope = rt::guard(handle_scope);
         let old_script = DirectHandle_Script::new_Script((*this).cached_script_.ToHandleChecked());
         let mut forwarder = ConstantPoolPointerForwarder::new(local_heap, old_script);
         let _forwarder = rt::guard(&raw mut forwarder);
@@ -4253,7 +4255,7 @@ impl BackgroundCompileTask {
         }
         let mut cached_script = DirectHandle_Script::new();
         if maybe_cached_script.ToHandle_Script(&raw mut cached_script) && !maybe_result.is_null() {
-            rt::large!(merge, BackgroundMergeTask);
+            rt::local!(merge, BackgroundMergeTask);
             BackgroundMergeTask::ctor(merge);
             let _merge = rt::guard(merge);
             BackgroundMergeTask::SetUpOnMainThread(merge, isolate, cached_script);
@@ -4425,7 +4427,7 @@ impl BackgroundDeserializeTask {
         ));
         let mut script_type_timer = LazyTimedHistogramScope::new(std::ptr::null_mut::<isize>());
         let _script_type_timer = rt::guard(&raw mut script_type_timer);
-        rt::large!(isolate, LocalIsolate);
+        rt::local!(isolate, LocalIsolate);
         LocalIsolate::ctor(
             isolate,
             (*this).isolate_for_local_isolate_,
@@ -4434,9 +4436,9 @@ impl BackgroundDeserializeTask {
         );
         let _isolate = rt::guard(isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
         CodeSerializer::StartDeserializeOffThread(
             isolate,
             &raw mut (*this).cached_data_,
@@ -4493,7 +4495,7 @@ impl BackgroundDeserializeTask {
     }
 
     pub unsafe fn MergeWithExistingScript(this: *mut Self) {
-        rt::large!(isolate, LocalIsolate);
+        rt::local!(isolate, LocalIsolate);
         LocalIsolate::ctor(
             isolate,
             (*this).isolate_for_local_isolate_,
@@ -4502,9 +4504,9 @@ impl BackgroundDeserializeTask {
         );
         let _isolate = rt::guard(isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut handle_scope, LocalIsolate::heap(isolate));
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor(handle_scope, LocalIsolate::heap(isolate));
+        let _handle_scope = rt::guard(handle_scope);
         BackgroundMergeTask::BeginMergeInBackground(
             &raw mut (*this).background_merge_task_,
             isolate,
@@ -4533,9 +4535,9 @@ impl Compiler {
     // static
     pub unsafe fn CollectSourcePositions(isolate: *mut Isolate, shared_info: DirectHandle_SharedFunctionInfo) -> bool {
         // Source position collection should be context independent.
-        let mut null_context_scope = rt::room!(NullContextScope);
-        NullContextScope::ctor(&raw mut null_context_scope, isolate);
-        let _null_context_scope = rt::guard(&raw mut null_context_scope);
+        rt::local!(null_context_scope, NullContextScope);
+        NullContextScope::ctor(null_context_scope, isolate);
+        let _null_context_scope = rt::guard(null_context_scope);
         let bytecode = handle_BytecodeArray(
             SharedFunctionInfo::GetBytecodeArray_Isolate(shared_info.op_arrow().op_arrow().op_arrow(), isolate),
             isolate,
@@ -4561,16 +4563,16 @@ impl Compiler {
             return false;
         }
         let _state = rt::scoped(VMState_3::new(isolate));
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
-        let mut timer = rt::room!(NestedTimedHistogramScope);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
+        rt::local!(timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut timer,
+            timer,
             Counters::collect_source_positions(Isolate::counters(isolate)),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _timer = rt::guard(&raw mut timer);
+        let _timer = rt::guard(timer);
         // Set up parse info.
         let mut flags = UnoptimizedCompileFlags::ForFunctionCompile(isolate, shared_info.op_deref());
         UnoptimizedCompileFlags::set_collect_source_positions(&raw mut flags, true);
@@ -4580,10 +4582,10 @@ impl Compiler {
         UnoptimizedCompileFlags::set_post_parallel_compile_tasks_for_lazy(&raw mut flags, false);
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
-        rt::large!(parse_info, ParseInfo);
+        rt::local!(parse_info, ParseInfo);
         ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
         let _parse_info = rt::guard(parse_info);
         // Parse and update ParseInfo with the results. Don't update parsing
@@ -4655,9 +4657,9 @@ impl Compiler {
         create_source_positions_flag: CreateSourcePositions,
     ) -> bool {
         let _state = rt::scoped(VMState_3::new(isolate));
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
         let _compile_timer = rt::scoped(TimerEventScope_TimerEventCompileCode::new(isolate));
         let _timer = rt::scoped(AggregatedHistogramTimerScope::new(Counters::compile_lazy(Isolate::counters(isolate))));
         let script = Handle_Script::new_Tagged_Script_Isolate_ptr(
@@ -4674,10 +4676,10 @@ impl Compiler {
         }
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
-        rt::large!(parse_info, ParseInfo);
+        rt::local!(parse_info, ParseInfo);
         ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
         let _parse_info = rt::guard(parse_info);
         // Check if the compiler dispatcher has shared_info enqueued for compile.
@@ -5066,13 +5068,11 @@ impl Compiler {
             // If the position is missing, attempt to get the code offset by
             // walking the stack. Do not translate the code offset into source
             // position, but store it as negative value for lazy translation.
-            let mut it = rt::room!(DebuggableStackFrameIterator);
-            DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-            if !DebuggableStackFrameIterator::done(&raw const it)
-                && DebuggableStackFrameIterator::is_javascript(&raw const it)
-            {
-                rt::large!(summary, FrameSummary);
-                DebuggableStackFrameIterator::GetTopValidFrame(summary, &raw const it);
+            rt::local!(it, DebuggableStackFrameIterator);
+            DebuggableStackFrameIterator::ctor(it, isolate);
+            if !DebuggableStackFrameIterator::done(it) && DebuggableStackFrameIterator::is_javascript(it) {
+                rt::local!(summary, FrameSummary);
+                DebuggableStackFrameIterator::GetTopValidFrame(summary, it);
                 let _summary = rt::guard(summary);
                 outer_info = direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(
                     JSFunction::shared(
@@ -5168,10 +5168,10 @@ impl Compiler {
             UnoptimizedCompileFlags::set_parse_restriction(&raw mut flags, restriction);
             let mut compile_state = UnoptimizedCompileState::new();
             let _compile_state = rt::guard(&raw mut compile_state);
-            rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+            rt::local!(reusable_state, ReusableUnoptimizedCompileState);
             ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
             let _reusable_state = rt::guard(reusable_state);
-            rt::large!(parse_info, ParseInfo);
+            rt::local!(parse_info, ParseInfo);
             ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
             let _parse_info = rt::guard(parse_info);
             ParseInfo::set_parameters_end_pos(parse_info, parameters_end_pos);
@@ -5219,10 +5219,10 @@ impl Compiler {
         let mut result = DirectHandle_JSFunction::new();
         if InfoCellPair::has_shared(&raw const eval_result) {
             {
-                let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-                Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, shared_info, context);
+                rt::local!(t_1, Factory_JSFunctionBuilder);
+                Factory_JSFunctionBuilder::ctor(t_1, isolate, shared_info, context);
                 result = DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
-                    Factory_JSFunctionBuilder::set_allocation_type(&raw mut t_1, allocation_type::kYoung),
+                    Factory_JSFunctionBuilder::set_allocation_type(t_1, allocation_type::kYoung),
                 ));
             }
             // TODO(mythria): I don't think we need this here. PostInstantiation
@@ -5245,10 +5245,10 @@ impl Compiler {
             }
         } else {
             {
-                let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
-                Factory_JSFunctionBuilder::ctor(&raw mut t_2, isolate, shared_info, context);
+                rt::local!(t_2, Factory_JSFunctionBuilder);
+                Factory_JSFunctionBuilder::ctor(t_2, isolate, shared_info, context);
                 result = DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
-                    Factory_JSFunctionBuilder::set_allocation_type(&raw mut t_2, allocation_type::kYoung),
+                    Factory_JSFunctionBuilder::set_allocation_type(t_2, allocation_type::kYoung),
                 ));
             }
             // TODO(mythria): I don't think we need this here. PostInstantiation
@@ -5712,16 +5712,16 @@ pub unsafe fn CompileScriptOnMainThread(
     compile_hint_callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
     compile_hint_callback_data: *mut rt::c_void,
 ) -> MaybeDirectHandle_SharedFunctionInfo {
-    let mut main_thread_timer = rt::room!(NestedTimedHistogramScope);
+    rt::local!(main_thread_timer, NestedTimedHistogramScope);
     NestedTimedHistogramScope::ctor(
-        &raw mut main_thread_timer,
+        main_thread_timer,
         Counters::compile_script_main_thread(Isolate::counters(isolate)),
         std::ptr::null_mut::<Isolate>(),
     );
-    let _main_thread_timer = rt::guard(&raw mut main_thread_timer);
-    let mut main_thread_script_type_timer = rt::room!(NestedTimedHistogramScope);
+    let _main_thread_timer = rt::guard(main_thread_timer);
+    rt::local!(main_thread_script_type_timer, NestedTimedHistogramScope);
     NestedTimedHistogramScope::ctor(
-        &raw mut main_thread_script_type_timer,
+        main_thread_script_type_timer,
         if flags.is_module() {
             Counters::compile_script_main_thread_module(Isolate::counters(isolate))
         } else {
@@ -5729,13 +5729,13 @@ pub unsafe fn CompileScriptOnMainThread(
         },
         std::ptr::null_mut::<Isolate>(),
     );
-    let _main_thread_script_type_timer = rt::guard(&raw mut main_thread_script_type_timer);
+    let _main_thread_script_type_timer = rt::guard(main_thread_script_type_timer);
     let mut compile_state = UnoptimizedCompileState::new();
     let _compile_state = rt::guard(&raw mut compile_state);
-    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
     let _reusable_state = rt::guard(reusable_state);
-    rt::large!(parse_info, ParseInfo);
+    rt::local!(parse_info, ParseInfo);
     ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
     let _parse_info = rt::guard(parse_info);
     ParseInfo::set_extension(parse_info, extension);
@@ -5946,7 +5946,7 @@ pub unsafe fn CompileScriptOnBothBackgroundAndMainThread(
     is_compiled_scope: *mut IsCompiledScope,
 ) -> MaybeDirectHandle_SharedFunctionInfo {
     // Start a background thread compiling the script.
-    rt::large!(background_compile_thread, StressBackgroundCompileThread);
+    rt::local!(background_compile_thread, StressBackgroundCompileThread);
     StressBackgroundCompileThread::ctor(background_compile_thread, isolate, source, script_details);
     let _background_compile_thread = rt::guard(background_compile_thread);
     let mut flags_copy =
@@ -5961,9 +5961,9 @@ pub unsafe fn CompileScriptOnBothBackgroundAndMainThread(
         // can ignore the main-thread created ones.
         // TODO(leszeks): Maybe verify that any thrown (or unthrown) exceptions are
         // equivalent.
-        let mut ignore_try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut ignore_try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-        let _ignore_try_catch = rt::guard(&raw mut ignore_try_catch);
+        rt::local!(ignore_try_catch, TryCatch);
+        TryCatch::ctor(ignore_try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+        let _ignore_try_catch = rt::guard(ignore_try_catch);
         UnoptimizedCompileFlags::set_script_id(&raw mut flags_copy, Script::kTemporaryScriptId);
         main_thread_maybe_result = CompileScriptOnMainThread(
             flags_copy,
@@ -6039,9 +6039,9 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
 ) -> MaybeDirectHandle_SharedFunctionInfo {
     let script_type: ScriptType =
         if (*script_details).origin_options.IsModule() { script_type::kModule } else { script_type::kClassic };
-    let mut compile_timer = rt::room!(ScriptCompileTimerScope);
-    ScriptCompileTimerScope::ctor(&raw mut compile_timer, isolate, no_cache_reason, script_type, compilation_details);
-    let _compile_timer = rt::guard(&raw mut compile_timer);
+    rt::local!(compile_timer, ScriptCompileTimerScope);
+    ScriptCompileTimerScope::ctor(compile_timer, isolate, no_cache_reason, script_type, compilation_details);
+    let _compile_timer = rt::guard(compile_timer);
     if (compile_options as i32 & ScriptCompiler::kConsumeCodeCache as i32) != 0 {}
     if (compile_options as i32 & ScriptCompiler::kConsumeCompileHints as i32) != 0 {}
     (*compilation_details).background_time_in_microseconds = if !deserialize_task.is_null() {
@@ -6061,7 +6061,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
         let can_consume_code_cache: bool = (compile_options as i32 & ScriptCompiler::kConsumeCodeCache as i32) != 0
             && !Isolate::requires_bytecode_for_code_coverage(isolate);
         if can_consume_code_cache {
-            ScriptCompileTimerScope::set_consuming_code_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_consuming_code_cache(compile_timer);
         }
         // First check per-isolate compilation cache.
         let lookup_result = CompilationCache::LookupScript(compilation_cache, source, script_details, language_mode);
@@ -6072,20 +6072,20 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
         );
         is_compiled_scope = CompilationCacheScriptLookupResult::is_compiled_scope(&raw const lookup_result);
         if !maybe_result.is_null() {
-            ScriptCompileTimerScope::set_hit_isolate_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_hit_isolate_cache(compile_timer);
         } else if can_consume_code_cache {
-            ScriptCompileTimerScope::set_consuming_code_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_consuming_code_cache(compile_timer);
             // Then check cached code provided by embedder.
-            let mut timer = rt::room!(NestedTimedHistogramScope);
+            rt::local!(timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut timer,
+                timer,
                 Counters::compile_deserialize(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _timer = rt::guard(&raw mut timer);
-            let mut script_type_timer = rt::room!(NestedTimedHistogramScope);
+            let _timer = rt::guard(timer);
+            rt::local!(script_type_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut script_type_timer,
+                script_type_timer,
                 if script_type == script_type::kModule {
                     Counters::compile_deserialize_module(Isolate::counters(isolate))
                 } else {
@@ -6093,7 +6093,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
                 },
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _script_type_timer = rt::guard(&raw mut script_type_timer);
+            let _script_type_timer = rt::guard(script_type_timer);
             if !deserialize_task.is_null() {
                 // If there's a cache consume task, finish it.
                 maybe_result = BackgroundDeserializeTask::Finish(
@@ -6103,16 +6103,16 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
                     script_details,
                 );
             } else {
-                let mut main_thread_timer = rt::room!(NestedTimedHistogramScope);
+                rt::local!(main_thread_timer, NestedTimedHistogramScope);
                 NestedTimedHistogramScope::ctor(
-                    &raw mut main_thread_timer,
+                    main_thread_timer,
                     Counters::compile_deserialize_main_thread(Isolate::counters(isolate)),
                     std::ptr::null_mut::<Isolate>(),
                 );
-                let _main_thread_timer = rt::guard(&raw mut main_thread_timer);
-                let mut main_thread_script_type_timer = rt::room!(NestedTimedHistogramScope);
+                let _main_thread_timer = rt::guard(main_thread_timer);
+                rt::local!(main_thread_script_type_timer, NestedTimedHistogramScope);
                 NestedTimedHistogramScope::ctor(
-                    &raw mut main_thread_script_type_timer,
+                    main_thread_script_type_timer,
                     if script_type == script_type::kModule {
                         Counters::compile_deserialize_main_thread_module(Isolate::counters(isolate))
                     } else {
@@ -6120,7 +6120,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
                     },
                     std::ptr::null_mut::<Isolate>(),
                 );
-                let _main_thread_script_type_timer = rt::guard(&raw mut main_thread_script_type_timer);
+                let _main_thread_script_type_timer = rt::guard(main_thread_script_type_timer);
                 maybe_result = CodeSerializer::Deserialize(
                     isolate,
                     cached_data,
@@ -6142,7 +6142,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
             }
             if !consuming_code_cache_succeeded {
                 // Deserializer failed. Fall through to compile.
-                ScriptCompileTimerScope::set_consuming_code_cache_failed(&raw mut compile_timer);
+                ScriptCompileTimerScope::set_consuming_code_cache_failed(compile_timer);
             }
         }
     }
@@ -6364,15 +6364,15 @@ impl Compiler {
         no_cache_reason: ScriptCompiler_NoCacheReason,
     ) -> MaybeDirectHandle_JSFunction {
         let mut compilation_details = ScriptCompiler_CompilationDetails::new();
-        let mut compile_timer = rt::room!(ScriptCompileTimerScope);
+        rt::local!(compile_timer, ScriptCompileTimerScope);
         ScriptCompileTimerScope::ctor(
-            &raw mut compile_timer,
+            compile_timer,
             isolate,
             no_cache_reason,
             script_type::kClassic,
             &raw mut compilation_details,
         );
-        let _compile_timer = rt::guard(&raw mut compile_timer);
+        let _compile_timer = rt::guard(compile_timer);
         if (compile_options as i32 & ScriptCompiler::kConsumeCodeCache as i32) != 0 {}
         let language_mode = construct_language_mode((*v8_flags.p()).use_strict.to_bool());
         let mut maybe_result = MaybeDirectHandle_SharedFunctionInfo::new();
@@ -6390,38 +6390,38 @@ impl Compiler {
         if maybe_result.ToHandle_SharedFunctionInfo(&raw mut result) {
             is_compiled_scope =
                 SharedFunctionInfo::is_compiled_scope_Isolate(result.op_arrow().op_arrow().op_arrow(), isolate);
-            ScriptCompileTimerScope::set_hit_isolate_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_hit_isolate_cache(compile_timer);
         } else if can_consume_code_cache {
-            ScriptCompileTimerScope::set_consuming_code_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_consuming_code_cache(compile_timer);
             // Then check cached code provided by embedder.
-            let mut timer = rt::room!(NestedTimedHistogramScope);
+            rt::local!(timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut timer,
+                timer,
                 Counters::compile_deserialize(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _timer = rt::guard(&raw mut timer);
-            let mut script_type_timer = rt::room!(NestedTimedHistogramScope);
+            let _timer = rt::guard(timer);
+            rt::local!(script_type_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut script_type_timer,
+                script_type_timer,
                 Counters::compile_deserialize_classic(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _script_type_timer = rt::guard(&raw mut script_type_timer);
-            let mut main_thread_timer = rt::room!(NestedTimedHistogramScope);
+            let _script_type_timer = rt::guard(script_type_timer);
+            rt::local!(main_thread_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut main_thread_timer,
+                main_thread_timer,
                 Counters::compile_deserialize_main_thread(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _main_thread_timer = rt::guard(&raw mut main_thread_timer);
-            let mut main_thread_script_type_timer = rt::room!(NestedTimedHistogramScope);
+            let _main_thread_timer = rt::guard(main_thread_timer);
+            rt::local!(main_thread_script_type_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut main_thread_script_type_timer,
+                main_thread_script_type_timer,
                 Counters::compile_deserialize_main_thread_classic(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _main_thread_script_type_timer = rt::guard(&raw mut main_thread_script_type_timer);
+            let _main_thread_script_type_timer = rt::guard(main_thread_script_type_timer);
             maybe_result = CodeSerializer::Deserialize(
                 isolate,
                 cached_data,
@@ -6441,24 +6441,24 @@ impl Compiler {
             }
             if !consuming_code_cache_succeeded {
                 // Deserializer failed. Fall through to compile.
-                ScriptCompileTimerScope::set_consuming_code_cache_failed(&raw mut compile_timer);
+                ScriptCompileTimerScope::set_consuming_code_cache_failed(compile_timer);
             }
         }
         if maybe_result.is_null() {
-            let mut main_thread_timer = rt::room!(NestedTimedHistogramScope);
+            rt::local!(main_thread_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut main_thread_timer,
+                main_thread_timer,
                 Counters::compile_script_main_thread(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _main_thread_timer_2 = rt::guard(&raw mut main_thread_timer);
-            let mut main_thread_script_type_timer = rt::room!(NestedTimedHistogramScope);
+            let _main_thread_timer_2 = rt::guard(main_thread_timer);
+            rt::local!(main_thread_script_type_timer, NestedTimedHistogramScope);
             NestedTimedHistogramScope::ctor(
-                &raw mut main_thread_script_type_timer,
+                main_thread_script_type_timer,
                 Counters::compile_script_main_thread_classic(Isolate::counters(isolate)),
                 std::ptr::null_mut::<Isolate>(),
             );
-            let _main_thread_script_type_timer_2 = rt::guard(&raw mut main_thread_script_type_timer);
+            let _main_thread_script_type_timer_2 = rt::guard(main_thread_script_type_timer);
             let mut flags = UnoptimizedCompileFlags::ForToplevelCompile(
                 isolate,
                 true,
@@ -6479,10 +6479,10 @@ impl Compiler {
             );
             let mut compile_state = UnoptimizedCompileState::new();
             let _compile_state = rt::guard(&raw mut compile_state);
-            rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+            rt::local!(reusable_state, ReusableUnoptimizedCompileState);
             ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
             let _reusable_state = rt::guard(reusable_state);
-            rt::large!(parse_info, ParseInfo);
+            rt::local!(parse_info, ParseInfo);
             ParseInfo::ctor(parse_info, isolate, flags, &raw mut compile_state, reusable_state);
             let _parse_info = rt::guard(parse_info);
             let mut maybe_outer_scope_info = MaybeDirectHandle_ScopeInfo::new();
@@ -6508,15 +6508,15 @@ impl Compiler {
             if !maybe_result.To_SharedFunctionInfo(&raw mut top_level) {
                 return MaybeDirectHandle_JSFunction::new_NullMaybeType(kNullMaybe);
             }
-            let mut infos = rt::room!(SharedFunctionInfo_ScriptIterator);
-            SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut infos, isolate, script.op_deref());
-            let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut infos);
+            rt::local!(infos, SharedFunctionInfo_ScriptIterator);
+            SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(infos, isolate, script.op_deref());
+            let mut info = SharedFunctionInfo_ScriptIterator::Next(infos);
             while !info.base.is_null() {
                 if SharedFunctionInfo::is_wrapped(info.op_arrow()) {
                     result = direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(info, isolate);
                     break;
                 }
-                info = SharedFunctionInfo_ScriptIterator::Next(&raw mut infos);
+                info = SharedFunctionInfo_ScriptIterator::Next(infos);
             }
             is_compiled_scope =
                 SharedFunctionInfo::is_compiled_scope_Isolate(result.op_arrow().op_arrow().op_arrow(), isolate);
@@ -6533,10 +6533,10 @@ impl Compiler {
             }
         }
         {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, result, context);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, isolate, result, context);
             MaybeDirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
-                Factory_JSFunctionBuilder::set_allocation_type(&raw mut t_1, allocation_type::kYoung),
+                Factory_JSFunctionBuilder::set_allocation_type(t_1, allocation_type::kYoung),
             ))
         }
     }
@@ -6550,18 +6550,18 @@ impl Compiler {
         is_compiled_scope: *mut IsCompiledScope,
         compilation_details: *mut ScriptCompiler_CompilationDetails,
     ) -> MaybeDirectHandle_SharedFunctionInfo {
-        let mut compile_timer = rt::room!(ScriptCompileTimerScope);
+        rt::local!(compile_timer, ScriptCompileTimerScope);
         ScriptCompileTimerScope::ctor(
-            &raw mut compile_timer,
+            compile_timer,
             isolate,
             ScriptCompiler::kNoCacheBecauseStreamingSource,
             if (*script_details).origin_options.IsModule() { script_type::kModule } else { script_type::kClassic },
             compilation_details,
         );
-        let _compile_timer = rt::guard(&raw mut compile_timer);
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
+        let _compile_timer = rt::guard(compile_timer);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
         let task: *mut BackgroundCompileTask = (*streaming_data).task.get();
         let mut maybe_result = MaybeDirectHandle_SharedFunctionInfo::new();
         let mut maybe_cached_script = MaybeDirectHandle_Script::new();
@@ -6585,7 +6585,7 @@ impl Compiler {
             );
         }
         if !maybe_result.is_null() {
-            ScriptCompileTimerScope::set_hit_isolate_cache(&raw mut compile_timer);
+            ScriptCompileTimerScope::set_hit_isolate_cache(compile_timer);
         } else {
             maybe_cached_script = MaybeDirectHandle_Script::new_Script_MaybeHandle_Script(
                 CompilationCacheScriptLookupResult::script(&raw const lookup_result),

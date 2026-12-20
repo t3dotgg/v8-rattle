@@ -60,10 +60,10 @@ impl IfElseCascadeToSwitchReducer_84c6 {
             if ShouldSkipOptimizationStep() {
                 break 'no_change;
             }
-            rt::large!(cases, SmallVector_Case_16);
+            rt::local!(cases, SmallVector_Case_16);
             SmallVector_Case_16::ctor(cases);
             let _cases = rt::guard(cases);
-            rt::large!(false_blocks, SmallVector_const_Block_ptr_16);
+            rt::local!(false_blocks, SmallVector_const_Block_ptr_16);
             SmallVector_const_Block_ptr_16::ctor(false_blocks);
             let _false_blocks = rt::guard(false_blocks);
             let mut current_branch = branch;

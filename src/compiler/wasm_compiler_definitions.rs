@@ -92,7 +92,7 @@ pub unsafe fn GetDebugName(
             return string_view::new_i8_ptr_usize(index_name, name_len as usize);
         }
     }
-    rt::large!(name_vector, array_i8_24);
+    rt::local!(name_vector, array_i8_24);
     let name_len = SNPrintF(span_i8::new_i8_24(name_vector), c"wasm-function#%d".as_ptr(), rt::va!(index));
     let index_name = Zone::AllocateArray_i8_i8_array(zone, name_len as usize);
     rt::memcpy(index_name as *mut rt::c_void, array_i8_24::data(name_vector) as *const rt::c_void, name_len as usize);

@@ -319,13 +319,13 @@ pub static WasmCodePointerTableTest_ConcurrentSweep_Test_VTABLE: rt::Const<(
 
 impl WasmCodePointerTableTest_ConcurrentSweep_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(sweep_thread1, local_BackgroundThread_Lambda_47ed1);
+        rt::local!(sweep_thread1, local_BackgroundThread_Lambda_47ed1);
         local_BackgroundThread_Lambda_47ed1::ctor(
             sweep_thread1,
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94 { this_: this },
         );
         let _sweep_thread1 = rt::guard(sweep_thread1);
-        rt::large!(sweep_thread2, local_BackgroundThread_Lambda_6b74f);
+        rt::local!(sweep_thread2, local_BackgroundThread_Lambda_6b74f);
         local_BackgroundThread_Lambda_6b74f::ctor(
             sweep_thread2,
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96 { this_: this },

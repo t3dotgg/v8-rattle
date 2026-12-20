@@ -358,7 +358,7 @@ impl ParsingTest {
         skip_to: i32,
     ) {
         let flags = UnoptimizedCompileFlags::ForTest(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        rt::large!(scanner, Scanner);
+        rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream, flags);
         let _scanner = rt::guard(scanner);
         Scanner::Initialize(scanner);
@@ -383,7 +383,7 @@ impl ParsingTest {
         let mut stream = ScannerStream::ForTesting(re_source);
         let _stream = rt::guard(&raw mut stream);
         let flags = UnoptimizedCompileFlags::ForTest(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        rt::large!(scanner, Scanner);
+        rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream.get(), flags);
         let _scanner = rt::guard(scanner);
         Scanner::Initialize(scanner);
@@ -395,19 +395,19 @@ impl ParsingTest {
         );
         rt::check!(Scanner::ScanRegExpPattern(scanner), V8_Fatal, c"scanner.ScanRegExpPattern()");
         Scanner::Next(scanner);
-        let mut ast_value_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             crate::src::execution::isolate::Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
             HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
-        let current_symbol = Scanner::CurrentSymbol(scanner, &raw mut ast_value_factory);
+        let _ast_value_factory = rt::guard(ast_value_factory);
+        let current_symbol = Scanner::CurrentSymbol(scanner, ast_value_factory);
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let val = DirectHandle_String_::new_InternalizedString(AstRawString::string(current_symbol));
@@ -428,18 +428,14 @@ impl ParsingTest {
     pub unsafe fn CheckParsesToNumber(this: *mut Self, source: *const i8) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
-        let mut full_source = rt::room!(string);
-        string::ctor_0(&raw mut full_source, c"function f() { return ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _full_source = rt::guard(&raw mut full_source);
-        string::op_add_assign_i8_ptr(&raw mut full_source, source);
-        string::op_add_assign_i8_ptr(&raw mut full_source, c"; }".as_ptr());
+        rt::local!(full_source, string);
+        string::ctor_0(full_source, c"function f() { return ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _full_source = rt::guard(full_source);
+        string::op_add_assign_i8_ptr(full_source, source);
+        string::op_add_assign_i8_ptr(full_source, c"; }".as_ptr());
         let source_code = DirectHandle_String_::new_String_(
-            Factory::NewStringFromUtf8(
-                factory,
-                string::to_string_view(&raw const full_source),
-                allocation_type::kYoung,
-            )
-            .ToHandleChecked(),
+            Factory::NewStringFromUtf8(factory, string::to_string_view(full_source), allocation_type::kYoung)
+                .ToHandleChecked(),
         );
         let script = FactoryBase_Factory::NewScript(
             factory as *mut FactoryBase_Factory,
@@ -448,13 +444,13 @@ impl ParsingTest {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, false);
         UnoptimizedCompileFlags::set_is_toplevel(&raw mut flags, true);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -541,7 +537,7 @@ impl ParsingTest {
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut compile_flags = UnoptimizedCompileFlags::ForToplevelCompile(
@@ -561,24 +557,24 @@ impl ParsingTest {
         if test_preparser {
             let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For(isolate, source));
             let _stream = rt::guard(&raw mut stream);
-            rt::large!(scanner, Scanner);
+            rt::local!(scanner, Scanner);
             Scanner::ctor(scanner, stream.get(), compile_flags);
             let _scanner = rt::guard(scanner);
-            let mut ast_value_factory = rt::room!(AstValueFactory);
+            rt::local!(ast_value_factory, AstValueFactory);
             AstValueFactory::ctor(
-                &raw mut ast_value_factory,
+                ast_value_factory,
                 TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                 crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
                 HashSeed::new_Isolate_ptr(isolate),
             );
-            let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
-            rt::large!(preparser, PreParser);
+            let _ast_value_factory = rt::guard(ast_value_factory);
+            rt::local!(preparser, PreParser);
             PreParser::ctor(
                 preparser,
                 TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                 scanner,
                 stack_limit,
-                &raw mut ast_value_factory,
+                ast_value_factory,
                 &raw mut pending_error_handler,
                 Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(isolate)),
                 crate::src::execution::isolate::Isolate::v8_file_logger(isolate),
@@ -601,7 +597,7 @@ impl ParsingTest {
                 compile_flags.script_id(),
                 script_event_type::kCreate,
             );
-            rt::large!(info, ParseInfo);
+            rt::local!(info, ParseInfo);
             ParseInfo::ctor(info, isolate, compile_flags, &raw mut compile_state, reusable_state);
             let _info = rt::guard(info);
             if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -944,11 +940,11 @@ impl ParsingTest {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -1026,13 +1022,13 @@ impl ParsingTest {
         );
         let mut state = UnoptimizedCompileState::new();
         let _state = rt::guard(&raw mut state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_is_module(&raw mut flags, module);
         UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, allow_lazy_parsing);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -3541,7 +3537,7 @@ impl ParsingTest_ScanKeywords_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let flags = UnoptimizedCompileFlags::ForTest(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let mut key_token = rt::room!(ParsingTest_ScanKeywords_Test_TestBody_KeywordToken);
-        rt::large!(buffer, [i8; 32]);
+        rt::local!(buffer, [i8; 32]);
         let mut i: i32 = 0;
         while !(*{
             key_token = *(ParsingTest_ScanKeywords_Test_TestBody_keywords.p()
@@ -3562,7 +3558,7 @@ impl ParsingTest_ScanKeywords_Test {
             {
                 let mut stream = ScannerStream::ForTesting_usize(keyword, length);
                 let _stream = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner = rt::guard(scanner);
                 Scanner::Initialize(scanner);
@@ -3575,7 +3571,7 @@ impl ParsingTest_ScanKeywords_Test {
             {
                 let mut stream = ScannerStream::ForTesting_usize(keyword, length.wrapping_sub(1));
                 let _stream_2 = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner_2 = rt::guard(scanner);
                 Scanner::Initialize(scanner);
@@ -3593,7 +3589,7 @@ impl ParsingTest_ScanKeywords_Test {
                         *(ParsingTest_ScanKeywords_Test_TestBody_chars_to_append.p() as *const i8).offset(j as isize);
                     let mut stream = ScannerStream::ForTesting_usize(buffer as *const i8, length.wrapping_add(1));
                     let _stream_3 = rt::guard(&raw mut stream);
-                    rt::large!(scanner, Scanner);
+                    rt::local!(scanner, Scanner);
                     Scanner::ctor(scanner, stream.get(), flags);
                     let _scanner_3 = rt::guard(scanner);
                     Scanner::Initialize(scanner);
@@ -3610,7 +3606,7 @@ impl ParsingTest_ScanKeywords_Test {
                 *(buffer as *mut i8).add(length.wrapping_sub(1)) = b'_' as i8;
                 let mut stream = ScannerStream::ForTesting_usize(buffer as *const i8, length);
                 let _stream_4 = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner_4 = rt::guard(scanner);
                 Scanner::Initialize(scanner);
@@ -3837,29 +3833,29 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 let source = *(&raw mut tests as *mut *const i8).offset(i as isize);
                 let mut stream = ScannerStream::ForTesting(source);
                 let _stream = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner = rt::guard(scanner);
                 Scanner::Initialize(scanner);
-                let mut ast_value_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     crate::src::execution::isolate::Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate,
                     )),
                     HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 );
-                let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+                let _ast_value_factory = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
                 let _pending_error_handler = rt::guard(&raw mut pending_error_handler);
-                rt::large!(preparser, PreParser);
+                rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     scanner,
                     stack_limit,
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3888,29 +3884,29 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 let source = *(&raw mut fail_tests as *mut *const i8).offset(i as isize);
                 let mut stream = ScannerStream::ForTesting(source);
                 let _stream_2 = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner_2 = rt::guard(scanner);
                 Scanner::Initialize(scanner);
-                let mut ast_value_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     crate::src::execution::isolate::Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate,
                     )),
                     HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 );
-                let _ast_value_factory_2 = rt::guard(&raw mut ast_value_factory);
+                let _ast_value_factory_2 = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
                 let _pending_error_handler_2 = rt::guard(&raw mut pending_error_handler);
-                rt::large!(preparser, PreParser);
+                rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     scanner,
                     stack_limit,
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4035,7 +4031,7 @@ impl ParsingTest_ScanHtmlComments_Test {
             UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
             let mut stream = ScannerStream::ForTesting(src);
             let _stream = rt::guard(&raw mut stream);
-            rt::large!(scanner, Scanner);
+            rt::local!(scanner, Scanner);
             Scanner::ctor(scanner, stream.get(), flags);
             let _scanner = rt::guard(scanner);
             Scanner::Initialize(scanner);
@@ -4049,7 +4045,7 @@ impl ParsingTest_ScanHtmlComments_Test {
             UnoptimizedCompileFlags::set_is_module(&raw mut flags, false);
             let mut stream = ScannerStream::ForTesting(src);
             let _stream_2 = rt::guard(&raw mut stream);
-            rt::large!(scanner, Scanner);
+            rt::local!(scanner, Scanner);
             Scanner::ctor(scanner, stream.get(), flags);
             let _scanner_2 = rt::guard(scanner);
             Scanner::Initialize(scanner);
@@ -4182,29 +4178,29 @@ impl ParsingTest_StandAlonePreParser_Test {
             {
                 let mut stream = ScannerStream::ForTesting(*(&raw mut programs as *mut *const i8).offset(i as isize));
                 let _stream = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner = rt::guard(scanner);
                 Scanner::Initialize(scanner);
-                let mut ast_value_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     crate::src::execution::isolate::Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate,
                     )),
                     HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 );
-                let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+                let _ast_value_factory = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
                 let _pending_error_handler = rt::guard(&raw mut pending_error_handler);
-                rt::large!(preparser, PreParser);
+                rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     scanner,
                     stack_limit,
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4339,28 +4335,28 @@ impl ParsingTest_StandAlonePreParserNoNatives_Test {
             {
                 let mut stream = ScannerStream::ForTesting(*(&raw mut programs as *mut *const i8).offset(i as isize));
                 let _stream = rt::guard(&raw mut stream);
-                rt::large!(scanner, Scanner);
+                rt::local!(scanner, Scanner);
                 Scanner::ctor(scanner, stream.get(), flags);
                 let _scanner = rt::guard(scanner);
                 Scanner::Initialize(scanner);
                 // Preparser defaults to disallowing natives syntax.
-                let mut ast_value_factory = rt::room!(AstValueFactory);
+                rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
                     HashSeed::new_Isolate_ptr(isolate),
                 );
-                let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+                let _ast_value_factory = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
                 let _pending_error_handler = rt::guard(&raw mut pending_error_handler);
-                rt::large!(preparser, PreParser);
+                rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
                     TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
                     scanner,
                     stack_limit,
-                    &raw mut ast_value_factory,
+                    ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(isolate)),
                     crate::src::execution::isolate::Isolate::v8_file_logger(isolate),
@@ -4482,27 +4478,27 @@ impl ParsingTest_RegressChromium62639_Test {
         let program: *const i8 = c"var x = 'something';\nescape: function() {}".as_ptr();
         let mut stream = ScannerStream::ForTesting(program);
         let _stream = rt::guard(&raw mut stream);
-        rt::large!(scanner, Scanner);
+        rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream.get(), flags);
         let _scanner = rt::guard(scanner);
         Scanner::Initialize(scanner);
-        let mut ast_value_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
-        let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+        let _ast_value_factory = rt::guard(ast_value_factory);
         let mut pending_error_handler = PendingCompilationErrorHandler::new();
         let _pending_error_handler = rt::guard(&raw mut pending_error_handler);
-        rt::large!(preparser, PreParser);
+        rt::local!(preparser, PreParser);
         PreParser::ctor(
             preparser,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             scanner,
             StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(isolate)),
-            &raw mut ast_value_factory,
+            ast_value_factory,
             &raw mut pending_error_handler,
             Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(isolate)),
             crate::src::execution::isolate::Isolate::v8_file_logger(isolate),
@@ -4626,27 +4622,27 @@ impl ParsingTest_PreParseOverflow_Test {
         let stack_limit = StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(isolate));
         let mut stream = ScannerStream::ForTesting_usize(program.get(), kProgramSize);
         let _stream = rt::guard(&raw mut stream);
-        rt::large!(scanner, Scanner);
+        rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream.get(), flags);
         let _scanner = rt::guard(scanner);
         Scanner::Initialize(scanner);
-        let mut ast_value_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_value_factory,
+            ast_value_factory,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
-        let _ast_value_factory = rt::guard(&raw mut ast_value_factory);
+        let _ast_value_factory = rt::guard(ast_value_factory);
         let mut pending_error_handler = PendingCompilationErrorHandler::new();
         let _pending_error_handler = rt::guard(&raw mut pending_error_handler);
-        rt::large!(preparser, PreParser);
+        rt::local!(preparser, PreParser);
         PreParser::ctor(
             preparser,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             scanner,
             stack_limit,
-            &raw mut ast_value_factory,
+            ast_value_factory,
             &raw mut pending_error_handler,
             Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(isolate)),
             crate::src::execution::isolate::Isolate::v8_file_logger(isolate),
@@ -5138,13 +5134,13 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
                     );
                     let mut compile_state = UnoptimizedCompileState::new();
                     let _compile_state = rt::guard(&raw mut compile_state);
-                    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                     let _reusable_state = rt::guard(reusable_state);
                     let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                     // The information we're checking is only produced when eager parsing.
                     UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, false);
-                    rt::large!(info, ParseInfo);
+                    rt::local!(info, ParseInfo);
                     ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                     let _info = rt::guard(info);
                     if !ParseProgram(
@@ -5774,7 +5770,7 @@ impl ParsingTest_ScopePositions_Test {
                 );
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
@@ -5785,7 +5781,7 @@ impl ParsingTest_ScopePositions_Test {
                         .offset(i as isize))
                     .language_mode,
                 );
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseProgram(
@@ -6381,11 +6377,11 @@ impl ParsingTest_DiscardFunctionBody_Test {
                 );
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseProgram(
@@ -6840,12 +6836,12 @@ impl ParsingTest_StrictOctal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that syntax error caused by octal literal is reported correctly as
         // such (issue 2220).
-        let mut try_catch = rt::room!(TryCatch);
+        rt::local!(try_catch, TryCatch);
         TryCatch::ctor(
-            &raw mut try_catch,
+            try_catch,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         );
-        let _try_catch = rt::guard(&raw mut try_catch);
+        let _try_catch = rt::guard(try_catch);
         let script: *const i8 = c"\"use strict\";       \na = function() {      \n  b = function() {    \n    01;               \n  };                  \n};                    \n".as_ptr();
         rt::check!(
             crate::include::v8_script::Script::Compile(
@@ -6857,19 +6853,19 @@ impl ParsingTest_StrictOctal_Test {
             V8_Fatal,
             c"v8::Script::Compile(v8_context(), NewString(script)).IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        let mut exception = rt::room!(String__Utf8Value);
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::local!(exception, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut exception,
+            exception,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-            TryCatch::Exception(&raw const try_catch),
+            TryCatch::Exception(try_catch),
         );
-        let _exception = rt::guard(&raw mut exception);
+        let _exception = rt::guard(exception);
         let _cmp = CmpEQImpl_i32_i32(
             0,
             strcmp(
                 c"SyntaxError: Octal literals are not allowed in strict mode.".as_ptr(),
-                String__Utf8Value::op_deref(&raw mut exception),
+                String__Utf8Value::op_deref(exception),
             ),
         );
         rt::check!(
@@ -9453,9 +9449,9 @@ impl ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators0 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators0, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators0 = rt::guard(&raw mut scope_js_decorators0);
+        rt::local!(scope_js_decorators0, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators0, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators0 = rt::guard(scope_js_decorators0);
         let mut context_data: [[*const i8; 2]; 2] =
             [[rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
         // clang-format off
@@ -13642,7 +13638,7 @@ impl ParsingTest_TooManyArguments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut context_data: [[*const i8; 2]; 2] =
             [[c"foo(".as_ptr(), c"0)".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
-        rt::large!(statement, [i8; 131053]);
+        rt::local!(statement, [i8; 131053]);
         for i in 0..Code::kMaxArguments {
             *(statement as *mut i8).offset(2i32.wrapping_mul(i) as isize) = b'0' as i8;
             *(statement as *mut i8).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) = b',' as i8;
@@ -14863,16 +14859,16 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
             JSFunction::context(f.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut avf = rt::room!(AstValueFactory);
+        rt::local!(avf, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut avf,
+            avf,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
-        let _avf = rt::guard(&raw mut avf);
-        let name = AstValueFactory::GetOneByteString(&raw mut avf, c"result".as_ptr());
-        AstValueFactory::Internalize_Isolate(&raw mut avf, isolate);
+        let _avf = rt::guard(avf);
+        let name = AstValueFactory::GetOneByteString(avf, c"result".as_ptr());
+        AstValueFactory::Internalize_Isolate(avf, isolate);
         let str_ = DirectHandle_String_::new_InternalizedString(AstRawString::string(name));
         rt::check!(
             IsInternalizedString_Tagged_HeapObject(str_.op_deref().base),
@@ -14882,14 +14878,14 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
         let script_scope = Zone::New_DeclarationScope_e7a0(
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             &mut TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            &mut &raw mut avf,
+            &mut { avf },
         );
         let s = Scope::DeserializeScopeChain_Isolate(
             isolate,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             Context::scope_info(context.op_arrow().op_arrow().op_arrow()),
             script_scope,
-            &raw mut avf,
+            avf,
             scope_deserialization_mode::kIncludingVariables,
             Tagged_Script::new(),
             Tagged_ScopeInfo::new(),
@@ -15025,27 +15021,27 @@ impl ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test {
             JSFunction::context(f.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut avf = rt::room!(AstValueFactory);
+        rt::local!(avf, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut avf,
+            avf,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
-        let _avf = rt::guard(&raw mut avf);
-        let name_x = AstValueFactory::GetOneByteString(&raw mut avf, c"x".as_ptr());
-        AstValueFactory::Internalize_Isolate(&raw mut avf, isolate);
+        let _avf = rt::guard(avf);
+        let name_x = AstValueFactory::GetOneByteString(avf, c"x".as_ptr());
+        AstValueFactory::Internalize_Isolate(avf, isolate);
         let script_scope = Zone::New_DeclarationScope_e7a0(
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             &mut TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            &mut &raw mut avf,
+            &mut { avf },
         );
         let s = Scope::DeserializeScopeChain_Isolate(
             isolate,
             TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
             Context::scope_info(context.op_arrow().op_arrow().op_arrow()),
             script_scope,
-            &raw mut avf,
+            avf,
             scope_deserialization_mode::kIncludingVariables,
             Tagged_Script::new(),
             Tagged_ScopeInfo::new(),
@@ -15807,7 +15803,7 @@ impl ParsingTest_InnerAssignment_Test {
                     );
                     let mut compile_state = UnoptimizedCompileState::new();
                     let _compile_state = rt::guard(&raw mut compile_state);
-                    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                     let _reusable_state = rt::guard(reusable_state);
                     let mut info = unique_ptr_ParseInfo::new_default_delete_ParseInfo_0();
@@ -16393,12 +16389,12 @@ impl ParsingTest_MaybeAssignedParameters_Test {
                 let shared = handle_SharedFunctionInfo(JSFunction::shared(f.op_arrow().op_arrow().op_arrow()), isolate);
                 let mut state = UnoptimizedCompileState::new();
                 let _state = rt::guard(&raw mut state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForFunctionCompile(isolate, shared.op_deref());
                 UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, allow_lazy != 0);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseFunction(
@@ -16629,7 +16625,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut top = vector_u32::new();
         let _top = rt::guard(&raw mut top);
-        rt::large!(module_and_script_tests, [Input; 410]);
+        rt::local!(module_and_script_tests, [Input; 410]);
         {
             (*(module_and_script_tests as *mut Input)).assigned = true;
             string::ctor_0(
@@ -20654,7 +20650,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
         }
         let _module_and_script_tests = rt::guard(module_and_script_tests);
-        rt::large!(script_only_tests, [Input; 24]);
+        rt::local!(script_only_tests, [Input; 24]);
         (*(script_only_tests as *mut Input)).assigned = true;
         string::ctor_0(
             &raw mut (*(script_only_tests as *mut Input)).source,
@@ -20850,19 +20846,16 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         let mut i: u32 = 0;
         while (i as usize) < size_of::<[i8; 410]>() {
             {
-                let mut input = rt::room!(Input);
-                Input::local_ctor_Input_ref_9936d(
-                    &raw mut input,
-                    (module_and_script_tests as *mut Input).offset(i as isize),
-                );
-                let _input = rt::guard(&raw mut input);
+                rt::local!(input, Input);
+                Input::local_ctor_Input_ref_9936d(input, (module_and_script_tests as *mut Input).offset(i as isize));
+                let _input = rt::guard(input);
                 let mut module: u32 = 0;
                 while module <= 1 {
                     let mut allow_lazy_parsing: u32 = 0;
                     while allow_lazy_parsing <= 1 {
                         {
                             rt::temp!(t_626, Input);
-                            Input::local_ctor_Input_ref_9936d(t_626.p(), &raw const input);
+                            Input::local_ctor_Input_ref_9936d(t_626.p(), input);
                             ParsingTest::TestMaybeAssigned(
                                 this as *mut ParsingTest,
                                 t_626.live(),
@@ -20877,7 +20870,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                         rt::temp!(t_628, Input);
                         rt::temp!(t_627, Input);
                         wrap(t_627.p(), {
-                            Input::local_ctor_Input_ref_9936d(t_628.p(), &raw const input);
+                            Input::local_ctor_Input_ref_9936d(t_628.p(), input);
                             t_628.live()
                         });
                         ParsingTest::TestMaybeAssigned(
@@ -20896,14 +20889,14 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         let mut i: u32 = 0;
         while (i as usize) < size_of::<[i8; 24]>() {
             {
-                let mut input = rt::room!(Input);
-                Input::local_ctor_Input_ref_9936d(&raw mut input, (script_only_tests as *mut Input).offset(i as isize));
-                let _input_2 = rt::guard(&raw mut input);
+                rt::local!(input, Input);
+                Input::local_ctor_Input_ref_9936d(input, (script_only_tests as *mut Input).offset(i as isize));
+                let _input_2 = rt::guard(input);
                 let mut allow_lazy_parsing: u32 = 0;
                 while allow_lazy_parsing <= 1 {
                     {
                         rt::temp!(t_629, Input);
-                        Input::local_ctor_Input_ref_9936d(t_629.p(), &raw const input);
+                        Input::local_ctor_Input_ref_9936d(t_629.p(), input);
                         ParsingTest::TestMaybeAssigned(
                             this as *mut ParsingTest,
                             t_629.live(),
@@ -20918,7 +20911,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                     rt::temp!(t_631, Input);
                     rt::temp!(t_630, Input);
                     wrap(t_630.p(), {
-                        Input::local_ctor_Input_ref_9936d(t_631.p(), &raw const input);
+                        Input::local_ctor_Input_ref_9936d(t_631.p(), input);
                         t_631.live()
                     });
                     ParsingTest::TestMaybeAssigned(
@@ -21069,36 +21062,36 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             let mut j: u32 = 0;
             while (j as usize) < size_of::<[i8; 4]>() {
                 {
-                    let mut source = rt::room!(string);
+                    rt::local!(source, string);
                     string::ctor_0(
-                        &raw mut source,
+                        source,
                         *(&raw mut prefixes as *mut *const i8).offset(i as isize),
                         rt::zeroed!(allocator_i8),
                     );
-                    let _source = rt::guard(&raw mut source);
+                    let _source = rt::guard(source);
                     string::op_add_assign_i8_ptr(
-                        &raw mut source,
+                        source,
                         *(&raw mut module_and_script_tests as *mut *const i8).offset(j as isize),
                     );
                     let mut top = vector_u32::new();
                     let _top = rt::guard(&raw mut top);
-                    let mut input = rt::room!(Input);
+                    rt::local!(input, Input);
                     {
                         rt::temp!(t_1, Input);
                         let v_2 = t_1.p();
                         (*v_2).assigned = true;
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).source, &raw const source);
+                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).source, source);
                         vector_u32::ctor_vector_u32_ref(&raw mut (*v_2).location, &raw const top);
-                        Input::local_ctor_Input_ref_fa1ed(&raw mut input, t_1.live());
+                        Input::local_ctor_Input_ref_fa1ed(input, t_1.live());
                     }
-                    let _input = rt::guard(&raw mut input);
+                    let _input = rt::guard(input);
                     let mut module: u32 = 0;
                     while module <= 1 {
                         let mut allow_lazy_parsing: u32 = 0;
                         while allow_lazy_parsing <= 1 {
                             {
                                 rt::temp!(t_3, Input);
-                                Input::local_ctor_Input_ref_9936d(t_3.p(), &raw const input);
+                                Input::local_ctor_Input_ref_9936d(t_3.p(), input);
                                 ParsingTest::TestMaybeAssigned(
                                     this as *mut ParsingTest,
                                     t_3.live(),
@@ -21121,34 +21114,34 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             let mut j: u32 = 0;
             while (j as usize) < size_of::<[i8; 4]>() {
                 {
-                    let mut source = rt::room!(string);
+                    rt::local!(source, string);
                     string::ctor_0(
-                        &raw mut source,
+                        source,
                         *(&raw mut prefixes as *mut *const i8).offset(i as isize),
                         rt::zeroed!(allocator_i8),
                     );
-                    let _source_2 = rt::guard(&raw mut source);
+                    let _source_2 = rt::guard(source);
                     string::op_add_assign_i8_ptr(
-                        &raw mut source,
+                        source,
                         *(&raw mut script_only_tests as *mut *const i8).offset(j as isize),
                     );
                     let mut top = vector_u32::new();
                     let _top_2 = rt::guard(&raw mut top);
-                    let mut input = rt::room!(Input);
+                    rt::local!(input, Input);
                     {
                         rt::temp!(t_4, Input);
                         let v_5 = t_4.p();
                         (*v_5).assigned = true;
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).source, &raw const source);
+                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).source, source);
                         vector_u32::ctor_vector_u32_ref(&raw mut (*v_5).location, &raw const top);
-                        Input::local_ctor_Input_ref_fa1ed(&raw mut input, t_4.live());
+                        Input::local_ctor_Input_ref_fa1ed(input, t_4.live());
                     }
-                    let _input_2 = rt::guard(&raw mut input);
+                    let _input_2 = rt::guard(input);
                     let mut allow_lazy_parsing: u32 = 0;
                     while allow_lazy_parsing <= 1 {
                         {
                             rt::temp!(t_6, Input);
-                            Input::local_ctor_Input_ref_9936d(t_6.p(), &raw const input);
+                            Input::local_ctor_Input_ref_9936d(t_6.p(), input);
                             ParsingTest::TestMaybeAssigned(
                                 this as *mut ParsingTest,
                                 t_6.live(),
@@ -23875,12 +23868,12 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
                 );
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseProgram(
@@ -23946,7 +23939,7 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
             {
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state_2 = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state_2 = rt::guard(reusable_state);
                 let script = DirectHandle_Script::new_Script(FactoryBase_Factory::NewScript(
@@ -23955,7 +23948,7 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
                     script_event_type::kCreate,
                 ));
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info_2 = rt::guard(info);
                 rt::check!(
@@ -24113,12 +24106,12 @@ impl ParsingTest_ImportAttributesParsingErrors_Test {
                 ));
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 rt::check!(
@@ -26247,9 +26240,9 @@ impl ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators1 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators1, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators1 = rt::guard(&raw mut scope_js_decorators1);
+        rt::local!(scope_js_decorators1, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators1, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators1 = rt::guard(scope_js_decorators1);
         let mut context_data: [[*const i8; 2]; 17] = [
             [c"(class {".as_ptr(), c"() {}});".as_ptr()],
             [c"(class { get ".as_ptr(), c"() {}});".as_ptr()],
@@ -26758,9 +26751,9 @@ impl ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators2 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators2, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators2 = rt::guard(&raw mut scope_js_decorators2);
+        rt::local!(scope_js_decorators2, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators2, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators2 = rt::guard(scope_js_decorators2);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -27089,9 +27082,9 @@ impl ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators3 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators3, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators3 = rt::guard(&raw mut scope_js_decorators3);
+        rt::local!(scope_js_decorators3, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators3, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators3 = rt::guard(scope_js_decorators3);
         // clang-format off
         // Tests proposed class methods syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -27382,9 +27375,9 @@ impl ParsingTest_PublicAutoAccessorsInNonClassErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators4 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators4, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators4 = rt::guard(&raw mut scope_js_decorators4);
+        rt::local!(scope_js_decorators4, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators4, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators4 = rt::guard(scope_js_decorators4);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 9] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -27522,9 +27515,9 @@ impl ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators5 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators5, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators5 = rt::guard(&raw mut scope_js_decorators5);
+        rt::local!(scope_js_decorators5, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators5, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators5 = rt::guard(scope_js_decorators5);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -27661,9 +27654,9 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators6 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators6, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators6 = rt::guard(&raw mut scope_js_decorators6);
+        rt::local!(scope_js_decorators6, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators6, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators6 = rt::guard(scope_js_decorators6);
         // clang-format off
         // Tests proposed class auto-accessors syntax.
         let mut context_data: [[*const i8; 2]; 9] = [
@@ -28164,9 +28157,9 @@ impl ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators7 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators7, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators7 = rt::guard(&raw mut scope_js_decorators7);
+        rt::local!(scope_js_decorators7, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators7, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators7 = rt::guard(scope_js_decorators7);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [c"({".as_ptr(), c"})".as_ptr()],
@@ -28294,9 +28287,9 @@ impl ParsingTest_PublicAutoAccessorsNestedNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators8 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators8, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators8 = rt::guard(&raw mut scope_js_decorators8);
+        rt::local!(scope_js_decorators8, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators8, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators8 = rt::guard(scope_js_decorators8);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 7] = [
             [c"({a: ".as_ptr(), c"})".as_ptr()],
@@ -28569,9 +28562,9 @@ impl ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators9 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators9, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators9 = rt::guard(&raw mut scope_js_decorators9);
+        rt::local!(scope_js_decorators9, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators9, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators9 = rt::guard(scope_js_decorators9);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -28840,9 +28833,9 @@ impl ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators10 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators10, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators10 = rt::guard(&raw mut scope_js_decorators10);
+        rt::local!(scope_js_decorators10, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators10, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators10 = rt::guard(scope_js_decorators10);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 10] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -29656,9 +29649,9 @@ impl ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators11 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators11, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators11 = rt::guard(&raw mut scope_js_decorators11);
+        rt::local!(scope_js_decorators11, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators11, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators11 = rt::guard(scope_js_decorators11);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -29794,9 +29787,9 @@ impl ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators12 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators12, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators12 = rt::guard(&raw mut scope_js_decorators12);
+        rt::local!(scope_js_decorators12, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators12, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators12 = rt::guard(scope_js_decorators12);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -30095,9 +30088,9 @@ impl ParsingTest_PrivateAutoAccessorsNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators13 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators13, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators13 = rt::guard(&raw mut scope_js_decorators13);
+        rt::local!(scope_js_decorators13, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators13, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators13 = rt::guard(scope_js_decorators13);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -30562,9 +30555,9 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators14 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators14, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators14 = rt::guard(&raw mut scope_js_decorators14);
+        rt::local!(scope_js_decorators14, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators14, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators14 = rt::guard(scope_js_decorators14);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 9] = [
@@ -30901,9 +30894,9 @@ impl ParsingTest_PrivateClassAutoAccessorsErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators15 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators15, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators15 = rt::guard(&raw mut scope_js_decorators15);
+        rt::local!(scope_js_decorators15, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators15, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators15 = rt::guard(scope_js_decorators15);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -31240,9 +31233,9 @@ impl ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators16 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators16, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators16 = rt::guard(&raw mut scope_js_decorators16);
+        rt::local!(scope_js_decorators16, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators16, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators16 = rt::guard(scope_js_decorators16);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -31594,9 +31587,9 @@ impl ParsingTest_PrivateStaticAutoAccessorsErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_decorators17 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_js_decorators17, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators17 = rt::guard(&raw mut scope_js_decorators17);
+        rt::local!(scope_js_decorators17, FlagScope_bool);
+        FlagScope_bool::ctor(scope_js_decorators17, &raw mut (*v8_flags.p()).js_decorators, true);
+        let ___scope_js_decorators17 = rt::guard(scope_js_decorators17);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -38621,12 +38614,12 @@ impl ParsingTest_BasicImportExportParsing_Test {
                 );
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseProgram(
@@ -38692,7 +38685,7 @@ impl ParsingTest_BasicImportExportParsing_Test {
             {
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state_2 = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state_2 = rt::guard(reusable_state);
                 let script = DirectHandle_Script::new_Script(FactoryBase_Factory::NewScript(
@@ -38701,7 +38694,7 @@ impl ParsingTest_BasicImportExportParsing_Test {
                     script_event_type::kCreate,
                 ));
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info_2 = rt::guard(info);
                 rt::check!(
@@ -38848,12 +38841,12 @@ impl ParsingTest_NamespaceExportParsing_Test {
                 );
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 if !ParseProgram(
@@ -39105,12 +39098,12 @@ impl ParsingTest_ImportExportParsingErrors_Test {
                 ));
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 rt::check!(
@@ -39256,12 +39249,12 @@ impl ParsingTest_ModuleTopLevelFunctionDecl_Test {
                 ));
                 let mut compile_state = UnoptimizedCompileState::new();
                 let _compile_state = rt::guard(&raw mut compile_state);
-                rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                 ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                 let _reusable_state = rt::guard(reusable_state);
                 let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
                 UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-                rt::large!(info, ParseInfo);
+                rt::local!(info, ParseInfo);
                 ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                 let _info = rt::guard(info);
                 rt::check!(
@@ -40000,12 +39993,12 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -40800,12 +40793,12 @@ impl ParsingTest_ModuleParsingInternalsWithImportAttributes_Test {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -41249,12 +41242,12 @@ impl ParsingTest_ModuleParsingModuleRequestOrdering_Test {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -42368,12 +42361,12 @@ impl ParsingTest_ModuleParsingImportAttributesKeySorting_Test {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
         UnoptimizedCompileFlags::set_is_module(&raw mut flags, true);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(info, DirectHandle_Script::new_Script(script), isolate, ReportStatisticsMode::new(true)) {
@@ -45111,9 +45104,9 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
         // clang-format off
         let mut context_data: [[*const i8; 2]; 2] =
             [[c"var { ".as_ptr(), c" } = { a: 1};".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
-        let mut statement = rt::room!(string);
-        string::ctor(&raw mut statement);
-        let _statement = rt::guard(&raw mut statement);
+        rt::local!(statement, string);
+        string::ctor(statement);
+        let _statement = rt::guard(statement);
         for i in 0..Code::kMaxArguments {
             {
                 rt::temp!(t_3, string);
@@ -45134,11 +45127,11 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
                     },
                     c"x, ".as_ptr(),
                 );
-                string::op_add_assign_string_ref(&raw mut statement, t_1.live())
+                string::op_add_assign_string_ref(statement, t_1.live())
             };
         }
-        string::op_add_assign_i8_ptr(&raw mut statement, c"...y".as_ptr());
-        let mut statement_data: [*const i8; 2] = [string::c_str(&raw const statement), std::ptr::null::<i8>()];
+        string::op_add_assign_i8_ptr(statement, c"...y".as_ptr());
+        let mut statement_data: [*const i8; 2] = [string::c_str(statement), std::ptr::null::<i8>()];
         // clang-format on
         // The test is quite slow, so run it with a reduced set of flags.
         ParsingTest::RunParserSyncTest(
@@ -45721,9 +45714,9 @@ impl ParsingTest_DestructuringAssignmentNegativeTests_Test {
             false,
         );
         {
-            let mut f = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-            let _f = rt::guard(&raw mut f);
+            rt::local!(f, FlagScope_bool);
+            FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+            let _f = rt::guard(f);
             // clang-format off
             let mut statement_data: [*const i8; 6] = [
                 c"{ import.source }".as_ptr(),
@@ -45751,9 +45744,9 @@ impl ParsingTest_DestructuringAssignmentNegativeTests_Test {
             );
         }
         {
-            let mut f = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-            let _f_2 = rt::guard(&raw mut f);
+            rt::local!(f, FlagScope_bool);
+            FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+            let _f_2 = rt::guard(f);
             // clang-format off
             let mut statement_data: [*const i8; 6] = [
                 c"{ import.defer }".as_ptr(),
@@ -47480,9 +47473,9 @@ impl ParsingTest_ImportSourceSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -47625,9 +47618,9 @@ impl ParsingTest_ImportSourceFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 18] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -47785,20 +47778,12 @@ impl ParsingTest_ImportSourceAttributesNotAllowed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f_js_source_phase_imports = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_js_source_phase_imports,
-            &raw mut (*v8_flags.p()).js_source_phase_imports,
-            true,
-        );
-        let _f_js_source_phase_imports = rt::guard(&raw mut f_js_source_phase_imports);
-        let mut f_harmony_import_attributes = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_harmony_import_attributes,
-            &raw mut (*v8_flags.p()).harmony_import_attributes,
-            true,
-        );
-        let _f_harmony_import_attributes = rt::guard(&raw mut f_harmony_import_attributes);
+        rt::local!(f_js_source_phase_imports, FlagScope_bool);
+        FlagScope_bool::ctor(f_js_source_phase_imports, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f_js_source_phase_imports = rt::guard(f_js_source_phase_imports);
+        rt::local!(f_harmony_import_attributes, FlagScope_bool);
+        FlagScope_bool::ctor(f_harmony_import_attributes, &raw mut (*v8_flags.p()).harmony_import_attributes, true);
+        let _f_harmony_import_attributes = rt::guard(f_harmony_import_attributes);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -47937,9 +47922,9 @@ impl ParsingTest_ImportCallSourceSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 18] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48089,9 +48074,9 @@ impl ParsingTest_ImportCallSourceFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 12] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48250,20 +48235,12 @@ impl ParsingTest_ImportCallSourceAttributesNotAllowed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f_js_source_phase_imports = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_js_source_phase_imports,
-            &raw mut (*v8_flags.p()).js_source_phase_imports,
-            true,
-        );
-        let _f_js_source_phase_imports = rt::guard(&raw mut f_js_source_phase_imports);
-        let mut f_harmony_import_attributes = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_harmony_import_attributes,
-            &raw mut (*v8_flags.p()).harmony_import_attributes,
-            true,
-        );
-        let _f_harmony_import_attributes = rt::guard(&raw mut f_harmony_import_attributes);
+        rt::local!(f_js_source_phase_imports, FlagScope_bool);
+        FlagScope_bool::ctor(f_js_source_phase_imports, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f_js_source_phase_imports = rt::guard(f_js_source_phase_imports);
+        rt::local!(f_harmony_import_attributes, FlagScope_bool);
+        FlagScope_bool::ctor(f_harmony_import_attributes, &raw mut (*v8_flags.p()).harmony_import_attributes, true);
+        let _f_harmony_import_attributes = rt::guard(f_harmony_import_attributes);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 18] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48415,9 +48392,9 @@ impl ParsingTest_ImportDeferSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48566,16 +48543,12 @@ impl ParsingTest_ImportDeferSuccessWithAttributes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f_js_defer_import_eval = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f_js_defer_import_eval, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f_js_defer_import_eval = rt::guard(&raw mut f_js_defer_import_eval);
-        let mut f_harmony_import_attributes = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_harmony_import_attributes,
-            &raw mut (*v8_flags.p()).harmony_import_attributes,
-            true,
-        );
-        let _f_harmony_import_attributes = rt::guard(&raw mut f_harmony_import_attributes);
+        rt::local!(f_js_defer_import_eval, FlagScope_bool);
+        FlagScope_bool::ctor(f_js_defer_import_eval, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f_js_defer_import_eval = rt::guard(f_js_defer_import_eval);
+        rt::local!(f_harmony_import_attributes, FlagScope_bool);
+        FlagScope_bool::ctor(f_harmony_import_attributes, &raw mut (*v8_flags.p()).harmony_import_attributes, true);
+        let _f_harmony_import_attributes = rt::guard(f_harmony_import_attributes);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48722,9 +48695,9 @@ impl ParsingTest_ImportDeferErrorNamedImport_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -48870,9 +48843,9 @@ impl ParsingTest_ImportCallDeferSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 18] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -49022,9 +48995,9 @@ impl ParsingTest_ImportCallDeferFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f = rt::guard(f);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 12] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -49183,16 +49156,12 @@ impl ParsingTest_ImportCallDeferWithAttributesSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f_js_defer_import_eval = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f_js_defer_import_eval, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _f_js_defer_import_eval = rt::guard(&raw mut f_js_defer_import_eval);
-        let mut f_harmony_import_attributes = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut f_harmony_import_attributes,
-            &raw mut (*v8_flags.p()).harmony_import_attributes,
-            true,
-        );
-        let _f_harmony_import_attributes = rt::guard(&raw mut f_harmony_import_attributes);
+        rt::local!(f_js_defer_import_eval, FlagScope_bool);
+        FlagScope_bool::ctor(f_js_defer_import_eval, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _f_js_defer_import_eval = rt::guard(f_js_defer_import_eval);
+        rt::local!(f_harmony_import_attributes, FlagScope_bool);
+        FlagScope_bool::ctor(f_harmony_import_attributes, &raw mut (*v8_flags.p()).harmony_import_attributes, true);
+        let _f_harmony_import_attributes = rt::guard(f_harmony_import_attributes);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 18] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -54232,11 +54201,11 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
                     );
                     let mut compile_state = UnoptimizedCompileState::new();
                     let _compile_state = rt::guard(&raw mut compile_state);
-                    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+                    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                     let _reusable_state = rt::guard(reusable_state);
                     let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
-                    rt::large!(info, ParseInfo);
+                    rt::local!(info, ParseInfo);
                     ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
                     let _info = rt::guard(info);
                     if !ParseProgram(
@@ -55614,7 +55583,7 @@ impl ParsingTest_LexicalLoopVariable_Test {
         ];
         for source in rt::values_in(&raw const local_bindings) {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_19022);
+                rt::temp!(t_1, __Cr_function_fn_19022);
                 __Cr_function_fn_19022::__Cr_ctor_Lambda_void_Lambda_647_2fc6e(
                     t_1.p(),
                     ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_13007 { _empty: 0 },
@@ -55637,7 +55606,7 @@ impl ParsingTest_LexicalLoopVariable_Test {
         ];
         for source in rt::values_in(&raw const context_bindings1) {
             {
-                rt::large_temp!(t_2, __Cr_function_fn_19022);
+                rt::temp!(t_2, __Cr_function_fn_19022);
                 __Cr_function_fn_19022::__Cr_ctor_Lambda_void_Lambda_647_11341(
                     t_2.p(),
                     ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_13041 { _empty: 0 },
@@ -55660,7 +55629,7 @@ impl ParsingTest_LexicalLoopVariable_Test {
         ];
         for source in rt::values_in(&raw const context_bindings2) {
             {
-                rt::large_temp!(t_3, __Cr_function_fn_19022);
+                rt::temp!(t_3, __Cr_function_fn_19022);
                 __Cr_function_fn_19022::__Cr_ctor_Lambda_void_Lambda_647_bcbc3(
                     t_3.p(),
                     ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_13085 { _empty: 0 },
@@ -55683,7 +55652,7 @@ impl ParsingTest_LexicalLoopVariable_Test {
         ];
         for source in rt::values_in(&raw const context_bindings3) {
             {
-                rt::large_temp!(t_4, __Cr_function_fn_19022);
+                rt::temp!(t_4, __Cr_function_fn_19022);
                 __Cr_function_fn_19022::__Cr_ctor_Lambda_void_Lambda_647_e017d(
                     t_4.p(),
                     ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_13128 { _empty: 0 },
@@ -55770,12 +55739,12 @@ impl ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_12968 {
         );
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, (*this).isolate);
         let _reusable_state = rt::guard(reusable_state);
         let mut flags = UnoptimizedCompileFlags::ForScriptCompile((*this).isolate, script.op_deref());
         UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, false);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, (*this).isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if !ParseProgram(

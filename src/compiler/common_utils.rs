@@ -96,38 +96,38 @@ pub unsafe fn ConcatenateStrings(
             .ToHandleChecked(),
         );
         let no_gc = DisallowGarbageCollection::new();
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(
-            &raw mut access_guard,
+            access_guard,
             if require_guard {
                 JSHeapBroker::local_isolate_or_isolate(broker)
             } else {
                 std::ptr::null_mut::<LocalIsolate>()
             },
         );
-        let _access_guard = rt::guard(&raw mut access_guard);
+        let _access_guard = rt::guard(access_guard);
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
             left.op_deref(),
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 flat.op_arrow().op_arrow(),
                 no_gc,
-                &raw const access_guard,
+                access_guard,
             ),
             0,
             String_::length(left.op_arrow().op_arrow()),
-            &raw const access_guard,
+            access_guard,
         );
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
             right.op_deref(),
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 flat.op_arrow().op_arrow(),
                 no_gc,
-                &raw const access_guard,
+                access_guard,
             )
             .offset(String_::length(left.op_arrow().op_arrow()) as isize),
             0,
             String_::length(right.op_arrow().op_arrow()),
-            &raw const access_guard,
+            access_guard,
         );
         return MaybeHandle_String_::new_SeqOneByteString(flat);
     }
@@ -144,38 +144,30 @@ pub unsafe fn ConcatenateStrings(
         .ToHandleChecked(),
     );
     let no_gc = DisallowGarbageCollection::new();
-    let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
+    rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
     SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(
-        &raw mut access_guard,
+        access_guard,
         if require_guard {
             JSHeapBroker::local_isolate_or_isolate(broker)
         } else {
             std::ptr::null_mut::<LocalIsolate>()
         },
     );
-    let _access_guard_2 = rt::guard(&raw mut access_guard);
+    let _access_guard_2 = rt::guard(access_guard);
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
         left.op_deref(),
-        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
-            flat.op_arrow().op_arrow(),
-            no_gc,
-            &raw const access_guard,
-        ),
+        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(flat.op_arrow().op_arrow(), no_gc, access_guard),
         0,
         String_::length(left.op_arrow().op_arrow()),
-        &raw const access_guard,
+        access_guard,
     );
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
         right.op_deref(),
-        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
-            flat.op_arrow().op_arrow(),
-            no_gc,
-            &raw const access_guard,
-        )
-        .offset(String_::length(left.op_arrow().op_arrow()) as isize),
+        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(flat.op_arrow().op_arrow(), no_gc, access_guard)
+            .offset(String_::length(left.op_arrow().op_arrow()) as isize),
         0,
         String_::length(right.op_arrow().op_arrow()),
-        &raw const access_guard,
+        access_guard,
     );
     MaybeHandle_String_::new_SeqTwoByteString(flat)
 }

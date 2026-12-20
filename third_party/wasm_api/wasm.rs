@@ -1563,7 +1563,7 @@ impl vec_Val {
         args_13: *mut Val,
         args_14: *mut Val,
     ) {
-        rt::large!(data, [Val; 14]);
+        rt::local!(data, [Val; 14]);
         *(data as *mut Val) = Val::new_Val_ref(args);
         *(data as *mut Val).add(1) = Val::new_Val_ref(args_2);
         *(data as *mut Val).add(2) = Val::new_Val_ref(args_3);

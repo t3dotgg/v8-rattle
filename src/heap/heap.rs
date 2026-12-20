@@ -364,8 +364,8 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_field::TaggedField_Object;
 use crate::src::objects::templates::TemplateInfo;
 use crate::src::objects::visitors::{
-    ClientRootVisitor, ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, RootVisitor_vtable,
-    VisitorSynchronization, VisitorSynchronization_SyncTag, root,
+    ClientRootVisitor, ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, RootVisitor_TYPE_INFO,
+    RootVisitor_vtable, VisitorSynchronization, VisitorSynchronization_SyncTag, root,
 };
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::regexp::regexp::{ResultsCache, ResultsCache_MatchGlobalAtom};
@@ -390,7 +390,7 @@ use crate::src::utils::utils::{GetCurrentStackPosition, PrintF, PrintIsolate};
 use crate::src::wasm::stacks::StackPool;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Heap {
     #[inline]
@@ -3180,7 +3180,7 @@ impl Heap {
         let result = Self::IsPendingAllocationInternal(this, object);
         if (*v8_flags.p()).trace_pending_allocations.to_bool() && result {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     op_shl_StdoutStream_fn_0(
@@ -3880,12 +3880,12 @@ impl Heap {
         }
         let mut total: usize = 0;
         {
-            let mut it = rt::room!(SpaceIterator);
-            SpaceIterator::ctor(&raw mut it, this);
-            let _it = rt::guard(&raw mut it);
-            while SpaceIterator::HasNext(&raw mut it) {
+            rt::local!(it, SpaceIterator);
+            SpaceIterator::ctor(it, this);
+            let _it = rt::guard(it);
+            while SpaceIterator::HasNext(it) {
                 total = total.wrapping_add({
-                    let this_1 = SpaceIterator::Next(&raw mut it) as *const BaseSpace;
+                    let this_1 = SpaceIterator::Next(it) as *const BaseSpace;
                     ((**(this_1 as *const *const BaseSpace_vtable)).CommittedPhysicalMemory)(this_1)
                 });
             }
@@ -3906,12 +3906,12 @@ impl Heap {
         }
         let mut total: usize = 0;
         {
-            let mut it = rt::room!(SpaceIterator);
-            SpaceIterator::ctor(&raw mut it, this);
-            let _it = rt::guard(&raw mut it);
-            while SpaceIterator::HasNext(&raw mut it) {
+            rt::local!(it, SpaceIterator);
+            SpaceIterator::ctor(it, this);
+            let _it = rt::guard(it);
+            while SpaceIterator::HasNext(it) {
                 total = total.wrapping_add({
-                    let this_1 = SpaceIterator::Next(&raw mut it) as *const Space;
+                    let this_1 = SpaceIterator::Next(it) as *const Space;
                     ((**(this_1 as *const *const Space_vtable)).Available)(this_1)
                 });
             }
@@ -4243,16 +4243,12 @@ impl Heap {
                 rt::va!(),
             );
         }
-        let mut categories_lengths = rt::room!(vector_i32);
-        vector_i32::ctor_i32_ref(&raw mut categories_lengths, FreeList::kNumberOfCategories as usize, &0);
-        let _categories_lengths = rt::guard(&raw mut categories_lengths);
-        let mut categories_sums = rt::room!(vector_usize);
-        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(
-            &raw mut categories_sums,
-            FreeList::kNumberOfCategories as usize,
-            &0,
-        );
-        let _categories_sums = rt::guard(&raw mut categories_sums);
+        rt::local!(categories_lengths, vector_i32);
+        vector_i32::ctor_i32_ref(categories_lengths, FreeList::kNumberOfCategories as usize, &0);
+        let _categories_lengths = rt::guard(categories_lengths);
+        rt::local!(categories_sums, vector_usize);
+        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(categories_sums, FreeList::kNumberOfCategories as usize, &0);
+        let _categories_sums = rt::guard(categories_sums);
         let mut pageCnt: u32 = 0;
         // This loops computes freelists lengths and sum.
         // If v8_flags.trace_gc_freelists_verbose is enabled, it also prints
@@ -4263,7 +4259,7 @@ impl Heap {
         while begin_1.op_ne(end_1) {
             {
                 let page = PageIterator::op_deref(&raw mut begin_1);
-                rt::large!(out_str, ostringstream);
+                rt::local!(out_str, ostringstream);
                 ostringstream::ctor(out_str);
                 let _out_str = rt::guard(out_str);
                 if (*v8_flags.p()).trace_gc_freelists_verbose.to_bool() {
@@ -4313,9 +4309,9 @@ impl Heap {
                             if cat == FreeList::kLastCategory { c"\n".as_ptr() } else { c", ".as_ptr() },
                         );
                     }
-                    let p_1 = vector_i32::op_index(&raw mut categories_lengths, cat as usize);
+                    let p_1 = vector_i32::op_index(categories_lengths, cat as usize);
                     *p_1 = (*p_1).wrapping_add(length);
-                    let p_2 = vector_usize::__Cr_op_index_usize_9ebea(&raw mut categories_sums, cat as usize);
+                    let p_2 = vector_usize::__Cr_op_index_usize_9ebea(categories_sums, cat as usize);
                     *p_2 = (*p_2).wrapping_add(sum);
                     cat = cat.wrapping_add(1);
                 }
@@ -4357,7 +4353,7 @@ impl Heap {
             c"FreeLists global statistics: [category: length || total free KB]\n".as_ptr(),
             rt::va!(),
         );
-        rt::large!(out_str, ostringstream);
+        rt::local!(out_str, ostringstream);
         ostringstream::ctor(out_str);
         let _out_str_2 = rt::guard(out_str);
         let mut cat: i32 = kFirstCategory;
@@ -4376,7 +4372,7 @@ impl Heap {
                                             ),
                                             c": ".as_ptr(),
                                         ),
-                                        *vector_i32::op_index(&raw mut categories_lengths, cat as usize),
+                                        *vector_i32::op_index(categories_lengths, cat as usize),
                                     ),
                                     c" || ".as_ptr(),
                                 ),
@@ -4384,8 +4380,7 @@ impl Heap {
                             ),
                             __Cr_setprecision_i32_62ece(2),
                         ),
-                        *vector_usize::__Cr_op_index_usize_9ebea(&raw mut categories_sums, cat as usize) as f64
-                            / KB as f64,
+                        *vector_usize::__Cr_op_index_usize_9ebea(categories_sums, cat as usize) as f64 / KB as f64,
                     ),
                     c" KB]".as_ptr(),
                 ),
@@ -4407,11 +4402,11 @@ impl Heap {
     }
 
     pub unsafe fn DumpJSONHeapStatistics(this: *mut Self, stream: *mut stringstream) {
-        let mut stats = rt::room!(HeapStatistics);
-        HeapStatistics::ctor(&raw mut stats);
+        rt::local!(stats, HeapStatistics);
+        HeapStatistics::ctor(stats);
         crate::include::v8_isolate::Isolate::GetHeapStatistics(
             Self::isolate(this) as *mut crate::include::v8_isolate::Isolate,
-            &raw mut stats,
+            stats,
         );
         let SpaceStatistics = Heap_DumpJSONHeapStatistics_Lambda { this_: this };
         {
@@ -4424,7 +4419,7 @@ impl Heap {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_GCEpochTag_u32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(&raw mut stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(&raw mut stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(&raw mut stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(&raw mut stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(&raw mut stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(&raw mut stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(&raw mut stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(&raw mut stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(&raw mut stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
+            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_GCEpochTag_u32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
                 Heap_DumpJSONHeapStatistics_Lambda::call(t_1.p(), &raw const SpaceStatistics, RO_SPACE as i32);
                 t_1.live()
             }), c",".as_ptr()), {
@@ -4465,17 +4460,17 @@ pub struct Heap_DumpJSONHeapStatistics_Lambda {
 impl Heap_DumpJSONHeapStatistics_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, space_index: i32) {
-        let mut space_stats = rt::room!(HeapSpaceStatistics);
-        HeapSpaceStatistics::ctor(&raw mut space_stats);
+        rt::local!(space_stats, HeapSpaceStatistics);
+        HeapSpaceStatistics::ctor(space_stats);
         crate::include::v8_isolate::Isolate::GetHeapSpaceStatistics(
             Heap::isolate((*this).this_) as *mut crate::include::v8_isolate::Isolate,
-            &raw mut space_stats,
+            space_stats,
             space_index as usize,
         );
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), ToString_AllocationSpace(space_index as AllocationSpace)), c"\"".as_ptr()), c",\"".as_ptr()), c"size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_size(&raw mut space_stats)), c",\"".as_ptr()), c"used_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_used_size(&raw mut space_stats)), c",\"".as_ptr()), c"available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_available_size(&raw mut space_stats)), c",\"".as_ptr()), c"physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::physical_space_size(&raw mut space_stats)), c"}".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), ToString_AllocationSpace(space_index as AllocationSpace)), c"\"".as_ptr()), c",\"".as_ptr()), c"size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_size(space_stats)), c",\"".as_ptr()), c"used_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_used_size(space_stats)), c",\"".as_ptr()), c"available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_available_size(space_stats)), c",\"".as_ptr()), c"physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::physical_space_size(space_stats)), c"}".as_ptr());
         stringstream::str__const(ret, stream);
     }
 }
@@ -4487,7 +4482,7 @@ impl Heap {
         }
         // Move the contents into a new SmallVector first, in case
         // {Isolate::CountUsage} puts the counters into {deferred_counters_} again.
-        rt::large!(to_report, SmallVector_UseCounterFeature_8);
+        rt::local!(to_report, SmallVector_UseCounterFeature_8);
         SmallVector_UseCounterFeature_8::ctor_SmallVector_UseCounterFeature_8_ref(
             to_report,
             &raw mut (*this).deferred_counters_,
@@ -4593,12 +4588,12 @@ impl Heap {
     pub unsafe fn SizeOfObjects(this: *mut Self) -> usize {
         let mut total: usize = 0;
         {
-            let mut it = rt::room!(SpaceIterator);
-            SpaceIterator::ctor(&raw mut it, this);
-            let _it = rt::guard(&raw mut it);
-            while SpaceIterator::HasNext(&raw mut it) {
+            rt::local!(it, SpaceIterator);
+            SpaceIterator::ctor(it, this);
+            let _it = rt::guard(it);
+            while SpaceIterator::HasNext(it) {
                 total = total.wrapping_add({
-                    let this_1 = SpaceIterator::Next(&raw mut it) as *const Space;
+                    let this_1 = SpaceIterator::Next(it) as *const Space;
                     ((**(this_1 as *const *const Space_vtable)).SizeOfObjects)(this_1)
                 });
             }
@@ -5007,13 +5002,13 @@ impl Heap {
         // GCs until the root set is stable.
         // Stop background threads from running/allocating until all individual GCs
         // triggered by this function are done.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             Self::isolate(this),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         CollectionBarrier::StopTimeToCollectionTimer(
             (*this).collection_barrier_.op_arrow(),
             requested_gc_kind::kLastResort,
@@ -5154,14 +5149,14 @@ pub unsafe fn local_InvokeExternalCallbacks_Lambda_Isolate_ptr_Lambda_1405_a0c42
 ) {
     // Temporary override any embedder stack state as callbacks may create
     // their own state on the stack and recursively trigger GC.
-    let mut embedder_scope = rt::room!(EmbedderStackStateScope);
+    rt::local!(embedder_scope, EmbedderStackStateScope);
     EmbedderStackStateScope::ctor(
-        &raw mut embedder_scope,
+        embedder_scope,
         Isolate::heap(isolate),
         embedder_stack_state_origin::kExplicitInvocation,
         embedder_stack_state::kMayContainHeapPointers,
     );
-    let _embedder_scope = rt::guard(&raw mut embedder_scope);
+    let _embedder_scope = rt::guard(embedder_scope);
     let _callback_state = rt::scoped(VMState_6::new(isolate));
     Heap_CollectGarbage_Lambda_1494::call(&raw const callback);
 }
@@ -5172,14 +5167,14 @@ pub unsafe fn local_InvokeExternalCallbacks_Lambda_Isolate_ptr_Lambda_1405_82eae
 ) {
     // Temporary override any embedder stack state as callbacks may create
     // their own state on the stack and recursively trigger GC.
-    let mut embedder_scope = rt::room!(EmbedderStackStateScope);
+    rt::local!(embedder_scope, EmbedderStackStateScope);
     EmbedderStackStateScope::ctor(
-        &raw mut embedder_scope,
+        embedder_scope,
         Isolate::heap(isolate),
         embedder_stack_state_origin::kExplicitInvocation,
         embedder_stack_state::kMayContainHeapPointers,
     );
-    let _embedder_scope = rt::guard(&raw mut embedder_scope);
+    let _embedder_scope = rt::guard(embedder_scope);
     let _callback_state = rt::scoped(VMState_6::new(isolate));
     Heap_CollectGarbage_Lambda_1604::call(&raw const callback);
 }
@@ -5208,18 +5203,18 @@ impl Heap {
         // callbacks (PostGarbageCollectionProcessing), GC prologue and epilogue
         // callbacks (v8::Isolate::GCCallback), and CppHeap pre-finalizers and object
         // finalizers (C++ destructors).
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, Self::isolate(this));
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut no_js_object_modification = rt::room!(DisallowJSObjectModification);
-        DisallowJSObjectModification::ctor_Isolate_ptr(&raw mut no_js_object_modification, Self::isolate(this));
-        let _no_js_object_modification = rt::guard(&raw mut no_js_object_modification);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, Self::isolate(this));
+        let _no_js = rt::guard(no_js);
+        rt::local!(no_js_object_modification, DisallowJSObjectModification);
+        DisallowJSObjectModification::ctor_Isolate_ptr(no_js_object_modification, Self::isolate(this));
+        let _no_js_object_modification = rt::guard(no_js_object_modification);
         // Some custom flushing (currently: FlushBytecodeFromSFI) can create
         // fresh TrustedPointerTableEntries during GC. These must not be affected
         // by an active TrustedPointerPublishingScope, so disable any such scope.
-        let mut no_trusted_pointer_tracking = rt::room!(DisableTrustedPointerPublishingScope);
-        DisableTrustedPointerPublishingScope::ctor(&raw mut no_trusted_pointer_tracking, Self::isolate(this));
-        let _no_trusted_pointer_tracking = rt::guard(&raw mut no_trusted_pointer_tracking);
+        rt::local!(no_trusted_pointer_tracking, DisableTrustedPointerPublishingScope);
+        DisableTrustedPointerPublishingScope::ctor(no_trusted_pointer_tracking, Self::isolate(this));
+        let _no_trusted_pointer_tracking = rt::guard(no_trusted_pointer_tracking);
         let mut collector_reason: *const i8 = std::ptr::null::<i8>();
         let collector = Self::SelectGarbageCollector(this, space, gc_reason, &raw mut collector_reason);
         (*this).current_or_last_garbage_collector_ = collector;
@@ -5366,9 +5361,9 @@ impl Heap_CollectGarbage_Lambda_1511 {
         };
         GCTracer::StartObservablePause(Heap::tracer((*this).this_), TimeTicks::Now());
         let _state = rt::scoped(VMState_1::new(Heap::isolate((*this).this_)));
-        let mut devtools_trace_event_scope = rt::room!(Heap_DevToolsTraceEventScope);
+        rt::local!(devtools_trace_event_scope, Heap_DevToolsTraceEventScope);
         Heap_DevToolsTraceEventScope::ctor(
-            &raw mut devtools_trace_event_scope,
+            devtools_trace_event_scope,
             (*this).this_,
             if Heap::IsYoungGenerationCollector((*this).collector) {
                 c"MinorGC".as_ptr() as *const [i8; 8]
@@ -5377,12 +5372,12 @@ impl Heap_CollectGarbage_Lambda_1511 {
             } as *const i8,
             ToString_GarbageCollectionReason((*this).gc_reason),
         );
-        let _devtools_trace_event_scope = rt::guard(&raw mut devtools_trace_event_scope);
+        let _devtools_trace_event_scope = rt::guard(devtools_trace_event_scope);
         Heap::GarbageCollectionPrologue((*this).this_, (*this).gc_reason, (*this).gc_callback_flags);
         {
-            let mut record_gc_phases_info = rt::room!(GCTracer_RecordGCPhasesInfo);
+            rt::local!(record_gc_phases_info, GCTracer_RecordGCPhasesInfo);
             GCTracer_RecordGCPhasesInfo::ctor(
-                &raw mut record_gc_phases_info,
+                record_gc_phases_info,
                 (*this).this_,
                 (*this).collector,
                 (*this).gc_reason,
@@ -5391,17 +5386,17 @@ impl Heap_CollectGarbage_Lambda_1511 {
             let _histogram_timer_scope = rt::guard(&raw mut histogram_timer_scope);
             let mut histogram_timer_priority_scope = optional_OptionalTimedHistogramScope::new();
             let _histogram_timer_priority_scope = rt::guard(&raw mut histogram_timer_priority_scope);
-            if !GCTracer_RecordGCPhasesInfo::type_timer(&raw const record_gc_phases_info).is_null() {
+            if !GCTracer_RecordGCPhasesInfo::type_timer(record_gc_phases_info).is_null() {
                 optional_TimedHistogramScope::emplace_605b(
                     &raw mut histogram_timer_scope,
-                    &mut GCTracer_RecordGCPhasesInfo::type_timer(&raw const record_gc_phases_info),
+                    &mut GCTracer_RecordGCPhasesInfo::type_timer(record_gc_phases_info),
                     &raw mut (*(*this).this_).isolate_,
                 );
             }
-            if !GCTracer_RecordGCPhasesInfo::type_priority_timer(&raw const record_gc_phases_info).is_null() {
+            if !GCTracer_RecordGCPhasesInfo::type_priority_timer(record_gc_phases_info).is_null() {
                 optional_OptionalTimedHistogramScope::emplace_6c9e(
                     &raw mut histogram_timer_priority_scope,
-                    &mut GCTracer_RecordGCPhasesInfo::type_priority_timer(&raw const record_gc_phases_info),
+                    &mut GCTracer_RecordGCPhasesInfo::type_priority_timer(record_gc_phases_info),
                     &raw mut (*(*this).this_).isolate_,
                     &mut optional_timed_histogram_scope_mode::TAKE_TIME,
                 );
@@ -5422,7 +5417,7 @@ impl Heap_CollectGarbage_Lambda_1511 {
             {
                 GCTracer::RecordGCPhasesHistograms(
                     Heap::tracer((*this).this_),
-                    GCTracer_RecordGCPhasesInfo::mode(&raw const record_gc_phases_info),
+                    GCTracer_RecordGCPhasesInfo::mode(record_gc_phases_info),
                 );
             }
             if (*this).collector == garbage_collector::MARK_COMPACTOR
@@ -5680,14 +5675,14 @@ impl TaskOnContextDispose {
             Isolate::PrintWithTimestamp((*this).isolate_, c"[context-disposal task] young generation size: %zuKB (min: %zuKB), GC speed: %fKB/ms, estimated time: %fms%s\n".as_ptr(), rt::va!(young_gen_bytes / KB as usize, TaskOnContextDispose_TryRunMinorGC_kMinYounGenSize / KB as usize, *optional_f64::op_deref_const(&raw const young_gen_gc_speed) / KB as f64, TimeDelta::InMillisecondsF(&raw const young_gen_estimate), if run_young_gen_gc { c", performing young gen GC".as_ptr() } else { c", not starting young gen GC".as_ptr() }));
         }
         if run_young_gen_gc {
-            let mut scope = rt::room!(EmbedderStackStateScope);
+            rt::local!(scope, EmbedderStackStateScope);
             EmbedderStackStateScope::ctor(
-                &raw mut scope,
+                scope,
                 heap,
                 embedder_stack_state_origin::kImplicitThroughTask,
                 (*this).stack_state_,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             Heap::CollectGarbage(
                 heap,
                 NEW_SPACE,
@@ -5758,12 +5753,12 @@ impl Heap {
         // (C++ destructors, via FinishSweepingIfRunning / FinishSweepingIfOutOfWork),
         // and incremental_marking()->Start() triggers embedder GC prologue and
         // epilogue callbacks.
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, Self::isolate(this));
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut no_js_object_modification = rt::room!(DisallowJSObjectModification);
-        DisallowJSObjectModification::ctor_Isolate_ptr(&raw mut no_js_object_modification, Self::isolate(this));
-        let _no_js_object_modification = rt::guard(&raw mut no_js_object_modification);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, Self::isolate(this));
+        let _no_js = rt::guard(no_js);
+        rt::local!(no_js_object_modification, DisallowJSObjectModification);
+        DisallowJSObjectModification::ctor_Isolate_ptr(no_js_object_modification, Self::isolate(this));
+        let _no_js_object_modification = rt::guard(no_js_object_modification);
         if Self::IsYoungGenerationCollector(collector) {
             Self::CompleteSweepingYoung(this, complete_sweeping_reason::kStartMinorMarking);
         } else {
@@ -5778,9 +5773,9 @@ impl Heap {
             &mut Self::isolate(this),
             kGlobalSafepointForSharedSpaceIsolate_.p(),
         );
-        let mut paused_clients = rt::room!(vector_Isolate_ptr);
-        Self::PauseConcurrentThreadsInClients(&raw mut paused_clients, this, collector);
-        let _paused_clients = rt::guard(&raw mut paused_clients);
+        rt::local!(paused_clients, vector_Isolate_ptr);
+        Self::PauseConcurrentThreadsInClients(paused_clients, this, collector);
+        let _paused_clients = rt::guard(paused_clients);
         // Now that sweeping is completed, we can start the next full GC cycle.
         GCTracer::StartCycle(
             Self::tracer(this),
@@ -5799,10 +5794,9 @@ impl Heap {
             Self::EnsureMinimumRemainingAllocationLimit(this, 0);
         }
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            for client in rt::values(
-                vector_Isolate_ptr::begin(&raw mut paused_clients).__i_,
-                vector_Isolate_ptr::end(&raw mut paused_clients).__i_,
-            ) {
+            for client in
+                rt::values(vector_Isolate_ptr::begin(paused_clients).__i_, vector_Isolate_ptr::end(paused_clients).__i_)
+            {
                 ConcurrentMarking::Resume(Self::concurrent_marking(Isolate::heap(client)));
             }
         }
@@ -6589,9 +6583,9 @@ impl Heap {
         let _gc_tracer_scope5 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), CollectorScopeId(collector), thread_kind::kMain));
         CollectionBarrier::StopTimeToCollectionTimer((*this).collection_barrier_.op_arrow(), requested_gc_kind::kMajor);
-        let mut paused_clients = rt::room!(vector_Isolate_ptr);
-        Self::PauseConcurrentThreadsInClients(&raw mut paused_clients, this, collector);
-        let _paused_clients = rt::guard(&raw mut paused_clients);
+        rt::local!(paused_clients, vector_Isolate_ptr);
+        Self::PauseConcurrentThreadsInClients(paused_clients, this, collector);
+        let _paused_clients = rt::guard(paused_clients);
         if (*v8_flags.p()).empty_shared_heap.to_bool() {
             Self::VerifyEmptySharedHeap(this);
         }
@@ -6611,9 +6605,9 @@ impl Heap {
             });
         // Make sure allocation observers are disabled until the new new space
         // capacity is set in the epilogue.
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, this);
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, this);
+        let _pause_observers = rt::guard(pause_observers);
         if collector == garbage_collector::MARK_COMPACTOR {
             Self::MarkCompact(this);
         } else if collector == garbage_collector::MINOR_MARK_SWEEPER {
@@ -6664,7 +6658,7 @@ impl Heap {
         GCTracer::StopInSafepoint(Self::tracer(this), atomic_pause_end_time);
         Self::ResumeConcurrentThreadsInClients(
             this,
-            &mut rt::scoped(vector_Isolate_ptr::new_vector_Isolate_ptr_ref(&raw mut paused_clients)).0,
+            &mut rt::scoped(vector_Isolate_ptr::new_vector_Isolate_ptr_ref(paused_clients)).0,
         );
     }
 }
@@ -6900,10 +6894,10 @@ impl Heap {
         if GCCallbacks::IsEmpty(&raw const (*this).gc_prologue_callbacks_) {
             return;
         }
-        let mut scope = rt::room!(GCCallbacksScope);
-        GCCallbacksScope::ctor(&raw mut scope, this);
-        let _scope = rt::guard(&raw mut scope);
-        if GCCallbacksScope::CheckReenter(&raw const scope) {
+        rt::local!(scope, GCCallbacksScope);
+        GCCallbacksScope::ctor(scope, this);
+        let _scope = rt::guard(scope);
+        if GCCallbacksScope::CheckReenter(scope) {
             let _gc_tracer_scope7 = rt::scoped(GCTracer_Scope::new(Self::tracer(this), scope_id, thread_kind::kMain));
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
             GCCallbacks::Invoke(&raw const (*this).gc_prologue_callbacks_, gc_type, flags);
@@ -6919,10 +6913,10 @@ impl Heap {
         if GCCallbacks::IsEmpty(&raw const (*this).gc_epilogue_callbacks_) {
             return;
         }
-        let mut scope = rt::room!(GCCallbacksScope);
-        GCCallbacksScope::ctor(&raw mut scope, this);
-        let _scope = rt::guard(&raw mut scope);
-        if GCCallbacksScope::CheckReenter(&raw const scope) {
+        rt::local!(scope, GCCallbacksScope);
+        GCCallbacksScope::ctor(scope, this);
+        let _scope = rt::guard(scope);
+        if GCCallbacksScope::CheckReenter(scope) {
             let _gc_tracer_scope8 = rt::scoped(GCTracer_Scope::new(Self::tracer(this), scope_id, thread_kind::kMain));
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
             GCCallbacks::Invoke(&raw const (*this).gc_epilogue_callbacks_, gc_type, flags);
@@ -7338,11 +7332,11 @@ impl Heap {
             );
             return;
         }
-        let mut jit_page = rt::room!(WritableJitPage);
-        WritableJitPage::ctor(&raw mut jit_page, addr, size as usize);
-        let _jit_page = rt::guard(&raw mut jit_page);
+        rt::local!(jit_page, WritableJitPage);
+        WritableJitPage::ctor(jit_page, addr, size as usize);
+        let _jit_page = rt::guard(jit_page);
         let mut free_space = rt::room!(WritableFreeSpace);
-        WritableJitPage::FreeRange(&raw mut free_space, &raw mut jit_page, addr, size as usize);
+        WritableJitPage::FreeRange(&raw mut free_space, jit_page, addr, size as usize);
         Self::CreateFillerObjectAtRaw(
             this,
             &raw const free_space,
@@ -9486,15 +9480,14 @@ impl Heap {
     ) -> bool {
         let _delegate = rt::guard(&raw mut delegate);
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        let mut contexts = rt::room!(vector_Handle_NativeContext);
-        Self::FindAllNativeContexts(&raw mut contexts, this);
-        let _contexts = rt::guard(&raw mut contexts);
+        rt::local!(contexts, vector_Handle_NativeContext);
+        Self::FindAllNativeContexts(contexts, this);
+        let _contexts = rt::guard(contexts);
         let mut to_measure = vector_Handle_NativeContext::new();
         let _to_measure = rt::guard(&raw mut to_measure);
-        for current in rt::each(
-            vector_Handle_NativeContext::begin(&raw mut contexts).__i_,
-            vector_Handle_NativeContext::end(&raw mut contexts).__i_,
-        ) {
+        for current in
+            rt::each(vector_Handle_NativeContext::begin(contexts).__i_, vector_Handle_NativeContext::end(contexts).__i_)
+        {
             let this_1 = delegate.op_arrow();
             if ((**(this_1 as *const *const MeasureMemoryDelegate_vtable)).ShouldMeasure)(
                 this_1,
@@ -9529,13 +9522,13 @@ impl Heap {
     }
 
     pub unsafe fn CollectCodeStatistics(this: *mut Self) {
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             Self::isolate(this),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Self::MakeHeapIterable(this, complete_sweeping_reason::kCollectCodeStatistics);
         CodeStatistics::ResetCodeAndMetadataStatistics(Self::isolate(this));
         // We do not look for code in new space, or map space.  If code
@@ -10039,9 +10032,9 @@ impl Heap {
             }
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kGlobalHandles);
             if !options.contains(skip_root::kStack) {
-                let mut left_trim_visitor = rt::room!(ClearStaleLeftTrimmedPointerVisitor);
-                ClearStaleLeftTrimmedPointerVisitor::ctor(&raw mut left_trim_visitor, this, v);
-                Self::IterateStackRoots(this, &raw mut left_trim_visitor as *mut RootVisitor);
+                rt::local!(left_trim_visitor, ClearStaleLeftTrimmedPointerVisitor);
+                ClearStaleLeftTrimmedPointerVisitor::ctor(left_trim_visitor, this, v);
+                Self::IterateStackRoots(this, left_trim_visitor as *mut RootVisitor);
                 if !options.contains(skip_root::kConservativeStack) {
                     Self::IterateConservativeStackRoots_RootVisitor_ptr(this, v, roots_mode);
                 }
@@ -10051,11 +10044,11 @@ impl Heap {
             if !options.contains(skip_root::kMainThreadHandles) {
                 // Clear main thread handles with stale references to left-trimmed
                 // objects. The GC would crash on such stale references.
-                let mut left_trim_visitor = rt::room!(ClearStaleLeftTrimmedPointerVisitor);
-                ClearStaleLeftTrimmedPointerVisitor::ctor(&raw mut left_trim_visitor, this, v);
+                rt::local!(left_trim_visitor, ClearStaleLeftTrimmedPointerVisitor);
+                ClearStaleLeftTrimmedPointerVisitor::ctor(left_trim_visitor, this, v);
                 HandleScopeImplementer::Iterate(
                     Isolate::handle_scope_implementer((*this).isolate_),
-                    &raw mut left_trim_visitor as *mut RootVisitor,
+                    left_trim_visitor as *mut RootVisitor,
                 );
             }
             // Iterate local handles for all local heaps.
@@ -10906,7 +10899,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5147 {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, value: *const ByteSize) {
         let kBufferSize: usize = 32;
-        rt::large!(buffer, [i8; 32]);
+        rt::local!(buffer, [i8; 32]);
         let bytes = *ByteSize::value_const(value);
         let mut len: usize = 0;
         if bytes >= MB as usize {
@@ -10937,7 +10930,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5164 {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, value: usize) {
         let kBufferSize: usize = 32;
-        rt::large!(buffer, [i8; 32]);
+        rt::local!(buffer, [i8; 32]);
         let len = rt::snprintf(buffer as *mut i8, kBufferSize, c"%zu".as_ptr(), rt::va!(value)) as usize;
         Isolate::AddCrashKeyString(
             (*this).isolate,
@@ -10958,7 +10951,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5171 {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, value: *const HexAddress) {
         let kBufferSize: usize = 32;
-        rt::large!(buffer, [i8; 32]);
+        rt::local!(buffer, [i8; 32]);
         let len = rt::snprintf(buffer as *mut i8, kBufferSize, c"0x%zx".as_ptr(), rt::va!(*HexAddress::op_deref(value)))
             as usize;
         Isolate::AddCrashKeyString(
@@ -12621,7 +12614,7 @@ impl StressConcurrentAllocationTask {
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         let heap = Isolate::heap((*this).isolate_);
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             heap,
@@ -13432,10 +13425,10 @@ impl Heap {
         let mut prototype_infos = vector_Handle_PrototypeInfo::new();
         let _prototype_infos = rt::guard(&raw mut prototype_infos);
         {
-            let mut iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut iterator, this, HeapObjectIterator::kNoFiltering);
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut o = HeapObjectIterator::Next(&raw mut iterator);
+            rt::local!(iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(iterator, this, HeapObjectIterator::kNoFiltering);
+            let _iterator = rt::guard(iterator);
+            let mut o = HeapObjectIterator::Next(iterator);
             while !o.is_null() {
                 if IsPrototypeInfo_Tagged_HeapObject(o) {
                     let prototype_info = Cast_PrototypeInfo_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug());
@@ -13446,7 +13439,7 @@ impl Heap {
                         );
                     }
                 }
-                o = HeapObjectIterator::Next(&raw mut iterator);
+                o = HeapObjectIterator::Next(iterator);
             }
         }
         for prototype_info in rt::each(
@@ -18897,6 +18890,10 @@ impl rt::Destroy for CppClassNamesAsHeapObjectNameScope {
     unsafe fn destroy(this: *mut CppClassNamesAsHeapObjectNameScope) { CppClassNamesAsHeapObjectNameScope::dtor(this) }
 }
 
+pub static ClearStaleLeftTrimmedPointerVisitor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal35ClearStaleLeftTrimmedPointerVisitorE", RootVisitor_TYPE_INFO.p()),
+);
+
 // We cannot avoid stale handles to left-trimmed objects, but can only make
 // sure all handles still needed are updated. Filter out a stale pointer
 // and clear the slot to allow post processing of handles (needed because
@@ -18927,7 +18924,7 @@ pub static ClearStaleLeftTrimmedPointerVisitor_VTABLE: rt::Const<(
     rt::VTable<ClearStaleLeftTrimmedPointerVisitor_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ClearStaleLeftTrimmedPointerVisitor_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: ClearStaleLeftTrimmedPointerVisitor_vtable {
         destroy: ClearStaleLeftTrimmedPointerVisitor::dtor,
         delete: |p0| unsafe {

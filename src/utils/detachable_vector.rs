@@ -7,7 +7,7 @@
 
 use crate::src::copies::lib::__algorithm::copy::{copy_1b9c, copy_8342, copy_usize_ptr_ptr_usize_ptr_ptr};
 use crate::src::objects::tagged::{Tagged_Context, Tagged_NativeContext};
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub static DetachableVectorBase_kMinimumCapacity: rt::Const<usize> = rt::Const::new(8);
 

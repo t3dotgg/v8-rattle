@@ -239,13 +239,13 @@ pub unsafe fn ConsoleCall(isolate: *mut Isolate, args: *const BuiltinArguments, 
         );
     }
     {
-        let mut t_2 = rt::room!(ConsoleCallArguments);
+        rt::local!(t_2, ConsoleCallArguments);
         let this_1 = Isolate::console_delegate(isolate);
         func.get::<unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext), _>(this_1)(
             func.adjust(this_1),
             {
-                ConsoleCallArguments::ctor_Isolate_ptr(&raw mut t_2, isolate, args);
-                &raw mut t_2
+                ConsoleCallArguments::ctor_Isolate_ptr(t_2, isolate, args);
+                t_2
             },
             &ConsoleContext::new_i32(context_id, Utils::ToLocal_DirectHandle_String_(context_name)),
         );
@@ -872,11 +872,10 @@ pub unsafe fn InstallContextFunction(
     SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kSloppy);
     SharedFunctionInfo::set_native(info.op_arrow().op_arrow().op_arrow(), true);
     let fun: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, info, context);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
+        Factory_JSFunctionBuilder::ctor(t_1, isolate, info, context);
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
-            map,
+            t_1, map,
         )))
     };
     JSObject::AddProperty_DirectHandle_Name(
@@ -930,14 +929,14 @@ pub unsafe fn Builtin_Impl_ConsoleContext(args: BuiltinArguments, isolate: *mut 
     ));
     SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kSloppy);
     let cons: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             info,
             DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
     };
     let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
         factory,

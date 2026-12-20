@@ -3921,10 +3921,10 @@ impl MaglevLoopPeeler {
     //   - a body block with attached exception handlers.
     pub unsafe fn BuildLoopInfo(ret: *mut optional_LoopInfo, this: *mut Self, header: *mut BasicBlock) {
         let header_offset = LoopHeaderBytecodeOffset(header);
-        let mut loop_ = rt::room!(MaglevLoopPeeler_LoopInfo);
-        MaglevLoopPeeler_LoopInfo::ctor(&raw mut loop_, Self::zone(this));
-        let _loop = rt::guard(&raw mut loop_);
-        loop_.preheader = BasicBlock::forward_predecessor(header);
+        rt::local!(loop_, MaglevLoopPeeler_LoopInfo);
+        MaglevLoopPeeler_LoopInfo::ctor(loop_, Self::zone(this));
+        let _loop = rt::guard(loop_);
+        (*loop_).preheader = BasicBlock::forward_predecessor(header);
         let backedge = BasicBlock::backedge_predecessor(header);
         // Walk RPO from header to backedge inclusive. For a reducible innermost
         // loop, body == RPO[header..backedge]. Build body and body_set in one
@@ -3935,14 +3935,14 @@ impl MaglevLoopPeeler {
             internal_ZoneVector_BasicBlock_ptr_8d3f0::end(Graph::blocks((*this).graph_)),
             &raw const header,
         );
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::push_back(&raw mut loop_.body, &raw const header);
-        raw_hash_set_4215::insert_BasicBlock_ptr_0(&raw mut loop_.body_set.base.base, &raw const header);
+        internal_ZoneVector_BasicBlock_ptr_8d3f0::push_back(&raw mut (*loop_).body, &raw const header);
+        raw_hash_set_4215::insert_BasicBlock_ptr_0(&raw mut (*loop_).body_set.base.base, &raw const header);
         if header == backedge {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_49acb(
                         TraceLogger::op_shl_i32(
@@ -3973,7 +3973,7 @@ impl MaglevLoopPeeler {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_2, TraceLogger);
+                        rt::temp!(t_2, TraceLogger);
                         TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_49acb(
                             TraceLogger::op_shl_i32(
@@ -3996,8 +3996,8 @@ impl MaglevLoopPeeler {
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
             }
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::push_back(&raw mut loop_.body, &raw const b);
-            raw_hash_set_4215::insert_BasicBlock_ptr_0(&raw mut loop_.body_set.base.base, &raw const b);
+            internal_ZoneVector_BasicBlock_ptr_8d3f0::push_back(&raw mut (*loop_).body, &raw const b);
+            raw_hash_set_4215::insert_BasicBlock_ptr_0(&raw mut (*loop_).body_set.base.base, &raw const b);
             let is_3 = *it != backedge;
             it = it.add(1);
             if !is_3 {
@@ -4006,8 +4006,8 @@ impl MaglevLoopPeeler {
         }
         // Classify out-of-body successor edges and collect exit edges.
         for mut b in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(&raw mut loop_.body),
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::end(&raw mut loop_.body),
+            internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(&raw mut (*loop_).body),
+            internal_ZoneVector_BasicBlock_ptr_8d3f0::end(&raw mut (*loop_).body),
         ) {
             // TODO(victorgomes): support a catch block inside the loop body; its
             // exception merge state needs cloning support in CloneBodySubgraph.
@@ -4016,7 +4016,7 @@ impl MaglevLoopPeeler {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_4, TraceLogger);
+                        rt::temp!(t_4, TraceLogger);
                         TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_20acb(
                             TraceLogger::op_shl_i32(
@@ -4047,19 +4047,19 @@ impl MaglevLoopPeeler {
             // retargeted to the PEM in WireExitControl).
             BasicBlock::maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_32d9b(
                 b,
-                &mut MaglevLoopPeeler_BuildLoopInfo_Lambda { loop_: &raw mut loop_, b: &raw mut b },
+                &mut MaglevLoopPeeler_BuildLoopInfo_Lambda { loop_, b: &raw mut b },
             );
         }
         // A loop with no exit edges never leaves via a forward edge: either a truly
         // infinite loop (e.g. `while (true)` with no break/return), or a loop whose
         // only way out is terminal control (return/throw/deopt, which isn't a
         // successor edge leaving the body).
-        if ZoneVector_ExitEdge::empty(&raw const loop_.exits) {
+        if ZoneVector_ExitEdge::empty(&raw const (*loop_).exits) {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_49acb(
                         TraceLogger::op_shl_i32(
@@ -4089,15 +4089,16 @@ impl MaglevLoopPeeler {
         // makes the downstream rewire walk ambiguous.
         // loop.exits is non-empty (checked above), so seed from the first target and
         // require every exit to share it.
-        for e in
-            rt::each(ZoneVector_ExitEdge::begin(&raw mut loop_.exits), ZoneVector_ExitEdge::end(&raw mut loop_.exits))
-        {
+        for e in rt::each(
+            ZoneVector_ExitEdge::begin(&raw mut (*loop_).exits),
+            ZoneVector_ExitEdge::end(&raw mut (*loop_).exits),
+        ) {
             if BasicBlock::has_phi((*e).target) {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_6, TraceLogger);
+                        rt::temp!(t_6, TraceLogger);
                         TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a3353(
                             TraceLogger::op_shl_i32(
@@ -4120,12 +4121,12 @@ impl MaglevLoopPeeler {
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
             }
-            if (*ZoneVector_ExitEdge::front(&raw mut loop_.exits)).target != (*e).target {
+            if (*ZoneVector_ExitEdge::front(&raw mut (*loop_).exits)).target != (*e).target {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_7, TraceLogger);
+                        rt::temp!(t_7, TraceLogger);
                         TraceLogger::ctor(t_7.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_840f6(
                             TraceLogger::op_shl_i32(
@@ -4149,7 +4150,7 @@ impl MaglevLoopPeeler {
                 return;
             }
         }
-        optional_LoopInfo::ctor_LoopInfo_0(ret, &raw mut loop_);
+        optional_LoopInfo::ctor_LoopInfo_0(ret, loop_);
     }
 }
 
@@ -4231,7 +4232,7 @@ impl MaglevLoopPeeler {
                             && Tracer::IsEnabled(&raw const (*this).tracer_)
                         {
                             {
-                                rt::large_temp!(t_1, TraceLogger);
+                                rt::temp!(t_1, TraceLogger);
                                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
                                     TraceLogger::op_shl_const_i8_ptr(
@@ -4266,7 +4267,7 @@ impl MaglevLoopPeeler {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_3, TraceLogger);
+                            rt::temp!(t_3, TraceLogger);
                             TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_6aff1(
                                 TraceLogger::op_shl_const_i8_ptr(
@@ -4306,7 +4307,7 @@ impl MaglevLoopPeeler {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_5, TraceLogger);
+                            rt::temp!(t_5, TraceLogger);
                             TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_c6f7c(
                                 TraceLogger::op_shl_i32(
@@ -4340,7 +4341,7 @@ impl MaglevLoopPeeler {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_6, TraceLogger);
+                            rt::temp!(t_6, TraceLogger);
                             TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a8634(
                                 TraceLogger::op_shl_i32(
@@ -4401,7 +4402,7 @@ impl MaglevLoopPeeler {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_7, TraceLogger);
+                        rt::temp!(t_7, TraceLogger);
                         TraceLogger::ctor(t_7.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_049eb(
                             TraceLogger::op_shl_i32(
@@ -4606,7 +4607,7 @@ impl MaglevLoopPeeler {
     // a PEM. For K exits all going to the same merge target T, the peeler
     // builds ONE PEM with 2K predecessors and 2K-input phis.
     pub unsafe fn PeelLoop(this: *mut Self, loop_: *const MaglevLoopPeeler_LoopInfo) {
-        rt::large!(ctx, MaglevLoopPeeler_PeelContext);
+        rt::local!(ctx, MaglevLoopPeeler_PeelContext);
         MaglevLoopPeeler_PeelContext::ctor(ctx, loop_, Self::zone(this));
         let _ctx = rt::guard(ctx);
         Self::CloneBodySubgraph(this, ctx);
@@ -4639,7 +4640,7 @@ impl MaglevLoopPeeler {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_usize(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_68bfa(
@@ -5838,9 +5839,9 @@ impl MaglevLoopPeeler {
             &raw mut rewires,
             raw_hash_set_20a8::size(&raw const (*ctx).header_phi_to_pem_phi.base.base.base),
         );
-        let mut replacements = rt::room!(ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq);
-        ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq::ctor(&raw mut replacements, Self::zone(this), 0);
-        let _replacements = rt::guard(&raw mut replacements);
+        rt::local!(replacements, ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq);
+        ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq::ctor(replacements, Self::zone(this), 0);
+        let _replacements = rt::guard(replacements);
         // After peeling, the loop header's only predecessors are the peeled back-edge
         // (slot 0) and the original back-edge (slot 1). Every loop phi therefore has
         // two inputs after peeling.
@@ -5870,7 +5871,7 @@ impl MaglevLoopPeeler {
             );
             NodeBase::set_input(&raw mut (*loop_phi).base.base, Phi::backedge_index(loop_phi), Phi::backedge(*old_phi));
             RegisterIfLabelled((*this).graph_, &raw mut (*loop_phi).base.base);
-            *raw_hash_map_9039::op_index_Phi_ptr_6e0c(&raw mut replacements.base.base, old_phi) = loop_phi;
+            *raw_hash_map_9039::op_index_Phi_ptr_6e0c(&raw mut (*replacements).base.base, old_phi) = loop_phi;
             ZoneVector_PhiRewire::push_back(
                 &raw mut rewires,
                 &mut MaglevLoopPeeler_RewireDownstreamPhiRefs_PhiRewire {
@@ -5884,7 +5885,7 @@ impl MaglevLoopPeeler {
         // Fix loop-phi cross-references (including self-references) now that the
         // combined map is complete.
         for r in rt::each(ZoneVector_PhiRewire::begin(&raw mut rewires), ZoneVector_PhiRewire::end(&raw mut rewires)) {
-            RewireNodeInputs(&raw mut (*(*r).loop_phi).base.base, &raw const replacements);
+            RewireNodeInputs(&raw mut (*(*r).loop_phi).base.base, replacements);
         }
         // Rewrite references to the old header phis in the loop's saved backedge KNA
         // before the old phis are overwritten with identities to the PEM phis.
@@ -5894,7 +5895,7 @@ impl MaglevLoopPeeler {
                     (*ctx).loop_,
                 ))),
             ),
-            &raw const replacements,
+            replacements,
         );
         // Rewrite all references inside the loop body blocks from the old header
         // phis to their loop phis in a single walk. Body blocks are never dead:
@@ -5907,7 +5908,7 @@ impl MaglevLoopPeeler {
         ) {
             BasicBlock::maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_9b5e1(
                 block,
-                &mut MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313 { replacements: &raw mut replacements },
+                &mut MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313 { replacements },
             );
         }
         // Downstream deopt frames reference the old header phi (soon an Identity to
@@ -6178,7 +6179,7 @@ impl MaglevLoopPeeler {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a01b7(
@@ -6203,7 +6204,7 @@ impl MaglevLoopPeeler {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_2, TraceLogger);
+                        rt::temp!(t_2, TraceLogger);
                         TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_2aa48(
                             TraceLogger::op_shl_i32(
@@ -6225,16 +6226,16 @@ impl MaglevLoopPeeler {
                 }
                 continue;
             }
-            let mut loop_ = rt::room!(optional_LoopInfo);
-            Self::BuildLoopInfo(&raw mut loop_, this, info.header);
-            let _loop = rt::guard(&raw mut loop_);
-            if !optional_LoopInfo::to_bool(&raw const loop_) {
+            rt::local!(loop_, optional_LoopInfo);
+            Self::BuildLoopInfo(loop_, this, info.header);
+            let _loop = rt::guard(loop_);
+            if !optional_LoopInfo::to_bool(loop_) {
                 continue;
             }
-            if !Self::IsCloneable(this, optional_LoopInfo::op_deref(&raw mut loop_)) {
+            if !Self::IsCloneable(this, optional_LoopInfo::op_deref(loop_)) {
                 continue;
             }
-            Self::PeelLoop(this, optional_LoopInfo::op_deref(&raw mut loop_));
+            Self::PeelLoop(this, optional_LoopInfo::op_deref(loop_));
             mutated = true;
         }
         if mutated {

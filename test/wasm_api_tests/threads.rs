@@ -49,18 +49,18 @@ pub const kIterationsPerThread: i32 = 3;
 pub static g_traces: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn Callback(env: *mut rt::c_void, args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_Trap_destroyer {
-    let mut lock = rt::room!(lock_guard_mutex);
-    lock_guard_mutex::ctor(&raw mut lock, env as *mut mutex);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, lock_guard_mutex);
+    lock_guard_mutex::ctor(lock, env as *mut mutex);
+    let _lock = rt::guard(lock);
     let v_1 = Val::i32__const(vec_Val::op_index_const(args, 0));
     *g_traces.p() = (*g_traces.p()).wrapping_add(v_1);
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut mutex, id: i32) {
-    let mut stack_start_scope = rt::room!(StackStartScope);
-    StackStartScope::ctor(&raw mut stack_start_scope, rt::frame_address());
-    let _stack_start_scope = rt::guard(&raw mut stack_start_scope);
+    rt::local!(stack_start_scope, StackStartScope);
+    StackStartScope::ctor(stack_start_scope, rt::frame_address());
+    let _stack_start_scope = rt::guard(stack_start_scope);
     let mut store = Store::make(engine);
     let _store = rt::guard(&raw mut store);
     // The physical stack size for std::thread on macOS is 512KB.
@@ -143,10 +143,10 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
             std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
         );
         let _instance = rt::guard(&raw mut instance);
-        let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
-        Instance::exports(&raw mut exports, instance.op_arrow());
-        let _exports = rt::guard(&raw mut exports);
-        let run_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, 0)).op_arrow());
+        rt::local!(exports, vec_unique_ptr_Extern_destroyer);
+        Instance::exports(exports, instance.op_arrow());
+        let _exports = rt::guard(exports);
+        let run_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
         let mut rets = rt::room!(vec_Val);
         vec_Val::make_uninitialized(&raw mut rets, 0);
         let _rets = rt::guard(&raw mut rets);
@@ -228,7 +228,7 @@ impl WasmCapiTest_Threads_Test {
         // Spawn threads.
         *g_traces.p() = 0;
         let mut mutex = mutex::new();
-        rt::large!(threads, [thread; 10]);
+        rt::local!(threads, [thread; 10]);
         rt::construct_array(threads as *mut thread, 10usize, |e_1| *e_1 = thread::new());
         let _threads = rt::guard(threads);
         let mut i: i32 = 0;

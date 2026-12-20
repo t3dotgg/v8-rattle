@@ -89,10 +89,10 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
         while i < size_of::<[i8; 18]>() {
             {
                 // Generate reference string by prepending formatted bytes.
-                rt::large!(expected_ss, stringstream);
+                rt::local!(expected_ss, stringstream);
                 stringstream::ctor(expected_ss);
                 let _expected_ss = rt::guard(expected_ss);
-                rt::large!(default_format, ios);
+                rt::local!(default_format, ios);
                 ios::ctor_streambuf_ptr(default_format, std::ptr::null_mut::<streambuf>());
                 let _default_format = rt::guard(default_format);
                 ios::copyfmt(default_format, rt::virtual_base_const::<stringstream, ios>(expected_ss, -3));
@@ -118,7 +118,7 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                     .output,
                 );
                 // Generate decoded byte output.
-                rt::large!(actual_ss, stringstream);
+                rt::local!(actual_ss, stringstream);
                 stringstream::ctor(actual_ss);
                 let _actual_ss = rt::guard(actual_ss);
                 BytecodeDecoder::Decode(

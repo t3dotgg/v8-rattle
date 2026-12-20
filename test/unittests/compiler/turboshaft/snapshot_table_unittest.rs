@@ -132,14 +132,14 @@ impl SnapshotTableTest_BasicTest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(table, SnapshotTable_i32);
-        SnapshotTable_i32::ctor(table, &raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(table, SnapshotTable_i32);
+        SnapshotTable_i32::ctor(table, zone);
         let _table = rt::guard(table);
         let mut k1 = SnapshotTable_i32::NewKey(table, 1);
         let mut k2 = SnapshotTable_i32::NewKey(table, 2);
@@ -2731,14 +2731,14 @@ impl SnapshotTableTest_KeyData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(table, SnapshotTable_i32_Data);
-        SnapshotTable_i32_Data::ctor(table, &raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(table, SnapshotTable_i32_Data);
+        SnapshotTable_i32_Data::ctor(table, zone);
         let _table = rt::guard(table);
         let mut k1 = SnapshotTable_i32_Data::NewKey(table, SnapshotTableTest_KeyData_Test_TestBody_Data { x: 5 }, 1);
         {
@@ -2872,14 +2872,14 @@ impl SnapshotTableTest_ChangeCallback_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(table, SnapshotTable_i32);
-        SnapshotTable_i32::ctor(table, &raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(table, SnapshotTable_i32);
+        SnapshotTable_i32::ctor(table, zone);
         let _table = rt::guard(table);
         let mut k1 = SnapshotTable_i32::NewKey(table, 1);
         SnapshotTable_i32::StartNewSnapshot_NoChangeCallback_initializer_list_Snapshot(
@@ -3429,14 +3429,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(table, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table);
-        SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table::ctor(table, &raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(table, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table);
+        SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table::ctor(table, zone);
         let _table = rt::guard(table);
         let k1 = ChangeTrackingSnapshotTable_Table_bool_KeyData::NewKey(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,

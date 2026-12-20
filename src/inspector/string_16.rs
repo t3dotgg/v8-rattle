@@ -95,7 +95,7 @@ impl String16 {
 
     // static
     pub unsafe fn fromInteger(ret: *mut Self, number: i32) {
-        rt::large!(arr, [i8; 50]);
+        rt::local!(arr, [i8; 50]);
         let buffer = ArrayVector_i8_50(arr);
         let str_ = IntToStringView(number, buffer);
         Self::ctor_string_view(ret, str_);
@@ -104,21 +104,21 @@ impl String16 {
     // static
     pub unsafe fn fromInteger_usize(ret: *mut Self, number: usize) {
         let kBufferSize: usize = 50;
-        rt::large!(buffer, [i8; 50]);
+        rt::local!(buffer, [i8; 50]);
         OS::SNPrintF(buffer as *mut i8, kBufferSize, c"%zu".as_ptr(), rt::va!(number));
         Self::ctor_i8_ptr(ret, buffer as *const i8);
     }
 
     // static
     pub unsafe fn fromInteger64(ret: *mut Self, number: isize) {
-        rt::large!(buffer, [i8; 50]);
+        rt::local!(buffer, [i8; 50]);
         OS::SNPrintF(buffer as *mut i8, size_of::<[i8; 50]>(), c"%ld".as_ptr(), rt::va!(number));
         Self::ctor_i8_ptr(ret, buffer as *const i8);
     }
 
     // static
     pub unsafe fn fromDouble(ret: *mut Self, number: f64) {
-        rt::large!(arr, [i8; 50]);
+        rt::local!(arr, [i8; 50]);
         let buffer = ArrayVector_i8_50(arr);
         let str_ = DoubleToStringView(number, buffer);
         Self::ctor_string_view(ret, str_);
@@ -126,7 +126,7 @@ impl String16 {
 
     // static
     pub unsafe fn fromDouble_i32(ret: *mut Self, number: f64, precision: i32) {
-        rt::large!(arr, [i8; 108]);
+        rt::local!(arr, [i8; 108]);
         let buffer = ArrayVector_i8_108(arr);
         let str_ = DoubleToPrecisionStringView(number, precision, buffer);
         Self::ctor_string_view(ret, str_);
@@ -220,7 +220,7 @@ impl String16Builder {
 
     pub unsafe fn appendNumber(this: *mut Self, number: i32) {
         let kBufferSize: i32 = 12;
-        rt::large!(buffer, [i8; 12]);
+        rt::local!(buffer, [i8; 12]);
         let chars = OS::SNPrintF(buffer as *mut i8, kBufferSize as usize, c"%d".as_ptr(), rt::va!(number));
         __Cr_vector_u16_c6c82::insert_i8_ptr_0(
             &raw mut (*this).m_buffer,
@@ -232,7 +232,7 @@ impl String16Builder {
 
     pub unsafe fn appendNumber_usize(this: *mut Self, number: usize) {
         let kBufferSize: i32 = 21;
-        rt::large!(buffer, [i8; 21]);
+        rt::local!(buffer, [i8; 21]);
         let chars = OS::SNPrintF(buffer as *mut i8, kBufferSize as usize, c"%zu".as_ptr(), rt::va!(number));
         __Cr_vector_u16_c6c82::insert_i8_ptr_0(
             &raw mut (*this).m_buffer,
@@ -244,7 +244,7 @@ impl String16Builder {
 
     pub unsafe fn appendUnsignedAsHex_usize(this: *mut Self, number: usize) {
         let kBufferSize: i32 = 17;
-        rt::large!(buffer, [i8; 17]);
+        rt::local!(buffer, [i8; 17]);
         let chars = OS::SNPrintF(buffer as *mut i8, kBufferSize as usize, c"%016lx".as_ptr(), rt::va!(number));
         __Cr_vector_u16_c6c82::insert_i8_ptr_0(
             &raw mut (*this).m_buffer,
@@ -256,7 +256,7 @@ impl String16Builder {
 
     pub unsafe fn appendUnsignedAsHex_u32(this: *mut Self, number: u32) {
         let kBufferSize: i32 = 9;
-        rt::large!(buffer, [i8; 9]);
+        rt::local!(buffer, [i8; 9]);
         let chars = OS::SNPrintF(buffer as *mut i8, kBufferSize as usize, c"%08x".as_ptr(), rt::va!(number));
         __Cr_vector_u16_c6c82::insert_i8_ptr_0(
             &raw mut (*this).m_buffer,
@@ -687,39 +687,39 @@ impl String16Builder {
 
 impl String16 {
     pub unsafe fn concat_i8_String16_i8(ret: *mut Self, args: i8, args_2: *mut Self, args_3: i8) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args_2);
-            String16Builder::appendAll_i8_String16_i8(&raw mut builder, args, t_1.live(), args_3);
+            String16Builder::appendAll_i8_String16_i8(builder, args, t_1.live(), args_3);
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_const_i8_ptr_String16_i8(ret: *mut Self, args: *const i8, args_2: *mut Self, args_3: i8) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args_2);
-            String16Builder::appendAll_const_i8_ptr_String16_i8(&raw mut builder, args, t_1.live(), args_3);
+            String16Builder::appendAll_const_i8_ptr_String16_i8(builder, args, t_1.live(), args_3);
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_const_i8_ptr_3238(ret: *mut Self, args: *const i8, args_2: *mut Self, args_3: *const i8) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args_2);
-            String16Builder::appendAll_const_i8_ptr_718b(&raw mut builder, args, t_1.live(), args_3);
+            String16Builder::appendAll_const_i8_ptr_718b(builder, args, t_1.live(), args_3);
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_String16_i8_String16_i8(
@@ -729,15 +729,15 @@ impl String16 {
         args_3: *mut Self,
         args_4: i8,
     ) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             rt::temp!(t_2, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args);
             String16Builder::appendAll_String16_i8_String16_i8(
-                &raw mut builder,
+                builder,
                 t_1.live(),
                 args_2,
                 {
@@ -747,19 +747,19 @@ impl String16 {
                 args_4,
             );
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_String16_u16(ret: *mut Self, args: *mut Self, args_2: u16) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args);
-            String16Builder::appendAll_String16_u16(&raw mut builder, t_1.live(), args_2);
+            String16Builder::appendAll_String16_u16(builder, t_1.live(), args_2);
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_String16_ddb9(
@@ -770,16 +770,16 @@ impl String16 {
         args_4: *const i8,
         args_5: *mut Self,
     ) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             rt::temp!(t_2, Self);
             rt::temp!(t_3, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args);
             String16Builder::appendAll_String16_0cce(
-                &raw mut builder,
+                builder,
                 t_1.live(),
                 args_2,
                 {
@@ -793,7 +793,7 @@ impl String16 {
                 },
             );
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 
     pub unsafe fn concat_String16_String16_String16(
@@ -802,16 +802,16 @@ impl String16 {
         args_2: *mut Self,
         args_3: *mut Self,
     ) {
-        let mut builder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
+        rt::local!(builder, String16Builder);
+        String16Builder::ctor(builder);
+        let _builder = rt::guard(builder);
         {
             rt::temp!(t_1, Self);
             rt::temp!(t_2, Self);
             rt::temp!(t_3, Self);
             Self::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), args);
             String16Builder::appendAll_String16_String16_String16(
-                &raw mut builder,
+                builder,
                 t_1.live(),
                 {
                     Self::v8_inspector_ctor_String16_ref_58ce5(t_2.p(), args_2);
@@ -823,7 +823,7 @@ impl String16 {
                 },
             );
         }
-        String16Builder::toString(ret, &raw mut builder);
+        String16Builder::toString(ret, builder);
     }
 }
 

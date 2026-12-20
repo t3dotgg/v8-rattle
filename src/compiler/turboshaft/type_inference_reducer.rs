@@ -1540,7 +1540,7 @@ impl TypeInferenceReducer_7c92 {
                 GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1)
             };
             {
-                rt::large_temp!(t_2, __Cr_function_fn_6139c);
+                rt::temp!(t_2, __Cr_function_fn_6139c);
                 Tracing::PrintPerOperationData(
                     ContextualVariable_Tracing_Tracing::Get(),
                     c"Types".as_ptr(),
@@ -1572,7 +1572,7 @@ impl TypeInferenceReducer_5838 {
                 GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1)
             };
             {
-                rt::large_temp!(t_2, __Cr_function_fn_6139c);
+                rt::temp!(t_2, __Cr_function_fn_6139c);
                 Tracing::PrintPerOperationData(
                     ContextualVariable_Tracing_Tracing::Get(),
                     c"Types".as_ptr(),
@@ -23418,10 +23418,10 @@ impl TypeInferenceReducer_7c92 {
         mut new_block: *mut Block,
         mut then_branch: bool,
     ) {
-        rt::large!(refinements, Typer_BranchRefinements);
+        rt::local!(refinements, Typer_BranchRefinements);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ab5d5);
-            rt::large_temp!(t_2, __Cr_function_fn_99a6c);
+            rt::temp!(t_1, __Cr_function_fn_ab5d5);
+            rt::temp!(t_2, __Cr_function_fn_99a6c);
             __Cr_function_fn_ab5d5::__Cr_ctor_Lambda_void_Lambda_647_8631f(
                 t_1.p(),
                 TypeInferenceReducer_7c92_RefineTypesAfterBranch_Lambda_245 { this_: this },
@@ -23459,10 +23459,10 @@ impl TypeInferenceReducer_5838 {
         mut new_block: *mut Block,
         mut then_branch: bool,
     ) {
-        rt::large!(refinements, Typer_BranchRefinements);
+        rt::local!(refinements, Typer_BranchRefinements);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ab5d5);
-            rt::large_temp!(t_2, __Cr_function_fn_99a6c);
+            rt::temp!(t_1, __Cr_function_fn_ab5d5);
+            rt::temp!(t_2, __Cr_function_fn_99a6c);
             __Cr_function_fn_ab5d5::__Cr_ctor_Lambda_void_Lambda_647_3147a(
                 t_1.p(),
                 TypeInferenceReducer_5838_RefineTypesAfterBranch_Lambda_245 { this_: this },
@@ -24185,7 +24185,7 @@ impl TypeInferenceReducer_5838 {
 impl TypeInferenceReducer_7c92 {
     #[inline]
     pub unsafe fn GetTupleType(this: *mut Self, tuple: *const MakeTupleOp) -> Type {
-        rt::large!(tuple_types, SmallVector_Type_4);
+        rt::local!(tuple_types, SmallVector_Type_4);
         SmallVector_Type_4::ctor(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         let range_1 = OperationT_MakeTupleOp::inputs_const(tuple as *const OperationT_MakeTupleOp);
@@ -24203,7 +24203,7 @@ impl TypeInferenceReducer_7c92 {
 impl TypeInferenceReducer_5838 {
     #[inline]
     pub unsafe fn GetTupleType(this: *mut Self, tuple: *const MakeTupleOp) -> Type {
-        rt::large!(tuple_types, SmallVector_Type_4);
+        rt::local!(tuple_types, SmallVector_Type_4);
         SmallVector_Type_4::ctor(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         let range_1 = OperationT_MakeTupleOp::inputs_const(tuple as *const OperationT_MakeTupleOp);

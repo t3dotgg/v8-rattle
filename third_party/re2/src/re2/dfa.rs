@@ -1044,9 +1044,9 @@ impl DFA {
     pub unsafe fn RunStateOnByteUnlocked(this: *mut Self, state: *mut DFA_State, c: i32) -> *mut DFA_State {
         // Keep only one RunStateOnByte going
         // even if the DFA is being run by multiple threads.
-        let mut l = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut l, &raw mut (*this).mutex_);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, MutexLock);
+        MutexLock::ctor(l, &raw mut (*this).mutex_);
+        let _l = rt::guard(l);
         Self::RunStateOnByte(this, state, c)
     }
 
@@ -1291,9 +1291,9 @@ impl DFA_StateSaver {
         if (*this).is_special_ {
             return (*this).special_;
         }
-        let mut l = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut l, &raw mut (*(*this).dfa_).mutex_);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, MutexLock);
+        MutexLock::ctor(l, &raw mut (*(*this).dfa_).mutex_);
+        let _l = rt::guard(l);
         let s = DFA::CachedState((*this).dfa_, (*this).inst_, (*this).ninst_, (*this).flag_);
         if s.is_null() {
             {
@@ -1412,19 +1412,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -1520,11 +1520,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -1679,19 +1679,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -1787,11 +1787,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -1948,19 +1948,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -2058,11 +2058,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -2219,19 +2219,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -2329,11 +2329,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -2498,19 +2498,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -2606,11 +2606,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -2775,19 +2775,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -2883,11 +2883,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -3054,19 +3054,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -3164,11 +3164,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -3335,19 +3335,19 @@ impl DFA {
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    let mut save_start = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_start, this, start);
-                    let _save_start = rt::guard(&raw mut save_start);
-                    let mut save_s = rt::room!(DFA_StateSaver);
-                    DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                    let _save_s = rt::guard(&raw mut save_s);
+                    rt::local!(save_start, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_start, this, start);
+                    let _save_start = rt::guard(save_start);
+                    rt::local!(save_s, DFA_StateSaver);
+                    DFA_StateSaver::ctor(save_s, this, s);
+                    let _save_s = rt::guard(save_s);
                     // Discard all the States in the cache.
                     Self::ResetCache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(&raw mut save_start);
+                    start = DFA_StateSaver::Restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(&raw mut save_s);
+                            s = DFA_StateSaver::Restore(save_s);
                             s
                         })
                         .is_null()
@@ -3445,11 +3445,11 @@ impl DFA {
         if ns.is_null() {
             ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
             if ns.is_null() {
-                let mut save_s = rt::room!(DFA_StateSaver);
-                DFA_StateSaver::ctor(&raw mut save_s, this, s);
-                let _save_s_2 = rt::guard(&raw mut save_s);
+                rt::local!(save_s, DFA_StateSaver);
+                DFA_StateSaver::ctor(save_s, this, s);
+                let _save_s_2 = rt::guard(save_s);
                 Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(&raw mut save_s);
+                s = DFA_StateSaver::Restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
@@ -3702,9 +3702,9 @@ impl DFA {
         if !start.is_null() {
             return true;
         }
-        let mut l = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut l, &raw mut (*this).mutex_);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, MutexLock);
+        MutexLock::ctor(l, &raw mut (*this).mutex_);
+        let _l = rt::guard(l);
         start = __atomic_base_State_ptr_0::load(&raw const (*info).start.base, memory_order_relaxed);
         if !start.is_null() {
             return true;
@@ -3763,10 +3763,10 @@ impl DFA {
                 (*this).kind_,
             );
         }
-        let mut l = rt::room!(DFA_RWLocker);
-        DFA_RWLocker::ctor(&raw mut l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(&raw mut l);
-        let mut params = DFA_SearchParams::new(text, context, &raw mut l);
+        rt::local!(l, DFA_RWLocker);
+        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
+        let _l = rt::guard(l);
+        let mut params = DFA_SearchParams::new(text, context, l);
         params.anchored = anchored;
         params.want_earliest_match = want_earliest_match;
         params.run_forward = run_forward;
@@ -4014,11 +4014,10 @@ impl DFA {
         }
         // Pick out start state for unanchored search
         // at beginning of text.
-        let mut l = rt::room!(DFA_RWLocker);
-        DFA_RWLocker::ctor(&raw mut l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(&raw mut l);
-        let mut params =
-            DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), &raw mut l);
+        rt::local!(l, DFA_RWLocker);
+        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
+        let _l = rt::guard(l);
+        let mut params = DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), l);
         params.anchored = false;
         if !Self::AnalyzeSearch(this, &raw mut params)
             || params.start.is_null()
@@ -4041,36 +4040,36 @@ impl DFA {
         deque_State_ptr::push_back(&raw mut q, &raw const params.start);
         // Compute the input bytes needed to cover all of the next pointers.
         let nnext: i32 = Prog::bytemap_range((*this).prog_).wrapping_add(1);
-        let mut input = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut input, nnext as usize);
-        let _input = rt::guard(&raw mut input);
+        rt::local!(input, vector_i32);
+        vector_i32::ctor(input, nnext as usize);
+        let _input = rt::guard(input);
         let mut c: i32 = 0;
         while c < 256 {
             let b = *Prog::bytemap((*this).prog_).offset(c as isize) as i32;
             while c < 256 - 1 && *Prog::bytemap((*this).prog_).offset(c.wrapping_add(1) as isize) as i32 == b {
                 c = c.wrapping_add(1);
             }
-            *vector_i32::op_index(&raw mut input, b as usize) = c;
+            *vector_i32::op_index(input, b as usize) = c;
             c = c.wrapping_add(1);
         }
-        *vector_i32::op_index(&raw mut input, Prog::bytemap_range((*this).prog_) as usize) = Self::kByteEndText as i32;
+        *vector_i32::op_index(input, Prog::bytemap_range((*this).prog_) as usize) = Self::kByteEndText as i32;
         // Scratch space for the output.
-        let mut output = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut output, nnext as usize);
-        let _output = rt::guard(&raw mut output);
+        rt::local!(output, vector_i32);
+        vector_i32::ctor(output, nnext as usize);
+        let _output = rt::guard(output);
         // Flood to expand every state.
         let mut oom: bool = false;
         while !deque_State_ptr::empty(&raw const q) {
             let s = *deque_State_ptr::front(&raw mut q);
             deque_State_ptr::pop_front(&raw mut q);
-            for c in rt::values(vector_i32::begin(&raw mut input).__i_, vector_i32::end(&raw mut input).__i_) {
+            for c in rt::values(vector_i32::begin(input).__i_, vector_i32::end(input).__i_) {
                 let mut ns = Self::RunStateOnByteUnlocked(this, s, c);
                 if ns.is_null() {
                     oom = true;
                     break;
                 }
                 if ns == 1usize as *mut DFA_State {
-                    *vector_i32::op_index(&raw mut output, Self::ByteMap(this, c) as usize) = -1;
+                    *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) = -1;
                     continue;
                 }
                 if container_internal_op_eq_iterator_ref_iterator_ref_11e85(
@@ -4084,7 +4083,7 @@ impl DFA {
                     );
                     deque_State_ptr::push_back(&raw mut q, &raw const ns);
                 }
-                *vector_i32::op_index(&raw mut output, Self::ByteMap(this, c) as usize) =
+                *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) =
                     *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
                         &raw mut m.base,
                         &raw const ns,
@@ -4093,7 +4092,7 @@ impl DFA {
             if __Cr_function_fn_6c94f::to_bool(cb) {
                 __Cr_function_fn_6c94f::call(
                     cb,
-                    if oom { std::ptr::null_mut::<i32>() } else { vector_i32::data(&raw mut output) },
+                    if oom { std::ptr::null_mut::<i32>() } else { vector_i32::data(output) },
                     s == 2usize as *mut DFA_State || DFA_State::IsMatch(s),
                 );
             }
@@ -4133,11 +4132,10 @@ impl DFA {
         let mut previously_visited_states = flat_hash_map_State_ptr_i32_d9a3::new();
         let _previously_visited_states = rt::guard(&raw mut previously_visited_states);
         // Pick out start state for anchored search at beginning of text.
-        let mut l = rt::room!(DFA_RWLocker);
-        DFA_RWLocker::ctor(&raw mut l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(&raw mut l);
-        let mut params =
-            DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), &raw mut l);
+        rt::local!(l, DFA_RWLocker);
+        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
+        let _l = rt::guard(l);
+        let mut params = DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), l);
         params.anchored = true;
         if !Self::AnalyzeSearch(this, &raw mut params) {
             return false;
@@ -4153,9 +4151,9 @@ impl DFA {
         // Build minimum prefix.
         let mut s = params.start;
         string::clear(min);
-        let mut lock = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, MutexLock);
+        MutexLock::ctor(lock, &raw mut (*this).mutex_);
+        let _lock = rt::guard(lock);
         for _ in 0..maxlen {
             if *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
                 &raw mut previously_visited_states.base,

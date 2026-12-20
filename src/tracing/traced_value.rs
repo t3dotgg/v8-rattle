@@ -42,7 +42,7 @@ pub unsafe fn EscapeAndAppendString(mut value: *const i8, result: *mut string) {
             }
             _ => {
                 if c < b' ' || c == 127 {
-                    rt::large!(number_buffer, [i8; 8]);
+                    rt::local!(number_buffer, [i8; 8]);
                     OS::SNPrintF(
                         number_buffer as *mut i8,
                         size_of::<[i8; 8]>(),
@@ -100,7 +100,7 @@ impl TracedValue {
 
     pub unsafe fn SetDouble(this: *mut Self, name: *const i8, value: f64) {
         Self::WriteName(this, name);
-        rt::large!(buffer, array_i8_100);
+        rt::local!(buffer, array_i8_100);
         string::op_add_assign_string_view_0(
             &raw mut (*this).data_,
             DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
@@ -119,11 +119,11 @@ impl TracedValue {
 
     pub unsafe fn SetValue(this: *mut Self, name: *const i8, value: *mut Self) {
         Self::WriteName(this, name);
-        let mut tmp = rt::room!(string);
-        string::ctor(&raw mut tmp);
-        let _tmp = rt::guard(&raw mut tmp);
-        Self::AppendAsTraceFormat(value, &raw mut tmp);
-        string::op_add_assign_string_ref(&raw mut (*this).data_, &raw const tmp);
+        rt::local!(tmp, string);
+        string::ctor(tmp);
+        let _tmp = rt::guard(tmp);
+        Self::AppendAsTraceFormat(value, tmp);
+        string::op_add_assign_string_ref(&raw mut (*this).data_, tmp);
     }
 
     pub unsafe fn BeginDictionary_i8_ptr(this: *mut Self, name: *const i8) {
@@ -149,7 +149,7 @@ impl TracedValue {
 
     pub unsafe fn AppendDouble(this: *mut Self, value: f64) {
         Self::WriteComma(this);
-        rt::large!(buffer, array_i8_100);
+        rt::local!(buffer, array_i8_100);
         string::op_add_assign_string_view_0(
             &raw mut (*this).data_,
             DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),

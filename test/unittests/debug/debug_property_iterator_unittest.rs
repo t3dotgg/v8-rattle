@@ -87,9 +87,9 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -338,7 +338,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 }
             }
         }
-        rt::large!(name_buffer, [i8; 100]);
+        rt::local!(name_buffer, [i8; 100]);
         let this_26 = iterator.op_arrow() as *const PropertyIterator;
         String_::WriteUtf8(
             Local_String_::op_arrow(&DebugPropertyIterator::name(this_26 as *const DebugPropertyIterator).As_String_()),
@@ -894,9 +894,9 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let object_template = ObjectTemplate::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_FunctionTemplate::new(),
@@ -1067,7 +1067,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                 }
             }
         }
-        rt::large!(name_buffer, [i8; 100]);
+        rt::local!(name_buffer, [i8; 100]);
         let this_18 = iterator.op_arrow() as *const PropertyIterator;
         String_::WriteUtf8(
             Local_String_::op_arrow(&DebugPropertyIterator::name(this_18 as *const DebugPropertyIterator).As_String_()),
@@ -1290,9 +1290,9 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut elements: [Local_Value; 2] = [
             Local_Value::new_Number(Number::New_i32(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -1498,9 +1498,9 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut names: [Local_Name; 2] = [
             Local_Name::new_String_(String_::NewFromUtf8Literal_3(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -1719,9 +1719,9 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let buffer = ArrayBuffer::New_usize(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             (1024i32 * 1024) as usize,

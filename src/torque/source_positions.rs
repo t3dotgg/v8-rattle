@@ -191,7 +191,7 @@ impl SourceFileMap {
             );
         }
         let _file = rt::guard(&raw mut file);
-        rt::large!(stream, ifstream);
+        rt::local!(stream, ifstream);
         ifstream::ctor_string_ref(stream, &raw const file, ios_base::in_);
         let _stream = rt::guard(stream);
         ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3))

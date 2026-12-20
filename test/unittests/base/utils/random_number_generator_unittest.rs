@@ -422,11 +422,11 @@ impl RandomNumberGeneratorTest_NextIntWithMaxValue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         let mut max: i32 = 1;
         while max <= kMaxRuns {
-            let n = RandomNumberGenerator::NextInt_i32(&raw mut rng, max);
+            let n = RandomNumberGenerator::NextInt_i32(rng, max);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"n".as_ptr(), &0, &raw const n);
@@ -614,10 +614,10 @@ impl RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            let b = RandomNumberGenerator::NextBool(&raw mut rng);
+            let b = RandomNumberGenerator::NextBool(rng);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(b == false || b == true),
@@ -798,10 +798,10 @@ impl RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            let d = RandomNumberGenerator::NextDouble(&raw mut rng);
+            let d = RandomNumberGenerator::NextDouble(rng);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_f64_f64(&raw mut gtest_ar, c"0.0".as_ptr(), c"d".as_ptr(), &0.0, &raw const d);
@@ -907,8 +907,8 @@ impl RandomNumberGenerator_NextSampleInvalidParam_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, 123);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, 123);
         let mut sample = vector_usize::__Cr_new_ed013();
         let _sample = rt::guard(&raw mut sample);
         loop {
@@ -947,7 +947,7 @@ impl RandomNumberGenerator_NextSampleInvalidParam_Test {
                             if AlwaysTrue() {
                                 {
                                     rt::temp!(t_2, vector_usize);
-                                    RandomNumberGenerator::NextSample(t_2.p(), &raw mut rng, 10, 11);
+                                    RandomNumberGenerator::NextSample(t_2.p(), rng, 10, 11);
                                     vector_usize::op_assign(&raw mut sample, t_2.live())
                                 };
                             }
@@ -1077,8 +1077,8 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, 123);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, 123);
         let mut sample = vector_usize::__Cr_new_ed013();
         let _sample = rt::guard(&raw mut sample);
         loop {
@@ -1118,7 +1118,7 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam1_Test {
                                 {
                                     rt::temp!(t_3, unordered_set_usize);
                                     rt::temp!(t_2, vector_usize);
-                                    RandomNumberGenerator::NextSampleSlow(t_2.p(), &raw mut rng, 10, 11, {
+                                    RandomNumberGenerator::NextSampleSlow(t_2.p(), rng, 10, 11, {
                                         *t_3.p() = unordered_set_usize::new();
                                         t_3.live()
                                     });
@@ -1252,8 +1252,8 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, 123);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, 123);
         let mut sample = vector_usize::__Cr_new_ed013();
         let _sample = rt::guard(&raw mut sample);
         loop {
@@ -1294,7 +1294,7 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam2_Test {
                                     let mut t_4 = rt::room!([usize; 3]);
                                     rt::temp!(t_3, unordered_set_usize);
                                     rt::temp!(t_2, vector_usize);
-                                    RandomNumberGenerator::NextSampleSlow(t_2.p(), &raw mut rng, 5, 3, {
+                                    RandomNumberGenerator::NextSampleSlow(t_2.p(), rng, 5, 3, {
                                         unordered_set_usize::ctor(
                                             t_3.p(),
                                             initializer_list_usize {
@@ -1515,9 +1515,9 @@ impl RandomNumberGeneratorTest_NextSample0_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 1;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
-        TestNextSample(&raw mut rng, m, 0, false);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
+        TestNextSample(rng, m, 0, false);
     }
 }
 
@@ -1658,9 +1658,9 @@ impl RandomNumberGeneratorTest_NextSampleSlow0_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 1;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
-        TestNextSample(&raw mut rng, m, 0, true);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
+        TestNextSample(rng, m, 0, true);
     }
 }
 
@@ -1801,10 +1801,10 @@ impl RandomNumberGeneratorTest_NextSample1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, 1, false);
+            TestNextSample(rng, m, 1, false);
         }
     }
 }
@@ -1946,10 +1946,10 @@ impl RandomNumberGeneratorTest_NextSampleSlow1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, 1, true);
+            TestNextSample(rng, m, 1, true);
         }
     }
 }
@@ -2091,10 +2091,10 @@ impl RandomNumberGeneratorTest_NextSampleMax_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, m, false);
+            TestNextSample(rng, m, m, false);
         }
     }
 }
@@ -2237,10 +2237,10 @@ impl RandomNumberGeneratorTest_NextSampleSlowMax_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, m, true);
+            TestNextSample(rng, m, m, true);
         }
     }
 }
@@ -2383,10 +2383,10 @@ impl RandomNumberGeneratorTest_NextSampleHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 5;
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, false);
+            TestNextSample(rng, m, n, false);
         }
     }
 }
@@ -2530,10 +2530,10 @@ impl RandomNumberGeneratorTest_NextSampleSlowHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 5;
         let m: usize = 10;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, true);
+            TestNextSample(rng, m, n, true);
         }
     }
 }
@@ -2678,10 +2678,10 @@ impl RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 90;
         let m: usize = 100;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, false);
+            TestNextSample(rng, m, n, false);
         }
     }
 }
@@ -2826,10 +2826,10 @@ impl RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 90;
         let m: usize = 100;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, true);
+            TestNextSample(rng, m, n, true);
         }
     }
 }
@@ -2974,10 +2974,10 @@ impl RandomNumberGeneratorTest_NextSampleLessThanHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 10;
         let m: usize = 100;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, false);
+            TestNextSample(rng, m, n, false);
         }
     }
 }
@@ -3122,10 +3122,10 @@ impl RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 10;
         let m: usize = 100;
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            TestNextSample(&raw mut rng, m, n, true);
+            TestNextSample(rng, m, n, true);
         }
     }
 }
@@ -3270,19 +3270,19 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcluded_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 2;
         let m: usize = 10;
-        let mut excluded = rt::room!(unordered_set_usize);
+        rt::local!(excluded, unordered_set_usize);
         unordered_set_usize::ctor(
-            &raw mut excluded,
+            excluded,
             initializer_list_usize { __begin_: &[2usize, 4, 5, 9] as *const [usize; 4] as *const usize, __size_: 4 },
         );
-        let _excluded = rt::guard(&raw mut excluded);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        let _excluded = rt::guard(excluded);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            let mut sample = rt::room!(vector_usize);
-            RandomNumberGenerator::NextSampleSlow(&raw mut sample, &raw mut rng, m, n, &raw const excluded);
-            let _sample = rt::guard(&raw mut sample);
-            CheckSlowSample(&raw const sample, m, n, &raw const excluded);
+            rt::local!(sample, vector_usize);
+            RandomNumberGenerator::NextSampleSlow(sample, rng, m, n, excluded);
+            let _sample = rt::guard(sample);
+            CheckSlowSample(sample, m, n, excluded);
         }
     }
 }
@@ -3427,19 +3427,19 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 1;
         let m: usize = 5;
-        let mut excluded = rt::room!(unordered_set_usize);
+        rt::local!(excluded, unordered_set_usize);
         unordered_set_usize::ctor(
-            &raw mut excluded,
+            excluded,
             initializer_list_usize { __begin_: &[0usize, 2, 3, 4] as *const [usize; 4] as *const usize, __size_: 4 },
         );
-        let _excluded = rt::guard(&raw mut excluded);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        let _excluded = rt::guard(excluded);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            let mut sample = rt::room!(vector_usize);
-            RandomNumberGenerator::NextSampleSlow(&raw mut sample, &raw mut rng, m, n, &raw const excluded);
-            let _sample = rt::guard(&raw mut sample);
-            CheckSlowSample(&raw const sample, m, n, &raw const excluded);
+            rt::local!(sample, vector_usize);
+            RandomNumberGenerator::NextSampleSlow(sample, rng, m, n, excluded);
+            let _sample = rt::guard(sample);
+            CheckSlowSample(sample, m, n, excluded);
         }
     }
 }
@@ -3584,19 +3584,19 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let n: usize = 7;
         let m: usize = 10;
-        let mut excluded = rt::room!(unordered_set_usize);
+        rt::local!(excluded, unordered_set_usize);
         unordered_set_usize::ctor(
-            &raw mut excluded,
+            excluded,
             initializer_list_usize { __begin_: &[0usize, 4, 8] as *const [usize; 3] as *const usize, __size_: 3 },
         );
-        let _excluded = rt::guard(&raw mut excluded);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *WithParamInterface_i32::GetParam() as isize);
+        let _excluded = rt::guard(excluded);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *WithParamInterface_i32::GetParam() as isize);
         for _ in 0..kMaxRuns {
-            let mut sample = rt::room!(vector_usize);
-            RandomNumberGenerator::NextSampleSlow(&raw mut sample, &raw mut rng, m, n, &raw const excluded);
-            let _sample = rt::guard(&raw mut sample);
-            CheckSlowSample(&raw const sample, m, n, &raw const excluded);
+            rt::local!(sample, vector_usize);
+            RandomNumberGenerator::NextSampleSlow(sample, rng, m, n, excluded);
+            let _sample = rt::guard(sample);
+            CheckSlowSample(sample, m, n, excluded);
         }
     }
 }
@@ -3733,18 +3733,18 @@ impl RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test {
         let mut n: u32 = 0;
         while (n as usize) < size_of::<[i8; 6]>() {
             {
-                let mut flag_scope = rt::room!(FlagScope_i32);
+                rt::local!(flag_scope, FlagScope_i32);
                 FlagScope_i32::ctor(
-                    &raw mut flag_scope,
+                    flag_scope,
                     &raw mut (*v8_flags.p()).random_seed,
                     *(kRandomSeeds.p() as *const isize).offset(n as isize) as i32,
                 );
-                let _flag_scope = rt::guard(&raw mut flag_scope);
-                let mut isolate_wrapper = rt::room!(IsolateWrapper);
-                IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-                let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
+                let _flag_scope = rt::guard(flag_scope);
+                rt::local!(isolate_wrapper, IsolateWrapper);
+                IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+                let _isolate_wrapper = rt::guard(isolate_wrapper);
                 let rng: *mut RandomNumberGenerator =
-                    Isolate::random_number_generator(IsolateWrapper::i_isolate(&raw const isolate_wrapper));
+                    Isolate::random_number_generator(IsolateWrapper::i_isolate(isolate_wrapper));
                 let _cmp = CmpEQImpl_isize_isize(
                     *(kRandomSeeds.p() as *const isize).offset(n as isize),
                     RandomNumberGenerator::initial_seed(rng),
@@ -3820,18 +3820,18 @@ pub unsafe fn ChiSquared(m: i32, n: i32) -> f64 {
 // Test for correlations between recent bits from the PRNG, or bits that are
 // biased.
 pub unsafe fn RandomBitCorrelation(random_bit: i32) {
-    let mut flag_scope = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut flag_scope, &raw mut (*v8_flags.p()).random_seed, 31415926);
-    let _flag_scope = rt::guard(&raw mut flag_scope);
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-    let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+    rt::local!(flag_scope, FlagScope_i32);
+    FlagScope_i32::ctor(flag_scope, &raw mut (*v8_flags.p()).random_seed, 31415926);
+    let _flag_scope = rt::guard(flag_scope);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let isolate = IsolateWrapper::isolate(isolate_wrapper);
+    let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
     let rng = Isolate::random_number_generator(i_isolate);
     let kHistory: i32 = 8;
     let kRepeats: i32 = 10000;
-    rt::large!(history, [u32; 8]);
+    rt::local!(history, [u32; 8]);
     // The predictor bit is either constant 0 or 1, or one of the bits from the
     // history.
     for predictor_bit in -2..32i32 {

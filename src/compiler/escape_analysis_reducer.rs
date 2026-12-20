@@ -39,7 +39,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     ZoneSet_Node_ptr, ZoneUnorderedSet_Node_ptr_NodeHashCode_NodeEquals, internal_ZoneVector_Node_ptr_45226,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl EscapeAnalysisReducer {
     pub unsafe fn ctor(
@@ -186,9 +186,9 @@ impl EscapeAnalysisReducer {
         while i < Node::InputCount(node) {
             let input = Node::InputAt(node, i);
             if Node::opcode(input) == IrOpcode::kFrameState {
-                let mut deduplicator = rt::room!(Deduplicator);
-                Deduplicator::ctor(&raw mut deduplicator, Self::zone(this));
-                let ret_ = Self::ReduceDeoptState(this, input, node, &raw mut deduplicator);
+                rt::local!(deduplicator, Deduplicator);
+                Deduplicator::ctor(deduplicator, Self::zone(this));
+                let ret_ = Self::ReduceDeoptState(this, input, node, deduplicator);
                 if !ret_.is_null() {
                     Node::ReplaceInput(node, i, ret_);
                 }
@@ -209,7 +209,7 @@ impl EscapeAnalysisReducer {
             // instruction selector. Otherwise, the instruction selector might find a
             // duplicate node before the original one.
             {
-                rt::large!(t_1, [i32; 6]);
+                rt::local!(t_1, [i32; 6]);
                 *(t_1 as *mut i32) = FrameState::kFrameStateOuterStateInput;
                 *(t_1 as *mut i32).add(1) = FrameState::kFrameStateFunctionInput;
                 *(t_1 as *mut i32).add(2) = FrameState::kFrameStateParametersInput;
@@ -270,9 +270,9 @@ impl EscapeAnalysisReducer {
                         offset = offset.wrapping_add(kTaggedSize);
                     }
                     let num_inputs = __Cr_vector_Node_ptr_6063a::size(&raw const inputs) as i32;
-                    let mut new_node = rt::room!(NodeHashCache_Constructor);
+                    rt::local!(new_node, NodeHashCache_Constructor);
                     NodeHashCache_Constructor::ctor(
-                        &raw mut new_node,
+                        new_node,
                         &raw mut (*this).node_cache_,
                         CommonOperatorBuilder::ObjectState(
                             MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -283,7 +283,7 @@ impl EscapeAnalysisReducer {
                         __Cr_vector_Node_ptr_6063a::front(&raw mut inputs),
                         NodeProperties::GetType(node),
                     );
-                    NodeHashCache_Constructor::Get(&raw mut new_node)
+                    NodeHashCache_Constructor::Get(new_node)
                 }
             } else {
                 node
@@ -292,16 +292,11 @@ impl EscapeAnalysisReducer {
     }
 
     pub unsafe fn VerifyReplacement(this: *const Self) {
-        let mut all = rt::room!(AllNodes);
-        AllNodes::ctor(
-            &raw mut all,
-            Self::zone(this),
-            MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-            true,
-        );
+        rt::local!(all, AllNodes);
+        AllNodes::ctor(all, Self::zone(this), MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), true);
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut all.reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut all.reachable),
+            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
+            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
         ) {
             if Node::opcode(node) == IrOpcode::kAllocate {
                 let vobject = EscapeAnalysisResult::GetVirtualObject(&mut Self::analysis_result(this), node);
@@ -318,9 +313,9 @@ impl EscapeAnalysisReducer {
     }
 
     pub unsafe fn Finalize(this: *mut Self) {
-        let mut op_typer = rt::room!(OperationTyper);
+        rt::local!(op_typer, OperationTyper);
         OperationTyper::ctor(
-            &raw mut op_typer,
+            op_typer,
             (*this).broker_,
             TFGraph::zone(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph)),
         );
@@ -510,7 +505,7 @@ impl EscapeAnalysisReducer {
                                     offset_to_first_elem,
                                 );
                                 let offset_type = OperationTyper::NumberAdd(
-                                    &raw mut op_typer,
+                                    op_typer,
                                     NodeProperties::GetType(index),
                                     NodeProperties::GetType(offset_to_first_elem),
                                 );
@@ -527,7 +522,7 @@ impl EscapeAnalysisReducer {
                                     NodeProperties::SetType(
                                         offset,
                                         OperationTyper::NumberAdd(
-                                            &raw mut op_typer,
+                                            op_typer,
                                             offset_type,
                                             NodeProperties::GetType(formal_parameter_count),
                                         ),

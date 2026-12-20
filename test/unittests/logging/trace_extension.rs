@@ -180,16 +180,16 @@ impl TraceExtension {
     pub unsafe fn InitTraceEnv(sample: *mut TickSample) { (*trace_env.p()).sample = sample; }
 
     pub unsafe fn DoTrace(fp: usize) {
-        let mut regs = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut regs);
-        let _regs = rt::guard(&raw mut regs);
-        regs.fp = fp as *mut rt::c_void;
+        rt::local!(regs, RegisterState);
+        RegisterState::ctor(regs);
+        let _regs = rt::guard(regs);
+        (*regs).fp = fp as *mut rt::c_void;
         // sp is only used to define stack high bound
-        regs.sp = ((*trace_env.p()).sample as usize).wrapping_sub(10240) as *mut rt::c_void;
+        (*regs).sp = ((*trace_env.p()).sample as usize).wrapping_sub(10240) as *mut rt::c_void;
         TickSample::Init(
             (*trace_env.p()).sample,
             crate::src::execution::isolate::Isolate::Current(),
-            &raw const regs,
+            regs,
             TickSample::kSkipCEntryFrame,
             true,
             true,
@@ -204,15 +204,15 @@ impl TraceExtension {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
         let _state = rt::scoped(VMState_6::new(isolate));
         let address: usize = rt::fn_address(Self::Trace as unsafe fn(*const FunctionCallbackInfo_Value));
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             address,
             exception_context::kUnknown,
             std::ptr::null::<rt::c_void>(),
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         Self::DoTrace(Self::GetFP(info));
     }
 }
@@ -233,15 +233,15 @@ impl TraceExtension {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
         let _state = rt::scoped(VMState_6::new(isolate));
         let address: usize = rt::fn_address(Self::JSTrace as unsafe fn(*const FunctionCallbackInfo_Value));
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             address,
             exception_context::kUnknown,
             std::ptr::null::<rt::c_void>(),
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         DoTraceHideCEntryFPAddress(isolate, Self::GetFP(info));
     }
 

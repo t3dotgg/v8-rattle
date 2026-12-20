@@ -51,9 +51,9 @@ impl ConsoleReporter {
     }
 
     pub unsafe fn PrintHeader(this: *mut Self, run: *const BenchmarkReporter_Run) {
-        let mut str_ = rt::room!(string);
+        rt::local!(str_, string);
         FormatString(
-            &raw mut str_,
+            str_,
             c"%-*s %13s %15s %12s".as_ptr(),
             rt::va!(
                 (*this).name_field_width_ as i32,
@@ -63,7 +63,7 @@ impl ConsoleReporter {
                 c"Iterations".as_ptr()
             ),
         );
-        let _str = rt::guard(&raw mut str_);
+        let _str = rt::guard(str_);
         if !UserCounters::empty(&raw const (*run).counters) {
             if ((*this).output_options_ as i32 & Self::OO_Tabular as i32) != 0 {
                 let mut begin_1 = UserCounters::begin_const(&raw const (*run).counters);
@@ -73,17 +73,17 @@ impl ConsoleReporter {
                     {
                         rt::temp!(t_1, string);
                         FormatString(t_1.p(), c" %10s".as_ptr(), rt::va!(string::c_str(&raw const (*c).first)));
-                        string::op_add_assign_string_ref(&raw mut str_, t_1.live())
+                        string::op_add_assign_string_ref(str_, t_1.live())
                     };
                     __map_const_iterator_8fea::op_inc(&raw mut begin_1);
                 }
             } else {
-                string::op_add_assign_i8_ptr(&raw mut str_, c" UserCounters...".as_ptr());
+                string::op_add_assign_i8_ptr(str_, c" UserCounters...".as_ptr());
             }
         }
-        let mut line = rt::room!(string);
-        string::ctor_0_usize(&raw mut line, string::length(&raw const str_), b'-' as i8, rt::zeroed!(allocator_i8));
-        let _line = rt::guard(&raw mut line);
+        rt::local!(line, string);
+        string::ctor_0_usize(line, string::length(str_), b'-' as i8, rt::zeroed!(allocator_i8));
+        let _line = rt::guard(line);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
@@ -91,15 +91,15 @@ impl ConsoleReporter {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter),
-                                &raw const line,
+                                line,
                             ),
                             c"\n".as_ptr(),
                         ),
-                        &raw const str_,
+                        str_,
                     ),
                     c"\n".as_ptr(),
                 ),
-                &raw const line,
+                line,
             ),
             c"\n".as_ptr(),
         );
@@ -214,21 +214,21 @@ impl ConsoleReporter {
         }
         let real_time = BenchmarkReporter_Run::GetAdjustedRealTime(result);
         let cpu_time = BenchmarkReporter_Run::GetAdjustedCPUTime(result);
-        let mut real_time_str = rt::room!(string);
-        FormatTime(&raw mut real_time_str, real_time);
-        let _real_time_str = rt::guard(&raw mut real_time_str);
-        let mut cpu_time_str = rt::room!(string);
-        FormatTime(&raw mut cpu_time_str, cpu_time);
-        let _cpu_time_str = rt::guard(&raw mut cpu_time_str);
+        rt::local!(real_time_str, string);
+        FormatTime(real_time_str, real_time);
+        let _real_time_str = rt::guard(real_time_str);
+        rt::local!(cpu_time_str, string);
+        FormatTime(cpu_time_str, cpu_time);
+        let _cpu_time_str = rt::guard(cpu_time_str);
         if (*result).report_big_o {
-            let mut big_o = rt::room!(string);
-            GetBigOString(&raw mut big_o, (*result).complexity);
-            let _big_o = rt::guard(&raw mut big_o);
+            rt::local!(big_o, string);
+            GetBigOString(big_o, (*result).complexity);
+            let _big_o = rt::guard(big_o);
             rt::known(printer)(
                 Out,
                 COLOR_YELLOW,
                 c"%10.2f %-4s %10.2f %-4s ".as_ptr(),
-                rt::va!(real_time, string::c_str(&raw const big_o), cpu_time, string::c_str(&raw const big_o)),
+                rt::va!(real_time, string::c_str(big_o), cpu_time, string::c_str(big_o)),
             );
         } else if (*result).report_rms {
             rt::known(printer)(
@@ -243,12 +243,7 @@ impl ConsoleReporter {
                 Out,
                 COLOR_YELLOW,
                 c"%s %-4s %s %-4s ".as_ptr(),
-                rt::va!(
-                    string::c_str(&raw const real_time_str),
-                    timeLabel,
-                    string::c_str(&raw const cpu_time_str),
-                    timeLabel
-                ),
+                rt::va!(string::c_str(real_time_str), timeLabel, string::c_str(cpu_time_str), timeLabel),
             );
         } else {
             rt::known(printer)(
@@ -272,16 +267,16 @@ impl ConsoleReporter {
             {
                 let c: *const pair_const_string_Counter = __map_const_iterator_8fea::op_deref(&raw const begin_1);
                 let cNameLen: usize = string::length(&raw const (*c).first).max(10);
-                let mut s = rt::room!(string);
-                string::ctor(&raw mut s);
-                let _s = rt::guard(&raw mut s);
+                rt::local!(s, string);
+                string::ctor(s);
+                let _s = rt::guard(s);
                 let mut unit: *const i8 = rt::EMPTY.as_ptr();
                 if (*result).run_type == BenchmarkReporter_Run::RT_Aggregate && (*result).aggregate_unit == kPercentage
                 {
                     {
                         rt::temp!(t_2, string);
                         StrFormat(t_2.p(), c"%.2f".as_ptr(), rt::va!(100.0 * (*c).second.value));
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut s, t_2.live())
+                        string::__Cr_op_assign_string_ref_7549b(s, t_2.live())
                     };
                     unit = c"%".as_ptr();
                 } else {
@@ -293,7 +288,7 @@ impl ConsoleReporter {
                             (*c).second.oneK,
                             ((*c).second.flags & Counter::kStringifyExponent) != 0,
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut s, t_3.live())
+                        string::__Cr_op_assign_string_ref_7549b(s, t_3.live())
                     };
                     if ((*c).second.flags & Counter::kIsRate) != 0 {
                         unit = if ((*c).second.flags & Counter::kInvert) != 0 { c"s".as_ptr() } else { c"/s".as_ptr() };
@@ -304,14 +299,14 @@ impl ConsoleReporter {
                         Out,
                         COLOR_DEFAULT,
                         c" %*s%s".as_ptr(),
-                        rt::va!(cNameLen.wrapping_sub(rt::strlen(unit)) as i32, string::c_str(&raw const s), unit),
+                        rt::va!(cNameLen.wrapping_sub(rt::strlen(unit)) as i32, string::c_str(s), unit),
                     );
                 } else {
                     rt::known(printer)(
                         Out,
                         COLOR_DEFAULT,
                         c" %s=%s%s".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*c).first), string::c_str(&raw const s), unit),
+                        rt::va!(string::c_str(&raw const (*c).first), string::c_str(s), unit),
                     );
                 }
             }

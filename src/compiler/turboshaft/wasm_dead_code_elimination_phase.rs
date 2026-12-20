@@ -12,9 +12,9 @@ use crate::src::zone::zone::Zone;
 
 impl WasmDeadCodeEliminationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), false);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), false);
+        let _scope = rt::guard(scope);
         // The value numbering ensures that load with similar patterns in the complex
         // loads can share those calculations.
         CopyingPhase_210f::Run(data, temp_zone);

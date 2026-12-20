@@ -64,7 +64,7 @@ pub unsafe fn MakeCheckOpValueString_usize(os: *mut ostream, v: usize) { ostream
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_isize_isize(v1: isize, v2: isize, exprtext: *const i8) -> *const i8 {
-    rt::large!(comb, CheckOpMessageBuilder);
+    rt::local!(comb, CheckOpMessageBuilder);
     log_internal_ctor_i8_ptr(comb, exprtext);
     let _comb = rt::guard(comb);
     MakeCheckOpValueString_isize(CheckOpMessageBuilder::ForVar1(comb), v1);
@@ -74,7 +74,7 @@ pub unsafe fn MakeCheckOpString_isize_isize(v1: isize, v2: isize, exprtext: *con
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_usize_isize(v1: usize, v2: isize, exprtext: *const i8) -> *const i8 {
-    rt::large!(comb, CheckOpMessageBuilder);
+    rt::local!(comb, CheckOpMessageBuilder);
     log_internal_ctor_i8_ptr(comb, exprtext);
     let _comb = rt::guard(comb);
     MakeCheckOpValueString_usize(CheckOpMessageBuilder::ForVar1(comb), v1);
@@ -84,7 +84,7 @@ pub unsafe fn MakeCheckOpString_usize_isize(v1: usize, v2: isize, exprtext: *con
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_usize_usize(v1: usize, v2: usize, exprtext: *const i8) -> *const i8 {
-    rt::large!(comb, CheckOpMessageBuilder);
+    rt::local!(comb, CheckOpMessageBuilder);
     log_internal_ctor_i8_ptr(comb, exprtext);
     let _comb = rt::guard(comb);
     MakeCheckOpValueString_usize(CheckOpMessageBuilder::ForVar1(comb), v1);

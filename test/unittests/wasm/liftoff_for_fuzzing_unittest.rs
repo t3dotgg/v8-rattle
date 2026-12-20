@@ -68,7 +68,7 @@ impl LiftoffForFuzzingTest_MaxSteps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_u32);
+        rt::local!(r, WasmRunner_u32);
         WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(

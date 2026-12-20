@@ -43,7 +43,7 @@ use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::memcopy::MemMove;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl PrimitiveArrayBase_ByteArray_u8 {
     #[inline]

@@ -268,8 +268,8 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
     }
-    let mut result_builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut result_builder, isolate);
+    rt::local!(result_builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(result_builder, isolate);
     // Intentional spec violation: we ignore {length} values >= 2^32, because
     // assuming non-empty chunks they would generate too-long strings anyway.
     let raw_len_number = Object::NumberValue_Tagged_Object(raw_len.op_deref());
@@ -289,7 +289,7 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
                 ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
             );
         }
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut result_builder, first_string);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, first_string);
         let mut i: u32 = 1;
         let mut arg_i: u32 = 2;
         while i < length {
@@ -303,7 +303,7 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
                         ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
                     );
                 }
-                IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut result_builder, argument_string);
+                IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, argument_string);
             }
             let mut element = DirectHandle_Object::new();
             let isolate___9 = isolate;
@@ -319,14 +319,14 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
                     ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
                 );
             }
-            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut result_builder, element_string);
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, element_string);
             i = i.wrapping_add(1);
             arg_i = arg_i.wrapping_add(1);
         }
     }
     let mut result__ = DirectHandle_String_::new();
     let isolate___11 = isolate;
-    if !IncrementalStringBuilder::Finish(&raw mut result_builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(result_builder, kThrowOnError).To_String_(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___11).exception().base.base.base,
         );

@@ -55,15 +55,15 @@ pub static kSmallSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
 pub const kUnitsSize: isize = size_of::<[i8; 8]>() as isize;
 
 pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, precision: i32, one_k: f64) {
-    let mut mantissa = rt::room!(string);
-    string::ctor(&raw mut mantissa);
-    let _mantissa = rt::guard(&raw mut mantissa);
+    rt::local!(mantissa, string);
+    string::ctor(mantissa);
+    let _mantissa = rt::guard(mantissa);
     let mut exponent: isize = 0;
     if val < 0.0 {
-        string::op_assign_i8_ptr(&raw mut mantissa, c"-".as_ptr());
+        string::op_assign_i8_ptr(mantissa, c"-".as_ptr());
         val = -val;
     } else {
-        string::clear(&raw mut mantissa);
+        string::clear(mantissa);
     }
     // Adjust threshold so that it never excludes things which can't be rendered
     // in 'precision' digits.
@@ -72,7 +72,7 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
     let small_threshold = adjusted_threshold;
     // Values in ]simple_threshold,small_threshold[ will be printed as-is
     let simple_threshold: f64 = 0.01;
-    let format_mantissa = ToExponentAndMantissa_Lambda { mantissa: &raw mut mantissa };
+    let format_mantissa = ToExponentAndMantissa_Lambda { mantissa };
     // Positive powers
     if val > big_threshold {
         let mut scaled = val;
@@ -82,14 +82,14 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
             if scaled <= big_threshold {
                 ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
                 exponent = i.wrapping_add(1) as isize;
-                make_pair_string_ref_isize_ref(ret, &raw mut mantissa, &raw mut exponent);
+                make_pair_string_ref_isize_ref(ret, mantissa, &raw mut exponent);
                 return;
             }
             i = i.wrapping_add(1);
         }
         ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, val);
         exponent = 0;
-        make_pair_string_ref_isize_ref(ret, &raw mut mantissa, &raw mut exponent);
+        make_pair_string_ref_isize_ref(ret, mantissa, &raw mut exponent);
         return;
     }
     // Negative powers
@@ -102,7 +102,7 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
                 if scaled >= small_threshold {
                     ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
                     exponent = (i.wrapping_add(1) as isize).wrapping_neg();
-                    make_pair_string_ref_isize_ref(ret, &raw mut mantissa, &raw mut exponent);
+                    make_pair_string_ref_isize_ref(ret, mantissa, &raw mut exponent);
                     return;
                 }
                 i = i.wrapping_add(1);
@@ -110,12 +110,12 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
         }
         ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, val);
         exponent = 0;
-        make_pair_string_ref_isize_ref(ret, &raw mut mantissa, &raw mut exponent);
+        make_pair_string_ref_isize_ref(ret, mantissa, &raw mut exponent);
         return;
     }
     ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, val);
     exponent = 0;
-    make_pair_string_ref_isize_ref(ret, &raw mut mantissa, &raw mut exponent);
+    make_pair_string_ref_isize_ref(ret, mantissa, &raw mut exponent);
 }
 
 #[repr(C)]
@@ -159,11 +159,11 @@ pub unsafe fn ToBinaryStringFullySpecified(
     one_k: Counter_OneK,
     stringify_exponent: bool,
 ) {
-    let mut parts = rt::room!(pair_string_isize);
-    ToExponentAndMantissa(&raw mut parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
-    let unused_ = rt::guard(&raw mut parts);
-    let mantissa: *mut string = get_0_string_isize(&raw mut parts);
-    let exponent: *mut isize = get_1_string_isize(&raw mut parts);
+    rt::local!(parts, pair_string_isize);
+    ToExponentAndMantissa(parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
+    let unused_ = rt::guard(parts);
+    let mantissa: *mut string = get_0_string_isize(parts);
+    let exponent: *mut isize = get_1_string_isize(parts);
     if stringify_exponent {
         let factor = if one_k == Counter::kIs1024 { 10i32 } else { 3i32 } as isize;
         StrFormat(
@@ -387,7 +387,7 @@ pub unsafe fn StrCat_i8_array_ref_b779(
     args_2: *mut i32,
     args_3: *const [i8; 26],
 ) {
-    rt::large!(ss, ostringstream);
+    rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
     StrCatImp_i8_array_ref_5fe4(ss as *mut ostream, args, args_2, args_3);
@@ -400,7 +400,7 @@ pub unsafe fn benchmark_StrCat_string_ref_i8_array_ref_string_ref_i8_array_ref_3
     args: *mut string,
     args_2: *const [i8; 15],
 ) {
-    rt::large!(ss, ostringstream);
+    rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
     benchmark_StrCatImp_string_ref_i8_array_ref_ostream_ref_string_ref_i8_array_ref_27_7a490(
@@ -417,7 +417,7 @@ pub unsafe fn benchmark_StrCat_string_ref_i8_array_ref_string_ref_i8_array_ref_3
     args: *mut string,
     args_2: *const [i8; 5],
 ) {
-    rt::large!(ss, ostringstream);
+    rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
     benchmark_StrCatImp_string_ref_i8_array_ref_ostream_ref_string_ref_i8_array_ref_27_4af7c(
@@ -436,7 +436,7 @@ pub unsafe fn StrCat_string_ref_f308(
     args_3: *mut i32,
     args_4: *const [i8; 2],
 ) {
-    rt::large!(ss, ostringstream);
+    rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
     StrCatImp_string_ref_ed34(ss as *mut ostream, args, args_2, args_3, args_4);
@@ -449,7 +449,7 @@ pub unsafe fn benchmark_StrCat_string_ref_i8_array_ref_string_ref_i8_array_ref_3
     args: *mut string,
     args_2: *const [i8; 6],
 ) {
-    rt::large!(ss, ostringstream);
+    rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
     benchmark_StrCatImp_string_ref_i8_array_ref_ostream_ref_string_ref_i8_array_ref_27_34f9c(

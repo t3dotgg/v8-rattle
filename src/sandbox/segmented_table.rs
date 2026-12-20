@@ -42,7 +42,7 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 use crate::src::utils::allocation::GetPlatformVirtualAddressSpace;
 use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl SegmentedTable_63dc_Segment {
     pub unsafe fn Containing(entry_index: u32) -> Self {

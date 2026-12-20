@@ -149,91 +149,73 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat_1
     let t3: f64 = kd * MLOG_2_EXP2_M12_LO;
     let dx = quick_add_128(
         {
-            let mut v_1 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(&raw mut v_1, t1);
-            v_1
+            rt::local!(v_1, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_1, t1);
+            *v_1
         },
         quick_add_128(
             {
-                let mut v_2 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_2, t2);
-                v_2
+                rt::local!(v_2, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_2, t2);
+                *v_2
             },
             {
-                let mut v_3 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_3, t3);
-                v_3
+                rt::local!(v_3, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_3, t3);
+                *v_3
             },
         ),
     );
     // TODO: Skip recalculating exp_mid1 and exp_mid2.
     let exp_mid1 = quick_add_128(
         {
-            let mut v_4 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(
-                &raw mut v_4,
-                (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi,
-            );
-            v_4
+            rt::local!(v_4, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_4, (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi);
+            *v_4
         },
         quick_add_128(
             {
-                let mut v_5 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(
-                    &raw mut v_5,
-                    (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid,
-                );
-                v_5
+                rt::local!(v_5, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_5, (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid);
+                *v_5
             },
             {
-                let mut v_6 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(
-                    &raw mut v_6,
-                    (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).lo,
-                );
-                v_6
+                rt::local!(v_6, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_6, (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).lo);
+                *v_6
             },
         ),
     );
     let exp_mid2 = quick_add_128(
         {
-            let mut v_7 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(
-                &raw mut v_7,
-                (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi,
-            );
-            v_7
+            rt::local!(v_7, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_7, (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi);
+            *v_7
         },
         quick_add_128(
             {
-                let mut v_8 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(
-                    &raw mut v_8,
-                    (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid,
-                );
-                v_8
+                rt::local!(v_8, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_8, (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid);
+                *v_8
             },
             {
-                let mut v_9 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(
-                    &raw mut v_9,
-                    (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).lo,
-                );
-                v_9
+                rt::local!(v_9, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_9, (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).lo);
+                *v_9
             },
         ),
     );
     let exp_mid = quick_mul_128(&raw const exp_mid1, &raw const exp_mid2);
     let hi: i32 = rt::f64_to_i32(kd) >> 12;
-    let mut minus_one = rt::room!(DyadicFloat_128);
+    rt::local!(minus_one, DyadicFloat_128);
     {
-        let mut t_10 = rt::room!(BigInt_128_0);
-        DyadicFloat_128::ctor_Sign(&raw mut minus_one, Sign::NEG, (-127i32).wrapping_sub(hi), *{
-            BigInt_128_0::ctor_u128_void(&raw mut t_10, lit_u128(c"0x80000000'00000000'00000000'00000000".as_ptr()));
-            &raw mut t_10
+        rt::local!(t_10, BigInt_128_0);
+        DyadicFloat_128::ctor_Sign(minus_one, Sign::NEG, (-127i32).wrapping_sub(hi), *{
+            BigInt_128_0::ctor_u128_void(t_10, lit_u128(c"0x80000000'00000000'00000000'00000000".as_ptr()));
+            t_10
         });
     }
-    let exp_mid_m1 = quick_add_128(exp_mid, minus_one);
+    let exp_mid_m1 = quick_add_128(exp_mid, *minus_one);
     let p = poly_approx_f128(&raw const dx);
     // r = exp_mid * (1 + dx * P) - 1
     //   = (exp_mid - 1) + (dx * exp_mid) * P

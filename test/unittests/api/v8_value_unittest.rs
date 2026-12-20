@@ -82,12 +82,12 @@ impl ValueTest_TypecheckWitness_Test {
             c"bar".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let mut witness = rt::room!(TypecheckWitness);
-        TypecheckWitness::ctor(&raw mut witness, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        rt::local!(witness, TypecheckWitness);
+        TypecheckWitness::ctor(witness, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_Object(global),
                 )),
                 expected_result: false,
@@ -123,7 +123,7 @@ impl ValueTest_TypecheckWitness_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_String_(foo),
                 )),
                 expected_result: false,
@@ -156,11 +156,11 @@ impl ValueTest_TypecheckWitness_Test {
                 }
             }
         }
-        TypecheckWitness::Update(&raw mut witness, Local_Value::new_Object(global));
+        TypecheckWitness::Update(witness, Local_Value::new_Object(global));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_Object(global),
                 )),
                 expected_result: true,
@@ -196,7 +196,7 @@ impl ValueTest_TypecheckWitness_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_String_(foo),
                 )),
                 expected_result: false,
@@ -229,11 +229,11 @@ impl ValueTest_TypecheckWitness_Test {
                 }
             }
         }
-        TypecheckWitness::Update(&raw mut witness, Local_Value::new_String_(foo));
+        TypecheckWitness::Update(witness, Local_Value::new_String_(foo));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_Object(global),
                 )),
                 expected_result: false,
@@ -269,7 +269,7 @@ impl ValueTest_TypecheckWitness_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_String_(foo),
                 )),
                 expected_result: true,
@@ -305,7 +305,7 @@ impl ValueTest_TypecheckWitness_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
-                    &raw const witness,
+                    witness,
                     Local_Value::new_String_(bar),
                 )),
                 expected_result: true,

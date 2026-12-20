@@ -26,9 +26,9 @@ pub unsafe fn __sift_up_97f4(
         __last = __last.sub(1);
         let a_2 = __last as *const pair_string_Counter_ptr;
         if (*__comp).call_e7a7(a_1, a_2) {
-            let mut t = rt::room!(pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(&raw mut t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__last));
-            let ___t = rt::guard(&raw mut t);
+            rt::local!(t, pair_string_Counter_ptr);
+            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__last));
+            let ___t = rt::guard(t);
             loop {
                 pair_string_Counter_ptr::op_assign(__last, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(ptr));
                 __last = ptr;
@@ -37,11 +37,11 @@ pub unsafe fn __sift_up_97f4(
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !(*__comp).call_e7a7(ptr, &raw const t) {
+                if !(*__comp).call_e7a7(ptr, t) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(__last, &raw mut t);
+            pair_string_Counter_ptr::op_assign(__last, t);
         }
     }
 }

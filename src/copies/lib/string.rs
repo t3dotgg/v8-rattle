@@ -497,10 +497,10 @@ impl string {
             Self::__set_size(this, sz.wrapping_add(n));
             this
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor___wrap_iter_const_i8_ptr_0(&raw mut temp, __first, __last, *(this as *mut allocator_i8));
-            let ___temp = rt::guard(&raw mut temp);
-            Self::append_i8_ptr_usize(this, Self::data_const(&raw const temp), Self::size(&raw const temp))
+            rt::local!(temp, Self);
+            Self::ctor___wrap_iter_const_i8_ptr_0(temp, __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::append_i8_ptr_usize(this, Self::data_const(temp), Self::size(temp))
         }
     }
 
@@ -1610,22 +1610,16 @@ impl string {
         if !Self::__addr_in_range_i8(this, __first) {
             Self::__insert_from_safe_copy_const_i8_ptr_const_i8_ptr(this, __n, ip, __first, __last)
         } else {
-            let mut temp = rt::room!(Self);
+            rt::local!(temp, Self);
             Self::ctor_const_i8_ptr_const_i8_ptr(
-                &raw mut temp,
+                temp,
                 rt::zeroed!(__init_with_sentinel_tag),
                 __first,
                 __last,
                 *(this as *mut allocator_i8),
             );
-            let ___temp = rt::guard(&raw mut temp);
-            Self::__insert_from_safe_copy_d3da(
-                this,
-                __n,
-                ip,
-                Self::begin_const(&raw const temp),
-                Self::end_const(&raw const temp),
-            )
+            let ___temp = rt::guard(temp);
+            Self::__insert_from_safe_copy_d3da(this, __n, ip, Self::begin_const(temp), Self::end_const(temp))
         }
     }
 
@@ -1644,22 +1638,10 @@ impl string {
         if !Self::__addr_in_range_i8(this, __first.__Cr_op_deref_const_31ed8()) {
             Self::__insert_from_safe_copy_2793(this, __n, ip, __first, __last)
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor_548c(
-                &raw mut temp,
-                rt::zeroed!(__init_with_sentinel_tag),
-                __first,
-                __last,
-                *(this as *mut allocator_i8),
-            );
-            let ___temp = rt::guard(&raw mut temp);
-            Self::__insert_from_safe_copy_d3da(
-                this,
-                __n,
-                ip,
-                Self::begin_const(&raw const temp),
-                Self::end_const(&raw const temp),
-            )
+            rt::local!(temp, Self);
+            Self::ctor_548c(temp, rt::zeroed!(__init_with_sentinel_tag), __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::__insert_from_safe_copy_d3da(this, __n, ip, Self::begin_const(temp), Self::end_const(temp))
         }
     }
 
@@ -1678,22 +1660,10 @@ impl string {
         if !Self::__addr_in_range_i8(this, __first.__Cr_op_deref_const_ec9da()) {
             Self::__insert_from_safe_copy_d3da(this, __n, ip, __first, __last)
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor_f202(
-                &raw mut temp,
-                rt::zeroed!(__init_with_sentinel_tag),
-                __first,
-                __last,
-                *(this as *mut allocator_i8),
-            );
-            let ___temp = rt::guard(&raw mut temp);
-            Self::__insert_from_safe_copy_d3da(
-                this,
-                __n,
-                ip,
-                Self::begin_const(&raw const temp),
-                Self::end_const(&raw const temp),
-            )
+            rt::local!(temp, Self);
+            Self::ctor_f202(temp, rt::zeroed!(__init_with_sentinel_tag), __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::__insert_from_safe_copy_d3da(this, __n, ip, Self::begin_const(temp), Self::end_const(temp))
         }
     }
 
@@ -1712,22 +1682,10 @@ impl string {
         if !Self::__addr_in_range_u8(this, __first.op_deref()) {
             Self::__insert_from_safe_copy_e0f0(this, __n, ip, __first, __last)
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor_ac78(
-                &raw mut temp,
-                rt::zeroed!(__init_with_sentinel_tag),
-                __first,
-                __last,
-                *(this as *mut allocator_i8),
-            );
-            let ___temp = rt::guard(&raw mut temp);
-            Self::__insert_from_safe_copy_d3da(
-                this,
-                __n,
-                ip,
-                Self::begin_const(&raw const temp),
-                Self::end_const(&raw const temp),
-            )
+            rt::local!(temp, Self);
+            Self::ctor_ac78(temp, rt::zeroed!(__init_with_sentinel_tag), __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::__insert_from_safe_copy_d3da(this, __n, ip, Self::begin_const(temp), Self::end_const(temp))
         }
     }
 
@@ -1757,9 +1715,9 @@ impl u16string {
         if __requested_capacity <= Self::capacity(this) {
             return;
         }
-        let mut g = rt::room!(u16string___annotation_guard);
-        u16string___annotation_guard::ctor(&raw mut g, this);
-        let ___g = rt::guard(&raw mut g);
+        rt::local!(g, u16string___annotation_guard);
+        u16string___annotation_guard::ctor(g, this);
+        let ___g = rt::guard(g);
         let buffer = Self::__allocate_long_buffer_usize(
             this as *mut __Cr_allocator_u16_bd7c8,
             Self::size(this),

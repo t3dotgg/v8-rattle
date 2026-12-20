@@ -25,7 +25,7 @@ use crate::src::copies::lib::__vector::vector::vector_i8_ptr;
 // Reads from `fd` into `out` until EOF, keeping at most `limit` bytes.
 // Returns false on EOF or error (i.e. when the fd should be closed).
 pub unsafe fn DrainFd(fd: i32, out: *mut string, limit: usize) -> bool {
-    rt::large!(buffer, [i8; 65536]);
+    rt::local!(buffer, [i8; 65536]);
     loop {
         let n = read(fd, buffer as *mut rt::c_void, size_of::<[i8; 65536]>());
         if n < 0 {
@@ -114,17 +114,17 @@ pub unsafe fn RunSubprocess(
         vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut c_env, &mut (string::c_str(kv) as *mut i8));
     }
     vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut c_env, &mut std::ptr::null_mut::<i8>());
-    rt::large!(actions, posix_spawn_file_actions_t);
+    rt::local!(actions, posix_spawn_file_actions_t);
     posix_spawn_file_actions_init(actions);
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_adddup2(actions, out_pipe[1], 1);
     posix_spawn_file_actions_adddup2(actions, err_pipe[1], 2);
-    rt::large!(attr, posix_spawnattr_t);
+    rt::local!(attr, posix_spawnattr_t);
     posix_spawnattr_init(attr);
-    rt::large!(empty_set, __sigset_t);
+    rt::local!(empty_set, __sigset_t);
     sigemptyset(empty_set);
     posix_spawnattr_setsigmask(attr, empty_set);
-    rt::large!(default_set, __sigset_t);
+    rt::local!(default_set, __sigset_t);
     sigfillset(default_set);
     posix_spawnattr_setsigdefault(attr, default_set);
     // A new process group so that a timeout kill takes helper processes too.

@@ -7140,7 +7140,7 @@ pub unsafe extern "C" fn _v8_internal_Print_Object_c(p0: *mut rt::c_void) { _v8_
 pub unsafe fn _v8_internal_Print_Object(object: *mut rt::c_void) { Print(GetObjectFromRaw(object)); }
 
 pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut string, object: *mut rt::c_void) {
-    rt::large!(strm, stringstream);
+    rt::local!(strm, stringstream);
     stringstream::ctor(strm);
     let _strm = rt::guard(strm);
     Print_ostream_ref(GetObjectFromRaw(object), (strm as *mut u8).add(16) as *mut ostream);
@@ -7189,7 +7189,7 @@ pub unsafe fn _v8_internal_Print_Code(object: *mut rt::c_void) {
     let isolate = Isolate::Current();
     let wasm_code = WasmCodeManager::LookupCode_Isolate_ptr(GetWasmCodeManager(), isolate, address);
     if !wasm_code.is_null() {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         WasmCode::Disassemble(wasm_code, std::ptr::null::<i8>(), os as *mut ostream, address);
@@ -7325,26 +7325,26 @@ pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDet
     let _stack = rt::guard(ret);
     let mut frame_index: i32 = 0;
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             {
-                let frame = CommonFrame::cast(StackFrameIterator::frame(&raw const it));
-                let mut details = rt::room!(StackTraceDebugDetails);
-                StackTraceDebugDetails::ctor(&raw mut details);
-                let _details = rt::guard(&raw mut details);
-                details.type_ = ((**(frame as *const *const StackFrame_vtable)).type_)(frame as *const StackFrame);
+                let frame = CommonFrame::cast(StackFrameIterator::frame(it));
+                rt::local!(details, StackTraceDebugDetails);
+                StackTraceDebugDetails::ctor(details);
+                let _details = rt::guard(details);
+                (*details).type_ = ((**(frame as *const *const StackFrame_vtable)).type_)(frame as *const StackFrame);
                 if StackFrame::is_javascript(frame as *const StackFrame) {
                     let this_1 = JavaScriptFrame::cast(frame as *mut StackFrame) as *const JavaScriptFrame;
                     ((**(this_1 as *const *const JavaScriptFrame_vtable)).GetFunctions)(
                         this_1,
-                        &raw mut details.functions,
+                        &raw mut (*details).functions,
                     );
                     if !StackFrame::is_optimized_js(frame as *const StackFrame) {
                         let exprcount = CommonFrame::ComputeExpressionsCount(frame);
                         for i in 0..exprcount {
                             vector_Tagged_Object::push_back(
-                                &raw mut details.expressions,
+                                &raw mut (*details).expressions,
                                 &mut CommonFrame::GetExpression(frame, i),
                             );
                         }
@@ -7366,10 +7366,10 @@ pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDet
                 frame_index = frame_index.wrapping_add(1);
                 let mut overview = StringStream::ToCString(&raw const accumulator);
                 let _overview = rt::guard(&raw mut overview);
-                string::op_assign_i8_ptr(&raw mut details.summary, overview.get());
-                vector_StackTraceDebugDetails::push_back(ret, &raw mut details);
+                string::op_assign_i8_ptr(&raw mut (*details).summary, overview.get());
+                vector_StackTraceDebugDetails::push_back(ret, details);
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
     _stack.forget();

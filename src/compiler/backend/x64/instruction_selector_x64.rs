@@ -1516,7 +1516,7 @@ impl InstructionSelector {
         // uses up to 3 inputs. This ordering is consistent with other operations that
         // use the same opcode.
         let mut inputs: [InstructionOperand; 5] = {
-            rt::large!(v_1, [InstructionOperand; 5]);
+            rt::local!(v_1, [InstructionOperand; 5]);
             rt::construct_array(v_1 as *mut InstructionOperand, 5usize, |e_2| *e_2 = InstructionOperand::new());
             *v_1
         };
@@ -1606,7 +1606,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256Const(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        rt::large!(val, [u32; 8]);
+        rt::local!(val, [u32; 8]);
         let constant: *const Simd256ConstantOp = (*this).base.Cast_Simd256ConstantOp(V_AnyOrNone::new_OpIndex(node));
         rt::memcpy_inline(
             val as *mut rt::c_void,
@@ -1934,7 +1934,7 @@ pub unsafe fn VisitAtomicExchange(
             &raw mut addressing_mode,
         ),
     ];
-    rt::large!(temps, SmallVector_InstructionOperand_3);
+    rt::local!(temps, SmallVector_InstructionOperand_3);
     SmallVector_InstructionOperand_3::ctor(temps);
     let _temps = rt::guard(temps);
     if opcode == kAtomicExchangeWithWriteBarrier {
@@ -1983,7 +1983,7 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
     if write_barrier_kind != kNoWriteBarrier && !FlagValues::disable_write_barriers.to_bool() {
         rt::check!(op_ne((*store).ts_stored_rep(), MemoryRepresentation::AnyUncompressedTagged()) && op_ne((*store).ts_stored_rep(), MemoryRepresentation::UncompressedTaggedPointer()) && op_ne((*store).ts_stored_rep(), MemoryRepresentation::UncompressedTaggedPointer()), V8_Fatal, c"(store.ts_stored_rep() != MemoryRepresentation::AnyUncompressedTagged()) && (store.ts_stored_rep() != MemoryRepresentation::UncompressedTaggedPointer()) && (store.ts_stored_rep() != MemoryRepresentation::UncompressedTaggedPointer())");
         let mut inputs: [InstructionOperand; 5] = {
-            rt::large!(v_1, [InstructionOperand; 5]);
+            rt::local!(v_1, [InstructionOperand; 5]);
             rt::construct_array(v_1 as *mut InstructionOperand, 5usize, |e_2| *e_2 = InstructionOperand::new());
             *v_1
         };
@@ -2213,7 +2213,7 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
         }
     }
     let mut inputs: [InstructionOperand; 8] = {
-        rt::large!(v_1, [InstructionOperand; 8]);
+        rt::local!(v_1, [InstructionOperand; 8]);
         rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
         *v_1
     };
@@ -2320,7 +2320,7 @@ pub unsafe fn GetWord32Constant(
 }
 
 pub unsafe fn VisitBinop(selector: *mut InstructionSelector, node: OpIndex, opcode: u32) {
-    rt::large!(cont, FlagsContinuation);
+    rt::local!(cont, FlagsContinuation);
     FlagsContinuation::ctor(cont);
     VisitBinop_FlagsContinuation_ptr(selector, node, opcode, cont);
 }
@@ -2991,7 +2991,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Add, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Add, cont);
     }
@@ -3073,7 +3073,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Sub, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Sub, cont);
     }
@@ -3192,7 +3192,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Imul32, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Imul32, cont);
     }
@@ -3222,7 +3222,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Imul, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Imul, cont);
     }
@@ -3325,7 +3325,7 @@ impl InstructionSelector {
 pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex, is_add: bool) {
     let mut g = X64OperandGenerator::new(selector);
     let mut inputs: [InstructionOperand; 8] = {
-        rt::large!(v_1, [InstructionOperand; 8]);
+        rt::local!(v_1, [InstructionOperand; 8]);
         rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
         *v_1
     };
@@ -3454,7 +3454,7 @@ impl InstructionSelector {
     pub unsafe fn VisitUint64Add3WithCarry(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 8] = {
-            rt::large!(v_1, [InstructionOperand; 8]);
+            rt::local!(v_1, [InstructionOperand; 8]);
             rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
             *v_1
         };
@@ -4008,7 +4008,7 @@ pub unsafe fn VisitFloatBinop(
     let mut left = FloatBinopOp::left(op);
     let mut right = FloatBinopOp::right(op);
     let mut inputs: [InstructionOperand; 8] = {
-        rt::large!(v_1, [InstructionOperand; 8]);
+        rt::local!(v_1, [InstructionOperand; 8]);
         rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
         *v_1
     };
@@ -4694,7 +4694,7 @@ impl InstructionSelector {
                             v_1
                         };
                         let mut inputs: [InstructionOperand; 5] = {
-                            rt::large!(v_3, [InstructionOperand; 5]);
+                            rt::local!(v_3, [InstructionOperand; 5]);
                             rt::construct_array(v_3 as *mut InstructionOperand, 5usize, |e_4| {
                                 *e_4 = InstructionOperand::new()
                             });
@@ -4839,7 +4839,7 @@ pub unsafe fn VisitCompareWithMemoryOperand(
     let mut g = X64OperandGenerator::new(selector);
     let mut input_count: usize = 0;
     let mut inputs: [InstructionOperand; 6] = {
-        rt::large!(v_1, [InstructionOperand; 6]);
+        rt::local!(v_1, [InstructionOperand; 6]);
         rt::construct_array(v_1 as *mut InstructionOperand, 6usize, |e_2| *e_2 = InstructionOperand::new());
         *v_1
     };
@@ -5541,7 +5541,7 @@ pub unsafe fn VisitAtomicCompareExchange(
             &raw mut addressing_mode,
         ),
     ];
-    rt::large!(temps, SmallVector_InstructionOperand_3);
+    rt::local!(temps, SmallVector_InstructionOperand_3);
     SmallVector_InstructionOperand_3::ctor(temps);
     let _temps = rt::guard(temps);
     if opcode == kAtomicCompareExchangeWithWriteBarrier {
@@ -5877,7 +5877,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Add32, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Add32, cont);
     }
@@ -5889,7 +5889,7 @@ impl InstructionSelector {
             VisitBinop_FlagsContinuation_ptr(this, node, kX64Sub32, &raw mut cont);
             return;
         }
-        rt::large!(cont, FlagsContinuation);
+        rt::local!(cont, FlagsContinuation);
         FlagsContinuation::ctor(cont);
         VisitBinop_FlagsContinuation_ptr(this, node, kX64Sub32, cont);
     }
@@ -13579,14 +13579,14 @@ pub unsafe fn TryMatchOneInputIsZeros(
 
 impl InstructionSelector {
     pub unsafe fn VisitI8x16Shuffle(this: *mut Self, node: OpIndex) {
-        rt::large!(shuffle, [u8; 16]);
+        rt::local!(shuffle, [u8; 16]);
         let mut is_swizzle = false;
-        rt::large!(view, InstructionSelector_SimdShuffleView);
+        rt::local!(view, InstructionSelector_SimdShuffleView);
         Self::simd_shuffle_view(view, this, node);
         let _view = rt::guard(view);
         Self::CanonicalizeShuffle_16_16(this, view, shuffle as *mut u8, &raw mut is_swizzle);
         let mut imm_count: i32 = 0;
-        rt::large!(imms, [u32; 6]);
+        rt::local!(imms, [u32; 6]);
         let mut temp_count: i32 = 0;
         let mut temps: [InstructionOperand; 2] = {
             let mut v_1 = rt::room!([InstructionOperand; 2]);
@@ -13607,7 +13607,7 @@ impl InstructionSelector {
         let mut opcode: ArchOpcode = kX64I8x16Shuffle;
         let mut offset: u8 = 0;
         let mut shuffle32x4 = rt::room!([u8; 4]);
-        rt::large!(shuffle16x8, [u8; 8]);
+        rt::local!(shuffle16x8, [u8; 8]);
         let mut index: i32 = 0;
         let mut arch_shuffle = std::ptr::null::<ShuffleEntry_16_void>();
         let mut needs_swap = false;
@@ -13810,7 +13810,7 @@ impl InstructionSelector {
         };
         let mut input_count: i32 = 0;
         let mut inputs: [InstructionOperand; 10] = {
-            rt::large!(v_21, [InstructionOperand; 10]);
+            rt::local!(v_21, [InstructionOperand; 10]);
             rt::construct_array(v_21 as *mut InstructionOperand, 10usize, |e_22| *e_22 = InstructionOperand::new());
             *v_21
         };
@@ -13853,7 +13853,7 @@ impl InstructionSelector {
         if relaxed {
             opcode |= BitField_i32_23_9::encode(true as i32);
         } else {
-            rt::large!(imms, array_u8_16);
+            rt::local!(imms, array_u8_16);
             if MatchSimd128Constant(this, right, imms) {
                 // If the indices vector is a const, check if they are in range, or if the
                 // top bit is set, then we can avoid the paddusb in the codegen and simply

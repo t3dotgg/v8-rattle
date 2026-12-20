@@ -111,7 +111,7 @@ impl OptimizingCompileTaskExecutor_CompileTask {
                 // Note that LocalIsolate's lifetime is shorter than the isolate value
                 // in task_state which is only cleared after this LocalIsolate instance
                 // was destroyed.
-                rt::large!(local_isolate, LocalIsolate);
+                rt::local!(local_isolate, LocalIsolate);
                 LocalIsolate::ctor(
                     local_isolate,
                     isolate,
@@ -241,9 +241,9 @@ impl OptimizingCompileTaskExecutor {
         local_isolate: *mut LocalIsolate,
         job: *mut TurbofanCompilationJob,
     ) {
-        let mut timer = rt::room!(TimerEventScope_TimerEventRecompileConcurrent);
-        TimerEventScope_TimerEventRecompileConcurrent::ctor(&raw mut timer, isolate);
-        let _timer = rt::guard(&raw mut timer);
+        rt::local!(timer, TimerEventScope_TimerEventRecompileConcurrent);
+        TimerEventScope_TimerEventRecompileConcurrent::ctor(timer, isolate);
+        let _timer = rt::guard(timer);
         if (*this).recompilation_delay_ != 0 {
             OS::Sleep(TimeDelta::FromMilliseconds((*this).recompilation_delay_ as isize));
         }

@@ -1196,7 +1196,7 @@ impl Atomicops_Relaxed_Memmove_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kLen: usize = 6;
-        rt::large!(arr, [i8; 6]);
+        rt::local!(arr, [i8; 6]);
         {
             for i in 0..kLen {
                 *(arr as *mut i8).add(i) = i as i8;
@@ -1318,9 +1318,9 @@ impl Atomicops_Relaxed_Memcmp_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kLen: usize = 50;
-        rt::large!(arr1, [i8; 50]);
-        rt::large!(arr1_same, [i8; 50]);
-        rt::large!(arr2, [i8; 50]);
+        rt::local!(arr1, [i8; 50]);
+        rt::local!(arr1_same, [i8; 50]);
+        rt::local!(arr2, [i8; 50]);
         for i in 0..kLen {
             let p_1 = (arr1_same as *mut i8).add(i);
             *p_1 = i as i8;

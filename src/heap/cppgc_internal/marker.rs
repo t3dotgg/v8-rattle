@@ -840,11 +840,11 @@ impl MarkerBase {
             StatsCollector::kAtomicWeak,
         ));
         // Weakness callbacks are forbidden from allocating objects.
-        let mut disallow_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut disallow_gc_scope, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _disallow_gc_scope = rt::guard(&raw mut disallow_gc_scope);
-        let mut root_marking_visitor = rt::room!(RootMarkingVisitor);
-        RootMarkingVisitor::ctor(&raw mut root_marking_visitor, &raw mut (*this).mutator_marking_state_);
+        rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _disallow_gc_scope = rt::guard(disallow_gc_scope);
+        rt::local!(root_marking_visitor, RootMarkingVisitor);
+        RootMarkingVisitor::ctor(root_marking_visitor, &raw mut (*this).mutator_marking_state_);
         // Processing cross-thread roots requires taking the global process lock.
         // Process these weak roots first to minimize the time the lock is held.
         ProcessGlobalLock::AssertHeld();
@@ -855,7 +855,7 @@ impl MarkerBase {
         );
         CrossThreadPersistentRegion::Iterate(
             HeapBase::GetWeakCrossThreadPersistentRegion(Self::heap(this)),
-            &raw mut root_marking_visitor.base.base,
+            &raw mut (*root_marking_visitor).base.base,
         );
         ProcessGlobalLock::Unlock_0();
         (*this).processed_cross_thread_weakness_ = true;
@@ -864,15 +864,15 @@ impl MarkerBase {
     pub unsafe fn ProcessWeakness(this: *mut Self) {
         Self::ProcessCrossThreadWeaknessIfNeeded(this);
         // Weakness callbacks are forbidden from allocating objects.
-        let mut disallow_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut disallow_gc_scope, &raw mut (*(*this).heap_).base_HeapHandle);
-        let _disallow_gc_scope = rt::guard(&raw mut disallow_gc_scope);
+        rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*(*this).heap_).base_HeapHandle);
+        let _disallow_gc_scope = rt::guard(disallow_gc_scope);
         let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
             HeapBase::stats_collector(Self::heap(this)),
             StatsCollector::kAtomicWeak,
         ));
-        let mut root_marking_visitor = rt::room!(RootMarkingVisitor);
-        RootMarkingVisitor::ctor(&raw mut root_marking_visitor, &raw mut (*this).mutator_marking_state_);
+        rt::local!(root_marking_visitor, RootMarkingVisitor);
+        RootMarkingVisitor::ctor(root_marking_visitor, &raw mut (*this).mutator_marking_state_);
         // Launch the parallel job before anything else to provide the maximum time
         // slice for processing.
         let mut broker = LivenessBrokerFactory::Create();
@@ -900,7 +900,7 @@ impl MarkerBase {
         // Process same-thread roots.
         PersistentRegionBase::Iterate(
             HeapBase::GetWeakPersistentRegion(Self::heap(this)) as *mut PersistentRegionBase,
-            &raw mut root_marking_visitor.base.base,
+            &raw mut (*root_marking_visitor).base.base,
         );
         if HeapBase::generational_gc_supported(Self::heap(this)) {
             let remembered_set: *mut OldToNewRememberedSet = HeapBase::remembered_set(Self::heap(this));
@@ -973,11 +973,11 @@ impl MarkerBase {
                 HeapBase::stats_collector(Self::heap(this)),
                 StatsCollector::kMarkVisitPersistents,
             ));
-            let mut root_marking_visitor = rt::room!(RootMarkingVisitor);
-            RootMarkingVisitor::ctor(&raw mut root_marking_visitor, &raw mut (*this).mutator_marking_state_);
+            rt::local!(root_marking_visitor, RootMarkingVisitor);
+            RootMarkingVisitor::ctor(root_marking_visitor, &raw mut (*this).mutator_marking_state_);
             PersistentRegionBase::Iterate(
                 HeapBase::GetStrongPersistentRegion(Self::heap(this)) as *mut PersistentRegionBase,
-                &raw mut root_marking_visitor.base.base,
+                &raw mut (*root_marking_visitor).base.base,
             );
         }
         if stack_state != embedder_stack_state::kNoHeapPointers {
@@ -1041,22 +1041,22 @@ impl MarkerBase {
         // converted into a CrossThreadPersistent which requires that the handle
         // is either cleared or the object is retained.
         ProcessGlobalLock::Lock_0();
-        let mut root_marking_visitor = rt::room!(RootMarkingVisitor);
-        RootMarkingVisitor::ctor(&raw mut root_marking_visitor, &raw mut (*this).mutator_marking_state_);
+        rt::local!(root_marking_visitor, RootMarkingVisitor);
+        RootMarkingVisitor::ctor(root_marking_visitor, &raw mut (*this).mutator_marking_state_);
         CrossThreadPersistentRegion::Iterate(
             HeapBase::GetStrongCrossThreadPersistentRegion(Self::heap(this)),
-            &raw mut root_marking_visitor.base.base,
+            &raw mut (*root_marking_visitor).base.base,
         );
         (*this).visited_cross_thread_persistents_in_atomic_pause_ = true;
     }
 
     pub unsafe fn MarkStrongCrossThreadRoots(this: *mut Self) {
         ProcessGlobalLock::Lock_0();
-        let mut root_marking_visitor = rt::room!(RootMarkingVisitor);
-        RootMarkingVisitor::ctor(&raw mut root_marking_visitor, &raw mut (*this).mutator_marking_state_);
+        rt::local!(root_marking_visitor, RootMarkingVisitor);
+        RootMarkingVisitor::ctor(root_marking_visitor, &raw mut (*this).mutator_marking_state_);
         CrossThreadPersistentRegion::Iterate(
             HeapBase::GetStrongCrossThreadPersistentRegion(Self::heap(this)),
-            &raw mut root_marking_visitor.base.base,
+            &raw mut (*root_marking_visitor).base.base,
         );
         ProcessGlobalLock::Unlock_0();
     }

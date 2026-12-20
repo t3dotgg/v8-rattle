@@ -100,7 +100,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_ElementAccessInfo, ZoneVector_MapRef, ZoneVector_PropertyAccessInfo, ZoneVector_ZoneVector_MapRef,
     ZoneVector_const_CompilationDependency_ptr,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn CanInlinePropertyAccess(map: MapRef, access_mode: AccessMode) -> bool {
     // We can inline property access to prototypes of all primitives, except
@@ -862,19 +862,19 @@ impl AccessInfoFactory {
     ) {
         if MapRef::CanInlineElementAccess(&raw const map) {
             {
-                let mut t_1 = rt::room!(ElementAccessInfo);
+                rt::local!(t_1, ElementAccessInfo);
                 let t_2: [MapRef; 1] = [map];
                 let mut t_3: ZoneVector_MapRef = ZoneVector_MapRef::new_initializer_list_MapRef(
                     initializer_list_MapRef { __begin_: &raw const t_2 as *const MapRef, __size_: 1 },
                     Self::zone(this),
                 );
                 ElementAccessInfo::ctor_ZoneVector_MapRef_ref(
-                    &raw mut t_1,
+                    t_1,
                     &raw mut t_3,
                     MapRef::elements_kind(&raw const map),
                     Self::zone(this),
                 );
-                optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, &raw mut t_1);
+                optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, t_1);
             }
             return;
         }
@@ -950,7 +950,7 @@ impl AccessInfoFactory {
                     })
                     .base
                     .base;
-                    rt::large!(trap_info, PropertyAccessInfo);
+                    rt::local!(trap_info, PropertyAccessInfo);
                     JSHeapBroker::GetPropertyAccessInfo(
                         trap_info,
                         Self::broker(this),
@@ -1069,16 +1069,16 @@ impl AccessInfoFactory {
                     }
                     let string_keys: bool = kWasmExternRef.base.op_eq_CanonicalValueType(key_type);
                     {
-                        let mut t_4 = rt::room!(ElementAccessInfo);
+                        rt::local!(t_4, ElementAccessInfo);
                         ElementAccessInfo::ctor_MapRef(
-                            &raw mut t_4,
+                            t_4,
                             map,
                             trap_value,
                             target.base.base.base,
                             string_keys,
                             Self::zone(this),
                         );
-                        optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, &raw mut t_4);
+                        optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, t_4);
                     }
                     return;
                 }
@@ -1104,13 +1104,15 @@ impl AccessInfoFactory {
             // double), always use the "worst case" code without a transition.  This is
             // much faster than transitioning the elements to the worst case, trading a
             // TransitionElementsKind for a CheckMaps, avoiding mutation of the array.
-            let mut access_info = rt::room!(optional_ElementAccessInfo);
-            Self::ConsolidateElementLoad(&raw mut access_info, this, feedback);
-            let _access_info = rt::guard(&raw mut access_info);
-            if __optional_storage_base_ElementAccessInfo::has_value(&raw const access_info.base.base.base.base.base) {
+            rt::local!(access_info, optional_ElementAccessInfo);
+            Self::ConsolidateElementLoad(access_info, this, feedback);
+            let _access_info = rt::guard(access_info);
+            if __optional_storage_base_ElementAccessInfo::has_value(
+                access_info as *const __optional_storage_base_ElementAccessInfo,
+            ) {
                 ZoneVector_ElementAccessInfo::push_back(
                     access_infos,
-                    optional_ElementAccessInfo::op_deref(&raw mut access_info),
+                    optional_ElementAccessInfo::op_deref(access_info),
                 );
                 return true;
             }
@@ -1119,10 +1121,12 @@ impl AccessInfoFactory {
         for group in rt::each(ZoneVector_ZoneVector_MapRef::begin(range_1), ZoneVector_ZoneVector_MapRef::end(range_1))
         {
             let target = OptionalMapRef::new_MapRef(*ZoneVector_MapRef::front(group));
-            let mut access_info = rt::room!(optional_ElementAccessInfo);
-            Self::ComputeElementAccessInfo(&raw mut access_info, this, target.value(), access_mode);
-            let _access_info_2 = rt::guard(&raw mut access_info);
-            if !__optional_storage_base_ElementAccessInfo::has_value(&raw const access_info.base.base.base.base.base) {
+            rt::local!(access_info, optional_ElementAccessInfo);
+            Self::ComputeElementAccessInfo(access_info, this, target.value(), access_mode);
+            let _access_info_2 = rt::guard(access_info);
+            if !__optional_storage_base_ElementAccessInfo::has_value(
+                access_info as *const __optional_storage_base_ElementAccessInfo,
+            ) {
                 return false;
             }
             let mut i: usize = 1;
@@ -1133,16 +1137,13 @@ impl AccessInfoFactory {
                         break 'next;
                     }
                     ElementAccessInfo::AddTransitionSource(
-                        optional_ElementAccessInfo::op_arrow(&raw mut access_info),
+                        optional_ElementAccessInfo::op_arrow(access_info),
                         map_ref.value(),
                     );
                 }
                 i = i.wrapping_add(1);
             }
-            ZoneVector_ElementAccessInfo::push_back(
-                access_infos,
-                optional_ElementAccessInfo::op_deref(&raw mut access_info),
-            );
+            ZoneVector_ElementAccessInfo::push_back(access_infos, optional_ElementAccessInfo::op_deref(access_info));
         }
         true
     }
@@ -1442,15 +1443,11 @@ pub unsafe fn AccessorAccessInfoHelper(
     }
     let mut api_holder_ref = OptionalJSObjectRef::new();
     if !IsJSFunction(accessor.op_deref()) {
-        let mut optimization = rt::room!(CallOptimization);
-        CallOptimization::ctor_LocalIsolate(
-            &raw mut optimization,
-            JSHeapBroker::local_isolate_or_isolate(broker),
-            accessor,
-        );
-        if !CallOptimization::is_simple_api_call(&raw const optimization)
+        rt::local!(optimization, CallOptimization);
+        CallOptimization::ctor_LocalIsolate(optimization, JSHeapBroker::local_isolate_or_isolate(broker), accessor);
+        if !CallOptimization::is_simple_api_call(optimization)
             || CallOptimization::IsCrossContextLazyAccessorPair(
-                &raw const optimization,
+                optimization,
                 NativeContextRef::object(&JSHeapBroker::target_native_context(broker)).op_deref(),
                 MapRef::object(&raw const holder_map).op_deref(),
             )
@@ -1462,7 +1459,7 @@ pub unsafe fn AccessorAccessInfoHelper(
         let api_holder = JSHeapBroker::CanonicalPersistentHandle_JSObject(
             broker,
             CallOptimization::LookupHolderOfExpectedType_LocalIsolate(
-                &raw const optimization,
+                optimization,
                 JSHeapBroker::local_isolate_or_isolate(broker),
                 DirectHandle_Map::new_Map(MapRef::object(&raw const receiver_map)),
                 &raw mut holder_lookup,
@@ -1550,7 +1547,7 @@ impl AccessInfoFactory {
             descriptor: &raw mut descriptor,
         };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_85f36);
+            rt::temp!(t_1, __Cr_function_fn_85f36);
             AccessorAccessInfoHelper(
                 ret,
                 Self::isolate(this),
@@ -1709,9 +1706,9 @@ impl AccessInfoFactory {
         handler: OptionalObjectRef,
     ) {
         rt::check!(NameRef::IsUniqueName(&raw const name), V8_Fatal, c"name.IsUniqueName()");
-        let mut mumd_scope = rt::room!(JSHeapBroker_MapUpdaterGuardIfNeeded);
-        JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(&raw mut mumd_scope, Self::broker(this));
-        let _mumd_scope = rt::guard(&raw mut mumd_scope);
+        rt::local!(mumd_scope, JSHeapBroker_MapUpdaterGuardIfNeeded);
+        JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, Self::broker(this));
+        let _mumd_scope = rt::guard(mumd_scope);
         if access_mode == access_mode::kLoad {
             TryComputeDictionaryDataFieldAccessInfo(ret, Self::zone(this), map, name, handler);
             if !PropertyAccessInfo::IsInvalid(ret) {
@@ -1881,16 +1878,16 @@ impl AccessInfoFactory {
             // integer indexed exotic objects (see ES6 section 9.4.5).
             if MapRef::IsJSTypedArrayMap(&raw const map) && ObjectRef::IsString(&raw const name.base.base) {
                 let name_str = ObjectRef::AsString(&raw const name.base.base);
-                let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
+                rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
                 SharedStringAccessGuardIfNeeded::ctor_Tagged_String__LocalIsolate_ptr(
-                    &raw mut access_guard,
+                    access_guard,
                     StringRef::object(&raw const name_str).op_deref(),
                     JSHeapBroker::local_isolate_or_isolate(Self::broker(this)),
                 );
-                let _access_guard = rt::guard(&raw mut access_guard);
+                let _access_guard = rt::guard(access_guard);
                 if IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
                     StringRef::object(&raw const name_str).op_deref(),
-                    &raw mut access_guard,
+                    access_guard,
                 ) {
                     Self::Invalid(ret, this);
                     return;
@@ -1964,9 +1961,9 @@ impl AccessInfoFactory {
     ) {
         let mut merged_access_infos = ZoneVector_PropertyAccessInfo::new(Self::zone(this));
         {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, access_infos);
-            Self::MergePropertyAccessInfos(this, &raw mut t_1, access_mode, &raw mut merged_access_infos);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, access_infos);
+            Self::MergePropertyAccessInfos(this, t_1, access_mode, &raw mut merged_access_infos);
         }
         if ZoneVector_PropertyAccessInfo::size(&raw const merged_access_infos) == 1 {
             let result: *mut PropertyAccessInfo = ZoneVector_PropertyAccessInfo::front(&raw mut merged_access_infos);
@@ -2003,9 +2000,9 @@ impl AccessInfoFactory {
             return false;
         }
         {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, access_infos);
-            Self::MergePropertyAccessInfos(this, &raw mut t_1, access_mode, result);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, access_infos);
+            Self::MergePropertyAccessInfos(this, t_1, access_mode, result);
         }
         let range_1: *mut ZoneVector_PropertyAccessInfo = result;
         for info in rt::each(ZoneVector_PropertyAccessInfo::begin(range_1), ZoneVector_PropertyAccessInfo::end(range_1))
@@ -2112,9 +2109,9 @@ impl AccessInfoFactory {
             }
         }
         {
-            let mut t_1 = rt::room!(ElementAccessInfo);
-            ElementAccessInfo::ctor_ZoneVector_MapRef_ref(&raw mut t_1, &raw mut maps, elements_kind, Self::zone(this));
-            optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, &raw mut t_1);
+            rt::local!(t_1, ElementAccessInfo);
+            ElementAccessInfo::ctor_ZoneVector_MapRef_ref(t_1, &raw mut maps, elements_kind, Self::zone(this));
+            optional_ElementAccessInfo::ctor_ElementAccessInfo_0(ret, t_1);
         }
     }
 

@@ -382,12 +382,12 @@ impl PersistentValueMapBase_i32_Object_e257 {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         // TODO(dcarney): figure out if this swap and loop is necessary.
         while !StdMapTraits_i32_Object::Empty(&raw mut (*this).impl_) {
-            let mut impl_ = rt::room!(map_i32_usize);
-            map_i32_usize::ctor(&raw mut impl_);
-            let _impl = rt::guard(&raw mut impl_);
-            StdMapTraits_i32_Object::Swap(&raw mut (*this).impl_, &raw mut impl_);
-            let mut i = StdMapTraits_i32_Object::Begin(&raw mut impl_);
-            while op_ne___map_iterator_f2ba_ref(i, StdMapTraits_i32_Object::End(&raw mut impl_)) {
+            rt::local!(impl_, map_i32_usize);
+            map_i32_usize::ctor(impl_);
+            let _impl = rt::guard(impl_);
+            StdMapTraits_i32_Object::Swap(&raw mut (*this).impl_, impl_);
+            let mut i = StdMapTraits_i32_Object::Begin(impl_);
+            while op_ne___map_iterator_f2ba_ref(i, StdMapTraits_i32_Object::End(impl_)) {
                 {
                     rt::temp!(t_2, Global_Object);
                     rt::temp!(t_1, Global_Object);
@@ -415,12 +415,12 @@ impl PersistentValueMapBase_i32_Object_c852 {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         // TODO(dcarney): figure out if this swap and loop is necessary.
         while !StdMapTraits_i32_Object::Empty(&raw mut (*this).impl_) {
-            let mut impl_ = rt::room!(map_i32_usize);
-            map_i32_usize::ctor(&raw mut impl_);
-            let _impl = rt::guard(&raw mut impl_);
-            StdMapTraits_i32_Object::Swap(&raw mut (*this).impl_, &raw mut impl_);
-            let mut i = StdMapTraits_i32_Object::Begin(&raw mut impl_);
-            while op_ne___map_iterator_f2ba_ref(i, StdMapTraits_i32_Object::End(&raw mut impl_)) {
+            rt::local!(impl_, map_i32_usize);
+            map_i32_usize::ctor(impl_);
+            let _impl = rt::guard(impl_);
+            StdMapTraits_i32_Object::Swap(&raw mut (*this).impl_, impl_);
+            let mut i = StdMapTraits_i32_Object::Begin(impl_);
+            while op_ne___map_iterator_f2ba_ref(i, StdMapTraits_i32_Object::End(impl_)) {
                 {
                     rt::temp!(t_2, Global_Object);
                     rt::temp!(t_1, Global_Object);
@@ -448,12 +448,12 @@ impl PersistentValueMapBase_string_Value_59ce {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         // TODO(dcarney): figure out if this swap and loop is necessary.
         while !StdMapTraits_string_Value::Empty(&raw mut (*this).impl_) {
-            let mut impl_ = rt::room!(map_string_usize);
-            map_string_usize::__Cr_ctor_b1dd9(&raw mut impl_);
-            let _impl = rt::guard(&raw mut impl_);
-            StdMapTraits_string_Value::Swap(&raw mut (*this).impl_, &raw mut impl_);
-            let mut i = StdMapTraits_string_Value::Begin(&raw mut impl_);
-            while op_ne___map_iterator_4b37_ref(i, StdMapTraits_string_Value::End(&raw mut impl_)) {
+            rt::local!(impl_, map_string_usize);
+            map_string_usize::__Cr_ctor_b1dd9(impl_);
+            let _impl = rt::guard(impl_);
+            StdMapTraits_string_Value::Swap(&raw mut (*this).impl_, impl_);
+            let mut i = StdMapTraits_string_Value::Begin(impl_);
+            while op_ne___map_iterator_4b37_ref(i, StdMapTraits_string_Value::End(impl_)) {
                 {
                     rt::temp!(t_2, Global_Value);
                     rt::temp!(t_1, Global_Value);

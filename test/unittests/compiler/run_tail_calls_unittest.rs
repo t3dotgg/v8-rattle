@@ -47,27 +47,27 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 // Function that takes a number of pointer-sized integer arguments, calculates a
 // weighted sum of them and returns it.
 pub unsafe fn BuildCallee(isolate: *mut Isolate, call_descriptor: *mut CallDescriptor) -> Handle_Code {
-    let mut tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_CallDescriptor_ptr(&raw mut tester, isolate, call_descriptor, c"callee".as_ptr());
-    let _tester = rt::guard(&raw mut tester);
-    let mut assembler = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-    let _assembler = rt::guard(&raw mut assembler);
+    rt::local!(tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_CallDescriptor_ptr(tester, isolate, call_descriptor, c"callee".as_ptr());
+    let _tester = rt::guard(tester);
+    rt::local!(assembler, CodeStubAssembler);
+    CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+    let _assembler = rt::guard(assembler);
     let param_slots = CallDescriptor::ParameterSlotCount(call_descriptor) as i32;
-    let mut sum = CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, 0);
+    let mut sum = CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, 0);
     for i in 0..param_slots {
         let product = TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrMul_TNode_IntPtrT(
-            &raw mut assembler.base_CodeAssembler,
-            CodeAssembler::UncheckedParameter_IntPtrT(&raw mut assembler.base_CodeAssembler, i),
-            CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i.wrapping_add(1) as isize),
+            assembler as *mut CodeAssembler,
+            CodeAssembler::UncheckedParameter_IntPtrT(assembler as *mut CodeAssembler, i),
+            CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, i.wrapping_add(1) as isize),
         ));
         sum = CodeAssembler::Signed(
-            &raw mut assembler.base_CodeAssembler,
-            CodeAssembler::IntPtrAdd(&raw mut assembler.base_CodeAssembler, TNode_WordT::new_IntPtrT(sum), product),
+            assembler as *mut CodeAssembler,
+            CodeAssembler::IntPtrAdd(assembler as *mut CodeAssembler, TNode_WordT::new_IntPtrT(sum), product),
         );
     }
-    CodeAssembler::Return(&raw mut assembler.base_CodeAssembler, TNode_WordT::new_IntPtrT(sum));
-    CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester)
+    CodeAssembler::Return(assembler as *mut CodeAssembler, TNode_WordT::new_IntPtrT(sum));
+    CodeAssemblerTester::GenerateCodeCloseAndEscape(tester)
 }
 
 // Function that tail-calls another function with a number of pointer-sized
@@ -77,34 +77,34 @@ pub unsafe fn BuildCaller(
     call_descriptor: *mut CallDescriptor,
     callee_descriptor: *mut CallDescriptor,
 ) -> Handle_Code {
-    let mut tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_CallDescriptor_ptr(&raw mut tester, isolate, call_descriptor, c"caller".as_ptr());
-    let _tester = rt::guard(&raw mut tester);
-    let mut assembler = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-    let _assembler = rt::guard(&raw mut assembler);
+    rt::local!(tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_CallDescriptor_ptr(tester, isolate, call_descriptor, c"caller".as_ptr());
+    let _tester = rt::guard(tester);
+    rt::local!(assembler, CodeStubAssembler);
+    CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+    let _assembler = rt::guard(assembler);
     let mut params = __Cr_vector_Node_ptr_6063a::new();
     let _params = rt::guard(&raw mut params);
     // The first parameter is always the callee.
     let code = BuildCallee(isolate, callee_descriptor);
     __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
         &raw mut params,
-        &mut CodeAssembler::HeapConstantNoHole_Code(&raw mut assembler.base_CodeAssembler, code).to_Node_ptr(),
+        &mut CodeAssembler::HeapConstantNoHole_Code(assembler as *mut CodeAssembler, code).to_Node_ptr(),
     );
     let param_slots = CallDescriptor::ParameterSlotCount(callee_descriptor) as i32;
     for i in 0..param_slots {
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
             &raw mut params,
-            &mut CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i as isize).to_Node_ptr(),
+            &mut CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, i as isize).to_Node_ptr(),
         );
     }
     RawMachineAssembler::TailCallN(
-        CodeAssemblerTester::raw_assembler_for_testing(&raw mut tester),
+        CodeAssemblerTester::raw_assembler_for_testing(tester),
         callee_descriptor,
         param_slots.wrapping_add(1),
         __Cr_vector_Node_ptr_6063a::data(&raw mut params),
     );
-    CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester)
+    CodeAssemblerTester::GenerateCodeCloseAndEscape(tester)
 }
 
 // Setup function, which calls "caller".
@@ -113,19 +113,19 @@ pub unsafe fn BuildSetupFunction(
     caller_descriptor: *mut CallDescriptor,
     callee_descriptor: *mut CallDescriptor,
 ) -> DirectHandle_Code {
-    let mut tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut tester, isolate, JSParameterCount(0), c"test".as_ptr());
-    let _tester = rt::guard(&raw mut tester);
-    let mut assembler = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-    let _assembler = rt::guard(&raw mut assembler);
+    rt::local!(tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(tester, isolate, JSParameterCount(0), c"test".as_ptr());
+    let _tester = rt::guard(tester);
+    rt::local!(assembler, CodeStubAssembler);
+    CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+    let _assembler = rt::guard(assembler);
     let mut params = __Cr_vector_Node_ptr_6063a::new();
     let _params = rt::guard(&raw mut params);
     // The first parameter is always the callee.
     let code = BuildCaller(isolate, caller_descriptor, callee_descriptor);
     __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
         &raw mut params,
-        &mut CodeAssembler::HeapConstantNoHole_Code(&raw mut assembler.base_CodeAssembler, code).to_Node_ptr(),
+        &mut CodeAssembler::HeapConstantNoHole_Code(assembler as *mut CodeAssembler, code).to_Node_ptr(),
     );
     // Set up arguments for "Caller".
     let param_slots = CallDescriptor::ParameterSlotCount(caller_descriptor) as i32;
@@ -134,24 +134,24 @@ pub unsafe fn BuildSetupFunction(
         // function's callee later.
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
             &raw mut params,
-            &mut CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i.wrapping_add(42) as isize)
+            &mut CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, i.wrapping_add(42) as isize)
                 .to_Node_ptr(),
         );
     }
     let intptr_result = CodeAssembler::UncheckedCast_IntPtrT(
-        &raw mut assembler.base_CodeAssembler,
+        assembler as *mut CodeAssembler,
         RawMachineAssembler::CallN(
-            CodeAssemblerTester::raw_assembler_for_testing(&raw mut tester),
+            CodeAssemblerTester::raw_assembler_for_testing(tester),
             caller_descriptor,
             param_slots.wrapping_add(1),
             __Cr_vector_Node_ptr_6063a::data(&raw mut params),
         ),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut assembler.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut assembler, intptr_result)),
+        assembler as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(assembler, intptr_result)),
     );
-    DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester))
+    DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
 }
 
 pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, mut param_slots: i32) -> *mut CallDescriptor {
@@ -236,9 +236,9 @@ impl RunTailCallsTest {
         let callee_descriptor =
             CreateDescriptorForStackArguments(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone), m);
         let setup = BuildSetupFunction(isolate, caller_descriptor, callee_descriptor);
-        let mut ft = rt::room!(FunctionTester);
-        FunctionTester::ctor_DirectHandle_Code(&raw mut ft, isolate, setup, 0);
-        let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+        rt::local!(ft, FunctionTester);
+        FunctionTester::ctor_DirectHandle_Code(ft, isolate, setup, 0);
+        let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
         let mut expected: i32 = 0;
         for i in 0..m {
             expected = expected.wrapping_add(i.wrapping_add(1).wrapping_mul(i));

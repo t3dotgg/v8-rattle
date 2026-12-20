@@ -245,18 +245,18 @@ impl WasmCapiTest_Traps_Test {
         // Use internal machinery to parse the module to find the function offsets.
         // This makes the test more robust than hardcoding them.
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
-            &raw mut result,
+            result,
             WasmEnabledFeatures::All(),
             WasmCapiTest::wire_bytes(this as *mut WasmCapiTest),
             false,
             &raw mut unused_detected_features,
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -289,15 +289,15 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         let func1 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
             1,
         ) as *const WasmFunction;
         let func2 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
             2,
         ) as *const WasmFunction;
         let func3 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
             3,
         ) as *const WasmFunction;
         let func1_offset: u32 = (*func1).code.offset();
@@ -466,9 +466,9 @@ impl WasmCapiTest_Traps_Test {
                 }
             }
         }
-        let mut trace = rt::room!(vec_unique_ptr_Frame_destroyer);
-        Trap::trace(&raw mut trace, cpp_trap.op_arrow());
-        let _trace = rt::guard(&raw mut trace);
+        rt::local!(trace, vec_unique_ptr_Frame_destroyer);
+        Trap::trace(trace, cpp_trap.op_arrow());
+        let _trace = rt::guard(trace);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -476,7 +476,7 @@ impl WasmCapiTest_Traps_Test {
                 c"1u".as_ptr(),
                 c"trace.size()".as_ptr(),
                 &1,
-                &vec_unique_ptr_Frame_destroyer::size(&raw const trace),
+                &vec_unique_ptr_Frame_destroyer::size(trace),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -498,7 +498,7 @@ impl WasmCapiTest_Traps_Test {
         }
         unique_ptr_Frame_destroyer::reset(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(&raw mut trace, 0)),
+            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 0)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -779,7 +779,7 @@ impl WasmCapiTest_Traps_Test {
         {
             rt::temp!(t_60, vec_unique_ptr_Frame_destroyer);
             Trap::trace(t_60.p(), wasm_trap.op_arrow());
-            vec_unique_ptr_Frame_destroyer::op_assign(&raw mut trace, t_60.live())
+            vec_unique_ptr_Frame_destroyer::op_assign(trace, t_60.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -788,7 +788,7 @@ impl WasmCapiTest_Traps_Test {
                 c"2u".as_ptr(),
                 c"trace.size()".as_ptr(),
                 &2,
-                &vec_unique_ptr_Frame_destroyer::size(&raw const trace),
+                &vec_unique_ptr_Frame_destroyer::size(trace),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -810,7 +810,7 @@ impl WasmCapiTest_Traps_Test {
         }
         unique_ptr_Frame_destroyer::reset(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(&raw mut trace, 0)),
+            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 0)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -931,7 +931,7 @@ impl WasmCapiTest_Traps_Test {
         }
         unique_ptr_Frame_destroyer::reset(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(&raw mut trace, 1)),
+            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 1)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {

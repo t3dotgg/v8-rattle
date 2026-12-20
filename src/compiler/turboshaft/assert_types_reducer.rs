@@ -6803,7 +6803,7 @@ impl AssertTypesReducer_be4f {
         let GenerateBuiltinCall = AssertTypesReducer_be4f_InsertTypeAssert_Lambda { this_: this };
         match rep.value() {
             0 => {
-                rt::large!(actual_value_indices, SmallVector_OpIndex_6);
+                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
                 SmallVector_OpIndex_6::ctor_initializer_list_OpIndex(
                     actual_value_indices,
                     initializer_list_OpIndex {
@@ -6814,7 +6814,7 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices = rt::guard(actual_value_indices);
                 {
-                    rt::large_temp!(t_1, SmallVector_OpIndex_6);
+                    rt::temp!(t_1, SmallVector_OpIndex_6);
                     SmallVector_OpIndex_6::ctor(t_1.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
@@ -6876,7 +6876,7 @@ impl AssertTypesReducer_be4f {
                     ConstOrV_Word64_usize::new_OpIndex(value),
                 )
                 .base;
-                rt::large!(actual_value_indices, SmallVector_OpIndex_6);
+                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
                 SmallVector_OpIndex_6::ctor_initializer_list_OpIndex(
                     actual_value_indices,
                     initializer_list_OpIndex {
@@ -6887,7 +6887,7 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_2 = rt::guard(actual_value_indices);
                 {
-                    rt::large_temp!(t_2, SmallVector_OpIndex_6);
+                    rt::temp!(t_2, SmallVector_OpIndex_6);
                     SmallVector_OpIndex_6::ctor(t_2.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
@@ -6899,7 +6899,7 @@ impl AssertTypesReducer_be4f {
                 }
             }
             2 => {
-                rt::large!(actual_value_indices, SmallVector_OpIndex_6);
+                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
                 SmallVector_OpIndex_6::ctor_initializer_list_OpIndex(
                     actual_value_indices,
                     initializer_list_OpIndex {
@@ -6910,7 +6910,7 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_3 = rt::guard(actual_value_indices);
                 {
-                    rt::large_temp!(t_3, SmallVector_OpIndex_6);
+                    rt::temp!(t_3, SmallVector_OpIndex_6);
                     SmallVector_OpIndex_6::ctor(t_3.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
@@ -6922,7 +6922,7 @@ impl AssertTypesReducer_be4f {
                 }
             }
             3 => {
-                rt::large!(actual_value_indices, SmallVector_OpIndex_6);
+                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
                 SmallVector_OpIndex_6::ctor_initializer_list_OpIndex(
                     actual_value_indices,
                     initializer_list_OpIndex {
@@ -6933,7 +6933,7 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_4 = rt::guard(actual_value_indices);
                 {
-                    rt::large_temp!(t_4, SmallVector_OpIndex_6);
+                    rt::temp!(t_4, SmallVector_OpIndex_6);
                     SmallVector_OpIndex_6::ctor(t_4.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,

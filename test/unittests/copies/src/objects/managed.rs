@@ -43,7 +43,7 @@ use crate::test_::unittests::copies::src::objects::casting::{
 };
 use crate::test_::unittests::heap::heap_unittest::DeleteNative;
 use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
 // to actually delete the shared pointer and decrement the shared refcount.

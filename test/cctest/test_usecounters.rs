@@ -22,14 +22,14 @@ pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_Use
 pub unsafe fn TestAssigmentExpressionLHSIsCall() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -90,14 +90,14 @@ pub unsafe fn start_register_test_AssigmentExpressionLHSIsCall() {
 pub unsafe fn TestRegExpMatchIsTrueishOnNonJSRegExp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -133,14 +133,14 @@ pub unsafe fn start_register_test_RegExpMatchIsTrueishOnNonJSRegExp() {
 pub unsafe fn TestRegExpMatchIsFalseishOnJSRegExp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -176,14 +176,14 @@ pub unsafe fn start_register_test_RegExpMatchIsFalseishOnJSRegExp() {
 pub unsafe fn TestObjectPrototypeHasElements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -218,14 +218,14 @@ pub unsafe fn start_register_test_ObjectPrototypeHasElements() {
 pub unsafe fn TestHoleyArrayReadthrough() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -279,14 +279,14 @@ pub unsafe fn start_register_test_HoleyArrayReadthrough() {
 pub unsafe fn TestArrayPrototypeHasElements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -321,14 +321,14 @@ pub unsafe fn start_register_test_ArrayPrototypeHasElements() {
 pub unsafe fn TestRegExpMatchAllUseCounters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -392,14 +392,14 @@ pub unsafe fn start_register_test_RegExpMatchAllUseCounters() {
 pub unsafe fn TestRegExpSplitUseCounters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -449,14 +449,14 @@ pub unsafe fn start_register_test_RegExpSplitUseCounters() {
 pub unsafe fn TestBigInt() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
@@ -509,14 +509,14 @@ pub unsafe fn start_register_test_BigInt() {
 pub unsafe fn TestExtendingNonExtensibleWithPrivate() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut use_counts: [i32; 193] = [0; 193];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));

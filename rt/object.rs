@@ -6,18 +6,15 @@
 //! let mut lock = MutexGuard::new(mutex);              // MutexGuard lock(mutex);        something does
 //! let _lock = rt::guard(&raw mut lock);
 //!
-//! let mut list = rt::room!(List);                     // List list(zone);               its constructor keeps its address
-//! List::ctor(&raw mut list, zone);
-//! let _list = rt::guard(&raw mut list);
+//! rt::local!(list, List);                             // List list(zone);               its constructor keeps its address
+//! List::ctor(list, zone);                             //                                `list` is a pointer to it
+//! let _list = rt::guard(list);
 //! ```
 //! Rust drops the locals of a block at its end, at `return` and at `break`, the last one first, as C++ does.
 //!
-//! An object keeps its fields in registers as long as only code that is inlined gets its address. Its first value has to be a value of its type
-//! then, and no `MaybeUninit`. For more than about 128 bytes, and for buffers, the stores of the zeros cost more than that is worth:
-//!
-//! ```
-//! rt::large!(buffer, [i8; 1024]);                     // char buffer[1024]; `buffer` is a pointer to it
-//! ```
+//! An object keeps its fields in registers as long as only code that is inlined gets its address, and if its first value is a value of its type, such as
+//! `T::new(..)` or `rt::room!(T)`. One that a `ctor` makes, or a function that isn't inlined, is in memory whatever comes after that. So it is a `local!`:
+//! no zeros are stored that nobody reads. The same for buffers, and for more than about 128 bytes.
 
 use crate::zap;
 use core::mem::MaybeUninit;
@@ -28,6 +25,14 @@ use core::mem::MaybeUninit;
 macro_rules! zeroed {
     ($type:ty) => {
         const { unsafe { core::mem::zeroed::<$type>() } }
+    };
+}
+
+/// Where a field starts. Outside of a `const`, Rattle adds up `core::mem::offset_of!` each time that it runs.
+#[macro_export]
+macro_rules! offset_of {
+    ($($what:tt)*) => {
+        const { core::mem::offset_of!($($what)*) }
     };
 }
 
@@ -56,9 +61,9 @@ macro_rules! room {
     };
 }
 
-/// Declares `$name`, a pointer to room for a large local object or for a buffer.
+/// Declares `$name`, a pointer to room for a local object or a buffer.
 #[macro_export]
-macro_rules! large {
+macro_rules! local {
     ($name:ident, $type:ty) => {
         let mut room = core::mem::MaybeUninit::<$type>::uninit();
         let $name: *mut $type = room.as_mut_ptr();
@@ -73,27 +78,9 @@ macro_rules! large {
 #[macro_export]
 macro_rules! temp {
     ($name:ident, $type:ty) => {
-        let mut room = $crate::room!($type);
-        let mut is_live = false;
-        let $name = unsafe { $crate::Temp::<$type>::new(&raw mut room, &raw mut is_live) };
-    };
-}
-
-/// `temp!` in a generic function, where no constant may depend on `$type`.
-#[macro_export]
-macro_rules! temp_of_any {
-    ($name:ident, $type:ty) => {
-        let mut room = $crate::zeroed::<$type>();
-        let mut is_live = false;
-        let $name = unsafe { $crate::Temp::<$type>::new(&raw mut room, &raw mut is_live) };
-    };
-}
-
-/// `temp!` for more than about 128 bytes.
-#[macro_export]
-macro_rules! large_temp {
-    ($name:ident, $type:ty) => {
         let mut room = core::mem::MaybeUninit::<$type>::uninit();
+        #[allow(unused_unsafe)]
+        unsafe { $crate::zap::blank_at(room.as_mut_ptr()) };
         let mut is_live = false;
         let $name = unsafe { $crate::Temp::<$type>::new(room.as_mut_ptr(), &raw mut is_live) };
     };

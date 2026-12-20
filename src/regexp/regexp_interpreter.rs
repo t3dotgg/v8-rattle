@@ -783,10 +783,10 @@ pub unsafe fn RawMatch_u8(
         (*code_array).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
     ) as *const u8;
     let mut code_base = pc;
-    rt::large!(registers, InterpreterRegisters);
+    rt::local!(registers, InterpreterRegisters);
     InterpreterRegisters::ctor(registers, total_register_count, output_registers, output_register_count);
     let _registers = rt::guard(registers);
-    rt::large!(backtrack_stack, BacktrackStack);
+    rt::local!(backtrack_stack, BacktrackStack);
     BacktrackStack::ctor(backtrack_stack);
     let _backtrack_stack = rt::guard(backtrack_stack);
     let mut backtrack_count: u32 = 0;
@@ -1957,10 +1957,10 @@ pub unsafe fn RawMatch_u16(
         (*code_array).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
     ) as *const u8;
     let mut code_base = pc;
-    rt::large!(registers, InterpreterRegisters);
+    rt::local!(registers, InterpreterRegisters);
     InterpreterRegisters::ctor(registers, total_register_count, output_registers, output_register_count);
     let _registers = rt::guard(registers);
-    rt::large!(backtrack_stack, BacktrackStack);
+    rt::local!(backtrack_stack, BacktrackStack);
     BacktrackStack::ctor(backtrack_stack);
     let _backtrack_stack = rt::guard(backtrack_stack);
     let mut backtrack_count: u32 = 0;
@@ -5784,9 +5784,9 @@ impl IrregexpInterpreter {
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
         let unsandboxed = ExitSandboxScope::new();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let subject_string =
             Cast_String__Object_Tagged(Tagged_Object::new_usize(subject), SourceLocation::CurrentIfDebug());
         let regexp_data_obj = SbxCast_IrRegExpData_298e(

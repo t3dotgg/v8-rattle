@@ -190,22 +190,22 @@ impl HeapSnapshotTest {
         let heap_profiler =
             Heap::heap_profiler(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         let options = HeapProfiler_HeapSnapshotOptions::new();
-        let mut raw_json = rt::room!(string);
-        HeapProfiler::TakeSnapshotToString(&raw mut raw_json, heap_profiler, options);
-        let _raw_json = rt::guard(&raw mut raw_json);
+        rt::local!(raw_json, string);
+        HeapProfiler::TakeSnapshotToString(raw_json, heap_profiler, options);
+        let _raw_json = rt::guard(raw_json);
         ctor_ValueType(ret, nullValue);
         let _root = rt::guard(ret);
-        let mut builder = rt::room!(CharReaderBuilder);
-        Json_ctor_e4e80(&raw mut builder);
-        let _builder = rt::guard(&raw mut builder);
-        let mut reader = unique_ptr_CharReader::new_default_delete_CharReader_0(newCharReader(&raw const builder));
+        rt::local!(builder, CharReaderBuilder);
+        Json_ctor_e4e80(builder);
+        let _builder = rt::guard(builder);
+        let mut reader = unique_ptr_CharReader::new_default_delete_CharReader_0(newCharReader(builder));
         let _reader = rt::guard(&raw mut reader);
         let this_1 = reader.op_arrow();
         rt::check!(
             ((**(this_1 as *const *const CharReader_vtable)).parse)(
                 this_1,
-                string::c_str(&raw const raw_json),
-                string::c_str(&raw const raw_json).add(string::size(&raw const raw_json)),
+                string::c_str(raw_json),
+                string::c_str(raw_json).add(string::size(raw_json)),
                 ret,
                 std::ptr::null_mut::<string>()
             ),
@@ -261,20 +261,17 @@ impl HeapSnapshotTest_Empty_Test {
         let mut root = rt::room!(Value);
         HeapSnapshotTest::TakeHeapSnapshotJson(&raw mut root, this as *mut HeapSnapshotTest);
         let _root = rt::guard(&raw mut root);
-        let mut meta = rt::room!(Value);
-        Json_ctor_Value_ref_e9d08(
-            &raw mut meta,
-            op_index(op_index(&raw mut root, c"snapshot".as_ptr()), c"meta".as_ptr()),
-        );
-        let _meta = rt::guard(&raw mut meta);
+        rt::local!(meta, Value);
+        Json_ctor_Value_ref_e9d08(meta, op_index(op_index(&raw mut root, c"snapshot".as_ptr()), c"meta".as_ptr()));
+        let _meta = rt::guard(meta);
         let _cmp = CmpEQImpl_u32_u32(
-            Json_size_const(op_index(&raw mut meta, c"node_fields".as_ptr())),
-            Json_size_const(op_index(&raw mut meta, c"node_types".as_ptr())),
+            Json_size_const(op_index(meta, c"node_fields".as_ptr())),
+            Json_size_const(op_index(meta, c"node_types".as_ptr())),
         );
         rt::check!(_cmp, V8_Fatal, c"meta[\"node_fields\"].size() == meta[\"node_types\"].size()");
         let _cmp = CmpEQImpl_u32_u32(
-            Json_size_const(op_index(&raw mut meta, c"edge_fields".as_ptr())),
-            Json_size_const(op_index(&raw mut meta, c"edge_types".as_ptr())),
+            Json_size_const(op_index(meta, c"edge_fields".as_ptr())),
+            Json_size_const(op_index(meta, c"edge_types".as_ptr())),
         );
         rt::check!(_cmp, V8_Fatal, c"meta[\"edge_fields\"].size() == meta[\"edge_types\"].size()");
     }
@@ -1060,7 +1057,7 @@ impl HeapSnapshotTest_ContextGroupingByScopeInfo_Test {
             }
         }
         let scope_info_entry = HeapGraphEdge::to(scope_info_edge) as *const HeapEntry;
-        rt::large!(expected_name, [i8; 100]);
+        rt::local!(expected_name, [i8; 100]);
         rt::snprintf(
             expected_name as *mut i8,
             size_of::<[i8; 100]>(),
@@ -2477,12 +2474,12 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
         let heap_profiler =
             Heap::heap_profiler(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut tracked_address: usize = 0;
         let mut tracked_id: u32 = 0;
         {
@@ -2729,12 +2726,12 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot
         let heap_profiler =
             Heap::heap_profiler(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut tracked_address: usize = 0;
         let mut tracked_id: u32 = 0;
         {
@@ -2995,36 +2992,30 @@ impl HeapSnapshotTest_StringProperties_Test {
             allocation_type::kYoung,
         )
         .ToHandleChecked();
-        let mut long_chars = rt::room!(vector_u8);
-        vector_u8::ctor_u8_ref(&raw mut long_chars, 600, &b'a');
-        let _long_chars = rt::guard(&raw mut long_chars);
+        rt::local!(long_chars, vector_u8);
+        vector_u8::ctor_u8_ref(long_chars, 600, &b'a');
+        let _long_chars = rt::guard(long_chars);
         let truncated_str: Handle_String_ = FactoryBase_Factory::NewStringFromOneByte(
             factory as *mut FactoryBase_Factory,
-            Vector_const_u8::new_u8_ptr(vector_u8::data(&raw mut long_chars), vector_u8::size(&raw const long_chars)),
+            Vector_const_u8::new_u8_ptr(vector_u8::data(long_chars), vector_u8::size(long_chars)),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
-        let mut cons_chars_a = rt::room!(vector_u8);
-        vector_u8::ctor_u8_ref(&raw mut cons_chars_a, 100, &b'a');
-        let _cons_chars_a = rt::guard(&raw mut cons_chars_a);
-        let mut cons_chars_b = rt::room!(vector_u8);
-        vector_u8::ctor_u8_ref(&raw mut cons_chars_b, 100, &b'b');
-        let _cons_chars_b = rt::guard(&raw mut cons_chars_b);
+        rt::local!(cons_chars_a, vector_u8);
+        vector_u8::ctor_u8_ref(cons_chars_a, 100, &b'a');
+        let _cons_chars_a = rt::guard(cons_chars_a);
+        rt::local!(cons_chars_b, vector_u8);
+        vector_u8::ctor_u8_ref(cons_chars_b, 100, &b'b');
+        let _cons_chars_b = rt::guard(cons_chars_b);
         let cons_part_a: Handle_String_ = FactoryBase_Factory::NewStringFromOneByte(
             factory as *mut FactoryBase_Factory,
-            Vector_const_u8::new_u8_ptr(
-                vector_u8::data(&raw mut cons_chars_a),
-                vector_u8::size(&raw const cons_chars_a),
-            ),
+            Vector_const_u8::new_u8_ptr(vector_u8::data(cons_chars_a), vector_u8::size(cons_chars_a)),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
         let cons_part_b: Handle_String_ = FactoryBase_Factory::NewStringFromOneByte(
             factory as *mut FactoryBase_Factory,
-            Vector_const_u8::new_u8_ptr(
-                vector_u8::data(&raw mut cons_chars_b),
-                vector_u8::size(&raw const cons_chars_b),
-            ),
+            Vector_const_u8::new_u8_ptr(vector_u8::data(cons_chars_b), vector_u8::size(cons_chars_b)),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
@@ -4578,13 +4569,12 @@ impl HeapSnapshotTest_LongScriptName_Test {
             this as *const v8_TestWithIsolate,
         ))));
         // Create a 5000-character script name.
-        let mut long_name_str = rt::room!(string);
-        string::ctor_0_usize(&raw mut long_name_str, 5000, b'a' as i8, rt::zeroed!(allocator_i8));
-        let _long_name_str = rt::guard(&raw mut long_name_str);
+        rt::local!(long_name_str, string);
+        string::ctor_0_usize(long_name_str, 5000, b'a' as i8, rt::zeroed!(allocator_i8));
+        let _long_name_str = rt::guard(long_name_str);
         let source =
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"const long_script_var = 3;".as_ptr());
-        let origin_url =
-            v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, string::c_str(&raw const long_name_str));
+        let origin_url = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, string::c_str(long_name_str));
         let v8_script =
             v8_TestWithIsolate::CompileWithOrigin(this as *mut v8_TestWithIsolate, source, origin_url, false);
         __ignore_type::op_assign_MaybeLocal_Value(
@@ -4698,9 +4688,9 @@ impl HeapSnapshotTest_LongScriptName_Test {
             }
         }
         // The name should start with the prefix, but be truncated to 4095 characters.
-        let mut expected_prefix = rt::room!(string);
-        string::ctor_0(&raw mut expected_prefix, c"system / Script / ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _expected_prefix = rt::guard(&raw mut expected_prefix);
+        rt::local!(expected_prefix, string);
+        string::ctor_0(expected_prefix, c"system / Script / ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _expected_prefix = rt::guard(expected_prefix);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -4708,11 +4698,7 @@ impl HeapSnapshotTest_LongScriptName_Test {
                 c"0".as_ptr(),
                 c"strncmp(entry->name(), expected_prefix.c_str(), expected_prefix.length())".as_ptr(),
                 &0,
-                &strncmp(
-                    HeapEntry::name(entry),
-                    string::c_str(&raw const expected_prefix),
-                    string::length(&raw const expected_prefix),
-                ),
+                &strncmp(HeapEntry::name(entry), string::c_str(expected_prefix), string::length(expected_prefix)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5563,10 +5549,10 @@ impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
         let i_client_isolate = client_isolate as *mut Isolate;
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5616,9 +5602,9 @@ impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         FactoryBase_Factory::NewFixedArray(
             Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
             10,
@@ -5838,9 +5824,9 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         FactoryBase_Factory::NewFixedArray(
             Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
                 as *mut FactoryBase_Factory,
@@ -6013,9 +5999,9 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         ));
         // Compile a script.
         let source = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"var a = 1;".as_ptr());
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"test-script.js".as_ptr(),
@@ -6033,7 +6019,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             TestWithContext::context(this as *const TestWithContext),
             source,
-            &raw mut origin,
+            origin,
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -9002,9 +8988,9 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             this as *mut v8_TestWithIsolate,
             c"eval('function cons_script_func() { /* ' + 'z'.repeat(1500) + ' */ }');".as_ptr(),
         );
-        let mut regular_content = rt::room!(string);
-        string::ctor_0_usize(&raw mut regular_content, 1500, b'y' as i8, rt::zeroed!(allocator_i8));
-        let _regular_content = rt::guard(&raw mut regular_content);
+        rt::local!(regular_content, string);
+        string::ctor_0_usize(regular_content, 1500, b'y' as i8, rt::zeroed!(allocator_i8));
+        let _regular_content = rt::guard(regular_content);
         {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
@@ -9014,7 +9000,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_6.p(),
                         c"globalThis.regular_long_string = '".as_ptr(),
-                        &raw const regular_content,
+                        regular_content,
                     );
                     t_6.live()
                 },
@@ -9223,7 +9209,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
         }
         // Regular long string should be truncated to 1024 characters.
         let mut expected_truncated_regular = rt::room!(string);
-        string::substr(&raw mut expected_truncated_regular, &raw const regular_content, 0, 1024);
+        string::substr(&raw mut expected_truncated_regular, regular_content, 0, 1024);
         let _expected_truncated_regular = rt::guard(&raw mut expected_truncated_regular);
         let regular_string_entry = GetEntryByName(
             snapshot,
@@ -9435,12 +9421,12 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut merged_descriptors = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut merged_descriptors, &raw mut (*v8_flags.p()).wasm_merged_descriptors, true);
-        let _merged_descriptors = rt::guard(&raw mut merged_descriptors);
+        rt::local!(merged_descriptors, FlagScope_bool);
+        FlagScope_bool::ctor(merged_descriptors, &raw mut (*v8_flags.p()).wasm_merged_descriptors, true);
+        let _merged_descriptors = rt::guard(merged_descriptors);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        rt::large!(module, WasmModule);
+        rt::local!(module, WasmModule);
         WasmModule::ctor(module);
         let _module = rt::guard(module);
         // Type 0: regular struct (described by Type 1) with an i32 and an externref.

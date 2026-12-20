@@ -625,7 +625,7 @@ impl BlockAssessments {
     }
 
     pub unsafe fn Print(this: *const Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         let range_1: *const ZoneMap_a9e2 = Self::map_const(this);
@@ -775,14 +775,14 @@ impl RegisterAllocatorVerifier {
         // assessments for the original operand (the one where the assessment was
         // created for first) are also pending. To avoid recursion, we use a work
         // list. To deal with cycles, we keep a set of seen nodes.
-        let mut local_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut local_zone, Zone::allocator(Self::zone(this)), c"ValidatePendingAssessment".as_ptr());
-        let _local_zone = rt::guard(&raw mut local_zone);
-        let mut worklist = ZoneQueue_dbb9::new(&raw mut local_zone);
+        rt::local!(local_zone, Zone);
+        Zone::ctor(local_zone, Zone::allocator(Self::zone(this)), c"ValidatePendingAssessment".as_ptr());
+        let _local_zone = rt::guard(local_zone);
+        let mut worklist = ZoneQueue_dbb9::new(local_zone);
         let _worklist = rt::guard(&raw mut worklist);
-        let mut seen = rt::room!(ZoneSet_RpoNumber);
-        ZoneSet_RpoNumber::ctor(&raw mut seen, &raw mut local_zone);
-        let _seen = rt::guard(&raw mut seen);
+        rt::local!(seen, ZoneSet_RpoNumber);
+        ZoneSet_RpoNumber::ctor(seen, local_zone);
+        let _seen = rt::guard(seen);
         queue_b848::push(
             &raw mut worklist.base,
             &mut pair_const_PendingAssessment_ptr_i32::new_PendingAssessment_ptr_i32_0(make_pair_337a(
@@ -790,7 +790,7 @@ impl RegisterAllocatorVerifier {
                 virtual_register,
             )),
         );
-        set_RpoNumber_271b::insert(&raw mut seen.base, &raw const block_id);
+        set_RpoNumber_271b::insert(seen as *mut set_RpoNumber_271b, &raw const block_id);
         while !queue_b848::empty(&raw const worklist.base) {
             let work = *queue_b848::front(&raw mut worklist.base);
             let current_assessment = work.first;
@@ -881,7 +881,7 @@ impl RegisterAllocatorVerifier {
                         // This happens if we have a diamond feeding into another one, and
                         // the inner one never being used - other than for carrying the value.
                         let next = PendingAssessment::cast(contribution) as *const PendingAssessment;
-                        let mut parts_2 = set_RpoNumber_271b::insert(&raw mut seen.base, &raw const pred);
+                        let mut parts_2 = set_RpoNumber_271b::insert(seen as *mut set_RpoNumber_271b, &raw const pred);
                         let it: *mut __tree_const_iterator_RpoNumber_8633 = get_0_bde3(&raw mut parts_2);
                         let inserted: *mut bool = get_1_6ef1(&raw mut parts_2);
                         if *inserted {

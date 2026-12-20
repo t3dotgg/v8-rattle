@@ -1818,7 +1818,7 @@ impl Decoder {
         if !Self::ok(this) {
             return;
         }
-        rt::large!(buffer, array_i8_256);
+        rt::local!(buffer, array_i8_256);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         let len = VSNPrintF(span_i8::new_i8_256(buffer), format, &raw mut args as *mut __va_list_tag);

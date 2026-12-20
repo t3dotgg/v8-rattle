@@ -138,7 +138,7 @@ impl ControlFlowTest_DefaultBlockInlining_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_f9992(
             test,
             this as *mut ReducerTest,
@@ -240,7 +240,7 @@ impl ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda {
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
         let cond = TestInstance::GetParameter_Object(Asm, 0).base;
         for _ in 0..10000i32 {
-            rt::large!(l, Label);
+            rt::local!(l, Label);
             Label::ctor_TestInstance(l, Asm, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _l = rt::guard(l);
             AssemblerOpInterface_ad9f::ControlFlowHelper_Goto_Label(
@@ -306,7 +306,7 @@ impl ControlFlowTest_BranchElimination_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_30e44(
             test,
             this as *mut ReducerTest,
@@ -598,7 +598,7 @@ impl ControlFlowTest_LoopPeelingSingleInputPhi_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_faee7(
             test,
             this as *mut ReducerTest,
@@ -756,7 +756,7 @@ impl ControlFlowTest_DCEGoto_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_b80c6(
             test,
             this as *mut ReducerTest,
@@ -990,7 +990,7 @@ impl ControlFlowTest_LoopVar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_16078(
             test,
             this as *mut ReducerTest,
@@ -1100,10 +1100,10 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
         );
         VariableReducer_c677::SetVariable(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677, v1, p);
         VariableReducer_c677::SetVariable(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677, v2, p);
-        rt::large!(loop_, LoopLabel_Word32);
+        rt::local!(loop_, LoopLabel_Word32);
         LoopLabel_Word32::ctor_TestInstance(loop_, Asm, SourceLocation::CurrentIfDebug());
         let _loop = rt::guard(loop_);
-        rt::large!(end, Label_Word32);
+        rt::local!(end, Label_Word32);
         Label_Word32::ctor_TestInstance(end, Asm, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         AssemblerOpInterface_ad9f::ControlFlowHelper_Goto_LoopLabel_Word32(
@@ -1232,7 +1232,7 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d607c(
             test,
             this as *mut ReducerTest,
@@ -1366,7 +1366,7 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, Asm: *mut TestInstance) {
         let c1 = TestInstance::GetParameter_Word32(Asm, 0);
         let c2 = TestInstance::GetParameter_Word32(Asm, 1);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_TestInstance(done, Asm, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -1501,7 +1501,7 @@ impl ControlFlowTest_SelectLoweringReturnMergeFolding_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__79603(
             test,
             this as *mut ReducerTest,
@@ -1637,7 +1637,7 @@ impl ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, Asm: *mut TestInstance) {
         let c1 = TestInstance::GetParameter_Word32(Asm, 0);
         let c2 = TestInstance::GetParameter_Word32(Asm, 1);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_TestInstance(done, Asm, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {

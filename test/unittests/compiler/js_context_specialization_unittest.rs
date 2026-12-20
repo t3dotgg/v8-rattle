@@ -381,7 +381,7 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell0_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -632,7 +632,7 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -901,7 +901,7 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1230,7 +1230,7 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell3_Test {
             UPDATE_WRITE_BARRIER,
         );
         Context::set_extension(context_object1.op_arrow().op_arrow(), slot_value1.op_deref(), UPDATE_WRITE_BARRIER);
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor_CanonicalHandles_ref(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1506,7 +1506,7 @@ impl JSContextSpecializationTest_ReduceJSStoreContextNoCell0_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1732,7 +1732,7 @@ impl JSContextSpecializationTest_ReduceJSStoreContextNoCell1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1915,7 +1915,7 @@ impl JSContextSpecializationTest_ReduceJSStoreContextNoCell2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2180,7 +2180,7 @@ impl JSContextSpecializationTest_ReduceJSStoreContextNoCell3_Test {
             UPDATE_WRITE_BARRIER,
         );
         Context::set_extension(context_object1.op_arrow().op_arrow(), slot_value1.op_deref(), UPDATE_WRITE_BARRIER);
-        rt::large!(t, ContextSpecializationTester);
+        rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor_CanonicalHandles_ref(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2390,16 +2390,16 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function() { var x = 1; function inc(a) { return a + x; } return inc; })()".as_ptr(),
             0,
         );
-        FunctionTester::CheckCall_f64(&raw mut T, 1.0, 0.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, 2.0, 1.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, 2.1, 1.1, 0.0);
+        FunctionTester::CheckCall_f64(T, 1.0, 0.0, 0.0);
+        FunctionTester::CheckCall_f64(T, 2.0, 1.0, 0.0);
+        FunctionTester::CheckCall_f64(T, 2.1, 1.1, 0.0);
     }
 }
 
@@ -2504,11 +2504,11 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function() { var x = 1.5; var y = 2.25; var z = 3.75; function f(a) { return a - x + y - z; } return f; })()".as_ptr(), 0);
-        FunctionTester::CheckCall_f64(&raw mut T, -3.0, 0.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, -2.0, 1.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, -1.9, 1.1, 0.0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function() { var x = 1.5; var y = 2.25; var z = 3.75; function f(a) { return a - x + y - z; } return f; })()".as_ptr(), 0);
+        FunctionTester::CheckCall_f64(T, -3.0, 0.0, 0.0);
+        FunctionTester::CheckCall_f64(T, -2.0, 1.0, 0.0);
+        FunctionTester::CheckCall_f64(T, -1.9, 1.1, 0.0);
     }
 }
 
@@ -2613,11 +2613,11 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function() { var x = -11.5; function inc() { return (function(a) { return a + x; }); } return inc(); })()".as_ptr(), 0);
-        FunctionTester::CheckCall_f64(&raw mut T, -11.5, 0.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, -10.5, 1.0, 0.0);
-        FunctionTester::CheckCall_f64(&raw mut T, -10.4, 1.1, 0.0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function() { var x = -11.5; function inc() { return (function(a) { return a + x; }); } return inc(); })()".as_ptr(), 0);
+        FunctionTester::CheckCall_f64(T, -11.5, 0.0, 0.0);
+        FunctionTester::CheckCall_f64(T, -10.5, 1.0, 0.0);
+        FunctionTester::CheckCall_f64(T, -10.4, 1.1, 0.0);
     }
 }
 
@@ -2723,9 +2723,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut T = rt::room!(FunctionTester);
+            rt::local!(T, FunctionTester);
             FunctionTester::ctor(
-                &raw mut T,
+                T,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 c"(function() { if (false) { var x = 1; } function inc(a) { return x; } return inc; })()".as_ptr(),
                 0,
@@ -2733,9 +2733,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsUndefined(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, 0.0),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, 0.0),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()
@@ -2746,9 +2746,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsUndefined(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, 2.0),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, 2.0),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()
@@ -2759,9 +2759,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsUndefined(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, -2.1),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, -2.1),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()
@@ -2771,9 +2771,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             );
         }
         {
-            let mut T = rt::room!(FunctionTester);
+            rt::local!(T, FunctionTester);
             FunctionTester::ctor(
-                &raw mut T,
+                T,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 c"(function() { if (false) { var x = 1; } function inc(a) { return a + x; } return inc; })()".as_ptr(),
                 0,
@@ -2781,9 +2781,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsNaN(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, 0.0),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, 0.0),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()
@@ -2794,9 +2794,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsNaN(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, 2.0),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, 2.0),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()
@@ -2807,9 +2807,9 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
             rt::check!(
                 IsNaN(
                     FunctionTester::Call_Handle_Object_Handle_Object(
-                        &raw mut T,
-                        FunctionTester::NewNumber(&raw mut T, -2.1),
-                        FunctionTester::NewNumber(&raw mut T, 0.0)
+                        T,
+                        FunctionTester::NewNumber(T, -2.1),
+                        FunctionTester::NewNumber(T, 0.0)
                     )
                     .ToHandleChecked()
                     .op_deref()

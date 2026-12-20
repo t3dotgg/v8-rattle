@@ -85,12 +85,12 @@ pub unsafe fn GetOrCreateNamespace(name: *const string) -> *mut Namespace {
 
 impl PredeclarationVisitor {
     pub unsafe fn Predeclare_Declaration_ptr(decl: *mut Declaration) {
-        let mut scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut scope,
+            scope,
             &raw mut (*decl).base.pos,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         match (*decl).base.kind {
             ast_node_kind::kAbstractTypeDeclaration => {
                 rt::ok!(Self::Predeclare_TypeDeclaration_ptr(
@@ -133,12 +133,12 @@ impl PredeclarationVisitor {
 
 impl DeclarationVisitor {
     pub unsafe fn Visit_Declaration_ptr(decl: *mut Declaration) {
-        let mut scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut scope,
+            scope,
             &raw mut (*decl).base.pos,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         match (*decl).base.kind {
             ast_node_kind::kAbstractTypeDeclaration => {
                 rt::ok!(Self::Visit_TypeDeclaration_ptr(
@@ -367,7 +367,7 @@ impl DeclarationVisitor {
         let builtin: *mut Builtin = {
             rt::temp!(t_9, string);
             rt::temp!(t_10, string);
-            rt::large_temp!(t_11, Signature);
+            rt::temp!(t_11, Signature);
             rt::temp!(t_12, optional_string);
             Declarations::CreateBuiltin(
                 {
@@ -400,7 +400,7 @@ impl DeclarationVisitor {
         let builtin: *mut Builtin = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             rt::temp!(t_4, optional_string);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
@@ -428,7 +428,7 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn Visit_ExternalRuntimeDeclaration_ptr(decl: *mut ExternalRuntimeDeclaration) {
-        rt::large!(signature, Signature);
+        rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
         if vector_const_Type_ptr::empty(&raw const (*signature).parameter_types.types) {
@@ -494,7 +494,7 @@ impl DeclarationVisitor {
     pub unsafe fn Visit_ExternalMacroDeclaration_ptr(decl: *mut ExternalMacroDeclaration) {
         let macro_: *mut Macro = {
             rt::temp!(t_1, optional_string);
-            rt::large_temp!(t_2, Signature);
+            rt::temp!(t_2, Signature);
             rt::temp!(t_3, optional_string);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
@@ -526,7 +526,7 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn Visit_TorqueBuiltinDeclaration_ptr(decl: *mut TorqueBuiltinDeclaration) {
-        rt::large!(signature, Signature);
+        rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
         if optional_string::__Cr_to_bool_const_cd2ea(&raw const (*decl).use_counter_name)
@@ -544,7 +544,7 @@ impl DeclarationVisitor {
         let builtin: *mut Builtin = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             rt::temp!(t_4, optional_string);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
@@ -578,7 +578,7 @@ impl DeclarationVisitor {
     pub unsafe fn Visit_TorqueMacroDeclaration_ptr(decl: *mut TorqueMacroDeclaration) {
         let macro_: *mut Macro = {
             rt::temp!(t_3, optional_string);
-            rt::large_temp!(t_1, Signature);
+            rt::temp!(t_1, Signature);
             rt::temp!(t_2, optional_string);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
@@ -611,7 +611,7 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_IntrinsicDeclaration_ptr(decl: *mut IntrinsicDeclaration) {
         {
-            rt::large_temp!(t_1, Signature);
+            rt::temp!(t_1, Signature);
             rt::ok!(Declarations::DeclareIntrinsic(&raw const (*(*decl).base.name).value, {
                 rt::ok!(TypeVisitor::MakeSignature(t_1.p(), decl as *const CallableDeclaration));
                 t_1.live()
@@ -631,27 +631,27 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn Visit_SpecializationDeclaration_ptr(decl: *mut SpecializationDeclaration) {
-        let mut generic_list = rt::room!(vector_GenericCallable_ptr);
-        rt::ok!(Declarations::LookupGeneric(&raw mut generic_list, &raw const (*(*decl).base.name).value));
-        let _generic_list = rt::guard(&raw mut generic_list);
+        rt::local!(generic_list, vector_GenericCallable_ptr);
+        rt::ok!(Declarations::LookupGeneric(generic_list, &raw const (*(*decl).base.name).value));
+        let _generic_list = rt::guard(generic_list);
         // Find the matching generic specialization based on the concrete parameter
         // list.
         let mut matching_generic: *mut GenericCallable = std::ptr::null_mut::<GenericCallable>();
-        rt::large!(signature_with_types, Signature);
+        rt::local!(signature_with_types, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature_with_types, decl as *const CallableDeclaration));
         let _signature_with_types = rt::guard(signature_with_types);
         for generic in rt::values(
-            vector_GenericCallable_ptr::begin(&raw mut generic_list).__i_,
-            vector_GenericCallable_ptr::end(&raw mut generic_list).__i_,
+            vector_GenericCallable_ptr::begin(generic_list).__i_,
+            vector_GenericCallable_ptr::end(generic_list).__i_,
         ) {
             // This argument inference is just to trigger constraint checking on the
             // generic arguments.
-            let mut inference = rt::room!(TypeArgumentInference);
+            rt::local!(inference, TypeArgumentInference);
             {
                 rt::temp!(t_1, vector_const_Type_ptr);
                 rt::temp!(t_2, vector_optional_const_Type_ptr);
                 rt::ok!(GenericCallable::InferSpecializationTypes(
-                    &raw mut inference,
+                    inference,
                     generic,
                     {
                         rt::ok!(TypeVisitor::ComputeTypeVector(t_1.p(), &raw const (*decl).generic_parameters));
@@ -663,11 +663,11 @@ impl DeclarationVisitor {
                     }
                 ));
             }
-            let _inference = rt::guard(&raw mut inference);
-            if TypeArgumentInference::HasFailed(&raw const inference) {
+            let _inference = rt::guard(inference);
+            if TypeArgumentInference::HasFailed(inference) {
                 continue;
             }
-            rt::large!(generic_signature_with_types, Signature);
+            rt::local!(generic_signature_with_types, Signature);
             {
                 rt::temp!(t_3, SpecializationKey_GenericCallable);
                 rt::ok!(Self::MakeSpecializedSignature(generic_signature_with_types, {
@@ -687,7 +687,7 @@ impl DeclarationVisitor {
                 parameter_mode::kIgnoreImplicit,
             ) {
                 if !matching_generic.is_null() {
-                    rt::large!(stream, stringstream);
+                    rt::local!(stream, stringstream);
                     stringstream::ctor(stream);
                     let _stream = rt::guard(stream);
                     op_shl_char_traits_i8_i8_ptr(
@@ -727,10 +727,10 @@ impl DeclarationVisitor {
             }
         }
         if matching_generic.is_null() {
-            rt::large!(stream, stringstream);
+            rt::local!(stream, stringstream);
             stringstream::ctor(stream);
             let _stream_2 = rt::guard(stream);
-            if vector_GenericCallable_ptr::empty(&raw const generic_list) {
+            if vector_GenericCallable_ptr::empty(generic_list) {
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(
                         (stream as *mut u8).add(16) as *mut ostream,
@@ -769,12 +769,12 @@ impl DeclarationVisitor {
             ));
             op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\ncandidates are:".as_ptr());
             for generic in rt::values(
-                vector_GenericCallable_ptr::begin(&raw mut generic_list).__i_,
-                vector_GenericCallable_ptr::end(&raw mut generic_list).__i_,
+                vector_GenericCallable_ptr::begin(generic_list).__i_,
+                vector_GenericCallable_ptr::end(generic_list).__i_,
             ) {
                 {
                     rt::temp!(t_8, SpecializationKey_GenericCallable);
-                    rt::large_temp!(t_7, Signature);
+                    rt::temp!(t_7, Signature);
                     rt::ok!(op_shl_Signature_ref(
                         op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\n  ".as_ptr()),
                         {
@@ -835,7 +835,7 @@ impl DeclarationVisitor {
     pub unsafe fn Visit_ExternConstDeclaration_ptr(decl: *mut ExternConstDeclaration) {
         let type_ = rt::ok!(TypeVisitor::ComputeType((*decl).type_));
         if !((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
-            rt::large!(stream, stringstream);
+            rt::local!(stream, stringstream);
             stringstream::ctor(stream);
             let _stream = rt::guard(stream);
             op_shl_char_traits_i8_i8_ptr(
@@ -890,7 +890,7 @@ impl DeclarationVisitor {
             (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
         ));
         if generic_parameter_count != vector_const_Type_ptr::size(&raw const (*key).specialized_types) {
-            rt::large!(stream, stringstream);
+            rt::local!(stream, stringstream);
             stringstream::ctor(stream);
             let _stream = rt::guard(stream);
             ostream::op_shl_usize(
@@ -943,15 +943,15 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn MakeSpecializedSignature(ret: *mut Signature, key: *const SpecializationKey_GenericCallable) {
-        let mut generic_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-            &raw mut generic_scope,
+            generic_scope,
             Declarable::ParentScope((*key).generic as *const Declarable),
         );
-        let _generic_scope = rt::guard(&raw mut generic_scope);
+        let _generic_scope = rt::guard(generic_scope);
         // Create a temporary fake-namespace just to temporarily declare the
         // specialization aliases for the generic types to create a signature.
-        rt::large!(tmp_namespace, Namespace);
+        rt::local!(tmp_namespace, Namespace);
         {
             rt::temp!(t_1, string);
             Namespace::ctor(tmp_namespace, {
@@ -960,12 +960,9 @@ impl DeclarationVisitor {
             });
         }
         let _tmp_namespace = rt::guard(tmp_namespace);
-        let mut tmp_namespace_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-            &raw mut tmp_namespace_scope,
-            tmp_namespace,
-        );
-        let _tmp_namespace_scope = rt::guard(&raw mut tmp_namespace_scope);
+        rt::local!(tmp_namespace_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(tmp_namespace_scope, tmp_namespace);
+        let _tmp_namespace_scope = rt::guard(tmp_namespace_scope);
         rt::ok!(Self::DeclareSpecializedTypes(key));
         rt::ok!(TypeVisitor::MakeSignature(
             ret,
@@ -997,11 +994,11 @@ impl DeclarationVisitor {
                 return rt::nothing();
             };
         }
-        let mut requester = rt::room!(SpecializationRequester);
+        rt::local!(requester, SpecializationRequester);
         {
             rt::temp!(t_1, string);
             SpecializationRequester::ctor_SourcePosition(
-                &raw mut requester,
+                requester,
                 *ContextualVariable_e4cb::Get(),
                 *ContextualVariable_CurrentScope_Scope_ptr::Get(),
                 {
@@ -1010,13 +1007,13 @@ impl DeclarationVisitor {
                 },
             );
         }
-        let _requester = rt::guard(&raw mut requester);
-        let mut generic_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        let _requester = rt::guard(requester);
+        rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-            &raw mut generic_scope,
+            generic_scope,
             Declarable::ParentScope((*key).generic as *const Declarable),
         );
-        let _generic_scope = rt::guard(&raw mut generic_scope);
+        let _generic_scope = rt::guard(generic_scope);
         let result = rt::ok!(Self::Specialize(
             key,
             GenericDeclarable_Callable_ptr_6e9c::declaration(
@@ -1027,11 +1024,11 @@ impl DeclarationVisitor {
             *ContextualVariable_e4cb::Get()
         ));
         Declarable::SetIsUserDefined(result as *mut Declarable, false);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut requester.name, Callable::ReadableName(result));
-        Scope::SetSpecializationRequester(result as *mut Scope, &raw const requester);
-        let mut callable_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Callable_ptr_ref(&raw mut callable_scope, result);
-        let _callable_scope = rt::guard(&raw mut callable_scope);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*requester).name, Callable::ReadableName(result));
+        Scope::SetSpecializationRequester(result as *mut Scope, requester);
+        rt::local!(callable_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Callable_ptr_ref(callable_scope, result);
+        let _callable_scope = rt::guard(callable_scope);
         rt::ok!(Self::DeclareSpecializedTypes(key));
         result
     }
@@ -1043,17 +1040,17 @@ impl DeclarationVisitor {
         mut body: optional_Statement_ptr,
         mut position: SourcePosition,
     ) -> *mut Callable {
-        let mut pos_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(pos_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut pos_scope,
+            pos_scope,
             &raw mut position,
         );
-        let _pos_scope = rt::guard(&raw mut pos_scope);
+        let _pos_scope = rt::guard(pos_scope);
         let generic_parameter_count = GenericParameters::size(GenericDeclarable_Callable_ptr_6e9c::generic_parameters(
             (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
         ));
         if generic_parameter_count != vector_const_Type_ptr::size(&raw const (*key).specialized_types) {
-            rt::large!(stream, stringstream);
+            rt::local!(stream, stringstream);
             stringstream::ctor(stream);
             let _stream = rt::guard(stream);
             {
@@ -1121,7 +1118,7 @@ impl DeclarationVisitor {
                 return rt::nothing();
             };
         }
-        rt::large!(type_signature, Signature);
+        rt::local!(type_signature, Signature);
         if explicit_specialization.to_bool() {
             rt::ok!(TypeVisitor::MakeSignature(
                 type_signature,
@@ -1131,14 +1128,14 @@ impl DeclarationVisitor {
             rt::ok!(Self::MakeSpecializedSignature(type_signature, key));
         }
         let _type_signature = rt::guard(type_signature);
-        let mut generated_name = rt::room!(string);
+        rt::local!(generated_name, string);
         rt::ok!(Declarations::GetGeneratedCallableName(
-            &raw mut generated_name,
+            generated_name,
             &raw const (*(*declaration).name).value,
             &raw const (*key).specialized_types
         ));
-        let _generated_name = rt::guard(&raw mut generated_name);
-        rt::large!(readable_name, stringstream);
+        let _generated_name = rt::guard(generated_name);
+        rt::local!(readable_name, stringstream);
         stringstream::ctor(readable_name);
         let _readable_name = rt::guard(readable_name);
         op_shl_char_traits_i8_i8_ptr(
@@ -1165,10 +1162,10 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                rt::large_temp!(t_6, Signature);
+                rt::temp!(t_6, Signature);
                 callable = rt::ok!(Declarations::CreateTorqueMacro(
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const generated_name);
+                        string::__Cr_ctor_string_ref_366d5(t_4.p(), generated_name);
                         t_4.live()
                     },
                     {
@@ -1205,12 +1202,12 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
-                rt::large_temp!(t_9, Signature);
+                rt::temp!(t_9, Signature);
                 rt::temp!(t_10, optional_string);
                 callable = rt::ok!(Self::CreateBuiltin(
                     builtin,
                     {
-                        GlobalContext::MakeUniqueName(t_7.p(), &raw const generated_name);
+                        GlobalContext::MakeUniqueName(t_7.p(), generated_name);
                         t_7.live()
                     },
                     {
@@ -1259,18 +1256,18 @@ impl PredeclarationVisitor {
             let declarable: *mut Declarable = (*vector_unique_ptr_Declarable::op_index(all_declarables, i)).get();
             let alias = TypeAlias::DynamicCast(declarable) as *const TypeAlias;
             if !alias.is_null() {
-                let mut scope_activator = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+                rt::local!(scope_activator, ContextualVariable_CurrentScope_Scope_ptr_Scope);
                 ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-                    &raw mut scope_activator,
+                    scope_activator,
                     Declarable::ParentScope(alias as *const Declarable),
                 );
-                let _scope_activator = rt::guard(&raw mut scope_activator);
-                let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+                let _scope_activator = rt::guard(scope_activator);
+                rt::local!(position_activator, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-                    &raw mut position_activator,
+                    position_activator,
                     &mut Declarable::Position(alias as *const Declarable),
                 );
-                let _position_activator = rt::guard(&raw mut position_activator);
+                let _position_activator = rt::guard(position_activator);
                 rt::ok!(TypeAlias::Resolve(alias));
             }
             i = i.wrapping_add(1);
@@ -1287,12 +1284,12 @@ pub struct PredeclarationVisitor {
 impl PredeclarationVisitor {
     #[inline]
     pub unsafe fn Predeclare(ast: *mut Ast) {
-        let mut current_namespace = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(current_namespace, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-            &raw mut current_namespace,
+            current_namespace,
             GlobalContext::GetDefaultNamespace(),
         );
-        let _current_namespace = rt::guard(&raw mut current_namespace);
+        let _current_namespace = rt::guard(current_namespace);
         let range_1: *mut vector_Declaration_ptr = Ast::declarations(ast);
         for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
         {
@@ -1302,12 +1299,12 @@ impl PredeclarationVisitor {
 
     #[inline]
     pub unsafe fn Predeclare_NamespaceDeclaration_ptr(decl: *mut NamespaceDeclaration) {
-        let mut current_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(current_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-            &raw mut current_scope,
+            current_scope,
             rt::ok!(GetOrCreateNamespace(&raw const (*decl).name)),
         );
-        let _current_scope = rt::guard(&raw mut current_scope);
+        let _current_scope = rt::guard(current_scope);
         let range_1: *mut vector_Declaration_ptr = &raw mut (*decl).declarations;
         for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
         {
@@ -1355,12 +1352,12 @@ pub struct DeclarationVisitor {
 impl DeclarationVisitor {
     #[inline]
     pub unsafe fn Visit(ast: *mut Ast) {
-        let mut current_namespace = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(current_namespace, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-            &raw mut current_namespace,
+            current_namespace,
             GlobalContext::GetDefaultNamespace(),
         );
-        let _current_namespace = rt::guard(&raw mut current_namespace);
+        let _current_namespace = rt::guard(current_namespace);
         let range_1: *mut vector_Declaration_ptr = Ast::declarations(ast);
         for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
         {
@@ -1370,12 +1367,12 @@ impl DeclarationVisitor {
 
     #[inline]
     pub unsafe fn Visit_NamespaceDeclaration_ptr(decl: *mut NamespaceDeclaration) {
-        let mut current_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(current_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-            &raw mut current_scope,
+            current_scope,
             rt::ok!(GetOrCreateNamespace(&raw const (*decl).name)),
         );
-        let _current_scope = rt::guard(&raw mut current_scope);
+        let _current_scope = rt::guard(current_scope);
         let range_1: *mut vector_Declaration_ptr = &raw mut (*decl).declarations;
         for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
         {

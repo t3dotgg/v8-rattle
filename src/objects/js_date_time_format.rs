@@ -646,13 +646,13 @@ pub static k2DigitNumeric: rt::Const<array_string_view_2> = rt::Const::new(array
 
 pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
     {
-        rt::large_temp!(t_4, [PatternMap; 6]);
+        rt::temp!(t_4, [PatternMap; 6]);
         rt::temp!(t_3, vector_PatternMap);
         rt::temp!(t_8, [PatternMap; 3]);
         rt::temp!(t_6, vector_PatternMap);
         rt::temp!(t_9, [PatternMap; 4]);
         rt::temp!(t_7, vector_PatternMap);
-        rt::large_temp!(t_1, [PatternItem; 3]);
+        rt::temp!(t_1, [PatternItem; 3]);
         let a_2 = t_1.p() as *mut PatternItem;
         vector_PatternMap::ctor_initializer_list_PatternMap(
             t_3.p(),
@@ -731,7 +731,7 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
     let _items = rt::guard(ret);
     // Sometimes we get L instead of M for month - standalone name.
     {
-        rt::large_temp!(t_11, [PatternMap; 10]);
+        rt::temp!(t_11, [PatternMap; 10]);
         rt::temp!(t_10, vector_PatternMap);
         rt::temp!(t_13, PatternItem);
         vector_PatternMap::ctor_initializer_list_PatternMap(
@@ -798,7 +798,7 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
         vector_PatternItem::push_back(ret, t_16.live());
     }
     {
-        rt::large_temp!(t_18, [PatternMap; 6]);
+        rt::temp!(t_18, [PatternMap; 6]);
         rt::temp!(t_17, vector_PatternMap);
         rt::temp!(t_20, PatternItem);
         vector_PatternMap::ctor_initializer_list_PatternMap(
@@ -832,7 +832,7 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
         vector_PatternItem::push_back(ret, t_20.live());
     }
     {
-        rt::large_temp!(t_22, [PatternMap; 8]);
+        rt::temp!(t_22, [PatternMap; 8]);
         rt::temp!(t_21, vector_PatternMap);
         rt::temp!(t_24, PatternItem);
         vector_PatternMap::ctor_initializer_list_PatternMap(
@@ -920,7 +920,7 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
         vector_PatternItem::push_back(ret, t_30.live());
     }
     {
-        rt::large_temp!(t_32, [PatternMap; 6]);
+        rt::temp!(t_32, [PatternMap; 6]);
         rt::temp!(t_31, vector_PatternMap);
         rt::temp!(t_34, PatternItem);
         vector_PatternMap::ctor_initializer_list_PatternMap(
@@ -1395,13 +1395,13 @@ pub static GetPatternData_h24: rt::Global<LazyInstanceImpl_Pattern_37b9> = rt::G
 pub static GetPatternData_hDefault: rt::Global<LazyInstanceImpl_Pattern_64a7> = rt::Global::zeroed();
 
 pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
-    let mut ret_ = rt::room!(string);
-    string::ctor_0(&raw mut ret_, c"Etc/GMT".as_ptr(), rt::zeroed!(allocator_i8));
-    let _ret = rt::guard(&raw mut ret_);
+    rt::local!(ret_, string);
+    string::ctor_0(ret_, c"Etc/GMT".as_ptr(), rt::zeroed!(allocator_i8));
+    let _ret = rt::guard(ret_);
     match string::length(input) {
         8 => {
             if *string::op_index_const(input, 7) as u8 == b'0' {
-                op_add_i8_char_traits_i8_allocator_i8(ret, &raw const ret_, b'0' as i8);
+                op_add_i8_char_traits_i8_allocator_i8(ret, ret_, b'0' as i8);
                 return;
             }
         }
@@ -1411,7 +1411,7 @@ pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
             {
                 {
                     rt::temp!(t_1, string);
-                    op_add_i8_char_traits_i8_allocator_i8(t_1.p(), &raw const ret_, *string::op_index_const(input, 7));
+                    op_add_i8_char_traits_i8_allocator_i8(t_1.p(), ret_, *string::op_index_const(input, 7));
                     op_add_i8_char_traits_i8_allocator_i8_3759(ret, t_1.live(), *string::op_index_const(input, 8));
                 }
                 return;
@@ -1428,11 +1428,7 @@ pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
                     op_add_i8_char_traits_i8_allocator_i8_3759(
                         t_2.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8(
-                                t_3.p(),
-                                &raw const ret_,
-                                *string::op_index_const(input, 7),
-                            );
+                            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), ret_, *string::op_index_const(input, 7));
                             t_3.live()
                         },
                         *string::op_index_const(input, 8),
@@ -1478,33 +1474,33 @@ pub unsafe fn LocaleIndependentAsciiToLower(ch: i8) -> i8 {
 // 'of', 'au' and 'es' are special-cased and lowercased.
 // ICU's timezone parsing is case sensitive, but ECMAScript is case insensitive
 pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string) {
-    let mut title_cased = rt::room!(string);
-    string::ctor(&raw mut title_cased);
-    let _title_cased = rt::guard(&raw mut title_cased);
+    rt::local!(title_cased, string);
+    string::ctor(title_cased);
+    let _title_cased = rt::guard(title_cased);
     let mut word_length: i32 = 0;
     for ch in rt::values(string::begin_const(input).__i_, string::end_const(input).__i_) {
         // Convert first char to upper case, the rest to lower case
         if IsAsciiAlpha(ch) {
             string::op_add_assign(
-                &raw mut title_cased,
+                title_cased,
                 if word_length == 0 { LocaleIndependentAsciiToUpper(ch) } else { LocaleIndependentAsciiToLower(ch) },
             );
             word_length = word_length.wrapping_add(1);
         } else if ch as u8 == b'_' || ch as u8 == b'-' || ch as u8 == b'/' {
             // Special case Au/Es/Of to be lower case.
             if word_length == 2 {
-                let pos: usize = string::length(&raw const title_cased).wrapping_sub(2);
+                let pos: usize = string::length(title_cased).wrapping_sub(2);
                 let substr: string_view =
-                    string::to_string_view(&raw const title_cased).__Cr_substr_usize_usize_const_620df(pos, 2);
+                    string::to_string_view(title_cased).__Cr_substr_usize_usize_const_620df(pos, 2);
                 if op_eq_i8_char_traits_i8_1(substr, string_view { __data_: c"Of".as_ptr(), __size_: 2 })
                     || op_eq_i8_char_traits_i8_1(substr, string_view { __data_: c"Es".as_ptr(), __size_: 2 })
                     || op_eq_i8_char_traits_i8_1(substr, string_view { __data_: c"Au".as_ptr(), __size_: 2 })
                 {
-                    *string::op_index(&raw mut title_cased, pos) =
-                        LocaleIndependentAsciiToLower(*string::op_index(&raw mut title_cased, pos));
+                    *string::op_index(title_cased, pos) =
+                        LocaleIndependentAsciiToLower(*string::op_index(title_cased, pos));
                 }
             }
-            string::op_add_assign(&raw mut title_cased, ch);
+            string::op_add_assign(title_cased, ch);
             word_length = 0;
         } else {
             // Invalid input
@@ -1512,7 +1508,7 @@ pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string
             return;
         }
     }
-    string::__Cr_ctor_string_ref_c350e(ret, &raw mut title_cased);
+    string::__Cr_ctor_string_ref_c350e(ret, title_cased);
 }
 
 #[repr(C)]
@@ -1558,18 +1554,18 @@ impl SpecialTimeZoneMap {
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, mut id: *const i8) {
-        let mut upper = rt::room!(string);
-        string::ctor_0(&raw mut upper, id, rt::zeroed!(allocator_i8));
-        let _upper = rt::guard(&raw mut upper);
+        rt::local!(upper, string);
+        string::ctor_0(upper, id, rt::zeroed!(allocator_i8));
+        let _upper = rt::guard(upper);
         transform_6d81(
-            string::begin(&raw mut upper),
-            string::end(&raw mut upper),
-            string::begin(&raw mut upper),
+            string::begin(upper),
+            string::end(upper),
+            string::begin(upper),
             Some(LocaleIndependentAsciiToUpper),
         );
         {
             rt::temp!(t_1, pair_const_string_string);
-            pair_const_string_string::ctor_string_ref_i8_ptr_ref_0(t_1.p(), &raw mut upper, &raw mut id);
+            pair_const_string_string::ctor_string_ref_i8_ptr_ref_0(t_1.p(), upper, &raw mut id);
             map_string_string::__Cr_insert_pair_const_string_string_ref_87da0(&raw mut (*this).map_, t_1.live())
         };
     }
@@ -1579,63 +1575,59 @@ impl JSDateTimeFormat {
     // Return the time zone id which match ICU's expectation of title casing
     // return empty string when error.
     pub unsafe fn CanonicalizeTimeZoneID(ret: *mut string, input: *const string) {
-        let mut upper = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut upper, input);
-        let _upper = rt::guard(&raw mut upper);
+        rt::local!(upper, string);
+        string::__Cr_ctor_string_ref_366d5(upper, input);
+        let _upper = rt::guard(upper);
         transform_6d81(
-            string::begin(&raw mut upper),
-            string::end(&raw mut upper),
-            string::begin(&raw mut upper),
+            string::begin(upper),
+            string::end(upper),
+            string::begin(upper),
             Some(LocaleIndependentAsciiToUpper),
         );
-        if string::length(&raw const upper) == 3 {
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"GMT".as_ptr()) {
+        if string::length(upper) == 3 {
+            if op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT".as_ptr()) {
                 string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator_i8));
                 return;
             }
             // For id such as "CET", return upper case.
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut upper);
+            string::__Cr_ctor_string_ref_c350e(ret, upper);
             return;
-        } else if string::length(&raw const upper) == 7
-            && b'0' as i8 <= *string::op_index(&raw mut upper, 3)
-            && *string::op_index(&raw mut upper, 3) <= b'9' as i8
+        } else if string::length(upper) == 7
+            && b'0' as i8 <= *string::op_index(upper, 3)
+            && *string::op_index(upper, 3) <= b'9' as i8
         {
             // For id such as "CST6CDT", return upper case.
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut upper);
+            string::__Cr_ctor_string_ref_c350e(ret, upper);
             return;
-        } else if string::length(&raw const upper) > 3 {
-            if rt::memcmp(
-                string::c_str(&raw const upper) as *const rt::c_void,
-                c"ETC".as_ptr() as *const rt::c_void,
-                3usize,
-            ) == 0
+        } else if string::length(upper) > 3 {
+            if rt::memcmp(string::c_str(upper) as *const rt::c_void, c"ETC".as_ptr() as *const rt::c_void, 3usize) == 0
             {
-                if op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"ETC/UTC".as_ptr())
-                    || op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"ETC/GMT".as_ptr())
-                    || op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"ETC/UCT".as_ptr())
+                if op_eq_i8_char_traits_i8_allocator_i8(upper, c"ETC/UTC".as_ptr())
+                    || op_eq_i8_char_traits_i8_allocator_i8(upper, c"ETC/GMT".as_ptr())
+                    || op_eq_i8_char_traits_i8_allocator_i8(upper, c"ETC/UCT".as_ptr())
                 {
                     string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator_i8));
                     return;
                 }
-                if strncmp(string::c_str(&raw const upper), c"ETC/GMT".as_ptr(), 7) == 0 {
+                if strncmp(string::c_str(upper), c"ETC/GMT".as_ptr(), 7) == 0 {
                     GetGMTTzID(ret, input);
                     return;
                 }
             } else if rt::memcmp(
-                string::c_str(&raw const upper) as *const rt::c_void,
+                string::c_str(upper) as *const rt::c_void,
                 c"GMT".as_ptr() as *const rt::c_void,
                 3usize,
             ) == 0
             {
-                if op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"GMT0".as_ptr())
-                    || op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"GMT+0".as_ptr())
-                    || op_eq_i8_char_traits_i8_allocator_i8(&raw const upper, c"GMT-0".as_ptr())
+                if op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT0".as_ptr())
+                    || op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT+0".as_ptr())
+                    || op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT-0".as_ptr())
                 {
                     string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator_i8));
                     return;
                 }
             } else if rt::memcmp(
-                string::c_str(&raw const upper) as *const rt::c_void,
+                string::c_str(upper) as *const rt::c_void,
                 c"US/".as_ptr() as *const rt::c_void,
                 3usize,
             ) == 0
@@ -1648,9 +1640,9 @@ impl JSDateTimeFormat {
                 }
                 _title.forget();
                 return;
-            } else if strncmp(string::c_str(&raw const upper), c"SYSTEMV/".as_ptr(), 8) == 0 {
-                string::replace(&raw mut upper, 0, 8, c"SystemV/".as_ptr());
-                string::__Cr_ctor_string_ref_c350e(ret, &raw mut upper);
+            } else if strncmp(string::c_str(upper), c"SYSTEMV/".as_ptr(), 8) == 0 {
+                string::replace(upper, 0, 8, c"SystemV/".as_ptr());
+                string::__Cr_ctor_string_ref_c350e(ret, upper);
                 return;
             }
         }
@@ -1658,7 +1650,7 @@ impl JSDateTimeFormat {
         SpecialTimeZoneMap::Find(
             &raw mut special_case,
             LazyInstanceImpl_2e52::Pointer(JSDateTimeFormat_CanonicalizeTimeZoneID_special_time_zone_map.p()),
-            &raw const upper,
+            upper,
         );
         let _special_case = rt::guard(&raw mut special_case);
         if !string::empty(&raw const special_case) {
@@ -1724,11 +1716,11 @@ pub unsafe fn FractionalSecondDigitsFromPattern(pattern: *const string) -> i32 {
 impl JSDateTimeFormat {
     pub unsafe fn TimeZoneId(isolate: *mut Isolate, tz: *const TimeZone) -> DirectHandle_Object {
         let factory = Isolate::factory(isolate);
-        rt::large!(time_zone, UnicodeString);
+        rt::local!(time_zone, UnicodeString);
         UnicodeString::ctor(time_zone);
         let _time_zone = rt::guard(time_zone);
         TimeZone::getID(tz, time_zone);
-        rt::large!(canonical_time_zone, UnicodeString);
+        rt::local!(canonical_time_zone, UnicodeString);
         UnicodeString::ctor(canonical_time_zone);
         let _canonical_time_zone = rt::guard(canonical_time_zone);
         if UnicodeString::op_eq_u16_array_void(
@@ -1764,28 +1756,28 @@ pub unsafe fn GetCalendar(isolate: *mut Isolate, simple_date_format: *const Simp
     // getType() returns legacy calendar type name instead of LDML/BCP47 calendar
     // key values. intl.js maps them to BCP47 values for key "ca".
     // TODO(jshin): Consider doing it here, instead.
-    let mut calendar_str = rt::room!(string);
+    rt::local!(calendar_str, string);
     let this_1 = ((**(simple_date_format as *const *const DateFormat_vtable)).getCalendar)(
         simple_date_format as *const DateFormat,
     );
     string::ctor_0(
-        &raw mut calendar_str,
+        calendar_str,
         ((**(this_1 as *const *const Calendar_vtable)).getType)(this_1),
         rt::zeroed!(allocator_i8),
     );
-    let _calendar_str = rt::guard(&raw mut calendar_str);
+    let _calendar_str = rt::guard(calendar_str);
     // Maps ICU calendar names to LDML/BCP47 types for key 'ca'.
     // See typeMap section in third_party/icu/source/data/misc/keyTypeData.txt
     // and
     // http://www.unicode.org/repos/cldr/tags/latest/common/bcp47/calendar.xml
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const calendar_str, c"gregorian".as_ptr()) {
-        string::op_assign_i8_ptr(&raw mut calendar_str, c"gregory".as_ptr());
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const calendar_str, c"ethiopic-amete-alem".as_ptr()) {
-        string::op_assign_i8_ptr(&raw mut calendar_str, c"ethioaa".as_ptr());
+    if op_eq_i8_char_traits_i8_allocator_i8(calendar_str, c"gregorian".as_ptr()) {
+        string::op_assign_i8_ptr(calendar_str, c"gregory".as_ptr());
+    } else if op_eq_i8_char_traits_i8_allocator_i8(calendar_str, c"ethiopic-amete-alem".as_ptr()) {
+        string::op_assign_i8_ptr(calendar_str, c"ethioaa".as_ptr());
     }
     DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        string::c_str(&raw const calendar_str),
+        string::c_str(calendar_str),
         allocation_type::kYoung,
     ))
 }
@@ -1859,18 +1851,18 @@ impl JSDateTimeFormat {
         // to assume that for given locale NumberingSystem constructor produces the
         // same digits as NumberFormat/Calendar would.
         // Tracked by https://unicode-org.atlassian.net/browse/ICU-13431
-        let mut numbering_system = rt::room!(string);
-        Intl::GetNumberingSystem(&raw mut numbering_system, Managed_Locale_Ptr::op_deref(&raw mut icu_locale));
-        let _numbering_system = rt::guard(&raw mut numbering_system);
-        rt::large!(pattern_unicode, UnicodeString);
+        rt::local!(numbering_system, string);
+        Intl::GetNumberingSystem(numbering_system, Managed_Locale_Ptr::op_deref(&raw mut icu_locale));
+        let _numbering_system = rt::guard(numbering_system);
+        rt::local!(pattern_unicode, UnicodeString);
         UnicodeString::ctor(pattern_unicode);
         let _pattern_unicode = rt::guard(pattern_unicode);
         let this_1 = Managed_SimpleDateFormat_Ptr::op_arrow(&raw mut icu_simple_date_format) as *const SimpleDateFormat;
         ((**(this_1 as *const *const SimpleDateFormat_vtable)).toPattern)(this_1, pattern_unicode);
-        let mut pattern = rt::room!(string);
-        string::ctor(&raw mut pattern);
-        let _pattern = rt::guard(&raw mut pattern);
-        UnicodeString::toUTF8String_string(pattern_unicode, &raw mut pattern);
+        rt::local!(pattern, string);
+        string::ctor(pattern);
+        let _pattern = rt::guard(pattern);
+        UnicodeString::toUTF8String_string(pattern_unicode, pattern);
         // 5. For each row of Table 6, except the header row, in table order, do
         // Table 6: Resolved Options of DateTimeFormat Instances
         //  Internal Slot          Property
@@ -1909,7 +1901,7 @@ impl JSDateTimeFormat {
             DirectHandle_Object::new_String__DirectHandle_String_(calendar),
             Just_ShouldThrow_148(kDontThrow),
         );
-        if !string::empty(&raw const numbering_system) {
+        if !string::empty(numbering_system) {
             let maybe_create_numbering_system =
                 JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                     isolate,
@@ -1919,7 +1911,7 @@ impl JSDateTimeFormat {
                     )),
                     DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                         factory as *mut FactoryBase_Factory,
-                        string::c_str(&raw const numbering_system),
+                        string::c_str(numbering_system),
                         allocation_type::kYoung,
                     )),
                     Just_ShouldThrow_148(kDontThrow),
@@ -1995,7 +1987,7 @@ impl JSDateTimeFormat {
             for item in rt::each(vector_PatternItem::begin(range_1).__i_, vector_PatternItem::end_const(range_1).__i_) {
                 // fractionalSecondsDigits need to be added before timeZoneName
                 if (*item).property == date_time_property::kTimeZoneName {
-                    let fsd = FractionalSecondDigitsFromPattern(&raw const pattern);
+                    let fsd = FractionalSecondDigitsFromPattern(pattern);
                     if fsd > 0 {
                         let maybe_create_fractional_seconds_digits =
                             JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
@@ -2018,7 +2010,7 @@ impl JSDateTimeFormat {
                     vector_PatternMap::begin_const(&raw const (*item).pairs).__i_,
                     vector_PatternMap::end_const(&raw const (*item).pairs).__i_,
                 ) {
-                    if string::find_i8_ptr_usize_const(&raw const pattern, (*pair).pattern, 0) != usize::MAX {
+                    if string::find_i8_ptr_usize_const(pattern, (*pair).pattern, 0) != usize::MAX {
                         let maybe_create_property =
                             JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                                 isolate,
@@ -2866,16 +2858,16 @@ pub unsafe fn AdjustDateTimeStyleFormat(
     input: *const UnicodeString,
     allowed_options: *const set_u16,
 ) {
-    let mut allowed = rt::room!(set_u16);
-    set_u16::ctor_set_u16_ref(&raw mut allowed, allowed_options);
-    let _allowed = rt::guard(&raw mut allowed);
+    rt::local!(allowed, set_u16);
+    set_u16::ctor_set_u16_ref(allowed, allowed_options);
+    let _allowed = rt::guard(allowed);
     let mut begin_1 = set_u16::begin_const(allowed_options);
     let end_1 = set_u16::end_const(allowed_options);
     while op_ne___tree_const_iterator_u16_c121_ref(begin_1, end_1) {
         let ch = *__tree_const_iterator_u16_c121::op_deref(&raw const begin_1) as i32;
         let mut also = EquivalentSkeletonChar(ch as u16);
         if also != 0 {
-            set_u16::emplace_u16_ref(&raw mut allowed, &raw mut also);
+            set_u16::emplace_u16_ref(allowed, &raw mut also);
         }
         __tree_const_iterator_u16_c121::op_inc(&raw mut begin_1);
     }
@@ -2884,7 +2876,7 @@ pub unsafe fn AdjustDateTimeStyleFormat(
     let mut i: i32 = 0;
     while i < UnicodeString::length(input) {
         let ch = UnicodeString::charAt(input, i);
-        if set_u16::count(&raw const allowed, &raw const ch) > 0 {
+        if set_u16::count(allowed, &raw const ch) > 0 {
             UnicodeString::append(ret, ch);
         }
         i = i.wrapping_add(1);
@@ -2925,7 +2917,7 @@ pub unsafe fn GetDateTimeFormat(
     hour_cycle_op: HourCycleOp,
     defaults_is_zone_date_time: bool,
 ) {
-    rt::large!(format_options, UnicodeString);
+    rt::local!(format_options, UnicodeString);
     UnicodeString::ctor(format_options);
     let _format_options = rt::guard(format_options);
     // 11. If inherit is all, then
@@ -2973,14 +2965,14 @@ pub unsafe fn GetDateTimeFormat(
         || BitField_bool_7_1::decode(explicit_components_in_options as u32)
         || BitField_bool_8_1::decode(explicit_components_in_options as u32)
         || BitField_bool_10_1::decode(explicit_components_in_options as u32);
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     UnicodeString::ctor(result);
     let _result = rt::guard(result);
     // 15. Let needDefaults be true.
     let mut need_defaults: bool = true;
-    let mut to_be_added = rt::room!(set_u16);
-    set_u16::ctor_set_u16_ref(&raw mut to_be_added, defaults_options);
-    let _to_be_added = rt::guard(&raw mut to_be_added);
+    rt::local!(to_be_added, set_u16);
+    set_u16::ctor_set_u16_ref(to_be_added, defaults_options);
+    let _to_be_added = rt::guard(to_be_added);
     // 16. For each property name prop of requiredOptions, do
     //  a. Let value be options.[[<prop>]].
     //  b. If value is not undefined, then
@@ -2992,10 +2984,10 @@ pub unsafe fn GetDateTimeFormat(
             set_u16::find_const(required_options, &raw const ch),
             set_u16::end_const(required_options),
         ) {
-            set_u16::erase(&raw mut to_be_added, &raw const ch);
+            set_u16::erase(to_be_added, &raw const ch);
             let also = EquivalentSkeletonChar(ch);
             if also != 0 {
-                set_u16::erase(&raw mut to_be_added, &raw const also);
+                set_u16::erase(to_be_added, &raw const also);
             }
             //     i. Set formatOptions.[[<prop>]] to value.
             if last_ch != ch {
@@ -3027,8 +3019,8 @@ pub unsafe fn GetDateTimeFormat(
         }
         // b. For each property name prop of defaultOptions, do
         // i. Set formatOptions.[[<prop>]] to "numeric".
-        let mut it = set_u16::begin(&raw mut to_be_added);
-        while op_ne___tree_const_iterator_u16_c121_ref(it, set_u16::end(&raw mut to_be_added)) {
+        let mut it = set_u16::begin(to_be_added);
+        while op_ne___tree_const_iterator_u16_c121_ref(it, set_u16::end(to_be_added)) {
             UnicodeString::append(format_options, *__tree_const_iterator_u16_c121::op_deref(&raw const it));
             __tree_const_iterator_u16_c121::op_inc(&raw mut it);
         }
@@ -3101,18 +3093,15 @@ pub unsafe fn OrigionalOptions(
     best_format: *const UnicodeString,
     explicit_components_in_options: i32,
 ) {
-    let mut keep = rt::room!(set_u16);
-    ExplicitComponentsSet(&raw mut keep, explicit_components_in_options);
-    let _keep = rt::guard(&raw mut keep);
+    rt::local!(keep, set_u16);
+    ExplicitComponentsSet(keep, explicit_components_in_options);
+    let _keep = rt::guard(keep);
     UnicodeString::ctor(ret);
     let _result = rt::guard(ret);
     let mut i: i32 = 0;
     while i < UnicodeString::length(best_format) {
         let ch = UnicodeString::charAt(best_format, i);
-        if op_ne___tree_const_iterator_u16_c121_ref(
-            set_u16::find(&raw mut keep, &raw const ch),
-            set_u16::end(&raw mut keep),
-        ) {
+        if op_ne___tree_const_iterator_u16_c121_ref(set_u16::find(keep, &raw const ch), set_u16::end(keep)) {
             UnicodeString::append(ret, ch);
         }
         i = i.wrapping_add(1);
@@ -3318,7 +3307,7 @@ pub unsafe fn GetSkeletonForPatternKind(
             }
         }
     } else {
-        rt::large!(options, UnicodeString);
+        rt::local!(options, UnicodeString);
         OrigionalOptions(options, best_format, explicit_components_in_options);
         let _options = rt::guard(options);
         // 5. Else,
@@ -3693,7 +3682,7 @@ pub static GetSkeletonForPatternKind_kDefaultsTime: rt::Const<initializer_list_u
 pub static GetSkeletonForPatternKind_kDefaultsTime_value: rt::Const<[u16; 3]> = rt::Const::new(rt::utf16("jms"));
 
 pub unsafe fn SkeletonFromDateFormat(ret: *mut UnicodeString, icu_date_format: *const SimpleDateFormat) {
-    rt::large!(pattern, UnicodeString);
+    rt::local!(pattern, UnicodeString);
     UnicodeString::ctor(pattern);
     let _pattern = rt::guard(pattern);
     icu_78_op_assign_UnicodeString_ref_5ecf9(
@@ -3714,10 +3703,10 @@ pub unsafe fn GetSimpleDateTimeForTemporal(
     time_style: JSDateTimeFormat_DateTimeStyle,
     has_to_locale_string_time_zone: bool,
 ) -> unique_ptr_SimpleDateFormat {
-    rt::large!(original_skeleton, UnicodeString);
+    rt::local!(original_skeleton, UnicodeString);
     SkeletonFromDateFormat(original_skeleton, date_format);
     let _original_skeleton = rt::guard(original_skeleton);
-    rt::large!(skeleton, UnicodeString);
+    rt::local!(skeleton, UnicodeString);
     GetSkeletonForPatternKind(
         skeleton,
         original_skeleton,
@@ -3759,10 +3748,10 @@ pub unsafe fn ReplaceUnicodeSpaces(ret: *mut UnicodeString, string: *mut Unicode
     // Revert ICU 78 change that inroduced U+2009 instead of U+0020
     // to separate date and time in "zh" locales.
     {
-        rt::large_temp!(t_1, UnicodeString);
-        rt::large_temp!(t_2, UnicodeString);
-        rt::large_temp!(t_3, UnicodeString);
-        rt::large_temp!(t_4, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
+        rt::temp!(t_3, UnicodeString);
+        rt::temp!(t_4, UnicodeString);
         ctor_i32(t_1.p(), 0x202f);
         icu_78_ctor_UnicodeString_ref_9c910(
             ret,
@@ -3801,7 +3790,7 @@ pub unsafe fn CallICUFormat(
         *ret = optional_UnicodeString::new(nullopt);
         return;
     }
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     UnicodeString::ctor(result);
     let _result = rt::guard(result);
     // Use the date_format directly for Date value.
@@ -3818,7 +3807,7 @@ pub unsafe fn CallICUFormat(
             return;
         }
         {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             ReplaceUnicodeSpaces(t_1.p(), result);
             icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
         };
@@ -3865,7 +3854,7 @@ pub unsafe fn CallICUFormat(
         return;
     }
     {
-        rt::large_temp!(t_4, UnicodeString);
+        rt::temp!(t_4, UnicodeString);
         ReplaceUnicodeSpaces(t_4.p(), result);
         icu_78_op_assign_UnicodeString_ref_c40d1(result, t_4.live())
     };
@@ -3894,7 +3883,7 @@ pub unsafe fn FormatDateTime(
         );
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     UnicodeString::ctor(result);
     let _result = rt::guard(result);
     format(date_format as *const DateFormat, x, result);
@@ -3904,7 +3893,7 @@ pub unsafe fn FormatDateTime(
         // Revert ICU 72 change that introduced U+202F instead of U+0020
         // to separate time from AM/PM. See https://crbug.com/1414292.
         {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             ReplaceUnicodeSpaces(t_1.p(), result);
             icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
         };
@@ -3925,7 +3914,7 @@ pub unsafe fn FormatMillisecondsByKindToString(
     );
     let _icu_date_format = rt::guard(&raw mut icu_date_format);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(result, optional_UnicodeString);
+    rt::local!(result, optional_UnicodeString);
     CallICUFormat(
         result,
         Managed_SimpleDateFormat_Ptr::op_deref(&raw mut icu_date_format),
@@ -3961,7 +3950,7 @@ pub unsafe fn FormatMillisecondsByKindToString(
         );
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    rt::large!(result_unwrapped, UnicodeString);
+    rt::local!(result_unwrapped, UnicodeString);
     icu_78_ctor_UnicodeString_ref_6bcf6(result_unwrapped, optional_UnicodeString::__Cr_value_7decd(result));
     let _result_unwrapped = rt::guard(result_unwrapped);
     MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Intl::ToString(isolate, result_unwrapped))
@@ -4358,15 +4347,15 @@ pub unsafe fn GetOffsetTimeZone(ret: *mut optional_string, isolate: *mut Isolate
         *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
         return;
     }
-    let mut tz = rt::room!(string);
-    string::ctor_0(&raw mut tz, c"GMT".as_ptr(), rt::zeroed!(allocator_i8));
-    let _tz = rt::guard(&raw mut tz);
+    rt::local!(tz, string);
+    string::ctor_0(tz, c"GMT".as_ptr(), rt::zeroed!(allocator_i8));
+    let _tz = rt::guard(tz);
     match String__FlatContent::Get(&raw const flat, 0) {
         8722 | 45 /* '-' */ => {
-            string::op_add_assign(&raw mut tz, b'-' as i8);
+            string::op_add_assign(tz, b'-' as i8);
         }
         43 /* '+' */ => {
-            string::op_add_assign(&raw mut tz, b'+' as i8);
+            string::op_add_assign(tz, b'+' as i8);
         }
         _ => {
             // Error
@@ -4380,15 +4369,15 @@ pub unsafe fn GetOffsetTimeZone(ret: *mut optional_string, isolate: *mut Isolate
     if (h0 >= b'0' as u16 && h0 <= b'1' as u16 && h1 >= b'0' as u16 && h1 <= b'9' as u16)
         || (h0 == b'2' as u16 && h1 >= b'0' as u16 && h1 <= b'3' as u16)
     {
-        string::op_add_assign(&raw mut tz, h0 as i8);
-        string::op_add_assign(&raw mut tz, h1 as i8);
+        string::op_add_assign(tz, h0 as i8);
+        string::op_add_assign(tz, h1 as i8);
     } else {
         // Error
         *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
         return;
     }
     if len == 3 {
-        optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, &raw mut tz);
+        optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, tz);
         return;
     }
     let mut p: i32 = 3;
@@ -4410,9 +4399,9 @@ pub unsafe fn GetOffsetTimeZone(ret: *mut optional_string, isolate: *mut Isolate
     }
     let m1 = String__FlatContent::Get(&raw const flat, p.wrapping_add(1) as u32);
     if m0 >= b'0' as u16 && m0 <= b'5' as u16 && m1 >= b'0' as u16 && m1 <= b'9' as u16 {
-        string::op_add_assign(&raw mut tz, m0 as i8);
-        string::op_add_assign(&raw mut tz, m1 as i8);
-        optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, &raw mut tz);
+        string::op_add_assign(tz, m0 as i8);
+        string::op_add_assign(tz, m1 as i8);
+        optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, tz);
         return;
     }
     // Error
@@ -4423,33 +4412,33 @@ impl JSDateTimeFormat {
     pub unsafe fn CreateTimeZone(isolate: *mut Isolate, time_zone_string: DirectHandle_String_) -> unique_ptr_TimeZone {
         // Create time zone as specified by the user. We have to re-create time zone
         // since calendar takes ownership.
-        let mut offsetTimeZone = rt::room!(optional_string);
-        GetOffsetTimeZone(&raw mut offsetTimeZone, isolate, time_zone_string);
-        let _offsetTimeZone = rt::guard(&raw mut offsetTimeZone);
+        rt::local!(offsetTimeZone, optional_string);
+        GetOffsetTimeZone(offsetTimeZone, isolate, time_zone_string);
+        let _offsetTimeZone = rt::guard(offsetTimeZone);
         if __optional_storage_base_string::__Cr_has_value_const_df46b(
-            &raw const offsetTimeZone.base.base.base.base.base,
+            &raw const (*offsetTimeZone).base.base.base.base.base,
         ) {
             let mut tz: unique_ptr_TimeZone = {
-                rt::large_temp!(t_1, UnicodeString);
-                icu_78_ctor_i8_ptr_e511e(t_1.p(), string::c_str(optional_string::op_arrow(&raw mut offsetTimeZone)));
+                rt::temp!(t_1, UnicodeString);
+                icu_78_ctor_i8_ptr_e511e(t_1.p(), string::c_str(optional_string::op_arrow(offsetTimeZone)));
                 unique_ptr_TimeZone::new_default_delete_TimeZone_0_TimeZone_ptr(createTimeZone(t_1.live()))
             };
             let _tz = rt::guard(&raw mut tz);
             _tz.forget();
             return tz;
         }
-        let mut time_zone = rt::room!(string);
-        String_::ToStdString(&raw mut time_zone, time_zone_string.op_arrow().op_arrow().op_arrow());
-        let _time_zone = rt::guard(&raw mut time_zone);
-        let mut canonicalized = rt::room!(string);
-        Self::CanonicalizeTimeZoneID(&raw mut canonicalized, &raw const time_zone);
-        let _canonicalized = rt::guard(&raw mut canonicalized);
-        if string::empty(&raw const canonicalized) {
+        rt::local!(time_zone, string);
+        String_::ToStdString(time_zone, time_zone_string.op_arrow().op_arrow().op_arrow());
+        let _time_zone = rt::guard(time_zone);
+        rt::local!(canonicalized, string);
+        Self::CanonicalizeTimeZoneID(canonicalized, time_zone);
+        let _canonicalized = rt::guard(canonicalized);
+        if string::empty(canonicalized) {
             return unique_ptr_TimeZone::new_default_delete_TimeZone_0();
         }
         let mut tz: unique_ptr_TimeZone = {
-            rt::large_temp!(t_2, UnicodeString);
-            icu_78_ctor_i8_ptr_e511e(t_2.p(), string::c_str(&raw const canonicalized));
+            rt::temp!(t_2, UnicodeString);
+            icu_78_ctor_i8_ptr_e511e(t_2.p(), string::c_str(canonicalized));
             unique_ptr_TimeZone::new_default_delete_TimeZone_0_TimeZone_ptr(createTimeZone(t_2.live()))
         };
         let _tz_2 = rt::guard(&raw mut tz);
@@ -4502,18 +4491,18 @@ impl CalendarCache {
         locale: *const Locale,
         tz: *mut TimeZone,
     ) -> *mut crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar {
-        rt::large!(tz_id, UnicodeString);
+        rt::local!(tz_id, UnicodeString);
         UnicodeString::ctor(tz_id);
         let _tz_id = rt::guard(tz_id);
         TimeZone::getID(tz, tz_id);
-        let mut key = rt::room!(string);
-        string::ctor(&raw mut key);
-        let _key = rt::guard(&raw mut key);
-        UnicodeString::toUTF8String_string(tz_id, &raw mut key);
-        string::op_add_assign(&raw mut key, b':' as i8);
-        string::op_add_assign_i8_ptr(&raw mut key, icu_78_getName_const_1aa0f(locale));
+        rt::local!(key, string);
+        string::ctor(key);
+        let _key = rt::guard(key);
+        UnicodeString::toUTF8String_string(tz_id, key);
+        string::op_add_assign(key, b':' as i8);
+        string::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(locale));
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = SmallMap_bc8d::find(&raw mut (*this).map_, &raw const key);
+        let it = SmallMap_bc8d::find(&raw mut (*this).map_, key);
         if !SmallMap_bc8d_iterator::op_eq(&raw const it, SmallMap_bc8d::end(&raw mut (*this).map_)) {
             if !tz.is_null() {
                 ((**(tz as *const *const TimeZone_vtable)).delete)(tz);
@@ -4547,11 +4536,8 @@ impl CalendarCache {
             setGregorianChange(gc, start_of_time, &raw mut status);
         }
         ClearCacheIfFull_Calendar(&raw mut (*this).map_);
-        unique_ptr_Calendar::op_assign(
-            SmallMap_bc8d::op_index(&raw mut (*this).map_, &raw const key),
-            &raw mut calendar,
-        );
-        let this_5 = (*SmallMap_bc8d::op_index(&raw mut (*this).map_, &raw const key)).op_arrow()
+        unique_ptr_Calendar::op_assign(SmallMap_bc8d::op_index(&raw mut (*this).map_, key), &raw mut calendar);
+        let this_5 = (*SmallMap_bc8d::op_index(&raw mut (*this).map_, key)).op_arrow()
             as *const crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
         ((**(this_5 as *const *const Calendar_vtable)).clone)(this_5)
     }
@@ -4641,18 +4627,18 @@ pub unsafe fn CreateICUDateFormat(
     // locale for the pattern match is not quite right. Moreover, what to
     // do with 'related year' part when 'chinese/dangi' calendar is specified
     // has to be discussed. Revisit once the spec is clarified/revised.
-    rt::large!(pattern, UnicodeString);
+    rt::local!(pattern, UnicodeString);
     UnicodeString::ctor(pattern);
     let _pattern = rt::guard(pattern);
     let mut status: UErrorCode = U_ZERO_ERROR;
     {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         getBestPattern(t_1.p(), generator, skeleton, UDATPG_MATCH_HOUR_FIELD_LENGTH, &raw mut status);
         icu_78_op_assign_UnicodeString_ref_c40d1(pattern, t_1.live())
     };
     {
-        rt::large_temp!(t_3, UnicodeString);
-        rt::large_temp!(t_2, UnicodeString);
+        rt::temp!(t_3, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
         ReplaceHourCycleInPattern(
             t_2.p(),
             {
@@ -4700,14 +4686,14 @@ impl DateFormatCache {
         generator: *mut DateTimePatternGenerator,
         hc: JSDateTimeFormat_HourCycle,
     ) -> *mut SimpleDateFormat {
-        let mut key = rt::room!(string);
-        string::ctor(&raw mut key);
-        let _key = rt::guard(&raw mut key);
-        UnicodeString::toUTF8String_string(skeleton, &raw mut key);
-        string::op_add_assign(&raw mut key, b':' as i8);
-        string::op_add_assign_i8_ptr(&raw mut key, icu_78_getName_const_1aa0f(icu_locale));
+        rt::local!(key, string);
+        string::ctor(key);
+        let _key = rt::guard(key);
+        UnicodeString::toUTF8String_string(skeleton, key);
+        string::op_add_assign(key, b':' as i8);
+        string::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(icu_locale));
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = SmallMap_6129::find(&raw mut (*this).map_, &raw const key);
+        let it = SmallMap_6129::find(&raw mut (*this).map_, key);
         if !SmallMap_6129_iterator::op_eq(&raw const it, SmallMap_6129::end(&raw mut (*this).map_)) {
             let this_1 =
                 (*SmallMap_6129_iterator::op_arrow(&raw const it)).second.op_arrow() as *const SimpleDateFormat;
@@ -4719,12 +4705,8 @@ impl DateFormatCache {
         if op_eq_SimpleDateFormat_2231(instance, std::ptr::null_mut::<rt::c_void>()) {
             return std::ptr::null_mut::<SimpleDateFormat>();
         }
-        unique_ptr_SimpleDateFormat::op_assign(
-            SmallMap_6129::op_index(&raw mut (*this).map_, &raw const key),
-            &raw mut instance,
-        );
-        let this_3 =
-            (*SmallMap_6129::op_index(&raw mut (*this).map_, &raw const key)).op_arrow() as *const SimpleDateFormat;
+        unique_ptr_SimpleDateFormat::op_assign(SmallMap_6129::op_index(&raw mut (*this).map_, key), &raw mut instance);
+        let this_3 = (*SmallMap_6129::op_index(&raw mut (*this).map_, key)).op_arrow() as *const SimpleDateFormat;
         ((**(this_3 as *const *const SimpleDateFormat_vtable)).clone)(this_3)
     }
 }
@@ -4774,7 +4756,7 @@ pub unsafe fn LazyCreateDateIntervalFormat(
         }
     }
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(loc, Locale);
+    rt::local!(loc, Locale);
     icu_78_ctor_Locale_ref_4c688(
         loc,
         Managed_Locale_Ptr::op_deref(
@@ -4787,21 +4769,18 @@ pub unsafe fn LazyCreateDateIntervalFormat(
     let _loc = rt::guard(loc);
     // We need to pass in the hc to DateIntervalFormat by using Unicode 'hc'
     // extension.
-    let mut hcString = rt::room!(string);
-    ToHourCycleString(
-        &raw mut hcString,
-        JSDateTimeFormat::hour_cycle(date_time_format.op_arrow().op_arrow().op_arrow()),
-    );
-    let _hcString = rt::guard(&raw mut hcString);
-    if !string::empty(&raw const hcString) {
+    rt::local!(hcString, string);
+    ToHourCycleString(hcString, JSDateTimeFormat::hour_cycle(date_time_format.op_arrow().op_arrow().op_arrow()));
+    let _hcString = rt::guard(hcString);
+    if !string::empty(hcString) {
         setUnicodeKeywordValue(
             loc,
             {
-                let mut v_1 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, c"hc".as_ptr());
-                v_1
+                rt::local!(v_1, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_1, c"hc".as_ptr());
+                *v_1
             },
-            StringPiece::new_string_ref(&raw const hcString),
+            StringPiece::new_string_ref(hcString),
             &raw mut status,
         );
     }
@@ -4809,9 +4788,9 @@ pub unsafe fn LazyCreateDateIntervalFormat(
         JSDateTimeFormat::icu_simple_date_format(date_time_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
     );
     let _icu_simple_date_format = rt::guard(&raw mut icu_simple_date_format);
-    rt::large!(skeleton, UnicodeString);
+    rt::local!(skeleton, UnicodeString);
     {
-        rt::large_temp!(t_2, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
         SkeletonFromDateFormat(t_2.p(), Managed_SimpleDateFormat_Ptr::op_deref(&raw mut icu_simple_date_format));
         GetSkeletonForPatternKind(
             skeleton,
@@ -4985,9 +4964,9 @@ pub unsafe fn DateTimeStylePattern(
                 t_1.p(),
                 icu_locale,
                 {
-                    let mut v_2 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_2, c"nu".as_ptr());
-                    v_2
+                    rt::local!(v_2, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_2, c"nu".as_ptr());
+                    *v_2
                 },
                 &raw mut status,
             );
@@ -4997,9 +4976,9 @@ pub unsafe fn DateTimeStylePattern(
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_3 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_3, c"nu".as_ptr());
-                    v_3
+                    rt::local!(v_3, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_3, c"nu".as_ptr());
+                    *v_3
                 },
                 StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                 &raw mut status,
@@ -5014,9 +4993,9 @@ pub unsafe fn DateTimeStylePattern(
                 t_4.p(),
                 icu_locale,
                 {
-                    let mut v_5 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_5, c"hc".as_ptr());
-                    v_5
+                    rt::local!(v_5, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_5, c"hc".as_ptr());
+                    *v_5
                 },
                 &raw mut status,
             );
@@ -5026,9 +5005,9 @@ pub unsafe fn DateTimeStylePattern(
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_6 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, c"hc".as_ptr());
-                    v_6
+                    rt::local!(v_6, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_6, c"hc".as_ptr());
+                    *v_6
                 },
                 StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                 &raw mut status,
@@ -5043,9 +5022,9 @@ pub unsafe fn DateTimeStylePattern(
                 t_7.p(),
                 icu_locale,
                 {
-                    let mut v_8 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_8, c"ca".as_ptr());
-                    v_8
+                    rt::local!(v_8, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_8, c"ca".as_ptr());
+                    *v_8
                 },
                 &raw mut status,
             );
@@ -5055,9 +5034,9 @@ pub unsafe fn DateTimeStylePattern(
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_9 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_9, c"ca".as_ptr());
-                    v_9
+                    rt::local!(v_9, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_9, c"ca".as_ptr());
+                    *v_9
                 },
                 StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                 &raw mut status,
@@ -5066,7 +5045,7 @@ pub unsafe fn DateTimeStylePattern(
         }
         return unique_ptr_SimpleDateFormat::new_ccf4(std::ptr::null_mut::<rt::c_void>());
     }
-    rt::large!(pattern, UnicodeString);
+    rt::local!(pattern, UnicodeString);
     UnicodeString::ctor(pattern);
     let _pattern = rt::guard(pattern);
     let this_10 = result.op_arrow() as *const SimpleDateFormat;
@@ -5075,20 +5054,20 @@ pub unsafe fn DateTimeStylePattern(
         ((**(this_10 as *const *const SimpleDateFormat_vtable)).toPattern)(this_10, pattern),
     );
     status = U_ZERO_ERROR;
-    rt::large!(skeleton, UnicodeString);
+    rt::local!(skeleton, UnicodeString);
     staticGetSkeleton(skeleton, pattern, &raw mut status);
     let _skeleton = rt::guard(skeleton);
     // If the skeleton match the HourCycle, we just return it.
     if {
-        rt::large_temp!(t_11, UnicodeString);
+        rt::temp!(t_11, UnicodeString);
         icu_78_ctor_UnicodeString_ref_9c910(t_11.p(), pattern);
         hc == HourCycleFromPattern(t_11.live())
     } {
         return unique_ptr_SimpleDateFormat::new(&raw mut result);
     }
     {
-        rt::large_temp!(t_13, UnicodeString);
-        rt::large_temp!(t_12, UnicodeString);
+        rt::temp!(t_13, UnicodeString);
+        rt::temp!(t_12, UnicodeString);
         ReplaceSkeleton(
             t_12.p(),
             {
@@ -5122,11 +5101,11 @@ impl DateTimePatternGeneratorCache {
         isolate: *mut Isolate,
         locale: *const Locale,
     ) -> *mut DateTimePatternGenerator {
-        let mut key = rt::room!(string);
-        string::ctor_0(&raw mut key, icu_78_getName_const_1aa0f(locale), rt::zeroed!(allocator_i8));
-        let _key = rt::guard(&raw mut key);
+        rt::local!(key, string);
+        string::ctor_0(key, icu_78_getName_const_1aa0f(locale), rt::zeroed!(allocator_i8));
+        let _key = rt::guard(key);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = SmallMap_abde::find(&raw mut (*this).map_, &raw const key);
+        let it = SmallMap_abde::find(&raw mut (*this).map_, key);
         let mut orig = std::ptr::null_mut::<DateTimePatternGenerator>();
         if !SmallMap_abde_iterator::op_eq(&raw const it, SmallMap_abde::end(&raw mut (*this).map_)) {
             orig = (*SmallMap_abde_iterator::op_arrow(&raw const it)).second.get();
@@ -5138,7 +5117,7 @@ impl DateTimePatternGeneratorCache {
             if U_FAILURE(status) != 0 {
                 status = U_ZERO_ERROR;
                 {
-                    rt::large_temp!(t_1, Locale);
+                    rt::temp!(t_1, Locale);
                     ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                         t_1.p(),
                         c"root".as_ptr(),
@@ -5153,10 +5132,7 @@ impl DateTimePatternGeneratorCache {
                 if (*v8_flags.p()).intl_date_time_pattern_generator_cache_eviction.to_bool() {
                     ClearCacheIfFull_DateTimePatternGenerator(&raw mut (*this).map_);
                 }
-                unique_ptr_DateTimePatternGenerator::reset(
-                    SmallMap_abde::op_index(&raw mut (*this).map_, &raw const key),
-                    orig,
-                );
+                unique_ptr_DateTimePatternGenerator::reset(SmallMap_abde::op_index(&raw mut (*this).map_, key), orig);
             } else {
                 V8::FatalProcessOutOfMemory(
                     isolate,
@@ -5218,14 +5194,14 @@ impl JSDateTimeFormat {
     ) -> MaybeDirectHandle_JSDateTimeFormat {
         let factory = Isolate::factory(isolate);
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Let options be ? CoerceOptionsToObject(_options_).
         let mut options = DirectHandle_JSReceiver::new();
@@ -5241,9 +5217,9 @@ impl JSDateTimeFormat {
         }
         let locale_matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
         let mut calendar_str = DirectHandle_String_::new();
-        let mut numbering_system_str = rt::room!(string);
-        string::ctor(&raw mut numbering_system_str);
-        let _numbering_system_str = rt::guard(&raw mut numbering_system_str);
+        rt::local!(numbering_system_str, string);
+        string::ctor(numbering_system_str);
+        let _numbering_system_str = rt::guard(numbering_system_str);
         // 6. Let calendar be ? GetOption(options, "calendar",
         //    "string", undefined, undefined).
         let maybe_calendar = GetStringOption(
@@ -5259,19 +5235,19 @@ impl JSDateTimeFormat {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
         // Unfortunately needs to be a std::string because of Intl::IsValidCalendar
-        let mut calendar_stdstr = rt::room!(string);
-        string::ctor(&raw mut calendar_stdstr);
-        let _calendar_stdstr = rt::guard(&raw mut calendar_stdstr);
+        rt::local!(calendar_stdstr, string);
+        string::ctor(calendar_stdstr);
+        let _calendar_stdstr = rt::guard(calendar_stdstr);
         if Maybe_bool::FromJust_const(&raw const maybe_calendar) {
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), calendar_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(&raw mut calendar_stdstr, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(calendar_stdstr, t_1.live())
             };
-            rt::large!(default_locale, Locale);
+            rt::local!(default_locale, Locale);
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
-            if !Intl::IsWellFormedCalendar(string::to_string_view(&raw const calendar_stdstr)) {
+            if !Intl::IsWellFormedCalendar(string::to_string_view(calendar_stdstr)) {
                 let isolate__ = isolate;
                 Isolate::Throw(
                     isolate__,
@@ -5295,7 +5271,7 @@ impl JSDateTimeFormat {
         // 8. Let numberingSystem be ? GetOption(options, "numberingSystem",
         //    "string", undefined, undefined).
         let maybe_numberingSystem =
-            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, &raw mut numbering_system_str);
+            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, numbering_system_str);
         if maybe_numberingSystem.IsEmpty() {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
@@ -5331,13 +5307,13 @@ impl JSDateTimeFormat {
         //     requestedLocales, opt, %DateTimeFormat%.[[RelevantExtensionKeys]],
         //     localeData).
         //
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_4, [string; 3]);
             rt::temp!(t_3, set_string);
-            rt::large_temp!(t_2, Maybe_ResolvedLocale);
+            rt::temp!(t_2, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_2.p(),
                 isolate,
@@ -5378,7 +5354,7 @@ impl JSDateTimeFormat {
             );
             return MaybeDirectHandle_JSDateTimeFormat::new_NullMaybeType(kNullMaybe);
         }
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -5392,15 +5368,15 @@ impl JSDateTimeFormat {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const ca_extension_it)).second,
-                &raw const calendar_stdstr,
-            ) && Intl::IsValidCalendar(icu_locale, &raw const calendar_stdstr)
+                calendar_stdstr,
+            ) && Intl::IsValidCalendar(icu_locale, calendar_stdstr)
             {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_6 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, c"ca".as_ptr());
-                        v_6
+                        rt::local!(v_6, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_6, c"ca".as_ptr());
+                        *v_6
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -5417,15 +5393,15 @@ impl JSDateTimeFormat {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+                numbering_system_str,
+            ) && Intl::IsValidNumberingSystem(numbering_system_str)
             {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_7 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, c"nu".as_ptr());
-                        v_7
+                        rt::local!(v_7, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_7, c"nu".as_ptr());
+                        *v_7
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -5434,34 +5410,32 @@ impl JSDateTimeFormat {
         }
         // Need to keep a copy of icu_locale which not changing "ca", "nu", "hc"
         // by option.
-        rt::large!(resolved_locale, Locale);
+        rt::local!(resolved_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(resolved_locale, icu_locale);
         let _resolved_locale = rt::guard(resolved_locale);
-        if Maybe_bool::FromJust_const(&raw const maybe_calendar)
-            && Intl::IsValidCalendar(icu_locale, &raw const calendar_stdstr)
-        {
+        if Maybe_bool::FromJust_const(&raw const maybe_calendar) && Intl::IsValidCalendar(icu_locale, calendar_stdstr) {
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_8 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_8, c"ca".as_ptr());
-                    v_8
+                    rt::local!(v_8, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_8, c"ca".as_ptr());
+                    *v_8
                 },
-                StringPiece::new_string_ref(&raw const calendar_stdstr),
+                StringPiece::new_string_ref(calendar_stdstr),
                 &raw mut status,
             );
         }
         if Maybe_bool::FromJust_const(&raw const maybe_numberingSystem)
-            && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+            && Intl::IsValidNumberingSystem(numbering_system_str)
         {
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_9 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_9, c"nu".as_ptr());
-                    v_9
+                    rt::local!(v_9, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_9, c"nu".as_ptr());
+                    *v_9
                 },
-                StringPiece::new_string_ref(&raw const numbering_system_str),
+                StringPiece::new_string_ref(numbering_system_str),
                 &raw mut status,
             );
         }
@@ -5620,9 +5594,9 @@ impl JSDateTimeFormat {
         let mut explicit_format_components: i32 = 0;
         // 36. For each row of Table 1, except the header row, do
         let mut has_hour_option: bool = false;
-        let mut skeleton = rt::room!(string);
-        string::ctor(&raw mut skeleton);
-        let _skeleton = rt::guard(&raw mut skeleton);
+        rt::local!(skeleton, string);
+        string::ctor(skeleton);
+        let _skeleton = rt::guard(skeleton);
         let range_1: *const vector_PatternData = GetPatternData(hc);
         for item in rt::each(vector_PatternData::begin(range_1).__i_, vector_PatternData::end_const(range_1).__i_) {
             // Need to read fractionalSecondDigits before reading the timeZoneName
@@ -5652,7 +5626,7 @@ impl JSDateTimeFormat {
                 // Convert fractionalSecondDigits to skeleton.
                 let mut i: i32 = 0;
                 while i < fsd {
-                    string::op_add_assign(&raw mut skeleton, b'S' as i8);
+                    string::op_add_assign(skeleton, b'S' as i8);
                     i = i.wrapping_add(1);
                 }
             }
@@ -5684,7 +5658,7 @@ impl JSDateTimeFormat {
                 }
                 // iii. Set opt.[[<prop>]] to value.
                 string::op_add_assign_string_ref(
-                    &raw mut skeleton,
+                    skeleton,
                     &raw const (*__map_const_iterator_2ba0::op_arrow(
                         &map_const_string_const_string_less::find_string_view_less_0(
                             &raw const (*item).map,
@@ -5940,7 +5914,7 @@ impl JSDateTimeFormat {
             {
                 // 1. For each property name prop of <<*"year"*, *"month"*, *"day"* >>, do
                 // 1. Set formatOptions.[[<<prop>>]] to *"numeric"*.
-                string::op_add_assign_i8_ptr(&raw mut skeleton, c"yMd".as_ptr());
+                string::op_add_assign_i8_ptr(skeleton, c"yMd".as_ptr());
             }
             // 1. If _needDefaults_ is *true* and defaults is either ~time~ or ~all~,
             // then
@@ -5955,16 +5929,16 @@ impl JSDateTimeFormat {
                 // https://unicode.org/reports/tr35/tr35.html#UnicodeHourCycleIdentifier
                 match hc {
                     js_date_time_format_hour_cycle::kH12 => {
-                        string::op_add_assign_i8_ptr(&raw mut skeleton, c"hms".as_ptr());
+                        string::op_add_assign_i8_ptr(skeleton, c"hms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH23 | js_date_time_format_hour_cycle::kUndefined => {
-                        string::op_add_assign_i8_ptr(&raw mut skeleton, c"Hms".as_ptr());
+                        string::op_add_assign_i8_ptr(skeleton, c"Hms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH11 => {
-                        string::op_add_assign_i8_ptr(&raw mut skeleton, c"Kms".as_ptr());
+                        string::op_add_assign_i8_ptr(skeleton, c"Kms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH24 => {
-                        string::op_add_assign_i8_ptr(&raw mut skeleton, c"kms".as_ptr());
+                        string::op_add_assign_i8_ptr(skeleton, c"kms".as_ptr());
                     }
                     _ => {}
                 }
@@ -5978,8 +5952,8 @@ impl JSDateTimeFormat {
                 // Set dateTimeFormat.[[HourCycle]] to undefined.
                 dateTimeFormatHourCycle = js_date_time_format_hour_cycle::kUndefined;
             }
-            rt::large!(skeleton_ustr, UnicodeString);
-            icu_78_ctor_i8_ptr_e511e(skeleton_ustr, string::c_str(&raw const skeleton));
+            rt::local!(skeleton_ustr, UnicodeString);
+            icu_78_ctor_i8_ptr_e511e(skeleton_ustr, string::c_str(skeleton));
             let _skeleton_ustr = rt::guard(skeleton_ustr);
             unique_ptr_SimpleDateFormat::op_assign(
                 &raw mut icu_date_format,
@@ -5994,7 +5968,7 @@ impl JSDateTimeFormat {
             if icu_date_format.get().is_null() {
                 // Remove extensions and try again.
                 {
-                    rt::large_temp!(t_10, Locale);
+                    rt::temp!(t_10, Locale);
                     ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                         t_10.p(),
                         getBaseName(icu_locale),
@@ -6085,9 +6059,9 @@ impl JSDateTimeFormat {
                     setUnicodeKeywordValue(
                         resolved_locale,
                         {
-                            let mut v_13 = rt::room!(StringPiece);
-                            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_13, c"hc".as_ptr());
-                            v_13
+                            rt::local!(v_13, StringPiece);
+                            icu_78_ctor_i8_ptr_0e3bd(v_13, c"hc".as_ptr());
+                            *v_13
                         },
                         StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                         &raw mut status,
@@ -6095,10 +6069,10 @@ impl JSDateTimeFormat {
                 }
             }
         }
-        let mut maybe_locale_str = rt::room!(Maybe_string);
-        Intl::ToLanguageTag(&raw mut maybe_locale_str, resolved_locale);
-        let _maybe_locale_str = rt::guard(&raw mut maybe_locale_str);
-        if Maybe_string::IsEmpty(&raw const maybe_locale_str) {
+        rt::local!(maybe_locale_str, Maybe_string);
+        Intl::ToLanguageTag(maybe_locale_str, resolved_locale);
+        let _maybe_locale_str = rt::guard(maybe_locale_str);
+        if Maybe_string::IsEmpty(maybe_locale_str) {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
         let locale_str: DirectHandle_String_ = {
@@ -6106,7 +6080,7 @@ impl JSDateTimeFormat {
             DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 string::c_str({
-                    Maybe_string::FromJust_const(t_14.p(), &raw const maybe_locale_str);
+                    Maybe_string::FromJust_const(t_14.p(), maybe_locale_str);
                     t_14.live()
                 }),
                 allocation_type::kYoung,
@@ -6211,15 +6185,15 @@ pub unsafe fn FormatMillisecondsByKindToArray(
     x: f64,
     output_source: bool,
 ) -> MaybeDirectHandle_JSArray {
-    let mut fp_iter = rt::room!(FieldPositionIterator);
-    icu_78_ctor_c9646(&raw mut fp_iter);
-    let _fp_iter = rt::guard(&raw mut fp_iter);
+    rt::local!(fp_iter, FieldPositionIterator);
+    icu_78_ctor_c9646(fp_iter);
+    let _fp_iter = rt::guard(fp_iter);
     let mut status: UErrorCode = U_ZERO_ERROR;
     let mut icu_date_format = Managed_SimpleDateFormat::ptr(
         JSDateTimeFormat::icu_simple_date_format(date_time_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
     );
     let _icu_date_format = rt::guard(&raw mut icu_date_format);
-    rt::large!(formatted, optional_UnicodeString);
+    rt::local!(formatted, optional_UnicodeString);
     CallICUFormat(
         formatted,
         Managed_SimpleDateFormat_Ptr::op_deref(&raw mut icu_date_format),
@@ -6230,7 +6204,7 @@ pub unsafe fn FormatMillisecondsByKindToArray(
         JSDateTimeFormat::has_to_locale_string_time_zone(date_time_format.op_arrow().op_arrow().op_arrow()),
         is_plain,
         x,
-        &raw mut fp_iter,
+        fp_iter,
         &raw mut status,
     );
     let _formatted = rt::guard(formatted);
@@ -6271,7 +6245,7 @@ pub unsafe fn FormatMillisecondsByKindToArray(
             isolate,
             optional_UnicodeString::__Cr_value_89267(formatted),
             {
-                ctor_FieldPositionIterator_ref(t_1.p(), &raw const fp_iter);
+                ctor_FieldPositionIterator_ref(t_1.p(), fp_iter);
                 t_1.live()
             },
             output_source,
@@ -6322,14 +6296,14 @@ pub unsafe fn FormatMillisecondsToArray(
     value: f64,
     output_source: bool,
 ) -> MaybeDirectHandle_JSArray {
-    rt::large!(formatted, UnicodeString);
+    rt::local!(formatted, UnicodeString);
     UnicodeString::ctor(formatted);
     let _formatted = rt::guard(formatted);
-    let mut fp_iter = rt::room!(FieldPositionIterator);
-    icu_78_ctor_c9646(&raw mut fp_iter);
-    let _fp_iter = rt::guard(&raw mut fp_iter);
+    rt::local!(fp_iter, FieldPositionIterator);
+    icu_78_ctor_c9646(fp_iter);
+    let _fp_iter = rt::guard(fp_iter);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    format_FieldPositionIterator_ptr(format as *const DateFormat, value, formatted, &raw mut fp_iter, &raw mut status);
+    format_FieldPositionIterator_ptr(format as *const DateFormat, value, formatted, fp_iter, &raw mut status);
     if U_FAILURE(status) != 0 {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -6344,7 +6318,7 @@ pub unsafe fn FormatMillisecondsToArray(
     }
     {
         rt::temp!(t_1, FieldPositionIterator);
-        ctor_FieldPositionIterator_ref(t_1.p(), &raw const fp_iter);
+        ctor_FieldPositionIterator_ref(t_1.p(), fp_iter);
         FieldPositionIteratorToArray(isolate, formatted, t_1.live(), output_source)
     }
 }
@@ -6577,7 +6551,7 @@ pub unsafe fn FormattedToString(
     formatted: *const FormattedValue,
 ) -> optional_MaybeDirectHandle_String_ {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
@@ -6592,18 +6566,14 @@ pub unsafe fn FormattedToString(
         );
         return optional_MaybeDirectHandle_String_::new_NullMaybeType_ref_0(kNullMaybe);
     }
-    let mut cfpos = rt::room!(ConstrainedFieldPosition);
-    icu_78_ctor_c9fb0(&raw mut cfpos);
-    let _cfpos = rt::guard(&raw mut cfpos);
-    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(
-        formatted,
-        &raw mut cfpos,
-        &raw mut status,
-    ) != 0
+    rt::local!(cfpos, ConstrainedFieldPosition);
+    icu_78_ctor_c9fb0(cfpos);
+    let _cfpos = rt::guard(cfpos);
+    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status) != 0
     {
-        if ConstrainedFieldPosition::getCategory(&raw const cfpos) == UFIELD_CATEGORY_DATE_INTERVAL_SPAN as i32 {
+        if ConstrainedFieldPosition::getCategory(cfpos) == UFIELD_CATEGORY_DATE_INTERVAL_SPAN as i32 {
             return {
-                rt::large_temp!(t_1, UnicodeString);
+                rt::temp!(t_1, UnicodeString);
                 ReplaceUnicodeSpaces(t_1.p(), result);
                 optional_MaybeDirectHandle_String_::new_MaybeHandle_String__0(Intl::ToString(isolate, t_1.live()))
             };
@@ -6622,11 +6592,11 @@ pub unsafe fn FormattedDateIntervalToJSArray(
     formatted: *const FormattedValue,
 ) -> optional_MaybeDirectHandle_JSArray {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         ReplaceUnicodeSpaces(t_1.p(), result);
         icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
     };
@@ -6637,49 +6607,36 @@ pub unsafe fn FormattedDateIntervalToJSArray(
         TERMINAL_FAST_ELEMENTS_KIND,
         allocation_type::kYoung,
     ));
-    let mut cfpos = rt::room!(ConstrainedFieldPosition);
-    icu_78_ctor_c9fb0(&raw mut cfpos);
-    let _cfpos = rt::guard(&raw mut cfpos);
+    rt::local!(cfpos, ConstrainedFieldPosition);
+    icu_78_ctor_c9fb0(cfpos);
+    let _cfpos = rt::guard(cfpos);
     let mut index: i32 = 0;
     let mut previous_end_pos: i32 = 0;
-    let mut tracker = rt::room!(Intl_FormatRangeSourceTracker);
-    Intl_FormatRangeSourceTracker::ctor(&raw mut tracker);
+    rt::local!(tracker, Intl_FormatRangeSourceTracker);
+    Intl_FormatRangeSourceTracker::ctor(tracker);
     let mut output_range: bool = false;
-    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(
-        formatted,
-        &raw mut cfpos,
-        &raw mut status,
-    ) != 0
+    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status) != 0
     {
-        let category = ConstrainedFieldPosition::getCategory(&raw const cfpos);
-        let field = ConstrainedFieldPosition::getField(&raw const cfpos);
-        let start = ConstrainedFieldPosition::getStart(&raw const cfpos);
-        let limit = ConstrainedFieldPosition::getLimit(&raw const cfpos);
+        let category = ConstrainedFieldPosition::getCategory(cfpos);
+        let field = ConstrainedFieldPosition::getField(cfpos);
+        let start = ConstrainedFieldPosition::getStart(cfpos);
+        let limit = ConstrainedFieldPosition::getLimit(cfpos);
         if category == UFIELD_CATEGORY_DATE_INTERVAL_SPAN as i32 {
             output_range = true;
-            Intl_FormatRangeSourceTracker::Add(&raw mut tracker, field, start, limit);
+            Intl_FormatRangeSourceTracker::Add(tracker, field, start, limit);
         } else {
             if start > previous_end_pos {
                 // Add "literal" from the previous end position to the start if
                 // necessary.
-                let maybe_added = AddPartForFormatRange(
-                    isolate,
-                    array,
-                    result,
-                    index,
-                    -1,
-                    previous_end_pos,
-                    start,
-                    &raw const tracker,
-                );
+                let maybe_added =
+                    AddPartForFormatRange(isolate, array, result, index, -1, previous_end_pos, start, tracker);
                 if maybe_added.IsEmpty() {
                     return optional_MaybeDirectHandle_JSArray::new_Handle_JSArray_0(Handle_JSArray::new());
                 }
                 previous_end_pos = start;
                 index = index.wrapping_add(1);
             }
-            let maybe_added =
-                AddPartForFormatRange(isolate, array, result, index, field, start, limit, &raw const tracker);
+            let maybe_added = AddPartForFormatRange(isolate, array, result, index, field, start, limit, tracker);
             if maybe_added.IsEmpty() {
                 return optional_MaybeDirectHandle_JSArray::new_Handle_JSArray_0(Handle_JSArray::new());
             }
@@ -6690,8 +6647,7 @@ pub unsafe fn FormattedDateIntervalToJSArray(
     let end = UnicodeString::length(result);
     // Add "literal" in the end if necessary.
     if end > previous_end_pos {
-        let maybe_added =
-            AddPartForFormatRange(isolate, array, result, index, -1, previous_end_pos, end, &raw const tracker);
+        let maybe_added = AddPartForFormatRange(isolate, array, result, index, -1, previous_end_pos, end, tracker);
         if maybe_added.IsEmpty() {
             return optional_MaybeDirectHandle_JSArray::new_Handle_JSArray_0(Handle_JSArray::new());
         }
@@ -6889,15 +6845,9 @@ pub unsafe fn CallICUFormatRange_JSArray_5fbf(
     // We need to format by Calendar because we need the Gregorian change
     // adjustment already in the SimpleDateFormat to set the correct value of date
     // older than Oct 15, 1582.
-    let mut formatted = rt::room!(FormattedDateInterval);
-    formatToValue(
-        &raw mut formatted,
-        format,
-        c1.op_deref_Calendar_ptr_0(),
-        c2.op_deref_Calendar_ptr_0(),
-        &raw mut status,
-    );
-    let _formatted = rt::guard(&raw mut formatted);
+    rt::local!(formatted, FormattedDateInterval);
+    formatToValue(formatted, format, c1.op_deref_Calendar_ptr_0(), c2.op_deref_Calendar_ptr_0(), &raw mut status);
+    let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -6910,7 +6860,7 @@ pub unsafe fn CallICUFormatRange_JSArray_5fbf(
         );
         return optional_MaybeDirectHandle_JSArray::new_NullMaybeType_ref_0(kNullMaybe);
     }
-    FormattedDateIntervalToJSArray(isolate, &raw const formatted.base)
+    FormattedDateIntervalToJSArray(isolate, formatted as *const FormattedValue)
 }
 
 pub unsafe fn CallICUFormatRange_String__FormattedToString(
@@ -6940,15 +6890,9 @@ pub unsafe fn CallICUFormatRange_String__FormattedToString(
     // We need to format by Calendar because we need the Gregorian change
     // adjustment already in the SimpleDateFormat to set the correct value of date
     // older than Oct 15, 1582.
-    let mut formatted = rt::room!(FormattedDateInterval);
-    formatToValue(
-        &raw mut formatted,
-        format,
-        c1.op_deref_Calendar_ptr_0(),
-        c2.op_deref_Calendar_ptr_0(),
-        &raw mut status,
-    );
-    let _formatted = rt::guard(&raw mut formatted);
+    rt::local!(formatted, FormattedDateInterval);
+    formatToValue(formatted, format, c1.op_deref_Calendar_ptr_0(), c2.op_deref_Calendar_ptr_0(), &raw mut status);
+    let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -6961,7 +6905,7 @@ pub unsafe fn CallICUFormatRange_String__FormattedToString(
         );
         return optional_MaybeDirectHandle_String_::new_NullMaybeType_ref_0(kNullMaybe);
     }
-    FormattedToString(isolate, &raw const formatted.base)
+    FormattedToString(isolate, formatted as *const FormattedValue)
 }
 
 pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(

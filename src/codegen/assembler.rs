@@ -78,7 +78,7 @@ use crate::src::heap::factory_base::FactoryBase_LocalFactory;
 use crate::src::heap::heap::Heap;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
-use crate::src::utils::allocation::Malloced;
+use crate::src::utils::allocation::{Malloced, Malloced_TYPE_INFO};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_usize_46d1;
 
@@ -308,7 +308,7 @@ impl AssemblerBase {
     }
 
     pub unsafe fn Print(this: *mut Self, isolate: *mut Isolate) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         Disassembler::Decode(
@@ -731,6 +731,9 @@ impl SlotDescriptor {
     pub unsafe fn new(tag: TrustedPointerTag) -> Self { Self { trusted_pointer_tag_: tag } }
 }
 
+pub static AssemblerBase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal13AssemblerBaseE", Malloced_TYPE_INFO.p()));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerBase_vtable {
@@ -885,9 +888,9 @@ impl AssemblerBase {
             return;
         }
         if (*Self::options(this)).emit_code_comments {
-            let mut comment_str = rt::room!(string);
-            string::ctor_string_view_0(&raw mut comment_str, comment, rt::zeroed!(allocator_i8));
-            let _comment_str = rt::guard(&raw mut comment_str);
+            rt::local!(comment_str, string);
+            string::ctor_string_view_0(comment_str, comment, rt::zeroed!(allocator_i8));
+            let _comment_str = rt::guard(comment_str);
             if loc.to_bool() {
                 {
                     rt::temp!(t_2, string);
@@ -896,13 +899,13 @@ impl AssemblerBase {
                         SourceLocation::ToString(t_2.p(), &raw const loc);
                         t_2.live()
                     });
-                    string::op_add_assign_string_ref(&raw mut comment_str, t_1.live())
+                    string::op_add_assign_string_ref(comment_str, t_1.live())
                 };
             }
             {
                 rt::temp!(t_3, string);
                 CodeCommentsWriter::Add(&raw mut (*this).code_comments_writer_, Self::pc_offset(this) as u32, {
-                    string::__Cr_ctor_string_ref_c350e(t_3.p(), &raw mut comment_str);
+                    string::__Cr_ctor_string_ref_c350e(t_3.p(), comment_str);
                     t_3.live()
                 });
             }

@@ -446,7 +446,7 @@ pub unsafe fn CompileGraph(
     graph: *mut TFGraph,
     schedule: *mut Schedule,
 ) -> Handle_Code {
-    rt::large!(info, OptimizedCompilationInfo);
+    rt::local!(info, OptimizedCompilationInfo);
     OptimizedCompilationInfo::ctor(
         info,
         string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -472,13 +472,13 @@ pub unsafe fn WrapWithCFunction(
     inner: Handle_Code,
     call_descriptor: *mut CallDescriptor,
 ) -> DirectHandle_Code {
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"WrapWithCFunction".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"WrapWithCFunction".as_ptr());
+    let _zone = rt::guard(zone);
     let param_count = CallDescriptor::ParameterCount(call_descriptor) as i32;
-    let mut caller = rt::room!(GraphAndBuilders);
-    GraphAndBuilders::ctor(&raw mut caller, &raw mut zone);
-    let b: *mut GraphAndBuilders = &raw mut caller;
+    rt::local!(caller, GraphAndBuilders);
+    GraphAndBuilders::ctor(caller, zone);
+    let b: *mut GraphAndBuilders = caller;
     let start = TFGraph::NewNode(
         GraphAndBuilders::graph(b),
         CommonOperatorBuilder::Start(GraphAndBuilders::common(b), param_count.wrapping_add(3)),
@@ -490,7 +490,7 @@ pub unsafe fn WrapWithCFunction(
     );
     // Add arguments to the call.
     let args = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-        &raw mut zone,
+        zone,
         param_count.wrapping_add(3) as usize,
     );
     let mut index: i32 = 0;
@@ -532,9 +532,9 @@ pub unsafe fn WrapWithCFunction(
         start,
     );
     TFGraph::SetEnd(GraphAndBuilders::graph(b), ret_);
-    let msig = CallDescriptor::GetMachineSignature(call_descriptor, &raw mut zone);
+    let msig = CallDescriptor::GetMachineSignature(call_descriptor, zone);
     let cdesc = Linkage::GetSimplifiedCDescriptor(
-        &raw mut zone,
+        zone,
         msig,
         base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
         Flags_Property_u8::new_Property(Operator::kNoThrow),
@@ -543,7 +543,7 @@ pub unsafe fn WrapWithCFunction(
         isolate,
         c"wrapper".as_ptr(),
         cdesc,
-        GraphAndBuilders::graph(&raw const caller),
+        GraphAndBuilders::graph(caller),
         std::ptr::null_mut::<Schedule>(),
     ))
 }
@@ -979,55 +979,49 @@ impl Computer_f64 {
         let mut inner = Handle_Code::new();
         {
             // Build the graph for the computation.
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let mut graph = rt::room!(TFGraph);
-            TFGraph::ctor(&raw mut graph, &raw mut zone);
-            rt::large!(raw, RawMachineAssembler);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+            let _zone = rt::guard(zone);
+            rt::local!(graph, TFGraph);
+            TFGraph::ctor(graph, zone);
+            rt::local!(raw, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 raw,
                 isolate,
-                &raw mut graph,
+                graph,
                 desc,
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::kNoFlags,
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(
-                isolate,
-                c"Compute".as_ptr(),
-                desc,
-                &raw mut graph,
-                RawMachineAssembler::ExportForTest(raw),
-            );
+            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
         }
-        let mut csig = rt::room!(CSignatureOf_i32);
-        CSignatureOf_i32::ctor(&raw mut csig);
-        rt::large!(io, ArgsBuffer_f64);
+        rt::local!(csig, CSignatureOf_i32);
+        CSignatureOf_i32::ctor(csig);
+        rt::local!(io, ArgsBuffer_f64);
         ArgsBuffer_f64::ctor(io, num_params, seed);
         {
             // constant mode.
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that passes constants.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_2 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_2 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1035,7 +1029,7 @@ impl Computer_f64 {
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     num_params.wrapping_add(1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1057,15 +1051,15 @@ impl Computer_f64 {
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             let expected: f64 = rt::known(compute)(desc, &raw mut (*io).input as *mut f64);
-            let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+            let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
             let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
             rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
             let _cmp = CmpEQImpl_f64_f64(expected, (*io).output);
@@ -1076,22 +1070,22 @@ impl Computer_f64 {
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that loads from {input}.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_3 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_3 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1100,7 +1094,7 @@ impl Computer_f64 {
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     (kMaxParamCount + 1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1121,16 +1115,16 @@ impl Computer_f64 {
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             for _ in 0..5i32 {
                 let expected: f64 = rt::known(compute)(desc, &raw mut (*io).input as *mut f64);
-                let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+                let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
                 let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
                 rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
                 let _cmp = CmpEQImpl_f64_f64(expected, (*io).output);
@@ -1157,55 +1151,49 @@ impl Computer_f32 {
         let mut inner = Handle_Code::new();
         {
             // Build the graph for the computation.
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let mut graph = rt::room!(TFGraph);
-            TFGraph::ctor(&raw mut graph, &raw mut zone);
-            rt::large!(raw, RawMachineAssembler);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+            let _zone = rt::guard(zone);
+            rt::local!(graph, TFGraph);
+            TFGraph::ctor(graph, zone);
+            rt::local!(raw, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 raw,
                 isolate,
-                &raw mut graph,
+                graph,
                 desc,
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::kNoFlags,
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(
-                isolate,
-                c"Compute".as_ptr(),
-                desc,
-                &raw mut graph,
-                RawMachineAssembler::ExportForTest(raw),
-            );
+            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
         }
-        let mut csig = rt::room!(CSignatureOf_i32);
-        CSignatureOf_i32::ctor(&raw mut csig);
-        rt::large!(io, ArgsBuffer_f32);
+        rt::local!(csig, CSignatureOf_i32);
+        CSignatureOf_i32::ctor(csig);
+        rt::local!(io, ArgsBuffer_f32);
         ArgsBuffer_f32::ctor(io, num_params, seed);
         {
             // constant mode.
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that passes constants.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_2 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_2 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1213,7 +1201,7 @@ impl Computer_f32 {
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     num_params.wrapping_add(1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1235,15 +1223,15 @@ impl Computer_f32 {
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             let expected: f32 = rt::known(compute)(desc, &raw mut (*io).input as *mut f32);
-            let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+            let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
             let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
             rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
             let _cmp = CmpEQImpl_f32_f32(expected, (*io).output);
@@ -1254,22 +1242,22 @@ impl Computer_f32 {
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that loads from {input}.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_3 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_3 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1278,7 +1266,7 @@ impl Computer_f32 {
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     (kMaxParamCount + 1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1299,16 +1287,16 @@ impl Computer_f32 {
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             for _ in 0..5i32 {
                 let expected: f32 = rt::known(compute)(desc, &raw mut (*io).input as *mut f32);
-                let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+                let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
                 let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
                 rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
                 let _cmp = CmpEQImpl_f32_f32(expected, (*io).output);
@@ -1335,55 +1323,49 @@ impl Computer_i32 {
         let mut inner = Handle_Code::new();
         {
             // Build the graph for the computation.
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let mut graph = rt::room!(TFGraph);
-            TFGraph::ctor(&raw mut graph, &raw mut zone);
-            rt::large!(raw, RawMachineAssembler);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+            let _zone = rt::guard(zone);
+            rt::local!(graph, TFGraph);
+            TFGraph::ctor(graph, zone);
+            rt::local!(raw, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 raw,
                 isolate,
-                &raw mut graph,
+                graph,
                 desc,
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::kNoFlags,
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(
-                isolate,
-                c"Compute".as_ptr(),
-                desc,
-                &raw mut graph,
-                RawMachineAssembler::ExportForTest(raw),
-            );
+            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
         }
-        let mut csig = rt::room!(CSignatureOf_i32);
-        CSignatureOf_i32::ctor(&raw mut csig);
-        rt::large!(io, ArgsBuffer_i32);
+        rt::local!(csig, CSignatureOf_i32);
+        CSignatureOf_i32::ctor(csig);
+        rt::local!(io, ArgsBuffer_i32);
         ArgsBuffer_i32::ctor(io, num_params, seed);
         {
             // constant mode.
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that passes constants.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_2 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_2 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1391,7 +1373,7 @@ impl Computer_i32 {
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     num_params.wrapping_add(1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1413,15 +1395,15 @@ impl Computer_i32 {
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             let expected: i32 = rt::known(compute)(desc, &raw mut (*io).input as *mut i32);
-            let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+            let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
             let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
             rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
             let _cmp = CmpEQImpl_i32_i32(expected, (*io).output);
@@ -1432,22 +1414,22 @@ impl Computer_i32 {
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that loads from {input}.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_3 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_3 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1456,7 +1438,7 @@ impl Computer_i32 {
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     (kMaxParamCount + 1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1477,16 +1459,16 @@ impl Computer_i32 {
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             for _ in 0..5i32 {
                 let expected: i32 = rt::known(compute)(desc, &raw mut (*io).input as *mut i32);
-                let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+                let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
                 let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
                 rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
                 let _cmp = CmpEQImpl_i32_i32(expected, (*io).output);
@@ -1513,55 +1495,49 @@ impl Computer_isize {
         let mut inner = Handle_Code::new();
         {
             // Build the graph for the computation.
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let mut graph = rt::room!(TFGraph);
-            TFGraph::ctor(&raw mut graph, &raw mut zone);
-            rt::large!(raw, RawMachineAssembler);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+            let _zone = rt::guard(zone);
+            rt::local!(graph, TFGraph);
+            TFGraph::ctor(graph, zone);
+            rt::local!(raw, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 raw,
                 isolate,
-                &raw mut graph,
+                graph,
                 desc,
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::kNoFlags,
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(
-                isolate,
-                c"Compute".as_ptr(),
-                desc,
-                &raw mut graph,
-                RawMachineAssembler::ExportForTest(raw),
-            );
+            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
         }
-        let mut csig = rt::room!(CSignatureOf_i32);
-        CSignatureOf_i32::ctor(&raw mut csig);
-        rt::large!(io, ArgsBuffer_isize);
+        rt::local!(csig, CSignatureOf_i32);
+        CSignatureOf_i32::ctor(csig);
+        rt::local!(io, ArgsBuffer_isize);
         ArgsBuffer_isize::ctor(io, num_params, seed);
         {
             // constant mode.
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that passes constants.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_2 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_2 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1569,7 +1545,7 @@ impl Computer_isize {
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     num_params.wrapping_add(1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1594,15 +1570,15 @@ impl Computer_isize {
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             let expected: isize = rt::known(compute)(desc, &raw mut (*io).input as *mut isize);
-            let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+            let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
             let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
             rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
             let _cmp = CmpEQImpl_isize_isize(expected, (*io).output);
@@ -1613,22 +1589,22 @@ impl Computer_isize {
             let mut wrapper = DirectHandle_Code::new();
             {
                 // Wrap the above code with a callable function that loads from {input}.
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Run".as_ptr());
-                let _zone_3 = rt::guard(&raw mut zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut zone);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
+                let _zone_3 = rt::guard(zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut zone,
-                    &raw const csig.base.base,
+                    zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -1637,7 +1613,7 @@ impl Computer_isize {
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut zone,
+                    zone,
                     (kMaxParamCount + 1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -1658,16 +1634,16 @@ impl Computer_isize {
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
             for _ in 0..5i32 {
                 let expected: isize = rt::known(compute)(desc, &raw mut (*io).input as *mut isize);
-                let check_seed = CallHelper_i32::Call(&raw mut runnable.base);
+                let check_seed = CallHelper_i32::Call(runnable as *mut CallHelper_i32);
                 let _cmp = CmpEQImpl_i32_i32(seed, check_seed);
                 rt::check!(_cmp, V8_Fatal, c"seed == check_seed");
                 let _cmp = CmpEQImpl_isize_isize(expected, (*io).output);
@@ -1680,13 +1656,13 @@ impl Computer_isize {
 
 pub unsafe fn TestInt32Sub(isolate: *mut Isolate, desc: *mut CallDescriptor) {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestInt32Sub".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let mut inner = rt::room!(GraphAndBuilders);
-    GraphAndBuilders::ctor(&raw mut inner, &raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"TestInt32Sub".as_ptr());
+    let _zone = rt::guard(zone);
+    rt::local!(inner, GraphAndBuilders);
+    GraphAndBuilders::ctor(inner, zone);
     // Build the add function.
-    let b: *mut GraphAndBuilders = &raw mut inner;
+    let b: *mut GraphAndBuilders = inner;
     let start =
         TFGraph::NewNode(GraphAndBuilders::graph(b), CommonOperatorBuilder::Start(GraphAndBuilders::common(b), 5));
     TFGraph::SetStart(GraphAndBuilders::graph(b), start);
@@ -1723,24 +1699,19 @@ pub unsafe fn TestInt32Sub(isolate: *mut Isolate, desc: *mut CallDescriptor) {
         isolate,
         c"Int32Sub".as_ptr(),
         desc,
-        GraphAndBuilders::graph(&raw const inner),
+        GraphAndBuilders::graph(inner),
         std::ptr::null_mut::<Schedule>(),
     );
     let wrapper = WrapWithCFunction(isolate, inner_code, desc);
-    let msig = CallDescriptor::GetMachineSignature(desc, &raw mut zone);
-    let mut runnable = rt::room!(CodeRunner_i32);
-    CodeRunner_i32::ctor(
-        &raw mut runnable,
-        isolate,
-        wrapper,
-        CSignature::FromMachine(&raw mut zone, msig) as *mut MachineSignature,
-    );
+    let msig = CallDescriptor::GetMachineSignature(desc, zone);
+    rt::local!(runnable, CodeRunner_i32);
+    CodeRunner_i32::ctor(runnable, isolate, wrapper, CSignature::FromMachine(zone, msig) as *mut MachineSignature);
     let range_1 = ValueHelper::int32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let range_2 = ValueHelper::int32_vector();
         for j in rt::values(range_2.begin(), range_2.end()) {
             let expected = (i as u32).wrapping_sub(j as u32) as i32;
-            let result = CallHelper_i32::Call_i32_i32(&raw mut runnable.base, i, j);
+            let result = CallHelper_i32::Call_i32_i32(runnable as *mut CallHelper_i32, i, j);
             let _cmp = CmpEQImpl_i32_i32(expected, result);
             rt::check!(_cmp, V8_Fatal, c"expected == result");
         }
@@ -1749,22 +1720,22 @@ pub unsafe fn TestInt32Sub(isolate: *mut Isolate, desc: *mut CallDescriptor) {
 
 pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) {
     let kNumParams: i32 = 20;
-    rt::large!(input, [i32; 20]);
-    rt::large!(output, [i32; 20]);
+    rt::local!(input, [i32; 20]);
+    rt::local!(output, [i32; 20]);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut inner = Handle_Code::new();
     {
         // Writes all parameters into the output buffer.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, &raw mut zone);
-        rt::large!(raw, RawMachineAssembler);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, zone);
+        rt::local!(raw, RawMachineAssembler);
         RawMachineAssembler::ctor(
             raw,
             isolate,
-            &raw mut graph,
+            graph,
             desc,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
@@ -1783,35 +1754,30 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
             );
         }
         RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, 42));
-        inner = CompileGraph(
-            isolate,
-            c"CopyTwentyInt32".as_ptr(),
-            desc,
-            &raw mut graph,
-            RawMachineAssembler::ExportForTest(raw),
-        );
+        inner =
+            CompileGraph(isolate, c"CopyTwentyInt32".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
     }
-    let mut csig = rt::room!(CSignatureOf_i32);
-    CSignatureOf_i32::ctor(&raw mut csig);
+    rt::local!(csig, CSignatureOf_i32);
+    CSignatureOf_i32::ctor(csig);
     let mut wrapper = DirectHandle_Code::new();
     {
         // Loads parameters from the input buffer and calls the above code.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
-        let _zone_2 = rt::guard(&raw mut zone);
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, &raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
+        let _zone_2 = rt::guard(zone);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, zone);
         let cdesc = Linkage::GetSimplifiedCDescriptor(
-            &raw mut zone,
-            &raw const csig.base.base,
+            zone,
+            &raw const (*csig).base.base,
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
             Flags_Property_u8::new_Property(Operator::kNoThrow),
         );
-        rt::large!(raw, RawMachineAssembler);
+        rt::local!(raw, RawMachineAssembler);
         RawMachineAssembler::ctor(
             raw,
             isolate,
-            &raw mut graph,
+            graph,
             cdesc,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
@@ -1820,7 +1786,7 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         let base = RawMachineAssembler::PointerConstant(raw, input as *mut rt::c_void);
         let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(inner));
         let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-            &raw mut zone,
+            zone,
             JSParameterCount(kNumParams) as usize,
         );
         let mut input_count: i32 = 0;
@@ -1841,12 +1807,12 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
             isolate,
             c"CopyTwentyInt32-wrapper".as_ptr(),
             cdesc,
-            &raw mut graph,
+            graph,
             RawMachineAssembler::ExportForTest(raw),
         ));
     }
-    let mut runnable = rt::room!(CodeRunner_i32);
-    CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
+    rt::local!(runnable, CodeRunner_i32);
+    CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
     // Run the code, checking it correctly implements the memcpy.
     for i in 0..5i32 {
         let base: u32 = 1111111111u32.wrapping_mul(i as u32);
@@ -1854,7 +1820,7 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
             *(input as *mut i32).offset(j as isize) = base.wrapping_add(13i32.wrapping_mul(j) as u32) as i32;
         }
         rt::memset_inline(output as *mut rt::c_void, 0i32, size_of::<[i32; 20]>());
-        let _cmp = CmpEQImpl_i32_i32(42, CallHelper_i32::Call(&raw mut runnable.base));
+        let _cmp = CmpEQImpl_i32_i32(42, CallHelper_i32::Call(runnable as *mut CallHelper_i32));
         rt::check!(_cmp, V8_Fatal, c"42 == runnable.Call()");
         for j in 0..kNumParams {
             let _cmp =
@@ -1866,28 +1832,25 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
 
 pub unsafe fn Test_RunInt32SubWithRet(isolate: *mut Isolate, retreg: i32) {
     let mut sig = Int32Signature::new(2);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_RunInt32SubWithRet".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_RunInt32SubWithRet".as_ptr());
+    let _zone = rt::guard(zone);
     let mut pairs = RegisterPairs::new();
     while Pairs::More(&raw mut pairs.base) {
         let mut parray = rt::room!([i32; 2]);
         let mut rarray: [i32; 1] = [retreg];
         Pairs::Next(&raw mut pairs.base, &raw mut parray[0], &raw mut parray[1], false);
-        let mut params = rt::room!(Allocator);
-        Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
-        let _params = rt::guard(&raw mut params);
-        let mut rets = rt::room!(Allocator);
-        Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-        let _rets = rt::guard(&raw mut rets);
-        let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-        TestInt32Sub(
-            isolate,
-            RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature),
-        );
+        rt::local!(params, Allocator);
+        Allocator::ctor(params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
+        let _params = rt::guard(params);
+        rt::local!(rets, Allocator);
+        Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+        let _rets = rt::guard(rets);
+        let mut config = RegisterConfig::new(params, rets);
+        TestInt32Sub(isolate, RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature));
     }
 }
 
@@ -1964,23 +1927,23 @@ pub unsafe fn Test_Int32_WeightedSum_of_size(isolate: *mut Isolate, count: i32) 
     let mut sig = Int32Signature::new(count);
     for p0 in 0..RegisterBase_Register_16::kNumRegisters as i32 {
         if RegisterConfiguration::IsAllocatableGeneralCode(RegisterConfiguration::Default_(), p0) {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_WeightedSum_of_size".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"Test_Int32_WeightedSum_of_size".as_ptr());
+            let _zone = rt::guard(zone);
             let mut parray: [i32; 1] = [p0];
             let mut rarray: [i32; 1] =
                 [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             Run_Computation_i32(
                 isolate,
                 desc,
@@ -2479,23 +2442,23 @@ pub unsafe fn RunSelect_isize_1(isolate: *mut Isolate, desc: *mut CallDescriptor
 pub unsafe fn Test_Int32_Select_0(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 0 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_0(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2504,23 +2467,23 @@ pub unsafe fn Test_Int32_Select_0(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_11(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 11 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_11(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2529,23 +2492,23 @@ pub unsafe fn Test_Int32_Select_11(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_15(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 15 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_15(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2554,23 +2517,23 @@ pub unsafe fn Test_Int32_Select_15(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_19(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 19 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_19(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2579,23 +2542,23 @@ pub unsafe fn Test_Int32_Select_19(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_1(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 1 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_1(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2604,23 +2567,23 @@ pub unsafe fn Test_Int32_Select_1(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_2(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 2 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_2(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2629,23 +2592,23 @@ pub unsafe fn Test_Int32_Select_2(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_3(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 3 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_3(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2654,23 +2617,23 @@ pub unsafe fn Test_Int32_Select_3(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_45(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 45 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_45(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2679,23 +2642,23 @@ pub unsafe fn Test_Int32_Select_45(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_4(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 4 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_4(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2704,23 +2667,23 @@ pub unsafe fn Test_Int32_Select_4(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_5(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 5 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_5(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2729,23 +2692,23 @@ pub unsafe fn Test_Int32_Select_5(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_62(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 62 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_62(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2754,23 +2717,23 @@ pub unsafe fn Test_Int32_Select_62(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_63(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 63 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_63(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2779,23 +2742,23 @@ pub unsafe fn Test_Int32_Select_63(isolate: *mut Isolate) {
 pub unsafe fn Test_Int32_Select_6(isolate: *mut Isolate) {
     let mut parray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
     let mut rarray: [i32; 1] = [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
-    let mut params = rt::room!(Allocator);
-    Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _params = rt::guard(&raw mut params);
-    let mut rets = rt::room!(Allocator);
-    Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-    let _rets = rt::guard(&raw mut rets);
-    let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"Test_Int32_Select".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(params, Allocator);
+    Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _params = rt::guard(params);
+    rt::local!(rets, Allocator);
+    Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+    let _rets = rt::guard(rets);
+    let mut config = RegisterConfig::new(params, rets);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"Test_Int32_Select".as_ptr());
+    let _zone = rt::guard(zone);
     let mut i: i32 = 6 + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         RunSelect_i32_6(isolate, desc);
         i = i.wrapping_add(1);
     }
@@ -2809,29 +2772,24 @@ pub unsafe fn Build_Select_With_Call_f64_0(desc: *mut CallDescriptor, raw: *mut 
     {
         let isolate = RawMachineAssembler::isolate(raw);
         // Build the actual select.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Build_Select_With_Call".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, &raw mut zone);
-        rt::large!(r, RawMachineAssembler);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"Build_Select_With_Call".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, zone);
+        rt::local!(r, RawMachineAssembler);
         RawMachineAssembler::ctor(
             r,
             isolate,
-            &raw mut graph,
+            graph,
             desc,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         RawMachineAssembler::Return(r, RawMachineAssembler::Parameter(r, 0));
-        inner = CompileGraph(
-            isolate,
-            c"Select-indirection".as_ptr(),
-            desc,
-            &raw mut graph,
-            RawMachineAssembler::ExportForTest(r),
-        );
+        inner =
+            CompileGraph(isolate, c"Select-indirection".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(r));
         rt::check!(!inner.base.is_null(), V8_Fatal, c"!inner.is_null()");
         rt::check!(IsCode_Tagged_HeapObject(inner.op_deref().base), V8_Fatal, c"IsCode(*inner)");
     }
@@ -2864,29 +2822,24 @@ pub unsafe fn Build_Select_With_Call_f64_1(desc: *mut CallDescriptor, raw: *mut 
     {
         let isolate = RawMachineAssembler::isolate(raw);
         // Build the actual select.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Build_Select_With_Call".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, &raw mut zone);
-        rt::large!(r, RawMachineAssembler);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"Build_Select_With_Call".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, zone);
+        rt::local!(r, RawMachineAssembler);
         RawMachineAssembler::ctor(
             r,
             isolate,
-            &raw mut graph,
+            graph,
             desc,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         RawMachineAssembler::Return(r, RawMachineAssembler::Parameter(r, 1));
-        inner = CompileGraph(
-            isolate,
-            c"Select-indirection".as_ptr(),
-            desc,
-            &raw mut graph,
-            RawMachineAssembler::ExportForTest(r),
-        );
+        inner =
+            CompileGraph(isolate, c"Select-indirection".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(r));
         rt::check!(!inner.base.is_null(), V8_Fatal, c"!inner.is_null()");
         rt::check!(IsCode_Tagged_HeapObject(inner.op_deref().base), V8_Fatal, c"IsCode(*inner)");
     }
@@ -2931,83 +2884,76 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
     ];
     let mut rarray_fp: [i32; 1] =
         [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-    let mut palloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
-    let _palloc = rt::guard(&raw mut palloc);
-    let mut ralloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
-    let _ralloc = rt::guard(&raw mut ralloc);
-    let mut config = RegisterConfig::new(&raw mut palloc, &raw mut ralloc);
+    rt::local!(palloc, Allocator);
+    Allocator::ctor(palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
+    let _palloc = rt::guard(palloc);
+    rt::local!(ralloc, Allocator);
+    Allocator::ctor(ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
+    let _ralloc = rt::guard(ralloc);
+    let mut config = RegisterConfig::new(palloc, ralloc);
     for which in 0..num_params {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"MixedParamTest".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"MixedParamTest".as_ptr());
+        let _zone = rt::guard(zone);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut builder =
-            SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, num_params as usize);
+        let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, num_params as usize);
         SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, *params.offset(which as isize));
         for j in 0..num_params {
             SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, *params.offset(j as isize));
         }
         let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, sig);
+        let desc = RegisterConfig::Create(&raw mut config, zone, sig);
         let mut select = Handle_Code::new();
         {
             // build the select.
-            let mut select_zone = rt::room!(Zone);
-            Zone::ctor(&raw mut select_zone, &raw mut allocator, c"MixedParamTest".as_ptr());
-            let _select_zone = rt::guard(&raw mut select_zone);
-            let mut graph = rt::room!(TFGraph);
-            TFGraph::ctor(&raw mut graph, &raw mut select_zone);
-            rt::large!(raw, RawMachineAssembler);
+            rt::local!(select_zone, Zone);
+            Zone::ctor(select_zone, allocator, c"MixedParamTest".as_ptr());
+            let _select_zone = rt::guard(select_zone);
+            rt::local!(graph, TFGraph);
+            TFGraph::ctor(graph, select_zone);
+            rt::local!(raw, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 raw,
                 isolate,
-                &raw mut graph,
+                graph,
                 desc,
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::kNoFlags,
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             RawMachineAssembler::Return(raw, RawMachineAssembler::Parameter(raw, which as usize));
-            select = CompileGraph(
-                isolate,
-                c"Compute".as_ptr(),
-                desc,
-                &raw mut graph,
-                RawMachineAssembler::ExportForTest(raw),
-            );
+            select = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
         }
         {
             // call the select.
             let mut wrapper = DirectHandle_Code::new();
             let mut expected_ret: i32 = 0;
-            rt::large!(bytes, [i8; 8]);
-            rt::large!(output, rt::Align8<[i8; 8]>);
+            rt::local!(bytes, [i8; 8]);
+            rt::local!(output, rt::Align8<[i8; 8]>);
             let mut expected_size: i32 = 0;
-            let mut csig = rt::room!(CSignatureOf_i32);
-            CSignatureOf_i32::ctor(&raw mut csig);
+            rt::local!(csig, CSignatureOf_i32);
+            CSignatureOf_i32::ctor(csig);
             {
                 // Wrap the select code with a callable function that passes constants.
-                let mut wrap_zone = rt::room!(Zone);
-                Zone::ctor(&raw mut wrap_zone, &raw mut allocator, c"MixedParamTest".as_ptr());
-                let _wrap_zone = rt::guard(&raw mut wrap_zone);
-                let mut graph = rt::room!(TFGraph);
-                TFGraph::ctor(&raw mut graph, &raw mut wrap_zone);
+                rt::local!(wrap_zone, Zone);
+                Zone::ctor(wrap_zone, allocator, c"MixedParamTest".as_ptr());
+                let _wrap_zone = rt::guard(wrap_zone);
+                rt::local!(graph, TFGraph);
+                TFGraph::ctor(graph, wrap_zone);
                 let cdesc = Linkage::GetSimplifiedCDescriptor(
-                    &raw mut wrap_zone,
-                    &raw const csig.base.base,
+                    wrap_zone,
+                    &raw const (*csig).base.base,
                     base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
                     Flags_Property_u8::new_Property(Operator::kNoThrow),
                 );
-                rt::large!(raw, RawMachineAssembler);
+                rt::local!(raw, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     raw,
                     isolate,
-                    &raw mut graph,
+                    graph,
                     cdesc,
                     MachineType::PointerRepresentation(),
                     MachineOperatorBuilder::kNoFlags,
@@ -3015,7 +2961,7 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle_HeapObject::new_Code(select));
                 let inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                    &raw mut wrap_zone,
+                    wrap_zone,
                     num_params.wrapping_add(1) as usize,
                 );
                 let mut input_count: i32 = 0;
@@ -3078,13 +3024,13 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
                     isolate,
                     c"Select-mixed-wrapper-const".as_ptr(),
                     cdesc,
-                    &raw mut graph,
+                    graph,
                     RawMachineAssembler::ExportForTest(raw),
                 ));
             }
-            let mut runnable = rt::room!(CodeRunner_i32);
-            CodeRunner_i32::ctor(&raw mut runnable, isolate, wrapper, &raw mut csig.base.base);
-            let _cmp = CmpEQImpl_i32_i32(expected_ret, CallHelper_i32::Call(&raw mut runnable.base));
+            rt::local!(runnable, CodeRunner_i32);
+            CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
+            let _cmp = CmpEQImpl_i32_i32(expected_ret, CallHelper_i32::Call(runnable as *mut CallHelper_i32));
             rt::check!(_cmp, V8_Fatal, c"expected_ret == runnable.Call()");
             for i in 0..expected_size {
                 let _cmp = CmpEQImpl_i32_i32(
@@ -3136,18 +3082,18 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
     ];
     let mut rarray_fp: [i32; 1] =
         [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-    let mut palloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
-    let _palloc = rt::guard(&raw mut palloc);
-    let mut ralloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
-    let _ralloc = rt::guard(&raw mut ralloc);
-    let mut config = RegisterConfig::new(&raw mut palloc, &raw mut ralloc);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(palloc, Allocator);
+    Allocator::ctor(palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
+    let _palloc = rt::guard(palloc);
+    rt::local!(ralloc, Allocator);
+    Allocator::ctor(ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
+    let _ralloc = rt::guard(ralloc);
+    let mut config = RegisterConfig::new(palloc, ralloc);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
+    let _zone = rt::guard(zone);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, 12);
+    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, 12);
     SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Int32());
     for _ in 0..10i32 {
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Int32());
@@ -3155,17 +3101,17 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, slot_type);
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
     let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
-    let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, sig);
+    let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
     let mut inner = Handle_Code::new();
-    let mut graph = rt::room!(TFGraph);
-    TFGraph::ctor(&raw mut graph, &raw mut zone);
-    rt::large!(g, RawMachineAssembler);
+    rt::local!(graph, TFGraph);
+    TFGraph::ctor(graph, zone);
+    rt::local!(g, RawMachineAssembler);
     RawMachineAssembler::ctor(
         g,
         isolate,
-        &raw mut graph,
+        graph,
         desc,
         MachineType::PointerRepresentation(),
         MachineOperatorBuilder::kNoFlags,
@@ -3179,10 +3125,10 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, &raw mut graph, RawMachineAssembler::ExportForTest(g));
+    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
-    rt::large!(f, BufferedRawMachineAssemblerTester_f64);
-    BufferedRawMachineAssemblerTester_f64::ctor_MachineType(f, isolate, &raw mut zone, slot_type);
+    rt::local!(f, BufferedRawMachineAssemblerTester_f64);
+    BufferedRawMachineAssemblerTester_f64::ctor_MachineType(f, isolate, zone, slot_type);
     let _f = rt::guard(f);
     let target = RawMachineAssembler::HeapConstant(
         &raw mut (*f).base.base_RawMachineAssembler,
@@ -3193,7 +3139,7 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
         slot_type.representation(),
         0,
     );
-    rt::large!(nodes, [*mut Node; 14]);
+    rt::local!(nodes, [*mut Node; 14]);
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -3247,18 +3193,18 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
     ];
     let mut rarray_fp: [i32; 1] =
         [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-    let mut palloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
-    let _palloc = rt::guard(&raw mut palloc);
-    let mut ralloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
-    let _ralloc = rt::guard(&raw mut ralloc);
-    let mut config = RegisterConfig::new(&raw mut palloc, &raw mut ralloc);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(palloc, Allocator);
+    Allocator::ctor(palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
+    let _palloc = rt::guard(palloc);
+    rt::local!(ralloc, Allocator);
+    Allocator::ctor(ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
+    let _ralloc = rt::guard(ralloc);
+    let mut config = RegisterConfig::new(palloc, ralloc);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
+    let _zone = rt::guard(zone);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, 12);
+    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, 12);
     SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Int32());
     for _ in 0..10i32 {
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Int32());
@@ -3266,17 +3212,17 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, slot_type);
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
     let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
-    let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, sig);
+    let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
     let mut inner = Handle_Code::new();
-    let mut graph = rt::room!(TFGraph);
-    TFGraph::ctor(&raw mut graph, &raw mut zone);
-    rt::large!(g, RawMachineAssembler);
+    rt::local!(graph, TFGraph);
+    TFGraph::ctor(graph, zone);
+    rt::local!(g, RawMachineAssembler);
     RawMachineAssembler::ctor(
         g,
         isolate,
-        &raw mut graph,
+        graph,
         desc,
         MachineType::PointerRepresentation(),
         MachineOperatorBuilder::kNoFlags,
@@ -3290,10 +3236,10 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, &raw mut graph, RawMachineAssembler::ExportForTest(g));
+    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
-    rt::large!(f, BufferedRawMachineAssemblerTester_f32);
-    BufferedRawMachineAssemblerTester_f32::ctor_MachineType(f, isolate, &raw mut zone, slot_type);
+    rt::local!(f, BufferedRawMachineAssemblerTester_f32);
+    BufferedRawMachineAssemblerTester_f32::ctor_MachineType(f, isolate, zone, slot_type);
     let _f = rt::guard(f);
     let target = RawMachineAssembler::HeapConstant(
         &raw mut (*f).base.base_RawMachineAssembler,
@@ -3304,7 +3250,7 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
         slot_type.representation(),
         0,
     );
-    rt::large!(nodes, [*mut Node; 14]);
+    rt::local!(nodes, [*mut Node; 14]);
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -3358,18 +3304,18 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
     ];
     let mut rarray_fp: [i32; 1] =
         [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-    let mut palloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
-    let _palloc = rt::guard(&raw mut palloc);
-    let mut ralloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
-    let _ralloc = rt::guard(&raw mut ralloc);
-    let mut config = RegisterConfig::new(&raw mut palloc, &raw mut ralloc);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(palloc, Allocator);
+    Allocator::ctor(palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
+    let _palloc = rt::guard(palloc);
+    rt::local!(ralloc, Allocator);
+    Allocator::ctor(ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
+    let _ralloc = rt::guard(ralloc);
+    let mut config = RegisterConfig::new(palloc, ralloc);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
+    let _zone = rt::guard(zone);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, 12);
+    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, 12);
     SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Int32());
     for _ in 0..10i32 {
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Int32());
@@ -3377,17 +3323,17 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, slot_type);
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
     let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
-    let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, sig);
+    let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
     let mut inner = Handle_Code::new();
-    let mut graph = rt::room!(TFGraph);
-    TFGraph::ctor(&raw mut graph, &raw mut zone);
-    rt::large!(g, RawMachineAssembler);
+    rt::local!(graph, TFGraph);
+    TFGraph::ctor(graph, zone);
+    rt::local!(g, RawMachineAssembler);
     RawMachineAssembler::ctor(
         g,
         isolate,
-        &raw mut graph,
+        graph,
         desc,
         MachineType::PointerRepresentation(),
         MachineOperatorBuilder::kNoFlags,
@@ -3401,10 +3347,10 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, &raw mut graph, RawMachineAssembler::ExportForTest(g));
+    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
-    rt::large!(f, BufferedRawMachineAssemblerTester_i32);
-    BufferedRawMachineAssemblerTester_i32::ctor_MachineType(f, isolate, &raw mut zone, slot_type);
+    rt::local!(f, BufferedRawMachineAssemblerTester_i32);
+    BufferedRawMachineAssemblerTester_i32::ctor_MachineType(f, isolate, zone, slot_type);
     let _f = rt::guard(f);
     let target = RawMachineAssembler::HeapConstant(
         &raw mut (*f).base.base_RawMachineAssembler,
@@ -3415,7 +3361,7 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
         slot_type.representation(),
         0,
     );
-    rt::large!(nodes, [*mut Node; 14]);
+    rt::local!(nodes, [*mut Node; 14]);
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -3469,18 +3415,18 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
     ];
     let mut rarray_fp: [i32; 1] =
         [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-    let mut palloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
-    let _palloc = rt::guard(&raw mut palloc);
-    let mut ralloc = rt::room!(Allocator);
-    Allocator::ctor(&raw mut ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
-    let _ralloc = rt::guard(&raw mut ralloc);
-    let mut config = RegisterConfig::new(&raw mut palloc, &raw mut ralloc);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(palloc, Allocator);
+    Allocator::ctor(palloc, &raw mut parray_gp as *mut i32, 2, &raw mut parray_fp as *mut i32, 2);
+    let _palloc = rt::guard(palloc);
+    rt::local!(ralloc, Allocator);
+    Allocator::ctor(ralloc, &raw mut rarray_gp as *mut i32, 1, &raw mut rarray_fp as *mut i32, 1);
+    let _ralloc = rt::guard(ralloc);
+    let mut config = RegisterConfig::new(palloc, ralloc);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"TestStackSlot".as_ptr());
+    let _zone = rt::guard(zone);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, 12);
+    let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, 12);
     SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Int32());
     for _ in 0..10i32 {
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Int32());
@@ -3488,17 +3434,17 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, slot_type);
     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
     let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
-    let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, sig);
+    let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
     let mut inner = Handle_Code::new();
-    let mut graph = rt::room!(TFGraph);
-    TFGraph::ctor(&raw mut graph, &raw mut zone);
-    rt::large!(g, RawMachineAssembler);
+    rt::local!(graph, TFGraph);
+    TFGraph::ctor(graph, zone);
+    rt::local!(g, RawMachineAssembler);
     RawMachineAssembler::ctor(
         g,
         isolate,
-        &raw mut graph,
+        graph,
         desc,
         MachineType::PointerRepresentation(),
         MachineOperatorBuilder::kNoFlags,
@@ -3512,10 +3458,10 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, &raw mut graph, RawMachineAssembler::ExportForTest(g));
+    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
-    rt::large!(f, BufferedRawMachineAssemblerTester_isize);
-    BufferedRawMachineAssemblerTester_isize::ctor_MachineType(f, isolate, &raw mut zone, slot_type);
+    rt::local!(f, BufferedRawMachineAssemblerTester_isize);
+    BufferedRawMachineAssemblerTester_isize::ctor_MachineType(f, isolate, zone, slot_type);
     let _f = rt::guard(f);
     let target = RawMachineAssembler::HeapConstant(
         &raw mut (*f).base.base_RawMachineAssembler,
@@ -3526,7 +3472,7 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
         slot_type.representation(),
         0,
     );
-    rt::large!(nodes, [*mut Node; 14]);
+    rt::local!(nodes, [*mut Node; 14]);
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -5752,25 +5698,25 @@ impl RunNativeCallsTest_Run_Int32Sub_all_allocatable_single_Test {
         let mut sig = Int32Signature::new(2);
         let mut pairs = RegisterPairs::new();
         while Pairs::More(&raw mut pairs.base) {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let mut parray = rt::room!([i32; 1]);
             let mut rarray = rt::room!([i32; 1]);
             Pairs::Next(&raw mut pairs.base, &raw mut rarray[0], &raw mut parray[0], true);
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, &raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
             TestInt32Sub(
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature),
+                RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature),
             );
         }
     }
@@ -5878,26 +5824,26 @@ impl RunNativeCallsTest_Run_CopyTwentyInt32_all_allocatable_pairs_Test {
         let mut sig = Int32Signature::new(20);
         let mut pairs = RegisterPairs::new();
         while Pairs::More(&raw mut pairs.base) {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let mut parray = rt::room!([i32; 2]);
             let mut rarray: [i32; 1] =
                 [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
             Pairs::Next(&raw mut pairs.base, &raw mut parray[0], &raw mut parray[1], false);
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
             CopyTwentyInt32(
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature),
+                RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature),
             );
         }
     }
@@ -8297,23 +8243,23 @@ impl RunNativeCallsTest_Int64Select_registers_Test {
             [RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0)];
         let mut sig = ArgsBuffer_isize_Sig::new(2);
         let mut pairs = RegisterPairs::new();
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         while Pairs::More(&raw mut pairs.base) {
             let mut parray = rt::room!([i32; 2]);
             Pairs::Next(&raw mut pairs.base, &raw mut parray[0], &raw mut parray[1], false);
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, &raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, &raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             RunSelect_isize_0(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_isize_1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
         }
@@ -8428,23 +8374,23 @@ impl RunNativeCallsTest_Float32Select_registers_Test {
         // first, and remaps it to an (even-numbered) S register if a Float32 was
         // requested (see wasm::LinkageAllocator::NextFpReg).
         let mut pairs = Float64RegisterPairs::new();
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         while Pairs::More(&raw mut pairs.base) {
             let mut parray = rt::room!([i32; 2]);
             Pairs::Next(&raw mut pairs.base, &raw mut parray[0], &raw mut parray[1], false);
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             RunSelect_f32_0(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f32_1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
         }
@@ -8557,23 +8503,23 @@ impl RunNativeCallsTest_Float64Select_registers_Test {
             [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
         let mut sig = ArgsBuffer_f64_Sig::new(2);
         let mut pairs = Float64RegisterPairs::new();
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         while Pairs::More(&raw mut pairs.base) {
             let mut parray = rt::room!([i32; 2]);
             Pairs::Next(&raw mut pairs.base, &raw mut parray[0], &raw mut parray[1], false);
-            let mut params = rt::room!(Allocator);
-            Allocator::ctor(&raw mut params, std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2);
-            let _params = rt::guard(&raw mut params);
-            let mut rets = rt::room!(Allocator);
-            Allocator::ctor(&raw mut rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
-            let _rets = rt::guard(&raw mut rets);
-            let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            rt::local!(params, Allocator);
+            Allocator::ctor(params, std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2);
+            let _params = rt::guard(params);
+            rt::local!(rets, Allocator);
+            Allocator::ctor(rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
+            let _rets = rt::guard(rets);
+            let mut config = RegisterConfig::new(params, rets);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             RunSelect_f64_0(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f64_1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
         }
@@ -8680,22 +8626,22 @@ impl RunNativeCallsTest_Float32Select_stack_params_return_reg_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut rarray: [i32; 1] =
             [RegisterConfiguration::GetAllocatableFloatCode(RegisterConfiguration::Default_(), 0)];
-        let mut params = rt::room!(Allocator);
-        Allocator::ctor(&raw mut params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
-        let _params = rt::guard(&raw mut params);
-        let mut rets = rt::room!(Allocator);
-        Allocator::ctor(&raw mut rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
-        let _rets = rt::guard(&raw mut rets);
-        let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(params, Allocator);
+        Allocator::ctor(params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
+        let _params = rt::guard(params);
+        rt::local!(rets, Allocator);
+        Allocator::ctor(rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
+        let _rets = rt::guard(rets);
+        let mut config = RegisterConfig::new(params, rets);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         for count in 1..6i32 {
             let mut sig = ArgsBuffer_f32_Sig::new(count);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             RunSelect_f32_0(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f32_1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f32_2(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
@@ -8807,22 +8753,22 @@ impl RunNativeCallsTest_Float64Select_stack_params_return_reg_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut rarray: [i32; 1] =
             [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-        let mut params = rt::room!(Allocator);
-        Allocator::ctor(&raw mut params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
-        let _params = rt::guard(&raw mut params);
-        let mut rets = rt::room!(Allocator);
-        Allocator::ctor(&raw mut rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
-        let _rets = rt::guard(&raw mut rets);
-        let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(params, Allocator);
+        Allocator::ctor(params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
+        let _params = rt::guard(params);
+        rt::local!(rets, Allocator);
+        Allocator::ctor(rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
+        let _rets = rt::guard(rets);
+        let mut config = RegisterConfig::new(params, rets);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         for count in 1..6i32 {
             let mut sig = ArgsBuffer_f64_Sig::new(count);
-            let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+            let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             RunSelect_f64_0(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f64_1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
             RunSelect_f64_2(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), desc);
@@ -8933,21 +8879,21 @@ impl RunNativeCallsTest_Float64StackParamsToStackParams_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut rarray: [i32; 1] =
             [RegisterConfiguration::GetAllocatableDoubleCode(RegisterConfiguration::Default_(), 0)];
-        let mut params = rt::room!(Allocator);
-        Allocator::ctor(&raw mut params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
-        let _params = rt::guard(&raw mut params);
-        let mut rets = rt::room!(Allocator);
-        Allocator::ctor(&raw mut rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
-        let _rets = rt::guard(&raw mut rets);
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(params, Allocator);
+        Allocator::ctor(params, std::ptr::null_mut::<i32>(), 0, std::ptr::null_mut::<i32>(), 0);
+        let _params = rt::guard(params);
+        rt::local!(rets, Allocator);
+        Allocator::ctor(rets, std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1);
+        let _rets = rt::guard(rets);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let mut sig = ArgsBuffer_f64_Sig::new(2);
-        let mut config = RegisterConfig::new(&raw mut params, &raw mut rets);
-        let desc = RegisterConfig::Create(&raw mut config, &raw mut zone, &raw mut sig as *mut MachineSignature);
+        let mut config = RegisterConfig::new(params, rets);
+        let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         Run_Computation_f64(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             desc,

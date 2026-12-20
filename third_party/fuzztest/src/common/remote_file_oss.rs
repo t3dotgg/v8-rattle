@@ -220,8 +220,8 @@ impl LocalRemoteFile {
             fwrite(contents.data() as *const rt::c_void, LocalRemoteFile_Write_elt_size, elts_to_write, (*this).file_);
         if elts_written != elts_to_write {
             {
-                rt::large!(t_2, AlphaNum);
-                rt::large!(t_3, AlphaNum);
+                rt::local!(t_2, AlphaNum);
+                rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
                 let mut t_6 = rt::room!(AlphaNum);
@@ -417,8 +417,8 @@ impl LocalRemoteFile {
         }
         if file_size as usize % LocalRemoteFile_Read_elt_size != 0 {
             {
-                rt::large!(t_13, AlphaNum);
-                rt::large!(t_14, AlphaNum);
+                rt::local!(t_13, AlphaNum);
+                rt::local!(t_14, AlphaNum);
                 let mut t_15 = rt::room!(AlphaNum);
                 let mut t_16 = rt::room!(AlphaNum);
                 let mut t_17 = rt::room!(AlphaNum);
@@ -465,8 +465,8 @@ impl LocalRemoteFile {
             fread(vector_u8::data(ba) as *mut rt::c_void, LocalRemoteFile_Read_elt_size, elts_to_read, (*this).file_);
         if elts_read != elts_to_read {
             {
-                rt::large!(t_19, AlphaNum);
-                rt::large!(t_20, AlphaNum);
+                rt::local!(t_19, AlphaNum);
+                rt::local!(t_20, AlphaNum);
                 let mut t_21 = rt::room!(AlphaNum);
                 let mut t_22 = rt::room!(AlphaNum);
                 let mut t_23 = rt::room!(AlphaNum);
@@ -659,17 +659,17 @@ pub unsafe fn RemoteListFiles(ret: *mut StatusOr_vector_string, path: string_vie
         rt::temp!(t_2, vector_string);
         if recursively {
             RemoteListFiles_Lambda::call_recursive_directory_iterator(t_2.p(), &raw const list_files, {
-                let mut v_3 = rt::room!(recursive_directory_iterator);
+                rt::local!(v_3, recursive_directory_iterator);
                 path::ctor_string_view_void(t_4.p(), path, path::auto_format);
-                recursive_directory_iterator::ctor(&raw mut v_3, t_4.live(), directory_options_::none);
-                v_3
+                recursive_directory_iterator::ctor(v_3, t_4.live(), directory_options_::none);
+                *v_3
             });
         } else {
             RemoteListFiles_Lambda::call_directory_iterator(t_2.p(), &raw const list_files, {
-                let mut v_5 = rt::room!(directory_iterator);
+                rt::local!(v_5, directory_iterator);
                 path::ctor_string_view_void(t_6.p(), path, path::auto_format);
-                directory_iterator::ctor(&raw mut v_5, t_6.live());
-                v_5
+                directory_iterator::ctor(v_5, t_6.live());
+                *v_5
             });
         }
         StatusOr_vector_string::ctor_vector_string_0(ret, t_2.live());
@@ -939,7 +939,7 @@ pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: string_view) {
     }
     if 0 != utimes(path.__Cr_data_const_6cc5d(), std::ptr::null::<timeval>()) {
         {
-            rt::large!(t_7, AlphaNum);
+            rt::local!(t_7, AlphaNum);
             let mut t_8 = rt::room!(AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
             let mut t_10 = rt::room!(AlphaNum);
@@ -1235,7 +1235,7 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: string_view) {
 }
 
 pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr_Time, path: string_view) {
-    rt::large!(st, stat);
+    rt::local!(st, stat);
     if {
         rt::temp!(t_1, string);
         string::ctor_string_view_0(t_1.p(), path, rt::zeroed!(allocator_i8));
@@ -1375,7 +1375,7 @@ pub unsafe fn RemoteGlobMatch(ret: *mut Status, glob: string_view, matches: *mut
             return;
         }
         {
-            rt::large!(t_8, AlphaNum);
+            rt::local!(t_8, AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
             rt::temp!(t_7, string);
             let mut t_10 = rt::room!(AlphaNum);

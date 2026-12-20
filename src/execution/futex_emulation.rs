@@ -1833,9 +1833,9 @@ impl FutexEmulation {
                 &raw const (*(*node).async_state_.op_arrow()).native_context.base,
                 v8_isolate,
             );
-            let mut contextScope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut contextScope, native_context);
-            let _contextScope = rt::guard(&raw mut contextScope);
+            rt::local!(contextScope, Context_Scope);
+            Context_Scope::ctor(contextScope, native_context);
+            let _contextScope = rt::guard(contextScope);
             let promise = DirectHandle_JSPromise::new_JSPromise(Cast_JSPromise_JSPromise_Handle(
                 Utils::OpenHandle_Promise_ptr(
                     Local_Promise::op_deref(&PersistentBase_Promise::Get(

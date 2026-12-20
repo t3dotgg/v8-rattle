@@ -318,34 +318,31 @@ impl ProbingMutator {
     pub unsafe fn Mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
         let r: *mut Random = Builder::rng(b);
         vector_ExploreProbe::clear(&raw mut (*ctx).probes);
-        let mut slots = rt::room!(__Cr_vector_Slot_60d2d);
-        Builder::InsertionSlots(&raw mut slots, b);
-        let _slots = rt::guard(&raw mut slots);
-        if __Cr_vector_Slot_60d2d::empty(&raw const slots) {
+        rt::local!(slots, __Cr_vector_Slot_60d2d);
+        Builder::InsertionSlots(slots, b);
+        let _slots = rt::guard(slots);
+        if __Cr_vector_Slot_60d2d::empty(slots) {
             return false;
         }
         // A probe only learns something if the program goes on to use the
         // object: weight candidates by how often they are referenced.
-        let mut references = rt::room!(map_string_view_i32);
-        map_string_view_i32::ctor(&raw mut references);
-        let _references = rt::guard(&raw mut references);
+        rt::local!(references, map_string_view_i32);
+        map_string_view_i32::ctor(references);
+        let _references = rt::guard(references);
         let scopes: *mut ScopeAnalysis = Builder::scopes(b);
         {
-            let mut range_1 = rt::room!(vector_Node_ptr);
+            rt::local!(range_1, vector_Node_ptr);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_9df7b);
+                rt::temp!(t_1, __Cr_function_fn_9df7b);
                 __Cr_function_fn_9df7b::__Cr_ctor_Lambda_void_Lambda_647_fdee4(
                     t_1.p(),
                     ProbingMutator_Mutate_Lambda_197 { scopes },
                 );
-                Builder::Collect(&raw mut range_1, b, t_1.live());
+                Builder::Collect(range_1, b, t_1.live());
             }
-            let ___range2 = rt::guard(&raw mut range_1);
-            for n in
-                rt::values(vector_Node_ptr::begin(&raw mut range_1).__i_, vector_Node_ptr::end(&raw mut range_1).__i_)
-            {
-                let p_2 =
-                    map_string_view_i32::op_index(&raw mut references, &raw const (*Node::Cast_Identifier(n)).name);
+            let ___range2 = rt::guard(range_1);
+            for n in rt::values(vector_Node_ptr::begin(range_1).__i_, vector_Node_ptr::end(range_1).__i_) {
+                let p_2 = map_string_view_i32::op_index(references, &raw const (*Node::Cast_Identifier(n)).name);
                 *p_2 = (*p_2).wrapping_add(1);
             }
         }
@@ -360,26 +357,22 @@ impl ProbingMutator {
             && (vector_ExploreProbe::size(&raw const (*ctx).probes) as i32) < wanted
         {
             'next: {
-                let slot: *const Builder_Slot = __Cr_vector_Slot_60d2d::op_index(
-                    &raw mut slots,
-                    Random::Index(r, __Cr_vector_Slot_60d2d::size(&raw const slots)),
-                );
-                let mut syntax = rt::room!(Builder_Context);
-                Builder::ContextAtSlot(&raw mut syntax, b, slot);
-                let _syntax = rt::guard(&raw mut syntax);
-                if syntax.in_class_field {
+                let slot: *const Builder_Slot =
+                    __Cr_vector_Slot_60d2d::op_index(slots, Random::Index(r, __Cr_vector_Slot_60d2d::size(slots)));
+                rt::local!(syntax, Builder_Context);
+                Builder::ContextAtSlot(syntax, b, slot);
+                let _syntax = rt::guard(syntax);
+                if (*syntax).in_class_field {
                     break 'next;
                 }
-                let mut visible = rt::room!(vector_Variable);
-                Builder::VisibleAtSlot(&raw mut visible, b, slot);
-                let _visible = rt::guard(&raw mut visible);
+                rt::local!(visible, vector_Variable);
+                Builder::VisibleAtSlot(visible, b, slot);
+                let _visible = rt::guard(visible);
                 let mut candidates = vector_const_Variable_ptr::new();
                 let _candidates = rt::guard(&raw mut candidates);
                 let mut weights = vector_f64::new();
                 let _weights = rt::guard(&raw mut weights);
-                for v in
-                    rt::each(vector_Variable::begin(&raw mut visible).__i_, vector_Variable::end(&raw mut visible).__i_)
-                {
+                for v in rt::each(vector_Variable::begin(visible).__i_, vector_Variable::end(visible).__i_) {
                     if !ProbeWorthy(v) {
                         continue;
                     }
@@ -399,8 +392,8 @@ impl ProbingMutator {
                     } {
                         continue;
                     }
-                    let it = map_string_view_i32::find(&raw mut references, &raw const (*v).name);
-                    let uses: i32 = if op_eq(it, map_string_view_i32::end(&raw mut references)) {
+                    let it = map_string_view_i32::find(references, &raw const (*v).name);
+                    let uses: i32 = if op_eq(it, map_string_view_i32::end(references)) {
                         0
                     } else {
                         (*__map_iterator_0483::op_arrow(&raw const it)).second
@@ -416,18 +409,18 @@ impl ProbingMutator {
                 }
                 let target: *const Variable =
                     *vector_const_Variable_ptr::op_index(&raw mut candidates, Random::Weighted(r, &raw const weights));
-                let mut probe = rt::room!(ExploreProbe);
-                ExploreProbe::ctor(&raw mut probe);
-                let _probe = rt::guard(&raw mut probe);
+                rt::local!(probe, ExploreProbe);
+                ExploreProbe::ctor(probe);
+                let _probe = rt::guard(probe);
                 {
                     rt::temp!(t_4, string);
                     StringPrintf(t_4.p(), c"p%u".as_ptr(), rt::va!((Random::Next(r) % 100000) as u32));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut probe.id, t_4.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_4.live())
                 };
                 {
                     rt::temp!(t_5, string);
                     string::ctor_string_view_0(t_5.p(), (*target).name, rt::zeroed!(allocator_i8));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut probe.variable, t_5.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_5.live())
                 };
                 vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref_Statement_ptr(
                     &raw mut insertions,
@@ -435,12 +428,12 @@ impl ProbingMutator {
                     &mut RuntimeAssistedMutator::MakeProbe(
                         Builder::tree(b),
                         *ProbingMutator_kProbeFunction.p(),
-                        &raw const probe,
+                        probe,
                         &rt::scoped(vector_Expression_ptr::new()).0,
                     ),
                 );
-                vector_string::__Cr_push_back_string_ref_ccded(&raw mut probed, &raw const probe.variable);
-                vector_ExploreProbe::push_back(&raw mut (*ctx).probes, &raw mut probe);
+                vector_string::__Cr_push_back_string_ref_ccded(&raw mut probed, &raw const (*probe).variable);
+                vector_ExploreProbe::push_back(&raw mut (*ctx).probes, probe);
             }
             attempt = attempt.wrapping_add(1);
         }
@@ -605,27 +598,27 @@ pub unsafe fn SelectPropertyValue(
             return fn_ as *mut Expression;
         }
     }
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, gen_, true, false, false, false);
     let _nested = rt::guard(nested);
     let mut icg = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     CodeGen::Body(
-        &raw mut body,
+        body,
         &raw mut icg,
         nested,
         Random::SmallCount(r, Tunable::AsInt(kProbingMethodMaxStatements.p()), 0.5),
     );
-    let _body = rt::guard(&raw mut body);
+    let _body = rt::guard(body);
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-        &raw mut body,
+        body,
         &mut (Return(t, CodeGen::Value(&raw mut icg, js_type::kUnknown, 1)) as *mut Statement),
     );
     Function(
         t,
         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
         &mut rt::scoped(vector_string_view::new()).0,
-        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
         false,
         false,
     ) as *mut Expression
@@ -640,9 +633,9 @@ impl ProbingMutator {
         ctx: *mut MutationContext,
         detail: *mut string,
     ) -> i32 {
-        let mut hits = rt::room!(map_string_vector_Hit);
-        map_string_vector_Hit::ctor(&raw mut hits);
-        let _hits = rt::guard(&raw mut hits);
+        rt::local!(hits, map_string_vector_Hit);
+        map_string_vector_Hit::ctor(hits);
+        let _hits = rt::guard(hits);
         let mut start: usize = 0;
         while start < string::size(fuzzout) {
             let mut nl = string::find(fuzzout, b'\n' as i8, start);
@@ -654,55 +647,51 @@ impl ProbingMutator {
             if !line.__Cr_starts_with_string_view_const_5617b(*ProbingMutator_Apply_kHit.p()) {
                 continue;
             }
-            let mut json = rt::room!(JsonValue);
-            JsonValue::ctor(&raw mut json);
-            let _json = rt::guard(&raw mut json);
-            let mut error = rt::room!(string);
-            string::ctor(&raw mut error);
-            let _error = rt::guard(&raw mut error);
-            if !JsonValue::Parse(
-                line.__Cr_substr_usize_usize_const_620df(11, usize::MAX),
-                &raw mut json,
-                &raw mut error,
-            ) {
+            rt::local!(json, JsonValue);
+            JsonValue::ctor(json);
+            let _json = rt::guard(json);
+            rt::local!(error, string);
+            string::ctor(error);
+            let _error = rt::guard(error);
+            if !JsonValue::Parse(line.__Cr_substr_usize_usize_const_620df(11, usize::MAX), json, error) {
                 continue;
             }
-            if !JsonValue::is_object(&raw const json) {
+            if !JsonValue::is_object(json) {
                 continue;
             }
-            let mut id = rt::room!(string);
+            rt::local!(id, string);
             JsonValue::GetString(
-                &raw mut id,
-                &raw const json,
+                id,
+                json,
                 string_view { __data_: c"id".as_ptr(), __size_: 2 },
                 string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
             );
-            let _id = rt::guard(&raw mut id);
+            let _id = rt::guard(id);
             let mut hit = rt::room!(Hit);
             JsonValue::GetString(
                 &raw mut hit.kind,
-                &raw const json,
+                json,
                 string_view { __data_: c"kind".as_ptr(), __size_: 4 },
                 string_view { __data_: c"get".as_ptr(), __size_: 3 },
             );
             JsonValue::GetString(
                 &raw mut hit.key,
-                &raw const json,
+                json,
                 string_view { __data_: c"key".as_ptr(), __size_: 3 },
                 string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
             );
             let _hit = rt::guard(&raw mut hit);
-            if string::empty(&raw const id) || string::empty(&raw const hit.key) {
+            if string::empty(id) || string::empty(&raw const hit.key) {
                 continue;
             }
-            vector_Hit::push_back(map_string_vector_Hit::op_index(&raw mut hits, &raw const id), &raw mut hit);
+            vector_Hit::push_back(map_string_vector_Hit::op_index(hits, id), &raw mut hit);
         }
         let r: *mut Random = Builder::rng(b);
         let t = Builder::tree(b);
         let mut applied: i32 = 0;
-        let mut description = rt::room!(string);
-        string::ctor(&raw mut description);
-        let _description = rt::guard(&raw mut description);
+        rt::local!(description, string);
+        string::ctor(description);
+        let _description = rt::guard(description);
         for probe in
             rt::each(vector_ExploreProbe::begin_const(probes).__i_, vector_ExploreProbe::end_const(probes).__i_)
         {
@@ -717,11 +706,11 @@ impl ProbingMutator {
             }
             let mut replacement = vector_Statement_ptr::new();
             let _replacement = rt::guard(&raw mut replacement);
-            let it = map_string_vector_Hit::find(&raw mut hits, &raw const (*probe).id);
-            if op_ne(it, map_string_vector_Hit::end(&raw mut hits))
+            let it = map_string_vector_Hit::find(hits, &raw const (*probe).id);
+            if op_ne(it, map_string_vector_Hit::end(hits))
                 && !vector_Hit::empty(&raw const (*__map_iterator_1299::op_arrow(&raw const it)).second)
             {
-                rt::large!(gen_, GenContext);
+                rt::local!(gen_, GenContext);
                 MakeGenContext(gen_, b, &raw const slot, (*ctx).generators, (*ctx).env);
                 let _gen = rt::guard(gen_);
                 let mut cg = CodeGen::new(gen_);
@@ -734,12 +723,12 @@ impl ProbingMutator {
                         0
                     },
                 );
-                let mut done = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut done);
-                let _done = rt::guard(&raw mut done);
+                rt::local!(done, set_string);
+                set_string::__Cr_ctor_82420(done);
+                let _done = rt::guard(done);
                 for _ in 0..install {
                     let mut hit: *const Hit = vector_Hit::op_index(found, Random::Index(r, vector_Hit::size(found)));
-                    if !set_string::__Cr_insert_string_ref_b454c(&raw mut done, &raw const (*hit).key).second {
+                    if !set_string::__Cr_insert_string_ref_b454c(done, &raw const (*hit).key).second {
                         continue;
                     }
                     if string::starts_with(&raw const (*hit).key, c"Symbol.".as_ptr()) {
@@ -762,9 +751,9 @@ impl ProbingMutator {
                     } else if Random::Chance(r, Tunable::call(kProbingAccessorChance.p())) {
                         // Object.defineProperty(v, "key", {get() {...}, set(x) {...},
                         // configurable: true})
-                        let mut getter_body = rt::room!(vector_Statement_ptr);
+                        rt::local!(getter_body, vector_Statement_ptr);
                         vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                            &raw mut getter_body,
+                            getter_body,
                             initializer_list_Statement_ptr {
                                 __begin_: &[Return(t, SelectPropertyValue(gen_, &raw mut cg, t, &raw const (*hit).key))
                                     as *mut Statement]
@@ -773,7 +762,7 @@ impl ProbingMutator {
                                 __size_: 1,
                             },
                         );
-                        let _getter_body = rt::guard(&raw mut getter_body);
+                        let _getter_body = rt::guard(getter_body);
                         let mut descriptor = vector_Node_ptr::new();
                         let _descriptor = rt::guard(&raw mut descriptor);
                         vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
@@ -785,10 +774,7 @@ impl ProbingMutator {
                                     t,
                                     string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                                     &mut rt::scoped(vector_string_view::new()).0,
-                                    &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(
-                                        &raw mut getter_body,
-                                    ))
-                                    .0,
+                                    &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(getter_body)).0,
                                     false,
                                     false,
                                 ),
@@ -926,8 +912,8 @@ impl ProbingMutator {
                             ) as *mut Statement),
                         );
                     }
-                    if !string::empty(&raw const description) {
-                        string::op_add_assign_i8_ptr(&raw mut description, c"; ".as_ptr());
+                    if !string::empty(description) {
+                        string::op_add_assign_i8_ptr(description, c"; ".as_ptr());
                     }
                     {
                         rt::temp!(t_10, string);
@@ -960,7 +946,7 @@ impl ProbingMutator {
                             },
                             &raw const (*hit).key,
                         );
-                        string::op_add_assign_string_ref(&raw mut description, t_7.live())
+                        string::op_add_assign_string_ref(description, t_7.live())
                     };
                 }
                 if !vector_Statement_ptr::empty(&raw const replacement) {
@@ -975,7 +961,7 @@ impl ProbingMutator {
         if !detail.is_null() {
             {
                 rt::temp!(t_11, string);
-                op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"installed ".as_ptr(), &raw const description);
+                op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"installed ".as_ptr(), description);
                 string::__Cr_op_assign_string_ref_7549b(detail, t_11.live())
             };
         }

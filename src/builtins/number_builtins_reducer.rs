@@ -49,13 +49,13 @@ impl NumberBuiltinsReducer_5626 {
 
     #[inline]
     pub unsafe fn BitwiseNot(this: *mut Self, context: V_Context, input: V_Object) -> V_Object {
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_3d6d(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
-        rt::large!(if_number, Label_Word32);
+        rt::local!(if_number, Label_Word32);
         Label_Word32::ctor_db54(if_number, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _if_number = rt::guard(if_number);
-        rt::large!(if_bigint, Label_BigInt);
+        rt::local!(if_bigint, Label_BigInt);
         Label_BigInt::ctor_d9e9(if_bigint, this, LabelBase_0_BigInt::kUnknown, SourceLocation::CurrentIfDebug());
         let _if_bigint = rt::guard(if_bigint);
         BuiltinsReducer_3ab1::TaggedToWord32OrBigIntImpl_1(

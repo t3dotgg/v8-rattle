@@ -118,26 +118,26 @@ impl SourcePosition {
                 pos.InliningId() as usize,
             );
             {
-                let mut t_1 = rt::room!(SourcePositionInfo);
+                rt::local!(t_1, SourcePositionInfo);
                 SourcePositionInfo::ctor(
-                    &raw mut t_1,
+                    t_1,
                     isolate,
                     pos,
                     DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo((*inl).shared_info),
                 );
-                vector_SourcePositionInfo::push_back(ret, &raw mut t_1);
+                vector_SourcePositionInfo::push_back(ret, t_1);
             }
             pos = (*inl).position.position;
         }
         {
-            let mut t_2 = rt::room!(SourcePositionInfo);
+            rt::local!(t_2, SourcePositionInfo);
             SourcePositionInfo::ctor(
-                &raw mut t_2,
+                t_2,
                 isolate,
                 pos,
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(cinfo)),
             );
-            vector_SourcePositionInfo::push_back(ret, &raw mut t_2);
+            vector_SourcePositionInfo::push_back(ret, t_2);
         }
         _stack.forget();
     }
@@ -166,9 +166,9 @@ impl SourcePosition {
                 isolate,
             );
             {
-                let mut t_1 = rt::room!(SourcePositionInfo);
-                SourcePositionInfo::ctor(&raw mut t_1, isolate, pos, function);
-                vector_SourcePositionInfo::push_back(ret, &raw mut t_1);
+                rt::local!(t_1, SourcePositionInfo);
+                SourcePositionInfo::ctor(t_1, isolate, pos, function);
+                vector_SourcePositionInfo::push_back(ret, t_1);
             }
             pos = inl.position;
         }
@@ -177,9 +177,9 @@ impl SourcePosition {
             isolate,
         );
         {
-            let mut t_2 = rt::room!(SourcePositionInfo);
-            SourcePositionInfo::ctor(&raw mut t_2, isolate, pos, function);
-            vector_SourcePositionInfo::push_back(ret, &raw mut t_2);
+            rt::local!(t_2, SourcePositionInfo);
+            SourcePositionInfo::ctor(t_2, isolate, pos, function);
+            vector_SourcePositionInfo::push_back(ret, t_2);
         }
         _stack.forget();
     }
@@ -198,9 +198,9 @@ impl SourcePosition {
                 isolate,
             );
             return {
-                let mut v_1 = rt::room!(SourcePositionInfo);
-                SourcePositionInfo::ctor(&raw mut v_1, isolate, pos, function);
-                v_1
+                rt::local!(v_1, SourcePositionInfo);
+                SourcePositionInfo::ctor(v_1, isolate, pos, function);
+                *v_1
             };
         }
         let function = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
@@ -208,9 +208,9 @@ impl SourcePosition {
             isolate,
         );
         {
-            let mut v_2 = rt::room!(SourcePositionInfo);
-            SourcePositionInfo::ctor(&raw mut v_2, isolate, pos, function);
-            v_2
+            rt::local!(v_2, SourcePositionInfo);
+            SourcePositionInfo::ctor(v_2, isolate, pos, function);
+            *v_2
         }
     }
 

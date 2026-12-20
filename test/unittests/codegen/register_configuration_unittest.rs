@@ -131,7 +131,7 @@ impl RegisterConfigurationUnitTest_BasicProperties_Test {
         let kNumAllocatableDoubleRegs: i32 = 2;
         let mut general_codes: [i32; 2] = [1, 2];
         let mut double_codes: [i32; 2] = [2, 3];
-        rt::large!(test, RegisterConfiguration);
+        rt::local!(test, RegisterConfiguration);
         RegisterConfiguration::ctor(
             test,
             aliasing_kind::kOverlap,
@@ -713,7 +713,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
         let kNumAllocatableDoubleRegs: i32 = 3;
         let mut general_codes: [i32; 2] = [1, 2];
         let mut double_codes: [i32; 3] = [2, 3, 16];
-        rt::large!(test, RegisterConfiguration);
+        rt::local!(test, RegisterConfiguration);
         RegisterConfiguration::ctor(
             test,
             aliasing_kind::kCombine,

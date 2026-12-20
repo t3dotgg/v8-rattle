@@ -404,17 +404,15 @@ pub unsafe fn CompactSpace(
     sticky_bits: StickyBits,
 ) {
     FreeList::Clear(NormalPageSpace::free_list(space));
-    let mut pages = rt::room!(vector_BasePage_ptr);
-    BaseSpace::RemoveAllPages(&raw mut pages, space as *mut BaseSpace);
-    let _pages = rt::guard(&raw mut pages);
-    if vector_BasePage_ptr::empty(&raw const pages) {
+    rt::local!(pages, vector_BasePage_ptr);
+    BaseSpace::RemoveAllPages(pages, space as *mut BaseSpace);
+    let _pages = rt::guard(pages);
+    if vector_BasePage_ptr::empty(pages) {
         return;
     }
     let mut compaction_state = CompactionState::new(space, movable_references);
     let _compaction_state = rt::guard(&raw mut compaction_state);
-    for page in
-        rt::values(vector_BasePage_ptr::begin(&raw mut pages).__i_, vector_BasePage_ptr::end(&raw mut pages).__i_)
-    {
+    for page in rt::values(vector_BasePage_ptr::begin(pages).__i_, vector_BasePage_ptr::end(pages).__i_) {
         BasePage::ResetMarkedBytes(page, 0);
         // Large objects do not belong to this arena.
         CompactPage(NormalPage::internal_From_BasePage_ptr_53d57(page), &raw mut compaction_state, sticky_bits);
@@ -530,16 +528,16 @@ impl Compactor {
             HeapBase::stats_collector(RawHeap::heap((*this).heap_)),
             StatsCollector::kAtomicCompact,
         ));
-        let mut movable_references = rt::room!(MovableReferences);
-        MovableReferences::ctor(&raw mut movable_references, RawHeap::heap((*this).heap_));
-        let _movable_references = rt::guard(&raw mut movable_references);
+        rt::local!(movable_references, MovableReferences);
+        MovableReferences::ctor(movable_references, RawHeap::heap((*this).heap_));
+        let _movable_references = rt::guard(movable_references);
         let mut local = Worklist_void_ptr_ptr_256_Local::new(CompactionWorklists::movable_slots_worklist(
             (*this).compaction_worklists_.op_arrow(),
         ));
         let _local = rt::guard(&raw mut local);
         let mut slot = std::ptr::null_mut::<*const rt::c_void>();
         while Worklist_void_ptr_ptr_256_Local::Pop(&raw mut local, &raw mut slot) {
-            MovableReferences::AddOrFilter(&raw mut movable_references, slot);
+            MovableReferences::AddOrFilter(movable_references, slot);
         }
         unique_ptr_CompactionWorklists::reset(
             &raw mut (*this).compaction_worklists_,
@@ -550,7 +548,7 @@ impl Compactor {
             vector_NormalPageSpace_ptr::begin(&raw mut (*this).compactable_spaces_).__i_,
             vector_NormalPageSpace_ptr::end(&raw mut (*this).compactable_spaces_).__i_,
         ) {
-            CompactSpace(space, &raw mut movable_references, sticky_bits);
+            CompactSpace(space, movable_references, sticky_bits);
         }
         (*this).enable_for_next_gc_for_testing_ = false;
         (*this).is_enabled_ = false;

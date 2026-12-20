@@ -184,10 +184,10 @@ pub unsafe fn InlineLoads(
     let body: *mut vector_Statement_ptr = &raw mut (*Tree::root(tree)).body;
     let mut i: usize = 0;
     while i < vector_Statement_ptr::size(body) {
-        let mut file = rt::room!(string);
-        LoadedFile(&raw mut file, *vector_Statement_ptr::op_index(body, i));
-        let _file = rt::guard(&raw mut file);
-        if string::empty(&raw const file) {
+        rt::local!(file, string);
+        LoadedFile(file, *vector_Statement_ptr::op_index(body, i));
+        let _file = rt::guard(file);
+        if string::empty(file) {
             i = i.wrapping_add(1);
             continue;
         }
@@ -198,31 +198,30 @@ pub unsafe fn InlineLoads(
             ),
         );
         // The mjsunit harness is provided by the execution prelude.
-        if EndsWith(&raw const file, c"mjsunit.js".as_ptr()) {
+        if EndsWith(file, c"mjsunit.js".as_ptr()) {
             continue;
         }
-        let mut resolved = rt::room!(string);
-        string::ctor(&raw mut resolved);
-        let _resolved = rt::guard(&raw mut resolved);
-        if depth >= (*options).max_depth || !Resolve(&raw const file, path, options, &raw mut resolved) {
-            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, &raw const file);
+        rt::local!(resolved, string);
+        string::ctor(resolved);
+        let _resolved = rt::guard(resolved);
+        if depth >= (*options).max_depth || !Resolve(file, path, options, resolved) {
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
             continue;
         }
-        let mut source = rt::room!(string);
-        string::ctor(&raw mut source);
-        let _source = rt::guard(&raw mut source);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !ReadFileToString(&raw const resolved, &raw mut source, &raw mut error) {
-            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, &raw const file);
+        rt::local!(source, string);
+        string::ctor(source);
+        let _source = rt::guard(source);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !ReadFileToString(resolved, source, error) {
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
             continue;
         }
-        let mut parse_error = rt::room!(ParseError);
-        ParseError::ctor(&raw mut parse_error);
-        let _parse_error = rt::guard(&raw mut parse_error);
-        let mut loaded =
-            Parser::ParseScript(string::to_string_view(&raw const source), &ParseOptions::new(), &raw mut parse_error);
+        rt::local!(parse_error, ParseError);
+        ParseError::ctor(parse_error);
+        let _parse_error = rt::guard(parse_error);
+        let mut loaded = Parser::ParseScript(string::to_string_view(source), &ParseOptions::new(), parse_error);
         let _loaded = rt::guard(&raw mut loaded);
         if op_eq_Tree_default_delete_Tree(loaded, std::ptr::null_mut::<rt::c_void>()) {
             {
@@ -233,18 +232,18 @@ pub unsafe fn InlineLoads(
                     c"%s: cannot inline %s: %s".as_ptr(),
                     rt::va!(
                         string::c_str(path),
-                        string::c_str(&raw const resolved),
+                        string::c_str(resolved),
                         string::c_str({
-                            ParseError::ToString(t_1.p(), &raw const parse_error);
+                            ParseError::ToString(t_1.p(), parse_error);
                             t_1.live()
                         })
                     ),
                 );
             }
-            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, &raw const file);
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
             continue;
         }
-        InlineLoads(loaded.get(), &raw const resolved, options, depth.wrapping_add(1), info);
+        InlineLoads(loaded.get(), resolved, options, depth.wrapping_add(1), info);
         let mut clones = vector_Statement_ptr::new();
         let _clones = rt::guard(&raw mut clones);
         let range_1: *mut vector_Statement_ptr = &raw mut (*Tree::root(loaded.op_arrow())).body;
@@ -266,7 +265,7 @@ pub unsafe fn InlineLoads(
             vector_Statement_ptr::begin(&raw mut clones),
             vector_Statement_ptr::end(&raw mut clones),
         );
-        vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).inlined, &raw const resolved);
+        vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).inlined, resolved);
         i = i.wrapping_add(vector_Statement_ptr::size(&raw const clones));
     }
 }
@@ -278,15 +277,15 @@ pub unsafe fn ImportSource(
     info: *mut ImportInfo,
     error: *mut string,
 ) -> unique_ptr_Tree {
-    let mut parse_error = rt::room!(ParseError);
-    ParseError::ctor(&raw mut parse_error);
-    let _parse_error = rt::guard(&raw mut parse_error);
-    let mut tree = Parser::ParseScript(source, &ParseOptions::new(), &raw mut parse_error);
+    rt::local!(parse_error, ParseError);
+    ParseError::ctor(parse_error);
+    let _parse_error = rt::guard(parse_error);
+    let mut tree = Parser::ParseScript(source, &ParseOptions::new(), parse_error);
     let _tree = rt::guard(&raw mut tree);
     if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
         {
             rt::temp!(t_1, string);
-            ParseError::ToString(t_1.p(), &raw const parse_error);
+            ParseError::ToString(t_1.p(), parse_error);
             string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
         };
         return unique_ptr_Tree::new_default_delete_Tree_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());

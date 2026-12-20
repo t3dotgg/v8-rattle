@@ -1279,7 +1279,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_f64);
         let e = rt::room!(equal_to_f64);
-        rt::large!(values, [f64; 32]);
+        rt::local!(values, [f64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f64::rng(this as *mut HashingTest_f64),
             values as *mut rt::c_void,
@@ -1289,11 +1289,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_f64(
@@ -1311,17 +1311,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f64 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_f64(
@@ -1339,7 +1339,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -1433,7 +1433,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_f32);
         let e = rt::room!(equal_to_f32);
-        rt::large!(values, [f32; 32]);
+        rt::local!(values, [f32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f32::rng(this as *mut HashingTest_f32),
             values as *mut rt::c_void,
@@ -1443,11 +1443,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_f32(
@@ -1465,17 +1465,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f32 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_f32(
@@ -1493,7 +1493,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_f32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -1587,7 +1587,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_i32);
         let e = rt::room!(equal_to_i32);
-        rt::large!(values, [i32; 32]);
+        rt::local!(values, [i32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i32::rng(this as *mut HashingTest_i32),
             values as *mut rt::c_void,
@@ -1597,11 +1597,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_i32(
@@ -1619,17 +1619,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i32 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_i32(
@@ -1647,7 +1647,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -1741,7 +1741,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_i64);
         let e = rt::room!(equal_to_i64);
-        rt::large!(values, [i64; 32]);
+        rt::local!(values, [i64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i64::rng(this as *mut HashingTest_i64),
             values as *mut rt::c_void,
@@ -1751,11 +1751,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_i64(
@@ -1773,17 +1773,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i64 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_i64(
@@ -1801,7 +1801,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -1895,7 +1895,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_isize {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_isize);
         let e = rt::room!(equal_to_isize);
-        rt::large!(values, [isize; 32]);
+        rt::local!(values, [isize; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_isize::rng(this as *mut HashingTest_isize),
             values as *mut rt::c_void,
@@ -1905,11 +1905,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_isize {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_isize(
@@ -1927,17 +1927,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_isize {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_isize(
@@ -1955,7 +1955,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_isize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2049,7 +2049,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i16 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_i16);
         let e = rt::room!(equal_to_i16);
-        rt::large!(values, [i16; 32]);
+        rt::local!(values, [i16; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i16::rng(this as *mut HashingTest_i16),
             values as *mut rt::c_void,
@@ -2059,11 +2059,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i16 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_i16(
@@ -2081,17 +2081,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i16 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_i16(
@@ -2109,7 +2109,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2203,7 +2203,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i8 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(base_hash_i8_77ba9);
         let e = rt::room!(equal_to_i8);
-        rt::large!(values, [i8; 32]);
+        rt::local!(values, [i8; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i8::rng(this as *mut HashingTest_i8),
             values as *mut rt::c_void,
@@ -2213,11 +2213,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i8 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -2235,17 +2235,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i8 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -2263,7 +2263,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_i8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2357,7 +2357,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u8 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_u8);
         let e = rt::room!(equal_to_u8);
-        rt::large!(values, [u8; 32]);
+        rt::local!(values, [u8; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u8::rng(this as *mut HashingTest_u8),
             values as *mut rt::c_void,
@@ -2367,11 +2367,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u8 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_u8(
@@ -2389,17 +2389,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u8 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_u8(
@@ -2417,7 +2417,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2511,7 +2511,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_u32);
         let e = rt::room!(equal_to_u32);
-        rt::large!(values, [u32; 32]);
+        rt::local!(values, [u32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u32::rng(this as *mut HashingTest_u32),
             values as *mut rt::c_void,
@@ -2521,11 +2521,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_u32(
@@ -2543,17 +2543,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u32 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_u32(
@@ -2571,7 +2571,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2665,7 +2665,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_u64);
         let e = rt::room!(equal_to_u64);
-        rt::large!(values, [u64; 32]);
+        rt::local!(values, [u64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u64::rng(this as *mut HashingTest_u64),
             values as *mut rt::c_void,
@@ -2675,11 +2675,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_u64(
@@ -2697,17 +2697,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u64 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_u64(
@@ -2725,7 +2725,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -2819,7 +2819,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_usize {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_usize);
         let e = rt::room!(equal_to_usize);
-        rt::large!(values, [usize; 32]);
+        rt::local!(values, [usize; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_usize::rng(this as *mut HashingTest_usize),
             values as *mut rt::c_void,
@@ -2829,11 +2829,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_usize {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_usize(
@@ -2851,17 +2851,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_usize {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_usize(
@@ -2879,7 +2879,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_usize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.__Cr_call_usize_ref_usize_ref_const_38365(v1, v2) {
                                             {
@@ -2973,7 +2973,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u16 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(hash_u16);
         let e = rt::room!(equal_to_u16);
-        rt::large!(values, [u16; 32]);
+        rt::local!(values, [u16; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u16::rng(this as *mut HashingTest_u16),
             values as *mut rt::c_void,
@@ -2983,11 +2983,11 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u16 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_74 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_74, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_74,
+                            gtest_trace_74,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
                             Message::op_shl_u16(
@@ -3005,17 +3005,17 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u16 {
                             ),
                         );
                     }
-                    let _gtest_trace_74 = rt::guard(&raw mut gtest_trace_74);
+                    let _gtest_trace_74 = rt::guard(gtest_trace_74);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_75 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_75, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_75,
+                                            gtest_trace_75,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
                                             Message::op_shl_u16(
@@ -3033,7 +3033,7 @@ impl HashingTest_EqualToImpliesSameHashCode_Test_u16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_75 = rt::guard(&raw mut gtest_trace_75);
+                                    let _gtest_trace_75 = rt::guard(gtest_trace_75);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -5291,9 +5291,9 @@ impl HashingTest_HashIsOkish_Test_f64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_f64);
-        set_f64::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_f64);
+        set_f64::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v = 0.0f64;
             RandomNumberGenerator::NextBytes(
@@ -5301,18 +5301,18 @@ impl HashingTest_HashIsOkish_Test_f64 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<f64>(),
             );
-            set_f64::insert(&raw mut vs, &raw const v);
+            set_f64::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_f64::begin(&raw mut vs);
-        let end_1 = set_f64::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_f64::begin(vs);
+        let end_1 = set_f64::end(vs);
         while op_ne___tree_const_iterator_f64_282d_ref(begin_1, end_1) {
             {
                 let mut v: *const f64 = __tree_const_iterator_f64_282d::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_f64);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_f64_282d::op_inc(&raw mut begin_1);
         }
@@ -5322,8 +5322,8 @@ impl HashingTest_HashIsOkish_Test_f64 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_f64::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_f64::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5391,9 +5391,9 @@ impl HashingTest_HashIsOkish_Test_f32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_f32);
-        set_f32::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_f32);
+        set_f32::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v = 0.0f32;
             RandomNumberGenerator::NextBytes(
@@ -5401,18 +5401,18 @@ impl HashingTest_HashIsOkish_Test_f32 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<f32>(),
             );
-            set_f32::insert(&raw mut vs, &raw const v);
+            set_f32::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_f32::begin(&raw mut vs);
-        let end_1 = set_f32::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_f32::begin(vs);
+        let end_1 = set_f32::end(vs);
         while op_ne___tree_const_iterator_f32_d918_ref(begin_1, end_1) {
             {
                 let mut v: *const f32 = __tree_const_iterator_f32_d918::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_f32);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_f32_d918::op_inc(&raw mut begin_1);
         }
@@ -5422,8 +5422,8 @@ impl HashingTest_HashIsOkish_Test_f32 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_f32::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_f32::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5491,9 +5491,9 @@ impl HashingTest_HashIsOkish_Test_i32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_i32);
-        set_i32::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_i32);
+        set_i32::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: i32 = 0;
             RandomNumberGenerator::NextBytes(
@@ -5501,18 +5501,18 @@ impl HashingTest_HashIsOkish_Test_i32 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i32>(),
             );
-            set_i32::__Cr_insert_i32_ref_4ba5f(&raw mut vs, &raw const v);
+            set_i32::__Cr_insert_i32_ref_4ba5f(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_i32::begin(&raw mut vs);
-        let end_1 = set_i32::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_i32::begin(vs);
+        let end_1 = set_i32::end(vs);
         while op_ne___tree_const_iterator_i32_50d3_ref(begin_1, end_1) {
             {
                 let mut v: *const i32 = __tree_const_iterator_i32_50d3::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_i32);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_1);
         }
@@ -5522,8 +5522,8 @@ impl HashingTest_HashIsOkish_Test_i32 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_i32::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_i32::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5591,9 +5591,9 @@ impl HashingTest_HashIsOkish_Test_i64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_i64);
-        set_i64::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_i64);
+        set_i64::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: i64 = 0;
             RandomNumberGenerator::NextBytes(
@@ -5601,18 +5601,18 @@ impl HashingTest_HashIsOkish_Test_i64 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i64>(),
             );
-            set_i64::insert(&raw mut vs, &raw const v);
+            set_i64::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_i64::begin(&raw mut vs);
-        let end_1 = set_i64::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_i64::begin(vs);
+        let end_1 = set_i64::end(vs);
         while op_ne___tree_const_iterator_i64_5b45_ref(begin_1, end_1) {
             {
                 let mut v: *const i64 = __tree_const_iterator_i64_5b45::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_i64);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_i64_5b45::op_inc(&raw mut begin_1);
         }
@@ -5622,8 +5622,8 @@ impl HashingTest_HashIsOkish_Test_i64 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_i64::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_i64::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5692,9 +5692,9 @@ impl HashingTest_HashIsOkish_Test_isize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_isize);
-        set_isize::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_isize);
+        set_isize::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: isize = 0;
             RandomNumberGenerator::NextBytes(
@@ -5702,18 +5702,18 @@ impl HashingTest_HashIsOkish_Test_isize {
                 &raw mut v as *mut rt::c_void,
                 size_of::<isize>(),
             );
-            set_isize::__Cr_insert_isize_ref_68fd4(&raw mut vs, &raw const v);
+            set_isize::__Cr_insert_isize_ref_68fd4(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_isize::begin(&raw mut vs);
-        let end_1 = set_isize::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_isize::begin(vs);
+        let end_1 = set_isize::end(vs);
         while op_ne___tree_const_iterator_isize_503c_ref(begin_1, end_1) {
             {
                 let mut v: *const isize = __tree_const_iterator_isize_503c::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_isize);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_isize_503c::op_inc(&raw mut begin_1);
         }
@@ -5723,8 +5723,8 @@ impl HashingTest_HashIsOkish_Test_isize {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_isize::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_isize::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5792,9 +5792,9 @@ impl HashingTest_HashIsOkish_Test_i16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_i16);
-        set_i16::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_i16);
+        set_i16::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: i16 = 0;
             RandomNumberGenerator::NextBytes(
@@ -5802,18 +5802,18 @@ impl HashingTest_HashIsOkish_Test_i16 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i16>(),
             );
-            set_i16::insert(&raw mut vs, &raw const v);
+            set_i16::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_i16::begin(&raw mut vs);
-        let end_1 = set_i16::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_i16::begin(vs);
+        let end_1 = set_i16::end(vs);
         while op_ne___tree_const_iterator_i16_f842_ref(begin_1, end_1) {
             {
                 let mut v: *const i16 = __tree_const_iterator_i16_f842::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_i16);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_i16_f842::op_inc(&raw mut begin_1);
         }
@@ -5823,8 +5823,8 @@ impl HashingTest_HashIsOkish_Test_i16 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_i16::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_i16::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5892,9 +5892,9 @@ impl HashingTest_HashIsOkish_Test_i8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_i8);
-        set_i8::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_i8);
+        set_i8::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: i8 = 0;
             RandomNumberGenerator::NextBytes(
@@ -5902,18 +5902,18 @@ impl HashingTest_HashIsOkish_Test_i8 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i8>(),
             );
-            set_i8::insert(&raw mut vs, &raw const v);
+            set_i8::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_i8::begin(&raw mut vs);
-        let end_1 = set_i8::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_i8::begin(vs);
+        let end_1 = set_i8::end(vs);
         while op_ne___tree_const_iterator_i8_db20_ref(begin_1, end_1) {
             {
                 let mut v: *const i8 = __tree_const_iterator_i8_db20::op_deref(&raw const begin_1);
                 let h = rt::room!(base_hash_i8_77ba9);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_i8_db20::op_inc(&raw mut begin_1);
         }
@@ -5923,8 +5923,8 @@ impl HashingTest_HashIsOkish_Test_i8 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_i8::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_i8::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5992,9 +5992,9 @@ impl HashingTest_HashIsOkish_Test_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_u8);
-        set_u8::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_u8);
+        set_u8::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: u8 = 0;
             RandomNumberGenerator::NextBytes(
@@ -6002,18 +6002,18 @@ impl HashingTest_HashIsOkish_Test_u8 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u8>(),
             );
-            set_u8::insert(&raw mut vs, &raw const v);
+            set_u8::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_u8::begin(&raw mut vs);
-        let end_1 = set_u8::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_u8::begin(vs);
+        let end_1 = set_u8::end(vs);
         while op_ne___tree_const_iterator_u8_7503_ref(begin_1, end_1) {
             {
                 let mut v: *const u8 = __tree_const_iterator_u8_7503::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_u8);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_u8_7503::op_inc(&raw mut begin_1);
         }
@@ -6023,8 +6023,8 @@ impl HashingTest_HashIsOkish_Test_u8 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_u8::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_u8::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6092,9 +6092,9 @@ impl HashingTest_HashIsOkish_Test_u32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_u32);
-        set_u32::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_u32);
+        set_u32::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: u32 = 0;
             RandomNumberGenerator::NextBytes(
@@ -6102,18 +6102,18 @@ impl HashingTest_HashIsOkish_Test_u32 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u32>(),
             );
-            set_u32::__Cr_insert_u32_ref_cc683(&raw mut vs, &raw const v);
+            set_u32::__Cr_insert_u32_ref_cc683(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_u32::begin(&raw mut vs);
-        let end_1 = set_u32::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_u32::begin(vs);
+        let end_1 = set_u32::end(vs);
         while op_ne___tree_const_iterator_u32_9018_ref(begin_1, end_1) {
             {
                 let mut v: *const u32 = __tree_const_iterator_u32_9018::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_u32);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_u32_9018::op_inc(&raw mut begin_1);
         }
@@ -6123,8 +6123,8 @@ impl HashingTest_HashIsOkish_Test_u32 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_u32::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_u32::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6192,9 +6192,9 @@ impl HashingTest_HashIsOkish_Test_u64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_u64);
-        set_u64::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_u64);
+        set_u64::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: u64 = 0;
             RandomNumberGenerator::NextBytes(
@@ -6202,18 +6202,18 @@ impl HashingTest_HashIsOkish_Test_u64 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u64>(),
             );
-            set_u64::insert(&raw mut vs, &raw const v);
+            set_u64::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_u64::begin(&raw mut vs);
-        let end_1 = set_u64::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_u64::begin(vs);
+        let end_1 = set_u64::end(vs);
         while op_ne___tree_const_iterator_u64_2eff_ref(begin_1, end_1) {
             {
                 let mut v: *const u64 = __tree_const_iterator_u64_2eff::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_u64);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_u64_2eff::op_inc(&raw mut begin_1);
         }
@@ -6223,8 +6223,8 @@ impl HashingTest_HashIsOkish_Test_u64 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_u64::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_u64::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6293,9 +6293,9 @@ impl HashingTest_HashIsOkish_Test_usize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_usize);
+        set_usize::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: usize = 0;
             RandomNumberGenerator::NextBytes(
@@ -6303,18 +6303,18 @@ impl HashingTest_HashIsOkish_Test_usize {
                 &raw mut v as *mut rt::c_void,
                 size_of::<usize>(),
             );
-            set_usize::__Cr_insert_usize_ref_aaf95(&raw mut vs, &raw const v);
+            set_usize::__Cr_insert_usize_ref_aaf95(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_usize::begin(&raw mut vs);
-        let end_1 = set_usize::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_usize::begin(vs);
+        let end_1 = set_usize::end(vs);
         while op_ne___tree_const_iterator_usize_1501_ref(begin_1, end_1) {
             {
                 let mut v: *const usize = __tree_const_iterator_usize_1501::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_usize);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_usize_1501::op_inc(&raw mut begin_1);
         }
@@ -6324,8 +6324,8 @@ impl HashingTest_HashIsOkish_Test_usize {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_usize::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_usize::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6393,9 +6393,9 @@ impl HashingTest_HashIsOkish_Test_u16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vs = rt::room!(set_u16);
-        set_u16::ctor(&raw mut vs);
-        let _vs = rt::guard(&raw mut vs);
+        rt::local!(vs, set_u16);
+        set_u16::ctor(vs);
+        let _vs = rt::guard(vs);
         for _ in 0..128usize {
             let mut v: u16 = 0;
             RandomNumberGenerator::NextBytes(
@@ -6403,18 +6403,18 @@ impl HashingTest_HashIsOkish_Test_u16 {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u16>(),
             );
-            set_u16::insert(&raw mut vs, &raw const v);
+            set_u16::insert(vs, &raw const v);
         }
-        let mut hs = rt::room!(set_usize);
-        set_usize::ctor(&raw mut hs);
-        let _hs = rt::guard(&raw mut hs);
-        let mut begin_1 = set_u16::begin(&raw mut vs);
-        let end_1 = set_u16::end(&raw mut vs);
+        rt::local!(hs, set_usize);
+        set_usize::ctor(hs);
+        let _hs = rt::guard(hs);
+        let mut begin_1 = set_u16::begin(vs);
+        let end_1 = set_u16::end(vs);
         while op_ne___tree_const_iterator_u16_46ca_ref(begin_1, end_1) {
             {
                 let mut v: *const u16 = __tree_const_iterator_u16_46ca::op_deref(&raw const begin_1);
                 let h = rt::room!(hash_u16);
-                set_usize::__Cr_insert_usize_ref_5b593(&raw mut hs, &mut h.call(*v));
+                set_usize::__Cr_insert_usize_ref_5b593(hs, &mut h.call(*v));
             }
             __tree_const_iterator_u16_46ca::op_inc(&raw mut begin_1);
         }
@@ -6424,8 +6424,8 @@ impl HashingTest_HashIsOkish_Test_u16 {
                 &raw mut gtest_ar,
                 c"vs.size() / 4u".as_ptr(),
                 c"hs.size()".as_ptr(),
-                &(set_u16::size(&raw const vs) / 4),
-                &set_usize::size(&raw const hs),
+                &(set_u16::size(vs) / 4),
+                &set_usize::size(hs),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6531,7 +6531,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_f64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [f64; 128]);
+        rt::local!(values, [f64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f64::rng(this as *mut HashingTest_f64),
             values as *mut rt::c_void,
@@ -6615,7 +6615,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_f32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [f32; 128]);
+        rt::local!(values, [f32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f32::rng(this as *mut HashingTest_f32),
             values as *mut rt::c_void,
@@ -6699,7 +6699,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_i32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i32; 128]);
+        rt::local!(values, [i32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i32::rng(this as *mut HashingTest_i32),
             values as *mut rt::c_void,
@@ -6783,7 +6783,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_i64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i64; 128]);
+        rt::local!(values, [i64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i64::rng(this as *mut HashingTest_i64),
             values as *mut rt::c_void,
@@ -6867,7 +6867,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_isize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [isize; 128]);
+        rt::local!(values, [isize; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_isize::rng(this as *mut HashingTest_isize),
             values as *mut rt::c_void,
@@ -6951,7 +6951,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_i16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i16; 128]);
+        rt::local!(values, [i16; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i16::rng(this as *mut HashingTest_i16),
             values as *mut rt::c_void,
@@ -7035,7 +7035,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_i8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i8; 128]);
+        rt::local!(values, [i8; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i8::rng(this as *mut HashingTest_i8),
             values as *mut rt::c_void,
@@ -7119,7 +7119,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u8; 128]);
+        rt::local!(values, [u8; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u8::rng(this as *mut HashingTest_u8),
             values as *mut rt::c_void,
@@ -7203,7 +7203,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_u32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u32; 128]);
+        rt::local!(values, [u32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u32::rng(this as *mut HashingTest_u32),
             values as *mut rt::c_void,
@@ -7287,7 +7287,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_u64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u64; 128]);
+        rt::local!(values, [u64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u64::rng(this as *mut HashingTest_u64),
             values as *mut rt::c_void,
@@ -7371,7 +7371,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_usize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [usize; 128]);
+        rt::local!(values, [usize; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_usize::rng(this as *mut HashingTest_usize),
             values as *mut rt::c_void,
@@ -7455,7 +7455,7 @@ impl HashingTest_HashValueArrayUsesHashRange_Test_u16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u16; 128]);
+        rt::local!(values, [u16; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u16::rng(this as *mut HashingTest_u16),
             values as *mut rt::c_void,
@@ -7573,7 +7573,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_f64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [f64; 128]);
+        rt::local!(values, [f64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f64::rng(this as *mut HashingTest_f64),
             values as *mut rt::c_void,
@@ -8207,7 +8207,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_f32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [f32; 128]);
+        rt::local!(values, [f32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f32::rng(this as *mut HashingTest_f32),
             values as *mut rt::c_void,
@@ -8841,7 +8841,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_i32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i32; 128]);
+        rt::local!(values, [i32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i32::rng(this as *mut HashingTest_i32),
             values as *mut rt::c_void,
@@ -9475,7 +9475,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_i64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i64; 128]);
+        rt::local!(values, [i64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i64::rng(this as *mut HashingTest_i64),
             values as *mut rt::c_void,
@@ -10109,7 +10109,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_isize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [isize; 128]);
+        rt::local!(values, [isize; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_isize::rng(this as *mut HashingTest_isize),
             values as *mut rt::c_void,
@@ -10743,7 +10743,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_i16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i16; 128]);
+        rt::local!(values, [i16; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i16::rng(this as *mut HashingTest_i16),
             values as *mut rt::c_void,
@@ -11377,7 +11377,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_i8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [i8; 128]);
+        rt::local!(values, [i8; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i8::rng(this as *mut HashingTest_i8),
             values as *mut rt::c_void,
@@ -12011,7 +12011,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u8; 128]);
+        rt::local!(values, [u8; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u8::rng(this as *mut HashingTest_u8),
             values as *mut rt::c_void,
@@ -12645,7 +12645,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_u32 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u32; 128]);
+        rt::local!(values, [u32; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u32::rng(this as *mut HashingTest_u32),
             values as *mut rt::c_void,
@@ -13279,7 +13279,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_u64 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u64; 128]);
+        rt::local!(values, [u64; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u64::rng(this as *mut HashingTest_u64),
             values as *mut rt::c_void,
@@ -13913,7 +13913,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_usize {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [usize; 128]);
+        rt::local!(values, [usize; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_usize::rng(this as *mut HashingTest_usize),
             values as *mut rt::c_void,
@@ -14547,7 +14547,7 @@ impl HashingTest_HashSpanUsesHashRange_Test_u16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(values, [u16; 128]);
+        rt::local!(values, [u16; 128]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u16::rng(this as *mut HashingTest_u16),
             values as *mut rt::c_void,
@@ -17050,7 +17050,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(bit_hash_f64);
         let e = rt::room!(bit_equal_to_f64);
-        rt::large!(values, [f64; 32]);
+        rt::local!(values, [f64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f64::rng(this as *mut HashingTest_f64),
             values as *mut rt::c_void,
@@ -17060,11 +17060,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_f64(
@@ -17082,17 +17082,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f64 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_f64(
@@ -17110,7 +17110,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -17204,7 +17204,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let h = rt::room!(bit_hash_f32);
         let e = rt::room!(bit_equal_to_f32);
-        rt::large!(values, [f32; 32]);
+        rt::local!(values, [f32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_f32::rng(this as *mut HashingTest_f32),
             values as *mut rt::c_void,
@@ -17214,11 +17214,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_f32(
@@ -17236,17 +17236,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f32 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_f32(
@@ -17264,7 +17264,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_f32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if e.call(v1, v2) {
                                             {
@@ -17358,7 +17358,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_i32);
         let mut e = rt::room!(bit_equal_to_i32);
-        rt::large!(values, [i32; 32]);
+        rt::local!(values, [i32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i32::rng(this as *mut HashingTest_i32),
             values as *mut rt::c_void,
@@ -17368,11 +17368,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_i32(
@@ -17390,17 +17390,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i32 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_i32(
@@ -17418,7 +17418,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_i32)).call(v1, v2) {
                                             {
@@ -17512,7 +17512,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_i64);
         let mut e = rt::room!(bit_equal_to_i64);
-        rt::large!(values, [i64; 32]);
+        rt::local!(values, [i64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i64::rng(this as *mut HashingTest_i64),
             values as *mut rt::c_void,
@@ -17522,11 +17522,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_i64(
@@ -17544,17 +17544,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i64 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_i64(
@@ -17572,7 +17572,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_i64)).call(v1, v2) {
                                             {
@@ -17666,7 +17666,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_isize {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_isize);
         let mut e = rt::room!(bit_equal_to_isize);
-        rt::large!(values, [isize; 32]);
+        rt::local!(values, [isize; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_isize::rng(this as *mut HashingTest_isize),
             values as *mut rt::c_void,
@@ -17676,11 +17676,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_isize {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_isize(
@@ -17698,17 +17698,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_isize {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_isize(
@@ -17726,7 +17726,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_isize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_isize)).call(v1, v2) {
                                             {
@@ -17820,7 +17820,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i16 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_i16);
         let mut e = rt::room!(bit_equal_to_i16);
-        rt::large!(values, [i16; 32]);
+        rt::local!(values, [i16; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i16::rng(this as *mut HashingTest_i16),
             values as *mut rt::c_void,
@@ -17830,11 +17830,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i16 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_i16(
@@ -17852,17 +17852,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i16 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_i16(
@@ -17880,7 +17880,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_i16)).call(v1, v2) {
                                             {
@@ -17974,7 +17974,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i8 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_i8);
         let mut e = rt::room!(bit_equal_to_i8);
-        rt::large!(values, [i8; 32]);
+        rt::local!(values, [i8; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_i8::rng(this as *mut HashingTest_i8),
             values as *mut rt::c_void,
@@ -17984,11 +17984,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i8 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -18006,17 +18006,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i8 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
@@ -18034,7 +18034,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_i8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_i8)).call(v1, v2) {
                                             {
@@ -18128,7 +18128,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u8 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_u8);
         let mut e = rt::room!(bit_equal_to_u8);
-        rt::large!(values, [u8; 32]);
+        rt::local!(values, [u8; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u8::rng(this as *mut HashingTest_u8),
             values as *mut rt::c_void,
@@ -18138,11 +18138,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u8 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_u8(
@@ -18160,17 +18160,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u8 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_u8(
@@ -18188,7 +18188,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u8 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_u8)).call(v1, v2) {
                                             {
@@ -18282,7 +18282,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u32 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_u32);
         let mut e = rt::room!(bit_equal_to_u32);
-        rt::large!(values, [u32; 32]);
+        rt::local!(values, [u32; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u32::rng(this as *mut HashingTest_u32),
             values as *mut rt::c_void,
@@ -18292,11 +18292,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u32 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_u32(
@@ -18314,17 +18314,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u32 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_u32(
@@ -18342,7 +18342,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u32 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_u32)).call(v1, v2) {
                                             {
@@ -18436,7 +18436,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u64 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_u64);
         let mut e = rt::room!(bit_equal_to_u64);
-        rt::large!(values, [u64; 32]);
+        rt::local!(values, [u64; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u64::rng(this as *mut HashingTest_u64),
             values as *mut rt::c_void,
@@ -18446,11 +18446,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u64 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_u64(
@@ -18468,17 +18468,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u64 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_u64(
@@ -18496,7 +18496,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u64 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_u64)).call(v1, v2) {
                                             {
@@ -18590,7 +18590,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_usize {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_usize);
         let mut e = rt::room!(bit_equal_to_usize);
-        rt::large!(values, [usize; 32]);
+        rt::local!(values, [usize; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_usize::rng(this as *mut HashingTest_usize),
             values as *mut rt::c_void,
@@ -18600,11 +18600,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_usize {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_usize(
@@ -18622,17 +18622,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_usize {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_usize(
@@ -18650,7 +18650,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_usize {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_usize))
                                             .__Cr_call_usize_ref_usize_ref_const_38365(v1, v2)
@@ -18746,7 +18746,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u16 {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut h = rt::room!(bit_hash_u16);
         let mut e = rt::room!(bit_equal_to_u16);
-        rt::large!(values, [u16; 32]);
+        rt::local!(values, [u16; 32]);
         RandomNumberGenerator::NextBytes(
             HashingTest_u16::rng(this as *mut HashingTest_u16),
             values as *mut rt::c_void,
@@ -18756,11 +18756,11 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u16 {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_188 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_188, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_188,
+                            gtest_trace_188,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
                             Message::op_shl_u16(
@@ -18778,17 +18778,17 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u16 {
                             ),
                         );
                     }
-                    let _gtest_trace_188 = rt::guard(&raw mut gtest_trace_188);
+                    let _gtest_trace_188 = rt::guard(gtest_trace_188);
                     while !v1_done {
                         for v2 in rt::values_in(values) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_189, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_189,
+                                            gtest_trace_189,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
                                             Message::op_shl_u16(
@@ -18806,7 +18806,7 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test_u16 {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                                     while !v2_done {
                                         if (*(&raw mut e as *const equal_to_u16)).call(v1, v2) {
                                             {
@@ -18946,11 +18946,11 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_214 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_214, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_214,
+                            gtest_trace_214,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             214,
                             Message::op_shl_i32(
@@ -18968,7 +18968,7 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_214 = rt::guard(&raw mut gtest_trace_214);
+                    let _gtest_trace_214 = rt::guard(gtest_trace_214);
                     while !x_done {
                         for y in
                             rt::values_in(HashingTest_HashUsesArgumentDependentLookup_Test_TestBody_kDoubleValues.p())
@@ -18976,11 +18976,11 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_215 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_215, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_215,
+                                            gtest_trace_215,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             215,
                                             Message::op_shl_f64(
@@ -18998,7 +18998,7 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_215 = rt::guard(&raw mut gtest_trace_215);
+                                    let _gtest_trace_215 = rt::guard(gtest_trace_215);
                                     while !y_done {
                                         {
                                             let h = rt::room!(hash_Foo);

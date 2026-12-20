@@ -316,9 +316,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                 }
                 let mut i: u32 = 0;
                 {
-                    let mut no_js = rt::room!(DisallowJavascriptExecution);
-                    DisallowJavascriptExecution::ctor(&raw mut no_js);
-                    let _no_js = rt::guard(&raw mut no_js);
+                    rt::local!(no_js, DisallowJavascriptExecution);
+                    DisallowJavascriptExecution::ctor(no_js);
+                    let _no_js = rt::guard(no_js);
                     if kind == PACKED_SMI_ELEMENTS {
                         let smi_elements = Cast_FixedArray_ec10(elements, SourceLocation::CurrentIfDebug());
                         while i < len {
@@ -1256,9 +1256,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                     isolate,
                 );
                 {
-                    let mut no_js = rt::room!(DisallowJavascriptExecution);
-                    DisallowJavascriptExecution::ctor(&raw mut no_js);
-                    let _no_js_3 = rt::guard(&raw mut no_js);
+                    rt::local!(no_js, DisallowJavascriptExecution);
+                    DisallowJavascriptExecution::ctor(no_js);
+                    let _no_js_3 = rt::guard(no_js);
                     while current_index < capacity {
                         let entry = InternalIndex::new(current_index as usize);
                         let key = OrderedHashTable_OrderedHashSet_1::KeyAt(

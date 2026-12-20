@@ -98,15 +98,15 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
     if JsonValue::is_null(init) {
         return true;
     }
-    let mut usage = rt::room!(string);
+    rt::local!(usage, string);
     string::ctor_0(
-        &raw mut usage,
+        usage,
         c"config: \"init\" must be {\"strategy\": \"generate\"|\"import\", \"params\": {...}}".as_ptr(),
         rt::zeroed!(allocator_i8),
     );
-    let _usage = rt::guard(&raw mut usage);
+    let _usage = rt::guard(usage);
     if !JsonValue::is_object(init) {
-        string::__Cr_op_assign_string_ref_d0e05(error, &raw const usage);
+        string::__Cr_op_assign_string_ref_d0e05(error, usage);
         return false;
     }
     let range_1: *const vector_pair_string_JsonValue = JsonValue::as_object(init);
@@ -119,27 +119,27 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
         if !op_eq_i8_char_traits_i8_allocator_i8(key, c"strategy".as_ptr())
             && !op_eq_i8_char_traits_i8_allocator_i8(key, c"params".as_ptr())
         {
-            string::__Cr_op_assign_string_ref_d0e05(error, &raw const usage);
+            string::__Cr_op_assign_string_ref_d0e05(error, usage);
             return false;
         }
         __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
     }
-    let mut strategy = rt::room!(string);
+    rt::local!(strategy, string);
     JsonValue::GetString(
-        &raw mut strategy,
+        strategy,
         init,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
     );
-    let _strategy = rt::guard(&raw mut strategy);
+    let _strategy = rt::guard(strategy);
     let params: *const JsonValue = JsonValue::Get(init, string_view { __data_: c"params".as_ptr(), __size_: 6 });
     if !JsonValue::is_null(params) && !JsonValue::is_object(params) {
-        string::__Cr_op_assign_string_ref_d0e05(error, &raw const usage);
+        string::__Cr_op_assign_string_ref_d0e05(error, usage);
         return false;
     }
     let mut allowed = vector_string::__Cr_new_5aa64();
     let _allowed = rt::guard(&raw mut allowed);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const strategy, c"generate".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(strategy, c"generate".as_ptr()) {
         {
             rt::temp!(t_1, [string; 1]);
             let a_2 = t_1.p() as *mut string;
@@ -149,7 +149,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
                 initializer_list_string { __begin_: t_1.live() as *const string, __size_: 1 },
             )
         };
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const strategy, c"import".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(strategy, c"import".as_ptr()) {
         {
             rt::temp!(t_3, [string; 4]);
             let a_4 = t_3.p() as *mut string;
@@ -172,7 +172,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_6.p(),
                         c"config: unknown init strategy \"".as_ptr(),
-                        &raw const strategy,
+                        strategy,
                     );
                     t_6.live()
                 },
@@ -206,7 +206,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
                         c"config: unknown parameter \"%s\" of init strategy \"%s\" (known: %s)".as_ptr(),
                         rt::va!(
                             string::c_str(key),
-                            string::c_str(&raw const strategy),
+                            string::c_str(strategy),
                             string::c_str({
                                 JoinNames(t_8.p(), &raw const allowed);
                                 t_8.live()
@@ -220,7 +220,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
             __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_2);
         }
     }
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const strategy, c"generate".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(strategy, c"generate".as_ptr()) {
         vector_string::__Cr_clear_1091c(&raw mut (*c).imports);
         if JsonValue::is_object(params) {
             (*c).initial_programs = JsonValue::GetInt(
@@ -269,21 +269,21 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
     (*c).minimize_imports =
         JsonValue::GetBool(params, string_view { __data_: c"minimize".as_ptr(), __size_: 8 }, (*c).minimize_imports);
     if JsonValue::Has(params, string_view { __data_: c"keep".as_ptr(), __size_: 4 }) {
-        let mut keep = rt::room!(string);
+        rt::local!(keep, string);
         JsonValue::GetString(
-            &raw mut keep,
+            keep,
             params,
             string_view { __data_: c"keep".as_ptr(), __size_: 4 },
             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
         );
-        let _keep = rt::guard(&raw mut keep);
-        if !op_eq_i8_char_traits_i8_allocator_i8(&raw const keep, c"new-coverage".as_ptr())
-            && !op_eq_i8_char_traits_i8_allocator_i8(&raw const keep, c"all".as_ptr())
+        let _keep = rt::guard(keep);
+        if !op_eq_i8_char_traits_i8_allocator_i8(keep, c"new-coverage".as_ptr())
+            && !op_eq_i8_char_traits_i8_allocator_i8(keep, c"all".as_ptr())
         {
             string::op_assign_i8_ptr(error, c"config: init.params.keep must be \"new-coverage\" or \"all\"".as_ptr());
             return false;
         }
-        (*c).import_all = op_eq_i8_char_traits_i8_allocator_i8(&raw const keep, c"all".as_ptr());
+        (*c).import_all = op_eq_i8_char_traits_i8_allocator_i8(keep, c"all".as_ptr());
     }
     true
 }
@@ -325,15 +325,15 @@ pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, err
         }
         __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
     }
-    let mut strategy = rt::room!(string);
+    rt::local!(strategy, string);
     JsonValue::GetString(
-        &raw mut strategy,
+        strategy,
         accept,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
     );
-    let _strategy = rt::guard(&raw mut strategy);
-    if !op_eq_i8_char_traits_i8_allocator_i8(&raw const strategy, c"new-edges".as_ptr()) {
+    let _strategy = rt::guard(strategy);
+    if !op_eq_i8_char_traits_i8_allocator_i8(strategy, c"new-edges".as_ptr()) {
         {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
@@ -343,7 +343,7 @@ pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, err
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_4.p(),
                         c"config: unknown accept strategy \"".as_ptr(),
-                        &raw const strategy,
+                        strategy,
                     );
                     t_4.live()
                 },
@@ -353,7 +353,7 @@ pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, err
         };
         return false;
     }
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).accept_strategy, &raw const strategy);
+    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).accept_strategy, strategy);
     true
 }
 
@@ -397,30 +397,30 @@ pub unsafe fn ReadAmplifyConfig(amplify: *const JsonValue, c: *mut FuzzConfig, e
         }
         __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
     }
-    let mut strategy = rt::room!(string);
+    rt::local!(strategy, string);
     JsonValue::GetString(
-        &raw mut strategy,
+        strategy,
         amplify,
         string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
         string::to_string_view(&raw const (*c).amplify_strategy),
     );
-    let _strategy = rt::guard(&raw mut strategy);
+    let _strategy = rt::guard(strategy);
     let params: *const JsonValue = JsonValue::Get(amplify, string_view { __data_: c"params".as_ptr(), __size_: 6 });
-    let mut why = rt::room!(string);
-    string::ctor(&raw mut why);
-    let _why = rt::guard(&raw mut why);
+    rt::local!(why, string);
+    string::ctor(why);
+    let _why = rt::guard(why);
     if op_eq_AmplifyStrategy_0c43(
-        rt::scoped(CreateAmplifyStrategy(string::to_string_view(&raw const strategy), params, &raw mut why)).0,
+        rt::scoped(CreateAmplifyStrategy(string::to_string_view(strategy), params, why)).0,
         std::ptr::null_mut::<rt::c_void>(),
     ) {
         {
             rt::temp!(t_3, string);
-            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"config: ".as_ptr(), &raw const why);
+            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"config: ".as_ptr(), why);
             string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
         };
         return false;
     }
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).amplify_strategy, &raw const strategy);
+    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).amplify_strategy, strategy);
     {
         rt::temp!(t_4, string);
         if JsonValue::is_null(params) {
@@ -551,7 +551,7 @@ pub unsafe fn ReadCoverageConfig(coverage: *const JsonValue, c: *mut FuzzConfig,
             JsonValue::GetNumber(weights, string_view { __data_: c"unfocused".as_ptr(), __size_: 9 }, (*w).unfocused);
     }
     {
-        rt::large!(t_6, [f64; 5]);
+        rt::local!(t_6, [f64; 5]);
         *(t_6 as *mut f64) = (*w).target_boost;
         *(t_6 as *mut f64).add(1) = (*w).builtins;
         *(t_6 as *mut f64).add(2) = (*w).optimized;
@@ -684,21 +684,21 @@ pub unsafe fn AddWeightOverrides(
         }
         __wrap_iter_const_pair_string_f64_ptr::op_inc(&raw mut begin_1);
     }
-    let mut weights = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut weights);
-    let _weights = rt::guard(&raw mut weights);
+    rt::local!(weights, JsonObject);
+    JsonObject::ctor(weights);
+    let _weights = rt::guard(weights);
     let mut begin_3 = vector_pair_string_f64::begin(&raw mut merged);
     let end_3 = vector_pair_string_f64::end(&raw mut merged);
     while !op_eq___wrap_iter_pair_string_f64_ptr_ref(begin_3, end_3) {
         let parts_2: *const pair_string_f64 = begin_3.op_deref();
         let name: *const string = get_0_string_f64(parts_2);
         let weight: *const f64 = get_1_string_f64(parts_2);
-        JsonObject::Add(&raw mut weights, string::to_string_view(name), *weight);
+        JsonObject::Add(weights, string::to_string_view(name), *weight);
         __wrap_iter_pair_string_f64_ptr::op_inc(&raw mut begin_3);
     }
-    let mut params = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut params);
-    let _params = rt::guard(&raw mut params);
+    rt::local!(params, JsonObject);
+    JsonObject::ctor(params);
+    let _params = rt::guard(params);
     if JsonValue::is_object(&raw const (*cfg).params) {
         let range_4: *const vector_pair_string_JsonValue = JsonValue::as_object(&raw const (*cfg).params);
         let mut begin_4 = vector_pair_string_JsonValue::begin(range_4);
@@ -711,7 +711,7 @@ pub unsafe fn AddWeightOverrides(
                 {
                     rt::temp!(t_1, string);
                     JsonObject::AddRaw(
-                        &raw mut params,
+                        params,
                         string::to_string_view(key),
                         string::to_string_view({
                             JsonValue::ToString(t_1.p(), member);
@@ -726,17 +726,17 @@ pub unsafe fn AddWeightOverrides(
     {
         rt::temp!(t_2, string);
         JsonObject::AddRaw(
-            &raw mut params,
+            params,
             string_view { __data_: c"weights".as_ptr(), __size_: 7 },
             string::to_string_view({
-                JsonObject::ToString(t_2.p(), &raw const weights);
+                JsonObject::ToString(t_2.p(), weights);
                 t_2.live()
             }),
         )
     };
     {
         rt::temp!(t_3, string);
-        JsonObject::ToString(t_3.p(), &raw const params);
+        JsonObject::ToString(t_3.p(), params);
         JsonValue::Parse(string::to_string_view(t_3.live()), &raw mut (*cfg).params, error)
     }
 }
@@ -786,13 +786,13 @@ pub unsafe fn ReadLegacyWeights(
 }
 
 pub unsafe fn SelectionConfigJson(ret: *mut string, cfg: *const SelectionConfig, default_name: string_view) {
-    let mut o = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut o);
-    let _o = rt::guard(&raw mut o);
+    rt::local!(o, JsonObject);
+    JsonObject::ctor(o);
+    let _o = rt::guard(o);
     {
         rt::temp!(t_1, string);
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
             string::to_string_view({
                 if string::empty(&raw const (*cfg).strategy) {
@@ -807,7 +807,7 @@ pub unsafe fn SelectionConfigJson(ret: *mut string, cfg: *const SelectionConfig,
     {
         rt::temp!(t_2, string);
         JsonObject::AddRaw(
-            &raw mut o,
+            o,
             string_view { __data_: c"params".as_ptr(), __size_: 6 },
             string::to_string_view({
                 if JsonValue::is_null(&raw const (*cfg).params) {
@@ -819,7 +819,7 @@ pub unsafe fn SelectionConfigJson(ret: *mut string, cfg: *const SelectionConfig,
             }),
         )
     };
-    JsonObject::ToString(ret, &raw const o);
+    JsonObject::ToString(ret, o);
 }
 
 // Parses "Name=W,Name2=W2" from the command line.
@@ -899,19 +899,15 @@ pub unsafe fn ReadMinimizerOptions(object: *const JsonValue, m: *mut MinimizerOp
 }
 
 pub unsafe fn MinimizerOptionsJson(ret: *mut string, m: *const MinimizerOptions) {
-    let mut o = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut o);
-    let _o = rt::guard(&raw mut o);
-    JsonObject::Add_i32(&raw mut o, string_view { __data_: c"max_tests".as_ptr(), __size_: 9 }, (*m).max_tests);
-    JsonObject::Add_usize(&raw mut o, string_view { __data_: c"max_time_ms".as_ptr(), __size_: 11 }, (*m).max_time_ms);
-    JsonObject::Add_i32(&raw mut o, string_view { __data_: c"max_rounds".as_ptr(), __size_: 10 }, (*m).max_rounds);
-    JsonObject::Add_usize(
-        &raw mut o,
-        string_view { __data_: c"target_time_ms".as_ptr(), __size_: 14 },
-        (*m).target_time_ms,
-    );
-    JsonObject::Add_i32(&raw mut o, string_view { __data_: c"min_tests".as_ptr(), __size_: 9 }, (*m).min_tests);
-    JsonObject::ToString(ret, &raw const o);
+    rt::local!(o, JsonObject);
+    JsonObject::ctor(o);
+    let _o = rt::guard(o);
+    JsonObject::Add_i32(o, string_view { __data_: c"max_tests".as_ptr(), __size_: 9 }, (*m).max_tests);
+    JsonObject::Add_usize(o, string_view { __data_: c"max_time_ms".as_ptr(), __size_: 11 }, (*m).max_time_ms);
+    JsonObject::Add_i32(o, string_view { __data_: c"max_rounds".as_ptr(), __size_: 10 }, (*m).max_rounds);
+    JsonObject::Add_usize(o, string_view { __data_: c"target_time_ms".as_ptr(), __size_: 14 }, (*m).target_time_ms);
+    JsonObject::Add_i32(o, string_view { __data_: c"min_tests".as_ptr(), __size_: 9 }, (*m).min_tests);
+    JsonObject::ToString(ret, o);
 }
 
 // Reads the three common knobs of a stage ("log", "capture", "stats").
@@ -921,9 +917,9 @@ pub unsafe fn ReadStageOptions(
     out: *mut StageOptions,
     error: *mut string,
 ) -> bool {
-    let mut stage_name = rt::room!(string);
-    string::ctor_string_view_0(&raw mut stage_name, StageName(stage), rt::zeroed!(allocator_i8));
-    let _stage_name = rt::guard(&raw mut stage_name);
+    rt::local!(stage_name, string);
+    string::ctor_string_view_0(stage_name, StageName(stage), rt::zeroed!(allocator_i8));
+    let _stage_name = rt::guard(stage_name);
     if JsonValue::Has(object, string_view { __data_: c"log".as_ptr(), __size_: 3 }) {
         let log: *const JsonValue = JsonValue::Get(object, string_view { __data_: c"log".as_ptr(), __size_: 3 });
         if !JsonValue::is_string(log)
@@ -936,11 +932,7 @@ pub unsafe fn ReadStageOptions(
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8(
-                            t_2.p(),
-                            c"config: stages.".as_ptr(),
-                            &raw const stage_name,
-                        );
+                        op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"config: stages.".as_ptr(), stage_name);
                         t_2.live()
                     },
                     c".log must be \"events\" or \"off\"".as_ptr(),
@@ -952,14 +944,14 @@ pub unsafe fn ReadStageOptions(
         (*out).events = op_eq_i8_char_traits_i8_allocator_i8(JsonValue::as_string(log), c"events".as_ptr());
     }
     if JsonValue::Has(object, string_view { __data_: c"capture".as_ptr(), __size_: 7 }) {
-        let mut detail = rt::room!(string);
-        string::ctor(&raw mut detail);
-        let _detail = rt::guard(&raw mut detail);
+        rt::local!(detail, string);
+        string::ctor(detail);
+        let _detail = rt::guard(detail);
         if !CaptureRule::FromJson(
             stage,
             JsonValue::Get(object, string_view { __data_: c"capture".as_ptr(), __size_: 7 }),
             &raw mut (*out).capture,
-            &raw mut detail,
+            detail,
         ) {
             {
                 rt::temp!(t_5, string);
@@ -971,18 +963,14 @@ pub unsafe fn ReadStageOptions(
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_4.p(),
                             {
-                                op_add_i8_char_traits_i8_allocator_i8(
-                                    t_5.p(),
-                                    c"config: stages.".as_ptr(),
-                                    &raw const stage_name,
-                                );
+                                op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"config: stages.".as_ptr(), stage_name);
                                 t_5.live()
                             },
                             c": ".as_ptr(),
                         );
                         t_4.live()
                     },
-                    &raw const detail,
+                    detail,
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
             };
@@ -1295,35 +1283,35 @@ pub static ReadStages_kKeys_value_5: rt::Const<[string_view; 1]> =
 
 pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
     let common = StagesJson_Lambda { c };
-    let mut stages = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut stages);
-    let _stages = rt::guard(&raw mut stages);
+    rt::local!(stages, JsonObject);
+    JsonObject::ctor(stages);
+    let _stages = rt::guard(stages);
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
-        StagesJson_Lambda::call(&raw const common, stage::kPick, &raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
+        StagesJson_Lambda::call(&raw const common, stage::kPick, o);
         {
             rt::temp!(t_1, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"pick".as_ptr(), __size_: 4 },
                 string::to_string_view({
-                    JsonObject::ToString(t_1.p(), &raw const o);
+                    JsonObject::ToString(t_1.p(), o);
                     t_1.live()
                 }),
             )
         };
     }
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o_2 = rt::guard(&raw mut o);
-        JsonObject::Add_bool(&raw mut o, string_view { __data_: c"enabled".as_ptr(), __size_: 7 }, (*c).value_prefix);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o_2 = rt::guard(o);
+        JsonObject::Add_bool(o, string_view { __data_: c"enabled".as_ptr(), __size_: 7 }, (*c).value_prefix);
         JsonObject::Add_bool(
             JsonObject::Add_i32(
                 JsonObject::Add_i32(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"min_values".as_ptr(), __size_: 10 },
                     (*c).prefix_min_values,
                 ),
@@ -1333,27 +1321,27 @@ pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
             string_view { __data_: c"from_scratch".as_ptr(), __size_: 12 },
             (*c).prefix_from_scratch,
         );
-        StagesJson_Lambda::call(&raw const common, stage::kPrefix, &raw mut o);
+        StagesJson_Lambda::call(&raw const common, stage::kPrefix, o);
         {
             rt::temp!(t_2, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"prefix".as_ptr(), __size_: 6 },
                 string::to_string_view({
-                    JsonObject::ToString(t_2.p(), &raw const o);
+                    JsonObject::ToString(t_2.p(), o);
                     t_2.live()
                 }),
             )
         };
     }
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o_3 = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o_3 = rt::guard(o);
         JsonObject::Add_i32(
             JsonObject::Add_i32(
                 JsonObject::Add_i32(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"consecutive".as_ptr(), __size_: 11 },
                     (*c).consecutive_mutations,
                 ),
@@ -1363,62 +1351,54 @@ pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
             string_view { __data_: c"scratch_codegen".as_ptr(), __size_: 15 },
             (*c).scratch_codegen_links,
         );
-        StagesJson_Lambda::call(&raw const common, stage::kMutate, &raw mut o);
+        StagesJson_Lambda::call(&raw const common, stage::kMutate, o);
         {
             rt::temp!(t_3, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"mutate".as_ptr(), __size_: 6 },
                 string::to_string_view({
-                    JsonObject::ToString(t_3.p(), &raw const o);
+                    JsonObject::ToString(t_3.p(), o);
                     t_3.live()
                 }),
             )
         };
     }
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o_4 = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o_4 = rt::guard(o);
         JsonObject::Add_i32(
-            JsonObject::Add_i32(
-                &raw mut o,
-                string_view { __data_: c"min_reruns".as_ptr(), __size_: 10 },
-                (*c).min_reruns,
-            ),
+            JsonObject::Add_i32(o, string_view { __data_: c"min_reruns".as_ptr(), __size_: 10 }, (*c).min_reruns),
             string_view { __data_: c"min_stable_reruns".as_ptr(), __size_: 17 },
             (*c).min_stable_reruns,
         );
         JsonObject::Add_i32(
-            JsonObject::Add_i32(
-                &raw mut o,
-                string_view { __data_: c"max_reruns".as_ptr(), __size_: 10 },
-                (*c).max_reruns,
-            ),
+            JsonObject::Add_i32(o, string_view { __data_: c"max_reruns".as_ptr(), __size_: 10 }, (*c).max_reruns),
             string_view { __data_: c"flaky_threshold".as_ptr(), __size_: 15 },
             (*c).flaky_threshold,
         );
-        StagesJson_Lambda::call(&raw const common, stage::kCheck, &raw mut o);
+        StagesJson_Lambda::call(&raw const common, stage::kCheck, o);
         {
             rt::temp!(t_4, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"check".as_ptr(), __size_: 5 },
                 string::to_string_view({
-                    JsonObject::ToString(t_4.p(), &raw const o);
+                    JsonObject::ToString(t_4.p(), o);
                     t_4.live()
                 }),
             )
         };
     }
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o_5 = rt::guard(&raw mut o);
-        JsonObject::Add_bool(&raw mut o, string_view { __data_: c"enabled".as_ptr(), __size_: 7 }, (*c).minimize);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o_5 = rt::guard(o);
+        JsonObject::Add_bool(o, string_view { __data_: c"enabled".as_ptr(), __size_: 7 }, (*c).minimize);
         JsonObject::Add_usize(
             JsonObject::Add_i32(
-                &raw mut o,
+                o,
                 string_view { __data_: c"max_tests".as_ptr(), __size_: 9 },
                 (*c).minimizer.max_tests,
             ),
@@ -1427,21 +1407,17 @@ pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
         );
         JsonObject::Add_usize(
             JsonObject::Add_i32(
-                &raw mut o,
+                o,
                 string_view { __data_: c"max_rounds".as_ptr(), __size_: 10 },
                 (*c).minimizer.max_rounds,
             ),
             string_view { __data_: c"target_time_ms".as_ptr(), __size_: 14 },
             (*c).minimizer.target_time_ms,
         );
-        JsonObject::Add_i32(
-            &raw mut o,
-            string_view { __data_: c"min_tests".as_ptr(), __size_: 9 },
-            (*c).minimizer.min_tests,
-        );
+        JsonObject::Add_i32(o, string_view { __data_: c"min_tests".as_ptr(), __size_: 9 }, (*c).minimizer.min_tests);
         JsonObject::Add(
             JsonObject::Add(
-                &raw mut o,
+                o,
                 string_view { __data_: c"probe_timeout_factor".as_ptr(), __size_: 20 },
                 (*c).probe_timeout_factor,
             ),
@@ -1450,7 +1426,7 @@ pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
         );
         JsonObject::Add_i32(
             JsonObject::Add(
-                &raw mut o,
+                o,
                 string_view { __data_: c"probe_timeout_min_ms".as_ptr(), __size_: 20 },
                 (*c).probe_timeout_min_ms,
             ),
@@ -1459,58 +1435,54 @@ pub unsafe fn StagesJson(ret: *mut string, c: *const FuzzConfig) {
         );
         {
             // The effective order: without a configured list, the default one.
-            let mut reducers = rt::room!(vector_string);
-            vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut reducers, &raw const (*c).minimizer_reducers);
-            let _reducers = rt::guard(&raw mut reducers);
-            if vector_string::__Cr_empty_const_18faa(&raw const reducers) {
+            rt::local!(reducers, vector_string);
+            vector_string::__Cr_ctor_vector_string_ref_80f08(reducers, &raw const (*c).minimizer_reducers);
+            let _reducers = rt::guard(reducers);
+            if vector_string::__Cr_empty_const_18faa(reducers) {
                 vector_string::assign_a414(
-                    &raw mut reducers,
+                    reducers,
                     vector_string_view::begin_const(Minimizer::DefaultOrder()),
                     vector_string_view::end_const(Minimizer::DefaultOrder()),
                 );
             }
             JsonObject::AddArray_vector_string_ref(
-                &raw mut o,
+                o,
                 string_view { __data_: c"reducers".as_ptr(), __size_: 8 },
-                &raw const reducers,
+                reducers,
             );
         }
-        StagesJson_Lambda::call(&raw const common, stage::kMinimize, &raw mut o);
+        StagesJson_Lambda::call(&raw const common, stage::kMinimize, o);
         {
             rt::temp!(t_5, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"minimize".as_ptr(), __size_: 8 },
                 string::to_string_view({
-                    JsonObject::ToString(t_5.p(), &raw const o);
+                    JsonObject::ToString(t_5.p(), o);
                     t_5.live()
                 }),
             )
         };
     }
     {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o_6 = rt::guard(&raw mut o);
-        JsonObject::Add_bool(
-            &raw mut o,
-            string_view { __data_: c"save_corpus".as_ptr(), __size_: 11 },
-            (*c).save_corpus,
-        );
-        StagesJson_Lambda::call(&raw const common, stage::kPublish, &raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o_6 = rt::guard(o);
+        JsonObject::Add_bool(o, string_view { __data_: c"save_corpus".as_ptr(), __size_: 11 }, (*c).save_corpus);
+        StagesJson_Lambda::call(&raw const common, stage::kPublish, o);
         {
             rt::temp!(t_6, string);
             JsonObject::AddRaw(
-                &raw mut stages,
+                stages,
                 string_view { __data_: c"publish".as_ptr(), __size_: 7 },
                 string::to_string_view({
-                    JsonObject::ToString(t_6.p(), &raw const o);
+                    JsonObject::ToString(t_6.p(), o);
                     t_6.live()
                 }),
             )
         };
     }
-    JsonObject::ToString(ret, &raw const stages);
+    JsonObject::ToString(ret, stages);
 }
 
 #[repr(C)]
@@ -1821,9 +1793,9 @@ pub unsafe fn ApplyJson(
     // When both "imports" and "init" are present (such as in a full config dump
     // where "imports" is edited in place), keep explicit "imports" if "init"
     // only carries the default "generate" strategy.
-    let mut explicit_imports = rt::room!(vector_string);
-    vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut explicit_imports, &raw const (*c).imports);
-    let _explicit_imports = rt::guard(&raw mut explicit_imports);
+    rt::local!(explicit_imports, vector_string);
+    vector_string::__Cr_ctor_vector_string_ref_80f08(explicit_imports, &raw const (*c).imports);
+    let _explicit_imports = rt::guard(explicit_imports);
     if !ReadInitConfig(JsonValue::Get(json, string_view { __data_: c"init".as_ptr(), __size_: 4 }), c, error)
         || !ReadAcceptConfig(JsonValue::Get(json, string_view { __data_: c"accept".as_ptr(), __size_: 6 }), c, error)
         || !ReadAmplifyConfig(JsonValue::Get(json, string_view { __data_: c"amplify".as_ptr(), __size_: 7 }), c, error)
@@ -1838,7 +1810,7 @@ pub unsafe fn ApplyJson(
     if {
         rt::temp!(t_9, string);
         vector_string::__Cr_empty_const_18faa(&raw const (*c).imports)
-            && !vector_string::__Cr_empty_const_18faa(&raw const explicit_imports)
+            && !vector_string::__Cr_empty_const_18faa(explicit_imports)
             && op_eq_i8_char_traits_i8_allocator_i8(
                 {
                     JsonValue::GetString(
@@ -1854,7 +1826,7 @@ pub unsafe fn ApplyJson(
             && JsonValue::is_array(imports)
             && !vector_JsonValue::empty(JsonValue::as_array(imports))
     } {
-        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*c).imports, &raw mut explicit_imports);
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*c).imports, explicit_imports);
     }
     let selection: *const JsonValue = JsonValue::Get(json, string_view { __data_: c"selection".as_ptr(), __size_: 9 });
     if !JsonValue::is_null(selection) && !JsonValue::is_object(selection) {
@@ -1954,21 +1926,21 @@ impl FuzzConfig {
         // --preset=NAME loads experimental/redline/presets/NAME.json (found next to
         // the binary, like the testdata), --preset=FILE.json any file. --config and
         // the flags override it.
-        let mut preset = rt::room!(string);
+        rt::local!(preset, string);
         {
             rt::temp!(t_2, string);
-            Flags::GetString(&raw mut preset, flags, string_view { __data_: c"preset".as_ptr(), __size_: 6 }, {
+            Flags::GetString(preset, flags, string_view { __data_: c"preset".as_ptr(), __size_: 6 }, {
                 string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
         }
-        let _preset = rt::guard(&raw mut preset);
-        if !string::empty(&raw const preset) {
-            let mut path = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut path, &raw const preset);
-            let _path = rt::guard(&raw mut path);
-            if string::find(&raw const path, b'/' as i8, 0) == usize::MAX
-                && string::find_i8_ptr_usize_const(&raw const path, c".json".as_ptr(), 0) == usize::MAX
+        let _preset = rt::guard(preset);
+        if !string::empty(preset) {
+            rt::local!(path, string);
+            string::__Cr_ctor_string_ref_366d5(path, preset);
+            let _path = rt::guard(path);
+            if string::find(path, b'/' as i8, 0) == usize::MAX
+                && string::find_i8_ptr_usize_const(path, c".json".as_ptr(), 0) == usize::MAX
             {
                 {
                     rt::temp!(t_7, string);
@@ -1995,19 +1967,19 @@ impl FuzzConfig {
                                     );
                                     t_5.live()
                                 },
-                                &raw const preset,
+                                preset,
                             );
                             t_4.live()
                         },
                         c".json".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut path, t_3.live())
+                    string::__Cr_op_assign_string_ref_7549b(path, t_3.live())
                 };
             }
-            let mut text = rt::room!(string);
-            string::ctor(&raw mut text);
-            let _text = rt::guard(&raw mut text);
-            if !ReadFileToString(&raw const path, &raw mut text, error) {
+            rt::local!(text, string);
+            string::ctor(text);
+            let _text = rt::guard(text);
+            if !ReadFileToString(path, text, error) {
                 {
                     rt::temp!(t_10, string);
                     rt::temp!(t_9, string);
@@ -2018,11 +1990,7 @@ impl FuzzConfig {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_9.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8(
-                                        t_10.p(),
-                                        c"--preset=".as_ptr(),
-                                        &raw const preset,
-                                    );
+                                    op_add_i8_char_traits_i8_allocator_i8(t_10.p(), c"--preset=".as_ptr(), preset);
                                     t_10.live()
                                 },
                                 c": ".as_ptr(),
@@ -2035,11 +2003,11 @@ impl FuzzConfig {
                 };
                 return false;
             }
-            let mut json = rt::room!(JsonValue);
-            JsonValue::ctor(&raw mut json);
-            let _json = rt::guard(&raw mut json);
-            if !JsonValue::Parse(string::to_string_view(&raw const text), &raw mut json, error)
-                || !ApplyJson(&raw const json, c, error, &raw mut kept_extra_args)
+            rt::local!(json, JsonValue);
+            JsonValue::ctor(json);
+            let _json = rt::guard(json);
+            if !JsonValue::Parse(string::to_string_view(text), json, error)
+                || !ApplyJson(json, c, error, &raw mut kept_extra_args)
             {
                 {
                     rt::temp!(t_13, string);
@@ -2051,11 +2019,7 @@ impl FuzzConfig {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_12.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8(
-                                        t_13.p(),
-                                        c"--preset=".as_ptr(),
-                                        &raw const preset,
-                                    );
+                                    op_add_i8_char_traits_i8_allocator_i8(t_13.p(), c"--preset=".as_ptr(), preset);
                                     t_13.live()
                                 },
                                 c": ".as_ptr(),
@@ -2071,34 +2035,34 @@ impl FuzzConfig {
         }
         // Layer 2: config file, or inline JSON ('{...}') for a one-off override
         // of any key from the command line.
-        let mut config_arg = rt::room!(string);
+        rt::local!(config_arg, string);
         {
             rt::temp!(t_14, string);
-            Flags::GetString(&raw mut config_arg, flags, string_view { __data_: c"config".as_ptr(), __size_: 6 }, {
+            Flags::GetString(config_arg, flags, string_view { __data_: c"config".as_ptr(), __size_: 6 }, {
                 string::ctor_0(t_14.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_14.live()
             });
         }
-        let _config_arg = rt::guard(&raw mut config_arg);
-        if !string::empty(&raw const config_arg) {
-            let mut text = rt::room!(string);
-            string::ctor(&raw mut text);
-            let _text_2 = rt::guard(&raw mut text);
-            let mut where_ = rt::room!(string);
-            string::ctor_0(&raw mut where_, c"--config".as_ptr(), rt::zeroed!(allocator_i8));
-            let _where = rt::guard(&raw mut where_);
-            if *string::op_index(&raw mut config_arg, 0) as u8 == b'{' {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut text, &raw const config_arg);
+        let _config_arg = rt::guard(config_arg);
+        if !string::empty(config_arg) {
+            rt::local!(text, string);
+            string::ctor(text);
+            let _text_2 = rt::guard(text);
+            rt::local!(where_, string);
+            string::ctor_0(where_, c"--config".as_ptr(), rt::zeroed!(allocator_i8));
+            let _where = rt::guard(where_);
+            if *string::op_index(config_arg, 0) as u8 == b'{' {
+                string::__Cr_op_assign_string_ref_d0e05(text, config_arg);
             } else {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut where_, &raw const config_arg);
-                if !ReadFileToString(&raw const config_arg, &raw mut text, error) {
+                string::__Cr_op_assign_string_ref_d0e05(where_, config_arg);
+                if !ReadFileToString(config_arg, text, error) {
                     return false;
                 }
             }
-            let mut json = rt::room!(JsonValue);
-            JsonValue::ctor(&raw mut json);
-            let _json_2 = rt::guard(&raw mut json);
-            if !JsonValue::Parse(string::to_string_view(&raw const text), &raw mut json, error) {
+            rt::local!(json, JsonValue);
+            JsonValue::ctor(json);
+            let _json_2 = rt::guard(json);
+            if !JsonValue::Parse(string::to_string_view(text), json, error) {
                 {
                     rt::temp!(t_16, string);
                     rt::temp!(t_15, string);
@@ -2107,7 +2071,7 @@ impl FuzzConfig {
                         {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                 t_16.p(),
-                                &raw const where_,
+                                where_,
                                 c":".as_ptr(),
                             );
                             t_16.live()
@@ -2118,51 +2082,51 @@ impl FuzzConfig {
                 };
                 return false;
             }
-            if !ApplyJson(&raw const json, c, error, &raw mut kept_extra_args) {
+            if !ApplyJson(json, c, error, &raw mut kept_extra_args) {
                 return false;
             }
         }
         // Layer 3: command line. Each target flag overrides the file only when
         // given; the executable falls back to the file, then to $REDLINE_D8.
         {
-            let mut d8 = rt::room!(string);
+            rt::local!(d8, string);
             {
                 rt::temp!(t_17, string);
-                Flags::GetString(&raw mut d8, flags, string_view { __data_: c"d8".as_ptr(), __size_: 2 }, {
+                Flags::GetString(d8, flags, string_view { __data_: c"d8".as_ptr(), __size_: 2 }, {
                     string::ctor_0(t_17.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                     t_17.live()
                 });
             }
-            let _d8 = rt::guard(&raw mut d8);
-            if string::empty(&raw const d8) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut d8, &raw const (*c).target.executable);
+            let _d8 = rt::guard(d8);
+            if string::empty(d8) {
+                string::__Cr_op_assign_string_ref_d0e05(d8, &raw const (*c).target.executable);
             }
-            if string::empty(&raw const d8) {
+            if string::empty(d8) {
                 let from_env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
                 if !from_env.is_null() {
-                    string::op_assign_i8_ptr(&raw mut d8, from_env);
+                    string::op_assign_i8_ptr(d8, from_env);
                 }
             }
-            if string::empty(&raw const d8) && for_run {
+            if string::empty(d8) && for_run {
                 string::op_assign_i8_ptr(
                     error,
                     c"No target given: pass --d8=PATH, set \"d8\" in the config or $REDLINE_D8".as_ptr(),
                 );
                 return false;
             }
-            if for_run && !string::empty(&raw const d8) && access(string::c_str(&raw const d8), 1) != 0 {
+            if for_run && !string::empty(d8) && access(string::c_str(d8), 1) != 0 {
                 {
                     rt::temp!(t_18, string);
                     StringPrintf(
                         t_18.p(),
                         c"--d8=%s is not an executable file: %s".as_ptr(),
-                        rt::va!(string::c_str(&raw const d8), strerror(*__errno_location())),
+                        rt::va!(string::c_str(d8), strerror(*__errno_location())),
                     );
                     string::__Cr_op_assign_string_ref_7549b(error, t_18.live())
                 };
                 return false;
             }
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).target.executable, &raw const d8);
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*c).target.executable, d8);
             if Flags::Has(flags, string_view { __data_: c"d8-args".as_ptr(), __size_: 7 }) {
                 {
                     rt::temp!(t_21, string);
@@ -2187,7 +2151,7 @@ impl FuzzConfig {
                 );
             }
             {
-                let mut range_1 = rt::room!(vector_string);
+                rt::local!(range_1, vector_string);
                 {
                     rt::temp!(t_23, string);
                     rt::temp!(t_22, string);
@@ -2200,29 +2164,22 @@ impl FuzzConfig {
                             t_23.live()
                         },
                     );
-                    SplitWhitespace(&raw mut range_1, t_22.live());
+                    SplitWhitespace(range_1, t_22.live());
                 }
-                let ___range2 = rt::guard(&raw mut range_1);
-                for arg in rt::each(
-                    vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-                    vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-                ) {
+                let ___range2 = rt::guard(range_1);
+                for arg in
+                    rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+                {
                     vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*c).target.args, arg);
                 }
             }
             {
-                let mut range_2 = rt::room!(vector_string);
-                Flags::GetList(
-                    &raw mut range_2,
-                    flags,
-                    string_view { __data_: c"d8-env".as_ptr(), __size_: 6 },
-                    b',' as i8,
-                );
-                let ___range2_2 = rt::guard(&raw mut range_2);
-                for entry in rt::each(
-                    vector_string::__Cr_begin_03773(&raw mut range_2).__i_,
-                    vector_string::__Cr_end_a9b74(&raw mut range_2).__i_,
-                ) {
+                rt::local!(range_2, vector_string);
+                Flags::GetList(range_2, flags, string_view { __data_: c"d8-env".as_ptr(), __size_: 6 }, b',' as i8);
+                let ___range2_2 = rt::guard(range_2);
+                for entry in
+                    rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
+                {
                     let eq = string::find(entry, b'=' as i8, 0);
                     if eq == usize::MAX {
                         {
@@ -2310,7 +2267,7 @@ impl FuzzConfig {
             (*w).optimized_in_focus,
         );
         {
-            rt::large!(t_29, [f64; 5]);
+            rt::local!(t_29, [f64; 5]);
             *(t_29 as *mut f64) = (*w).target_boost;
             *(t_29 as *mut f64).add(1) = (*w).builtins;
             *(t_29 as *mut f64).add(2) = (*w).optimized;
@@ -2524,18 +2481,12 @@ impl FuzzConfig {
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*c).v8_flags, t_39.live())
         };
         {
-            let mut range_4 = rt::room!(vector_string);
-            Flags::GetList(
-                &raw mut range_4,
-                flags,
-                string_view { __data_: c"import".as_ptr(), __size_: 6 },
-                b',' as i8,
-            );
-            let ___range1 = rt::guard(&raw mut range_4);
-            for path in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_4).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_4).__i_,
-            ) {
+            rt::local!(range_4, vector_string);
+            Flags::GetList(range_4, flags, string_view { __data_: c"import".as_ptr(), __size_: 6 }, b',' as i8);
+            let ___range1 = rt::guard(range_4);
+            for path in
+                rt::each(vector_string::__Cr_begin_03773(range_4).__i_, vector_string::__Cr_end_a9b74(range_4).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*c).imports, path);
             }
         }
@@ -2554,18 +2505,17 @@ impl FuzzConfig {
             return false;
         }
         {
-            let mut range_5 = rt::room!(vector_string);
+            rt::local!(range_5, vector_string);
             Flags::GetList(
-                &raw mut range_5,
+                range_5,
                 flags,
                 string_view { __data_: c"disable-mutator".as_ptr(), __size_: 15 },
                 b',' as i8,
             );
-            let ___range1_2 = rt::guard(&raw mut range_5);
-            for name in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_5).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_5).__i_,
-            ) {
+            let ___range1_2 = rt::guard(range_5);
+            for name in
+                rt::each(vector_string::__Cr_begin_03773(range_5).__i_, vector_string::__Cr_end_a9b74(range_5).__i_)
+            {
                 vector_pair_string_f64::emplace_back_string_ref_f64(&raw mut pairs, name, &mut 0.0);
             }
         }
@@ -2586,18 +2536,17 @@ impl FuzzConfig {
             return false;
         }
         {
-            let mut range_6 = rt::room!(vector_string);
+            rt::local!(range_6, vector_string);
             Flags::GetList(
-                &raw mut range_6,
+                range_6,
                 flags,
                 string_view { __data_: c"disable-generator".as_ptr(), __size_: 17 },
                 b',' as i8,
             );
-            let ___range1_3 = rt::guard(&raw mut range_6);
-            for name in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_6).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_6).__i_,
-            ) {
+            let ___range1_3 = rt::guard(range_6);
+            for name in
+                rt::each(vector_string::__Cr_begin_03773(range_6).__i_, vector_string::__Cr_end_a9b74(range_6).__i_)
+            {
                 vector_pair_string_f64::emplace_back_string_ref_f64(&raw mut pairs, name, &mut 0.0);
             }
         }
@@ -2625,18 +2574,12 @@ impl FuzzConfig {
             (*c).scratch_codegen_links as isize,
         ) as i32;
         {
-            let mut range_7 = rt::room!(vector_string);
-            Flags::GetList(
-                &raw mut range_7,
-                flags,
-                string_view { __data_: c"capture".as_ptr(), __size_: 7 },
-                b';' as i8,
-            );
-            let ___range1_4 = rt::guard(&raw mut range_7);
-            for rule in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_7).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_7).__i_,
-            ) {
+            rt::local!(range_7, vector_string);
+            Flags::GetList(range_7, flags, string_view { __data_: c"capture".as_ptr(), __size_: 7 }, b';' as i8);
+            let ___range1_4 = rt::guard(range_7);
+            for rule in
+                rt::each(vector_string::__Cr_begin_03773(range_7).__i_, vector_string::__Cr_end_a9b74(range_7).__i_)
+            {
                 let mut stage: Stage = 0;
                 let mut capture = CaptureRule::new();
                 let _capture = rt::guard(&raw mut capture);
@@ -2668,18 +2611,12 @@ impl FuzzConfig {
             return false;
         }
         {
-            let mut range_8 = rt::room!(vector_string);
-            Flags::GetList(
-                &raw mut range_8,
-                flags,
-                string_view { __data_: c"stage-log".as_ptr(), __size_: 9 },
-                b',' as i8,
-            );
-            let ___range1_5 = rt::guard(&raw mut range_8);
-            for name in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_8).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_8).__i_,
-            ) {
+            rt::local!(range_8, vector_string);
+            Flags::GetList(range_8, flags, string_view { __data_: c"stage-log".as_ptr(), __size_: 9 }, b',' as i8);
+            let ___range1_5 = rt::guard(range_8);
+            for name in
+                rt::each(vector_string::__Cr_begin_03773(range_8).__i_, vector_string::__Cr_end_a9b74(range_8).__i_)
+            {
                 let mut stage: Stage = 0;
                 if !ParseStage(string::to_string_view(name), &raw mut stage) {
                     {
@@ -2818,13 +2755,12 @@ impl FuzzConfig {
         let mut known = vector_string::__Cr_new_5aa64();
         let _known = rt::guard(&raw mut known);
         {
-            let mut range_1 = rt::room!(vector_unique_ptr_Reducer);
-            Minimizer::CreateDefaultReducers(&raw mut range_1);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for reducer in rt::each(
-                vector_unique_ptr_Reducer::begin(&raw mut range_1).__i_,
-                vector_unique_ptr_Reducer::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_unique_ptr_Reducer);
+            Minimizer::CreateDefaultReducers(range_1);
+            let ___range1 = rt::guard(range_1);
+            for reducer in
+                rt::each(vector_unique_ptr_Reducer::begin(range_1).__i_, vector_unique_ptr_Reducer::end(range_1).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_ccded(
                     &raw mut known,
                     Component::name((*reducer).op_arrow() as *const Component),
@@ -2945,17 +2881,17 @@ pub unsafe fn BuildSelectors(
         };
         return false;
     }
-    let mut partners = rt::room!(SelectionConfig);
-    SelectionConfig::redline_ctor_SelectionConfig_ref_e256e(&raw mut partners, &raw const (*selection).partners);
-    let _partners = rt::guard(&raw mut partners);
-    if string::empty(&raw const partners.strategy) {
-        string::op_assign_i8_ptr(&raw mut partners.strategy, c"uniform-partner".as_ptr());
+    rt::local!(partners, SelectionConfig);
+    SelectionConfig::redline_ctor_SelectionConfig_ref_e256e(partners, &raw const (*selection).partners);
+    let _partners = rt::guard(partners);
+    if string::empty(&raw const (*partners).strategy) {
+        string::op_assign_i8_ptr(&raw mut (*partners).strategy, c"uniform-partner".as_ptr());
     }
     unique_ptr_Selector_const_Program::op_assign(
         &raw mut (*out).partners,
         &mut rt::scoped(SelectorRegistry_const_Program::Create(
             SelectorRegistry_const_Program::Instance(),
-            &raw const partners,
+            partners,
             error,
         ))
         .0,
@@ -3013,170 +2949,142 @@ pub unsafe fn BuildSelectors(
 impl FuzzConfig {
     pub unsafe fn ToJson(ret: *mut string, this: *const Self, detail: FuzzConfig_Detail) {
         let full: bool = detail == fuzz_config_detail::kFull;
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"d8".as_ptr(), __size_: 2 },
             string::to_string_view(&raw const (*this).target.executable),
         );
         JsonObject::AddArray_vector_string_ref(
-            &raw mut o,
+            o,
             string_view { __data_: c"d8_args".as_ptr(), __size_: 7 },
             &raw const (*this).target.args,
         );
         JsonObject::Add(
-            &raw mut o,
+            o,
             string_view { __data_: c"timeout_ms".as_ptr(), __size_: 10 },
             (*this).target.timeout_us as f64 / 1000.0,
         );
         JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"max_execs_before_respawn".as_ptr(), __size_: 24 },
             (*this).target.max_execs_before_respawn,
         );
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"prelude".as_ptr(), __size_: 7 },
             string::to_string_view(&raw const (*this).prelude_source),
         );
-        JsonObject::Add_i32(&raw mut o, string_view { __data_: c"jobs".as_ptr(), __size_: 4 }, (*this).jobs);
-        JsonObject::Add_usize(&raw mut o, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, (*this).seed);
+        JsonObject::Add_i32(o, string_view { __data_: c"jobs".as_ptr(), __size_: 4 }, (*this).jobs);
+        JsonObject::Add_usize(o, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, (*this).seed);
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"out_dir".as_ptr(), __size_: 7 },
             string::to_string_view(&raw const (*this).out_dir),
         );
         JsonObject::AddArray_vector_string_ref(
-            &raw mut o,
+            o,
             string_view { __data_: c"imports".as_ptr(), __size_: 7 },
             &raw const (*this).imports,
         );
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"import_root".as_ptr(), __size_: 11 },
             string::to_string_view(&raw const (*this).import_root),
         );
+        JsonObject::Add(o, string_view { __data_: c"duration_sec".as_ptr(), __size_: 12 }, (*this).duration_sec);
+        JsonObject::Add_usize(o, string_view { __data_: c"max_execs".as_ptr(), __size_: 9 }, (*this).max_execs);
         JsonObject::Add(
-            &raw mut o,
-            string_view { __data_: c"duration_sec".as_ptr(), __size_: 12 },
-            (*this).duration_sec,
-        );
-        JsonObject::Add_usize(
-            &raw mut o,
-            string_view { __data_: c"max_execs".as_ptr(), __size_: 9 },
-            (*this).max_execs,
-        );
-        JsonObject::Add(
-            &raw mut o,
+            o,
             string_view { __data_: c"stats_interval_sec".as_ptr(), __size_: 18 },
             (*this).stats_interval_sec,
         );
-        JsonObject::Add_bool(
-            &raw mut o,
-            string_view { __data_: c"introspect".as_ptr(), __size_: 10 },
-            (*this).introspect,
-        );
+        JsonObject::Add_bool(o, string_view { __data_: c"introspect".as_ptr(), __size_: 10 }, (*this).introspect);
         JsonObject::Add(
-            &raw mut o,
+            o,
             string_view { __data_: c"introspect_timeout_ms".as_ptr(), __size_: 21 },
             (*this).introspect_timeout_ms,
         );
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"v8_flags".as_ptr(), __size_: 8 },
             string::to_string_view(&raw const (*this).v8_flags),
         );
+        JsonObject::Add_bool(o, string_view { __data_: c"syntax_check".as_ptr(), __size_: 12 }, (*this).syntax_check);
         JsonObject::Add_bool(
-            &raw mut o,
-            string_view { __data_: c"syntax_check".as_ptr(), __size_: 12 },
-            (*this).syntax_check,
-        );
-        JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"component_stats".as_ptr(), __size_: 15 },
             (*this).component_stats,
         );
         JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"minimize_crashes".as_ptr(), __size_: 16 },
             (*this).minimize_crashes,
         );
         JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"harvest_crashes".as_ptr(), __size_: 15 },
             (*this).harvest_crashes,
         );
         JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"randomize_d8_flags".as_ptr(), __size_: 18 },
             (*this).randomize_d8_flags,
         );
         JsonObject::Add_string_view(
-            &raw mut o,
+            o,
             string_view { __data_: c"d8_flag_profile".as_ptr(), __size_: 15 },
             string::to_string_view(&raw const (*this).d8_flag_profile),
         );
         JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"minimize_code_edges".as_ptr(), __size_: 19 },
             (*this).minimize_code_edges,
         );
         JsonObject::Add_bool(
-            &raw mut o,
+            o,
             string_view { __data_: c"minimize_imports".as_ptr(), __size_: 16 },
             (*this).minimize_imports,
         );
-        JsonObject::Add_bool(
-            &raw mut o,
-            string_view { __data_: c"import_all".as_ptr(), __size_: 10 },
-            (*this).import_all,
-        );
+        JsonObject::Add_bool(o, string_view { __data_: c"import_all".as_ptr(), __size_: 10 }, (*this).import_all);
         JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"initial_programs".as_ptr(), __size_: 16 },
             (*this).initial_programs,
         );
+        JsonObject::Add_i32(o, string_view { __data_: c"crash_reruns".as_ptr(), __size_: 12 }, (*this).crash_reruns);
         JsonObject::Add_i32(
-            &raw mut o,
-            string_view { __data_: c"crash_reruns".as_ptr(), __size_: 12 },
-            (*this).crash_reruns,
-        );
-        JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"crash_reruns_stop_after".as_ptr(), __size_: 23 },
             (*this).crash_reruns_stop_after,
         );
         JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"max_crashes_per_signature".as_ptr(), __size_: 25 },
             (*this).max_crashes_per_signature,
         );
         JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"minimize_crashes_per_signature".as_ptr(), __size_: 30 },
             (*this).minimize_crashes_per_signature,
         );
-        JsonObject::Add_i32(
-            &raw mut o,
-            string_view { __data_: c"crash_history".as_ptr(), __size_: 13 },
-            (*this).crash_history,
-        );
+        JsonObject::Add_i32(o, string_view { __data_: c"crash_history".as_ptr(), __size_: 13 }, (*this).crash_history);
         JsonObject::Add(
-            &raw mut o,
+            o,
             string_view { __data_: c"crash_history_budget_sec".as_ptr(), __size_: 24 },
             (*this).crash_history_budget_sec,
         );
         JsonObject::Add_i32(
-            &raw mut o,
+            o,
             string_view { __data_: c"crash_bundle_runs".as_ptr(), __size_: 17 },
             (*this).crash_bundle_runs,
         );
         {
             rt::temp!(t_1, string);
             JsonObject::AddRaw(
-                &raw mut o,
+                o,
                 string_view { __data_: c"crash_minimizer".as_ptr(), __size_: 15 },
                 string::to_string_view({
                     MinimizerOptionsJson(t_1.p(), &raw const (*this).crash_minimizer);
@@ -3187,46 +3095,46 @@ impl FuzzConfig {
         {
             // The Init strategy as the fields describe it, so that loading the
             // output back gives the same configuration.
-            let mut init = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut init);
-            let _init = rt::guard(&raw mut init);
-            let mut params = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut params);
-            let _params = rt::guard(&raw mut params);
+            rt::local!(init, JsonObject);
+            JsonObject::ctor(init);
+            let _init = rt::guard(init);
+            rt::local!(params, JsonObject);
+            JsonObject::ctor(params);
+            let _params = rt::guard(params);
             if vector_string::__Cr_empty_const_18faa(&raw const (*this).imports) {
                 JsonObject::Add_i8_ptr(
-                    &raw mut init,
+                    init,
                     string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
                     c"generate".as_ptr(),
                 );
                 JsonObject::Add_i32(
-                    &raw mut params,
+                    params,
                     string_view { __data_: c"programs".as_ptr(), __size_: 8 },
                     (*this).initial_programs,
                 );
             } else {
                 JsonObject::Add_i8_ptr(
-                    &raw mut init,
+                    init,
                     string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
                     c"import".as_ptr(),
                 );
                 JsonObject::AddArray_vector_string_ref(
-                    &raw mut params,
+                    params,
                     string_view { __data_: c"paths".as_ptr(), __size_: 5 },
                     &raw const (*this).imports,
                 );
                 JsonObject::Add_string_view(
-                    &raw mut params,
+                    params,
                     string_view { __data_: c"root".as_ptr(), __size_: 4 },
                     string::to_string_view(&raw const (*this).import_root),
                 );
                 JsonObject::Add_i8_ptr(
-                    &raw mut params,
+                    params,
                     string_view { __data_: c"keep".as_ptr(), __size_: 4 },
                     if (*this).import_all { c"all".as_ptr() } else { c"new-coverage".as_ptr() },
                 );
                 JsonObject::Add_bool(
-                    &raw mut params,
+                    params,
                     string_view { __data_: c"minimize".as_ptr(), __size_: 8 },
                     (*this).minimize_imports,
                 );
@@ -3234,10 +3142,10 @@ impl FuzzConfig {
             {
                 rt::temp!(t_2, string);
                 JsonObject::AddRaw(
-                    &raw mut init,
+                    init,
                     string_view { __data_: c"params".as_ptr(), __size_: 6 },
                     string::to_string_view({
-                        JsonObject::ToString(t_2.p(), &raw const params);
+                        JsonObject::ToString(t_2.p(), params);
                         t_2.live()
                     }),
                 )
@@ -3245,63 +3153,63 @@ impl FuzzConfig {
             {
                 rt::temp!(t_3, string);
                 JsonObject::AddRaw(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"init".as_ptr(), __size_: 4 },
                     string::to_string_view({
-                        JsonObject::ToString(t_3.p(), &raw const init);
+                        JsonObject::ToString(t_3.p(), init);
                         t_3.live()
                     }),
                 )
             };
-            let mut accept = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut accept);
-            let _accept = rt::guard(&raw mut accept);
+            rt::local!(accept, JsonObject);
+            JsonObject::ctor(accept);
+            let _accept = rt::guard(accept);
             JsonObject::Add_string_view(
-                &raw mut accept,
+                accept,
                 string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
                 string::to_string_view(&raw const (*this).accept_strategy),
             );
             {
                 rt::temp!(t_4, string);
                 JsonObject::AddRaw(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"accept".as_ptr(), __size_: 6 },
                     string::to_string_view({
-                        JsonObject::ToString(t_4.p(), &raw const accept);
+                        JsonObject::ToString(t_4.p(), accept);
                         t_4.live()
                     }),
                 )
             };
-            let mut amplify = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut amplify);
-            let _amplify = rt::guard(&raw mut amplify);
+            rt::local!(amplify, JsonObject);
+            JsonObject::ctor(amplify);
+            let _amplify = rt::guard(amplify);
             JsonObject::Add_string_view(
-                &raw mut amplify,
+                amplify,
                 string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
                 string::to_string_view(&raw const (*this).amplify_strategy),
             );
             JsonObject::AddRaw(
-                &raw mut amplify,
+                amplify,
                 string_view { __data_: c"params".as_ptr(), __size_: 6 },
                 string::to_string_view(&raw const (*this).amplify_params),
             );
             {
                 rt::temp!(t_5, string);
                 JsonObject::AddRaw(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"amplify".as_ptr(), __size_: 7 },
                     string::to_string_view({
-                        JsonObject::ToString(t_5.p(), &raw const amplify);
+                        JsonObject::ToString(t_5.p(), amplify);
                         t_5.live()
                     }),
                 )
             };
-            let mut coverage = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut coverage);
-            let _coverage = rt::guard(&raw mut coverage);
+            rt::local!(coverage, JsonObject);
+            JsonObject::ctor(coverage);
+            let _coverage = rt::guard(coverage);
             JsonObject::Add_bool(
                 JsonObject::Add_string_view(
-                    &raw mut coverage,
+                    coverage,
                     string_view { __data_: c"targets".as_ptr(), __size_: 7 },
                     string::to_string_view(&raw const (*this).targets_file),
                 ),
@@ -3312,7 +3220,7 @@ impl FuzzConfig {
                 JsonObject::Add_bool(
                     JsonObject::Add_bool(
                         JsonObject::Add_bool(
-                            &raw mut coverage,
+                            coverage,
                             string_view { __data_: c"focus".as_ptr(), __size_: 5 },
                             (*this).focus,
                         ),
@@ -3325,12 +3233,12 @@ impl FuzzConfig {
                 string_view { __data_: c"target_boost".as_ptr(), __size_: 12 },
                 (*this).feature_weights.target_boost,
             );
-            let mut weights = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut weights);
-            let _weights = rt::guard(&raw mut weights);
+            rt::local!(weights, JsonObject);
+            JsonObject::ctor(weights);
+            let _weights = rt::guard(weights);
             JsonObject::Add(
                 JsonObject::Add(
-                    &raw mut weights,
+                    weights,
                     string_view { __data_: c"builtins".as_ptr(), __size_: 8 },
                     (*this).feature_weights.builtins,
                 ),
@@ -3339,7 +3247,7 @@ impl FuzzConfig {
             );
             JsonObject::Add(
                 JsonObject::Add(
-                    &raw mut weights,
+                    weights,
                     string_view { __data_: c"bucket".as_ptr(), __size_: 6 },
                     (*this).feature_weights.bucket,
                 ),
@@ -3349,10 +3257,10 @@ impl FuzzConfig {
             {
                 rt::temp!(t_6, string);
                 JsonObject::AddRaw(
-                    &raw mut coverage,
+                    coverage,
                     string_view { __data_: c"weights".as_ptr(), __size_: 7 },
                     string::to_string_view({
-                        JsonObject::ToString(t_6.p(), &raw const weights);
+                        JsonObject::ToString(t_6.p(), weights);
                         t_6.live()
                     }),
                 )
@@ -3360,24 +3268,24 @@ impl FuzzConfig {
             {
                 rt::temp!(t_7, string);
                 JsonObject::AddRaw(
-                    &raw mut o,
+                    o,
                     string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
                     string::to_string_view({
-                        JsonObject::ToString(t_7.p(), &raw const coverage);
+                        JsonObject::ToString(t_7.p(), coverage);
                         t_7.live()
                     }),
                 )
             };
         }
-        let mut sel = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut sel);
-        let _sel = rt::guard(&raw mut sel);
+        rt::local!(sel, JsonObject);
+        JsonObject::ctor(sel);
+        let _sel = rt::guard(sel);
         let mut built = BuiltSelectors::new();
         let _built = rt::guard(&raw mut built);
-        let mut ignored = rt::room!(string);
-        string::ctor(&raw mut ignored);
-        let _ignored = rt::guard(&raw mut ignored);
-        if full && BuildSelectors(&raw const (*this).selection, &raw mut built, &raw mut ignored) {
+        rt::local!(ignored, string);
+        string::ctor(ignored);
+        let _ignored = rt::guard(ignored);
+        if full && BuildSelectors(&raw const (*this).selection, &raw mut built, ignored) {
             // Every parameter of the chosen strategies, as the strategies see
             // them (all weights, including the ones left at their default).
             let point = FuzzConfig_ToJson_Lambda { _empty: 0 };
@@ -3385,7 +3293,7 @@ impl FuzzConfig {
                 rt::temp!(t_10, JsonObject);
                 rt::temp!(t_8, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"seeds".as_ptr(), __size_: 5 },
                     string::to_string_view({
                         FuzzConfig_ToJson_Lambda::call(
@@ -3412,7 +3320,7 @@ impl FuzzConfig {
                 rt::temp!(t_14, JsonObject);
                 rt::temp!(t_12, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"partners".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         FuzzConfig_ToJson_Lambda::call(
@@ -3439,7 +3347,7 @@ impl FuzzConfig {
                 rt::temp!(t_18, JsonObject);
                 rt::temp!(t_16, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         FuzzConfig_ToJson_Lambda::call(
@@ -3465,7 +3373,7 @@ impl FuzzConfig {
                 rt::temp!(t_22, JsonObject);
                 rt::temp!(t_20, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"generators".as_ptr(), __size_: 10 },
                     string::to_string_view({
                         FuzzConfig_ToJson_Lambda::call(
@@ -3491,7 +3399,7 @@ impl FuzzConfig {
             {
                 rt::temp!(t_24, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"seeds".as_ptr(), __size_: 5 },
                     string::to_string_view({
                         SelectionConfigJson(
@@ -3508,7 +3416,7 @@ impl FuzzConfig {
             {
                 rt::temp!(t_25, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"partners".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         SelectionConfigJson(
@@ -3523,7 +3431,7 @@ impl FuzzConfig {
             {
                 rt::temp!(t_26, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
                     string::to_string_view({
                         SelectionConfigJson(
@@ -3540,7 +3448,7 @@ impl FuzzConfig {
             {
                 rt::temp!(t_27, string);
                 JsonObject::AddRaw(
-                    &raw mut sel,
+                    sel,
                     string_view { __data_: c"generators".as_ptr(), __size_: 10 },
                     string::to_string_view({
                         SelectionConfigJson(
@@ -3558,10 +3466,10 @@ impl FuzzConfig {
         {
             rt::temp!(t_28, string);
             JsonObject::AddRaw(
-                &raw mut o,
+                o,
                 string_view { __data_: c"selection".as_ptr(), __size_: 9 },
                 string::to_string_view({
-                    JsonObject::ToString(t_28.p(), &raw const sel);
+                    JsonObject::ToString(t_28.p(), sel);
                     t_28.live()
                 }),
             )
@@ -3569,7 +3477,7 @@ impl FuzzConfig {
         {
             rt::temp!(t_29, string);
             JsonObject::AddRaw(
-                &raw mut o,
+                o,
                 string_view { __data_: c"stages".as_ptr(), __size_: 6 },
                 string::to_string_view({
                     StagesJson(t_29.p(), this);
@@ -3582,7 +3490,7 @@ impl FuzzConfig {
         {
             rt::temp!(t_30, string);
             JsonObject::AddRaw(
-                &raw mut o,
+                o,
                 string_view { __data_: c"tunables".as_ptr(), __size_: 8 },
                 string::to_string_view({
                     if full {
@@ -3594,7 +3502,7 @@ impl FuzzConfig {
                 }),
             )
         };
-        JsonObject::ToString(ret, &raw const o);
+        JsonObject::ToString(ret, o);
     }
 }
 
@@ -3607,14 +3515,14 @@ pub struct FuzzConfig_ToJson_Lambda {
 impl FuzzConfig_ToJson_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, strategy: string_view, params: *const JsonObject) {
-        let mut p = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut p);
-        let _p = rt::guard(&raw mut p);
-        JsonObject::Add_string_view(&raw mut p, string_view { __data_: c"strategy".as_ptr(), __size_: 8 }, strategy);
+        rt::local!(p, JsonObject);
+        JsonObject::ctor(p);
+        let _p = rt::guard(p);
+        JsonObject::Add_string_view(p, string_view { __data_: c"strategy".as_ptr(), __size_: 8 }, strategy);
         {
             rt::temp!(t_1, string);
             JsonObject::AddRaw(
-                &raw mut p,
+                p,
                 string_view { __data_: c"params".as_ptr(), __size_: 6 },
                 string::to_string_view({
                     JsonObject::ToString(t_1.p(), params);
@@ -3622,7 +3530,7 @@ impl FuzzConfig_ToJson_Lambda {
                 }),
             )
         };
-        JsonObject::ToString(ret, &raw const p);
+        JsonObject::ToString(ret, p);
     }
 }
 
@@ -3676,13 +3584,12 @@ impl FuzzConfig {
         // The amplify step of crash triage (DESIGN.md 5.8), from its registry.
         string::op_add_assign_i8_ptr(ret, c"\n  \"amplify\": {\"strategy\": NAME, \"params\": {...}} searches d8 flags that reproduce a crash\n  that does not reproduce alone (default strategy: flags):\n".as_ptr());
         {
-            let mut range_1 = rt::room!(vector_AmplifyStrategyInfo);
-            AmplifyStrategies(&raw mut range_1);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for info in rt::each(
-                vector_AmplifyStrategyInfo::begin(&raw mut range_1).__i_,
-                vector_AmplifyStrategyInfo::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_AmplifyStrategyInfo);
+            AmplifyStrategies(range_1);
+            let ___range1 = rt::guard(range_1);
+            for info in
+                rt::each(vector_AmplifyStrategyInfo::begin(range_1).__i_, vector_AmplifyStrategyInfo::end(range_1).__i_)
+            {
                 {
                     rt::temp!(t_4, string);
                     StringPrintf(

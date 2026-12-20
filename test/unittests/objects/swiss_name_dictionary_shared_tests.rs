@@ -444,7 +444,7 @@ impl SharedSwissTableTests_CSATestRunner {
     #[inline]
     pub unsafe fn TestAllocation(isolate: *mut Isolate) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_de57c(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestAllocation_Lambda { _empty: 0 },
@@ -458,7 +458,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
     #[inline]
     pub unsafe fn TestAllocation(isolate: *mut Isolate) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_1b7e8(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestAllocation_Lambda { _empty: 0 },
@@ -517,7 +517,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_2f413(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestSimpleAdd_Lambda { _empty: 0 },
@@ -536,7 +536,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_a8eca(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestSimpleAdd_Lambda { _empty: 0 },
@@ -729,7 +729,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_d9f93(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestSimpleUpdate_Lambda { _empty: 0 },
@@ -748,7 +748,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_68914(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestSimpleUpdate_Lambda { _empty: 0 },
@@ -967,7 +967,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_c089b(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestSimpleDelete_Lambda { _empty: 0 },
@@ -986,7 +986,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_f51c6(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestSimpleDelete_Lambda { _empty: 0 },
@@ -1177,7 +1177,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_5408c(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestAddAtBoundaries_Lambda { _empty: 0 },
@@ -1196,7 +1196,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_d9c9e(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestAddAtBoundaries_Lambda { _empty: 0 },
@@ -1355,7 +1355,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_46aa1(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestUpdateAtBoundaries_Lambda { _empty: 0 },
@@ -1374,7 +1374,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_fb17f(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestUpdateAtBoundaries_Lambda { _empty: 0 },
@@ -1621,7 +1621,7 @@ impl SharedSwissTableTests_CSATestRunner {
         let mut i: u32 = 0;
         while i < count {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+                rt::temp!(t_1, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_cb91a(
                     t_1.p(),
                     SharedSwissTableTests_CSATestRunner_TestDeleteAtBoundaries_Lambda { i: &raw mut i },
@@ -1650,7 +1650,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         let mut i: u32 = 0;
         while i < count {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+                rt::temp!(t_1, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_b5dc5(
                     t_1.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestDeleteAtBoundaries_Lambda { i: &raw mut i },
@@ -1771,7 +1771,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_0ac5e(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestOverwritePresentAtBoundaries_Lambda { _empty: 0 },
@@ -1790,7 +1790,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_fbcf2(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestOverwritePresentAtBoundaries_Lambda { _empty: 0 },
@@ -1879,25 +1879,25 @@ impl SharedSwissTableTests_CSATestRunner_TestOverwritePresentAtBoundaries_Lambda
             vector_u32::begin(&raw mut boundary_indices).__i_,
             vector_u32::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            rt::local!(key, string);
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut key,
+                key,
                 vector_string::__Cr_op_index_usize_63c67(&raw mut keys, count as usize),
             );
-            let _key_2 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let _key_2 = rt::guard(key);
+            rt::local!(value, string);
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut value,
+                value,
                 vector_string::__Cr_op_index_usize_63c67(&raw mut values, count as usize),
             );
-            let _value_2 = rt::guard(&raw mut value);
+            let _value_2 = rt::guard(value);
             let d = *vector_PropertyDetails::op_index(&raw mut details, count as usize);
             // We don't know the indices where the new entries will land.
             {
                 rt::temp!(t_6, Key);
                 rt::temp!(t_8, optional_string);
                 let v_7 = t_6.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, &raw const key);
+                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
                 (*v_7).h1_override = FakeH1Opt::new_FakeH1_0(FakeH1::new(
                     entry.wrapping_add(SharedSwissTableTests_CSATestRunner::kBigModulus),
                 ));
@@ -1907,7 +1907,7 @@ impl SharedSwissTableTests_CSATestRunner_TestOverwritePresentAtBoundaries_Lambda
                     t_6.live(),
                     optional_InternalIndex::new(),
                     {
-                        optional_string::__Cr_ctor_string_ref_0_string_ref_389_5c2e4(t_8.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_0_string_ref_389_5c2e4(t_8.p(), value);
                         t_8.live()
                     },
                     optional_PropertyDetails::new_PropertyDetails_ref_0(d),
@@ -2033,25 +2033,25 @@ impl SharedSwissTableTests_RuntimeTestRunner_TestOverwritePresentAtBoundaries_La
             vector_u32::begin(&raw mut boundary_indices).__i_,
             vector_u32::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            rt::local!(key, string);
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut key,
+                key,
                 vector_string::__Cr_op_index_usize_63c67(&raw mut keys, count as usize),
             );
-            let _key_2 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let _key_2 = rt::guard(key);
+            rt::local!(value, string);
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut value,
+                value,
                 vector_string::__Cr_op_index_usize_63c67(&raw mut values, count as usize),
             );
-            let _value_2 = rt::guard(&raw mut value);
+            let _value_2 = rt::guard(value);
             let d = *vector_PropertyDetails::op_index(&raw mut details, count as usize);
             // We don't know the indices where the new entries will land.
             {
                 rt::temp!(t_6, Key);
                 rt::temp!(t_8, optional_string);
                 let v_7 = t_6.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, &raw const key);
+                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
                 (*v_7).h1_override = FakeH1Opt::new_FakeH1_0(FakeH1::new(
                     entry.wrapping_add(SharedSwissTableTests_RuntimeTestRunner::kBigModulus),
                 ));
@@ -2061,7 +2061,7 @@ impl SharedSwissTableTests_RuntimeTestRunner_TestOverwritePresentAtBoundaries_La
                     t_6.live(),
                     optional_InternalIndex::new(),
                     {
-                        optional_string::__Cr_ctor_string_ref_0_string_ref_389_5c2e4(t_8.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_0_string_ref_389_5c2e4(t_8.p(), value);
                         t_8.live()
                     },
                     optional_PropertyDetails::new_PropertyDetails_ref_0(d),
@@ -2131,7 +2131,7 @@ impl SharedSwissTableTests_CSATestRunner {
         {
             let mut t_3 = rt::room!([u32; 1]);
             rt::temp!(t_1, vector_u32);
-            rt::large_temp!(t_2, __Cr_function_fn_e37d6);
+            rt::temp!(t_2, __Cr_function_fn_e37d6);
             vector_u32::ctor_initializer_list_u32(
                 t_1.p(),
                 initializer_list_u32 {
@@ -2153,7 +2153,7 @@ impl SharedSwissTableTests_CSATestRunner {
         {
             let mut t_6 = rt::room!([u32; 1]);
             rt::temp!(t_4, vector_u32);
-            rt::large_temp!(t_5, __Cr_function_fn_e37d6);
+            rt::temp!(t_5, __Cr_function_fn_e37d6);
             vector_u32::ctor_initializer_list_u32(
                 t_4.p(),
                 initializer_list_u32 {
@@ -2173,7 +2173,7 @@ impl SharedSwissTableTests_CSATestRunner {
             });
         }
         {
-            rt::large_temp!(t_7, __Cr_function_fn_e37d6);
+            rt::temp!(t_7, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_3d314(
                 t_7.p(),
                 SharedSwissTableTests_CSATestRunner_TestEmpty_Lambda_473 { _empty: 0 },
@@ -2183,7 +2183,7 @@ impl SharedSwissTableTests_CSATestRunner {
         // Inplace rehashing and shrinking don't have CSA versions.
         if TestSequence_CSATestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_8, __Cr_function_fn_e37d6);
+                rt::temp!(t_8, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_914f9(
                     t_8.p(),
                     SharedSwissTableTests_CSATestRunner_TestEmpty_Lambda_477 { _empty: 0 },
@@ -2191,7 +2191,7 @@ impl SharedSwissTableTests_CSATestRunner {
                 TestSequence_CSATestRunner::WithInitialCapacity(isolate, 0, t_8.live());
             }
             {
-                rt::large_temp!(t_9, __Cr_function_fn_e37d6);
+                rt::temp!(t_9, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_28b48(
                     t_9.p(),
                     SharedSwissTableTests_CSATestRunner_TestEmpty_Lambda_483 { _empty: 0 },
@@ -2213,7 +2213,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         {
             let mut t_3 = rt::room!([u32; 1]);
             rt::temp!(t_1, vector_u32);
-            rt::large_temp!(t_2, __Cr_function_fn_b5f4b);
+            rt::temp!(t_2, __Cr_function_fn_b5f4b);
             vector_u32::ctor_initializer_list_u32(
                 t_1.p(),
                 initializer_list_u32 {
@@ -2235,7 +2235,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         {
             let mut t_6 = rt::room!([u32; 1]);
             rt::temp!(t_4, vector_u32);
-            rt::large_temp!(t_5, __Cr_function_fn_b5f4b);
+            rt::temp!(t_5, __Cr_function_fn_b5f4b);
             vector_u32::ctor_initializer_list_u32(
                 t_4.p(),
                 initializer_list_u32 {
@@ -2255,7 +2255,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             });
         }
         {
-            rt::large_temp!(t_7, __Cr_function_fn_b5f4b);
+            rt::temp!(t_7, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_ea798(
                 t_7.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestEmpty_Lambda_473 { _empty: 0 },
@@ -2265,7 +2265,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         // Inplace rehashing and shrinking don't have CSA versions.
         if TestSequence_RuntimeTestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_8, __Cr_function_fn_b5f4b);
+                rt::temp!(t_8, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_d44bf(
                     t_8.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestEmpty_Lambda_477 { _empty: 0 },
@@ -2273,7 +2273,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
                 TestSequence_RuntimeTestRunner::WithInitialCapacity(isolate, 0, t_8.live());
             }
             {
-                rt::large_temp!(t_9, __Cr_function_fn_b5f4b);
+                rt::temp!(t_9, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_f7e9e(
                     t_9.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestEmpty_Lambda_483 { _empty: 0 },
@@ -2563,7 +2563,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_cdf01(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestResize1_Lambda { _empty: 0 },
@@ -2582,7 +2582,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_75580(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestResize1_Lambda { _empty: 0 },
@@ -2897,7 +2897,7 @@ impl SharedSwissTableTests_CSATestRunner {
         {
             let mut t_3 = rt::room!([u32; 4]);
             rt::temp!(t_1, vector_u32);
-            rt::large_temp!(t_2, __Cr_function_fn_e37d6);
+            rt::temp!(t_2, __Cr_function_fn_e37d6);
             vector_u32::ctor_initializer_list_u32(
                 t_1.p(),
                 initializer_list_u32 {
@@ -2930,7 +2930,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         {
             let mut t_3 = rt::room!([u32; 4]);
             rt::temp!(t_1, vector_u32);
-            rt::large_temp!(t_2, __Cr_function_fn_b5f4b);
+            rt::temp!(t_2, __Cr_function_fn_b5f4b);
             vector_u32::ctor_initializer_list_u32(
                 t_1.p(),
                 initializer_list_u32 {
@@ -3089,7 +3089,7 @@ impl SharedSwissTableTests_CSATestRunner {
             c = c.wrapping_mul(2);
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_bb47c(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestAtFullCapacity_Lambda { _empty: 0 },
@@ -3124,7 +3124,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             c = c.wrapping_mul(2);
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_37e97(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestAtFullCapacity_Lambda { _empty: 0 },
@@ -3296,7 +3296,7 @@ impl SharedSwissTableTests_CSATestRunner {
         }
         let mut i: u32 = 0;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_cae7c(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestSameH2_Lambda { i: &raw mut i },
@@ -3316,7 +3316,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         }
         let mut i: u32 = 0;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_a94f7(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestSameH2_Lambda { i: &raw mut i },
@@ -3487,7 +3487,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_f7d7b(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestReAddSameKey_Lambda { _empty: 0 },
@@ -3506,7 +3506,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_1fe3f(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestReAddSameKey_Lambda { _empty: 0 },
@@ -3731,7 +3731,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_0874b(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestBeyondInitialGroup_Lambda { _empty: 0 },
@@ -3750,7 +3750,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_ed7e0(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestBeyondInitialGroup_Lambda { _empty: 0 },
@@ -4074,20 +4074,20 @@ impl SharedSwissTableTests_CSATestRunner {
         // This test may fully fill the table and hardly depends on the underlying
         // shape (e.g., meta table structure). Thus not testing overly large
         // capacities.
-        let mut capacities_to_test = rt::room!(vector_u32);
+        rt::local!(capacities_to_test, vector_u32);
         vector_u32::ctor_initializer_list_u32(
-            &raw mut capacities_to_test,
+            capacities_to_test,
             initializer_list_u32 { __begin_: &[4u32, 8, 16, 128, 1024] as *const [u32; 5] as *const u32, __size_: 5 },
         );
-        let _capacities_to_test = rt::guard(&raw mut capacities_to_test);
+        let _capacities_to_test = rt::guard(capacities_to_test);
         if TestSequence_CSATestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+                rt::temp!(t_1, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_b3db6(
                     t_1.p(),
                     SharedSwissTableTests_CSATestRunner_TestRehashInplace_Lambda { _empty: 0 },
                 );
-                TestSequence_CSATestRunner::WithInitialCapacities(isolate, &raw const capacities_to_test, t_1.live());
+                TestSequence_CSATestRunner::WithInitialCapacities(isolate, capacities_to_test, t_1.live());
             }
         }
     }
@@ -4099,24 +4099,20 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         // This test may fully fill the table and hardly depends on the underlying
         // shape (e.g., meta table structure). Thus not testing overly large
         // capacities.
-        let mut capacities_to_test = rt::room!(vector_u32);
+        rt::local!(capacities_to_test, vector_u32);
         vector_u32::ctor_initializer_list_u32(
-            &raw mut capacities_to_test,
+            capacities_to_test,
             initializer_list_u32 { __begin_: &[4u32, 8, 16, 128, 1024] as *const [u32; 5] as *const u32, __size_: 5 },
         );
-        let _capacities_to_test = rt::guard(&raw mut capacities_to_test);
+        let _capacities_to_test = rt::guard(capacities_to_test);
         if TestSequence_RuntimeTestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+                rt::temp!(t_1, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_8919f(
                     t_1.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestRehashInplace_Lambda { _empty: 0 },
                 );
-                TestSequence_RuntimeTestRunner::WithInitialCapacities(
-                    isolate,
-                    &raw const capacities_to_test,
-                    t_1.live(),
-                );
+                TestSequence_RuntimeTestRunner::WithInitialCapacities(isolate, capacities_to_test, t_1.live());
             }
         }
     }
@@ -4539,7 +4535,7 @@ impl SharedSwissTableTests_CSATestRunner {
     pub unsafe fn TestShrink(isolate: *mut Isolate) {
         if TestSequence_CSATestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+                rt::temp!(t_1, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_70eaa(
                     t_1.p(),
                     SharedSwissTableTests_CSATestRunner_TestShrink_Lambda { _empty: 0 },
@@ -4555,7 +4551,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
     pub unsafe fn TestShrink(isolate: *mut Isolate) {
         if TestSequence_RuntimeTestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+                rt::temp!(t_1, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_b1814(
                     t_1.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestShrink_Lambda { _empty: 0 },
@@ -4718,7 +4714,7 @@ impl SharedSwissTableTests_CSATestRunner {
         // When shrinking, we never go below SwissNameDictionary::kInitialCapacity.
         if TestSequence_CSATestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+                rt::temp!(t_1, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_02c0b(
                     t_1.p(),
                     SharedSwissTableTests_CSATestRunner_TestShrinkToInitial_Lambda { _empty: 0 },
@@ -4735,7 +4731,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
         // When shrinking, we never go below SwissNameDictionary::kInitialCapacity.
         if TestSequence_RuntimeTestRunner::IsRuntimeTest() {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+                rt::temp!(t_1, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_335c7(
                     t_1.p(),
                     SharedSwissTableTests_RuntimeTestRunner_TestShrinkToInitial_Lambda { _empty: 0 },
@@ -4793,7 +4789,7 @@ impl SharedSwissTableTests_CSATestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_e37d6);
+            rt::temp!(t_1, __Cr_function_fn_e37d6);
             __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_89235(
                 t_1.p(),
                 SharedSwissTableTests_CSATestRunner_TestShrinkOnDelete_Lambda { _empty: 0 },
@@ -4812,7 +4808,7 @@ impl SharedSwissTableTests_RuntimeTestRunner {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5f4b);
+            rt::temp!(t_1, __Cr_function_fn_b5f4b);
             __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_97bc3(
                 t_1.p(),
                 SharedSwissTableTests_RuntimeTestRunner_TestShrinkOnDelete_Lambda { _empty: 0 },

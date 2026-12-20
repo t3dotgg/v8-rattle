@@ -4570,7 +4570,7 @@ impl DomainBase_5c71 {
             std::ptr::null_mut::<DomainBuilder_IndirectDomain_Value>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_IndirectDomain_Value);
+                rt::temp!(t_1, DomainModel_IndirectDomain_Value);
                 DomainModel_IndirectDomain_Value::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -4593,7 +4593,7 @@ impl DomainBase_57a8 {
         let domain: *mut DomainBuilder_OwningDomain_Value = std::ptr::null_mut::<DomainBuilder_OwningDomain_Value>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_OwningDomain_Value);
+                rt::temp!(t_1, DomainModel_OwningDomain_Value);
                 DomainModel_OwningDomain_Value::internal_ctor_OwningDomain_Value_ref_52d04(t_1.p(), domain);
                 t_1.live()
             };
@@ -4617,7 +4617,7 @@ impl domain_implementor_DomainBase_0147_a0147 {
             std::ptr::null_mut::<AggregateOfImpl_array_i32_4_0_8b08>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_c559);
+                rt::temp!(t_1, DomainModel_c559);
                 DomainModel_c559::ctor_AggregateOfImpl_array_i32_4_0_8b08_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4641,7 +4641,7 @@ impl DomainBase_f898 {
             std::ptr::null_mut::<AggregateOfImpl_array_u8_16_0_89f1>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_48b4);
+                rt::temp!(t_1, DomainModel_48b4);
                 DomainModel_48b4::ctor_AggregateOfImpl_array_u8_16_0_89f1_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4666,7 +4666,7 @@ impl DomainBase_8546 {
             std::ptr::null_mut::<AggregateOfImpl_array_Simd128_2_fa4c>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_590e);
+                rt::temp!(t_1, DomainModel_590e);
                 DomainModel_590e::ctor_AggregateOfImpl_array_Simd128_2_fa4c_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4690,7 +4690,7 @@ impl DomainBase_5722 {
             std::ptr::null_mut::<AggregateOfImpl_array_Simd128_3_fe02>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_7b95);
+                rt::temp!(t_1, DomainModel_7b95);
                 DomainModel_7b95::ctor_AggregateOfImpl_array_Simd128_3_fe02_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4714,7 +4714,7 @@ impl DomainBase_92b0 {
             std::ptr::null_mut::<AggregateOfImpl_array_Simd128_4_f915>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_6656);
+                rt::temp!(t_1, DomainModel_6656);
                 DomainModel_6656::ctor_AggregateOfImpl_array_Simd128_4_f915_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4738,7 +4738,7 @@ impl DomainBase_f0e4 {
         let domain: *mut AggregateOfImpl_22b7 = std::ptr::null_mut::<AggregateOfImpl_22b7>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0b4c);
+                rt::temp!(t_1, DomainModel_0b4c);
                 DomainModel_0b4c::ctor_AggregateOfImpl_22b7_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -4762,7 +4762,7 @@ impl DomainBase_dc40 {
         let domain: *mut AggregateOfImpl_a415 = std::ptr::null_mut::<AggregateOfImpl_a415>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_cf5f);
+                rt::temp!(t_1, DomainModel_cf5f);
                 DomainModel_cf5f::internal_ctor_AggregateOfImpl_a415_ref_4cd31(t_1.p(), domain);
                 t_1.live()
             };
@@ -4786,7 +4786,7 @@ impl DomainBase_2360 {
         let domain: *mut AggregateOfImpl_daa3 = std::ptr::null_mut::<AggregateOfImpl_daa3>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_dca2);
+                rt::temp!(t_1, DomainModel_dca2);
                 DomainModel_dca2::internal_ctor_AggregateOfImpl_daa3_ref_e3e3b(t_1.p(), domain);
                 t_1.live()
             };
@@ -4810,7 +4810,7 @@ impl DomainBase_7ff8 {
             std::ptr::null_mut::<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_f683);
+                rt::temp!(t_1, DomainModel_f683);
                 DomainModel_f683::internal_ctor_AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_ref_43e75(t_1.p(), domain);
                 t_1.live()
             };
@@ -4833,7 +4833,7 @@ impl DomainBase_29c2 {
         let domain: *mut AggregateOfImpl_0eec = std::ptr::null_mut::<AggregateOfImpl_0eec>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_d200);
+                rt::temp!(t_1, DomainModel_d200);
                 DomainModel_d200::internal_ctor_AggregateOfImpl_0eec_ref_51cbb(t_1.p(), domain);
                 t_1.live()
             };
@@ -4857,7 +4857,7 @@ impl DomainBase_04c2 {
         let domain: *mut AggregateOfImpl_0700 = std::ptr::null_mut::<AggregateOfImpl_0700>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_1ac2);
+                rt::temp!(t_1, DomainModel_1ac2);
                 DomainModel_1ac2::internal_ctor_AggregateOfImpl_0700_ref_c3f3f(t_1.p(), domain);
                 t_1.live()
             };
@@ -4880,7 +4880,7 @@ impl DomainBase_49a0 {
         let domain: *mut AggregateOfImpl_ef16 = std::ptr::null_mut::<AggregateOfImpl_ef16>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_2a94);
+                rt::temp!(t_1, DomainModel_2a94);
                 DomainModel_2a94::internal_ctor_AggregateOfImpl_ef16_ref_71c6a(t_1.p(), domain);
                 t_1.live()
             };
@@ -4903,7 +4903,7 @@ impl DomainBase_e618 {
         let domain: *mut AggregateOfImpl_fd18 = std::ptr::null_mut::<AggregateOfImpl_fd18>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_7a6b);
+                rt::temp!(t_1, DomainModel_7a6b);
                 DomainModel_7a6b::internal_ctor_AggregateOfImpl_fd18_ref_4cfad(t_1.p(), domain);
                 t_1.live()
             };
@@ -4926,7 +4926,7 @@ impl DomainBase_2799 {
         let domain: *mut AggregateOfImpl_6a30 = std::ptr::null_mut::<AggregateOfImpl_6a30>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_5309);
+                rt::temp!(t_1, DomainModel_5309);
                 DomainModel_5309::internal_ctor_AggregateOfImpl_6a30_ref_7bb07(t_1.p(), domain);
                 t_1.live()
             };
@@ -4950,7 +4950,7 @@ impl DomainBase_7be0 {
             std::ptr::null_mut::<AggregateOfImpl_tuple_string_0_cf4a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_b4be);
+                rt::temp!(t_1, DomainModel_b4be);
                 DomainModel_b4be::internal_ctor_AggregateOfImpl_tuple_string_0_cf4a_ref_72751(t_1.p(), domain);
                 t_1.live()
             };
@@ -4975,7 +4975,7 @@ impl DomainBase_0ac7 {
             std::ptr::null_mut::<AggregateOfImpl_tuple_string_0_4be0>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_898a);
+                rt::temp!(t_1, DomainModel_898a);
                 DomainModel_898a::internal_ctor_AggregateOfImpl_tuple_string_0_4be0_ref_20df6(t_1.p(), domain);
                 t_1.live()
             };
@@ -4998,7 +4998,7 @@ impl DomainBase_052d {
         let domain: *mut AggregateOfImpl_85b5 = std::ptr::null_mut::<AggregateOfImpl_85b5>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_b4c2);
+                rt::temp!(t_1, DomainModel_b4c2);
                 DomainModel_b4c2::internal_ctor_AggregateOfImpl_85b5_ref_bf1cc(t_1.p(), domain);
                 t_1.live()
             };
@@ -5021,7 +5021,7 @@ impl DomainBase_58c0 {
         let domain: *mut AggregateOfImpl_0512 = std::ptr::null_mut::<AggregateOfImpl_0512>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_6ad8);
+                rt::temp!(t_1, DomainModel_6ad8);
                 DomainModel_6ad8::internal_ctor_AggregateOfImpl_0512_ref_02950(t_1.p(), domain);
                 t_1.live()
             };
@@ -5044,7 +5044,7 @@ impl DomainBase_adc5 {
         let domain: *mut AggregateOfImpl_c116 = std::ptr::null_mut::<AggregateOfImpl_c116>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_007d);
+                rt::temp!(t_1, DomainModel_007d);
                 DomainModel_007d::internal_ctor_AggregateOfImpl_c116_ref_2ce86(t_1.p(), domain);
                 t_1.live()
             };
@@ -5067,7 +5067,7 @@ impl DomainBase_f3e1 {
         let domain: *mut AggregateOfImpl_a0e1 = std::ptr::null_mut::<AggregateOfImpl_a0e1>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0928);
+                rt::temp!(t_1, DomainModel_0928);
                 DomainModel_0928::internal_ctor_AggregateOfImpl_a0e1_ref_7a380(t_1.p(), domain);
                 t_1.live()
             };
@@ -5090,7 +5090,7 @@ impl DomainBase_4868 {
         let domain: *mut AggregateOfImpl_fdc7 = std::ptr::null_mut::<AggregateOfImpl_fdc7>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_79cf);
+                rt::temp!(t_1, DomainModel_79cf);
                 DomainModel_79cf::internal_ctor_AggregateOfImpl_fdc7_ref_dd43c(t_1.p(), domain);
                 t_1.live()
             };
@@ -5113,7 +5113,7 @@ impl DomainBase_10e0 {
         let domain: *mut AggregateOfImpl_501d = std::ptr::null_mut::<AggregateOfImpl_501d>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_97a3);
+                rt::temp!(t_1, DomainModel_97a3);
                 DomainModel_97a3::internal_ctor_AggregateOfImpl_501d_ref_39854(t_1.p(), domain);
                 t_1.live()
             };
@@ -5136,7 +5136,7 @@ impl DomainBase_af1a {
         let domain: *mut AggregateOfImpl_860a = std::ptr::null_mut::<AggregateOfImpl_860a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_2911);
+                rt::temp!(t_1, DomainModel_2911);
                 DomainModel_2911::internal_ctor_AggregateOfImpl_860a_ref_7030f(t_1.p(), domain);
                 t_1.live()
             };
@@ -5159,7 +5159,7 @@ impl DomainBase_b87e {
         let domain: *mut AggregateOfImpl_aa58 = std::ptr::null_mut::<AggregateOfImpl_aa58>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_a950);
+                rt::temp!(t_1, DomainModel_a950);
                 DomainModel_a950::internal_ctor_AggregateOfImpl_aa58_ref_1e4fc(t_1.p(), domain);
                 t_1.live()
             };
@@ -5182,7 +5182,7 @@ impl DomainBase_d879 {
         let domain: *mut AggregateOfImpl_0be6 = std::ptr::null_mut::<AggregateOfImpl_0be6>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_fb84);
+                rt::temp!(t_1, DomainModel_fb84);
                 DomainModel_fb84::internal_ctor_AggregateOfImpl_0be6_ref_c4486(t_1.p(), domain);
                 t_1.live()
             };
@@ -5209,7 +5209,7 @@ impl DomainBase_cc43 {
             std::ptr::null_mut::<AggregateOfImpl_DriverActionSpec_3f17>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ae4d);
+                rt::temp!(t_1, DomainModel_ae4d);
                 DomainModel_ae4d::ctor_AggregateOfImpl_DriverActionSpec_3f17_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5235,7 +5235,7 @@ impl DomainBase_c587 {
         let domain: *mut AggregateOfImpl_EdgeSpec_1_4dbe = std::ptr::null_mut::<AggregateOfImpl_EdgeSpec_1_4dbe>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_7535);
+                rt::temp!(t_1, DomainModel_7535);
                 DomainModel_7535::ctor_AggregateOfImpl_EdgeSpec_1_4dbe_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5259,7 +5259,7 @@ impl DomainBase_5a85 {
             std::ptr::null_mut::<AggregateOfImpl_ModuleGraphSpec_b23a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_472d);
+                rt::temp!(t_1, DomainModel_472d);
                 DomainModel_472d::ctor_AggregateOfImpl_ModuleGraphSpec_b23a_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5283,7 +5283,7 @@ impl DomainBase_1172 {
             std::ptr::null_mut::<AggregateOfImpl_SourceModuleSpec_d111>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_11ff);
+                rt::temp!(t_1, DomainModel_11ff);
                 DomainModel_11ff::ctor_AggregateOfImpl_SourceModuleSpec_d111_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5306,7 +5306,7 @@ impl DomainBase_1f4d {
         let domain: *mut AggregateOfImpl_StmtSpec_1_041e = std::ptr::null_mut::<AggregateOfImpl_StmtSpec_1_041e>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_b380);
+                rt::temp!(t_1, DomainModel_b380);
                 DomainModel_b380::ctor_AggregateOfImpl_StmtSpec_1_041e_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5330,7 +5330,7 @@ impl DomainBase_ee4a {
             std::ptr::null_mut::<AggregateOfImpl_ThenExportSpec_1_e32b>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_429e);
+                rt::temp!(t_1, DomainModel_429e);
                 DomainModel_429e::ctor_AggregateOfImpl_ThenExportSpec_1_e32b_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5353,7 +5353,7 @@ impl DomainBase_ab03 {
         let domain: *mut AggregateOfImpl_ArrayType_1_e6c3 = std::ptr::null_mut::<AggregateOfImpl_ArrayType_1_e6c3>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ff9a);
+                rt::temp!(t_1, DomainModel_ff9a);
                 DomainModel_ff9a::ctor_AggregateOfImpl_ArrayType_1_e6c3_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5376,7 +5376,7 @@ impl DomainBase_7e63 {
         let domain: *mut AggregateOfImpl_FieldType_1_661c = std::ptr::null_mut::<AggregateOfImpl_FieldType_1_661c>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0a89);
+                rt::temp!(t_1, DomainModel_0a89);
                 DomainModel_0a89::ctor_AggregateOfImpl_FieldType_1_661c_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5400,7 +5400,7 @@ impl DomainBase_2741 {
             std::ptr::null_mut::<AggregateOfImpl_FunctionType_1_8b68>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0d81);
+                rt::temp!(t_1, DomainModel_0d81);
                 DomainModel_0d81::ctor_AggregateOfImpl_FunctionType_1_8b68_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5423,7 +5423,7 @@ impl DomainBase_e3a6 {
         let domain: *mut AggregateOfImpl_Module_1_7774 = std::ptr::null_mut::<AggregateOfImpl_Module_1_7774>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_6d25);
+                rt::temp!(t_1, DomainModel_6d25);
                 DomainModel_6d25::internal_ctor_AggregateOfImpl_Module_1_7774_ref_168ca(t_1.p(), domain);
                 t_1.live()
             };
@@ -5447,7 +5447,7 @@ impl DomainBase_33c5 {
         let domain: *mut AggregateOfImpl_NumType_1_7ad2 = std::ptr::null_mut::<AggregateOfImpl_NumType_1_7ad2>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_f274);
+                rt::temp!(t_1, DomainModel_f274);
                 DomainModel_f274::ctor_AggregateOfImpl_NumType_1_7ad2_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5471,7 +5471,7 @@ impl DomainBase_0d2b {
             std::ptr::null_mut::<AggregateOfImpl_RecursionGroup_1_5817>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_f7be);
+                rt::temp!(t_1, DomainModel_f7be);
                 DomainModel_f7be::ctor_AggregateOfImpl_RecursionGroup_1_5817_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5494,7 +5494,7 @@ impl DomainBase_9550 {
         let domain: *mut AggregateOfImpl_StructType_1_323a = std::ptr::null_mut::<AggregateOfImpl_StructType_1_323a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_527d);
+                rt::temp!(t_1, DomainModel_527d);
                 DomainModel_527d::ctor_AggregateOfImpl_StructType_1_323a_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5517,7 +5517,7 @@ impl DomainBase_ArbitraryImpl_bool_bool {
         let domain: *mut ArbitraryImpl_bool = std::ptr::null_mut::<ArbitraryImpl_bool>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_bool);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_bool);
                 DomainModel_ArbitraryImpl_bool::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5540,7 +5540,7 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
         let domain: *mut ArbitraryImpl_i8 = std::ptr::null_mut::<ArbitraryImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_i8);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_i8);
                 DomainModel_ArbitraryImpl_i8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5563,7 +5563,7 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
         let domain: *mut ArbitraryImpl_f64 = std::ptr::null_mut::<ArbitraryImpl_f64>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_f64);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_f64);
                 DomainModel_ArbitraryImpl_f64::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5586,7 +5586,7 @@ impl DomainBase_ArbitraryImpl_i32_i32 {
         let domain: *mut ArbitraryImpl_i32 = std::ptr::null_mut::<ArbitraryImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_i32);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_i32);
                 DomainModel_ArbitraryImpl_i32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5609,7 +5609,7 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
         let domain: *mut ArbitraryImpl_u8 = std::ptr::null_mut::<ArbitraryImpl_u8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_u8);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_u8);
                 DomainModel_ArbitraryImpl_u8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5632,7 +5632,7 @@ impl DomainBase_ArbitraryImpl_u32_u32 {
         let domain: *mut ArbitraryImpl_u32 = std::ptr::null_mut::<ArbitraryImpl_u32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_u32);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_u32);
                 DomainModel_ArbitraryImpl_u32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5655,7 +5655,7 @@ impl DomainBase_ArbitraryImpl_u16_u16 {
         let domain: *mut ArbitraryImpl_u16 = std::ptr::null_mut::<ArbitraryImpl_u16>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ArbitraryImpl_u16);
+                rt::temp!(t_1, DomainModel_ArbitraryImpl_u16);
                 DomainModel_ArbitraryImpl_u16::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5680,7 +5680,7 @@ impl DomainBase_83d0 {
             std::ptr::null_mut::<AssociativeContainerOfImpl_map_string_Value_0029>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_f511);
+                rt::temp!(t_1, DomainModel_f511);
                 DomainModel_f511::ctor_AssociativeContainerOfImpl_map_string_Value_0029_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5704,7 +5704,7 @@ impl DomainBase_ee10 {
             std::ptr::null_mut::<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0fc3);
+                rt::temp!(t_1, DomainModel_0fc3);
                 DomainModel_0fc3::ctor_AssociativeContainerOfImpl_set_i32_InRangeImpl_i32_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -5727,7 +5727,7 @@ impl DomainBase_1128 {
         let domain: *mut BitFlagCombinationOfImpl_Flag = std::ptr::null_mut::<BitFlagCombinationOfImpl_Flag>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_BitFlagCombinationOfImpl_Flag);
+                rt::temp!(t_1, DomainModel_BitFlagCombinationOfImpl_Flag);
                 DomainModel_BitFlagCombinationOfImpl_Flag::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5751,7 +5751,7 @@ impl DomainBase_d061 {
         let domain: *mut ElementOfImpl_Value = std::ptr::null_mut::<ElementOfImpl_Value>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_Value);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_Value);
                 DomainModel_ElementOfImpl_Value::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5775,7 +5775,7 @@ impl DomainBase_a74b {
         let domain: *mut ElementOfImpl_bool = std::ptr::null_mut::<ElementOfImpl_bool>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_bool);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_bool);
                 DomainModel_ElementOfImpl_bool::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5799,7 +5799,7 @@ impl DomainBase_ElementOfImpl_i8_7875 {
         let domain: *mut ElementOfImpl_i8 = std::ptr::null_mut::<ElementOfImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_i8);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_i8);
                 DomainModel_ElementOfImpl_i8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5823,7 +5823,7 @@ impl DomainBase_529d {
         let domain: *mut ElementOfImpl_i32 = std::ptr::null_mut::<ElementOfImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_i32);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_i32);
                 DomainModel_ElementOfImpl_i32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5847,7 +5847,7 @@ impl DomainBase_f526 {
         let domain: *mut ElementOfImpl_vector_u8 = std::ptr::null_mut::<ElementOfImpl_vector_u8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_vector_u8);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_vector_u8);
                 DomainModel_ElementOfImpl_vector_u8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5871,7 +5871,7 @@ impl DomainBase_0517 {
         let domain: *mut ElementOfImpl_vector_u16 = std::ptr::null_mut::<ElementOfImpl_vector_u16>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_vector_u16);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_vector_u16);
                 DomainModel_ElementOfImpl_vector_u16::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5895,7 +5895,7 @@ impl DomainBase_603d {
         let domain: *mut ElementOfImpl_u32 = std::ptr::null_mut::<ElementOfImpl_u32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_u32);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_u32);
                 DomainModel_ElementOfImpl_u32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5919,7 +5919,7 @@ impl DomainBase_51e0 {
         let domain: *mut ElementOfImpl_DefaultExportKind = std::ptr::null_mut::<ElementOfImpl_DefaultExportKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_DefaultExportKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_DefaultExportKind);
                 DomainModel_ElementOfImpl_DefaultExportKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5943,7 +5943,7 @@ impl DomainBase_317a {
         let domain: *mut ElementOfImpl_DriverActionKind = std::ptr::null_mut::<ElementOfImpl_DriverActionKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_DriverActionKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_DriverActionKind);
                 DomainModel_ElementOfImpl_DriverActionKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5967,7 +5967,7 @@ impl DomainBase_25d2 {
         let domain: *mut ElementOfImpl_EdgeKind = std::ptr::null_mut::<ElementOfImpl_EdgeKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_EdgeKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_EdgeKind);
                 DomainModel_ElementOfImpl_EdgeKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -5991,7 +5991,7 @@ impl DomainBase_345e {
         let domain: *mut ElementOfImpl_OpKind = std::ptr::null_mut::<ElementOfImpl_OpKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_OpKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_OpKind);
                 DomainModel_ElementOfImpl_OpKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6015,7 +6015,7 @@ impl DomainBase_9756 {
         let domain: *mut ElementOfImpl_SyntheticModuleKind = std::ptr::null_mut::<ElementOfImpl_SyntheticModuleKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_40b4);
+                rt::temp!(t_1, DomainModel_40b4);
                 DomainModel_40b4::ctor_ElementOfImpl_SyntheticModuleKind_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6039,7 +6039,7 @@ impl DomainBase_6bb3 {
         let domain: *mut ElementOfImpl_ThenSettleKind = std::ptr::null_mut::<ElementOfImpl_ThenSettleKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_ThenSettleKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_ThenSettleKind);
                 DomainModel_ElementOfImpl_ThenSettleKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6063,7 +6063,7 @@ impl DomainBase_f5fa {
         let domain: *mut ElementOfImpl_WrapperKind = std::ptr::null_mut::<ElementOfImpl_WrapperKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_WrapperKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_WrapperKind);
                 DomainModel_ElementOfImpl_WrapperKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6087,7 +6087,7 @@ impl DomainBase_ed6c {
         let domain: *mut ElementOfImpl_SharedFlag = std::ptr::null_mut::<ElementOfImpl_SharedFlag>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_SharedFlag);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_SharedFlag);
                 DomainModel_ElementOfImpl_SharedFlag::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6112,7 +6112,7 @@ impl DomainBase_89a5 {
             std::ptr::null_mut::<ElementOfImpl_FuzzExtMulPairwiseTree>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_7451);
+                rt::temp!(t_1, DomainModel_7451);
                 DomainModel_7451::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6136,7 +6136,7 @@ impl DomainBase_8c46 {
         let domain: *mut ElementOfImpl_GenericKind = std::ptr::null_mut::<ElementOfImpl_GenericKind>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_GenericKind);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_GenericKind);
                 DomainModel_ElementOfImpl_GenericKind::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6160,7 +6160,7 @@ impl DomainBase_86e0 {
         let domain: *mut ElementOfImpl_Nullability = std::ptr::null_mut::<ElementOfImpl_Nullability>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_Nullability);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_Nullability);
                 DomainModel_ElementOfImpl_Nullability::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6184,7 +6184,7 @@ impl DomainBase_34b5 {
         let domain: *mut ElementOfImpl_ValueType = std::ptr::null_mut::<ElementOfImpl_ValueType>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_ValueType);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_ValueType);
                 DomainModel_ElementOfImpl_ValueType::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6208,7 +6208,7 @@ impl DomainBase_13ac {
         let domain: *mut ElementOfImpl_WasmOpcode = std::ptr::null_mut::<ElementOfImpl_WasmOpcode>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ElementOfImpl_WasmOpcode);
+                rt::temp!(t_1, DomainModel_ElementOfImpl_WasmOpcode);
                 DomainModel_ElementOfImpl_WasmOpcode::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6231,7 +6231,7 @@ impl DomainBase_8136 {
         let domain: *mut FilterImpl_vector_FuzzBinopOp = std::ptr::null_mut::<FilterImpl_vector_FuzzBinopOp>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_FilterImpl_vector_FuzzBinopOp);
+                rt::temp!(t_1, DomainModel_FilterImpl_vector_FuzzBinopOp);
                 DomainModel_FilterImpl_vector_FuzzBinopOp::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6254,7 +6254,7 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
         let domain: *mut FilterImpl_Flags = std::ptr::null_mut::<FilterImpl_Flags>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_FilterImpl_Flags);
+                rt::temp!(t_1, DomainModel_FilterImpl_Flags);
                 DomainModel_FilterImpl_Flags::internal_ctor_FilterImpl_Flags_ref_6c633(t_1.p(), domain);
                 t_1.live()
             };
@@ -6277,7 +6277,7 @@ impl DomainBase_InRangeImpl_i8_i8 {
         let domain: *mut InRangeImpl_i8 = std::ptr::null_mut::<InRangeImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InRangeImpl_i8);
+                rt::temp!(t_1, DomainModel_InRangeImpl_i8);
                 DomainModel_InRangeImpl_i8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6300,7 +6300,7 @@ impl DomainBase_InRangeImpl_i32_i32 {
         let domain: *mut InRangeImpl_i32 = std::ptr::null_mut::<InRangeImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InRangeImpl_i32);
+                rt::temp!(t_1, DomainModel_InRangeImpl_i32);
                 DomainModel_InRangeImpl_i32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6323,7 +6323,7 @@ impl DomainBase_InRangeImpl_u8_u8 {
         let domain: *mut InRangeImpl_u8 = std::ptr::null_mut::<InRangeImpl_u8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InRangeImpl_u8);
+                rt::temp!(t_1, DomainModel_InRangeImpl_u8);
                 DomainModel_InRangeImpl_u8::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6346,7 +6346,7 @@ impl DomainBase_InRangeImpl_u32_u32 {
         let domain: *mut InRangeImpl_u32 = std::ptr::null_mut::<InRangeImpl_u32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InRangeImpl_u32);
+                rt::temp!(t_1, DomainModel_InRangeImpl_u32);
                 DomainModel_InRangeImpl_u32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6369,7 +6369,7 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
         let domain: *mut InRegexpImpl = std::ptr::null_mut::<InRegexpImpl>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InRegexpImpl);
+                rt::temp!(t_1, DomainModel_InRegexpImpl);
                 DomainModel_InRegexpImpl::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6392,7 +6392,7 @@ impl DomainBase_2914 {
         let domain: *mut MapImpl_Lambda_ArbitraryImpl_bool = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_bool>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_3259);
+                rt::temp!(t_1, DomainModel_3259);
                 DomainModel_3259::internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_c8c2b(t_1.p(), domain);
                 t_1.live()
             };
@@ -6415,7 +6415,7 @@ impl DomainBase_0b2a {
         let domain: *mut MapImpl_Lambda_ArbitraryImpl_f64 = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_f64>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_MapImpl_Lambda_ArbitraryImpl_f64);
+                rt::temp!(t_1, DomainModel_MapImpl_Lambda_ArbitraryImpl_f64);
                 DomainModel_MapImpl_Lambda_ArbitraryImpl_f64::internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_34103(
                     t_1.p(),
                     domain,
@@ -6442,7 +6442,7 @@ impl DomainBase_1879 {
             std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_string>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_a526);
+                rt::temp!(t_1, DomainModel_a526);
                 DomainModel_a526::internal_ctor_MapImpl_Lambda_ArbitraryImpl_string_ref_a1979(t_1.p(), domain);
                 t_1.live()
             };
@@ -6466,7 +6466,7 @@ impl DomainBase_8c57 {
         let domain: *mut MapImpl_Lambda_1679 = std::ptr::null_mut::<MapImpl_Lambda_1679>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_114c);
+                rt::temp!(t_1, DomainModel_114c);
                 DomainModel_114c::internal_ctor_MapImpl_Lambda_1679_ref_7896f(t_1.p(), domain);
                 t_1.live()
             };
@@ -6490,7 +6490,7 @@ impl DomainBase_97b8 {
             std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_7942a);
+                rt::temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_7942a);
                 internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_7942a::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6514,7 +6514,7 @@ impl DomainBase_2aef {
             std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_432c9);
+                rt::temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_432c9);
                 internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_432c9::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6537,7 +6537,7 @@ impl DomainBase_8c62 {
         let domain: *mut MapImpl_Lambda_06ff = std::ptr::null_mut::<MapImpl_Lambda_06ff>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_4e3e);
+                rt::temp!(t_1, DomainModel_4e3e);
                 DomainModel_4e3e::ctor_MapImpl_Lambda_06ff_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6560,7 +6560,7 @@ impl DomainBase_7676 {
         let domain: *mut MapImpl_Lambda_3ac6 = std::ptr::null_mut::<MapImpl_Lambda_3ac6>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_cab9);
+                rt::temp!(t_1, DomainModel_cab9);
                 DomainModel_cab9::ctor_MapImpl_Lambda_3ac6_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6583,7 +6583,7 @@ impl DomainBase_dcb6 {
         let domain: *mut MapImpl_Lambda_InRangeImpl_i32 = std::ptr::null_mut::<MapImpl_Lambda_InRangeImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_MapImpl_Lambda_InRangeImpl_i32);
+                rt::temp!(t_1, DomainModel_MapImpl_Lambda_InRangeImpl_i32);
                 DomainModel_MapImpl_Lambda_InRangeImpl_i32::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6606,7 +6606,7 @@ impl DomainBase_b566 {
         let domain: *mut MapImpl_Lambda_e246 = std::ptr::null_mut::<MapImpl_Lambda_e246>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_8281);
+                rt::temp!(t_1, DomainModel_8281);
                 DomainModel_8281::ctor_MapImpl_Lambda_e246_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6629,7 +6629,7 @@ impl DomainBase_477f {
         let domain: *mut MapImpl_Lambda_e38c = std::ptr::null_mut::<MapImpl_Lambda_e38c>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0997);
+                rt::temp!(t_1, DomainModel_0997);
                 DomainModel_0997::ctor_MapImpl_Lambda_e38c_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6653,7 +6653,7 @@ impl DomainBase_8d27 {
         let domain: *mut MapImpl_Lambda_8872 = std::ptr::null_mut::<MapImpl_Lambda_8872>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ac3f);
+                rt::temp!(t_1, DomainModel_ac3f);
                 DomainModel_ac3f::internal_ctor_MapImpl_Lambda_8872_ref_8e530(t_1.p(), domain);
                 t_1.live()
             };
@@ -6676,7 +6676,7 @@ impl DomainBase_6998 {
         let domain: *mut MapImpl_Lambda_3383 = std::ptr::null_mut::<MapImpl_Lambda_3383>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_aaca);
+                rt::temp!(t_1, DomainModel_aaca);
                 DomainModel_aaca::ctor_MapImpl_Lambda_3383_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6699,7 +6699,7 @@ impl DomainBase_0266 {
         let domain: *mut MapImpl_Lambda_4042 = std::ptr::null_mut::<MapImpl_Lambda_4042>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_9461);
+                rt::temp!(t_1, DomainModel_9461);
                 DomainModel_9461::ctor_MapImpl_Lambda_4042_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6722,7 +6722,7 @@ impl DomainBase_1a5a {
         let domain: *mut MapImpl_Lambda_5faa = std::ptr::null_mut::<MapImpl_Lambda_5faa>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_81fc);
+                rt::temp!(t_1, DomainModel_81fc);
                 DomainModel_81fc::ctor_MapImpl_Lambda_5faa_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -6745,7 +6745,7 @@ impl DomainBase_9dba {
         let domain: *mut MapImpl_fn_9d1d = std::ptr::null_mut::<MapImpl_fn_9d1d>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_b34f);
+                rt::temp!(t_1, DomainModel_b34f);
                 DomainModel_b34f::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6768,7 +6768,7 @@ impl DomainBase_dafb {
         let domain: *mut MapImpl_fn_fb3d = std::ptr::null_mut::<MapImpl_fn_fb3d>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_c58b);
+                rt::temp!(t_1, DomainModel_c58b);
                 DomainModel_c58b::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6791,7 +6791,7 @@ impl DomainBase_b413 {
         let domain: *mut MapImpl_fn_Domain_Value = std::ptr::null_mut::<MapImpl_fn_Domain_Value>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_MapImpl_fn_Domain_Value);
+                rt::temp!(t_1, DomainModel_MapImpl_fn_Domain_Value);
                 DomainModel_MapImpl_fn_Domain_Value::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6814,7 +6814,7 @@ impl DomainBase_5e44 {
         let domain: *mut OneOfImpl_Domain_Value_566e = std::ptr::null_mut::<OneOfImpl_Domain_Value_566e>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_2422);
+                rt::temp!(t_1, DomainModel_2422);
                 DomainModel_2422::internal_ctor_OneOfImpl_Domain_Value_566e_ref_e4af4(t_1.p(), domain);
                 t_1.live()
             };
@@ -6837,7 +6837,7 @@ impl DomainBase_bd3e {
         let domain: *mut OneOfImpl_Domain_Value_48b3 = std::ptr::null_mut::<OneOfImpl_Domain_Value_48b3>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_d036);
+                rt::temp!(t_1, DomainModel_d036);
                 DomainModel_d036::internal_ctor_OneOfImpl_Domain_Value_48b3_ref_e90db(t_1.p(), domain);
                 t_1.live()
             };
@@ -6860,7 +6860,7 @@ impl DomainBase_9140 {
         let domain: *mut OneOfImpl_8399 = std::ptr::null_mut::<OneOfImpl_8399>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ec9b);
+                rt::temp!(t_1, DomainModel_ec9b);
                 DomainModel_ec9b::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6883,7 +6883,7 @@ impl DomainBase_9b20 {
         let domain: *mut OneOfImpl_9ab7 = std::ptr::null_mut::<OneOfImpl_9ab7>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_9d28);
+                rt::temp!(t_1, DomainModel_9d28);
                 DomainModel_9d28::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6906,7 +6906,7 @@ impl DomainBase_20f1 {
         let domain: *mut OneOfImpl_2538 = std::ptr::null_mut::<OneOfImpl_2538>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ee82);
+                rt::temp!(t_1, DomainModel_ee82);
                 DomainModel_ee82::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6929,7 +6929,7 @@ impl DomainBase_35d0 {
         let domain: *mut OneOfImpl_9a48 = std::ptr::null_mut::<OneOfImpl_9a48>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_4d70);
+                rt::temp!(t_1, DomainModel_4d70);
                 DomainModel_4d70::internal_ctor_OneOfImpl_9a48_ref_12ab5(t_1.p(), domain);
                 t_1.live()
             };
@@ -6952,7 +6952,7 @@ impl DomainBase_e16f {
         let domain: *mut OneOfImpl_2674 = std::ptr::null_mut::<OneOfImpl_2674>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_9ddf);
+                rt::temp!(t_1, DomainModel_9ddf);
                 DomainModel_9ddf::internal_ctor_OneOfImpl_2674_ref_60bc7(t_1.p(), domain);
                 t_1.live()
             };
@@ -6975,7 +6975,7 @@ impl DomainBase_4bd9 {
         let domain: *mut OneOfImpl_bebd = std::ptr::null_mut::<OneOfImpl_bebd>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_2b9d);
+                rt::temp!(t_1, DomainModel_2b9d);
                 DomainModel_2b9d::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -6998,7 +6998,7 @@ impl DomainBase_37e8 {
         let domain: *mut OneOfImpl_9f26 = std::ptr::null_mut::<OneOfImpl_9f26>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_a027);
+                rt::temp!(t_1, DomainModel_a027);
                 DomainModel_a027::internal_ctor_OneOfImpl_9f26_ref_d53f9(t_1.p(), domain);
                 t_1.live()
             };
@@ -7022,7 +7022,7 @@ impl DomainBase_b357 {
             std::ptr::null_mut::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_8aee);
+                rt::temp!(t_1, DomainModel_8aee);
                 DomainModel_8aee::ctor_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7045,7 +7045,7 @@ impl DomainBase_e4a2 {
         let domain: *mut OneOfImpl_a0e3 = std::ptr::null_mut::<OneOfImpl_a0e3>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_541f);
+                rt::temp!(t_1, DomainModel_541f);
                 DomainModel_541f::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -7069,7 +7069,7 @@ impl DomainBase_4eac {
             std::ptr::null_mut::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_547c);
+                rt::temp!(t_1, DomainModel_547c);
                 DomainModel_547c::internal_ctor_ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u_c3268(t_1.p(), domain);
                 t_1.live()
             };
@@ -7093,7 +7093,7 @@ impl DomainBase_4325 {
             std::ptr::null_mut::<ReversibleMapImpl_Lambda_Lambda_6b8c>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_f34f);
+                rt::temp!(t_1, DomainModel_f34f);
                 DomainModel_f34f::internal_ctor_ReversibleMapImpl_Lambda_Lambda_6b8c_ref_aa1ed(t_1.p(), domain);
                 t_1.live()
             };
@@ -7117,7 +7117,7 @@ impl DomainBase_9fdc {
             std::ptr::null_mut::<SequenceContainerOfImpl_string_ArbitraryImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_c2e2);
+                rt::temp!(t_1, DomainModel_c2e2);
                 DomainModel_c2e2::ctor_SequenceContainerOfImpl_string_ArbitraryImpl_i8_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7141,7 +7141,7 @@ impl DomainBase_1034 {
             std::ptr::null_mut::<SequenceContainerOfImpl_string_InRangeImpl_i8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_10b8);
+                rt::temp!(t_1, DomainModel_10b8);
                 DomainModel_10b8::ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7165,7 +7165,7 @@ impl DomainBase_5dd0 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_Value_Domain_Value>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_8edc);
+                rt::temp!(t_1, DomainModel_8edc);
                 DomainModel_8edc::ctor_SequenceContainerOfImpl_vector_Value_Domain_Value_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7189,7 +7189,7 @@ impl DomainBase_ca60 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_4e12);
+                rt::temp!(t_1, DomainModel_4e12);
                 DomainModel_4e12::ctor_SequenceContainerOfImpl_vector_i32_InRangeImpl_i32_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7213,7 +7213,7 @@ impl DomainBase_1dfc {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_1459);
+                rt::temp!(t_1, DomainModel_1459);
                 DomainModel_1459::ctor_SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7237,7 +7237,7 @@ impl DomainBase_5831 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u8_7bbb>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_a504);
+                rt::temp!(t_1, DomainModel_a504);
                 DomainModel_a504::ctor_SequenceContainerOfImpl_vector_u8_7bbb_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7261,7 +7261,7 @@ impl DomainBase_70c2 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u8_8317>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_0c8b);
+                rt::temp!(t_1, DomainModel_0c8b);
                 DomainModel_0c8b::ctor_SequenceContainerOfImpl_vector_u8_8317_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7285,7 +7285,7 @@ impl DomainBase_c53e {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_93d6);
+                rt::temp!(t_1, DomainModel_93d6);
                 DomainModel_93d6::ctor_SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7309,7 +7309,7 @@ impl DomainBase_b453 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u16_fd77>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_ad17);
+                rt::temp!(t_1, DomainModel_ad17);
                 DomainModel_ad17::ctor_SequenceContainerOfImpl_vector_u16_fd77_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7333,7 +7333,7 @@ impl DomainBase_861d {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_u16_fa3a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_e032);
+                rt::temp!(t_1, DomainModel_e032);
                 DomainModel_e032::ctor_SequenceContainerOfImpl_vector_u16_fa3a_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7356,7 +7356,7 @@ impl DomainBase_0ed8 {
         let domain: *mut SequenceContainerOfImpl_cccd = std::ptr::null_mut::<SequenceContainerOfImpl_cccd>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_07bf);
+                rt::temp!(t_1, DomainModel_07bf);
                 DomainModel_07bf::ctor_SequenceContainerOfImpl_cccd_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7380,7 +7380,7 @@ impl DomainBase_5ae9 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_EdgeSpec_0b25>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_7c70);
+                rt::temp!(t_1, DomainModel_7c70);
                 DomainModel_7c70::ctor_SequenceContainerOfImpl_vector_EdgeSpec_0b25_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7403,7 +7403,7 @@ impl DomainBase_793b {
         let domain: *mut SequenceContainerOfImpl_4edc = std::ptr::null_mut::<SequenceContainerOfImpl_4edc>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_376d);
+                rt::temp!(t_1, DomainModel_376d);
                 DomainModel_376d::ctor_SequenceContainerOfImpl_4edc_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7427,7 +7427,7 @@ impl DomainBase_e9ab {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_StmtSpec_3667>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_1479);
+                rt::temp!(t_1, DomainModel_1479);
                 DomainModel_1479::ctor_SequenceContainerOfImpl_vector_StmtSpec_3667_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7451,7 +7451,7 @@ impl DomainBase_e71a {
         let domain: *mut SequenceContainerOfImpl_0fef = std::ptr::null_mut::<SequenceContainerOfImpl_0fef>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_2da5);
+                rt::temp!(t_1, DomainModel_2da5);
                 DomainModel_2da5::ctor_SequenceContainerOfImpl_0fef_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7474,7 +7474,7 @@ impl domain_implementor_DomainBase_0147_00147 {
         let domain: *mut SequenceContainerOfImpl_a678 = std::ptr::null_mut::<SequenceContainerOfImpl_a678>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_c857);
+                rt::temp!(t_1, DomainModel_c857);
                 DomainModel_c857::internal_ctor_SequenceContainerOfImpl_a678_ref_08b23(t_1.p(), domain);
                 t_1.live()
             };
@@ -7498,7 +7498,7 @@ impl DomainBase_fff4 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_FieldType_ad7d>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_b5f9);
+                rt::temp!(t_1, DomainModel_b5f9);
                 DomainModel_b5f9::ctor_SequenceContainerOfImpl_vector_FieldType_ad7d_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7522,7 +7522,7 @@ impl DomainBase_8806 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_Module_Domain_Module>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_92da);
+                rt::temp!(t_1, DomainModel_92da);
                 DomainModel_92da::ctor_SequenceContainerOfImpl_vector_Module_Domain_Module_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7545,7 +7545,7 @@ impl DomainBase_b825 {
         let domain: *mut SequenceContainerOfImpl_6df2 = std::ptr::null_mut::<SequenceContainerOfImpl_6df2>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_01c2);
+                rt::temp!(t_1, DomainModel_01c2);
                 DomainModel_01c2::ctor_SequenceContainerOfImpl_6df2_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7569,7 +7569,7 @@ impl DomainBase_63e2 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_SubType_db79>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_dcb0);
+                rt::temp!(t_1, DomainModel_dcb0);
                 DomainModel_dcb0::ctor_SequenceContainerOfImpl_vector_SubType_db79_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7593,7 +7593,7 @@ impl DomainBase_d883 {
             std::ptr::null_mut::<SequenceContainerOfImpl_vector_ValType_dc8a>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_3120);
+                rt::temp!(t_1, DomainModel_3120);
                 DomainModel_3120::ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7616,7 +7616,7 @@ impl DomainBase_d4a1 {
         let domain: *mut VariantOfImpl_53a7 = std::ptr::null_mut::<VariantOfImpl_53a7>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_9227);
+                rt::temp!(t_1, DomainModel_9227);
                 DomainModel_9227::ctor_VariantOfImpl_53a7_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7639,7 +7639,7 @@ impl DomainBase_af7a {
         let domain: *mut VariantOfImpl_fd79 = std::ptr::null_mut::<VariantOfImpl_fd79>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_4f54);
+                rt::temp!(t_1, DomainModel_4f54);
                 DomainModel_4f54::ctor_VariantOfImpl_fd79_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7662,7 +7662,7 @@ impl DomainBase_9fc2 {
         let domain: *mut VariantOfImpl_8c94 = std::ptr::null_mut::<VariantOfImpl_8c94>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_8087);
+                rt::temp!(t_1, DomainModel_8087);
                 DomainModel_8087::ctor_VariantOfImpl_8c94_ref(t_1.p(), domain);
                 t_1.live()
             };
@@ -7685,7 +7685,7 @@ impl DomainBase_21bd {
         let domain: *mut InGrammarImpl_PatternNode = std::ptr::null_mut::<InGrammarImpl_PatternNode>();
         if !domain.is_null() {
             {
-                rt::large_temp!(t_1, DomainModel_InGrammarImpl_PatternNode);
+                rt::temp!(t_1, DomainModel_InGrammarImpl_PatternNode);
                 DomainModel_InGrammarImpl_PatternNode::ctor(t_1.p(), domain);
                 t_1.live()
             };
@@ -8002,7 +8002,7 @@ impl DomainBase_af1a {
 impl DomainBase_b87e {
     #[inline]
     pub unsafe fn GetRandomValue(this: *mut Self, prng: BitGenRef) -> tuple_WasmOpcode_913c {
-        rt::large_temp!(t_1, tuple_8723);
+        rt::temp!(t_1, tuple_8723);
         AggregateOfImpl_aa58::GetValue(Self::derived(this), {
             Self::GetRandomCorpusValue(t_1.p(), Self::derived(this) as *mut Self, prng);
             t_1.live()
@@ -8694,7 +8694,7 @@ impl DomainBase_0266 {
     #[inline]
     pub unsafe fn GetRandomValue(ret: *mut SubType, this: *mut Self, prng: BitGenRef) {
         {
-            rt::large_temp!(t_1, tuple_d73d);
+            rt::temp!(t_1, tuple_d73d);
             MapImpl_Lambda_4042::GetValue(ret, Self::derived(this), {
                 Self::GetRandomCorpusValue(t_1.p(), Self::derived(this) as *mut Self, prng);
                 t_1.live()
@@ -9184,7 +9184,7 @@ impl DomainBase_af7a {
     #[inline]
     pub unsafe fn GetRandomValue(ret: *mut variant_FunctionType_a37b, this: *mut Self, prng: BitGenRef) {
         {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             VariantOfImpl_fd79::GetValue(ret, Self::derived(this), {
                 Self::GetRandomCorpusValue(t_1.p(), Self::derived(this) as *mut Self, prng);
                 t_1.live()
@@ -10432,7 +10432,7 @@ impl DomainBase_0266 {
             }
         }
         {
-            rt::large_temp!(t_1, tuple_d73d);
+            rt::temp!(t_1, tuple_d73d);
             MapImpl_Lambda_4042::Init(t_1.p(), Self::derived(this), prng);
             StatusOr_e301::ctor_b94b(ret, t_1.live());
         }
@@ -10876,7 +10876,7 @@ impl DomainBase_af7a {
             }
         }
         {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             VariantOfImpl_fd79::Init(t_1.p(), Self::derived(this), prng);
             StatusOr_3308::ctor_c076(ret, t_1.live());
         }
@@ -14980,7 +14980,7 @@ impl DomainBase_b87e {
             vector_7325::size(&raw const (*this).seeds_).wrapping_add(vector_71c5::size(seeds)),
         );
         for seed in rt::each(vector_71c5::begin(seeds).__i_, vector_71c5::end(seeds).__i_) {
-            rt::large!(corpus_value, optional_36eb);
+            rt::local!(corpus_value, optional_36eb);
             AggregateOfImpl_aa58::FromValue(corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(corpus_value);
             if !__optional_storage_base_fd9a::has_value(corpus_value as *const __optional_storage_base_fd9a) {
@@ -17413,10 +17413,10 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
         for seed in
             rt::each(vector_string::__Cr_begin_const_912fb(seeds).__i_, vector_string::__Cr_end_const_a4519(seeds).__i_)
         {
-            let mut corpus_value = rt::room!(optional_vector_Edge);
-            InRegexpImpl::FromValue(&raw mut corpus_value, Self::derived(this), seed);
-            let _corpus_value = rt::guard(&raw mut corpus_value);
-            if !__optional_storage_base_vector_Edge::has_value(&raw const corpus_value.base.base.base.base.base) {
+            rt::local!(corpus_value, optional_vector_Edge);
+            InRegexpImpl::FromValue(corpus_value, Self::derived(this), seed);
+            let _corpus_value = rt::guard(corpus_value);
+            if !__optional_storage_base_vector_Edge::has_value(&raw const (*corpus_value).base.base.base.base.base) {
                 {
                     rt::temp!(t_1, Status);
                     InvalidArgumentError(
@@ -17434,19 +17434,19 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
                     Self::ReportBadSeedAndExit(seed, t_1.live());
                 }
             }
-            let mut valid = rt::room!(Status);
+            rt::local!(valid, Status);
             InRegexpImpl::ValidateCorpusValue(
-                &raw mut valid,
+                valid,
                 Self::derived(this),
-                optional_vector_Edge::__Cr_op_deref_c4609(&raw mut corpus_value),
+                optional_vector_Edge::__Cr_op_deref_c4609(corpus_value),
             );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit(seed, &raw const valid);
+            let _valid = rt::guard(valid);
+            if !Status::ok(valid) {
+                Self::ReportBadSeedAndExit(seed, valid);
             }
             vector_vector_Edge::push_back(
                 &raw mut (*this).seeds_,
-                optional_vector_Edge::__Cr_op_deref_23bb2(&raw mut corpus_value),
+                optional_vector_Edge::__Cr_op_deref_23bb2(corpus_value),
             );
         }
         Self::derived(this)
@@ -18080,7 +18080,7 @@ impl DomainBase_0266 {
             vector_b57b::size(&raw const (*this).seeds_).wrapping_add(vector_SubType::size(seeds)),
         );
         for seed in rt::each(vector_SubType::begin_const(seeds).__i_, vector_SubType::end_const(seeds).__i_) {
-            rt::large!(corpus_value, optional_2562);
+            rt::local!(corpus_value, optional_2562);
             MapImpl_Lambda_4042::FromValue(corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(corpus_value);
             if !__optional_storage_base_5ded::has_value(corpus_value as *const __optional_storage_base_5ded) {
@@ -20114,7 +20114,7 @@ impl DomainBase_af7a {
             vector_743c::size(&raw const (*this).seeds_).wrapping_add(vector_6557::size(seeds)),
         );
         for seed in rt::each(vector_6557::begin(seeds).__i_, vector_6557::end(seeds).__i_) {
-            rt::large!(corpus_value, optional_364b);
+            rt::local!(corpus_value, optional_364b);
             VariantOfImpl_fd79::FromValue(corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(corpus_value);
             if !__optional_storage_base_d835::has_value(corpus_value as *const __optional_storage_base_d835) {

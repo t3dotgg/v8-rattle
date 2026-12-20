@@ -127,7 +127,7 @@ pub static TypeswitchTest_Simple_Test_VTABLE: rt::Const<(rt::VTable<TypeswitchTe
 
 impl TypeswitchTest_Simple_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_ed029(
             test,
             this as *mut ReducerTest,
@@ -141,9 +141,9 @@ impl TypeswitchTest_Simple_Test {
         // StringLength.
         TestInstance::Run_MachineLoweringReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let code = TestInstance::CompileAsJSBuiltin(test);
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             DirectHandle_Code::new_Code(code),
             TestInstance::GetParameterCount(test).wrapping_sub(kJSArgcReceiverSlots),
@@ -153,13 +153,13 @@ impl TypeswitchTest_Simple_Test {
             Smi::FromInt(18),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         ));
-        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Smi(&raw mut ft, arg);
+        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Smi(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(18, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"18 == (*res).ToSmi().value()");
         // String
         let str_: *const i8 = c"Hello V8!".as_ptr();
         let mut res = FunctionTester::CallChecked_Smi_Handle_String_(
-            &raw mut ft,
+            ft,
             v8_TestWithIsolate::MakeString(this as *mut v8_TestWithIsolate, str_),
         );
         let _cmp = CmpEQImpl_usize_i32(rt::strlen(str_), res.op_deref().base.ToSmi().value());
@@ -169,7 +169,7 @@ impl TypeswitchTest_Simple_Test {
             TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase_Factory,
             3.14159,
         ));
-        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_HeapNumber(&raw mut ft, arg);
+        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_HeapNumber(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(1001, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"1001 == (*res).ToSmi().value()");
         // BigInt
@@ -179,7 +179,7 @@ impl TypeswitchTest_Simple_Test {
             1888,
             allocation_type::kYoung,
         ));
-        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_BigInt(&raw mut ft, arg);
+        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_BigInt(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(0, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"0 == (*res).ToSmi().value()");
         // Handled case.
@@ -188,14 +188,14 @@ impl TypeswitchTest_Simple_Test {
             888,
             allocation_type::kYoung,
         ));
-        res = FunctionTester::CallChecked_Smi_DirectHandle_BigInt(&raw mut ft, arg);
+        res = FunctionTester::CallChecked_Smi_DirectHandle_BigInt(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(1002, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"1002 == (*res).ToSmi().value()");
         // Undefined
         let mut arg = DirectHandle_Undefined::new_Undefined(FactoryBase_Factory::undefined_value(
             TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase_Factory,
         ));
-        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Undefined(&raw mut ft, arg);
+        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Undefined(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(1003, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"1003 == (*res).ToSmi().value()");
         // Unhandled
@@ -203,7 +203,7 @@ impl TypeswitchTest_Simple_Test {
             this as *const TestWithNativeContext,
         )
             as *mut FactoryBase_Factory));
-        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Boolean(&raw mut ft, arg);
+        let mut res = FunctionTester::CallChecked_Smi_DirectHandle_Boolean(ft, arg);
         let _cmp = CmpEQImpl_i32_i32(0, res.op_deref().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"0 == (*res).ToSmi().value()");
     }
@@ -276,10 +276,10 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
         let arg = TestInstance::GetParameter_Object(Asm, 1);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_TestInstance(done, Asm, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
-        rt::large!(typeswitch_xx, TypeswitchBuilder_Assembler_VariableReducer_ref);
+        rt::local!(typeswitch_xx, TypeswitchBuilder_Assembler_VariableReducer_ref);
         TypeswitchBuilder_Assembler_VariableReducer_ref::ctor_Object(
             typeswitch_xx,
             TestInstance::call(Asm),

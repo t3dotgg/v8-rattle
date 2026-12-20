@@ -99,12 +99,12 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let objects = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
                 as *mut FactoryBase_Factory,
@@ -625,12 +625,12 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let objects = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
                 as *mut FactoryBase_Factory,

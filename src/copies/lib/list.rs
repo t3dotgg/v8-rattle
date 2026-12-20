@@ -1189,23 +1189,23 @@ impl __list_imp_ba95 {
         __next: *mut __list_node_base_4327,
         __args: *mut shared_ptr_AsyncStackTrace,
     ) -> *mut __list_node_d1f4 {
-        let mut guard = rt::room!(__allocation_guard_1be3);
-        __allocation_guard_1be3::ctor_60b2(&raw mut guard, *(this as *mut allocator_0473), 1);
-        let ___guard = rt::guard(&raw mut guard);
+        rt::local!(guard, __allocation_guard_1be3);
+        __allocation_guard_1be3::ctor_60b2(guard, *(this as *mut allocator_0473), 1);
+        let ___guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_e0c6(__allocation_guard_1be3::__get(&raw const guard), __prev, __next);
+        __construct_at_e0c6(__allocation_guard_1be3::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_ddb9::construct_0e6d(
             *(this as *mut allocator_0473),
-            __list_node_d1f4::__get_value(__allocation_guard_1be3::__get(&raw const guard)),
+            __list_node_d1f4::__get_value(__allocation_guard_1be3::__get(guard)),
             __args,
         );
-        __allocation_guard_1be3::__release_ptr(&raw mut guard)
+        __allocation_guard_1be3::__release_ptr(guard)
     }
 }
 
@@ -1217,23 +1217,23 @@ impl __list_imp_a14b {
         __next: *mut __list_node_base_75da,
         __args: *mut unique_ptr_BasicBlockProfilerData,
     ) -> *mut __list_node_2e71 {
-        let mut guard = rt::room!(__allocation_guard_1d64);
-        __allocation_guard_1d64::ctor_edbf(&raw mut guard, *(this as *mut allocator_c752), 1);
-        let ___guard = rt::guard(&raw mut guard);
+        rt::local!(guard, __allocation_guard_1d64);
+        __allocation_guard_1d64::ctor_edbf(guard, *(this as *mut allocator_c752), 1);
+        let ___guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_2a18(__allocation_guard_1d64::__get(&raw const guard), __prev, __next);
+        __construct_at_2a18(__allocation_guard_1d64::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_5855::construct_e077(
             *(this as *mut allocator_c752),
-            __list_node_2e71::__get_value(__allocation_guard_1d64::__get(&raw const guard)),
+            __list_node_2e71::__get_value(__allocation_guard_1d64::__get(guard)),
             __args,
         );
-        __allocation_guard_1d64::__release_ptr(&raw mut guard)
+        __allocation_guard_1d64::__release_ptr(guard)
     }
 }
 
@@ -1245,22 +1245,22 @@ impl __list_imp_u32_ZoneAllocator_u32 {
         __next: *mut __list_node_base_u32_void_ptr,
         __args: *mut u32,
     ) -> *mut __list_node_u32_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_13b1);
-        __allocation_guard_13b1::ctor_f3f9(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_13b1);
+        __allocation_guard_13b1::ctor_f3f9(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_6790(__allocation_guard_13b1::__get(&raw const guard), __prev, __next);
+        __construct_at_6790(__allocation_guard_13b1::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_a09d::construct_u32_u32_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_u32_void_ptr::__get_value(__allocation_guard_13b1::__get(&raw const guard)),
+            __list_node_u32_void_ptr::__get_value(__allocation_guard_13b1::__get(guard)),
             *__args,
         );
-        __allocation_guard_13b1::__release_ptr(&raw mut guard)
+        __allocation_guard_13b1::__release_ptr(guard)
     }
 }
 
@@ -1272,23 +1272,23 @@ impl __list_imp_Request_allocator_Request {
         __next: *mut __list_node_base_Request_void_ptr,
         __args: *mut MemoryMeasurement_Request,
     ) -> *mut __list_node_Request_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_e806);
-        __allocation_guard_e806::ctor_5808(&raw mut guard, *(this as *mut allocator___list_node_Request_void_ptr), 1);
-        let ___guard = rt::guard(&raw mut guard);
+        rt::local!(guard, __allocation_guard_e806);
+        __allocation_guard_e806::ctor_5808(guard, *(this as *mut allocator___list_node_Request_void_ptr), 1);
+        let ___guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_9480(__allocation_guard_e806::__get(&raw const guard), __prev, __next);
+        __construct_at_9480(__allocation_guard_e806::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_b719::construct_Request_Request_0(
             *(this as *mut allocator___list_node_Request_void_ptr),
-            __list_node_Request_void_ptr::__get_value(__allocation_guard_e806::__get(&raw const guard)),
+            __list_node_Request_void_ptr::__get_value(__allocation_guard_e806::__get(guard)),
             __args,
         );
-        __allocation_guard_e806::__release_ptr(&raw mut guard)
+        __allocation_guard_e806::__release_ptr(guard)
     }
 }
 
@@ -1300,22 +1300,22 @@ impl __list_imp_Bracket_ZoneAllocator_Bracket {
         __next: *mut __list_node_base_Bracket_void_ptr,
         __args: *const ControlEquivalence_Bracket,
     ) -> *mut __list_node_Bracket_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_74e3);
-        __allocation_guard_74e3::ctor_f549(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_74e3);
+        __allocation_guard_74e3::ctor_f549(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_c939(__allocation_guard_74e3::__get(&raw const guard), __prev, __next);
+        __construct_at_c939(__allocation_guard_74e3::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         __Cr_allocator_traits_c78f_cc78f::construct_Bracket_Bracket_ref_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_Bracket_void_ptr::__get_value(__allocation_guard_74e3::__get(&raw const guard)),
+            __list_node_Bracket_void_ptr::__get_value(__allocation_guard_74e3::__get(guard)),
             __args,
         );
-        __allocation_guard_74e3::__release_ptr(&raw mut guard)
+        __allocation_guard_74e3::__release_ptr(guard)
     }
 }
 
@@ -1327,22 +1327,22 @@ impl __list_imp_BytecodeLabel_94ee {
         __next: *mut __list_node_base_BytecodeLabel_void_ptr,
         __args: *mut BytecodeLabel,
     ) -> *mut __list_node_BytecodeLabel_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_689d);
-        __allocation_guard_689d::ctor_8c2f(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_689d);
+        __allocation_guard_689d::ctor_8c2f(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_a615(__allocation_guard_689d::__get(&raw const guard), __prev, __next);
+        __construct_at_a615(__allocation_guard_689d::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_a74d::construct_BytecodeLabel_BytecodeLabel_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_BytecodeLabel_void_ptr::__get_value(__allocation_guard_689d::__get(&raw const guard)),
+            __list_node_BytecodeLabel_void_ptr::__get_value(__allocation_guard_689d::__get(guard)),
             *__args,
         );
-        __allocation_guard_689d::__release_ptr(&raw mut guard)
+        __allocation_guard_689d::__release_ptr(guard)
     }
 }
 
@@ -1354,22 +1354,22 @@ impl __list_imp_BFEntry_ZoneAllocator_BFEntry {
         __next: *mut __list_node_base_BFEntry_void_ptr,
         __args: *mut *mut Capture,
     ) -> *mut __list_node_BFEntry_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_2ab4);
-        __allocation_guard_2ab4::ctor_700d(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_2ab4);
+        __allocation_guard_2ab4::ctor_700d(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_d3ad(__allocation_guard_2ab4::__get(&raw const guard), __prev, __next);
+        __construct_at_d3ad(__allocation_guard_2ab4::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_a5f4::construct_BFEntry_Capture_ptr_ref_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(&raw const guard)),
+            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(guard)),
             *__args,
         );
-        __allocation_guard_2ab4::__release_ptr(&raw mut guard)
+        __allocation_guard_2ab4::__release_ptr(guard)
     }
 
     #[inline]
@@ -1379,22 +1379,22 @@ impl __list_imp_BFEntry_ZoneAllocator_BFEntry {
         __next: *mut __list_node_base_BFEntry_void_ptr,
         __args: *mut *mut Lookaround,
     ) -> *mut __list_node_BFEntry_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_2ab4);
-        __allocation_guard_2ab4::ctor_700d(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_2ab4);
+        __allocation_guard_2ab4::ctor_700d(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_d3ad(__allocation_guard_2ab4::__get(&raw const guard), __prev, __next);
+        __construct_at_d3ad(__allocation_guard_2ab4::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_a5f4::construct_BFEntry_Lookaround_ptr_ref_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(&raw const guard)),
+            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(guard)),
             *__args,
         );
-        __allocation_guard_2ab4::__release_ptr(&raw mut guard)
+        __allocation_guard_2ab4::__release_ptr(guard)
     }
 
     #[inline]
@@ -1404,22 +1404,22 @@ impl __list_imp_BFEntry_ZoneAllocator_BFEntry {
         __next: *mut __list_node_base_BFEntry_void_ptr,
         __args: *mut *mut Quantifier,
     ) -> *mut __list_node_BFEntry_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_2ab4);
-        __allocation_guard_2ab4::ctor_700d(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_2ab4);
+        __allocation_guard_2ab4::ctor_700d(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_d3ad(__allocation_guard_2ab4::__get(&raw const guard), __prev, __next);
+        __construct_at_d3ad(__allocation_guard_2ab4::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_a5f4::construct_BFEntry_Quantifier_ptr_ref_0(
             &raw mut (*this).__node_alloc_,
-            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(&raw const guard)),
+            __list_node_BFEntry_void_ptr::__get_value(__allocation_guard_2ab4::__get(guard)),
             *__args,
         );
-        __allocation_guard_2ab4::__release_ptr(&raw mut guard)
+        __allocation_guard_2ab4::__release_ptr(guard)
     }
 }
 
@@ -1431,22 +1431,22 @@ impl __list_imp_Lookaround_ptr_f2d3 {
         __next: *mut __list_node_base_Lookaround_ptr_void_ptr,
         __args: *const *mut Lookaround,
     ) -> *mut __list_node_Lookaround_ptr_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_752a);
-        __allocation_guard_752a::ctor_abf1(&raw mut guard, (*this).__node_alloc_, 1);
+        rt::local!(guard, __allocation_guard_752a);
+        __allocation_guard_752a::ctor_abf1(guard, (*this).__node_alloc_, 1);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_998e(__allocation_guard_752a::__get(&raw const guard), __prev, __next);
+        __construct_at_998e(__allocation_guard_752a::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_387d::construct_Lookaround_ptr_280b(
             &raw mut (*this).__node_alloc_,
-            __list_node_Lookaround_ptr_void_ptr::__get_value(__allocation_guard_752a::__get(&raw const guard)),
+            __list_node_Lookaround_ptr_void_ptr::__get_value(__allocation_guard_752a::__get(guard)),
             *__args,
         );
-        __allocation_guard_752a::__release_ptr(&raw mut guard)
+        __allocation_guard_752a::__release_ptr(guard)
     }
 }
 
@@ -1460,25 +1460,25 @@ impl __list_imp_EntryBuilder_9422 {
         __args_4: *mut i32,
         __args_5: *mut vector_Value,
     ) -> *mut __list_node_EntryBuilder_void_ptr {
-        let mut guard = rt::room!(__allocation_guard_9bf3);
-        __allocation_guard_9bf3::ctor_e765(&raw mut guard, *(this as *mut allocator_8fdb), 1);
-        let ___guard = rt::guard(&raw mut guard);
+        rt::local!(guard, __allocation_guard_9bf3);
+        __allocation_guard_9bf3::ctor_e765(guard, *(this as *mut allocator_8fdb), 1);
+        let ___guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_37f2(__allocation_guard_9bf3::__get(&raw const guard), __prev, __next);
+        __construct_at_37f2(__allocation_guard_9bf3::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
         allocator_traits_82b2::construct_EntryBuilder_72ad(
             *(this as *mut allocator_8fdb),
-            __list_node_EntryBuilder_void_ptr::__get_value(__allocation_guard_9bf3::__get(&raw const guard)),
+            __list_node_EntryBuilder_void_ptr::__get_value(__allocation_guard_9bf3::__get(guard)),
             *__args,
             *__args_4,
             __args_5,
         );
-        __allocation_guard_9bf3::__release_ptr(&raw mut guard)
+        __allocation_guard_9bf3::__release_ptr(guard)
     }
 }
 

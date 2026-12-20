@@ -147,7 +147,7 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, PrintF, PrintF__IO_FILE_ptr};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl JSBoundFunction {
     // JSBoundFunction accessors.
@@ -1011,7 +1011,7 @@ impl JSFunction {
                 SKIP_WRITE_BARRIER,
             );
             {
-                rt::large_temp!(t_1, __Cr_optional_function_fn_d5052);
+                rt::temp!(t_1, __Cr_optional_function_fn_d5052);
                 FeedbackCell::reset_feedback_vector(Self::raw_feedback_cell(this).op_arrow(), {
                     __Cr_optional_function_fn_d5052::ctor(t_1.p(), gc_notify_updated_slot);
                     t_1.live()
@@ -1368,9 +1368,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
         // underlying internal length.
         let function_length_accessor =
             DirectHandle_AccessorInfo::new_AccessorInfo(Factory::function_length_accessor(Isolate::factory(isolate)));
-        let mut length_lookup = rt::room!(LookupIterator);
+        rt::local!(length_lookup, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut length_lookup,
+            length_lookup,
             isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
@@ -1380,22 +1380,20 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             LookupIterator::OWN,
         );
         if !IsJSFunction_Tagged_HeapObject(target.op_deref().base)
-            || LookupIterator::state(&raw const length_lookup) != LookupIterator::ACCESSOR
-            || !LookupIterator::GetAccessors(&raw const length_lookup)
-                .is_identical_to_AccessorInfo(function_length_accessor)
+            || LookupIterator::state(length_lookup) != LookupIterator::ACCESSOR
+            || !LookupIterator::GetAccessors(length_lookup).is_identical_to_AccessorInfo(function_length_accessor)
         {
             let mut length = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
                 isolate,
             );
-            let attributes = JSReceiver::GetPropertyAttributes(&raw mut length_lookup);
+            let attributes = JSReceiver::GetPropertyAttributes(length_lookup);
             if attributes.IsNothing() {
                 return Nothing_bool();
             }
             if Maybe_PropertyAttributes::FromJust(&raw const attributes) != ABSENT {
                 let mut target_length = DirectHandle_Object::new();
-                if !Object::GetProperty(&raw mut length_lookup, false)
-                    .To_Object_DirectHandle_Object_ptr(&raw mut target_length)
+                if !Object::GetProperty(length_lookup, false).To_Object_DirectHandle_Object_ptr(&raw mut target_length)
                 {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
@@ -1410,9 +1408,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
                     ));
                 }
             }
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_5ea6(function),
                 DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
@@ -1422,9 +1420,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
                 LookupIterator::DEFAULT,
             );
             if JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                &raw mut it,
+                it,
                 length,
-                LookupIterator::property_attributes(&raw const it),
+                LookupIterator::property_attributes(it),
                 JSObject::DONT_FORCE_FIELD,
                 enforce_define_semantics::kSet,
             )
@@ -1440,9 +1438,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
         // underlying internal name.
         let function_name_accessor =
             DirectHandle_AccessorInfo::new_AccessorInfo(Factory::function_name_accessor(Isolate::factory(isolate)));
-        let mut name_lookup = rt::room!(LookupIterator);
+        rt::local!(name_lookup, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut name_lookup,
+            name_lookup,
             isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
@@ -1452,15 +1450,12 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             LookupIterator::DEFAULT,
         );
         if !IsJSFunction_Tagged_HeapObject(target.op_deref().base)
-            || LookupIterator::state(&raw const name_lookup) != LookupIterator::ACCESSOR
-            || !LookupIterator::GetAccessors(&raw const name_lookup)
-                .is_identical_to_AccessorInfo(function_name_accessor)
-            || (LookupIterator::IsFound(&raw const name_lookup)
-                && !LookupIterator::HolderIsReceiver(&raw const name_lookup))
+            || LookupIterator::state(name_lookup) != LookupIterator::ACCESSOR
+            || !LookupIterator::GetAccessors(name_lookup).is_identical_to_AccessorInfo(function_name_accessor)
+            || (LookupIterator::IsFound(name_lookup) && !LookupIterator::HolderIsReceiver(name_lookup))
         {
             let mut target_name = DirectHandle_Object::new();
-            if !Object::GetProperty(&raw mut name_lookup, false).To_Object_DirectHandle_Object_ptr(&raw mut target_name)
-            {
+            if !Object::GetProperty(name_lookup, false).To_Object_DirectHandle_Object_ptr(&raw mut target_name) {
                 return Maybe_bool::new_NullMaybeType(kNullMaybe);
             }
             let mut name = DirectHandle_String_::new();
@@ -1495,9 +1490,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             } else {
                 name = prefix;
             }
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_5ea6(function),
                 DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
@@ -1506,9 +1501,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
                 LookupIterator::DEFAULT,
             );
             if JSObject::DefineOwnPropertyIgnoreAttributes_String__DirectHandle(
-                &raw mut it,
+                it,
                 name,
-                LookupIterator::property_attributes(&raw const it),
+                LookupIterator::property_attributes(it),
                 JSObject::DONT_FORCE_FIELD,
                 enforce_define_semantics::kSet,
             )
@@ -2746,12 +2741,12 @@ impl JSFunction {
             return false;
         }
         if String_::length(prefix.op_arrow().op_arrow().op_arrow()) > 0 {
-            let mut builder = rt::room!(IncrementalStringBuilder);
-            IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, prefix);
-            IncrementalStringBuilder::AppendCharacter(&raw mut builder, b' ');
-            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, function_name);
-            if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut function_name) {
+            rt::local!(builder, IncrementalStringBuilder);
+            IncrementalStringBuilder::ctor(builder, isolate);
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, prefix);
+            IncrementalStringBuilder::AppendCharacter(builder, b' ');
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, function_name);
+            if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut function_name) {
                 return false;
             }
         }
@@ -2776,18 +2771,15 @@ pub unsafe fn NativeCodeFunctionSourceString(
     shared_info: DirectHandle_SharedFunctionInfo,
     should_throw: ShouldThrow,
 ) -> MaybeDirectHandle_String_ {
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendCStringLiteral_10(&raw mut builder, c"function ".as_ptr() as *const [i8; 10]);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendCStringLiteral_10(builder, c"function ".as_ptr() as *const [i8; 10]);
     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-        &raw mut builder,
+        builder,
         direct_handle_String_(SharedFunctionInfo::Name(shared_info.op_arrow().op_arrow().op_arrow()), isolate),
     );
-    IncrementalStringBuilder::AppendCStringLiteral_21(
-        &raw mut builder,
-        c"() { [native code] }".as_ptr() as *const [i8; 21],
-    );
-    IncrementalStringBuilder::Finish(&raw mut builder, should_throw)
+    IncrementalStringBuilder::AppendCStringLiteral_21(builder, c"() { [native code] }".as_ptr() as *const [i8; 21]);
+    IncrementalStringBuilder::Finish(builder, should_throw)
 }
 
 impl JSFunction {
@@ -2869,16 +2861,16 @@ impl JSFunction {
     pub unsafe fn CalculateExpectedNofProperties(isolate: *mut Isolate, function: DirectHandle_JSFunction) -> i32 {
         let mut expected_nof_properties: i32 = 0;
         {
-            let mut iter = rt::room!(PrototypeIterator);
+            rt::local!(iter, PrototypeIterator);
             PrototypeIterator::ctor_DirectHandle_JSReceiver(
-                &raw mut iter,
+                iter,
                 isolate,
                 DirectHandle_JSReceiver::new_JSFunction_DirectHandle_JSFunction(function),
                 kStartAtReceiver,
                 PrototypeIterator::END_AT_NULL,
             );
-            while !PrototypeIterator::IsAtEnd(&raw const iter) {
-                let current = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(&raw const iter);
+            while !PrototypeIterator::IsAtEnd(iter) {
+                let current = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(iter);
                 if !IsJSFunction_Tagged_HeapObject(current.op_deref().base) {
                     break;
                 }
@@ -2907,7 +2899,7 @@ impl JSFunction {
                     // will be a builtin function in the prototype chain that requires
                     // certain number of in-object properties.
                 }
-                PrototypeIterator::Advance(&raw mut iter);
+                PrototypeIterator::Advance(iter);
             }
         }
         // Inobject slack tracking will reclaim redundant inobject space
@@ -2988,32 +2980,29 @@ impl JSFunction {
                 isolate,
             );
             {
-                let mut it = rt::room!(BytecodeArrayIterator);
-                BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-                let _it = rt::guard(&raw mut it);
-                while !BytecodeArrayIterator::done(&raw const it) {
+                rt::local!(it, BytecodeArrayIterator);
+                BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+                let _it = rt::guard(it);
+                while !BytecodeArrayIterator::done(it) {
                     'next: {
-                        if !Bytecodes::IsEmbeddedFeedbackBytecode(BytecodeArrayIterator::current_bytecode(
-                            &raw const it,
-                        )) {
+                        if !Bytecodes::IsEmbeddedFeedbackBytecode(BytecodeArrayIterator::current_bytecode(it)) {
                             break 'next;
                         }
-                        let operand_index: i32 = if Bytecodes::IsUnaryOpWithEmbeddedFeedback(
-                            BytecodeArrayIterator::current_bytecode(&raw const it),
-                        ) {
-                            kUnaryEmbeddedFeedbackOperandIndex
-                        } else {
-                            kEmbeddedFeedbackOperandIndex
-                        };
+                        let operand_index: i32 =
+                            if Bytecodes::IsUnaryOpWithEmbeddedFeedback(BytecodeArrayIterator::current_bytecode(it)) {
+                                kUnaryEmbeddedFeedbackOperandIndex
+                            } else {
+                                kEmbeddedFeedbackOperandIndex
+                            };
                         BytecodeArray::set(
                             bytecode_array.op_arrow().op_arrow(),
-                            BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const it, operand_index)
+                            BytecodeArrayIterator::GetEmbeddedFeedbackOffset(it, operand_index)
                                 .wrapping_add(kHeapObjectTag)
                                 .wrapping_sub(BytecodeArray::kHeaderSize),
                             kUninitializedEmbeddedFeedback as u8,
                         );
                     }
-                    BytecodeArrayIterator::Advance(&raw mut it);
+                    BytecodeArrayIterator::Advance(it);
                 }
             }
         }

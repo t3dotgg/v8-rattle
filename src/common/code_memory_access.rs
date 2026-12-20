@@ -676,15 +676,15 @@ impl ThreadIsolation {
 
     // static
     pub unsafe fn LookupJitPageLocked(ret: *mut ThreadIsolation_JitPageReference, addr: usize, size: usize) {
-        let mut jit_page = rt::room!(optional_JitPageReference);
-        Self::TryLookupJitPageLocked(&raw mut jit_page, addr, size);
-        let _jit_page = rt::guard(&raw mut jit_page);
+        rt::local!(jit_page, optional_JitPageReference);
+        Self::TryLookupJitPageLocked(jit_page, addr, size);
+        let _jit_page = rt::guard(jit_page);
         rt::check!(
-            __optional_storage_base_JitPageReference::has_value(&raw const jit_page.base.base.base.base.base),
+            __optional_storage_base_JitPageReference::has_value(&raw const (*jit_page).base.base.base.base.base),
             V8_Fatal,
             c"jit_page.has_value()"
         );
-        *ret = ThreadIsolation_JitPageReference::new(optional_JitPageReference::value(&raw mut jit_page));
+        *ret = ThreadIsolation_JitPageReference::new(optional_JitPageReference::value(jit_page));
     }
 
     // static
@@ -725,23 +725,23 @@ impl ThreadIsolation {
             return;
         }
         __map_iterator_99a7::op_post_dec(&raw mut it, 0);
-        let mut jit_page = rt::room!(optional_JitPageReference);
+        rt::local!(jit_page, optional_JitPageReference);
         ThreadIsolation_JitPageReference::TryLock(
-            &raw mut jit_page,
+            jit_page,
             (*__map_iterator_99a7::op_arrow(&raw const it)).second,
             (*__map_iterator_99a7::op_arrow(&raw const it)).first,
         );
-        let _jit_page = rt::guard(&raw mut jit_page);
-        if !optional_JitPageReference::to_bool(&raw const jit_page) {
+        let _jit_page = rt::guard(jit_page);
+        if !optional_JitPageReference::to_bool(jit_page) {
             *ret = optional_JitPageReference::new();
             return;
         }
         // If the address is not in the range of the jit page, return.
-        if ThreadIsolation_JitPageReference::End(optional_JitPageReference::op_arrow(&raw mut jit_page)) <= addr {
+        if ThreadIsolation_JitPageReference::End(optional_JitPageReference::op_arrow(jit_page)) <= addr {
             *ret = optional_JitPageReference::new();
             return;
         }
-        optional_JitPageReference::ctor(ret, &raw mut jit_page);
+        optional_JitPageReference::ctor(ret, jit_page);
     }
 
     // static
@@ -757,41 +757,41 @@ impl ThreadIsolation {
             return;
         }
         __map_iterator_99a7::op_post_dec(&raw mut it, 0);
-        let mut jit_page = rt::room!(ThreadIsolation_JitPageReference);
+        rt::local!(jit_page, ThreadIsolation_JitPageReference);
         ThreadIsolation_JitPageReference::ctor(
-            &raw mut jit_page,
+            jit_page,
             (*__map_iterator_99a7::op_arrow(&raw const it)).second,
             (*__map_iterator_99a7::op_arrow(&raw const it)).first,
         );
-        let _jit_page = rt::guard(&raw mut jit_page);
+        let _jit_page = rt::guard(jit_page);
         // If the address is not in the range of the jit page, return.
-        if ThreadIsolation_JitPageReference::End(&raw const jit_page) <= addr {
+        if ThreadIsolation_JitPageReference::End(jit_page) <= addr {
             *ret = optional_JitPageReference::new();
             return;
         }
-        if ThreadIsolation_JitPageReference::End(&raw const jit_page) >= end {
-            *ret = optional_JitPageReference::new_JitPageReference_0(&raw mut jit_page);
+        if ThreadIsolation_JitPageReference::End(jit_page) >= end {
+            *ret = optional_JitPageReference::new_JitPageReference_0(jit_page);
             return;
         }
         // It's possible that the allocation spans multiple pages, merge them.
         let to_delete_start = *__map_iterator_99a7::op_inc(&raw mut it);
-        while ThreadIsolation_JitPageReference::End(&raw const jit_page) < end
+        while ThreadIsolation_JitPageReference::End(jit_page) < end
             && op_ne___map_iterator_99a7_ref(it, map_usize_83d6::end((*ThreadIsolation_trusted_data_.p()).jit_pages_))
         {
             {
-                let mut next_page = rt::room!(ThreadIsolation_JitPageReference);
+                rt::local!(next_page, ThreadIsolation_JitPageReference);
                 ThreadIsolation_JitPageReference::ctor(
-                    &raw mut next_page,
+                    next_page,
                     (*__map_iterator_99a7::op_arrow(&raw const it)).second,
                     (*__map_iterator_99a7::op_arrow(&raw const it)).first,
                 );
-                let _next_page = rt::guard(&raw mut next_page);
+                let _next_page = rt::guard(next_page);
                 let _cmp = CmpEQImpl_usize_usize(
-                    ThreadIsolation_JitPageReference::Address(&raw const next_page),
-                    ThreadIsolation_JitPageReference::End(&raw const jit_page),
+                    ThreadIsolation_JitPageReference::Address(next_page),
+                    ThreadIsolation_JitPageReference::End(jit_page),
                 );
                 rt::check!(_cmp, V8_Fatal, c"next_page.Address() == jit_page.End()");
-                ThreadIsolation_JitPageReference::Merge(&raw mut jit_page, &raw mut next_page);
+                ThreadIsolation_JitPageReference::Merge(jit_page, next_page);
             }
             Self::Delete_JitPage((*__map_iterator_99a7::op_arrow(&raw const it)).second);
             __map_iterator_99a7::op_post_inc(&raw mut it, 0);
@@ -801,11 +801,11 @@ impl ThreadIsolation {
             __map_const_iterator_e184::new(to_delete_start),
             __map_const_iterator_e184::new(it),
         );
-        if ThreadIsolation_JitPageReference::End(&raw const jit_page) < end {
+        if ThreadIsolation_JitPageReference::End(jit_page) < end {
             *ret = optional_JitPageReference::new();
             return;
         }
-        *ret = optional_JitPageReference::new_JitPageReference_0(&raw mut jit_page);
+        *ret = optional_JitPageReference::new_JitPageReference_0(jit_page);
     }
 }
 
@@ -1040,9 +1040,9 @@ impl ThreadIsolation_JitPageReference {
 
     pub unsafe fn UnregisterAllocationsExcept(this: *mut Self, start: usize, size: usize, keep: *const vector_usize) {
         // TODO(sroettger): check that the page is not in use (scan shadow stacks).
-        let mut keep_allocations = rt::room!(map_usize_eb65);
-        map_usize_eb65::ctor(&raw mut keep_allocations);
-        let _keep_allocations = rt::guard(&raw mut keep_allocations);
+        rt::local!(keep_allocations, map_usize_eb65);
+        map_usize_eb65::ctor(keep_allocations);
+        let _keep_allocations = rt::guard(keep_allocations);
         let mut keep_before = map_usize_eb65::lower_bound(&raw mut (*(*this).jit_page_).allocations_, &raw const start);
         let keep_after =
             map_usize_eb65::lower_bound(&raw mut (*(*this).jit_page_).allocations_, &start.wrapping_add(size));
@@ -1051,7 +1051,7 @@ impl ThreadIsolation_JitPageReference {
         {
             __map_iterator_ea85::op_post_dec(&raw mut keep_before, 0);
             map_usize_eb65::insert_5b84(
-                &raw mut keep_allocations,
+                keep_allocations,
                 map_usize_eb65::begin(&raw mut (*(*this).jit_page_).allocations_),
                 keep_before,
             );
@@ -1065,8 +1065,8 @@ impl ThreadIsolation_JitPageReference {
             }
             if (*__map_iterator_ea85::op_arrow(&raw const it)).first == *keep_iterator.op_deref() {
                 map_usize_eb65::emplace_hint_usize_ref_JitAllocation_ref(
-                    &raw mut keep_allocations,
-                    __map_const_iterator_078e::new(map_usize_eb65::end(&raw mut keep_allocations)),
+                    keep_allocations,
+                    __map_const_iterator_078e::new(map_usize_eb65::end(keep_allocations)),
                     &raw const (*__map_iterator_ea85::op_arrow(&raw const it)).first,
                     &raw mut (*__map_iterator_ea85::op_arrow(&raw const it)).second,
                 );
@@ -1078,11 +1078,11 @@ impl ThreadIsolation_JitPageReference {
         rt::check!(_cmp, V8_Fatal, c"keep_iterator == keep.end()");
         // keep all allocations after the region
         map_usize_eb65::insert_5b84(
-            &raw mut keep_allocations,
+            keep_allocations,
             keep_after,
             map_usize_eb65::end(&raw mut (*(*this).jit_page_).allocations_),
         );
-        map_usize_eb65::swap(&raw mut (*(*this).jit_page_).allocations_, &raw mut keep_allocations);
+        map_usize_eb65::swap(&raw mut (*(*this).jit_page_).allocations_, keep_allocations);
     }
 
     pub unsafe fn StartOfAllocationAt(
@@ -1148,33 +1148,33 @@ impl ThreadIsolation {
         let mut to_delete = std::ptr::null_mut::<ThreadIsolation_JitPage>();
         {
             let _guard = rt::scoped(MutexGuard::new((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_));
-            let mut jit_page = rt::room!(ThreadIsolation_JitPageReference);
-            Self::LookupJitPageLocked(&raw mut jit_page, address, size);
-            let _jit_page = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, ThreadIsolation_JitPageReference);
+            Self::LookupJitPageLocked(jit_page, address, size);
+            let _jit_page = rt::guard(jit_page);
             let mut to_free_end: usize = address.wrapping_add(size);
-            let jit_page_end: usize = ThreadIsolation_JitPageReference::Address(&raw const jit_page)
-                .wrapping_add(ThreadIsolation_JitPageReference::Size(&raw const jit_page));
+            let jit_page_end: usize = ThreadIsolation_JitPageReference::Address(jit_page)
+                .wrapping_add(ThreadIsolation_JitPageReference::Size(jit_page));
             if to_free_end < jit_page_end {
                 // There's a tail after the page that we release. Shrink the page and
                 // add the tail to the map.
                 let mut tail_size: usize = jit_page_end.wrapping_sub(to_free_end);
                 let mut tail = std::ptr::null_mut::<ThreadIsolation_JitPage>();
                 Self::ConstructNew_JitPage_usize_ref(&raw mut tail, &raw mut tail_size);
-                ThreadIsolation_JitPageReference::Shrink(&raw mut jit_page, tail);
+                ThreadIsolation_JitPageReference::Shrink(jit_page, tail);
                 map_usize_83d6::emplace_usize_ref_JitPage_ptr_ref(
                     (*ThreadIsolation_trusted_data_.p()).jit_pages_,
                     &raw mut to_free_end,
                     &raw mut tail,
                 );
             }
-            if address == ThreadIsolation_JitPageReference::Address(&raw const jit_page) {
+            if address == ThreadIsolation_JitPageReference::Address(jit_page) {
                 // We remove the start of the region, just remove it from the map.
-                to_delete = ThreadIsolation_JitPageReference::JitPage(&raw mut jit_page);
+                to_delete = ThreadIsolation_JitPageReference::JitPage(jit_page);
                 map_usize_83d6::erase((*ThreadIsolation_trusted_data_.p()).jit_pages_, &raw const address);
             } else {
                 let mut tail = std::ptr::null_mut::<ThreadIsolation_JitPage>();
                 Self::ConstructNew_JitPage_usize_ref(&raw mut tail, &raw mut size);
-                ThreadIsolation_JitPageReference::Shrink(&raw mut jit_page, tail);
+                ThreadIsolation_JitPageReference::Shrink(jit_page, tail);
                 to_delete = tail;
             }
         }
@@ -1300,17 +1300,17 @@ impl ThreadIsolation {
     }
 
     pub unsafe fn SplitJitPageLocked(ret: *mut ThreadIsolation_JitPageReference, mut addr: usize, mut size: usize) {
-        let mut jit_page = rt::room!(ThreadIsolation_JitPageReference);
-        Self::LookupJitPageLocked(&raw mut jit_page, addr, size);
-        let _jit_page = rt::guard(&raw mut jit_page);
+        rt::local!(jit_page, ThreadIsolation_JitPageReference);
+        Self::LookupJitPageLocked(jit_page, addr, size);
+        let _jit_page = rt::guard(jit_page);
         // Split the JitPage into upto three pages.
-        let head_size: usize = addr.wrapping_sub(ThreadIsolation_JitPageReference::Address(&raw const jit_page));
+        let head_size: usize = addr.wrapping_sub(ThreadIsolation_JitPageReference::Address(jit_page));
         let mut tail_size: usize =
-            ThreadIsolation_JitPageReference::Size(&raw const jit_page).wrapping_sub(size).wrapping_sub(head_size);
+            ThreadIsolation_JitPageReference::Size(jit_page).wrapping_sub(size).wrapping_sub(head_size);
         if tail_size > 0 {
             let mut tail = std::ptr::null_mut::<ThreadIsolation_JitPage>();
             Self::ConstructNew_JitPage_usize_ref(&raw mut tail, &raw mut tail_size);
-            ThreadIsolation_JitPageReference::Shrink(&raw mut jit_page, tail);
+            ThreadIsolation_JitPageReference::Shrink(jit_page, tail);
             map_usize_83d6::emplace_usize_JitPage_ptr_ref(
                 (*ThreadIsolation_trusted_data_.p()).jit_pages_,
                 &mut addr.wrapping_add(size),
@@ -1320,10 +1320,10 @@ impl ThreadIsolation {
         if head_size > 0 {
             let mut mid = std::ptr::null_mut::<ThreadIsolation_JitPage>();
             Self::ConstructNew_JitPage_usize_ref(&raw mut mid, &raw mut size);
-            ThreadIsolation_JitPageReference::Shrink(&raw mut jit_page, mid);
+            ThreadIsolation_JitPageReference::Shrink(jit_page, mid);
             rt::check!(
-                ThreadIsolation_JitPageReference::EndOfLastAllocation(&raw mut jit_page)
-                    <= ThreadIsolation_JitPageReference::End(&raw const jit_page),
+                ThreadIsolation_JitPageReference::EndOfLastAllocation(jit_page)
+                    <= ThreadIsolation_JitPageReference::End(jit_page),
                 V8_Fatal,
                 c"jit_page.EndOfLastAllocation() <= jit_page.End()"
             );
@@ -1335,7 +1335,7 @@ impl ThreadIsolation {
             ThreadIsolation_JitPageReference::ctor(ret, mid, addr);
             return;
         }
-        *ret = ThreadIsolation_JitPageReference::new(&raw mut jit_page);
+        *ret = ThreadIsolation_JitPageReference::new(jit_page);
     }
 
     pub unsafe fn SplitJitPages(
@@ -1346,12 +1346,12 @@ impl ThreadIsolation {
         size2: usize,
     ) {
         if addr1 > addr2 {
-            let mut reversed_pair = rt::room!(pair_JitPageReference_5d77);
-            Self::SplitJitPages(&raw mut reversed_pair, addr2, size2, addr1, size1);
-            let _reversed_pair = rt::guard(&raw mut reversed_pair);
+            rt::local!(reversed_pair, pair_JitPageReference_5d77);
+            Self::SplitJitPages(reversed_pair, addr2, size2, addr1, size1);
+            let _reversed_pair = rt::guard(reversed_pair);
             *ret = pair_JitPageReference_5d77::new_JitPageReference_6bda(
-                &raw mut reversed_pair.second,
-                &raw mut reversed_pair.first,
+                &raw mut (*reversed_pair).second,
+                &raw mut (*reversed_pair).first,
             );
             return;
         }
@@ -1375,14 +1375,14 @@ impl ThreadIsolation {
         type_: ThreadIsolation_JitAllocationType,
     ) -> optional_usize {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"StartOfJitAllocationAt".as_ptr()));
-        let mut page = rt::room!(optional_JitPageReference);
-        Self::TryLookupJitPage(&raw mut page, inner_pointer, 1);
-        let _page = rt::guard(&raw mut page);
-        if !optional_JitPageReference::to_bool(&raw const page) {
+        rt::local!(page, optional_JitPageReference);
+        Self::TryLookupJitPage(page, inner_pointer, 1);
+        let _page = rt::guard(page);
+        if !optional_JitPageReference::to_bool(page) {
             return optional_usize::new();
         }
         ThreadIsolation_JitPageReference::StartOfAllocationAt(
-            optional_JitPageReference::op_arrow(&raw mut page),
+            optional_JitPageReference::op_arrow(page),
             inner_pointer,
             type_,
         )
@@ -1406,14 +1406,14 @@ impl ThreadIsolation {
         type_: ThreadIsolation_JitAllocationType,
     ) -> optional_usize {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"TryLookupStartOfJitAllocationAt".as_ptr()));
-        let mut page = rt::room!(optional_JitPageReference);
-        Self::TryLookupJitPageWithoutBlocking(&raw mut page, inner_pointer);
-        let _page = rt::guard(&raw mut page);
-        if !optional_JitPageReference::to_bool(&raw const page) {
+        rt::local!(page, optional_JitPageReference);
+        Self::TryLookupJitPageWithoutBlocking(page, inner_pointer);
+        let _page = rt::guard(page);
+        if !optional_JitPageReference::to_bool(page) {
             return optional_usize::new();
         }
         ThreadIsolation_JitPageReference::StartOfAllocationAt(
-            optional_JitPageReference::op_arrow(&raw mut page),
+            optional_JitPageReference::op_arrow(page),
             inner_pointer,
             type_,
         )

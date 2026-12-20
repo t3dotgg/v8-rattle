@@ -141,9 +141,9 @@ use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitModuleDis;
 
 pub unsafe fn CompileAllFunctionsForReferenceExecution(native_module: *mut NativeModule, max_steps: *mut i32) -> bool {
     let module = NativeModule::module(native_module);
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     let mut env = CompilationEnv::ForModule(native_module);
     let _env = rt::guard(&raw mut env);
     let wire_bytes_accessor = ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
@@ -153,7 +153,7 @@ pub unsafe fn CompileAllFunctionsForReferenceExecution(native_module: *mut Nativ
             let func: *const WasmFunction = vector_WasmFunction::op_index_const(&raw const (*module).functions, i);
             let func_code: Vector_const_u8 = wire_bytes_accessor.GetFunctionBytes(func);
             let func_body = FunctionBody::new((*func).sig, (*func).code.offset(), func_code.begin(), func_code.end());
-            rt::large!(result, WasmCompilationResult);
+            rt::local!(result, WasmCompilationResult);
             ExecuteLiftoffCompilation(
                 result,
                 &raw mut env,
@@ -188,16 +188,16 @@ pub unsafe fn CompileAllFunctionsForReferenceExecution(native_module: *mut Nativ
 
 pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const WasmValue, isolate: *mut Isolate) -> bool {
     // Stack of elements to be checked.
-    let mut cmp = rt::room!(vector_pair_WasmValue_WasmValue);
+    rt::local!(cmp, vector_pair_WasmValue_WasmValue);
     vector_pair_WasmValue_WasmValue::ctor(
-        &raw mut cmp,
+        cmp,
         initializer_list_pair_WasmValue_WasmValue {
             __begin_: &[pair_WasmValue_WasmValue::new_1304(init_lhs, init_rhs)] as *const [pair_WasmValue_WasmValue; 1]
                 as *const pair_WasmValue_WasmValue,
             __size_: 1,
         },
     );
-    let _cmp = rt::guard(&raw mut cmp);
+    let _cmp = rt::guard(cmp);
     // Map of lhs objects we have already seen to their rhs object on the first
     // visit. This is needed to ensure a reasonable runtime for the check.
     // Example:
@@ -207,13 +207,13 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
     // 100+ comparisons.
     let mut lhs_map = unordered_map_usize_usize::__Cr_new_d8524();
     let _lhs_map = rt::guard(&raw mut lhs_map);
-    let CheckArray = ValuesEquivalent_Lambda_120 { cmp: &raw mut cmp, lhs_map: &raw mut lhs_map };
-    let CheckStruct = ValuesEquivalent_Lambda_140 { cmp: &raw mut cmp, lhs_map: &raw mut lhs_map };
-    while !vector_pair_WasmValue_WasmValue::empty(&raw const cmp) {
-        let parts = *vector_pair_WasmValue_WasmValue::back(&raw mut cmp);
+    let CheckArray = ValuesEquivalent_Lambda_120 { cmp, lhs_map: &raw mut lhs_map };
+    let CheckStruct = ValuesEquivalent_Lambda_140 { cmp, lhs_map: &raw mut lhs_map };
+    while !vector_pair_WasmValue_WasmValue::empty(cmp) {
+        let parts = *vector_pair_WasmValue_WasmValue::back(cmp);
         let lhs: *const WasmValue = get_0_WasmValue_WasmValue(&raw const parts);
         let rhs: *const WasmValue = get_1_WasmValue_WasmValue(&raw const parts);
-        vector_pair_WasmValue_WasmValue::pop_back(&raw mut cmp);
+        vector_pair_WasmValue_WasmValue::pop_back(cmp);
         if !WasmValue::type_(lhs).op_eq(WasmValue::type_(rhs)) {
             return false;
         }
@@ -296,7 +296,7 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
             }
         } else {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     op_shl_StdoutStream_Brief_0(
@@ -453,9 +453,9 @@ impl ValuesEquivalent_Lambda_140 {
 }
 
 pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
-    let mut print_stack = rt::room!(vector_variant_WasmValue_PrintSymbol);
+    rt::local!(print_stack, vector_variant_WasmValue_PrintSymbol);
     vector_variant_WasmValue_PrintSymbol::ctor(
-        &raw mut print_stack,
+        print_stack,
         initializer_list_variant_WasmValue_PrintSymbol {
             __begin_: &[variant_WasmValue_PrintSymbol::new_WasmValue_ref_0_0b0a(value)]
                 as *const [variant_WasmValue_PrintSymbol; 1]
@@ -463,12 +463,12 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
             __size_: 1,
         },
     );
-    let _print_stack = rt::guard(&raw mut print_stack);
+    let _print_stack = rt::guard(print_stack);
     let mut seen_objects = unordered_set_usize::new();
     let _seen_objects = rt::guard(&raw mut seen_objects);
-    while !vector_variant_WasmValue_PrintSymbol::empty(&raw const print_stack) {
-        let mut task = *vector_variant_WasmValue_PrintSymbol::back(&raw mut print_stack);
-        vector_variant_WasmValue_PrintSymbol::pop_back(&raw mut print_stack);
+    while !vector_variant_WasmValue_PrintSymbol::empty(print_stack) {
+        let mut task = *vector_variant_WasmValue_PrintSymbol::back(print_stack);
+        vector_variant_WasmValue_PrintSymbol::pop_back(print_stack);
         let symbol = get_if_PrintSymbol_0956(&raw mut task);
         if !symbol.is_null() {
             match *symbol {
@@ -515,7 +515,7 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                     continue;
                 }
                 unordered_set_usize::__Cr_insert_usize_ref_b7b15(&raw mut seen_objects, &mut ref_.base.ptr());
-                let PrintStruct = PrintValue_Lambda { print_stack: &raw mut print_stack, os };
+                let PrintStruct = PrintValue_Lambda { print_stack, os };
                 if IsWasmStruct(ref_) {
                     PrintValue_Lambda::call_WasmStruct(
                         &raw const PrintStruct,
@@ -530,7 +530,7 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                     let array_ref = Cast_WasmArray_Object_Tagged(ref_, SourceLocation::CurrentIfDebug());
                     let len = WasmArray::length(array_ref.op_arrow());
                     vector_variant_WasmValue_PrintSymbol::push_back(
-                        &raw mut print_stack,
+                        print_stack,
                         &mut variant_WasmValue_PrintSymbol::new_PrintSymbol_0_0_3b9d(
                             print_value_print_symbol::kArrayClose,
                         ),
@@ -543,14 +543,14 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                     } > 0
                     {
                         vector_variant_WasmValue_PrintSymbol::push_back(
-                            &raw mut print_stack,
+                            print_stack,
                             &mut variant_WasmValue_PrintSymbol::new_WasmValue_0_0_0_WasmValue_0_0(
                                 &mut WasmArray::GetElement(array_ref.op_arrow(), i),
                             ),
                         );
                         if i > 0 {
                             vector_variant_WasmValue_PrintSymbol::push_back(
-                                &raw mut print_stack,
+                                print_stack,
                                 &mut variant_WasmValue_PrintSymbol::new_PrintSymbol_0_0_3b9d(
                                     print_value_print_symbol::kComma,
                                 ),
@@ -1111,28 +1111,22 @@ pub unsafe fn CompileReferenceModule(
     let kNoVerifyFunctions: bool = false;
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     let mut detected_features = WasmDetectedFeatures::new();
-    let mut module_res = rt::room!(Result__shared_ptr_WasmModule);
-    DecodeWasmModule(&raw mut module_res, enabled_features, wire_bytes, kNoVerifyFunctions, &raw mut detected_features);
-    let _module_res = rt::guard(&raw mut module_res);
-    rt::check!(Result__shared_ptr_WasmModule::ok(&raw const module_res), V8_Fatal, c"module_res.ok()");
+    rt::local!(module_res, Result__shared_ptr_WasmModule);
+    DecodeWasmModule(module_res, enabled_features, wire_bytes, kNoVerifyFunctions, &raw mut detected_features);
+    let _module_res = rt::guard(module_res);
+    rt::check!(Result__shared_ptr_WasmModule::ok(module_res), V8_Fatal, c"module_res.ok()");
     let mut module = shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_4aa13(
-        Result__shared_ptr_WasmModule::value(&raw mut module_res),
+        Result__shared_ptr_WasmModule::value(module_res),
     );
     let _module = rt::guard(&raw mut module);
     rt::check!(!op_eq_WasmModule(module, std::ptr::null_mut::<rt::c_void>()), V8_Fatal, c"(module) != nullptr");
-    let mut compile_imports = rt::room!(CompileTimeImports);
-    CompileTimeImportsForFuzzing(&raw mut compile_imports);
-    let _compile_imports = rt::guard(&raw mut compile_imports);
-    let mut imports_error = rt::room!(WasmError);
-    ValidateAndSetBuiltinImports(
-        &raw mut imports_error,
-        module.get(),
-        wire_bytes,
-        &raw const compile_imports,
-        &raw mut detected_features,
-    );
-    let _imports_error = rt::guard(&raw mut imports_error);
-    rt::check!(!WasmError::has_error(&raw const imports_error), V8_Fatal, c"!imports_error.has_error()");
+    rt::local!(compile_imports, CompileTimeImports);
+    CompileTimeImportsForFuzzing(compile_imports);
+    let _compile_imports = rt::guard(compile_imports);
+    rt::local!(imports_error, WasmError);
+    ValidateAndSetBuiltinImports(imports_error, module.get(), wire_bytes, compile_imports, &raw mut detected_features);
+    let _imports_error = rt::guard(imports_error);
+    rt::check!(!WasmError::has_error(imports_error), V8_Fatal, c"!imports_error.has_error()");
     let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
     {
         rt::temp!(t_1, CompileTimeImports);
@@ -1235,13 +1229,13 @@ pub unsafe fn ExecuteReferenceRun(
 ) -> ExecutionResult {
     // The reference module uses a special compilation mode of Liftoff for
     // termination detection, and that would be undone by flushing that code.
-    let mut no_liftoff_code_flushing = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_liftoff_code_flushing, &raw mut (*v8_flags.p()).flush_liftoff_code, false);
-    let _no_liftoff_code_flushing = rt::guard(&raw mut no_liftoff_code_flushing);
+    rt::local!(no_liftoff_code_flushing, FlagScope_bool);
+    FlagScope_bool::ctor(no_liftoff_code_flushing, &raw mut (*v8_flags.p()).flush_liftoff_code, false);
+    let _no_liftoff_code_flushing = rt::guard(no_liftoff_code_flushing);
     let mut max_steps = max_executed_instructions;
-    let mut reference_module_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut reference_module_zone, Isolate::allocator(isolate), c"wasm reference module".as_ptr());
-    let _reference_module_zone = rt::guard(&raw mut reference_module_zone);
+    rt::local!(reference_module_zone, Zone);
+    Zone::ctor(reference_module_zone, Isolate::allocator(isolate), c"wasm reference module".as_ptr());
+    let _reference_module_zone = rt::guard(reference_module_zone);
     let mut module_ref = DirectHandle_WasmModuleObject::new();
     if !CompileReferenceModule(isolate, wire_bytes, &raw mut max_steps).ToHandle_WasmModuleObject(&raw mut module_ref) {
         return ExecutionResult {
@@ -1254,13 +1248,13 @@ pub unsafe fn ExecuteReferenceRun(
     let mut instance_ref = DirectHandle_WasmInstanceObject::new();
     // Try to instantiate the reference instance, return if it fails.
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"ExecuteAgainstReference".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"ExecuteAgainstReference".as_ptr());
+        let _thrower = rt::guard(thrower);
         if !WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             isolate,
-            &raw mut thrower,
+            thrower,
             module_ref,
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
@@ -1268,7 +1262,7 @@ pub unsafe fn ExecuteReferenceRun(
         .ToHandle_WasmInstanceObject(&raw mut instance_ref)
         {
             Isolate::clear_exception(isolate);
-            ErrorThrower::Reset(&raw mut thrower);
+            ErrorThrower::Reset(thrower);
             return ExecutionResult {
                 instance: DirectHandle_WasmInstanceObject::new(),
                 exception: unique_ptr_const_i8_array::new_default_delete_const_i8_array_0(),
@@ -1308,17 +1302,16 @@ pub unsafe fn ExecuteReferenceRun(
         WasmExportedFunctionData::function_index(func_data.op_arrow()) as usize,
     ))
     .sig;
-    let mut compiled_args = rt::room!(DirectHandleVector_Object);
-    MakeDefaultArguments(&raw mut compiled_args, isolate, sig);
-    let _compiled_args = rt::guard(&raw mut compiled_args);
+    rt::local!(compiled_args, DirectHandleVector_Object);
+    MakeDefaultArguments(compiled_args, isolate, sig);
+    let _compiled_args = rt::guard(compiled_args);
     let mut exception = unique_ptr_const_i8_array::new_default_delete_const_i8_array_0();
     let _exception = rt::guard(&raw mut exception);
     let result_ref = CallWasmFunctionForTesting(
         isolate,
         instance_ref,
         c"main".as_ptr(),
-        VectorOf_DirectHandleVector_Object_ref(&raw mut compiled_args)
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+        VectorOf_DirectHandleVector_Object_ref(compiled_args).to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
         &raw mut exception,
     );
     let mut execute: bool = true;
@@ -1439,50 +1432,44 @@ pub unsafe fn ExecuteNonReferenceRun(
 ) {
     let mut instance = DirectHandle_WasmInstanceObject::new();
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"ExecuteNonReferenceRun".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"ExecuteNonReferenceRun".as_ptr());
+        let _thrower = rt::guard(thrower);
         if !WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             isolate,
-            &raw mut thrower,
+            thrower,
             module_object,
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
         )
         .ToHandle_WasmInstanceObject(&raw mut instance)
         {
-            rt::check!(ErrorThrower::error(&raw const thrower), V8_Fatal, c"thrower.error()");
+            rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
             // The only reason to fail this instantiation should be OOM, because
             // there is a previous instantiation in the reference run.
-            if !strstr_i8_ptr_i8_ptr_28cc0(ErrorThrower::error_msg(&raw mut thrower), c"Out of memory".as_ptr())
-                .is_null()
-            {
+            if !strstr_i8_ptr_i8_ptr_28cc0(ErrorThrower::error_msg(thrower), c"Out of memory".as_ptr()).is_null() {
                 // The initial memory size might be too large for instantiation
                 // (especially on 32 bit systems), therefore do not treat it as a fuzzer
                 // failure.
                 *ret = optional_ExecutionResult::new();
                 return;
             }
-            V8_Fatal(
-                c"Instantiation failed unexpectedly: %s".as_ptr(),
-                rt::va!(ErrorThrower::error_msg(&raw mut thrower)),
-            );
+            V8_Fatal(c"Instantiation failed unexpectedly: %s".as_ptr(), rt::va!(ErrorThrower::error_msg(thrower)));
         }
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
     }
     let mut exception = unique_ptr_const_i8_array::new_default_delete_const_i8_array_0();
     let _exception = rt::guard(&raw mut exception);
     let sig = (*vector_WasmFunction::op_index_const(&raw const (*module).functions, exported_main as usize)).sig;
-    let mut compiled_args = rt::room!(DirectHandleVector_Object);
-    MakeDefaultArguments(&raw mut compiled_args, isolate, sig);
-    let _compiled_args = rt::guard(&raw mut compiled_args);
+    rt::local!(compiled_args, DirectHandleVector_Object);
+    MakeDefaultArguments(compiled_args, isolate, sig);
+    let _compiled_args = rt::guard(compiled_args);
     let result = CallWasmFunctionForTesting(
         isolate,
         instance,
         c"main".as_ptr(),
-        VectorOf_DirectHandleVector_Object_ref(&raw mut compiled_args)
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+        VectorOf_DirectHandleVector_Object_ref(compiled_args).to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
         &raw mut exception,
     );
     if exception.to_bool() {
@@ -1542,7 +1529,7 @@ pub unsafe fn GlobalsMatch(
         let ref_value = WasmTrustedInstanceData::GetGlobalValue(ref_instance_data.op_arrow(), isolate, global);
         if !ValuesEquivalent(&raw const value, &raw const ref_value, isolate) {
             if print_difference {
-                rt::large!(ss, ostringstream);
+                rt::local!(ss, ostringstream);
                 ostringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1584,7 +1571,7 @@ pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: 
     // Process in fixed-size stack-allocated batches (32 KB on Windows, 2 KB on
     // POSIX) to avoid large heap allocations when near the OS commit limit.
     let kBatchPages: usize = 1024;
-    rt::large!(storage, array_u8_2048);
+    rt::local!(storage, array_u8_2048);
     let mut page_offset: usize = 0;
     while page_offset < total_pages {
         let batch_pages: usize = kBatchPages.min(total_pages.wrapping_sub(page_offset));
@@ -1657,7 +1644,7 @@ pub unsafe fn MemoriesMatch(
         if ref_memory_size != memory_size {
             memory_mismatches = memory_mismatches.wrapping_add(1);
             if print_difference {
-                rt::large!(ss, ostringstream);
+                rt::local!(ss, ostringstream);
                 ostringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1721,7 +1708,7 @@ pub unsafe fn MemoriesMatch(
                     block_size as usize,
                 ) != 0
                 {
-                    rt::large!(ss, ostringstream);
+                    rt::local!(ss, ostringstream);
                     ostringstream::ctor(ss);
                     let _ss_2 = rt::guard(ss);
                     ostream::__Cr_op_shl_fn_912af(
@@ -1855,7 +1842,7 @@ pub unsafe fn TablesMatch(
         if ref_length != length {
             table_mismatches = table_mismatches.wrapping_add(1);
             if print_difference {
-                rt::large!(ss, ostringstream);
+                rt::local!(ss, ostringstream);
                 ostringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1911,13 +1898,13 @@ pub unsafe fn TablesMatch(
                 isolate,
             );
             // TODO(clemensb): Avoid putting Tuple2 in WasmValue.
-            rt::large!(value, WasmValue);
+            rt::local!(value, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 value,
                 entry,
                 WasmTableObject::canonical_type(table.op_arrow(), module),
             );
-            rt::large!(ref_value, WasmValue);
+            rt::local!(ref_value, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 ref_value,
                 ref_entry,
@@ -1948,7 +1935,7 @@ pub unsafe fn TablesMatch(
             }
             table_mismatches = table_mismatches.wrapping_add(1);
             if print_difference {
-                rt::large!(ss, ostringstream);
+                rt::local!(ss, ostringstream);
                 ostringstream::ctor(ss);
                 let _ss_2 = rt::guard(ss);
                 op_shl_char_traits_i8_i8_ptr(
@@ -2011,15 +1998,15 @@ pub unsafe fn ExecuteAgainstReference(
     if !ref_result.should_execute_non_reference {
         return -1;
     }
-    let mut result_opt = rt::room!(optional_ExecutionResult);
-    ExecuteNonReferenceRun(&raw mut result_opt, isolate, module, module_object, exported_main);
-    let _result_opt = rt::guard(&raw mut result_opt);
-    if !optional_ExecutionResult::to_bool(&raw const result_opt) {
+    rt::local!(result_opt, optional_ExecutionResult);
+    ExecuteNonReferenceRun(result_opt, isolate, module, module_object, exported_main);
+    let _result_opt = rt::guard(result_opt);
+    if !optional_ExecutionResult::to_bool(result_opt) {
         // The execution of non-reference run can fail if it runs OOM during
         // instantiation or overflows the stack.
         return -1;
     }
-    let result: *const ExecutionResult = optional_ExecutionResult::op_deref(&raw mut result_opt);
+    let result: *const ExecutionResult = optional_ExecutionResult::op_deref(result_opt);
     // Also the second run can hit nondeterminism which was not hit before (when
     // growing memory). In that case, do not compare results.
     // TODO(384781857): Due to nondeterminism, the second run could even not
@@ -2068,19 +2055,15 @@ pub unsafe fn ExecuteAgainstReference(
     let should_trace_memory: bool = !memories_match;
     // Disable module cache so that the module is actually recompiled and the
     // runtime calls for tracing are generated.
-    let mut no_native_module_cache = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_native_module_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
-    let _no_native_module_cache = rt::guard(&raw mut no_native_module_cache);
-    let mut trace_globals_scope = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(
-        &raw mut trace_globals_scope,
-        &raw mut (*v8_flags.p()).trace_wasm_globals,
-        should_trace_globals,
-    );
-    let _trace_globals_scope = rt::guard(&raw mut trace_globals_scope);
-    let mut trace_memory_scope = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut trace_memory_scope, &raw mut (*v8_flags.p()).trace_wasm_memory, should_trace_memory);
-    let _trace_memory_scope = rt::guard(&raw mut trace_memory_scope);
+    rt::local!(no_native_module_cache, FlagScope_bool);
+    FlagScope_bool::ctor(no_native_module_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+    let _no_native_module_cache = rt::guard(no_native_module_cache);
+    rt::local!(trace_globals_scope, FlagScope_bool);
+    FlagScope_bool::ctor(trace_globals_scope, &raw mut (*v8_flags.p()).trace_wasm_globals, should_trace_globals);
+    let _trace_globals_scope = rt::guard(trace_globals_scope);
+    rt::local!(trace_memory_scope, FlagScope_bool);
+    FlagScope_bool::ctor(trace_memory_scope, &raw mut (*v8_flags.p()).trace_wasm_memory, should_trace_memory);
+    let _trace_memory_scope = rt::guard(trace_memory_scope);
     let traces: *mut WasmTracesForTesting = GetWasmTracesForTesting();
     // This flag makes sure the runtime functions store the traces instead of
     // printing them to stdout.
@@ -2108,9 +2091,9 @@ pub unsafe fn ExecuteAgainstReference(
     GlobalTrace::clear(&raw mut (*traces).global_trace);
     let mut module_object_traced = DirectHandle_WasmModuleObject::new();
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"ExecuteAgainstReference (traced compile)".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"ExecuteAgainstReference (traced compile)".as_ptr());
+        let _thrower = rt::guard(thrower);
         let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
         let maybe_module: MaybeDirectHandle_WasmModuleObject = {
             rt::temp!(t_1, CompileTimeImports);
@@ -2124,7 +2107,7 @@ pub unsafe fn ExecuteAgainstReference(
                     CompileTimeImportsForFuzzing(t_1.p());
                     t_1.live()
                 },
-                &raw mut thrower,
+                thrower,
                 {
                     UniqueArray_const_u8::ctor_u8(t_2.p(), {
                         UniqueCopyOf_Vector_const_u8(t_3.p(), wire_bytes);
@@ -2137,13 +2120,13 @@ pub unsafe fn ExecuteAgainstReference(
             )
         };
         module_object_traced = maybe_module.ToHandleChecked();
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
     }
-    let mut result_traced_opt = rt::room!(optional_ExecutionResult);
-    ExecuteNonReferenceRun(&raw mut result_traced_opt, isolate, module, module_object_traced, exported_main);
-    let _result_traced_opt = rt::guard(&raw mut result_traced_opt);
-    rt::check!(optional_ExecutionResult::to_bool(&raw const result_traced_opt), V8_Fatal, c"result_traced_opt");
-    let result_traced: *const ExecutionResult = optional_ExecutionResult::op_deref(&raw mut result_traced_opt);
+    rt::local!(result_traced_opt, optional_ExecutionResult);
+    ExecuteNonReferenceRun(result_traced_opt, isolate, module, module_object_traced, exported_main);
+    let _result_traced_opt = rt::guard(result_traced_opt);
+    rt::check!(optional_ExecutionResult::to_bool(result_traced_opt), V8_Fatal, c"result_traced_opt");
+    let result_traced: *const ExecutionResult = optional_ExecutionResult::op_deref(result_traced_opt);
     let instance_data_traced = WasmInstanceObject::trusted_data(
         (*result_traced).instance.op_arrow().op_arrow().op_arrow(),
         IsolateForSandbox::new_Isolate(isolate),
@@ -2162,7 +2145,7 @@ pub unsafe fn ExecuteAgainstReference(
     let mut global_trace = GlobalTrace::new_GlobalTrace_ref(&raw mut (*traces).global_trace);
     let _global_trace = rt::guard(&raw mut global_trace);
     if should_trace_memory {
-        rt::large!(ss, ostringstream);
+        rt::local!(ss, ostringstream);
         ostringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c"\nMemory trace.\n".as_ptr());
@@ -2184,7 +2167,7 @@ pub unsafe fn ExecuteAgainstReference(
         }
     }
     if should_trace_globals {
-        rt::large!(ss, ostringstream);
+        rt::local!(ss, ostringstream);
         ostringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c"\nGlobal trace.\n".as_ptr());
@@ -2212,7 +2195,7 @@ pub unsafe fn ExecuteAgainstReference(
 }
 
 pub unsafe fn GenerateTestCase(isolate: *mut Isolate, wire_bytes: ModuleWireBytes, compiles: bool) {
-    rt::large!(os, StdoutStream);
+    rt::local!(os, StdoutStream);
     StdoutStream::ctor(os);
     let _os = rt::guard(os);
     GenerateTestCase_StdoutStream_ref(
@@ -2248,39 +2231,37 @@ pub unsafe fn GenerateTestCase_StdoutStream_ref(
     let kVerifyFunctions: bool = false;
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    let mut module_res = rt::room!(Result__shared_ptr_WasmModule);
+    rt::local!(module_res, Result__shared_ptr_WasmModule);
     DecodeWasmModule(
-        &raw mut module_res,
+        module_res,
         enabled_features,
         wire_bytes.module_bytes(),
         kVerifyFunctions,
         &raw mut unused_detected_features,
     );
-    let _module_res = rt::guard(&raw mut module_res);
-    if !Result__shared_ptr_WasmModule::ok(&raw const module_res) {
+    let _module_res = rt::guard(module_res);
+    if !Result__shared_ptr_WasmModule::ok(module_res) {
         V8_Fatal(
             c"Check failed: %s.".as_ptr(),
-            rt::va!(string::c_str(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                &raw const module_res
-            )))),
+            rt::va!(string::c_str(WasmError::message(Result__shared_ptr_WasmModule::error_const(module_res)))),
         );
     }
-    let module: *mut WasmModule = (*Result__shared_ptr_WasmModule::value_const(&raw const module_res)).get();
+    let module: *mut WasmModule = (*Result__shared_ptr_WasmModule::value_const(module_res)).get();
     rt::check!(!module.is_null(), V8_Fatal, c"(module) != nullptr");
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"constant expression zone".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    rt::large!(out, MultiLineStringBuilder);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"constant expression zone".as_ptr());
+    let _zone = rt::guard(zone);
+    rt::local!(out, MultiLineStringBuilder);
     MultiLineStringBuilder::ctor(out);
     let _out = rt::guard(out);
-    rt::large!(names, NamesProvider);
+    rt::local!(names, NamesProvider);
     NamesProvider::ctor(names, module, wire_bytes.module_bytes());
     let _names = rt::guard(names);
-    rt::large!(disassembler, MjsunitModuleDis);
-    MjsunitModuleDis::ctor(disassembler, out, module, names, wire_bytes, &raw mut allocator, !compiles);
+    rt::local!(disassembler, MjsunitModuleDis);
+    MjsunitModuleDis::ctor(disassembler, out, module, names, wire_bytes, allocator, !compiles);
     let _disassembler = rt::guard(disassembler);
     MjsunitModuleDis::PrintModule(disassembler, extra_flags, emit_call_main);
     let offsets: bool = false;
@@ -2410,9 +2391,9 @@ pub unsafe fn ResetTypeCanonicalizer(isolate: *mut crate::include::v8_isolate::I
         {
             // We need to invoke GC without stack, otherwise the native module may
             // survive.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(i_isolate));
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(i_isolate));
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             crate::include::v8_isolate::Isolate::RequestGarbageCollectionForTesting(
                 isolate,
                 crate::include::v8_isolate::Isolate::kFullGarbageCollection,
@@ -2438,9 +2419,9 @@ impl WasmExecutionFuzzer {
         let i_isolate = isolate as *mut Isolate;
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, FuzzerSupport::GetContext(support));
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+        let _context_scope = rt::guard(context_scope);
         // We explicitly enable staged WebAssembly features here to increase fuzzer
         // coverage. For libfuzzer fuzzers it is not possible that the fuzzer enables
         // the flag by itself.
@@ -2449,12 +2430,12 @@ impl WasmExecutionFuzzer {
         // help us test the interaction between the two EH proposals without requiring
         // multiple modules.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"FuzzWasmModule".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"FuzzWasmModule".as_ptr());
+        let _zone = rt::guard(zone);
         // The first byte specifies which flags are set.
         let mut flags_byte = if data.empty() { 0i32 } else { *data.op_index(0) as i32 } as u8;
         if !data.empty() {
@@ -2463,19 +2444,19 @@ impl WasmExecutionFuzzer {
         // Enable Wasm type assertions half the time.
         let assert_types: bool = (flags_byte & 1) != 0;
         flags_byte >>= 1;
-        let mut assert_types_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut assert_types_scope, &raw mut (*v8_flags.p()).wasm_assert_types, assert_types);
-        let _assert_types_scope = rt::guard(&raw mut assert_types_scope);
+        rt::local!(assert_types_scope, FlagScope_bool);
+        FlagScope_bool::ctor(assert_types_scope, &raw mut (*v8_flags.p()).wasm_assert_types, assert_types);
+        let _assert_types_scope = rt::guard(assert_types_scope);
         // Enable rescheduling of operations in the Turboshaft graph half the time.
         let turbofan_random_rescheduling: bool = (flags_byte & 1) != 0;
         flags_byte >>= 1;
-        let mut rescheduling_scope = rt::room!(FlagScope_bool);
+        rt::local!(rescheduling_scope, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut rescheduling_scope,
+            rescheduling_scope,
             &raw mut (*v8_flags.p()).wasm_random_rescheduling,
             turbofan_random_rescheduling,
         );
-        let _rescheduling_scope = rt::guard(&raw mut rescheduling_scope);
+        let _rescheduling_scope = rt::guard(rescheduling_scope);
         // The next byte specifies some internal configuration, like which function
         // is compiled with which compiler.
         let mut configuration_byte = if data.empty() { 0i32 } else { *data.op_index(0) as i32 } as u8;
@@ -2501,25 +2482,17 @@ impl WasmExecutionFuzzer {
         // The purpose of setting the tier mask (which affects the initial
         // compilation of each function) is to deterministically test a combination
         // of Liftoff and Turbofan.
-        let mut tier_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(
-            &raw mut tier_mask_scope,
-            &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing,
-            tier_mask as i32,
-        );
-        let _tier_mask_scope = rt::guard(&raw mut tier_mask_scope);
-        let mut debug_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(
-            &raw mut debug_mask_scope,
-            &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing,
-            debug_mask as i32,
-        );
-        let _debug_mask_scope = rt::guard(&raw mut debug_mask_scope);
-        let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+        rt::local!(tier_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(tier_mask_scope, &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing, tier_mask as i32);
+        let _tier_mask_scope = rt::guard(tier_mask_scope);
+        rt::local!(debug_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(debug_mask_scope, &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing, debug_mask as i32);
+        let _debug_mask_scope = rt::guard(debug_mask_scope);
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
         if !((**(this as *const *const WasmExecutionFuzzer_vtable)).GenerateModule)(
             this,
             i_isolate,
-            &raw mut zone,
+            zone,
             data,
             &raw mut buffer,
         ) {
@@ -2547,9 +2520,9 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
     if Isolate::has_exception(i_isolate) {
         Isolate::clear_exception(i_isolate);
     }
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let _scope = rt::scoped(HandleScope::new(i_isolate));
     let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
     let valid: bool = {
@@ -2568,19 +2541,19 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
     if (*v8_flags.p()).wasm_fuzzer_gen_test.to_bool() {
         GenerateTestCase(i_isolate, ModuleWireBytes::new(wire_bytes), valid);
     }
-    let mut eager_compile = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-    let _eager_compile = rt::guard(&raw mut eager_compile);
+    rt::local!(eager_compile, FlagScope_bool);
+    FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+    let _eager_compile = rt::guard(eager_compile);
     // We want to keep dynamic tiering enabled because that changes the code
     // Liftoff generates as well as optimizing compilers' behavior (especially
     // around inlining). We switch it to synchronous mode to avoid the
     // nondeterminism of background jobs finishing at random times.
-    let mut sync_tier_up = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut sync_tier_up, &raw mut (*v8_flags.p()).wasm_sync_tier_up, true);
-    let _sync_tier_up = rt::guard(&raw mut sync_tier_up);
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, i_isolate, c"WasmFuzzerSyncCompile".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(sync_tier_up, FlagScope_bool);
+    FlagScope_bool::ctor(sync_tier_up, &raw mut (*v8_flags.p()).wasm_sync_tier_up, true);
+    let _sync_tier_up = rt::guard(sync_tier_up);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, i_isolate, c"WasmFuzzerSyncCompile".as_ptr());
+    let _thrower = rt::guard(thrower);
     let compiled_module: MaybeDirectHandle_WasmModuleObject = {
         rt::temp!(t_2, CompileTimeImports);
         rt::temp!(t_4, UniqueArray_u8);
@@ -2593,7 +2566,7 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
                 CompileTimeImportsForFuzzing(t_2.p());
                 t_2.live()
             },
-            &raw mut thrower,
+            thrower,
             {
                 UniqueArray_const_u8::ctor_u8(t_3.p(), {
                     UniqueCopyOf_Vector_const_u8(t_4.p(), wire_bytes);
@@ -2607,15 +2580,12 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
     };
     let _cmp = CmpEQImpl_bool_bool(valid, !compiled_module.is_null());
     rt::check!(_cmp, V8_Fatal, c"valid == !compiled_module.is_null()");
-    let _cmp = CmpEQImpl_bool_bool(!valid, ErrorThrower::error(&raw const thrower));
+    let _cmp = CmpEQImpl_bool_bool(!valid, ErrorThrower::error(thrower));
     rt::check!(_cmp, V8_Fatal, c"!valid == thrower.error()");
     if require_valid && !valid {
-        V8_Fatal(
-            c"Generated module should validate, but got: %s".as_ptr(),
-            rt::va!(ErrorThrower::error_msg(&raw mut thrower)),
-        );
+        V8_Fatal(c"Generated module should validate, but got: %s".as_ptr(), rt::va!(ErrorThrower::error_msg(thrower)));
     }
-    ErrorThrower::Reset(&raw mut thrower);
+    ErrorThrower::Reset(thrower);
     // Do not execute invalid modules, and return `-1` to avoid adding them to the
     // corpus. Even though invalid modules are also somewhat interesting to fuzz,
     // we will get them often enough via mutations, so we do not add them to the

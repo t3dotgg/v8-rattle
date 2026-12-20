@@ -368,13 +368,13 @@ impl GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test {
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -394,14 +394,14 @@ impl GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test {
                     __size_: 8,
                 },
             );
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
+            let _thrower = rt::guard(thrower);
             let instance: DirectHandle_WasmInstanceObject = CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
             )
             .ToHandleChecked();

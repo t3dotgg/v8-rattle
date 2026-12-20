@@ -269,9 +269,9 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         // 15. Set evalContext's PrivateEnvironment to null.
         // 16. Push evalContext onto the execution context stack; evalContext is now
         // the running execution context.
-        let mut save = rt::room!(SaveAndSwitchContext);
-        SaveAndSwitchContext::ctor(&raw mut save, isolate, Tagged_Context::new_NativeContext(eval_context.op_deref()));
-        let _save = rt::guard(&raw mut save);
+        rt::local!(save, SaveAndSwitchContext);
+        SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(eval_context.op_deref()));
+        let _save = rt::guard(save);
         // 2. Perform the following substeps in an implementation-defined order,
         // possibly interleaving parsing and error detection:
         // 2a. Let script be ParseText(! StringToCodePoints(sourceText), Script).

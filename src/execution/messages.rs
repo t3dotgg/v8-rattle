@@ -261,11 +261,11 @@ impl MessageHandler {
                     Object::NoSideEffectsToString(isolate, argument),
                 );
             } else {
-                let mut catcher = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut catcher, isolate as *mut crate::include::v8_isolate::Isolate);
-                let _catcher = rt::guard(&raw mut catcher);
-                TryCatch::SetVerbose(&raw mut catcher, false);
-                TryCatch::SetCaptureMessage(&raw mut catcher, false);
+                rt::local!(catcher, TryCatch);
+                TryCatch::ctor(catcher, isolate as *mut crate::include::v8_isolate::Isolate);
+                let _catcher = rt::guard(catcher);
+                TryCatch::SetVerbose(catcher, false);
+                TryCatch::SetCaptureMessage(catcher, false);
                 maybe_stringified = MaybeDirectHandle_Object::new_String__MaybeDirectHandle_String_(
                     Object::ToString_Object_DirectHandle(isolate, argument),
                 );
@@ -348,9 +348,9 @@ impl MessageHandler {
                 );
                 {
                     // Do not allow exceptions to propagate.
-                    let mut try_catch = rt::room!(TryCatch);
-                    TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-                    let _try_catch = rt::guard(&raw mut try_catch);
+                    rt::local!(try_catch, TryCatch);
+                    TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+                    let _try_catch = rt::guard(try_catch);
                     rt::known(callback)(
                         rt::same_bytes(api_message_obj),
                         rt::same_bytes::<Local_Value, usize>(if IsUndefined(callback_data.op_deref()) {
@@ -458,11 +458,11 @@ pub unsafe fn AppendErrorString(
     error: DirectHandle_Object,
     builder: *mut IncrementalStringBuilder,
 ) -> MaybeDirectHandle_Object {
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
-    TryCatch::SetVerbose(&raw mut try_catch, false);
-    TryCatch::SetCaptureMessage(&raw mut try_catch, false);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+    let _try_catch = rt::guard(try_catch);
+    TryCatch::SetVerbose(try_catch, false);
+    TryCatch::SetCaptureMessage(try_catch, false);
     let mut err_str = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(ErrorUtils::ToString(
         isolate,
         Cast_Object_Object_DirectHandle(error, SourceLocation::CurrentIfDebug()),
@@ -473,7 +473,7 @@ pub unsafe fn AppendErrorString(
             return MaybeDirectHandle_Object::new();
         }
         let exception = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
-        TryCatch::Reset(&raw mut try_catch);
+        TryCatch::Reset(try_catch);
         err_str = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(ErrorUtils::ToString(
             isolate,
             exception,
@@ -624,10 +624,9 @@ impl ErrorUtils {
             }
         }
         // Otherwise, run our internal formatting logic.
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        if AppendErrorString(isolate, DirectHandle_Object::new_JSObject_DirectHandle_JSObject(error), &raw mut builder)
-            .IsEmpty()
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        if AppendErrorString(isolate, DirectHandle_Object::new_JSObject_DirectHandle_JSObject(error), builder).IsEmpty()
         {
             return MaybeDirectHandle_JSAny::new_NullMaybeType(kNullMaybe);
         }
@@ -635,46 +634,37 @@ impl ErrorUtils {
             &raw const (*raw_data_for_call_site_infos.op_arrow().op_arrow().op_arrow()).base.base,
         )) / CallSiteInfo::kCount;
         for i in 0..elems_len {
-            IncrementalStringBuilder::AppendCStringLiteral_9(&raw mut builder, c"\n    at ".as_ptr() as *const [i8; 9]);
+            IncrementalStringBuilder::AppendCStringLiteral_9(builder, c"\n    at ".as_ptr() as *const [i8; 9]);
             let frame = CallSiteInfo::ConstructFromRawData(isolate, raw_data_for_call_site_infos, i as i32);
             // TODO(marja): Avoid CallSiteInfo creation since we serialize it right
             // away.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
-            SerializeCallSiteInfo_IncrementalStringBuilder_ptr(isolate, frame, &raw mut builder);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+            let _try_catch = rt::guard(try_catch);
+            SerializeCallSiteInfo_IncrementalStringBuilder_ptr(isolate, frame, builder);
             if Isolate::has_exception(isolate) {
                 let exception =
                     DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
-                TryCatch::Reset(&raw mut try_catch);
+                TryCatch::Reset(try_catch);
                 let exception_string = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Self::ToString(
                     isolate,
                     exception,
                     error_utils_to_string_message_source::kCurrentMessageProperty,
                 ));
                 if exception_string.is_null() {
-                    IncrementalStringBuilder::AppendCStringLiteral_8(
-                        &raw mut builder,
-                        c"<error>".as_ptr() as *const [i8; 8],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral_8(builder, c"<error>".as_ptr() as *const [i8; 8]);
                 } else {
                     // Formatted thrown exception successfully, append it.
-                    IncrementalStringBuilder::AppendCStringLiteral_9(
-                        &raw mut builder,
-                        c"<error: ".as_ptr() as *const [i8; 9],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral_9(builder, c"<error: ".as_ptr() as *const [i8; 9]);
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                        &raw mut builder,
+                        builder,
                         exception_string.ToHandleChecked(),
                     );
-                    IncrementalStringBuilder::AppendCStringLiteral_8(
-                        &raw mut builder,
-                        c"<error>".as_ptr() as *const [i8; 8],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral_8(builder, c"<error>".as_ptr() as *const [i8; 8]);
                 }
             }
         }
-        MaybeDirectHandle_JSAny::new_String_(IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError))
+        MaybeDirectHandle_JSAny::new_String_(IncrementalStringBuilder::Finish(builder, kThrowOnError))
     }
 }
 
@@ -695,11 +685,11 @@ impl MessageFormatter {
             *(&raw mut arg_strings as *mut DirectHandle_String_).add(i) =
                 Object::NoSideEffectsToString(isolate, *args.op_index(i));
         }
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, false);
-        TryCatch::SetCaptureMessage(&raw mut try_catch, false);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, false);
+        TryCatch::SetCaptureMessage(try_catch, false);
         let maybe_result_string = Self::TryFormat(
             isolate,
             index,
@@ -1234,8 +1224,8 @@ impl MessageFormatter {
         args: Vector_const_DirectHandle_String_,
     ) -> MaybeHandle_String_ {
         let template_string = Self::TemplateString(index);
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
         let mut remaining_args = args;
         let mut c = template_string;
         while *c != 0 {
@@ -1243,7 +1233,7 @@ impl MessageFormatter {
                 // %% results in verbatim %.
                 if *c.add(1) as u8 == b'%' {
                     c = c.add(1);
-                    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'%');
+                    IncrementalStringBuilder::AppendCharacter(builder, b'%');
                 } else if remaining_args.empty() {
                     V8_Fatal(
                         c"Missing argument to template (got %zu): %s".as_ptr(),
@@ -1252,10 +1242,10 @@ impl MessageFormatter {
                 } else {
                     let arg = *remaining_args.op_index(0);
                     Vector_const_DirectHandle_String_::op_add_assign(&raw mut remaining_args, 1);
-                    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, arg);
+                    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, arg);
                 }
             } else {
-                IncrementalStringBuilder::AppendCharacter(&raw mut builder, *c as u8);
+                IncrementalStringBuilder::AppendCharacter(builder, *c as u8);
             }
             c = c.add(1);
         }
@@ -1265,7 +1255,7 @@ impl MessageFormatter {
                 rt::va!(args.size().wrapping_sub(remaining_args.size()), args.size(), template_string),
             );
         }
-        indirect_handle_String_(IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError), isolate)
+        indirect_handle_String_(IncrementalStringBuilder::Finish(builder, kThrowOnError), isolate)
     }
 }
 
@@ -1523,9 +1513,9 @@ impl ErrorUtils {
             // is accessed the first time.
             //
             // If |recv| was not constructed with %Error%, use the "message" property.
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(recv),
                 DirectHandle_Name::new_Symbol(FactoryBase_Factory::error_message_symbol(
@@ -1533,10 +1523,10 @@ impl ErrorUtils {
                 )),
                 LookupIterator::OWN_SKIP_INTERCEPTOR,
             );
-            let mut result = JSReceiver::GetDataProperty(&raw mut it, AllowAllocation::new(true));
-            if LookupIterator::IsFound(&raw const it) && IsUndefined(result.op_deref()) {
+            let mut result = JSReceiver::GetDataProperty(it, AllowAllocation::new(true));
+            if LookupIterator::IsFound(it) && IsUndefined(result.op_deref()) {
                 msg = msg_default;
-            } else if LookupIterator::IsFound(&raw const it) {
+            } else if LookupIterator::IsFound(it) {
                 if !Object::ToString_Object_Handle(isolate, result).To_String_(&raw mut msg) {
                     return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
                 }
@@ -1560,19 +1550,13 @@ impl ErrorUtils {
         }
         // 9. Return the result of concatenating name, the code unit 0x003A (COLON),
         // the code unit 0x0020 (SPACE), and msg.
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
-            DirectHandle_String_::new_String_(name),
-        );
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut builder, c": ".as_ptr() as *const [i8; 3]);
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
-            DirectHandle_String_::new_String_(msg),
-        );
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, DirectHandle_String_::new_String_(name));
+        IncrementalStringBuilder::AppendCStringLiteral_3(builder, c": ".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, DirectHandle_String_::new_String_(msg));
         let mut result = Handle_String_::new();
-        if !indirect_handle_String_(IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError), isolate)
+        if !indirect_handle_String_(IncrementalStringBuilder::Finish(builder, kThrowOnError), isolate)
             .To_String_(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -1590,9 +1574,9 @@ impl ErrorUtils {
     ) -> Handle_JSObject {
         // No JS execution may happen here as the message is already a string, and
         // callers rely on this for sandbox guarantees.
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if (*v8_flags.p()).clear_exceptions_on_js_entry.to_bool() {
             // This function used to be implemented in JavaScript, and JSEntry
             // clears any exceptions - so whenever we'd call this from C++,
@@ -1708,14 +1692,14 @@ impl ErrorUtils {
 }
 
 pub unsafe fn ComputeLocation(isolate: *mut Isolate, target: *mut MessageLocation) -> bool {
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    if !JavaScriptStackFrameIterator::done(&raw const it) {
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    if !JavaScriptStackFrameIterator::done(it) {
         // Compute the location from the function and the relocation info of the
         // baseline code. For optimized code this will use the deoptimization
         // information to get canonical location information.
-        rt::large!(summaries, FrameSummaries);
-        let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const CommonFrameWithJSLinkage;
+        rt::local!(summaries, FrameSummaries);
+        let this_1 = JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage;
         ((**(this_1 as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
             summaries,
             this_1,
@@ -1754,15 +1738,15 @@ pub unsafe fn ComputeLocation(isolate: *mut Isolate, target: *mut MessageLocatio
         {
             let casted_script = Cast_Script_Object_Handle(script, SourceLocation::CurrentIfDebug());
             {
-                let mut t_2 = rt::room!(MessageLocation);
+                rt::local!(t_2, MessageLocation);
                 MessageLocation::ctor_Handle_Script_i32_i32_Handle_SharedFunctionInfo(
-                    &raw mut t_2,
+                    t_2,
                     casted_script,
                     pos,
                     pos.wrapping_add(1),
                     shared,
                 );
-                *target = t_2;
+                *target = *t_2;
             }
             return true;
         }
@@ -1771,30 +1755,30 @@ pub unsafe fn ComputeLocation(isolate: *mut Isolate, target: *mut MessageLocatio
 }
 
 pub unsafe fn BuildDefaultCallSite(isolate: *mut Isolate, object: DirectHandle_Object) -> DirectHandle_String_ {
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-        &raw mut builder,
+        builder,
         DirectHandle_String_::new_String_(Object::TypeOf(isolate, object)),
     );
     if IsString(object.op_deref()) {
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut builder, c" \"".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral_3(builder, c" \"".as_ptr() as *const [i8; 3]);
         let string = Cast_String__Object_DirectHandle(object, SourceLocation::CurrentIfDebug());
         // This threshold must be sufficiently far below String::kMaxLength that
         // the {builder}'s result can never exceed that limit.
         let kMaxPrintedStringLength: i32 = 100;
-        IncrementalStringBuilder::AppendStringCapped(&raw mut builder, string, kMaxPrintedStringLength as u32);
-        IncrementalStringBuilder::AppendCStringLiteral_2(&raw mut builder, c"\"".as_ptr() as *const [i8; 2]);
+        IncrementalStringBuilder::AppendStringCapped(builder, string, kMaxPrintedStringLength as u32);
+        IncrementalStringBuilder::AppendCStringLiteral_2(builder, c"\"".as_ptr() as *const [i8; 2]);
     } else if IsNull(object.op_deref()) {
-        IncrementalStringBuilder::AppendCStringLiteral_6(&raw mut builder, c" null".as_ptr() as *const [i8; 6]);
+        IncrementalStringBuilder::AppendCStringLiteral_6(builder, c" null".as_ptr() as *const [i8; 6]);
     } else if IsTrue(object.op_deref()) {
-        IncrementalStringBuilder::AppendCStringLiteral_6(&raw mut builder, c" true".as_ptr() as *const [i8; 6]);
+        IncrementalStringBuilder::AppendCStringLiteral_6(builder, c" true".as_ptr() as *const [i8; 6]);
     } else if IsFalse(object.op_deref()) {
-        IncrementalStringBuilder::AppendCStringLiteral_7(&raw mut builder, c" false".as_ptr() as *const [i8; 7]);
+        IncrementalStringBuilder::AppendCStringLiteral_7(builder, c" false".as_ptr() as *const [i8; 7]);
     } else if IsNumber(object.op_deref()) {
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b' ');
+        IncrementalStringBuilder::AppendCharacter(builder, b' ');
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             DirectHandle_String_::new_String_(FactoryBase_Factory::NumberToString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 object,
@@ -1802,7 +1786,7 @@ pub unsafe fn BuildDefaultCallSite(isolate: *mut Isolate, object: DirectHandle_O
             )),
         );
     }
-    IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked()
+    IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked()
 }
 
 pub unsafe fn RenderCallSite(
@@ -1817,10 +1801,10 @@ pub unsafe fn RenderCallSite(
         UnoptimizedCompileFlags::set_is_reparse(&raw mut flags, true);
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if ParseAny(
@@ -1830,20 +1814,20 @@ pub unsafe fn RenderCallSite(
             ReportStatisticsMode::new(false),
         ) {
             AstValueFactory::Internalize_Isolate(ParseInfo::ast_value_factory(info), isolate);
-            let mut printer = rt::room!(CallPrinter);
+            rt::local!(printer, CallPrinter);
             CallPrinter::ctor(
-                &raw mut printer,
+                printer,
                 isolate,
                 SharedFunctionInfo::IsUserJavaScript(MessageLocation::shared(location).op_arrow().op_arrow()),
                 call_printer_spread_error_in_args_hint::kNoErrorInArgs,
             );
-            let _printer = rt::guard(&raw mut printer);
+            let _printer = rt::guard(printer);
             let str_ = CallPrinter::Print_FunctionLiteral_ptr(
-                &raw mut printer,
+                printer,
                 ParseInfo::literal(info),
                 MessageLocation::start_pos(location),
             );
-            *hint = CallPrinter::GetErrorHint(&raw const printer);
+            *hint = CallPrinter::GetErrorHint(printer);
             if String_::length(str_.op_arrow().op_arrow().op_arrow()) > 0 {
                 return str_;
             }
@@ -1866,10 +1850,10 @@ pub unsafe fn UpdateErrorTemplate(hint: CallPrinter_ErrorHint, default_id: Messa
 
 impl ErrorUtils {
     pub unsafe fn NewIteratorError(isolate: *mut Isolate, source: DirectHandle_Object) -> DirectHandle_JSObject {
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut location);
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor(location);
         let mut hint: CallPrinter_ErrorHint = call_printer_error_hint::kNone;
-        let callsite = RenderCallSite(isolate, source, &raw mut location, &raw mut hint);
+        let callsite = RenderCallSite(isolate, source, location, &raw mut hint);
         let mut id: MessageTemplate = message_template::kNotIterableNoSymbolLoad;
         if hint == call_printer_error_hint::kNone {
             let iterator_symbol = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::iterator_symbol(
@@ -1895,63 +1879,59 @@ impl ErrorUtils {
         id: MessageTemplate,
         object: DirectHandle_Object,
     ) -> Tagged_Object {
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut location);
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor(location);
         let mut callsite = DirectHandle_String_::new();
-        if ComputeLocation(isolate, &raw mut location) {
-            let mut flags = UnoptimizedCompileFlags::ForFunctionCompile(
-                isolate,
-                MessageLocation::shared(&raw const location).op_deref(),
-            );
+        if ComputeLocation(isolate, location) {
+            let mut flags =
+                UnoptimizedCompileFlags::ForFunctionCompile(isolate, MessageLocation::shared(location).op_deref());
             UnoptimizedCompileFlags::set_is_reparse(&raw mut flags, true);
             let mut compile_state = UnoptimizedCompileState::new();
             let _compile_state = rt::guard(&raw mut compile_state);
-            rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+            rt::local!(reusable_state, ReusableUnoptimizedCompileState);
             ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
             let _reusable_state = rt::guard(reusable_state);
-            rt::large!(info, ParseInfo);
+            rt::local!(info, ParseInfo);
             ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
             let _info = rt::guard(info);
             if ParseAny(
                 info,
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(MessageLocation::shared(&raw const location)),
+                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(MessageLocation::shared(location)),
                 isolate,
                 ReportStatisticsMode::new(false),
             ) {
                 AstValueFactory::Internalize_Isolate(ParseInfo::ast_value_factory(info), isolate);
-                let mut printer = rt::room!(CallPrinter);
+                rt::local!(printer, CallPrinter);
                 CallPrinter::ctor(
-                    &raw mut printer,
+                    printer,
                     isolate,
-                    SharedFunctionInfo::IsUserJavaScript(
-                        MessageLocation::shared(&raw const location).op_arrow().op_arrow(),
-                    ),
+                    SharedFunctionInfo::IsUserJavaScript(MessageLocation::shared(location).op_arrow().op_arrow()),
                     call_printer_spread_error_in_args_hint::kErrorInArgs,
                 );
-                let _printer = rt::guard(&raw mut printer);
+                let _printer = rt::guard(printer);
                 let str_ = CallPrinter::Print_FunctionLiteral_ptr(
-                    &raw mut printer,
+                    printer,
                     ParseInfo::literal(info),
-                    MessageLocation::start_pos(&raw const location),
+                    MessageLocation::start_pos(location),
                 );
                 callsite = if String_::length(str_.op_arrow().op_arrow().op_arrow()) > 0 {
                     str_
                 } else {
                     BuildDefaultCallSite(isolate, object)
                 };
-                if !CallPrinter::spread_arg(&raw const printer).is_null() {
+                if !CallPrinter::spread_arg(printer).is_null() {
                     // Change the message location to point at the property name.
-                    let pos: i32 = (*CallPrinter::spread_arg(&raw const printer)).base.position();
+                    let pos: i32 = (*CallPrinter::spread_arg(printer)).base.position();
                     {
-                        let mut t_1 = rt::room!(MessageLocation);
+                        rt::local!(t_1, MessageLocation);
                         MessageLocation::ctor_Handle_Script_i32_i32_Handle_SharedFunctionInfo(
-                            &raw mut t_1,
-                            MessageLocation::script(&raw const location),
+                            t_1,
+                            MessageLocation::script(location),
                             pos,
                             pos.wrapping_add(1),
-                            MessageLocation::shared(&raw const location),
+                            MessageLocation::shared(location),
                         );
-                        location = t_1;
+                        *location = *t_1;
                     }
                 }
             } else {
@@ -1962,7 +1942,7 @@ impl ErrorUtils {
             Isolate::ThrowAt(
                 isolate,
                 DirectHandle_JSObject::new_JSObject(Factory::NewTypeError(Isolate::factory(isolate), id)),
-                &raw mut location,
+                location,
             );
         } else {
             Isolate::ThrowAt(
@@ -1973,7 +1953,7 @@ impl ErrorUtils {
                     callsite,
                     object,
                 )),
-                &raw mut location,
+                location,
             );
         }
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base)
@@ -1983,10 +1963,10 @@ impl ErrorUtils {
         isolate: *mut Isolate,
         source: DirectHandle_Object,
     ) -> DirectHandle_JSObject {
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut location);
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor(location);
         let mut hint: CallPrinter_ErrorHint = call_printer_error_hint::kNone;
-        let callsite = RenderCallSite(isolate, source, &raw mut location, &raw mut hint);
+        let callsite = RenderCallSite(isolate, source, location, &raw mut hint);
         let mut id: MessageTemplate = message_template::kCalledNonCallable;
         id = UpdateErrorTemplate(hint, id);
         DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_DirectHandle_String_(
@@ -2000,10 +1980,10 @@ impl ErrorUtils {
         isolate: *mut Isolate,
         source: DirectHandle_Object,
     ) -> DirectHandle_JSObject {
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut location);
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor(location);
         let mut hint: CallPrinter_ErrorHint = call_printer_error_hint::kNone;
-        let callsite = RenderCallSite(isolate, source, &raw mut location, &raw mut hint);
+        let callsite = RenderCallSite(isolate, source, location, &raw mut hint);
         let id: MessageTemplate = message_template::kNotConstructor;
         DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_DirectHandle_String_(
             Isolate::factory(isolate),
@@ -2034,51 +2014,47 @@ impl ErrorUtils {
         // destructuring property.
         let mut location_computed: bool = false;
         let mut is_destructuring: bool = false;
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut location);
-        if ComputeLocation(isolate, &raw mut location) {
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor(location);
+        if ComputeLocation(isolate, location) {
             location_computed = true;
-            let mut flags = UnoptimizedCompileFlags::ForFunctionCompile(
-                isolate,
-                MessageLocation::shared(&raw const location).op_deref(),
-            );
+            let mut flags =
+                UnoptimizedCompileFlags::ForFunctionCompile(isolate, MessageLocation::shared(location).op_deref());
             UnoptimizedCompileFlags::set_is_reparse(&raw mut flags, true);
             let mut compile_state = UnoptimizedCompileState::new();
             let _compile_state = rt::guard(&raw mut compile_state);
-            rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+            rt::local!(reusable_state, ReusableUnoptimizedCompileState);
             ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
             let _reusable_state = rt::guard(reusable_state);
-            rt::large!(info, ParseInfo);
+            rt::local!(info, ParseInfo);
             ParseInfo::ctor(info, isolate, flags, &raw mut compile_state, reusable_state);
             let _info = rt::guard(info);
             if ParseAny(
                 info,
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(MessageLocation::shared(&raw const location)),
+                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(MessageLocation::shared(location)),
                 isolate,
                 ReportStatisticsMode::new(false),
             ) {
                 AstValueFactory::Internalize_Isolate(ParseInfo::ast_value_factory(info), isolate);
-                let mut printer = rt::room!(CallPrinter);
+                rt::local!(printer, CallPrinter);
                 CallPrinter::ctor(
-                    &raw mut printer,
+                    printer,
                     isolate,
-                    SharedFunctionInfo::IsUserJavaScript(
-                        MessageLocation::shared(&raw const location).op_arrow().op_arrow(),
-                    ),
+                    SharedFunctionInfo::IsUserJavaScript(MessageLocation::shared(location).op_arrow().op_arrow()),
                     call_printer_spread_error_in_args_hint::kNoErrorInArgs,
                 );
-                let _printer = rt::guard(&raw mut printer);
+                let _printer = rt::guard(printer);
                 let str_ = CallPrinter::Print_FunctionLiteral_ptr(
-                    &raw mut printer,
+                    printer,
                     ParseInfo::literal(info),
-                    MessageLocation::start_pos(&raw const location),
+                    MessageLocation::start_pos(location),
                 );
                 let mut pos: i32 = -1;
-                is_destructuring = !CallPrinter::destructuring_assignment(&raw const printer).is_null();
+                is_destructuring = !CallPrinter::destructuring_assignment(printer).is_null();
                 if is_destructuring {
                     // If we don't have one yet, try to extract the property name from the
                     // destructuring property in the AST.
-                    let destructuring_prop = CallPrinter::destructuring_prop(&raw const printer);
+                    let destructuring_prop = CallPrinter::destructuring_prop(printer);
                     if maybe_property_name.is_null()
                         && !destructuring_prop.is_null()
                         && Expression::IsPropertyName((*destructuring_prop).base.key())
@@ -2093,22 +2069,20 @@ impl ErrorUtils {
                     }
                     if maybe_property_name.is_null() {
                         // Change the message location to point at the destructured value.
-                        pos = (*Assignment::value(CallPrinter::destructuring_assignment(&raw const printer)))
-                            .base
-                            .position();
+                        pos = (*Assignment::value(CallPrinter::destructuring_assignment(printer))).base.position();
                     }
                     // If we updated the pos to a valid pos, rewrite the location.
                     if pos != -1 {
                         {
-                            let mut t_1 = rt::room!(MessageLocation);
+                            rt::local!(t_1, MessageLocation);
                             MessageLocation::ctor_Handle_Script_i32_i32_Handle_SharedFunctionInfo(
-                                &raw mut t_1,
-                                MessageLocation::script(&raw const location),
+                                t_1,
+                                MessageLocation::script(location),
                                 pos,
                                 pos.wrapping_add(1),
-                                MessageLocation::shared(&raw const location),
+                                MessageLocation::shared(location),
                             );
-                            location = t_1;
+                            *location = *t_1;
                         }
                     }
                 }
@@ -2162,7 +2136,7 @@ impl ErrorUtils {
             ));
         }
         if location_computed {
-            Isolate::ThrowAt(isolate, error, &raw mut location);
+            Isolate::ThrowAt(isolate, error, location);
         } else {
             Isolate::Throw(
                 isolate,
@@ -2198,9 +2172,9 @@ impl ErrorUtils {
         isolate: *mut Isolate,
         maybe_error_object: DirectHandle_JSReceiver,
     ) -> ErrorUtils_StackPropertyLookupResult {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(maybe_error_object),
             DirectHandle_Name::new_Symbol(FactoryBase_Factory::error_stack_symbol(
@@ -2208,8 +2182,8 @@ impl ErrorUtils {
             )),
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        let result = JSReceiver::GetDataProperty(&raw mut it, AllowAllocation::new(true));
-        if !LookupIterator::IsFound(&raw const it) {
+        let result = JSReceiver::GetDataProperty(it, AllowAllocation::new(true));
+        if !LookupIterator::IsFound(it) {
             return ErrorUtils_StackPropertyLookupResult {
                 error_stack_symbol_holder: MaybeDirectHandle_JSObject::new(),
                 error_stack: Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -2219,7 +2193,7 @@ impl ErrorUtils {
         }
         ErrorUtils_StackPropertyLookupResult {
             error_stack_symbol_holder: MaybeDirectHandle_JSObject::new_JSObject_DirectHandle_JSObject(
-                LookupIterator::GetHolder_JSObject(&raw const it),
+                LookupIterator::GetHolder_JSObject(it),
             ),
             error_stack: result,
         }

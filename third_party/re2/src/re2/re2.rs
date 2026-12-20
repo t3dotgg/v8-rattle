@@ -172,10 +172,10 @@ impl RE2 {
             pattern = rt::EMPTY.as_ptr();
         }
         {
-            let mut t_1 = rt::room!(RE2_Options);
+            rt::local!(t_1, RE2_Options);
             Self::Init(this, string_view::__Cr_new_i8_ptr_1bb49(pattern), {
-                RE2_Options::ctor(&raw mut t_1, Self::DefaultOptions);
-                &raw mut t_1
+                RE2_Options::ctor(t_1, Self::DefaultOptions);
+                t_1
             });
         }
     }
@@ -187,10 +187,10 @@ impl RE2 {
         (*this).named_groups_once_ = once_flag::new();
         (*this).group_names_once_ = once_flag::new();
         {
-            let mut t_1 = rt::room!(RE2_Options);
+            rt::local!(t_1, RE2_Options);
             Self::Init(this, string::to_string_view(pattern), {
-                RE2_Options::ctor(&raw mut t_1, Self::DefaultOptions);
-                &raw mut t_1
+                RE2_Options::ctor(t_1, Self::DefaultOptions);
+                t_1
             });
         }
     }
@@ -202,9 +202,9 @@ impl RE2 {
         (*this).named_groups_once_ = once_flag::new();
         (*this).group_names_once_ = once_flag::new();
         {
-            let mut t_1 = rt::room!(RE2_Options);
-            RE2_Options::ctor(&raw mut t_1, Self::DefaultOptions);
-            Self::Init(this, pattern, &raw mut t_1);
+            rt::local!(t_1, RE2_Options);
+            RE2_Options::ctor(t_1, Self::DefaultOptions);
+            Self::Init(this, pattern, t_1);
         }
     }
 
@@ -676,7 +676,7 @@ impl RE2 {
 
     pub unsafe fn Replace(str_: *mut string, re: *const Self, rewrite: string_view) -> bool {
         let mut vec: [string_view; 17] = {
-            rt::large!(v_1, [string_view; 17]);
+            rt::local!(v_1, [string_view; 17]);
             rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
             *v_1
         };
@@ -698,24 +698,24 @@ impl RE2 {
         ) {
             return false;
         }
-        let mut s = rt::room!(string);
-        string::ctor(&raw mut s);
-        let _s = rt::guard(&raw mut s);
-        if !Self::Rewrite(re, &raw mut s, rewrite, &raw mut vec as *const string_view, nvec) {
+        rt::local!(s, string);
+        string::ctor(s);
+        let _s = rt::guard(s);
+        if !Self::Rewrite(re, s, rewrite, &raw mut vec as *const string_view, nvec) {
             return false;
         }
         string::replace_usize_usize_string_ref(
             str_,
             rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), string::data(str_)) as usize,
             vec[0].__Cr_size_const_ed89c(),
-            &raw const s,
+            s,
         );
         true
     }
 
     pub unsafe fn GlobalReplace(str_: *mut string, re: *const Self, rewrite: string_view) -> i32 {
         let mut vec: [string_view; 17] = {
-            rt::large!(v_1, [string_view; 17]);
+            rt::local!(v_1, [string_view; 17]);
             rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
             *v_1
         };
@@ -729,9 +729,9 @@ impl RE2 {
         let mut p = string::data(str_) as *const i8;
         let ep: *const i8 = p.add(string::size(str_));
         let mut lastend: *const i8 = std::ptr::null::<i8>();
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut count: i32 = 0;
         while p <= ep {
             if *maximum_global_replace_count.p() != -1 && count >= *maximum_global_replace_count.p() {
@@ -749,7 +749,7 @@ impl RE2 {
                 break;
             }
             if p < vec[0].__Cr_data_const_6cc5d() {
-                string::append_i8_ptr_usize(&raw mut out, p, rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), p) as usize);
+                string::append_i8_ptr_usize(out, p, rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), p) as usize);
             }
             if vec[0].__Cr_data_const_6cc5d() == lastend && vec[0].__Cr_empty_const_13357() {
                 // Disallow empty match at end of last match: skip ahead.
@@ -770,7 +770,7 @@ impl RE2 {
                         r = Runeerror as i32;
                     }
                     if !(n == 1 && r == Runeerror as i32) {
-                        string::append_i8_ptr_usize(&raw mut out, p, n as usize);
+                        string::append_i8_ptr_usize(out, p, n as usize);
                         p = p.offset(n as isize);
                         continue;
                     }
@@ -778,12 +778,12 @@ impl RE2 {
                 // Most likely, re is in Latin-1 mode. If it is in UTF-8 mode,
                 // we fell through from above and the GIGO principle applies.
                 if p < ep {
-                    string::append_i8_ptr_usize(&raw mut out, p, 1);
+                    string::append_i8_ptr_usize(out, p, 1);
                 }
                 p = p.add(1);
                 continue;
             }
-            Self::Rewrite(re, &raw mut out, rewrite, &raw mut vec as *const string_view, nvec);
+            Self::Rewrite(re, out, rewrite, &raw mut vec as *const string_view, nvec);
             p = vec[0].__Cr_data_const_6cc5d().add(vec[0].__Cr_size_const_ed89c());
             lastend = p;
             count = count.wrapping_add(1);
@@ -792,15 +792,15 @@ impl RE2 {
             return 0;
         }
         if p < ep {
-            string::append_i8_ptr_usize(&raw mut out, p, rt::ptr_diff(ep, p) as usize);
+            string::append_i8_ptr_usize(out, p, rt::ptr_diff(ep, p) as usize);
         }
-        swap_i8_char_traits_i8_allocator_i8(&raw mut out, str_);
+        swap_i8_char_traits_i8_allocator_i8(out, str_);
         count
     }
 
     pub unsafe fn Extract(text: string_view, re: *const Self, rewrite: string_view, out: *mut string) -> bool {
         let mut vec: [string_view; 17] = {
-            rt::large!(v_1, [string_view; 17]);
+            rt::local!(v_1, [string_view; 17]);
             rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
             *v_1
         };
@@ -893,16 +893,16 @@ impl RE2 {
             }
         }
         // Add to prefix min max using PossibleMatchRange on regexp.
-        let mut dmin = rt::room!(string);
-        string::ctor(&raw mut dmin);
-        let _dmin = rt::guard(&raw mut dmin);
-        let mut dmax = rt::room!(string);
-        string::ctor(&raw mut dmax);
-        let _dmax = rt::guard(&raw mut dmax);
+        rt::local!(dmin, string);
+        string::ctor(dmin);
+        let _dmin = rt::guard(dmin);
+        rt::local!(dmax, string);
+        string::ctor(dmax);
+        let _dmax = rt::guard(dmax);
         maxlen = maxlen.wrapping_sub(n);
-        if maxlen > 0 && Prog::PossibleMatchRange((*this).prog_, &raw mut dmin, &raw mut dmax, maxlen) {
-            string::append_string_ref(min, &raw const dmin);
-            string::append_string_ref(max, &raw const dmax);
+        if maxlen > 0 && Prog::PossibleMatchRange((*this).prog_, dmin, dmax, maxlen) {
+            string::append_string_ref(min, dmin);
+            string::append_string_ref(max, dmax);
         } else if !string::empty(max) {
             // prog_->PossibleMatchRange has failed us,
             // but we still have useful information from prefix_.
@@ -1534,7 +1534,7 @@ impl RE2 {
         } else {
             nvec = n.wrapping_add(1);
         }
-        rt::large!(vec_storage, FixedArray_string_view_17);
+        rt::local!(vec_storage, FixedArray_string_view_17);
         FixedArray_string_view_17::ctor(vec_storage, nvec as usize, rt::zeroed!(allocator_string_view));
         let _vec_storage = rt::guard(vec_storage);
         let vec = FixedArray_string_view_17::data(vec_storage);
@@ -1838,7 +1838,7 @@ pub unsafe fn Parse_f32(mut str_: *const i8, mut n: usize, dest: *mut f32) -> bo
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 201]);
+    rt::local!(buf, [i8; 201]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 201]>(), str_, &raw mut n, true);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
@@ -1860,7 +1860,7 @@ pub unsafe fn Parse_f64(mut str_: *const i8, mut n: usize, dest: *mut f64) -> bo
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 201]);
+    rt::local!(buf, [i8; 201]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 201]>(), str_, &raw mut n, true);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
@@ -1882,7 +1882,7 @@ pub unsafe fn Parse_isize(mut str_: *const i8, mut n: usize, dest: *mut isize, r
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 33]);
+    rt::local!(buf, [i8; 33]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
@@ -1904,7 +1904,7 @@ pub unsafe fn Parse_usize(mut str_: *const i8, mut n: usize, dest: *mut usize, r
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 33]);
+    rt::local!(buf, [i8; 33]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
     if *str_.add(0) as u8 == b'-' {
         // strtoul() will silently accept negative numbers and parse
@@ -1991,7 +1991,7 @@ pub unsafe fn Parse_i64(mut str_: *const i8, mut n: usize, dest: *mut i64, radix
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 33]);
+    rt::local!(buf, [i8; 33]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
@@ -2013,7 +2013,7 @@ pub unsafe fn Parse_u64(mut str_: *const i8, mut n: usize, dest: *mut u64, radix
     if n == 0 {
         return false;
     }
-    rt::large!(buf, [i8; 33]);
+    rt::local!(buf, [i8; 33]);
     str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
     if *str_.add(0) as u8 == b'-' {
         // strtoull() will silently accept negative numbers and parse

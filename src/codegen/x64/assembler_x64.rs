@@ -56,9 +56,9 @@ use crate::src::base::platform::platform::OS;
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
-    AssemblerBase, AssemblerBuffer, AssemblerBuffer_vtable, AssemblerOptions, CpuFeatures_supported_,
-    CpuFeatures_supports_cetss_, CpuFeatures_supports_simd_128_, HeapNumberRequest, JumpOptimizationInfo,
-    JumpOptimizationInfo_JumpInfo, assembler_base_buffer_growth_strategy,
+    AssemblerBase, AssemblerBase_TYPE_INFO, AssemblerBuffer, AssemblerBuffer_vtable, AssemblerOptions,
+    CpuFeatures_supported_, CpuFeatures_supports_cetss_, CpuFeatures_supports_simd_128_, HeapNumberRequest,
+    JumpOptimizationInfo, JumpOptimizationInfo_JumpInfo, assembler_base_buffer_growth_strategy,
 };
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::cpu_features::{
@@ -782,7 +782,7 @@ impl CpuFeatures {
             CpuFeatureSet::op_or_assign(CpuFeatures_supported_.p(), CpuFeaturesFromCompiler());
             return;
         }
-        rt::large!(cpu, CPU);
+        rt::local!(cpu, CPU);
         CPU::ctor(cpu);
         rt::check!(CPU::has_sse2(cpu), V8_Fatal, c"cpu.has_sse2()");
         rt::check!(CPU::has_cmov(cpu), V8_Fatal, c"cpu.has_cmov()");
@@ -2539,9 +2539,9 @@ impl Assembler {
         Self::emit_rex2_or_rex_Register(this, dst, kInt64Size, Self::kRex2Map0);
         Self::emit(this, (0xB8 | dst.low_bits()) as u8);
         AssemblerBase::RequestHeapNumber(this as *mut AssemblerBase, {
-            let mut v_1 = rt::room!(HeapNumberRequest);
-            HeapNumberRequest::ctor(&raw mut v_1, value, -1);
-            v_1
+            rt::local!(v_1, HeapNumberRequest);
+            HeapNumberRequest::ctor(v_1, value, -1);
+            *v_1
         });
         Self::emit_Immediate64(this, Immediate64::new_usize(kNullAddress, RelocInfo::FULL_EMBEDDED_OBJECT));
     }
@@ -6867,6 +6867,11 @@ impl ConstPool {
     pub const kMoveRipRelativeInstr: u32 = 0x00058B48;
 }
 
+pub static Assembler_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal9AssemblerE",
+    AssemblerBase_TYPE_INFO.p() as *const rt::TypeInfo,
+));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Assembler {
@@ -6897,7 +6902,7 @@ impl rt::Destroy for Assembler {
 
 pub static Assembler_VTABLE: rt::Const<(rt::VTable<Assembler_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: Assembler_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: Assembler_vtable {
         destroy: Assembler::dtor,
         delete: |p0| unsafe {

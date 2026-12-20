@@ -674,7 +674,7 @@ pub unsafe fn PrintTo_u128(v: u128, os: *mut ostream) {
         return;
     }
     // Buffer large enough for ceil(log10(2^128))==39 and the null terminator
-    rt::large!(buf, [i8; 40]);
+    rt::local!(buf, [i8; 40]);
     let mut p: *mut i8 = (buf as *mut i8).add(size_of::<[i8; 40]>());
     let mut high = (v >> 64) as usize;
     let mut low = v as usize;

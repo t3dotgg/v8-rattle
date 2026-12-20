@@ -906,7 +906,7 @@ impl Prog {
                 t_1.live()
             };
         }
-        rt::large!(nfa, NFA);
+        rt::local!(nfa, NFA);
         NFA::ctor(nfa, this);
         let _nfa = rt::guard(nfa);
         let mut sp = string_view::__Cr_new_41bb1();

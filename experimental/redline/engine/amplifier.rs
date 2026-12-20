@@ -60,17 +60,17 @@ pub static kLog: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"amplify"));
 pub unsafe fn SplitArgs(ret: *mut vector_string, text: *const string) {
     *ret = vector_string::__Cr_new_5aa64();
     let _out = rt::guard(ret);
-    rt::large!(stream, istringstream);
+    rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, text, ios_base::in_);
     let _stream = rt::guard(stream);
-    let mut piece = rt::room!(string);
-    string::ctor(&raw mut piece);
-    let _piece = rt::guard(&raw mut piece);
+    rt::local!(piece, string);
+    string::ctor(piece);
+    let _piece = rt::guard(piece);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-        op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, &raw mut piece),
+        op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, piece),
         -3,
     )) {
-        vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const piece);
+        vector_string::__Cr_push_back_string_ref_ccded(ret, piece);
     }
     _out.forget();
 }
@@ -149,22 +149,22 @@ pub unsafe fn DefaultRules(ret: *mut vector_Rule) {
 }
 
 pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
-    let mut out = rt::room!(string);
-    string::ctor_0(&raw mut out, c"[".as_ptr(), rt::zeroed!(allocator_i8));
-    let _out = rt::guard(&raw mut out);
+    rt::local!(out, string);
+    string::ctor_0(out, c"[".as_ptr(), rt::zeroed!(allocator_i8));
+    let _out = rt::guard(out);
     let mut i: usize = 0;
     while i < vector_Rule::size(rules) {
         {
-            let mut o = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut o);
-            let _o = rt::guard(&raw mut o);
+            rt::local!(o, JsonObject);
+            JsonObject::ctor(o);
+            let _o = rt::guard(o);
             JsonObject::AddArray_vector_string_ref(
-                &raw mut o,
+                o,
                 string_view { __data_: c"frames".as_ptr(), __size_: 6 },
                 &raw const (*vector_Rule::op_index(rules, i)).frames,
             );
             JsonObject::Add_string_view(
-                &raw mut o,
+                o,
                 string_view { __data_: c"args".as_ptr(), __size_: 4 },
                 string::to_string_view(&raw const (*vector_Rule::op_index(rules, i)).args),
             );
@@ -175,16 +175,16 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
                     t_1.p(),
                     if i > 0 { c",".as_ptr() } else { rt::EMPTY.as_ptr() },
                     {
-                        JsonObject::ToString(t_2.p(), &raw const o);
+                        JsonObject::ToString(t_2.p(), o);
                         t_2.live()
                     },
                 );
-                string::op_add_assign_string_ref(&raw mut out, t_1.live())
+                string::op_add_assign_string_ref(out, t_1.live())
             };
         }
         i = i.wrapping_add(1);
     }
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const out, c"]".as_ptr());
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"]".as_ptr());
 }
 
 // The session's flags with a new --random-seed (appended if absent), then
@@ -225,13 +225,11 @@ pub unsafe fn ProcessArgs(
         vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const seed);
     }
     {
-        let mut range_2 = rt::room!(vector_string);
-        SplitArgs(&raw mut range_2, extra);
-        let ___range2 = rt::guard(&raw mut range_2);
-        for arg in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut range_2).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut range_2).__i_,
-        ) {
+        rt::local!(range_2, vector_string);
+        SplitArgs(range_2, extra);
+        let ___range2 = rt::guard(range_2);
+        for arg in rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
+        {
             vector_string::__Cr_push_back_string_ref_206d1(ret, arg);
         }
     }
@@ -509,9 +507,9 @@ impl FlagsStrategy {
                     );
                     return false;
                 }
-                let mut r = rt::room!(Rule);
-                Rule::ctor(&raw mut r);
-                let _r = rt::guard(&raw mut r);
+                rt::local!(r, Rule);
+                Rule::ctor(r);
+                let _r = rt::guard(r);
                 {
                     rt::temp!(t_3, string);
                     JsonValue::GetString(
@@ -520,24 +518,28 @@ impl FlagsStrategy {
                         string_view { __data_: c"args".as_ptr(), __size_: 4 },
                         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut r.args, t_3.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*r).args, t_3.live())
                 };
                 let range_3: *const vector_JsonValue =
                     JsonValue::as_array(JsonValue::Get(rule, string_view { __data_: c"frames".as_ptr(), __size_: 6 }));
                 for frame in rt::each(vector_JsonValue::begin(range_3).__i_, vector_JsonValue::end_const(range_3).__i_)
                 {
                     if JsonValue::is_string(frame) && !string::empty(JsonValue::as_string(frame)) {
-                        vector_string::__Cr_push_back_string_ref_ccded(&raw mut r.frames, JsonValue::as_string(frame));
+                        vector_string::__Cr_push_back_string_ref_ccded(
+                            &raw mut (*r).frames,
+                            JsonValue::as_string(frame),
+                        );
                     }
                 }
-                if vector_string::__Cr_empty_const_18faa(&raw const r.frames) || string::empty(&raw const r.args) {
+                if vector_string::__Cr_empty_const_18faa(&raw const (*r).frames) || string::empty(&raw const (*r).args)
+                {
                     string::op_assign_i8_ptr(
                         error,
                         c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
                     );
                     return false;
                 }
-                vector_Rule::push_back(&raw mut (*s).rules, &raw mut r);
+                vector_Rule::push_back(&raw mut (*s).rules, r);
             }
         }
         if (*s).budget_sec <= 0.0
@@ -639,9 +641,9 @@ impl FlagsStrategy {
         let _result = rt::guard(ret);
         let clock = Stopwatch::new();
         let timeout_us: usize = rt::f64_to_usize((*this).s_.run_timeout_sec * 1e6);
-        let mut env = rt::room!(vector_pair_string_string);
-        TargetOptions::PlainEnvironment(&raw mut env, &raw const (*request).target);
-        let _env = rt::guard(&raw mut env);
+        rt::local!(env, vector_pair_string_string);
+        TargetOptions::PlainEnvironment(env, &raw const (*request).target);
+        let _env = rt::guard(env);
         let write = FlagsStrategy_Amplify_Lambda { request, result: ret };
         if !FlagsStrategy_Amplify_Lambda::call(&raw const write, &raw const (*request).program) {
             _result.forget();
@@ -650,38 +652,31 @@ impl FlagsStrategy {
         // One plain run without extra flags: if the program ends with an
         // uncaught exception, d8 would end every --stress-runs loop after the
         // first run. Then the candidates run on the wrapped program.
-        let mut wrapped = rt::room!(string);
-        string::ctor(&raw mut wrapped);
-        let _wrapped = rt::guard(&raw mut wrapped);
+        rt::local!(wrapped, string);
+        string::ctor(wrapped);
+        let _wrapped = rt::guard(wrapped);
         if (*this).s_.wrap {
-            let mut args = rt::room!(vector_string);
-            vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut args, &raw const (*request).target.args);
-            let _args = rt::guard(&raw mut args);
-            vector_string::__Cr_push_back_string_ref_ccded(&raw mut args, &raw const (*request).script_path);
-            let mut probe = rt::room!(ProcessResult);
-            RunProcess(
-                &raw mut probe,
-                &raw const (*request).target.executable,
-                &raw const args,
-                &raw const env,
-                timeout_us,
-                256 * 1024,
-            );
-            let _probe = rt::guard(&raw mut probe);
+            rt::local!(args, vector_string);
+            vector_string::__Cr_ctor_vector_string_ref_80f08(args, &raw const (*request).target.args);
+            let _args = rt::guard(args);
+            vector_string::__Cr_push_back_string_ref_ccded(args, &raw const (*request).script_path);
+            rt::local!(probe, ProcessResult);
+            RunProcess(probe, &raw const (*request).target.executable, args, env, timeout_us, 256 * 1024);
+            let _probe = rt::guard(probe);
             (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
             let throws: bool = {
                 rt::temp!(t_1, CrashSignature);
-                probe.started
-                    && !probe.timed_out
-                    && probe.signal == 0
-                    && probe.exit_code != 0
+                (*probe).started
+                    && !(*probe).timed_out
+                    && (*probe).signal == 0
+                    && (*probe).exit_code != 0
                     && !CrashSignature::op_eq(
                         {
                             CrashSignature::FromOutput(
                                 t_1.p(),
-                                probe.signal,
-                                probe.exit_code,
-                                &raw const probe.stderr_text,
+                                (*probe).signal,
+                                (*probe).exit_code,
+                                &raw const (*probe).stderr_text,
                             );
                             t_1.live()
                         },
@@ -692,11 +687,9 @@ impl FlagsStrategy {
                 {
                     rt::temp!(t_2, string);
                     WrapInTry(t_2.p(), &raw const (*request).program);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut wrapped, t_2.live())
+                    string::__Cr_op_assign_string_ref_7549b(wrapped, t_2.live())
                 };
-                if !string::empty(&raw const wrapped)
-                    && !FlagsStrategy_Amplify_Lambda::call(&raw const write, &raw const wrapped)
-                {
+                if !string::empty(wrapped) && !FlagsStrategy_Amplify_Lambda::call(&raw const write, wrapped) {
                     _result.forget();
                     return;
                 }
@@ -722,17 +715,13 @@ impl FlagsStrategy {
         vector_string::__Cr_emplace_back_1084_e8fc2(&raw mut candidates);
         let loops = StressRunsFor((*request).exec_time_us, (*this).s_.loop_time_sec, (*this).s_.max_loops);
         let budget_us: usize = rt::f64_to_usize((*this).s_.budget_sec * 1e6);
-        let mut tried = rt::room!(string);
+        rt::local!(tried, string);
         string::ctor_0(
-            &raw mut tried,
-            if string::empty(&raw const wrapped) {
-                rt::EMPTY.as_ptr()
-            } else {
-                c"program wrapped in try/catch; ".as_ptr()
-            },
+            tried,
+            if string::empty(wrapped) { rt::EMPTY.as_ptr() } else { c"program wrapped in try/catch; ".as_ptr() },
             rt::zeroed!(allocator_i8),
         );
-        let _tried = rt::guard(&raw mut tried);
+        let _tried = rt::guard(tried);
         for extra in rt::each(
             vector_string::__Cr_begin_03773(&raw mut candidates).__i_,
             vector_string::__Cr_end_a9b74(&raw mut candidates).__i_,
@@ -751,34 +740,24 @@ impl FlagsStrategy {
                     if hits.wrapping_add((*this).s_.processes.wrapping_sub(runs)) < (*this).s_.min_hits {
                         break;
                     }
-                    let mut args = rt::room!(vector_string);
-                    ProcessArgs(&raw mut args, &raw const (*request).target.args, extra, loops, rng);
-                    let _args_2 = rt::guard(&raw mut args);
-                    let mut with_script = rt::room!(vector_string);
-                    vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut with_script, &raw const args);
-                    let _with_script = rt::guard(&raw mut with_script);
-                    vector_string::__Cr_push_back_string_ref_ccded(
-                        &raw mut with_script,
-                        &raw const (*request).script_path,
-                    );
-                    let mut run = rt::room!(ProcessResult);
-                    RunProcess(
-                        &raw mut run,
-                        &raw const (*request).target.executable,
-                        &raw const with_script,
-                        &raw const env,
-                        timeout_us,
-                        256 * 1024,
-                    );
-                    let _run = rt::guard(&raw mut run);
+                    rt::local!(args, vector_string);
+                    ProcessArgs(args, &raw const (*request).target.args, extra, loops, rng);
+                    let _args_2 = rt::guard(args);
+                    rt::local!(with_script, vector_string);
+                    vector_string::__Cr_ctor_vector_string_ref_80f08(with_script, args);
+                    let _with_script = rt::guard(with_script);
+                    vector_string::__Cr_push_back_string_ref_ccded(with_script, &raw const (*request).script_path);
+                    rt::local!(run, ProcessResult);
+                    RunProcess(run, &raw const (*request).target.executable, with_script, env, timeout_us, 256 * 1024);
+                    let _run = rt::guard(run);
                     (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
-                    if !run.started {
+                    if !(*run).started {
                         {
                             rt::temp!(t_3, string);
                             op_add_i8_char_traits_i8_allocator_i8(
                                 t_3.p(),
                                 c"cannot start d8: ".as_ptr(),
-                                &raw const run.error,
+                                &raw const (*run).error,
                             );
                             string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).note, t_3.live())
                         };
@@ -787,14 +766,14 @@ impl FlagsStrategy {
                     }
                     if {
                         rt::temp!(t_4, CrashSignature);
-                        !run.timed_out
+                        !(*run).timed_out
                             && CrashSignature::op_eq(
                                 {
                                     CrashSignature::FromOutput(
                                         t_4.p(),
-                                        run.signal,
-                                        run.exit_code,
-                                        &raw const run.stderr_text,
+                                        (*run).signal,
+                                        (*run).exit_code,
+                                        &raw const (*run).stderr_text,
                                     );
                                     t_4.live()
                                 },
@@ -812,7 +791,7 @@ impl FlagsStrategy {
                     t_5.p(),
                     c"%s[%s]: %d/%d".as_ptr(),
                     rt::va!(
-                        if string::empty(&raw const tried) || *string::back(&raw mut tried) as u8 == b' ' {
+                        if string::empty(tried) || *string::back(tried) as u8 == b' ' {
                             rt::EMPTY.as_ptr()
                         } else {
                             c"; ".as_ptr()
@@ -822,7 +801,7 @@ impl FlagsStrategy {
                         runs
                     ),
                 );
-                string::op_add_assign_string_ref(&raw mut tried, t_5.live())
+                string::op_add_assign_string_ref(tried, t_5.live())
             };
             if hits > (*ret).hits || (*ret).processes == 0 {
                 (*ret).hits = hits;
@@ -873,9 +852,9 @@ impl FlagsStrategy {
             }
         }
         (*ret).time_sec = Stopwatch::ElapsedUs(&raw const clock) as f64 / 1e6;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).note, &raw const tried);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).note, tried);
         if (*ret).amplified {
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, &raw const wrapped);
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, wrapped);
         }
         Log(
             log_level::kInfo,
@@ -885,7 +864,7 @@ impl FlagsStrategy {
                 if (*ret).amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
                 (*ret).total_processes,
                 (*ret).time_sec,
-                string::c_str(&raw const tried)
+                string::c_str(tried)
             ),
         );
         _result.forget();
@@ -917,13 +896,13 @@ impl FlagsStrategy_Amplify_Lambda {
             }
         }
         let _script = rt::guard(&raw mut script);
-        let mut write_error = rt::room!(string);
-        string::ctor(&raw mut write_error);
-        let _write_error = rt::guard(&raw mut write_error);
+        rt::local!(write_error, string);
+        string::ctor(write_error);
+        let _write_error = rt::guard(write_error);
         if !WriteStringToFile(
             &raw const (*(*this).request).script_path,
             string::to_string_view(&raw const script),
-            &raw mut write_error,
+            write_error,
         ) {
             {
                 rt::temp!(t_4, string);
@@ -947,7 +926,7 @@ impl FlagsStrategy_Amplify_Lambda {
                             );
                             t_3.live()
                         },
-                        &raw const write_error,
+                        write_error,
                     );
                     t_2.live()
                 })
@@ -965,10 +944,10 @@ pub unsafe fn StressRunsFor(exec_time_us: usize, loop_time_sec: f64, max_loops: 
 }
 
 pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
-    let mut error = rt::room!(ParseError);
-    ParseError::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    let mut tree = Parser::ParseScript(string::to_string_view(program), &ParseOptions::new(), &raw mut error);
+    rt::local!(error, ParseError);
+    ParseError::ctor(error);
+    let _error = rt::guard(error);
+    let mut tree = Parser::ParseScript(string::to_string_view(program), &ParseOptions::new(), error);
     let _tree = rt::guard(&raw mut tree);
     if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) || Tree::root(tree.op_arrow()).is_null()
     {
@@ -1025,16 +1004,16 @@ pub unsafe fn CreateAmplifyStrategy(
     if name.__Cr_empty_const_13357()
         || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"flags".as_ptr(), __size_: 5 })
     {
-        let mut settings = rt::room!(FlagsStrategy_Settings);
-        FlagsStrategy_Settings::ctor(&raw mut settings);
-        let _settings = rt::guard(&raw mut settings);
-        if !FlagsStrategy::Read(params, &raw mut settings, error) {
+        rt::local!(settings, FlagsStrategy_Settings);
+        FlagsStrategy_Settings::ctor(settings);
+        let _settings = rt::guard(settings);
+        if !FlagsStrategy::Read(params, settings, error) {
             return unique_ptr_AmplifyStrategy::new_default_delete_AmplifyStrategy_0_mutrtcvoid(std::ptr::null_mut::<
                 rt::c_void,
             >());
         }
         return unique_ptr_AmplifyStrategy::new_FlagsStrategy_0e08(
-            &mut rt::scoped(make_unique_FlagsStrategy_Settings_0(&raw mut settings)).0,
+            &mut rt::scoped(make_unique_FlagsStrategy_Settings_0(settings)).0,
         );
     }
     if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"none".as_ptr(), __size_: 4 }) {

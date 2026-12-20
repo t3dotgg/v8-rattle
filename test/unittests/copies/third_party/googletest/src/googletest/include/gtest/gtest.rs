@@ -34705,12 +34705,12 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
         AssertionSuccess(ret);
         return;
     }
-    rt::large!(lhs_ss, stringstream);
+    rt::local!(lhs_ss, stringstream);
     stringstream::ctor(lhs_ss);
     let _lhs_ss = rt::guard(lhs_ss);
     ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(lhs_ss, -3), (6i32 + 2) as isize);
     ostream::op_shl_f32((lhs_ss as *mut u8).add(16) as *mut ostream, lhs_value);
-    rt::large!(rhs_ss, stringstream);
+    rt::local!(rhs_ss, stringstream);
     stringstream::ctor(rhs_ss);
     let _rhs_ss = rt::guard(rhs_ss);
     ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (6i32 + 2) as isize);
@@ -37639,7 +37639,7 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
     rt::temp!(t_1, string);
     rt::temp!(t_3, string);
     rt::temp!(t_2, CodeLocation);
-    rt::large_temp!(t_5, RegisterFuzzTestAsGTest_Test_Lambda);
+    rt::temp!(t_5, RegisterFuzzTestAsGTest_Test_Lambda);
     string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator_i8));
     MakeAndRegisterTestInfo(
         t_1.live(),
@@ -37682,7 +37682,7 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
     rt::temp!(t_1, string);
     rt::temp!(t_3, string);
     rt::temp!(t_2, CodeLocation);
-    rt::large_temp!(t_5, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
+    rt::temp!(t_5, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
     string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator_i8));
     MakeAndRegisterTestInfo(
         t_1.live(),

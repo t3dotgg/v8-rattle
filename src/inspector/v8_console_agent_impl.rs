@@ -130,7 +130,7 @@ impl V8ConsoleAgentImpl {
             if i >= deque_unique_ptr_V8ConsoleMessage::size(V8ConsoleMessageStorage::messages(storage)) {
                 break;
             }
-            rt::large!(message, V8ConsoleMessage);
+            rt::local!(message, V8ConsoleMessage);
             V8ConsoleMessage::ctor(
                 message,
                 (*deque_unique_ptr_V8ConsoleMessage::op_index_const(V8ConsoleMessageStorage::messages(storage), i))

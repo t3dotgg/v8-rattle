@@ -67,7 +67,7 @@ use crate::src::objects::js_shadow_realm::JSShadowRealm;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -238,17 +238,17 @@ impl ShadowRealmBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn ShadowRealmGetWrappedValue(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShadowRealmGetWrappedValueAssembler);
-        ShadowRealmGetWrappedValueAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShadowRealmGetWrappedValueAssembler);
+        ShadowRealmGetWrappedValueAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShadowRealmGetWrappedValue".as_ptr(),
             c"../../src/builtins/builtins-shadow-realm-gen.cc".as_ptr(),
             110,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::ShadowRealmGetWrappedValue);
-        ShadowRealmGetWrappedValueAssembler::GenerateShadowRealmGetWrappedValueImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::ShadowRealmGetWrappedValue);
+        ShadowRealmGetWrappedValueAssembler::GenerateShadowRealmGetWrappedValueImpl(assembler);
     }
 }
 
@@ -287,48 +287,40 @@ impl ShadowRealmGetWrappedValueAssembler {
             ShadowRealmGetWrappedValueDescriptor::kValue,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7f23f.p() }),
         );
-        let mut if_primitive = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_primitive, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_primitive,
+            if_primitive,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_primitive = rt::guard(&raw mut if_primitive);
-        let mut if_callable = rt::room!(CodeAssemblerLabel);
+        let _if_primitive = rt::guard(if_primitive);
+        rt::local!(if_callable, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_callable,
+            if_callable,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_callable = rt::guard(&raw mut if_callable);
-        let mut unwrap = rt::room!(CodeAssemblerLabel);
+        let _if_callable = rt::guard(if_callable);
+        rt::local!(unwrap, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut unwrap,
+            unwrap,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _unwrap = rt::guard(&raw mut unwrap);
-        let mut wrap = rt::room!(CodeAssemblerLabel);
+        let _unwrap = rt::guard(unwrap);
+        rt::local!(wrap, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(wrap, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _wrap = rt::guard(wrap);
+        rt::local!(slow_wrap, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut wrap,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _wrap = rt::guard(&raw mut wrap);
-        let mut slow_wrap = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut slow_wrap,
+            slow_wrap,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _slow_wrap = rt::guard(&raw mut slow_wrap);
-        let mut bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut bailout,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _bailout = rt::guard(&raw mut bailout);
+        let _slow_wrap = rt::guard(slow_wrap);
+        rt::local!(bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(bailout, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _bailout = rt::guard(bailout);
         // 2. Return value.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -336,7 +328,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                 &raw mut (*this).base.base,
                 TNode_MaybeObject::new_Object(value),
             )),
-            &raw mut if_primitive,
+            if_primitive,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
@@ -349,7 +341,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_primitive,
+            if_primitive,
             goto_hint::kNone,
         );
         // 1. If Type(value) is Object, then
@@ -365,17 +357,17 @@ impl ShadowRealmGetWrappedValueAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_callable,
-            &raw mut bailout,
+            if_callable,
+            bailout,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_primitive);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_primitive);
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, value);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_callable);
-        let mut target = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut target, &raw mut (*this).base.base.base_CodeAssembler);
-        let _target = rt::guard(&raw mut target);
-        TypedCodeAssemblerVariable_Object::op_assign(&raw mut target, value);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_callable);
+        rt::local!(target, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(target, &raw mut (*this).base.base.base_CodeAssembler);
+        let _target = rt::guard(target);
+        TypedCodeAssemblerVariable_Object::op_assign(target, value);
         // WrappedFunctionCreate
         // https://tc39.es/proposal-shadowrealm/#sec-wrappedfunctioncreate
         CodeAssembler::Branch_TNode_IntegralT(
@@ -388,11 +380,11 @@ impl ShadowRealmGetWrappedValueAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut unwrap,
-            &raw mut wrap,
+            unwrap,
+            wrap,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut unwrap);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, unwrap);
         // The intermediate wrapped functions are not user-visible. And calling a
         // wrapped function won't cause a side effect in the creation realm.
         // Unwrap here to avoid nested unwrapping at the call site.
@@ -400,29 +392,29 @@ impl ShadowRealmGetWrappedValueAssembler {
             &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base.base_CodeAssembler, value, rt::EMPTY.as_ptr()),
         );
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut target,
+            target,
             CodeStubAssembler::LoadObjectField(
                 &raw mut (*this).base.base,
                 TNode_HeapObject::new_JSWrappedFunction(target_wrapped_function),
                 offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut wrap);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut wrap);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, wrap);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, wrap);
         // Disallow wrapping of slow-mode functions. We need to figure out
         // whether the length and name property are in the original state.
         let map = CodeStubAssembler::LoadMap(
             &raw mut (*this).base.base,
             CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(&raw const target),
+                TypedCodeAssemblerVariable_Object::value(target),
                 rt::EMPTY.as_ptr(),
             )),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDictionaryMap(&raw mut (*this).base.base, map)),
-            &raw mut slow_wrap,
+            slow_wrap,
             goto_hint::kNone,
         );
         // Check whether the length and name properties are still present as
@@ -446,7 +438,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                     JSFunction::kMinDescriptorsForFastBindAndWrap as isize,
                 )),
             )),
-            &raw mut slow_wrap,
+            slow_wrap,
             goto_hint::kNone,
         );
         let descriptors = CodeAssembler_CheckedNode_b693::to_TNode_DescriptorArray_DescriptorArray(
@@ -469,7 +461,7 @@ impl ShadowRealmGetWrappedValueAssembler {
             TNode_Name::new_ReadOnly_InternalizedString(CodeStubAssembler::LengthStringConstant(
                 &raw mut (*this).base.base,
             )),
-            &raw mut slow_wrap,
+            slow_wrap,
         );
         ShadowRealmBuiltinsAssembler::CheckAccessor(
             this as *mut ShadowRealmBuiltinsAssembler,
@@ -481,7 +473,7 @@ impl ShadowRealmGetWrappedValueAssembler {
             TNode_Name::new_ReadOnly_InternalizedString(CodeStubAssembler::NameStringConstant(
                 &raw mut (*this).base.base,
             )),
-            &raw mut slow_wrap,
+            slow_wrap,
         );
         // Verify that prototype matches the function prototype of the target
         // context.
@@ -508,7 +500,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                 TNode_0ae0::new_Object(function_prototype),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_20900.p() }),
             )),
-            &raw mut slow_wrap,
+            slow_wrap,
             goto_hint::kNone,
         );
         // 1. Let internalSlotsList be the internal slots listed in Table 2, plus
@@ -525,14 +517,14 @@ impl ShadowRealmGetWrappedValueAssembler {
         let wrapped = ShadowRealmBuiltinsAssembler::AllocateJSWrappedFunction(
             this as *mut ShadowRealmBuiltinsAssembler,
             creation_context,
-            TypedCodeAssemblerVariable_Object::value(&raw const target),
+            TypedCodeAssemblerVariable_Object::value(target),
         );
         // 9. Return wrapped.
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_JSObject(wrapped),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut slow_wrap);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, slow_wrap);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::CallRuntime_Object_9786(
@@ -540,10 +532,10 @@ impl ShadowRealmGetWrappedValueAssembler {
                 Runtime::kShadowRealmWrappedFunctionCreate,
                 TNode_Object::new_Context(context),
                 creation_context,
-                TypedCodeAssemblerVariable_Object::value(&raw const target),
+                TypedCodeAssemblerVariable_Object::value(target),
             ),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut bailout);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, bailout);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             &raw mut (*this).base.base,
             context,
@@ -585,17 +577,17 @@ impl ShadowRealmGetWrappedValueAssembler {
 
 impl Generate {
     pub unsafe fn CallWrappedFunction(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(CallWrappedFunctionAssembler);
-        CallWrappedFunctionAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, CallWrappedFunctionAssembler);
+        CallWrappedFunctionAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallWrappedFunction".as_ptr(),
             c"../../src/builtins/builtins-shadow-realm-gen.cc".as_ptr(),
             220,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::CallWrappedFunction);
-        CallWrappedFunctionAssembler::GenerateCallWrappedFunctionImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::CallWrappedFunction);
+        CallWrappedFunctionAssembler::GenerateCallWrappedFunctionImpl(assembler);
     }
 }
 
@@ -633,20 +625,20 @@ impl CallWrappedFunctionAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f9b17.p() }),
         );
         CodeStubAssembler::PerformStackCheck(&raw mut (*this).base.base, context);
-        let mut call_exception = rt::room!(CodeAssemblerLabel);
+        rt::local!(call_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut call_exception,
+            call_exception,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _call_exception = rt::guard(&raw mut call_exception);
-        let mut target_not_callable = rt::room!(CodeAssemblerLabel);
+        let _call_exception = rt::guard(call_exception);
+        rt::local!(target_not_callable, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut target_not_callable,
+            target_not_callable,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _target_not_callable = rt::guard(&raw mut target_not_callable);
+        let _target_not_callable = rt::guard(target_not_callable);
         // 1. Let target be F.[[WrappedTargetFunction]].
         let target =
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_Object(
@@ -669,15 +661,11 @@ impl CallWrappedFunctionAssembler {
             &raw mut (*this).base.base,
             caller_context,
             target,
-            &raw mut target_not_callable,
+            target_not_callable,
         ));
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
-            &raw mut args,
-            &raw mut (*this).base.base,
-            argc_ptr,
-        );
-        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(&raw const args));
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base, argc_ptr);
+        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
         // 6. Let wrappedArgs be a new empty List.
         let mut wrapped_args = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray_FixedArray(
             &mut CodeAssembler::Cast_FixedArrayBase(
@@ -721,11 +709,11 @@ impl CallWrappedFunctionAssembler {
         );
         // 7. For each element arg of argumentsList, do
         {
-            rt::large_temp!(t_1, __Cr_function_fn_dc6de);
+            rt::temp!(t_1, __Cr_function_fn_dc6de);
             CodeStubAssembler::BuildFastLoop_IntPtrT(
                 &raw mut (*this).base.base,
                 CodeAssembler::IntPtrConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
-                CodeStubArguments::GetLengthWithoutReceiver(&raw const args),
+                CodeStubArguments::GetLengthWithoutReceiver(args),
                 {
                     __Cr_function_fn_dc6de::__Cr_ctor_Lambda_void_Lambda_647_d130c(
                         t_1.p(),
@@ -733,7 +721,7 @@ impl CallWrappedFunctionAssembler {
                             this_: this,
                             caller_context: &raw mut caller_context,
                             target_context: &raw mut target_context,
-                            args: &raw mut args,
+                            args,
                             wrapped_args: &raw mut wrapped_args,
                         },
                     );
@@ -744,19 +732,19 @@ impl CallWrappedFunctionAssembler {
                 code_stub_assembler_index_advance_mode::kPost,
             );
         }
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
         let mut result = TNode_Object::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base_CodeAssembler,
-                &raw mut call_exception,
-                &raw mut var_exception,
+                call_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             let args_count = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
             // 9. Let result be the Completion Record of Call(target,
             // wrappedThisArgument, wrappedArgs).
@@ -780,16 +768,16 @@ impl CallWrappedFunctionAssembler {
             target_context,
             result,
         );
-        CodeStubArguments::PopAndReturn(&raw mut args, wrapped_result);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut call_exception);
+        CodeStubArguments::PopAndReturn(args, wrapped_result);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, call_exception);
         // 11a. Throw a TypeError exception.
         ShadowRealmBuiltinsAssembler::ShadowRealmThrow(
             this as *mut ShadowRealmBuiltinsAssembler,
             context,
             message_template::kCallWrappedFunctionThrew,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut target_not_callable);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, target_not_callable);
         // A wrapped value should not be non-callable.
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
     }
@@ -868,17 +856,17 @@ impl CallWrappedFunctionAssembler_GenerateCallWrappedFunctionImpl_Lambda {
 
 impl Generate {
     pub unsafe fn ShadowRealmPrototypeImportValue(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShadowRealmPrototypeImportValueAssembler);
-        ShadowRealmPrototypeImportValueAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShadowRealmPrototypeImportValueAssembler);
+        ShadowRealmPrototypeImportValueAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShadowRealmPrototypeImportValue".as_ptr(),
             c"../../src/builtins/builtins-shadow-realm-gen.cc".as_ptr(),
             310,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::ShadowRealmPrototypeImportValue);
-        ShadowRealmPrototypeImportValueAssembler::GenerateShadowRealmPrototypeImportValueImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::ShadowRealmPrototypeImportValue);
+        ShadowRealmPrototypeImportValueAssembler::GenerateShadowRealmPrototypeImportValueImpl(assembler);
     }
 }
 
@@ -1056,17 +1044,17 @@ impl ShadowRealmBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn ShadowRealmImportValueFulfilled(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShadowRealmImportValueFulfilledAssembler);
-        ShadowRealmImportValueFulfilledAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShadowRealmImportValueFulfilledAssembler);
+        ShadowRealmImportValueFulfilledAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShadowRealmImportValueFulfilled".as_ptr(),
             c"../../src/builtins/builtins-shadow-realm-gen.cc".as_ptr(),
             375,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::ShadowRealmImportValueFulfilled);
-        ShadowRealmImportValueFulfilledAssembler::GenerateShadowRealmImportValueFulfilledImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::ShadowRealmImportValueFulfilled);
+        ShadowRealmImportValueFulfilledAssembler::GenerateShadowRealmImportValueFulfilledImpl(assembler);
     }
 }
 
@@ -1104,13 +1092,13 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let mut get_export_exception = rt::room!(CodeAssemblerLabel);
+        rt::local!(get_export_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut get_export_exception,
+            get_export_exception,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _get_export_exception = rt::guard(&raw mut get_export_exception);
+        let _get_export_exception = rt::guard(get_export_exception);
         // 2. Let f be the active function object.
         // 3. Let string be f.[[ExportNameString]].
         // 4. Assert: Type(string) is String.
@@ -1137,7 +1125,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 TNode_Object::new_JSAny(exports_arg),
             )),
-            &raw mut get_export_exception,
+            get_export_exception,
             goto_hint::kNone,
         );
         let exports = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSModuleNamespace_JSModuleNamespace(
@@ -1147,19 +1135,19 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
         let mut value = TNode_Object::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base_CodeAssembler,
-                &raw mut get_export_exception,
-                &raw mut var_exception,
+                get_export_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             value = CodeAssembler::CallRuntime_Object_2527(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kGetModuleNamespaceExport,
@@ -1179,7 +1167,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
             value,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, wrapped_result);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut get_export_exception);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, get_export_exception);
         let specifier_string =
             CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -1231,17 +1219,17 @@ impl ShadowRealmImportValueFulfilledAssembler {
 
 impl Generate {
     pub unsafe fn ShadowRealmImportValueRejected(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShadowRealmImportValueRejectedAssembler);
-        ShadowRealmImportValueRejectedAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShadowRealmImportValueRejectedAssembler);
+        ShadowRealmImportValueRejectedAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShadowRealmImportValueRejected".as_ptr(),
             c"../../src/builtins/builtins-shadow-realm-gen.cc".as_ptr(),
             429,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::ShadowRealmImportValueRejected);
-        ShadowRealmImportValueRejectedAssembler::GenerateShadowRealmImportValueRejectedImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::ShadowRealmImportValueRejected);
+        ShadowRealmImportValueRejectedAssembler::GenerateShadowRealmImportValueRejectedImpl(assembler);
     }
 }
 

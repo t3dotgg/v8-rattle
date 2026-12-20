@@ -158,14 +158,14 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags_DependencyGroup_u32) {
     while groups.to_u32() != 0 {
         let group = 1i32.wrapping_shl(CountTrailingZeros_u32_32(groups.to_u32())) as DependentCode_DependencyGroup;
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             op_shl_StdoutStream_const_i8_ptr_0(t_1.live(), DependentCode::DependencyGroupName(group))
         };
         Flags_DependencyGroup_u32::op_and_assign(&raw mut groups, op_not(group));
         if groups.to_u32() != 0 {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     t_2.live(),
@@ -185,7 +185,7 @@ impl DependentCode {
     ) {
         if (*v8_flags.p()).trace_compilation_dependencies.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8(
                     op_shl_StdoutStream_1480(
@@ -206,7 +206,7 @@ impl DependentCode {
             };
             PrintDependencyGroups(groups);
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
                     t_2.live(),

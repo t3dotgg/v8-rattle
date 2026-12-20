@@ -21,7 +21,7 @@ use crate::src::objects::tagged::{
     Tagged_CppGCManagedBase, Tagged_CppHeapExternalObject, Tagged_ExternalString, Tagged_JSObject, Tagged_ea67,
 };
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl CppHeapObjectWrapper {
     // static

@@ -1021,7 +1021,7 @@ impl MachineRepresentationChecker {
                     | IrOpcode::kStaticAssert => {}
                     _ => {
                         if Operator::ValueInputCount(Node::op(node)) != 0 {
-                            rt::large!(str_, stringstream);
+                            rt::local!(str_, stringstream);
                             stringstream::ctor(str_);
                             let _str = rt::guard(str_);
                             op_shl_char_traits_i8_i8_ptr(
@@ -1101,7 +1101,7 @@ impl MachineRepresentationChecker {
         let input = Node::InputAt(node, index) as *const Node;
         let input_representation = MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, input);
         if input_representation != representation {
-            rt::large!(str_, stringstream);
+            rt::local!(str_, stringstream);
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             op_shl_char_traits_i8_i8_ptr(
@@ -1167,7 +1167,7 @@ impl MachineRepresentationChecker {
             | machine_representation::kTaggedSigned => return,
             _ => {}
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1222,7 +1222,7 @@ impl MachineRepresentationChecker {
             | machine_representation::kTaggedSigned => return,
             _ => {}
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1280,7 +1280,7 @@ impl MachineRepresentationChecker {
             | machine_representation::kWord32 => return,
             _ => {}
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1364,7 +1364,7 @@ impl MachineRepresentationChecker {
         if MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, input)
             != MachineType::PointerRepresentation()
         {
-            rt::large!(str_, ostringstream);
+            rt::local!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
             op_shl_char_traits_i8_i8_ptr(
@@ -1418,7 +1418,7 @@ impl MachineRepresentationChecker {
             | machine_representation::kWord16
             | machine_representation::kWord32 => return,
             machine_representation::kNone => {
-                rt::large!(str_, ostringstream);
+                rt::local!(str_, ostringstream);
                 ostringstream::ctor(str_);
                 let _str = rt::guard(str_);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1448,7 +1448,7 @@ impl MachineRepresentationChecker {
             }
             _ => {}
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str_2 = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1499,7 +1499,7 @@ impl MachineRepresentationChecker {
         match input_representation {
             machine_representation::kWord64 => return,
             machine_representation::kNone => {
-                rt::large!(str_, ostringstream);
+                rt::local!(str_, ostringstream);
                 ostringstream::ctor(str_);
                 let _str = rt::guard(str_);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1529,7 +1529,7 @@ impl MachineRepresentationChecker {
             }
             _ => {}
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str_2 = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1587,7 +1587,7 @@ impl MachineRepresentationChecker {
         {
             return;
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1639,7 +1639,7 @@ impl MachineRepresentationChecker {
         {
             return;
         }
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         op_shl_char_traits_i8_i8_ptr(
@@ -1686,7 +1686,7 @@ impl MachineRepresentationChecker {
     #[inline]
     pub unsafe fn CheckCallInputs(this: *mut Self, node: *const Node) {
         let call_descriptor = CallDescriptorOf(Node::op(node));
-        rt::large!(str_, ostringstream);
+        rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
         let mut should_log_error: bool = false;

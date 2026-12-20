@@ -184,7 +184,7 @@ impl BytecodeNodeTest_Constructor2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 1] = [0x11];
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor(node, bytecode::kJumpIfTrue, operands[0], BytecodeSourceInfo::new());
         let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeNode::bytecode(node), bytecode::kJumpIfTrue);
         rt::check!(_cmp, V8_Fatal, c"node.bytecode() == Bytecode::kJumpIfTrue");
@@ -292,7 +292,7 @@ impl BytecodeNodeTest_Constructor3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 2] = [0x11, 0x22];
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kLdaGlobal,
@@ -408,7 +408,7 @@ impl BytecodeNodeTest_Constructor4_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 3] = [0x11, 0x22, 0x33];
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kGetNamedProperty,
@@ -527,7 +527,7 @@ impl BytecodeNodeTest_Constructor5_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 4] = [0x71, 0xA5, 0x5A, 0xFC];
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kForInNext,
@@ -648,7 +648,7 @@ impl BytecodeNodeTest_Equality_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 4] = [0x71, 0xA5, 0x5A, 0xFC];
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kForInNext,
@@ -660,7 +660,7 @@ impl BytecodeNodeTest_Equality_Test {
         );
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, node);
         rt::check!(_cmp, V8_Fatal, c"node == node");
-        rt::large!(other, BytecodeNode);
+        rt::local!(other, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             other,
             bytecode::kForInNext,
@@ -772,7 +772,7 @@ impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 4] = [0x71, 0xA5, 0x5A, 0xFC];
         let first_source_info = BytecodeSourceInfo::new_i32(3, true, true);
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kForInNext,
@@ -785,7 +785,7 @@ impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, node);
         rt::check!(_cmp, V8_Fatal, c"node == node");
         let second_source_info = BytecodeSourceInfo::new_i32(3, true, true);
-        rt::large!(other, BytecodeNode);
+        rt::local!(other, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             other,
             bytecode::kForInNext,
@@ -899,7 +899,7 @@ impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 4] = [0x71, 0xA5, 0x5A, 0xFC];
         let source_info = BytecodeSourceInfo::new_i32(77, true, true);
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode::kForInNext,
@@ -909,7 +909,7 @@ impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
             operands[3],
             source_info,
         );
-        rt::large!(other, BytecodeNode);
+        rt::local!(other, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             other,
             bytecode::kForInNext,

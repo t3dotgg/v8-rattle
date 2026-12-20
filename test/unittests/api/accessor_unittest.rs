@@ -748,9 +748,9 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             c"obj->SetPrivate(isolate()->GetCurrentContext(), priv, v8::Undefined(isolate())) .FromJust()"
         );
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, ctx);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, ctx);
+            let _context_scope = rt::guard(context_scope);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher_IsUndefinedMatcher::call_Local_Value(
@@ -1146,9 +1146,9 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
             c"obj->SetPrivate(ctx, priv, v8::Integer::New(isolate(), 123)).FromJust()"
         );
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, ctx);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, ctx);
+            let _context_scope = rt::guard(context_scope);
             v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut v8_TestWithIsolate, ctx, c"function f(v) { globalThis.draft = v; }%PrepareFunctionForOptimization(f);f(1); f(2);%OptimizeMaglevOnNextCall(f);f(3);%OptimizeFunctionOnNextCall(f);f(4);".as_ptr());
             let _cmp = CmpEQImpl_i32_i32(4, *cached_accessor_setter_call_count.p());
             rt::check!(_cmp, V8_Fatal, c"4 == cached_accessor_setter_call_count");
@@ -1358,9 +1358,9 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, ctx);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, ctx);
+            let _context_scope = rt::guard(context_scope);
             v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut v8_TestWithIsolate, ctx, c"function loadGlobal() { return draft; }function loadProp(o) { return o.draft; }function loadGlobal2() { return draft2; }function loadProp2(o) { return o.draft2; }function loadGlobal3() { return draft3; }function loadProp3(o) { return o.draft3; }function loadKeep() { return keep; }%PrepareFunctionForOptimization(loadGlobal);%PrepareFunctionForOptimization(loadProp);%PrepareFunctionForOptimization(loadGlobal2);%PrepareFunctionForOptimization(loadProp2);%PrepareFunctionForOptimization(loadGlobal3);%PrepareFunctionForOptimization(loadProp3);%PrepareFunctionForOptimization(loadKeep);for (let i = 0; i < 10; i++) {  loadGlobal(); loadProp(globalThis);  loadGlobal2(); loadProp2(globalThis);  loadGlobal3(); loadProp3(globalThis);  loadKeep();}%OptimizeFunctionOnNextCall(loadGlobal);%OptimizeFunctionOnNextCall(loadProp);%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);%OptimizeFunctionOnNextCall(loadKeep);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2158,9 +2158,9 @@ impl AccessorTest_RedeclareAccessor_Test {
         );
         // Declare function.
         let code = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"function foo() {};".as_ptr());
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 ctx,
@@ -2170,7 +2170,7 @@ impl AccessorTest_RedeclareAccessor_Test {
             ctx,
         )
         .IsEmpty();
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
 }
 
@@ -2327,11 +2327,11 @@ pub unsafe fn CheckSideEffectFreeAccesses(
     ));
     // Check getter. Run enough number of times to ensure IC creates data handler.
     for _ in 0..kIterationsCountForICProgression {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(isolate, call_getter, evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, true).IsEmpty(), V8_Fatal, c"EvaluateGlobal( isolate, call_getter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(
             !Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const func), context).IsEmpty(),
             V8_Fatal,
@@ -2345,11 +2345,11 @@ pub unsafe fn CheckSideEffectFreeAccesses(
     ));
     // Check setter. Run enough number of times to ensure IC creates data handler.
     for _ in 0..kIterationsCountForICProgression {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch_2 = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch_2 = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(isolate, call_setter, evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, true).IsEmpty(), V8_Fatal, c"EvaluateGlobal( isolate, call_setter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(
             !Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const func), context).IsEmpty(),
             V8_Fatal,
@@ -3146,11 +3146,11 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -3310,11 +3310,11 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
             side_effect_type::kHasSideEffectToReceiver,
         ));
         rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false))), TestWithContext::context(this as *const TestWithContext), Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"return value".as_ptr())))), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpEQImpl_i32_i32(0, *set_accessor_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == set_accessor_call_count");
     }
@@ -3627,11 +3627,11 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -3806,11 +3806,11 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -3985,11 +3985,11 @@ impl AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -4164,11 +4164,11 @@ impl AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -4341,11 +4341,11 @@ impl AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
             false,
         ));
         // Check that setter is not allowlisted.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -4524,15 +4524,15 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
                 V8_Fatal,
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"func.bind()".as_ptr()).IsEmpty(),
                 V8_Fatal,
                 c"TryRunJS(\"func.bind()\").IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         // Check that getter is called on Function.prototype.bind.
         {
@@ -4581,15 +4581,15 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
                 V8_Fatal,
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             rt::check!(
                 v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"func.bind()".as_ptr()).IsEmpty(),
                 V8_Fatal,
                 c"TryRunJS(\"func.bind()\").IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
     }
 }
@@ -4896,12 +4896,9 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
         )));
         // Check that getter is called on WrappedFunctionCreate.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(
-                &raw mut try_catch,
-                WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
-            );
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 WithIsolateScopeMixin_fde5::TryRunJS(
                     this as *mut WithIsolateScopeMixin_fde5,
@@ -4911,18 +4908,18 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                 V8_Fatal,
                 c"TryRunJS(\"new ShadowRealm().evaluate('globalThis.func1')\").IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            let mut message = rt::room!(string);
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::local!(message, string);
             {
                 rt::temp!(t_1, String__Utf8Value);
                 String__Utf8Value::ctor(
                     t_1.p(),
                     WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
-                    TryCatch::Exception(&raw const try_catch),
+                    TryCatch::Exception(try_catch),
                 );
-                string::ctor_0(&raw mut message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
+                string::ctor_0(message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
             }
-            let _message = rt::guard(&raw mut message);
+            let _message = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_2, string);
                 string::ctor_0(
@@ -4930,18 +4927,15 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator_i8),
                 );
-                CmpEQImpl_string_ref_string_ref(&raw const message, t_2.live())
+                CmpEQImpl_string_ref_string_ref(message, t_2.live())
             };
             rt::check!(_cmp, V8_Fatal, c"message == std::string(\"TypeError: Cannot wrap target callable \" \"(Error: side effect in getter)\")");
         }
         // Check that getter is called on WrappedFunctionCreate.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(
-                &raw mut try_catch,
-                WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
-            );
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5));
+            let _try_catch_2 = rt::guard(try_catch);
             rt::check!(
                 WithIsolateScopeMixin_fde5::TryRunJS(
                     this as *mut WithIsolateScopeMixin_fde5,
@@ -4951,18 +4945,18 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                 V8_Fatal,
                 c"TryRunJS(\"new ShadowRealm().evaluate('globalThis.func2')\").IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            let mut message = rt::room!(string);
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::local!(message, string);
             {
                 rt::temp!(t_3, String__Utf8Value);
                 String__Utf8Value::ctor(
                     t_3.p(),
                     WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
-                    TryCatch::Exception(&raw const try_catch),
+                    TryCatch::Exception(try_catch),
                 );
-                string::ctor_0(&raw mut message, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator_i8));
+                string::ctor_0(message, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator_i8));
             }
-            let _message_2 = rt::guard(&raw mut message);
+            let _message_2 = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_4, string);
                 string::ctor_0(
@@ -4970,7 +4964,7 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator_i8),
                 );
-                CmpEQImpl_string_ref_string_ref(&raw const message, t_4.live())
+                CmpEQImpl_string_ref_string_ref(message, t_4.live())
             };
             rt::check!(_cmp, V8_Fatal, c"message == std::string(\"TypeError: Cannot wrap target callable \" \"(Error: side effect in getter)\")");
         }

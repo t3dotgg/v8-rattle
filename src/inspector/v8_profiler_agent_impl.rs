@@ -80,24 +80,22 @@ pub static preciseCoverageAllowTriggeredUpdates: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"preciseCoverageAllowTriggeredUpdates"));
 
 pub unsafe fn resourceNameToUrl(ret: *mut String16, inspector: *mut V8InspectorImpl, v8Name: Local_String_) {
-    let mut name = rt::room!(String16);
-    toProtocolString(&raw mut name, V8InspectorImpl::isolate(inspector), v8Name);
-    let _name = rt::guard(&raw mut name);
+    rt::local!(name, String16);
+    toProtocolString(name, V8InspectorImpl::isolate(inspector), v8Name);
+    let _name = rt::guard(name);
     if inspector.is_null() {
-        String16::v8_inspector_ctor_String16_ref_63135(ret, &raw mut name);
+        String16::v8_inspector_ctor_String16_ref_63135(ret, name);
         return;
     }
     let this_1 = V8InspectorImpl::client(inspector);
-    let mut url: unique_ptr_StringBuffer = ((**(this_1 as *const *const V8InspectorClient_vtable)).resourceNameToUrl)(
-        this_1,
-        &toStringView(&raw const name),
-    );
+    let mut url: unique_ptr_StringBuffer =
+        ((**(this_1 as *const *const V8InspectorClient_vtable)).resourceNameToUrl)(this_1, &toStringView(name));
     let _url = rt::guard(&raw mut url);
     if url.to_bool() {
         let this_2 = url.op_arrow() as *const StringBuffer;
         toString16(ret, &((**(this_2 as *const *const StringBuffer_vtable)).string)(this_2));
     } else {
-        String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const name);
+        String16::v8_inspector_ctor_String16_ref_58ce5(ret, name);
     }
 }
 
@@ -108,18 +106,18 @@ pub unsafe fn buildInspectorObjectForPositionTicks(node: *const CpuProfileNode) 
     }
     let mut array = make_unique_0dfa();
     let _array = rt::guard(&raw mut array);
-    let mut entries = rt::room!(vector_LineTick);
-    vector_LineTick::ctor(&raw mut entries, lineCount as usize);
-    let _entries = rt::guard(&raw mut entries);
-    if CpuProfileNode::GetLineTicks(node, vector_LineTick::op_index(&raw mut entries, 0), lineCount) {
+    rt::local!(entries, vector_LineTick);
+    vector_LineTick::ctor(entries, lineCount as usize);
+    let _entries = rt::guard(entries);
+    if CpuProfileNode::GetLineTicks(node, vector_LineTick::op_index(entries, 0), lineCount) {
         for i in 0..lineCount {
             let mut line = PositionTickInfo_PositionTickInfoBuilder_6::build(
                 PositionTickInfo_PositionTickInfoBuilder_2::setTicks(
                     PositionTickInfo_PositionTickInfoBuilder_0::setLine(
                         &mut rt::scoped(PositionTickInfo::create()).0,
-                        (*vector_LineTick::op_index(&raw mut entries, i as usize)).line,
+                        (*vector_LineTick::op_index(entries, i as usize)).line,
                     ),
-                    (*vector_LineTick::op_index(&raw mut entries, i as usize)).hit_count as i32,
+                    (*vector_LineTick::op_index(entries, i as usize)).hit_count as i32,
                 ),
             );
             let _line = rt::guard(&raw mut line);
@@ -394,20 +392,20 @@ impl V8ProfilerAgentImpl {
         if !location.to_bool() {
             return;
         }
-        let mut id = rt::room!(String16);
-        Self::nextProfileId(&raw mut id, this);
-        let _id = rt::guard(&raw mut id);
+        rt::local!(id, String16);
+        Self::nextProfileId(id, this);
+        let _id = rt::guard(id);
         {
             rt::temp!(t_1, V8ProfilerAgentImpl_ProfileDescriptor);
-            V8ProfilerAgentImpl_ProfileDescriptor::ctor_String16_ref(t_1.p(), &raw const id, title);
+            V8ProfilerAgentImpl_ProfileDescriptor::ctor_String16_ref(t_1.p(), id, title);
             vector_ProfileDescriptor::push_back(&raw mut (*this).m_startedProfiles, t_1.live());
         }
-        Self::startProfiling(this, &raw const id);
+        Self::startProfiling(this, id);
         {
             rt::temp!(t_2, optional_String16);
             Frontend::consoleProfileStarted(
                 &raw mut (*this).m_frontend,
-                &raw const id,
+                id,
                 currentDebugLocation(V8InspectorSessionImpl::inspector((*this).m_session)),
                 {
                     optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_4c403(t_2.p(), title);
@@ -421,23 +419,23 @@ impl V8ProfilerAgentImpl {
         if !(*this).m_enabled {
             return;
         }
-        let mut id = rt::room!(String16);
-        String16::ctor(&raw mut id);
-        let _id = rt::guard(&raw mut id);
-        let mut resolvedTitle = rt::room!(String16);
-        String16::ctor(&raw mut resolvedTitle);
-        let _resolvedTitle = rt::guard(&raw mut resolvedTitle);
+        rt::local!(id, String16);
+        String16::ctor(id);
+        let _id = rt::guard(id);
+        rt::local!(resolvedTitle, String16);
+        String16::ctor(resolvedTitle);
+        let _resolvedTitle = rt::guard(resolvedTitle);
         // Take last started profile if no title was passed.
         if String16::isEmpty(title) {
             if vector_ProfileDescriptor::empty(&raw const (*this).m_startedProfiles) {
                 return;
             }
             String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut id,
+                id,
                 &raw const (*vector_ProfileDescriptor::back(&raw mut (*this).m_startedProfiles)).m_id,
             );
             String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut resolvedTitle,
+                resolvedTitle,
                 &raw const (*vector_ProfileDescriptor::back(&raw mut (*this).m_startedProfiles)).m_title,
             );
             vector_ProfileDescriptor::pop_back(&raw mut (*this).m_startedProfiles);
@@ -448,9 +446,9 @@ impl V8ProfilerAgentImpl {
                     &raw const (*vector_ProfileDescriptor::op_index(&raw mut (*this).m_startedProfiles, i)).m_title,
                     title,
                 ) {
-                    String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut resolvedTitle, title);
+                    String16::v8_inspector_op_assign_String16_ref_1bcf5(resolvedTitle, title);
                     String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                        &raw mut id,
+                        id,
                         &raw const (*vector_ProfileDescriptor::op_index(&raw mut (*this).m_startedProfiles, i)).m_id,
                     );
                     vector_ProfileDescriptor::erase(
@@ -463,11 +461,11 @@ impl V8ProfilerAgentImpl {
                 }
                 i = i.wrapping_add(1);
             }
-            if String16::isEmpty(&raw const id) {
+            if String16::isEmpty(id) {
                 return;
             }
         }
-        let mut profile = Self::stopProfiling(this, &raw const id, true);
+        let mut profile = Self::stopProfiling(this, id, true);
         let _profile = rt::guard(&raw mut profile);
         if !profile.to_bool() {
             return;
@@ -481,11 +479,11 @@ impl V8ProfilerAgentImpl {
             rt::temp!(t_1, optional_String16);
             Frontend::consoleProfileFinished(
                 &raw mut (*this).m_frontend,
-                &raw const id,
+                id,
                 unique_ptr_Location::new(&raw mut location),
                 unique_ptr_Profile::new(&raw mut profile),
                 {
-                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_1.p(), &raw mut resolvedTitle);
+                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_1.p(), resolvedTitle);
                     t_1.live()
                 },
             );
@@ -983,9 +981,9 @@ pub unsafe fn coverageToProtocol(
                 }
                 j = j.wrapping_add(1);
             }
-            let mut url = rt::room!(String16);
-            String16::ctor(&raw mut url);
-            let _url = rt::guard(&raw mut url);
+            rt::local!(url, String16);
+            String16::ctor(url);
+            let _url = rt::guard(url);
             let mut name = Local_String_::new();
             if MaybeLocal_String_::ToLocal_String_(
                 &Script::SourceURL(v8_Local_Script_dacc5::op_arrow(&raw const script)),
@@ -995,7 +993,7 @@ pub unsafe fn coverageToProtocol(
                 {
                     rt::temp!(t_4, String16);
                     toProtocolString(t_4.p(), isolate, name);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut url, t_4.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_4.live())
                 };
             } else if MaybeLocal_String_::ToLocal_String_(
                 &Script::Name(v8_Local_Script_dacc5::op_arrow(&raw const script)),
@@ -1005,7 +1003,7 @@ pub unsafe fn coverageToProtocol(
                 {
                     rt::temp!(t_5, String16);
                     resourceNameToUrl(t_5.p(), inspector, name);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut url, t_5.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_5.live())
                 };
             }
             {
@@ -1024,7 +1022,7 @@ pub unsafe fn coverageToProtocol(
                                     );
                                     t_6.live()
                                 }),
-                                &raw const url,
+                                url,
                             ),
                             unique_ptr_d8fe::new(&raw mut functions),
                         ),
@@ -1157,23 +1155,23 @@ impl V8ProfilerAgentImpl {
             }
         }
         (*this).m_startedProfilesCount = (*this).m_startedProfilesCount.wrapping_add(1);
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kInspector,
         );
-        let _options = rt::guard(&raw mut options);
+        let _options = rt::guard(options);
         {
             rt::temp!(t_2, CpuProfilingOptions);
             CpuProfiler::StartProfiling_CpuProfilingOptions(
                 (*this).m_profiler,
                 toV8String((*this).m_isolate, title),
                 {
-                    CpuProfilingOptions::ctor(t_2.p(), &raw mut options);
+                    CpuProfilingOptions::ctor(t_2.p(), options);
                     t_2.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),

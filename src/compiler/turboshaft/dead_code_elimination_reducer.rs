@@ -532,7 +532,7 @@ impl DeadCodeAnalysis {
 
     #[inline]
     pub unsafe fn ProcessBlock_0(this: *mut Self, block: *const Block, unprocessed_count: *mut u32) {
-        rt::large!(successors, SmallVector_Block_ptr_4);
+        rt::local!(successors, SmallVector_Block_ptr_4);
         SuccessorBlocks(successors, Block::turboshaft_LastOperation_Graph_ref_const_70277(block, (*this).graph_));
         let _successors = rt::guard(successors);
         let mut control_state = ControlState::Unreachable();

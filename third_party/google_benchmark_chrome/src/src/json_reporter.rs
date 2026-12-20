@@ -153,7 +153,7 @@ pub unsafe fn FormatKV_bool(ret: *mut string, key: *const string, value: bool) {
 }
 
 pub unsafe fn FormatKV_isize(ret: *mut string, key: *const string, value: isize) {
-    rt::large!(ss, stringstream);
+    rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
     // We really want to just dump the integer as-is,
@@ -186,7 +186,7 @@ pub unsafe fn FormatKV_i32(ret: *mut string, key: *const string, value: i32) {
 }
 
 pub unsafe fn FormatKV(ret: *mut string, key: *const string, value: f64) {
-    rt::large!(ss, stringstream);
+    rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
     {
@@ -238,32 +238,32 @@ impl JSONReporter {
     pub unsafe fn ReportContext(this: *mut Self, context: *const BenchmarkReporter_Context) -> bool {
         let out: *mut ostream = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         op_shl_char_traits_i8_i8_ptr(out, c"{\n".as_ptr());
-        let mut inner_indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut inner_indent, 2, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _inner_indent = rt::guard(&raw mut inner_indent);
+        rt::local!(inner_indent, string);
+        string::ctor_0_usize(inner_indent, 2, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _inner_indent = rt::guard(inner_indent);
         // Open context block and print context information.
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const inner_indent),
+            op_shl_i8_char_traits_i8_allocator_i8(out, inner_indent),
             c"\"context\": {\n".as_ptr(),
         );
-        let mut indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _indent = rt::guard(&raw mut indent);
-        let mut walltime_value = rt::room!(string);
-        LocalDateTimeString(&raw mut walltime_value);
-        let _walltime_value = rt::guard(&raw mut walltime_value);
+        rt::local!(indent, string);
+        string::ctor_0_usize(indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _indent = rt::guard(indent);
+        rt::local!(walltime_value, string);
+        LocalDateTimeString(walltime_value);
+        let _walltime_value = rt::guard(walltime_value);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_1.p(),
                         {
                             string::ctor_0(t_2.p(), c"date".as_ptr(), rt::zeroed!(allocator_i8));
                             t_2.live()
                         },
-                        &raw const walltime_value,
+                        walltime_value,
                     );
                     t_1.live()
                 }),
@@ -274,7 +274,7 @@ impl JSONReporter {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_3.p(),
                         {
@@ -293,20 +293,17 @@ impl JSONReporter {
                 rt::temp!(t_6, string);
                 rt::temp!(t_5, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_i8_ptr(
-                                t_5.p(),
-                                {
-                                    string::ctor_0(t_6.p(), c"executable".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_6.live()
-                                },
-                                *BenchmarkReporter_Context_executable_name.p(),
-                            );
-                            t_5.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_i8_ptr(
+                            t_5.p(),
+                            {
+                                string::ctor_0(t_6.p(), c"executable".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_6.live()
+                            },
+                            *BenchmarkReporter_Context_executable_name.p(),
+                        );
+                        t_5.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -316,7 +313,7 @@ impl JSONReporter {
             rt::temp!(t_8, string);
             rt::temp!(t_7, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_7.p(),
                         {
@@ -334,7 +331,7 @@ impl JSONReporter {
             rt::temp!(t_10, string);
             rt::temp!(t_9, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_9.p(),
                         {
@@ -353,24 +350,17 @@ impl JSONReporter {
                 rt::temp!(t_12, string);
                 rt::temp!(t_11, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_bool(
-                                t_11.p(),
-                                {
-                                    string::ctor_0(
-                                        t_12.p(),
-                                        c"cpu_scaling_enabled".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
-                                    );
-                                    t_12.live()
-                                },
-                                (*info).scaling == CPUInfo::ENABLED,
-                            );
-                            t_11.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_bool(
+                            t_11.p(),
+                            {
+                                string::ctor_0(t_12.p(), c"cpu_scaling_enabled".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_12.live()
+                            },
+                            (*info).scaling == CPUInfo::ENABLED,
+                        );
+                        t_11.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -381,61 +371,49 @@ impl JSONReporter {
                 rt::temp!(t_14, string);
                 rt::temp!(t_13, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_bool(
-                                t_13.p(),
-                                {
-                                    string::ctor_0(t_14.p(), c"aslr_enabled".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_14.live()
-                                },
-                                (*sysinfo).ASLRStatus == system_info_aslr::ENABLED,
-                            );
-                            t_13.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_bool(
+                            t_13.p(),
+                            {
+                                string::ctor_0(t_14.p(), c"aslr_enabled".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_14.live()
+                            },
+                            (*sysinfo).ASLRStatus == system_info_aslr::ENABLED,
+                        );
+                        t_13.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
         }
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-            c"\"caches\": [\n".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"caches\": [\n".as_ptr());
         {
             rt::temp!(t_15, string);
             string::ctor_0_usize(t_15.p(), 6, b' ' as i8, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut indent, t_15.live())
+            string::__Cr_op_assign_string_ref_7549b(indent, t_15.live())
         };
-        let mut cache_indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut cache_indent, 8, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _cache_indent = rt::guard(&raw mut cache_indent);
+        rt::local!(cache_indent, string);
+        string::ctor_0_usize(cache_indent, 8, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _cache_indent = rt::guard(cache_indent);
         let mut i: usize = 0;
         while i < vector_CacheInfo::size(&raw const (*info).caches) {
             let CI: *const CPUInfo_CacheInfo = vector_CacheInfo::op_index(&raw const (*info).caches, i);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                c"{\n".as_ptr(),
-            );
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"{\n".as_ptr());
             {
                 rt::temp!(t_17, string);
                 rt::temp!(t_16, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const cache_indent),
-                        {
-                            FormatKV_string_ref(
-                                t_16.p(),
-                                {
-                                    string::ctor_0(t_17.p(), c"type".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_17.live()
-                                },
-                                &raw const (*CI).type_,
-                            );
-                            t_16.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
+                        FormatKV_string_ref(
+                            t_16.p(),
+                            {
+                                string::ctor_0(t_17.p(), c"type".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_17.live()
+                            },
+                            &raw const (*CI).type_,
+                        );
+                        t_16.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -443,20 +421,17 @@ impl JSONReporter {
                 rt::temp!(t_19, string);
                 rt::temp!(t_18, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const cache_indent),
-                        {
-                            FormatKV_isize(
-                                t_18.p(),
-                                {
-                                    string::ctor_0(t_19.p(), c"level".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_19.live()
-                                },
-                                (*CI).level_ as isize,
-                            );
-                            t_18.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
+                        FormatKV_isize(
+                            t_18.p(),
+                            {
+                                string::ctor_0(t_19.p(), c"level".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_19.live()
+                            },
+                            (*CI).level_ as isize,
+                        );
+                        t_18.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -464,20 +439,17 @@ impl JSONReporter {
                 rt::temp!(t_21, string);
                 rt::temp!(t_20, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const cache_indent),
-                        {
-                            FormatKV_isize(
-                                t_20.p(),
-                                {
-                                    string::ctor_0(t_21.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_21.live()
-                                },
-                                (*CI).size as isize,
-                            );
-                            t_20.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
+                        FormatKV_isize(
+                            t_20.p(),
+                            {
+                                string::ctor_0(t_21.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_21.live()
+                            },
+                            (*CI).size as isize,
+                        );
+                        t_20.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -485,24 +457,21 @@ impl JSONReporter {
                 rt::temp!(t_23, string);
                 rt::temp!(t_22, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const cache_indent),
-                        {
-                            FormatKV_isize(
-                                t_22.p(),
-                                {
-                                    string::ctor_0(t_23.p(), c"num_sharing".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_23.live()
-                                },
-                                (*CI).num_sharing as isize,
-                            );
-                            t_22.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
+                        FormatKV_isize(
+                            t_22.p(),
+                            {
+                                string::ctor_0(t_23.p(), c"num_sharing".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_23.live()
+                            },
+                            (*CI).num_sharing as isize,
+                        );
+                        t_22.live()
+                    }),
                     c"\n".as_ptr(),
                 )
             };
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), c"}".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"}".as_ptr());
             if i != vector_CacheInfo::size(&raw const (*info).caches).wrapping_sub(1) {
                 op_shl_char_traits_i8_i8_ptr(out, c",".as_ptr());
             }
@@ -512,13 +481,10 @@ impl JSONReporter {
         {
             rt::temp!(t_24, string);
             string::ctor_0_usize(t_24.p(), 4, b' ' as i8, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut indent, t_24.live())
+            string::__Cr_op_assign_string_ref_7549b(indent, t_24.live())
         };
-        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), c"],\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-            c"\"load_avg\": [".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"],\n".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"load_avg\": [".as_ptr());
         let mut it = vector_f64::begin_const(&raw const (*info).load_avg);
         while !op_eq___wrap_iter_const_f64_ptr_ref(it, vector_f64::end_const(&raw const (*info).load_avg)) {
             ostream::op_shl_f64(out, *__wrap_iter_const_f64_ptr::op_post_inc(&raw mut it, 0).op_deref());
@@ -531,7 +497,7 @@ impl JSONReporter {
             rt::temp!(t_26, string);
             rt::temp!(t_27, string);
             rt::temp!(t_25, string);
-            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_string_ref(
                     t_25.p(),
                     {
@@ -550,7 +516,7 @@ impl JSONReporter {
         {
             rt::temp!(t_29, string);
             rt::temp!(t_28, string);
-            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_i8_ptr(
                     t_28.p(),
                     {
@@ -567,7 +533,7 @@ impl JSONReporter {
         {
             rt::temp!(t_31, string);
             rt::temp!(t_30, string);
-            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+            op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_i32(
                     t_30.p(),
                     {
@@ -590,25 +556,19 @@ impl JSONReporter {
                 op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
                 {
                     rt::temp!(t_32, string);
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_string_ref(t_32.p(), &raw const (*kv).first, &raw const (*kv).second);
-                            t_32.live()
-                        },
-                    )
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_string_ref(t_32.p(), &raw const (*kv).first, &raw const (*kv).second);
+                        t_32.live()
+                    })
                 };
                 __map_iterator_5ad6::__Cr_op_inc_cbe74(&raw mut begin_1);
             }
         }
         op_shl_char_traits_i8_i8_ptr(out, c"\n".as_ptr());
         // Close context block and open the list of benchmarks.
+        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, inner_indent), c"},\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const inner_indent),
-            c"},\n".as_ptr(),
-        );
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const inner_indent),
+            op_shl_i8_char_traits_i8_allocator_i8(out, inner_indent),
             c"\"benchmarks\": [\n".as_ptr(),
         );
         true
@@ -622,9 +582,9 @@ impl JSONReporter {
         if vector_Run::empty(reports) {
             return;
         }
-        let mut indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _indent = rt::guard(&raw mut indent);
+        rt::local!(indent, string);
+        string::ctor_0_usize(indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _indent = rt::guard(indent);
         let out: *mut ostream = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         if !(*this).first_report_ {
             op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
@@ -632,12 +592,9 @@ impl JSONReporter {
         (*this).first_report_ = false;
         let mut it = vector_Run::begin_const(reports);
         while !op_eq(it, vector_Run::end_const(reports)) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                c"{\n".as_ptr(),
-            );
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"{\n".as_ptr());
             Self::PrintRunData(this, it.op_deref());
-            op_shl_char_traits_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), b'}' as i8);
+            op_shl_char_traits_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), b'}' as i8);
             let mut it_cp = it;
             let p_1 = __wrap_iter_const_Run_ptr::op_inc(&raw mut it_cp) as *const __wrap_iter_const_Run_ptr;
             let a_2 = vector_Run::end_const(reports);
@@ -657,16 +614,16 @@ impl JSONReporter {
     }
 
     pub unsafe fn PrintRunData(this: *mut Self, run: *const BenchmarkReporter_Run) {
-        let mut indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut indent, 6, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _indent = rt::guard(&raw mut indent);
+        rt::local!(indent, string);
+        string::ctor_0_usize(indent, 6, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _indent = rt::guard(indent);
         let out: *mut ostream = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_1, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_1.p(),
                         {
@@ -687,7 +644,7 @@ impl JSONReporter {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_4.p(),
                         {
@@ -705,7 +662,7 @@ impl JSONReporter {
             rt::temp!(t_7, string);
             rt::temp!(t_6, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_6.p(),
                         {
@@ -724,7 +681,7 @@ impl JSONReporter {
             rt::temp!(t_10, string);
             rt::temp!(t_8, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_8.p(),
                         {
@@ -746,7 +703,7 @@ impl JSONReporter {
             let mut t_13 = rt::room!(JSONReporter_PrintRunData_Lambda_259);
             rt::temp!(t_11, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_i8_ptr(
                         t_11.p(),
                         {
@@ -767,7 +724,7 @@ impl JSONReporter {
             rt::temp!(t_15, string);
             rt::temp!(t_14, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_14.p(),
                         {
@@ -786,20 +743,17 @@ impl JSONReporter {
                 rt::temp!(t_17, string);
                 rt::temp!(t_16, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_isize(
-                                t_16.p(),
-                                {
-                                    string::ctor_0(t_17.p(), c"repetition_index".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_17.live()
-                                },
-                                (*run).repetition_index,
-                            );
-                            t_16.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_isize(
+                            t_16.p(),
+                            {
+                                string::ctor_0(t_17.p(), c"repetition_index".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_17.live()
+                            },
+                            (*run).repetition_index,
+                        );
+                        t_16.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -808,7 +762,7 @@ impl JSONReporter {
             rt::temp!(t_19, string);
             rt::temp!(t_18, string);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_18.p(),
                         {
@@ -827,20 +781,17 @@ impl JSONReporter {
                 rt::temp!(t_21, string);
                 rt::temp!(t_20, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_string_ref(
-                                t_20.p(),
-                                {
-                                    string::ctor_0(t_21.p(), c"aggregate_name".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_21.live()
-                                },
-                                &raw const (*run).aggregate_name,
-                            );
-                            t_20.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_string_ref(
+                            t_20.p(),
+                            {
+                                string::ctor_0(t_21.p(), c"aggregate_name".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_21.live()
+                            },
+                            &raw const (*run).aggregate_name,
+                        );
+                        t_20.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -849,23 +800,20 @@ impl JSONReporter {
                 let mut t_24 = rt::room!(JSONReporter_PrintRunData_Lambda_276);
                 rt::temp!(t_22, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_i8_ptr(
-                                t_22.p(),
-                                {
-                                    string::ctor_0(t_23.p(), c"aggregate_unit".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_23.live()
-                                },
-                                JSONReporter_PrintRunData_Lambda_276::call({
-                                    t_24 = JSONReporter_PrintRunData_Lambda_276 { run };
-                                    &raw const t_24
-                                }),
-                            );
-                            t_22.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_i8_ptr(
+                            t_22.p(),
+                            {
+                                string::ctor_0(t_23.p(), c"aggregate_unit".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_23.live()
+                            },
+                            JSONReporter_PrintRunData_Lambda_276::call({
+                                t_24 = JSONReporter_PrintRunData_Lambda_276 { run };
+                                &raw const t_24
+                            }),
+                        );
+                        t_22.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -875,20 +823,17 @@ impl JSONReporter {
                 rt::temp!(t_26, string);
                 rt::temp!(t_25, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_bool(
-                                t_25.p(),
-                                {
-                                    string::ctor_0(t_26.p(), c"error_occurred".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_26.live()
-                                },
-                                true,
-                            );
-                            t_25.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_bool(
+                            t_25.p(),
+                            {
+                                string::ctor_0(t_26.p(), c"error_occurred".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_26.live()
+                            },
+                            true,
+                        );
+                        t_25.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -896,20 +841,17 @@ impl JSONReporter {
                 rt::temp!(t_28, string);
                 rt::temp!(t_27, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_string_ref(
-                                t_27.p(),
-                                {
-                                    string::ctor_0(t_28.p(), c"error_message".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_28.live()
-                                },
-                                &raw const (*run).skip_message,
-                            );
-                            t_27.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_string_ref(
+                            t_27.p(),
+                            {
+                                string::ctor_0(t_28.p(), c"error_message".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_28.live()
+                            },
+                            &raw const (*run).skip_message,
+                        );
+                        t_27.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -918,20 +860,17 @@ impl JSONReporter {
                 rt::temp!(t_30, string);
                 rt::temp!(t_29, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_bool(
-                                t_29.p(),
-                                {
-                                    string::ctor_0(t_30.p(), c"skipped".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_30.live()
-                                },
-                                true,
-                            );
-                            t_29.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_bool(
+                            t_29.p(),
+                            {
+                                string::ctor_0(t_30.p(), c"skipped".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_30.live()
+                            },
+                            true,
+                        );
+                        t_29.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -939,20 +878,17 @@ impl JSONReporter {
                 rt::temp!(t_32, string);
                 rt::temp!(t_31, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_string_ref(
-                                t_31.p(),
-                                {
-                                    string::ctor_0(t_32.p(), c"skip_message".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_32.live()
-                                },
-                                &raw const (*run).skip_message,
-                            );
-                            t_31.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_string_ref(
+                            t_31.p(),
+                            {
+                                string::ctor_0(t_32.p(), c"skip_message".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_32.live()
+                            },
+                            &raw const (*run).skip_message,
+                        );
+                        t_31.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -962,20 +898,17 @@ impl JSONReporter {
                 rt::temp!(t_34, string);
                 rt::temp!(t_33, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_isize(
-                                t_33.p(),
-                                {
-                                    string::ctor_0(t_34.p(), c"iterations".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_34.live()
-                                },
-                                (*run).iterations,
-                            );
-                            t_33.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_isize(
+                            t_33.p(),
+                            {
+                                string::ctor_0(t_34.p(), c"iterations".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_34.live()
+                            },
+                            (*run).iterations,
+                        );
+                        t_33.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -984,90 +917,75 @@ impl JSONReporter {
                     rt::temp!(t_36, string);
                     rt::temp!(t_35, string);
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                            {
-                                FormatKV(
-                                    t_35.p(),
-                                    {
-                                        string::ctor_0(t_36.p(), c"real_time".as_ptr(), rt::zeroed!(allocator_i8));
-                                        t_36.live()
-                                    },
-                                    BenchmarkReporter_Run::GetAdjustedRealTime(run),
-                                );
-                                t_35.live()
-                            },
-                        ),
+                        op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                            FormatKV(
+                                t_35.p(),
+                                {
+                                    string::ctor_0(t_36.p(), c"real_time".as_ptr(), rt::zeroed!(allocator_i8));
+                                    t_36.live()
+                                },
+                                BenchmarkReporter_Run::GetAdjustedRealTime(run),
+                            );
+                            t_35.live()
+                        }),
                         c",\n".as_ptr(),
                     )
                 };
                 {
                     rt::temp!(t_38, string);
                     rt::temp!(t_37, string);
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV(
-                                t_37.p(),
-                                {
-                                    string::ctor_0(t_38.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_38.live()
-                                },
-                                BenchmarkReporter_Run::GetAdjustedCPUTime(run),
-                            );
-                            t_37.live()
-                        },
-                    )
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV(
+                            t_37.p(),
+                            {
+                                string::ctor_0(t_38.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_38.live()
+                            },
+                            BenchmarkReporter_Run::GetAdjustedCPUTime(run),
+                        );
+                        t_37.live()
+                    })
                 };
             } else {
                 {
                     rt::temp!(t_40, string);
                     rt::temp!(t_39, string);
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                            {
-                                FormatKV(
-                                    t_39.p(),
-                                    {
-                                        string::ctor_0(t_40.p(), c"real_time".as_ptr(), rt::zeroed!(allocator_i8));
-                                        t_40.live()
-                                    },
-                                    (*run).real_accumulated_time,
-                                );
-                                t_39.live()
-                            },
-                        ),
+                        op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                            FormatKV(
+                                t_39.p(),
+                                {
+                                    string::ctor_0(t_40.p(), c"real_time".as_ptr(), rt::zeroed!(allocator_i8));
+                                    t_40.live()
+                                },
+                                (*run).real_accumulated_time,
+                            );
+                            t_39.live()
+                        }),
                         c",\n".as_ptr(),
                     )
                 };
                 {
                     rt::temp!(t_42, string);
                     rt::temp!(t_41, string);
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV(
-                                t_41.p(),
-                                {
-                                    string::ctor_0(t_42.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_42.live()
-                                },
-                                (*run).cpu_accumulated_time,
-                            );
-                            t_41.live()
-                        },
-                    )
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV(
+                            t_41.p(),
+                            {
+                                string::ctor_0(t_42.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_42.live()
+                            },
+                            (*run).cpu_accumulated_time,
+                        );
+                        t_41.live()
+                    })
                 };
             }
             {
                 rt::temp!(t_44, string);
                 rt::temp!(t_43, string);
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()),
-                        &raw const indent,
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_i8_ptr(
                             t_43.p(),
@@ -1086,20 +1004,17 @@ impl JSONReporter {
                 rt::temp!(t_46, string);
                 rt::temp!(t_45, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV(
-                                t_45.p(),
-                                {
-                                    string::ctor_0(t_46.p(), c"cpu_coefficient".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_46.live()
-                                },
-                                BenchmarkReporter_Run::GetAdjustedCPUTime(run),
-                            );
-                            t_45.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV(
+                            t_45.p(),
+                            {
+                                string::ctor_0(t_46.p(), c"cpu_coefficient".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_46.live()
+                            },
+                            BenchmarkReporter_Run::GetAdjustedCPUTime(run),
+                        );
+                        t_45.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -1107,20 +1022,17 @@ impl JSONReporter {
                 rt::temp!(t_48, string);
                 rt::temp!(t_47, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV(
-                                t_47.p(),
-                                {
-                                    string::ctor_0(t_48.p(), c"real_coefficient".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_48.live()
-                                },
-                                BenchmarkReporter_Run::GetAdjustedRealTime(run),
-                            );
-                            t_47.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV(
+                            t_47.p(),
+                            {
+                                string::ctor_0(t_48.p(), c"real_coefficient".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_48.live()
+                            },
+                            BenchmarkReporter_Run::GetAdjustedRealTime(run),
+                        );
+                        t_47.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
@@ -1129,30 +1041,27 @@ impl JSONReporter {
                 rt::temp!(t_51, string);
                 rt::temp!(t_49, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
-                        {
-                            FormatKV_string_ref(
-                                t_49.p(),
-                                {
-                                    string::ctor_0(t_50.p(), c"big_o".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_50.live()
-                                },
-                                {
-                                    GetBigOString(t_51.p(), (*run).complexity);
-                                    t_51.live()
-                                },
-                            );
-                            t_49.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
+                        FormatKV_string_ref(
+                            t_49.p(),
+                            {
+                                string::ctor_0(t_50.p(), c"big_o".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_50.live()
+                            },
+                            {
+                                GetBigOString(t_51.p(), (*run).complexity);
+                                t_51.live()
+                            },
+                        );
+                        t_49.live()
+                    }),
                     c",\n".as_ptr(),
                 )
             };
             {
                 rt::temp!(t_53, string);
                 rt::temp!(t_52, string);
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_i8_ptr(
                         t_52.p(),
                         {
@@ -1168,7 +1077,7 @@ impl JSONReporter {
             {
                 rt::temp!(t_55, string);
                 rt::temp!(t_54, string);
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
+                op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV(
                         t_54.p(),
                         {
@@ -1188,10 +1097,7 @@ impl JSONReporter {
             {
                 rt::temp!(t_56, string);
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()),
-                        &raw const indent,
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV(t_56.p(), &raw const (*c).first, *Counter::to_f64_ref_const(&raw const (*c).second));
                         t_56.live()
@@ -1206,10 +1112,7 @@ impl JSONReporter {
                 rt::temp!(t_58, string);
                 rt::temp!(t_57, string);
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()),
-                        &raw const indent,
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV(
                             t_57.p(),
@@ -1227,10 +1130,7 @@ impl JSONReporter {
                 rt::temp!(t_60, string);
                 rt::temp!(t_59, string);
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()),
-                        &raw const indent,
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_isize(
                             t_59.p(),
@@ -1244,7 +1144,7 @@ impl JSONReporter {
                     },
                 )
             };
-            let report_if_present = JSONReporter_PrintRunData_Lambda_329 { out, indent: &raw mut indent };
+            let report_if_present = JSONReporter_PrintRunData_Lambda_329 { out, indent };
             {
                 rt::temp!(t_61, string);
                 string::ctor_0(t_61.p(), c"total_allocated_bytes".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1269,10 +1169,7 @@ impl JSONReporter {
                 rt::temp!(t_64, string);
                 rt::temp!(t_63, string);
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()),
-                        &raw const indent,
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_string_ref(
                             t_63.p(),
@@ -1358,22 +1255,19 @@ impl JSONReporter_PrintRunData_Lambda_329 {
 impl JSONReporter {
     pub unsafe fn List(this: *mut Self, benchmarks: *const vector_BenchmarkInstance) {
         let out: *mut ostream = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
-        let mut inner_indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut inner_indent, 2, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _inner_indent = rt::guard(&raw mut inner_indent);
-        let mut indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _indent = rt::guard(&raw mut indent);
-        let mut entry_indent = rt::room!(string);
-        string::ctor_0_usize(&raw mut entry_indent, 6, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _entry_indent = rt::guard(&raw mut entry_indent);
+        rt::local!(inner_indent, string);
+        string::ctor_0_usize(inner_indent, 2, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _inner_indent = rt::guard(inner_indent);
+        rt::local!(indent, string);
+        string::ctor_0_usize(indent, 4, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _indent = rt::guard(indent);
+        rt::local!(entry_indent, string);
+        string::ctor_0_usize(entry_indent, 6, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _entry_indent = rt::guard(entry_indent);
         // Mirror the structure of the regular output so that consumers can read
         // the names from the same "benchmarks" array in both modes.
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(out, c"{\n".as_ptr()),
-                &raw const inner_indent,
-            ),
+            op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c"{\n".as_ptr()), inner_indent),
             c"\"benchmarks\": [".as_ptr(),
         );
         let mut first: bool = true;
@@ -1384,7 +1278,7 @@ impl JSONReporter {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(out, if first { c"\n".as_ptr() } else { c",\n".as_ptr() }),
-                    &raw const indent,
+                    indent,
                 ),
                 c"{\n".as_ptr(),
             );
@@ -1393,34 +1287,28 @@ impl JSONReporter {
                 rt::temp!(t_3, string);
                 rt::temp!(t_1, string);
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_i8_char_traits_i8_allocator_i8(out, &raw const entry_indent),
-                        {
-                            FormatKV_string_ref(
-                                t_1.p(),
-                                {
-                                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
-                                    t_2.live()
-                                },
-                                {
-                                    BenchmarkName::str_(t_3.p(), BenchmarkInstance::name(benchmark));
-                                    t_3.live()
-                                },
-                            );
-                            t_1.live()
-                        },
-                    ),
+                    op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, entry_indent), {
+                        FormatKV_string_ref(
+                            t_1.p(),
+                            {
+                                string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                                t_2.live()
+                            },
+                            {
+                                BenchmarkName::str_(t_3.p(), BenchmarkInstance::name(benchmark));
+                                t_3.live()
+                            },
+                        );
+                        t_1.live()
+                    }),
                     c"\n".as_ptr(),
                 )
             };
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), c"}".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"}".as_ptr());
             first = false;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(out, c"\n".as_ptr()),
-                &raw const inner_indent,
-            ),
+            op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c"\n".as_ptr()), inner_indent),
             c"]\n}\n".as_ptr(),
         );
     }

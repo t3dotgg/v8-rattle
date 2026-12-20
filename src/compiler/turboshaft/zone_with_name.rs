@@ -917,85 +917,85 @@ impl ZoneWithName_9e7f {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneWithName_9258 {
+pub struct ZoneWithName_99e1 {
     // NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
-impl rt::Destroy for ZoneWithName_9258 {
+impl rt::Destroy for ZoneWithName_99e1 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName_9258) { ZoneWithName_9258::dtor(this) }
+    unsafe fn destroy(this: *mut ZoneWithName_99e1) { ZoneWithName_99e1::dtor(this) }
 }
 
-impl ZoneWithName_9258 {
+impl ZoneWithName_99e1 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneStats_Scope::dtor(&raw mut (*this).scope_); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneWithName_48d7 {
+pub struct ZoneWithName_038d {
     // NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
-impl rt::Destroy for ZoneWithName_48d7 {
+impl rt::Destroy for ZoneWithName_038d {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName_48d7) { ZoneWithName_48d7::dtor(this) }
+    unsafe fn destroy(this: *mut ZoneWithName_038d) { ZoneWithName_038d::dtor(this) }
 }
 
-impl ZoneWithName_48d7 {
+impl ZoneWithName_038d {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneStats_Scope::dtor(&raw mut (*this).scope_); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneWithName_bc65 {
+pub struct ZoneWithName_98c3 {
     // NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
-impl rt::Destroy for ZoneWithName_bc65 {
+impl rt::Destroy for ZoneWithName_98c3 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName_bc65) { ZoneWithName_bc65::dtor(this) }
+    unsafe fn destroy(this: *mut ZoneWithName_98c3) { ZoneWithName_98c3::dtor(this) }
 }
 
-impl ZoneWithName_bc65 {
+impl ZoneWithName_98c3 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneStats_Scope::dtor(&raw mut (*this).scope_); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneWithName_86d5 {
+pub struct ZoneWithName_8dad {
     // NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
-impl rt::Destroy for ZoneWithName_86d5 {
+impl rt::Destroy for ZoneWithName_8dad {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName_86d5) { ZoneWithName_86d5::dtor(this) }
+    unsafe fn destroy(this: *mut ZoneWithName_8dad) { ZoneWithName_8dad::dtor(this) }
 }
 
-impl ZoneWithName_86d5 {
+impl ZoneWithName_8dad {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneStats_Scope::dtor(&raw mut (*this).scope_); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneWithName_5a54 {
+pub struct ZoneWithName_53a8 {
     // NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
-impl rt::Destroy for ZoneWithName_5a54 {
+impl rt::Destroy for ZoneWithName_53a8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName_5a54) { ZoneWithName_5a54::dtor(this) }
+    unsafe fn destroy(this: *mut ZoneWithName_53a8) { ZoneWithName_53a8::dtor(this) }
 }
 
-impl ZoneWithName_5a54 {
+impl ZoneWithName_53a8 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneStats_Scope::dtor(&raw mut (*this).scope_); }
 }
@@ -1364,35 +1364,35 @@ impl ZoneWithName_9e7f {
     }
 }
 
-impl ZoneWithName_9258 {
+impl ZoneWithName_99e1 {
     #[inline]
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope_: ZoneStats_Scope::new(pool, name, support_zone_compression) }
     }
 }
 
-impl ZoneWithName_48d7 {
+impl ZoneWithName_038d {
     #[inline]
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope_: ZoneStats_Scope::new(pool, name, support_zone_compression) }
     }
 }
 
-impl ZoneWithName_bc65 {
+impl ZoneWithName_98c3 {
     #[inline]
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope_: ZoneStats_Scope::new(pool, name, support_zone_compression) }
     }
 }
 
-impl ZoneWithName_86d5 {
+impl ZoneWithName_8dad {
     #[inline]
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope_: ZoneStats_Scope::new(pool, name, support_zone_compression) }
     }
 }
 
-impl ZoneWithName_5a54 {
+impl ZoneWithName_53a8 {
     #[inline]
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope_: ZoneStats_Scope::new(pool, name, support_zone_compression) }
@@ -1710,27 +1710,27 @@ impl ZoneWithName_9e7f {
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
 
-impl ZoneWithName_9258 {
+impl ZoneWithName_99e1 {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
 
-impl ZoneWithName_48d7 {
+impl ZoneWithName_038d {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
 
-impl ZoneWithName_bc65 {
+impl ZoneWithName_98c3 {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
 
-impl ZoneWithName_86d5 {
+impl ZoneWithName_8dad {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
 
-impl ZoneWithName_5a54 {
+impl ZoneWithName_53a8 {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 }
@@ -1995,27 +1995,27 @@ impl ZoneWithName_9e7f {
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }
 
-impl ZoneWithName_9258 {
+impl ZoneWithName_99e1 {
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }
 
-impl ZoneWithName_48d7 {
+impl ZoneWithName_038d {
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }
 
-impl ZoneWithName_bc65 {
+impl ZoneWithName_98c3 {
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }
 
-impl ZoneWithName_86d5 {
+impl ZoneWithName_8dad {
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }
 
-impl ZoneWithName_5a54 {
+impl ZoneWithName_53a8 {
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 }

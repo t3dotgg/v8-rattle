@@ -83,15 +83,15 @@ impl StartupDeserializer {
         if (*v8_flags.p()).profile_deserialization.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
         }
-        let mut histogram_timer = rt::room!(NestedTimedHistogramScope);
+        rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut histogram_timer,
+            histogram_timer,
             Counters::snapshot_deserialize_isolate(Isolate::counters(Deserializer_Isolate::isolate(
                 this as *const Deserializer_Isolate,
             ))),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _histogram_timer = rt::guard(&raw mut histogram_timer);
+        let _histogram_timer = rt::guard(histogram_timer);
         let _scope = rt::scoped(HandleScope::new(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)));
         Self::DeserializeAndCheckExternalReferenceTable(this);
         Heap::IterateSmiRoots(

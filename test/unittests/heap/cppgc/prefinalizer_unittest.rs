@@ -362,15 +362,15 @@ impl PrefinalizerTest_PrefinalizerNotCalledOnLiveObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         *GCed_prefinalizer_callcount.p() = 0;
         {
-            let mut object = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_4422b);
+            rt::local!(object, internal_BasicPersistent_GCed_StrongPersistentPolicy_4422b);
             internal_BasicPersistent_GCed_StrongPersistentPolicy_4422b::ctor(
-                &raw mut object,
+                object,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d36bd(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1c341.p() }),
             );
-            let _object = rt::guard(&raw mut object);
+            let _object = rt::guard(object);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -825,15 +825,15 @@ impl PrefinalizerTest_PrefinalizerNotCalledOnLiveMixinObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         *Mixin_prefinalizer_callcount.p() = 0;
         {
-            let mut object = rt::room!(BasicPersistent_GCedWithMixin_729c);
+            rt::local!(object, BasicPersistent_GCedWithMixin_729c);
             BasicPersistent_GCedWithMixin_729c::ctor(
-                &raw mut object,
+                object,
                 cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_1323f(
                     TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 ),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_eb294.p() }),
             );
-            let _object = rt::guard(&raw mut object);
+            let _object = rt::guard(object);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -1846,9 +1846,9 @@ impl PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut root = rt::room!(BasicPersistent_LinkedNode_5302);
+        rt::local!(root, BasicPersistent_LinkedNode_5302);
         BasicPersistent_LinkedNode_5302::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_LinkedNode_LinkedNode_ptr(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &mut MakeGarbageCollected_LinkedNode_LinkedNode_ptr(
@@ -1861,15 +1861,15 @@ impl PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f2be5.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         rt::check!(
-            !LinkedNode::next(BasicPersistent_LinkedNode_5302::op_arrow(&raw const root)).is_null(),
+            !LinkedNode::next(BasicPersistent_LinkedNode_5302::op_arrow(root)).is_null(),
             V8_Fatal,
             c"root->next()"
         );
         MakeGarbageCollected_f1a5(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut BasicPersistent_LinkedNode_5302::Get(&raw const root),
+            &mut BasicPersistent_LinkedNode_5302::Get(root),
         );
         TestWithHeap::PreciseGC(&raw mut (*this).base.base);
     }

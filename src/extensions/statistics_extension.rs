@@ -502,16 +502,16 @@ impl StatisticsExtension {
         let mut reloc_info_total: i32 = 0;
         let mut source_position_table_total: i32 = 0;
         {
-            let mut iterator = rt::room!(HeapObjectIterator);
+            rt::local!(iterator, HeapObjectIterator);
             HeapObjectIterator::ctor(
-                &raw mut iterator,
+                iterator,
                 crate::src::execution::isolate::Isolate::heap(
                     FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate
                 ),
                 HeapObjectIterator::kNoFiltering,
             );
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+            let _iterator = rt::guard(iterator);
+            let mut obj = HeapObjectIterator::Next(iterator);
             while !obj.is_null() {
                 'next: {
                     let mut maybe_source_positions = Tagged_Object::new();
@@ -572,7 +572,7 @@ impl StatisticsExtension {
                         ),
                     );
                 }
-                obj = HeapObjectIterator::Next(&raw mut iterator);
+                obj = HeapObjectIterator::Next(iterator);
             }
         }
         AddNumber(

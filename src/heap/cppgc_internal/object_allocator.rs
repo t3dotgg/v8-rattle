@@ -247,13 +247,13 @@ impl ObjectAllocator {
             if result.is_null() {
                 let last_alloc_status =
                     BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::Instance()));
-                let mut suffix = rt::room!(string);
+                rt::local!(suffix, string);
                 string::ctor_0(
-                    &raw mut suffix,
+                    suffix,
                     BoundedPageAllocator::AllocationStatusToString(last_alloc_status),
                     rt::zeroed!(allocator_i8),
                 );
-                let _suffix = rt::guard(&raw mut suffix);
+                let _suffix = rt::guard(suffix);
                 {
                     rt::temp!(t_1, string);
                     FatalOutOfMemoryHandler::call(
@@ -262,7 +262,7 @@ impl ObjectAllocator {
                             op_add_i8_char_traits_i8_allocator_i8(
                                 t_1.p(),
                                 c"Oilpan: Large allocation. ".as_ptr(),
-                                &raw const suffix,
+                                suffix,
                             );
                             t_1.live()
                         },
@@ -310,23 +310,19 @@ impl ObjectAllocator {
         if !success {
             let last_alloc_status =
                 BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::Instance()));
-            let mut suffix = rt::room!(string);
+            rt::local!(suffix, string);
             string::ctor_0(
-                &raw mut suffix,
+                suffix,
                 BoundedPageAllocator::AllocationStatusToString(last_alloc_status),
                 rt::zeroed!(allocator_i8),
             );
-            let _suffix_2 = rt::guard(&raw mut suffix);
+            let _suffix_2 = rt::guard(suffix);
             {
                 rt::temp!(t_2, string);
                 FatalOutOfMemoryHandler::call(
                     (*this).oom_handler_,
                     {
-                        op_add_i8_char_traits_i8_allocator_i8(
-                            t_2.p(),
-                            c"Oilpan: Normal allocation. ".as_ptr(),
-                            &raw const suffix,
-                        );
+                        op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"Oilpan: Normal allocation. ".as_ptr(), suffix);
                         t_2.live()
                     },
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f36a2.p() }),

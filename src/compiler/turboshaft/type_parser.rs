@@ -36,10 +36,10 @@ impl TypeParser {
                 return {
                     let mut t_2 = rt::room!(optional_Word32Type);
                     {
-                        let mut v_1 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_1, __Cr_optional_Type_50ef7);
                         t_2 = Self::ParseSet_Word32Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Word32Type_0(&raw mut v_1, &raw mut t_2);
-                        v_1
+                        __Cr_optional_Type_50ef7::ctor_Word32Type_0(v_1, &raw mut t_2);
+                        *v_1
                     }
                 };
             }
@@ -47,10 +47,10 @@ impl TypeParser {
                 return {
                     let mut t_4 = rt::room!(optional_Word32Type);
                     {
-                        let mut v_3 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_3, __Cr_optional_Type_50ef7);
                         t_4 = Self::ParseRange_Word32Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Word32Type_0(&raw mut v_3, &raw mut t_4);
-                        v_3
+                        __Cr_optional_Type_50ef7::ctor_Word32Type_0(v_3, &raw mut t_4);
+                        *v_3
                     }
                 };
             }
@@ -60,10 +60,10 @@ impl TypeParser {
                 return {
                     let mut t_6 = rt::room!(optional_Word64Type);
                     {
-                        let mut v_5 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_5, __Cr_optional_Type_50ef7);
                         t_6 = Self::ParseSet_Word64Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Word64Type_0(&raw mut v_5, &raw mut t_6);
-                        v_5
+                        __Cr_optional_Type_50ef7::ctor_Word64Type_0(v_5, &raw mut t_6);
+                        *v_5
                     }
                 };
             }
@@ -71,10 +71,10 @@ impl TypeParser {
                 return {
                     let mut t_8 = rt::room!(optional_Word64Type);
                     {
-                        let mut v_7 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_7, __Cr_optional_Type_50ef7);
                         t_8 = Self::ParseRange_Word64Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Word64Type_0(&raw mut v_7, &raw mut t_8);
-                        v_7
+                        __Cr_optional_Type_50ef7::ctor_Word64Type_0(v_7, &raw mut t_8);
+                        *v_7
                     }
                 };
             }
@@ -85,10 +85,10 @@ impl TypeParser {
                 return {
                     let mut t_10 = rt::room!(optional_Float32Type);
                     {
-                        let mut v_9 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_9, __Cr_optional_Type_50ef7);
                         t_10 = Self::ParseSet_Float32Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Float32Type_0(&raw mut v_9, &raw mut t_10);
-                        v_9
+                        __Cr_optional_Type_50ef7::ctor_Float32Type_0(v_9, &raw mut t_10);
+                        *v_9
                     }
                 };
             }
@@ -96,10 +96,10 @@ impl TypeParser {
                 return {
                     let mut t_12 = rt::room!(optional_Float32Type);
                     {
-                        let mut v_11 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_11, __Cr_optional_Type_50ef7);
                         t_12 = Self::ParseRange_Float32Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Float32Type_0(&raw mut v_11, &raw mut t_12);
-                        v_11
+                        __Cr_optional_Type_50ef7::ctor_Float32Type_0(v_11, &raw mut t_12);
+                        *v_11
                     }
                 };
             }
@@ -112,10 +112,10 @@ impl TypeParser {
                 return {
                     let mut t_14 = rt::room!(optional_Float64Type);
                     {
-                        let mut v_13 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_13, __Cr_optional_Type_50ef7);
                         t_14 = Self::ParseSet_Float64Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Float64Type_0(&raw mut v_13, &raw mut t_14);
-                        v_13
+                        __Cr_optional_Type_50ef7::ctor_Float64Type_0(v_13, &raw mut t_14);
+                        *v_13
                     }
                 };
             }
@@ -123,10 +123,10 @@ impl TypeParser {
                 return {
                     let mut t_16 = rt::room!(optional_Float64Type);
                     {
-                        let mut v_15 = rt::room!(__Cr_optional_Type_50ef7);
+                        rt::local!(v_15, __Cr_optional_Type_50ef7);
                         t_16 = Self::ParseRange_Float64Type(this);
-                        __Cr_optional_Type_50ef7::ctor_Float64Type_0(&raw mut v_15, &raw mut t_16);
-                        v_15
+                        __Cr_optional_Type_50ef7::ctor_Float64Type_0(v_15, &raw mut t_16);
+                        *v_15
                     }
                 };
             }
@@ -581,15 +581,15 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        let mut s = rt::room!(string);
+        rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(
-            &raw mut s,
+            s,
             (*this).str_.__Cr_cbegin_const_099d7().op_add((*this).pos_ as isize),
             (*this).str_.__Cr_cend_const_5fcbd(),
             rt::zeroed!(allocator_i8),
         );
-        let _s = rt::guard(&raw mut s);
-        let result: f64 = stod(&raw const s, &raw mut read);
+        let _s = rt::guard(s);
+        let result: f64 = stod(s, &raw mut read);
         if read == 0 {
             return optional_f64::new_nullopt_t(nullopt);
         }
@@ -602,15 +602,15 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        let mut s = rt::room!(string);
+        rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(
-            &raw mut s,
+            s,
             (*this).str_.__Cr_cbegin_const_099d7().op_add((*this).pos_ as isize),
             (*this).str_.__Cr_cend_const_5fcbd(),
             rt::zeroed!(allocator_i8),
         );
-        let _s = rt::guard(&raw mut s);
-        let result: f32 = stof(&raw const s, &raw mut read);
+        let _s = rt::guard(s);
+        let result: f32 = stof(s, &raw mut read);
         if read == 0 {
             return optional_f32::new_nullopt_t(nullopt);
         }
@@ -623,15 +623,15 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        let mut s = rt::room!(string);
+        rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(
-            &raw mut s,
+            s,
             (*this).str_.__Cr_cbegin_const_099d7().op_add((*this).pos_ as isize),
             (*this).str_.__Cr_cend_const_5fcbd(),
             rt::zeroed!(allocator_i8),
         );
-        let _s = rt::guard(&raw mut s);
-        let result: u32 = stoul(&raw const s, &raw mut read, 10) as u32;
+        let _s = rt::guard(s);
+        let result: u32 = stoul(s, &raw mut read, 10) as u32;
         if read == 0 {
             return optional_u32::new_nullopt_t(nullopt);
         }
@@ -644,15 +644,15 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        let mut s = rt::room!(string);
+        rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(
-            &raw mut s,
+            s,
             (*this).str_.__Cr_cbegin_const_099d7().op_add((*this).pos_ as isize),
             (*this).str_.__Cr_cend_const_5fcbd(),
             rt::zeroed!(allocator_i8),
         );
-        let _s = rt::guard(&raw mut s);
-        let result: usize = stoull(&raw const s, &raw mut read, 10) as usize;
+        let _s = rt::guard(s);
+        let result: usize = stoull(s, &raw mut read, 10) as usize;
         if read == 0 {
             return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
         }

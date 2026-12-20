@@ -64,13 +64,13 @@ pub const kMaxStackSlots: u32 = (4 * KB / kSystemPointerSize) as u32;
 pub unsafe fn PrintGraph(graph: *mut Graph, condition: bool, phase: MaglevPhase) {
     let info = Graph::compilation_info(graph);
     if condition && MaglevCompilationInfo::is_tracing_enabled(info) {
-        let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
+        rt::local!(unparked_scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(
-            &raw mut unparked_scope,
+            unparked_scope,
             JSHeapBroker::local_isolate(Graph::broker(graph)),
             true,
         );
-        let _unparked_scope = rt::guard(&raw mut unparked_scope);
+        let _unparked_scope = rt::guard(unparked_scope);
         ostream::__Cr_op_shl_fn_54236(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -84,13 +84,13 @@ pub unsafe fn PrintGraph(graph: *mut Graph, condition: bool, phase: MaglevPhase)
         crate::src::maglev::maglev_graph_printer::PrintGraph(cout.p(), graph, phase);
     }
     if MaglevCompilationInfo::trace_json_enabled(info) {
-        let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
+        rt::local!(unparked_scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(
-            &raw mut unparked_scope,
+            unparked_scope,
             JSHeapBroker::local_isolate(Graph::broker(graph)),
             true,
         );
-        let _unparked_scope_2 = rt::guard(&raw mut unparked_scope);
+        let _unparked_scope_2 = rt::guard(unparked_scope);
         PrintMaglevGraphAsJSON(info, graph, phase);
     }
 }
@@ -126,7 +126,7 @@ impl MaglevCompiler {
         if MaglevCompilationInfo::is_tracing_enabled(compilation_info)
             || MaglevCompilationInfo::trace_json_enabled(compilation_info)
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(
                 tracing_scope,
                 Isolate::GetCodeTracer(LocalIsolate::GetMainThreadIsolateUnsafe(local_isolate)),
@@ -150,9 +150,9 @@ impl MaglevCompiler {
             );
         }
         if MaglevCompilationInfo::trace_json_enabled(compilation_info) {
-            let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-            let _unparked_scope = rt::guard(&raw mut unparked_scope);
+            rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+            let _unparked_scope = rt::guard(unparked_scope);
             let isolate = LocalIsolate::GetMainThreadIsolateUnsafe(local_isolate);
             let shared_info = SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(
                 MaglevCompilationInfo::toplevel_compilation_unit(compilation_info),
@@ -169,7 +169,7 @@ impl MaglevCompiler {
             // structure with a desctructor to make sure that the JSON structures are
             // always closed at the end. (Turbolizer can handle some invalid JSON, but
             // it would be better not to rely on that)
-            rt::large!(json_of, MaglevJsonFile);
+            rt::local!(json_of, MaglevJsonFile);
             MaglevJsonFile::ctor(json_of, compilation_info, ios_base::trunc);
             let _json_of = rt::guard(json_of);
             op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"{\"function\" : ".as_ptr());
@@ -185,9 +185,9 @@ impl MaglevCompiler {
             op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[\n".as_ptr());
         }
         {
-            let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-            let _unparked_scope_2 = rt::guard(&raw mut unparked_scope);
+            rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+            let _unparked_scope_2 = rt::guard(unparked_scope);
             if (*v8_flags.p()).maglev_print_bytecode.to_bool()
                 && MaglevCompilationInfo::is_tracing_enabled(compilation_info)
             {
@@ -222,7 +222,7 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevGraphBuilding".as_ptr(), __size_: 19 },
                 );
-                rt::large!(graph_builder, MaglevGraphBuilder);
+                rt::local!(graph_builder, MaglevGraphBuilder);
                 MaglevGraphBuilder::ctor(
                     graph_builder,
                     local_isolate,
@@ -241,10 +241,10 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevInlining".as_ptr(), __size_: 14 },
                 );
-                let mut inliner = rt::room!(MaglevInliner);
-                MaglevInliner::ctor(&raw mut inliner, graph);
-                let _inliner = rt::guard(&raw mut inliner);
-                if !MaglevInliner::Run(&raw mut inliner) {
+                rt::local!(inliner, MaglevInliner);
+                MaglevInliner::ctor(inliner, graph);
+                let _inliner = rt::guard(inliner);
+                if !MaglevInliner::Run(inliner) {
                     return false;
                 }
                 PrintAndVerify(graph, (*v8_flags.p()).print_maglev_graphs.to_bool(), kInlining);
@@ -254,12 +254,12 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevTruncation".as_ptr(), __size_: 16 },
                 );
-                let mut propagate = rt::room!(GraphBackwardProcessor_PropagateTruncationProcessor);
-                GraphBackwardProcessor_PropagateTruncationProcessor::ctor_Graph_ptr_ref(&raw mut propagate, graph);
-                let _propagate = rt::guard(&raw mut propagate);
-                GraphBackwardProcessor_PropagateTruncationProcessor::ProcessGraph(&raw mut propagate, graph);
+                rt::local!(propagate, GraphBackwardProcessor_PropagateTruncationProcessor);
+                GraphBackwardProcessor_PropagateTruncationProcessor::ctor_Graph_ptr_ref(propagate, graph);
+                let _propagate = rt::guard(propagate);
+                GraphBackwardProcessor_PropagateTruncationProcessor::ProcessGraph(propagate, graph);
                 PrintGraph(graph, (*v8_flags.p()).print_maglev_graphs.to_bool(), kTruncationPropagation);
-                rt::large!(truncate, GraphProcessor_TruncationProcessor);
+                rt::local!(truncate, GraphProcessor_TruncationProcessor);
                 GraphProcessor_TruncationProcessor::ctor_Graph_ptr_ref(truncate, graph);
                 let _truncate = rt::guard(truncate);
                 GraphProcessor_TruncationProcessor::ProcessGraph(truncate, graph);
@@ -270,13 +270,13 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevPhiUntagging".as_ptr(), __size_: 18 },
                 );
-                let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-                ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-                let _tracker = rt::guard(&raw mut tracker);
-                rt::large!(representation_selector, MaglevPhiRepresentationSelector);
+                rt::local!(tracker, ReachableExceptionHandlerTracker);
+                ReachableExceptionHandlerTracker::ctor(tracker, graph);
+                let _tracker = rt::guard(tracker);
+                rt::local!(representation_selector, MaglevPhiRepresentationSelector);
                 MaglevPhiRepresentationSelector::ctor(representation_selector, graph);
                 let _representation_selector = rt::guard(representation_selector);
-                let mut processor = GraphProcessor_f95c::new_cbc7(&raw mut tracker, representation_selector);
+                let mut processor = GraphProcessor_f95c::new_cbc7(tracker, representation_selector);
                 GraphProcessor_f95c::ProcessGraph(&raw mut processor, graph);
                 if Graph::may_have_unreachable_blocks(graph) {
                     Graph::RemoveUnreachableBlocks(graph);
@@ -293,7 +293,7 @@ impl MaglevCompiler {
                 Graph::RemoveUnreachableBlocks(graph);
             }
             Graph::UnwrapDeoptFrames(graph);
-            rt::large!(processor, GraphProcessor_39ed);
+            rt::local!(processor, GraphProcessor_39ed);
             GraphProcessor_39ed::ctor(processor);
             let _processor = rt::guard(processor);
             GraphProcessor_39ed::ProcessGraph(processor, graph);
@@ -307,9 +307,9 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevNodeProcessing".as_ptr(), __size_: 20 },
                 );
-                let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-                let _unparked_scope_3 = rt::guard(&raw mut unparked_scope);
+                rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+                let _unparked_scope_3 = rt::guard(unparked_scope);
                 let mut processor = GraphProcessor_8e9d::new_LiveRangeAndNextUseProcessor(
                     &mut rt::scoped(LiveRangeAndNextUseProcessor::new_MaglevCompilationInfo_ptr(
                         compilation_info,
@@ -327,7 +327,7 @@ impl MaglevCompiler {
                     SynchronizationPointSupport::Get(),
                     string_view { __data_: c"MaglevRegisterAllocation".as_ptr(), __size_: 24 },
                 );
-                rt::large!(allocator, StraightForwardRegisterAllocator);
+                rt::local!(allocator, StraightForwardRegisterAllocator);
                 StraightForwardRegisterAllocator::ctor(allocator, compilation_info, graph, &raw mut regalloc_info);
                 let _allocator = rt::guard(allocator);
                 PrintGraph(graph, (*v8_flags.p()).print_maglev_graph.to_bool(), kRegAlloc);
@@ -347,9 +347,9 @@ impl MaglevCompiler {
                 SynchronizationPointSupport::Get(),
                 string_view { __data_: c"MaglevCodeAssembly".as_ptr(), __size_: 18 },
             );
-            let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-            let _unparked_scope_4 = rt::guard(&raw mut unparked_scope);
+            rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+            let _unparked_scope_4 = rt::guard(unparked_scope);
             let mut code_generator = make_unique_4773(local_isolate, compilation_info, graph);
             let _code_generator = rt::guard(&raw mut code_generator);
             let success = MaglevCodeGenerator::Assemble(code_generator.op_arrow());
@@ -414,7 +414,7 @@ impl MaglevCompiler {
         if MaglevCompilationInfo::is_tracing_enabled(compilation_info)
             || MaglevCompilationInfo::trace_json_enabled(compilation_info)
         {
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, Isolate::GetCodeTracer(isolate));
             let _tracing_scope = rt::guard(tracing_scope);
             ostream::__Cr_op_shl_fn_54236(

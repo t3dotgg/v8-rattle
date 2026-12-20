@@ -98,7 +98,7 @@ use crate::src::objects::type_hints::{
 use crate::src::runtime::runtime::Runtime;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // A helper class to simplify the process of reducing a single binop node with a
 // JSOperator. This class manages the rewriting of context, control, and effect
@@ -233,22 +233,20 @@ impl JSBinopReduction {
         if Self::BothInputsAre(this, Type::StringOrStringWrapper())
             || Self::GetBinaryOperationHint(this, (*this).node_) == binary_operation_hint::kString
         {
-            let mut m = rt::room!(HeapObjectBinopMatcher);
-            HeapObjectBinopMatcher::ctor(&raw mut m, (*this).node_);
+            rt::local!(m, HeapObjectBinopMatcher);
+            HeapObjectBinopMatcher::ctor(m, (*this).node_);
             let broker = JSTypedLowering::broker((*this).lowering_);
             if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(
-                HeapObjectBinopMatcher::right(&raw const m) as *const ValueMatcher_Handle_HeapObject_25
-            ) && ObjectRef::IsString(
-                &HeapObjectMatcher::Ref(HeapObjectBinopMatcher::right(&raw const m), broker).base,
-            ) {
-                let right_string = ObjectRef::AsString(
-                    &HeapObjectMatcher::Ref(HeapObjectBinopMatcher::right(&raw const m), broker).base,
-                );
+                HeapObjectBinopMatcher::right(m) as *const ValueMatcher_Handle_HeapObject_25
+            ) && ObjectRef::IsString(&HeapObjectMatcher::Ref(HeapObjectBinopMatcher::right(m), broker).base)
+            {
+                let right_string =
+                    ObjectRef::AsString(&HeapObjectMatcher::Ref(HeapObjectBinopMatcher::right(m), broker).base);
                 if StringRef::length(&raw const right_string) >= ConsString::kMinLength {
                     return true;
                 }
                 if StringRef::length(&raw const right_string) > 0
-                    && (*HeapObjectBinopMatcher::left(&raw const m)).base.base.opcode() == IrOpcode::kNewConsString
+                    && (*HeapObjectBinopMatcher::left(m)).base.base.opcode() == IrOpcode::kNewConsString
                 {
                     // Left is a ConsString and right is not the empty string, so we can
                     // create a ConsString.
@@ -256,13 +254,11 @@ impl JSBinopReduction {
                 }
             }
             if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(
-                HeapObjectBinopMatcher::left(&raw const m) as *const ValueMatcher_Handle_HeapObject_25
-            ) && ObjectRef::IsString(
-                &HeapObjectMatcher::Ref(HeapObjectBinopMatcher::left(&raw const m), broker).base,
-            ) {
-                let left_string = ObjectRef::AsString(
-                    &HeapObjectMatcher::Ref(HeapObjectBinopMatcher::left(&raw const m), broker).base,
-                );
+                HeapObjectBinopMatcher::left(m) as *const ValueMatcher_Handle_HeapObject_25
+            ) && ObjectRef::IsString(&HeapObjectMatcher::Ref(HeapObjectBinopMatcher::left(m), broker).base)
+            {
+                let left_string =
+                    ObjectRef::AsString(&HeapObjectMatcher::Ref(HeapObjectBinopMatcher::left(m), broker).base);
                 if StringRef::length(&raw const left_string) >= ConsString::kMinLength {
                     // The invariant for ConsString requires the left hand side to be
                     // a sequential or external string if the right hand side is the
@@ -1429,7 +1425,7 @@ impl JSTypedLowering {
                     Type::Any(),
                 );
             }
-            rt::large!(gasm, JSGraphAssembler);
+            rt::local!(gasm, JSGraphAssembler);
             JSGraphAssembler::ctor(
                 gasm,
                 Self::broker(this),
@@ -2388,7 +2384,7 @@ impl JSTypedLowering {
         let effect = NodeProperties::GetEffectInput(node, 0);
         let mut context = TNode_Context::UncheckedCast(NodeProperties::GetContextInput(node));
         let control = NodeProperties::GetControlInput(node, 0);
-        rt::large!(gasm, JSGraphAssembler);
+        rt::local!(gasm, JSGraphAssembler);
         JSGraphAssembler::ctor(
             gasm,
             Self::broker(this),
@@ -2494,7 +2490,7 @@ impl JSTypedLowering {
         let access: *const ContextAccess = ContextAccessOf(Node::op(node));
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        rt::large!(gasm, JSGraphAssembler);
+        rt::local!(gasm, JSGraphAssembler);
         JSGraphAssembler::ctor(
             gasm,
             Self::broker(this),
@@ -2522,9 +2518,9 @@ impl JSTypedLowering {
             TNode_HeapObject::new_Context(context),
         );
         let result: TNode_Object = {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_64ad2);
-            rt::large_temp!(t_3, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_64ad2);
+            rt::temp!(t_3, __Cr_function_fn_64ad2);
             JSGraphAssembler::SelectIf_Object(t_1.p(), gasm, JSGraphAssembler::ObjectIsSmi(gasm, value));
             JSGraphAssembler_IfBuilder1_Object_Boolean::Value(JSGraphAssembler_IfBuilder1_Object_Boolean::Else(
                 JSGraphAssembler_IfBuilder1_Object_Boolean::Then(t_1.live(), {
@@ -2578,9 +2574,9 @@ impl JSTypedLowering_ReduceJSLoadContext_Lambda_1666 {
         let value_map =
             JSGraphAssembler::LoadMap((*this).gasm, TNode_HeapObject::UncheckedCast((*(*this).value).to_Node_ptr()));
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_64ad2);
-            rt::large_temp!(t_3, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_64ad2);
+            rt::temp!(t_3, __Cr_function_fn_64ad2);
             JSGraphAssembler::SelectIf_Object(
                 t_1.p(),
                 (*this).gasm,
@@ -2625,9 +2621,9 @@ impl JSTypedLowering_ReduceJSLoadContext_Lambda_call_Lambda_1670 {
         let mut state =
             JSGraphAssembler::LoadField_Int32T((*this).gasm, &AccessBuilder::ForContextCellState(), heap_value);
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_64ad2);
-            rt::large_temp!(t_3, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_64ad2);
+            rt::temp!(t_3, __Cr_function_fn_64ad2);
             JSGraphAssembler::MachineSelectIf_Object(
                 t_1.p(),
                 (*this).gasm,
@@ -2696,9 +2692,9 @@ pub struct JSTypedLowering_ReduceJSLoadContext_Lambda_call_Lambda_call_Lambda_16
 impl JSTypedLowering_ReduceJSLoadContext_Lambda_call_Lambda_call_Lambda_1685 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_Object {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_64ad2);
-        rt::large_temp!(t_3, __Cr_function_fn_64ad2);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_64ad2);
+        rt::temp!(t_3, __Cr_function_fn_64ad2);
         JSGraphAssembler::MachineSelectIf_Object(
             t_1.p(),
             (*this).gasm,
@@ -2827,7 +2823,7 @@ impl JSTypedLowering {
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
         let mut frame_state = FrameState::new(NodeProperties::GetFrameStateInput(node));
-        rt::large!(gasm, JSGraphAssembler);
+        rt::local!(gasm, JSGraphAssembler);
         JSGraphAssembler::ctor(
             gasm,
             Self::broker(this),
@@ -2856,9 +2852,9 @@ impl JSTypedLowering {
         );
         let mut new_value = TNode_Object::UncheckedCast(NodeProperties::GetValueInput(node, 0));
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_d0930);
-            rt::large_temp!(t_3, __Cr_function_fn_d0930);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_d0930);
+            rt::temp!(t_3, __Cr_function_fn_d0930);
             JSGraphAssembler::If(t_1.p(), gasm, JSGraphAssembler::ObjectIsSmi(gasm, old_value));
             JSGraphAssembler_IfBuilder0_Boolean::Else(
                 JSGraphAssembler_IfBuilder0_Boolean::Then(t_1.live(), {
@@ -2940,9 +2936,9 @@ impl JSTypedLowering_ReduceJSStoreContext_Lambda_1763 {
             TNode_HeapObject::UncheckedCast((*(*this).old_value).to_Node_ptr()),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_d0930);
-            rt::large_temp!(t_3, __Cr_function_fn_d0930);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_d0930);
+            rt::temp!(t_3, __Cr_function_fn_d0930);
             JSGraphAssembler::If(
                 t_1.p(),
                 (*this).gasm,
@@ -4408,8 +4404,8 @@ impl JSTypedLowering {
             return AdvancedReducer::Replace(value);
         }
         let mut count: i32 = 0;
-        rt::large!(values, [*mut Node; 5]);
-        rt::large!(effects, [*mut Node; 5]);
+        rt::local!(values, [*mut Node; 5]);
+        rt::local!(effects, [*mut Node; 5]);
         let mut controls = rt::room!([*mut Node; 4]);
         // Check if the {value} is a Smi.
         let mut check = TFGraph::NewNode_Node_ptr(

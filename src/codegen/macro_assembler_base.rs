@@ -170,9 +170,9 @@ impl MacroAssemblerBase {
     ) -> i32 {
         // Encode as an index into the external reference table stored on the
         // isolate.
-        let mut encoder = rt::room!(ExternalReferenceEncoder);
-        ExternalReferenceEncoder::ctor(&raw mut encoder, isolate);
-        let v = ExternalReferenceEncoder::Encode(&raw const encoder, ExternalReference::address(reference));
+        rt::local!(encoder, ExternalReferenceEncoder);
+        ExternalReferenceEncoder::ctor(encoder, isolate);
+        let v = ExternalReferenceEncoder::Encode(encoder, ExternalReference::address(reference));
         rt::check!(!v.is_from_api(), V8_Fatal, c"!v.is_from_api()");
         (IsolateData::external_reference_table_offset() as u32)
             .wrapping_add(ExternalReferenceTable::OffsetOfEntry(v.index())) as i32

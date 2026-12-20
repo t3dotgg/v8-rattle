@@ -121,7 +121,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_isize,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -167,7 +167,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_isize,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -213,7 +213,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_usize,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -259,7 +259,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_usize,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -305,7 +305,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize) -> i32>,
         inputs: Vector_const_f64,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -351,7 +351,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize) -> i32>,
         inputs: Vector_const_f64,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -397,7 +397,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize) -> i32>,
         inputs: Vector_const_f32,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -443,7 +443,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize) -> i32>,
         inputs: Vector_const_f32,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -490,7 +490,7 @@ impl RunCallsToExternalReferencesTest {
         inputs: Vector_const_i32,
     ) {
         let input_type = MachineType::Uint32();
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -532,7 +532,7 @@ impl RunCallsToExternalReferencesTest {
         inputs: Vector_const_isize,
     ) {
         let input_type = MachineType::Uint64();
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -573,7 +573,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_f64,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -622,7 +622,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_f32,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -671,7 +671,7 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: Vector_const_f64,
     ) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3125,7 +3125,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_26d0(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3352,7 +3352,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt20_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3635,7 +3635,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSimple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_241b(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3809,7 +3809,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignature_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_4bf4(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4054,7 +4054,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleInt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4376,7 +4376,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleIntAlt_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4698,7 +4698,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDouble_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5020,7 +5020,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDoubleAlt_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5322,7 +5322,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_26d0(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5561,7 +5561,7 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble20_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

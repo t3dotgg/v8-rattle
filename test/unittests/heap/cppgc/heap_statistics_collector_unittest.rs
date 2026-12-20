@@ -145,13 +145,13 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut brief_stats = rt::room!(HeapStatistics);
+        rt::local!(brief_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut brief_stats,
+            brief_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kBrief,
         );
-        let _brief_stats = rt::guard(&raw mut brief_stats);
+        let _brief_stats = rt::guard(brief_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_DetailLevel_DetailLevel(
@@ -159,7 +159,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
                 c"HeapStatistics::DetailLevel::kBrief".as_ptr(),
                 c"brief_stats.detail_level".as_ptr(),
                 &HeapStatistics::kBrief,
-                &raw const brief_stats.detail_level,
+                &raw const (*brief_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -186,7 +186,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.used_size_bytes,
+                &raw const (*brief_stats).used_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -213,7 +213,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.used_size_bytes,
+                &raw const (*brief_stats).used_size_bytes,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -240,7 +240,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.pooled_memory_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -263,7 +263,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(vector_SpaceStatistics::empty(
-                    &raw const brief_stats.space_stats,
+                    &raw const (*brief_stats).space_stats,
                 )),
                 expected_result: true,
             };
@@ -400,13 +400,13 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut detailed_stats = rt::room!(HeapStatistics);
+        rt::local!(detailed_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut detailed_stats,
+            detailed_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kDetailed,
         );
-        let _detailed_stats = rt::guard(&raw mut detailed_stats);
+        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_DetailLevel_DetailLevel(
@@ -414,7 +414,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
                 &HeapStatistics::kDetailed,
-                &raw const detailed_stats.detail_level,
+                &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -441,7 +441,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.used_size_bytes,
+                &raw const (*detailed_stats).used_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -468,7 +468,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.used_size_bytes,
+                &raw const (*detailed_stats).used_size_bytes,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -495,7 +495,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.pooled_memory_size_bytes,
+                &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -522,7 +522,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"detailed_stats.space_stats.size()".as_ptr(),
                 RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const detailed_stats.space_stats),
+                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -543,8 +543,8 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
             }
         }
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut detailed_stats.space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut detailed_stats.space_stats).__i_,
+            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
+            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -956,13 +956,13 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
         cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
         );
-        let mut detailed_stats = rt::room!(HeapStatistics);
+        rt::local!(detailed_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut detailed_stats,
+            detailed_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kDetailed,
         );
-        let _detailed_stats = rt::guard(&raw mut detailed_stats);
+        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_DetailLevel_DetailLevel(
@@ -970,7 +970,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
                 &HeapStatistics::kDetailed,
-                &raw const detailed_stats.detail_level,
+                &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -997,7 +997,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"kPageSize".as_ptr(),
                 c"detailed_stats.committed_size_bytes".as_ptr(),
                 kPageSize_.p(),
-                &raw const detailed_stats.committed_size_bytes,
+                &raw const (*detailed_stats).committed_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1024,7 +1024,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"kPageSize".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
                 kPageSize_.p(),
-                &raw const detailed_stats.resident_size_bytes,
+                &raw const (*detailed_stats).resident_size_bytes,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1051,7 +1051,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"used_size".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size_.p(),
-                &raw const detailed_stats.used_size_bytes,
+                &raw const (*detailed_stats).used_size_bytes,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1078,7 +1078,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.pooled_memory_size_bytes,
+                &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1105,7 +1105,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"detailed_stats.space_stats.size()".as_ptr(),
                 RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const detailed_stats.space_stats),
+                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1127,8 +1127,8 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
         }
         let mut found_non_empty_space: bool = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut detailed_stats.space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut detailed_stats.space_stats).__i_,
+            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
+            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
         ) {
             if vector_PageStatistics::empty(&raw const (*space_stats).page_stats) {
                 {
@@ -1615,13 +1615,13 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
         MakeGarbageCollected_GCed_65536(crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
             &raw const (*this).base.base,
         )));
-        let mut detailed_stats = rt::room!(HeapStatistics);
+        rt::local!(detailed_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut detailed_stats,
+            detailed_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kDetailed,
         );
-        let _detailed_stats = rt::guard(&raw mut detailed_stats);
+        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_DetailLevel_DetailLevel(
@@ -1629,7 +1629,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
                 &HeapStatistics::kDetailed,
-                &raw const detailed_stats.detail_level,
+                &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1656,7 +1656,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"committed_size".as_ptr(),
                 c"detailed_stats.committed_size_bytes".as_ptr(),
                 HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
-                &raw const detailed_stats.committed_size_bytes,
+                &raw const (*detailed_stats).committed_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1683,7 +1683,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"committed_size".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
                 HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
-                &raw const detailed_stats.resident_size_bytes,
+                &raw const (*detailed_stats).resident_size_bytes,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1710,7 +1710,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"used_size".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size_.p(),
-                &raw const detailed_stats.used_size_bytes,
+                &raw const (*detailed_stats).used_size_bytes,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1737,7 +1737,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.pooled_memory_size_bytes,
+                &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1764,7 +1764,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"detailed_stats.space_stats.size()".as_ptr(),
                 RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const detailed_stats.space_stats),
+                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1786,8 +1786,8 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
         }
         let mut found_non_empty_space: bool = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut detailed_stats.space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut detailed_stats.space_stats).__i_,
+            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
+            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
         ) {
             if vector_PageStatistics::empty(&raw const (*space_stats).page_stats) {
                 {
@@ -2254,9 +2254,9 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test 
         if !Sweeper::CanDiscardMemory() {
             return;
         }
-        let mut holder = rt::room!(BasicPersistent_GCed_1_StrongPersistentPolicy);
+        rt::local!(holder, BasicPersistent_GCed_1_StrongPersistentPolicy);
         BasicPersistent_GCed_1_StrongPersistentPolicy::ctor(
-            &raw mut holder,
+            holder,
             cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
                     &raw const (*this).base.base,
@@ -2264,23 +2264,23 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test 
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_73003.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         TestWithHeap::ConservativeMemoryDiscardingGC(&raw mut (*this).base.base);
-        let mut brief_stats = rt::room!(HeapStatistics);
+        rt::local!(brief_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut brief_stats,
+            brief_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kBrief,
         );
-        let _brief_stats = rt::guard(&raw mut brief_stats);
+        let _brief_stats = rt::guard(brief_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_usize_usize(
                 &raw mut gtest_ar,
                 c"brief_stats.committed_size_bytes".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
-                &raw const brief_stats.committed_size_bytes,
-                &raw const brief_stats.resident_size_bytes,
+                &raw const (*brief_stats).committed_size_bytes,
+                &raw const (*brief_stats).resident_size_bytes,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2307,7 +2307,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test 
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.pooled_memory_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2449,20 +2449,20 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 is_forced_gc: marking_config_is_forced_gc::kNotForced,
             },
         );
-        let mut brief_stats = rt::room!(HeapStatistics);
+        rt::local!(brief_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut brief_stats,
+            brief_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kBrief,
         );
-        let _brief_stats = rt::guard(&raw mut brief_stats);
+        let _brief_stats = rt::guard(brief_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_usize_u32(
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"0u".as_ptr(),
-                &raw const brief_stats.pooled_memory_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2489,8 +2489,8 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
-                &raw const brief_stats.pooled_memory_size_bytes,
-                &raw const brief_stats.resident_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
+                &raw const (*brief_stats).resident_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2516,8 +2516,8 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"brief_stats.committed_size_bytes".as_ptr(),
-                &raw const brief_stats.pooled_memory_size_bytes,
-                &raw const brief_stats.committed_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
+                &raw const (*brief_stats).committed_size_bytes,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2543,7 +2543,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 &raw mut gtest_ar,
                 c"brief_stats.used_size_bytes".as_ptr(),
                 c"0u".as_ptr(),
-                &raw const brief_stats.used_size_bytes,
+                &raw const (*brief_stats).used_size_bytes,
                 &0,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -2585,7 +2585,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                     as *mut HeapBase,
                 HeapStatistics::kBrief,
             );
-            HeapStatistics::op_assign(&raw mut brief_stats, t_13.live())
+            HeapStatistics::op_assign(brief_stats, t_13.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2594,7 +2594,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.pooled_memory_size_bytes,
+                &raw const (*brief_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2621,7 +2621,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 c"0u".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.resident_size_bytes,
+                &raw const (*brief_stats).resident_size_bytes,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2648,7 +2648,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 c"0u".as_ptr(),
                 c"brief_stats.committed_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.committed_size_bytes,
+                &raw const (*brief_stats).committed_size_bytes,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2675,7 +2675,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
-                &raw const brief_stats.used_size_bytes,
+                &raw const (*brief_stats).used_size_bytes,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2801,9 +2801,9 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
         if !Sweeper::CanDiscardMemory() {
             return;
         }
-        let mut holder = rt::room!(BasicPersistent_GCed_1_StrongPersistentPolicy);
+        rt::local!(holder, BasicPersistent_GCed_1_StrongPersistentPolicy);
         BasicPersistent_GCed_1_StrongPersistentPolicy::ctor(
-            &raw mut holder,
+            holder,
             cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
                     &raw const (*this).base.base,
@@ -2811,23 +2811,23 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4d763.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         TestWithHeap::ConservativeMemoryDiscardingGC(&raw mut (*this).base.base);
-        let mut detailed_stats = rt::room!(HeapStatistics);
+        rt::local!(detailed_stats, HeapStatistics);
         HeapBase::CollectStatistics(
-            &raw mut detailed_stats,
+            detailed_stats,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
             HeapStatistics::kDetailed,
         );
-        let _detailed_stats = rt::guard(&raw mut detailed_stats);
+        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_usize_usize(
                 &raw mut gtest_ar,
                 c"detailed_stats.committed_size_bytes".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
-                &raw const detailed_stats.committed_size_bytes,
-                &raw const detailed_stats.resident_size_bytes,
+                &raw const (*detailed_stats).committed_size_bytes,
+                &raw const (*detailed_stats).resident_size_bytes,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2854,7 +2854,7 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
-                &raw const detailed_stats.pooled_memory_size_bytes,
+                &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2876,8 +2876,8 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
         }
         let mut found_page: bool = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut detailed_stats.space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut detailed_stats.space_stats).__i_,
+            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
+            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
         ) {
             if (*space_stats).committed_size_bytes == 0 {
                 continue;

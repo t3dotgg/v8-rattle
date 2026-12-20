@@ -769,9 +769,9 @@ impl HAMTTest_LargeInsertionToTriggerBranching_Test {
         // The 5-bit window means 32 items could potentially fill one node,
         // so we go higher to force depth.
         let mut hamt = HAMT_i32_i32::new();
-        let mut expected = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
+        rt::local!(expected, map_i32_i32);
+        map_i32_i32::ctor(expected);
+        let _expected = rt::guard(expected);
         let mut i: i32 = 0;
         while i < 1000 {
             hamt = HAMT_i32_i32::insert(
@@ -780,12 +780,12 @@ impl HAMTTest_LargeInsertionToTriggerBranching_Test {
                 i,
                 i.wrapping_mul(2),
             );
-            *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(&raw mut expected, &raw const i) = i.wrapping_mul(2);
+            *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(expected, &raw const i) = i.wrapping_mul(2);
             i = i.wrapping_add(1);
         }
         // Verify all items are present
-        let mut begin_1 = map_i32_i32::begin(&raw mut expected);
-        let end_1 = map_i32_i32::end(&raw mut expected);
+        let mut begin_1 = map_i32_i32::begin(expected);
+        let end_1 = map_i32_i32::end(expected);
         while op_ne___map_iterator_8192_ref(begin_1, end_1) {
             let kv: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_1);
             let val = HAMT_i32_i32::find(&raw const hamt, &raw const (*kv).first);
@@ -862,7 +862,7 @@ impl HAMTTest_LargeInsertionToTriggerBranching_Test {
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"actual".as_ptr(),
-                &raw const expected,
+                expected,
                 &raw const actual,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);

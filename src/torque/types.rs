@@ -165,7 +165,7 @@ impl Type {
             );
             return;
         }
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         let mut i: i32 = 0;
@@ -195,7 +195,7 @@ impl Type {
 
     pub unsafe fn SimpleName(ret: *mut string, this: *const Self) {
         if set_string::empty(&raw const (*(this as *mut Self)).aliases_) {
-            rt::large!(result, stringstream);
+            rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
             {
@@ -601,9 +601,9 @@ impl AbstractType {
             ((**(this_1 as *const *const Type_vtable)).GetTypeCheckers)(ret, this_1);
             return;
         }
-        let mut type_name = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut type_name, Self::name(this));
-        let _type_name = rt::guard(&raw mut type_name);
+        rt::local!(type_name, string);
+        string::__Cr_ctor_string_ref_366d5(type_name, Self::name(this));
+        let _type_name = rt::guard(type_name);
         let mut strong_type = Type::MatchUnaryGeneric(this as *const Type, TypeOracle::GetWeakGeneric());
         if strong_type.to_bool() {
             let mut strong_runtime_types = rt::room!(vector_TypeChecker);
@@ -621,7 +621,7 @@ impl AbstractType {
                     vector_TypeChecker::push_back(ret, {
                         {
                             let v_4 = t_3.p();
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).type_, &raw const type_name);
+                            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).type_, type_name);
                             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).weak_ref_to, &raw const (*type_).type_);
                         }
                         t_3.live()
@@ -639,7 +639,7 @@ impl AbstractType {
                     __begin_: {
                         let a_6 = t_5.p() as *mut TypeChecker;
                         {
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*a_6).type_, &raw const type_name);
+                            string::__Cr_ctor_string_ref_366d5(&raw mut (*a_6).type_, type_name);
                             string::ctor_0(&raw mut (*a_6).weak_ref_to, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                         }
                         t_5.live()
@@ -653,7 +653,7 @@ impl AbstractType {
 
 impl BuiltinPointerType {
     pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"builtin (".as_ptr());
@@ -669,7 +669,7 @@ impl BuiltinPointerType {
     }
 
     pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"BuiltinPointer".as_ptr());
@@ -704,7 +704,7 @@ impl BuiltinPointerType {
 
 impl UnionType {
     pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"(".as_ptr());
@@ -725,7 +725,7 @@ impl UnionType {
     }
 
     pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         let mut first: bool = true;
@@ -789,46 +789,46 @@ impl UnionType {
             }
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
-        let mut simple_name = rt::room!(string);
-        rt::ok!(Type::SimpleName(&raw mut simple_name, this as *const Type));
-        let _simple_name = rt::guard(&raw mut simple_name);
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Object".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        rt::local!(simple_name, string);
+        rt::ok!(Type::SimpleName(simple_name, this as *const Type));
+        let _simple_name = rt::guard(simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Object".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Number".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Number".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Numeric".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Numeric".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"JSAny".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSAny".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"JSPrimitive".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSPrimitive".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        let mut names = rt::room!(set_string);
-        set_string::__Cr_ctor_0ca7a(&raw mut names);
-        let _names = rt::guard(&raw mut names);
+        rt::local!(names, set_string);
+        set_string::__Cr_ctor_0ca7a(names);
+        let _names = rt::guard(names);
         let mut begin_2 = set_const_Type_ptr_TypeLess::begin_const(&raw const (*this).types_);
         let end_2 = set_const_Type_ptr_TypeLess::end_const(&raw const (*this).types_);
         while op_ne___tree_const_iterator_const_Type_ptr_01d5_ref(begin_2, end_2) {
             let t = *__tree_const_iterator_const_Type_ptr_01d5::op_deref(&raw const begin_2);
-            rt::ok!(Self::InsertGeneratedTNodeTypeName(&raw mut names, t));
+            rt::ok!(Self::InsertGeneratedTNodeTypeName(names, t));
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_2);
         }
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
         let mut first: bool = true;
-        let mut begin_3 = set_string::__Cr_begin_8e8e6(&raw mut names);
-        let end_3 = set_string::__Cr_end_b8ad5(&raw mut names);
+        let mut begin_3 = set_string::__Cr_begin_8e8e6(names);
+        let end_3 = set_string::__Cr_end_b8ad5(names);
         while op_ne___tree_const_iterator_string_3d7e_ref(begin_3, end_3) {
             let name: *const string = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_bf66b(&raw const begin_3);
             if !first {
@@ -912,47 +912,47 @@ impl UnionType {
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
         // Allow some aliased simple names to be used as-is.
-        let mut simple_name = rt::room!(string);
-        rt::ok!(Type::SimpleName(&raw mut simple_name, this as *const Type));
-        let _simple_name = rt::guard(&raw mut simple_name);
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Object".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        rt::local!(simple_name, string);
+        rt::ok!(Type::SimpleName(simple_name, this as *const Type));
+        let _simple_name = rt::guard(simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Object".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Number".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Number".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"Numeric".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Numeric".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"JSAny".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSAny".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const simple_name, c"JSPrimitive".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut simple_name);
+        if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSPrimitive".as_ptr()) {
+            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         // Deduplicate generated typenames and flatten unions.
-        let mut names = rt::room!(set_string);
-        set_string::__Cr_ctor_0ca7a(&raw mut names);
-        let _names = rt::guard(&raw mut names);
+        rt::local!(names, set_string);
+        set_string::__Cr_ctor_0ca7a(names);
+        let _names = rt::guard(names);
         let mut begin_2 = set_const_Type_ptr_TypeLess::begin_const(&raw const (*this).types_);
         let end_2 = set_const_Type_ptr_TypeLess::end_const(&raw const (*this).types_);
         while op_ne___tree_const_iterator_const_Type_ptr_01d5_ref(begin_2, end_2) {
             let t = *__tree_const_iterator_const_Type_ptr_01d5::op_deref(&raw const begin_2);
-            rt::ok!(Self::InsertConstexprGeneratedTypeName(&raw mut names, t));
+            rt::ok!(Self::InsertConstexprGeneratedTypeName(names, t));
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_2);
         }
-        rt::large!(result, stringstream);
+        rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
         let mut first: bool = true;
-        let mut begin_3 = set_string::__Cr_begin_8e8e6(&raw mut names);
-        let end_3 = set_string::__Cr_end_b8ad5(&raw mut names);
+        let mut begin_3 = set_string::__Cr_begin_8e8e6(names);
+        let end_3 = set_string::__Cr_end_b8ad5(names);
         while op_ne___tree_const_iterator_string_3d7e_ref(begin_3, end_3) {
             let name: *const string = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_bf66b(&raw const begin_3);
             if !first {
@@ -1052,30 +1052,30 @@ impl AggregateType {
     pub unsafe fn CheckForDuplicateFields(this: *const Self) {
         // Check the aggregate hierarchy and currently defined class for duplicate
         // field declarations.
-        let mut hierarchy = rt::room!(vector_const_AggregateType_ptr);
-        rt::ok!(Self::GetHierarchy(&raw mut hierarchy, this));
-        let _hierarchy = rt::guard(&raw mut hierarchy);
-        let mut field_names = rt::room!(map_string_const_AggregateType_ptr);
-        map_string_const_AggregateType_ptr::ctor(&raw mut field_names);
-        let _field_names = rt::guard(&raw mut field_names);
+        rt::local!(hierarchy, vector_const_AggregateType_ptr);
+        rt::ok!(Self::GetHierarchy(hierarchy, this));
+        let _hierarchy = rt::guard(hierarchy);
+        rt::local!(field_names, map_string_const_AggregateType_ptr);
+        map_string_const_AggregateType_ptr::ctor(field_names);
+        let _field_names = rt::guard(field_names);
         for aggregate_type in rt::values(
-            vector_const_AggregateType_ptr::begin(&raw mut hierarchy).__i_,
-            vector_const_AggregateType_ptr::end(&raw mut hierarchy).__i_,
+            vector_const_AggregateType_ptr::begin(hierarchy).__i_,
+            vector_const_AggregateType_ptr::end(hierarchy).__i_,
         ) {
             let range_2: *const vector_Field = rt::ok!(Self::fields(aggregate_type));
             for field in rt::each(vector_Field::begin_const(range_2).__i_, vector_Field::end_const(range_2).__i_) {
                 let field_name: *const string = &raw const (*field).name_and_type.name;
-                let i = map_string_const_AggregateType_ptr::find(&raw mut field_names, field_name);
-                if op_ne___map_iterator_b450_ref(i, map_string_const_AggregateType_ptr::end(&raw mut field_names)) {
-                    let mut current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+                let i = map_string_const_AggregateType_ptr::find(field_names, field_name);
+                if op_ne___map_iterator_b450_ref(i, map_string_const_AggregateType_ptr::end(field_names)) {
+                    rt::local!(current_source_position, ContextualVariable_e4cb_Scope);
                     ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-                        &raw mut current_source_position,
+                        current_source_position,
                         &raw const (*field).pos,
                     );
-                    let _current_source_position = rt::guard(&raw mut current_source_position);
-                    let mut aggregate_type_name = rt::room!(string);
+                    let _current_source_position = rt::guard(current_source_position);
+                    rt::local!(aggregate_type_name, string);
                     string::ctor_0(
-                        &raw mut aggregate_type_name,
+                        aggregate_type_name,
                         if TypeBase::IsClassType(aggregate_type as *const TypeBase) {
                             c"class".as_ptr()
                         } else {
@@ -1083,11 +1083,11 @@ impl AggregateType {
                         },
                         rt::zeroed!(allocator_i8),
                     );
-                    let _aggregate_type_name = rt::guard(&raw mut aggregate_type_name);
+                    let _aggregate_type_name = rt::guard(aggregate_type_name);
                     if (*__map_iterator_b450::op_arrow(&raw const i)).second == this {
                         {
                             ReportError_string_ref_5b24(
-                                &raw mut aggregate_type_name,
+                                aggregate_type_name,
                                 c" '".as_ptr() as *const [i8; 3],
                                 Self::name(this),
                                 c"' declares a field with the name '".as_ptr() as *const [i8; 35],
@@ -1099,7 +1099,7 @@ impl AggregateType {
                     } else {
                         {
                             ReportError_string_ref_96b2(
-                                &raw mut aggregate_type_name,
+                                aggregate_type_name,
                                 c" '".as_ptr() as *const [i8; 3],
                                 Self::name(this),
                                 c"' declares a field with the name '".as_ptr() as *const [i8; 35],
@@ -1112,7 +1112,7 @@ impl AggregateType {
                         };
                     }
                 }
-                *map_string_const_AggregateType_ptr::op_index(&raw mut field_names, field_name) = aggregate_type;
+                *map_string_const_AggregateType_ptr::op_index(field_names, field_name) = aggregate_type;
             }
         }
     }
@@ -1354,7 +1354,7 @@ impl Type {
             ));
             return;
         }
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_char_traits_i8_i8_ptr(
@@ -1478,18 +1478,18 @@ impl StructType {
             return;
         }
         {
-            let mut scope_activator = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+            rt::local!(scope_activator, ContextualVariable_CurrentScope_Scope_ptr_Scope);
             ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-                &raw mut scope_activator,
+                scope_activator,
                 AggregateType::nspace(this as *const AggregateType),
             );
-            let _scope_activator = rt::guard(&raw mut scope_activator);
-            let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+            let _scope_activator = rt::guard(scope_activator);
+            rt::local!(position_activator, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-                &raw mut position_activator,
+                position_activator,
                 &raw const (*((*this).decl_ as *const AstNode)).pos,
             );
-            let _position_activator = rt::guard(&raw mut position_activator);
+            let _position_activator = rt::guard(position_activator);
             rt::ok!(TypeVisitor::VisitStructMethods(this as *mut Self, (*this).decl_));
         }
         (*(&raw const (*this).base as *mut AggregateType)).is_finalized_ = true;
@@ -1569,18 +1569,18 @@ impl ClassType {
         if (*(&raw const (*this).base as *mut AggregateType)).is_finalized_ {
             return;
         }
-        let mut scope_activator = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(scope_activator, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-            &raw mut scope_activator,
+            scope_activator,
             Declarable::ParentScope((*this).alias_ as *const Declarable),
         );
-        let _scope_activator = rt::guard(&raw mut scope_activator);
-        let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+        let _scope_activator = rt::guard(scope_activator);
+        rt::local!(position_activator, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-            &raw mut position_activator,
+            position_activator,
             &raw const (*((*this).decl_ as *const AstNode)).pos,
         );
-        let _position_activator = rt::guard(&raw mut position_activator);
+        let _position_activator = rt::guard(position_activator);
         rt::ok!(TypeVisitor::VisitClassFieldsAndMethods(this as *mut Self, (*this).decl_));
         (*(&raw const (*this).base as *mut AggregateType)).is_finalized_ = true;
         rt::ok!(AggregateType::CheckForDuplicateFields(this as *const AggregateType));
@@ -1613,11 +1613,10 @@ impl ClassType {
         *ret = vector_Field::new();
         let _result = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_Field);
-            Self::ComputeAllFields(&raw mut range_1, this);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for field in rt::each(vector_Field::begin(&raw mut range_1).__i_, vector_Field::end(&raw mut range_1).__i_)
-            {
+            rt::local!(range_1, vector_Field);
+            Self::ComputeAllFields(range_1, this);
+            let ___range2 = rt::guard(range_1);
+            for field in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if optional_ClassFieldIndexInfo::to_bool(&raw const (*field).index) && !(*field).index_is_constant {
                     break;
                 }
@@ -1631,11 +1630,10 @@ impl ClassType {
         *ret = vector_Field::new();
         let _result = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_Field);
-            Self::ComputeAllFields(&raw mut range_1, this);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for field in rt::each(vector_Field::begin(&raw mut range_1).__i_, vector_Field::end(&raw mut range_1).__i_)
-            {
+            rt::local!(range_1, vector_Field);
+            Self::ComputeAllFields(range_1, this);
+            let ___range2 = rt::guard(range_1);
+            for field in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if !optional_ClassFieldIndexInfo::to_bool(&raw const (*field).index) || (*field).index_is_constant {
                     continue;
                 }
@@ -1718,10 +1716,10 @@ impl ClassType {
     pub unsafe fn ComputeHeaderSlotKinds(ret: *mut vector_ObjectSlotKind, this: *const Self) {
         *ret = vector_ObjectSlotKind::new();
         let _result = rt::guard(ret);
-        let mut header_fields = rt::room!(vector_Field);
-        Self::ComputeHeaderFields(&raw mut header_fields, this);
-        let _header_fields = rt::guard(&raw mut header_fields);
-        ComputeSlotKindsHelper(ret, 0, &raw const header_fields);
+        rt::local!(header_fields, vector_Field);
+        Self::ComputeHeaderFields(header_fields, this);
+        let _header_fields = rt::guard(header_fields);
+        ComputeSlotKindsHelper(ret, 0, header_fields);
         _result.forget();
     }
 
@@ -1767,11 +1765,11 @@ impl ClassType {
     }
 
     pub unsafe fn HasNoPointerSlotsExceptMap(this: *const Self) -> bool {
-        let mut header_slot_kinds = rt::room!(vector_ObjectSlotKind);
-        Self::ComputeHeaderSlotKinds(&raw mut header_slot_kinds, this);
-        let _header_slot_kinds = rt::guard(&raw mut header_slot_kinds);
-        for i in 1..vector_ObjectSlotKind::size(&raw const header_slot_kinds) {
-            if *vector_ObjectSlotKind::op_index(&raw const header_slot_kinds, i) != object_slot_kind::kNoPointer {
+        rt::local!(header_slot_kinds, vector_ObjectSlotKind);
+        Self::ComputeHeaderSlotKinds(header_slot_kinds, this);
+        let _header_slot_kinds = rt::guard(header_slot_kinds);
+        for i in 1..vector_ObjectSlotKind::size(header_slot_kinds) {
+            if *vector_ObjectSlotKind::op_index(header_slot_kinds, i) != object_slot_kind::kNoPointer {
                 return false;
             }
         }
@@ -1871,12 +1869,12 @@ impl ClassType {
                     || (__optional_storage_base_ClassFieldIndexInfo::has_value(
                         &raw const (*field).index.base.base.base.base.base,
                     ) && !(*field).index_is_constant);
-                let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+                rt::local!(position_activator, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                    &raw mut position_activator,
+                    position_activator,
                     &raw mut (*field).pos,
                 );
-                let _position_activator = rt::guard(&raw mut position_activator);
+                let _position_activator = rt::guard(position_activator);
                 let parameter: *mut IdentifierExpression = {
                     rt::temp!(t_1, string);
                     MakeIdentifierExpression({
@@ -1891,9 +1889,9 @@ impl ClassType {
                         t_2.live()
                     })
                 };
-                let mut camel_field_name = rt::room!(string);
-                CamelifyString(&raw mut camel_field_name, &raw const (*field).name_and_type.name);
-                let _camel_field_name = rt::guard(&raw mut camel_field_name);
+                rt::local!(camel_field_name, string);
+                CamelifyString(camel_field_name, &raw const (*field).name_and_type.name);
+                let _camel_field_name = rt::guard(camel_field_name);
                 if at_or_after_dynamic_indexed_field
                     || __optional_storage_base_ClassFieldIndexInfo::has_value(
                         &raw const (*field).index.base.base.base.base.base,
@@ -1939,11 +1937,11 @@ impl ClassType {
                             );
                             t_3.live()
                         },
-                        &raw const camel_field_name,
+                        camel_field_name,
                     );
                 }
                 let _load_macro_name = rt::guard(&raw mut load_macro_name);
-                rt::large!(load_signature, Signature);
+                rt::local!(load_signature, Signature);
                 Signature::ctor(load_signature);
                 let _load_signature = rt::guard(load_signature);
                 vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d168b(
@@ -2014,11 +2012,11 @@ impl ClassType {
                                 );
                                 t_6.live()
                             },
-                            &raw const camel_field_name,
+                            camel_field_name,
                         );
                     }
                     let _store_macro_name = rt::guard(&raw mut store_macro_name);
-                    rt::large!(store_signature, Signature);
+                    rt::local!(store_signature, Signature);
                     Signature::ctor(store_signature);
                     let _store_signature = rt::guard(store_signature);
                     vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d168b(
@@ -2110,10 +2108,10 @@ impl ClassType {
         //   );
         // }
         let field: *const Field = vector_Field::op_index(&raw mut (*this).base.fields_, field_index);
-        let mut macro_name = rt::room!(string);
-        Self::GetSliceMacroName(&raw mut macro_name, this, field);
-        let _macro_name = rt::guard(&raw mut macro_name);
-        rt::large!(signature, Signature);
+        rt::local!(macro_name, string);
+        Self::GetSliceMacroName(macro_name, this, field);
+        let _macro_name = rt::guard(macro_name);
+        rt::local!(signature, Signature);
         Signature::ctor(signature);
         let _signature = rt::guard(signature);
         let parameter_identifier = MakeNode_Identifier_const_i8_ptr(c"o".as_ptr());
@@ -2503,7 +2501,7 @@ impl ClassType {
             &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut statements)).0,
         ) as *mut Statement;
         let macro_ = rt::ok!(Declarations::DeclareMacro(
-            &raw const macro_name,
+            macro_name,
             true,
             &mut rt::scoped(optional_string::__Cr_new_nullopt_t_8e6df(nullopt)).0,
             signature,
@@ -2660,29 +2658,29 @@ pub unsafe fn op_shl_ParameterTypes_ref(os: *mut ostream, p: *const ParameterTyp
 
 impl Signature {
     pub unsafe fn HasSameTypesAs(this: *const Self, other: *const Self, mode: ParameterMode) -> bool {
-        let mut compare_types = rt::room!(vector_const_Type_ptr);
-        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(&raw mut compare_types, Self::types(this));
-        let _compare_types = rt::guard(&raw mut compare_types);
-        let mut other_compare_types = rt::room!(vector_const_Type_ptr);
-        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(&raw mut other_compare_types, Self::types(other));
-        let _other_compare_types = rt::guard(&raw mut other_compare_types);
+        rt::local!(compare_types, vector_const_Type_ptr);
+        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(compare_types, Self::types(this));
+        let _compare_types = rt::guard(compare_types);
+        rt::local!(other_compare_types, vector_const_Type_ptr);
+        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(other_compare_types, Self::types(other));
+        let _other_compare_types = rt::guard(other_compare_types);
         if mode == parameter_mode::kIgnoreImplicit {
             {
                 rt::temp!(t_1, vector_const_Type_ptr);
-                vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(&raw mut compare_types, {
+                vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(compare_types, {
                     Self::GetExplicitTypes(t_1.p(), this);
                     t_1.live()
                 })
             };
             {
                 rt::temp!(t_2, vector_const_Type_ptr);
-                vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(&raw mut other_compare_types, {
+                vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(other_compare_types, {
                     Self::GetExplicitTypes(t_2.p(), other);
                     t_2.live()
                 })
             };
         }
-        if !(op_eq_const_Type_ptr_2185(&raw const compare_types, &raw const other_compare_types)
+        if !(op_eq_const_Type_ptr_2185(compare_types, other_compare_types)
             && (*this).parameter_types.var_args == (*other).parameter_types.var_args
             && (*this).return_type == (*other).return_type)
         {
@@ -2854,13 +2852,13 @@ impl VisitResult {
 
 impl Field {
     pub unsafe fn GetFieldSizeInformation(ret: *mut tuple_usize_string, this: *const Self) {
-        let mut optional = rt::room!(optional_tuple_usize_string);
-        rt::ok!(SizeOf(&raw mut optional, (*this).name_and_type.type_));
-        let _optional = rt::guard(&raw mut optional);
-        if __optional_storage_base_tuple_usize_string::has_value(&raw const optional.base.base.base.base.base) {
+        rt::local!(optional, optional_tuple_usize_string);
+        rt::ok!(SizeOf(optional, (*this).name_and_type.type_));
+        let _optional = rt::guard(optional);
+        if __optional_storage_base_tuple_usize_string::has_value(&raw const (*optional).base.base.base.base.base) {
             tuple_usize_string::__Cr_ctor_tuple_usize_string_ref_9d393(
                 ret,
-                optional_tuple_usize_string::__Cr_op_deref_e1566(&raw mut optional),
+                optional_tuple_usize_string::__Cr_op_deref_e1566(optional),
             );
             return;
         }
@@ -3016,89 +3014,89 @@ impl Field {
 }
 
 pub unsafe fn SizeOf(ret: *mut optional_tuple_usize_string, type_: *const Type) {
-    let mut size_string = rt::room!(string);
-    string::ctor(&raw mut size_string);
-    let _size_string = rt::guard(&raw mut size_string);
+    rt::local!(size_string, string);
+    string::ctor(size_string);
+    let _size_string = rt::guard(size_string);
     let mut size: usize = 0;
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetTaggedType())) {
         size = TargetArchitecture::TaggedSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kTaggedSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetRawPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kSystemPointerSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kSystemPointerSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetExternalPointerType()),
     ) {
         size = TargetArchitecture::ExternalPointerSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kExternalPointerSlotSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kExternalPointerSlotSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetCppHeapPointerType()),
     ) {
         size = TargetArchitecture::CppHeapPointerSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kCppHeapPointerSlotSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kCppHeapPointerSlotSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetTrustedPointerType()),
     ) {
         size = TargetArchitecture::TrustedPointerSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kTrustedPointerSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kTrustedPointerSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetProtectedPointerType()),
     ) {
         size = TargetArchitecture::ProtectedPointerSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kTaggedSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetVoidType())) {
         size = 0;
-        string::op_assign_i8_ptr(&raw mut size_string, c"0".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"0".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt8Type())) {
         size = kUInt8Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kUInt8Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint8Type())) {
         size = kUInt8Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kUInt8Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt16Type())) {
         size = kUInt16Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kUInt16Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint16Type())) {
         size = kUInt16Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kUInt16Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt32Type())) {
         size = kInt32Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kInt32Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint32Type())) {
         size = kInt32Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kInt32Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetFloat64Type())) {
         size = kDoubleSize as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kDoubleSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt64Type())) {
         size = kInt64Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kInt64Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kInt64Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint64Type())) {
         size = kUInt64Size as usize;
-        string::op_assign_i8_ptr(&raw mut size_string, c"kUInt64Size".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kUInt64Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetIntPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kIntptrSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUIntPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(&raw mut size_string, c"kIntptrSize".as_ptr());
+        string::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
     } else {
         let mut struct_type = Type::StructSupertype(type_);
         if struct_type.to_bool() {
             if type_ == rt::ok!(TypeOracle::GetFloat64OrUndefinedOrHoleType()) {
                 size = kDoubleSize as usize;
-                string::op_assign_i8_ptr(&raw mut size_string, c"kDoubleSize".as_ptr());
+                string::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
             } else {
                 size = rt::ok!(StructType::PackedSize(*optional_const_StructType_ptr::__Cr_op_deref_6ef23(
                     &raw mut struct_type
                 )));
                 {
                     rt::temp!(t_1, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut size_string, {
+                    string::__Cr_op_assign_string_ref_7549b(size_string, {
                         to_string_usize(t_1.p(), size);
                         t_1.live()
                     })
@@ -3112,7 +3110,7 @@ pub unsafe fn SizeOf(ret: *mut optional_tuple_usize_string, type_: *const Type) 
     {
         rt::temp!(t_2, tuple_usize_string);
         optional_tuple_usize_string::ctor_tuple_usize_string_0(ret, {
-            make_tuple_usize_ref_string_ref(t_2.p(), size, &raw mut size_string);
+            make_tuple_usize_ref_string_ref(t_2.p(), size, size_string);
             t_2.live()
         });
     }
@@ -3202,22 +3200,21 @@ impl Type {
         }
         let mut struct_type = Self::StructSupertype(this);
         if struct_type.to_bool() {
-            rt::large!(result, stringstream);
+            rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
             op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"std::tuple<".as_ptr());
             let mut first: bool = true;
             {
-                let mut range_1 = rt::room!(vector_const_Type_ptr);
+                rt::local!(range_1, vector_const_Type_ptr);
                 rt::ok!(LowerType(
-                    &raw mut range_1,
+                    range_1,
                     *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const Self
                 ));
-                let ___range3 = rt::guard(&raw mut range_1);
-                for field_type in rt::values(
-                    vector_const_Type_ptr::begin(&raw mut range_1).__i_,
-                    vector_const_Type_ptr::end(&raw mut range_1).__i_,
-                ) {
+                let ___range3 = rt::guard(range_1);
+                for field_type in
+                    rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
+                {
                     if !first {
                         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
                     }
@@ -3252,22 +3249,21 @@ impl Type {
         }
         let mut struct_type = Self::StructSupertype(this);
         if struct_type.to_bool() {
-            rt::large!(result, stringstream);
+            rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
             op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"std::tuple<".as_ptr());
             let mut first: bool = true;
             {
-                let mut range_1 = rt::room!(vector_const_Type_ptr);
+                rt::local!(range_1, vector_const_Type_ptr);
                 rt::ok!(LowerType(
-                    &raw mut range_1,
+                    range_1,
                     *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const Self
                 ));
-                let ___range3 = rt::guard(&raw mut range_1);
-                for field_type in rt::values(
-                    vector_const_Type_ptr::begin(&raw mut range_1).__i_,
-                    vector_const_Type_ptr::end(&raw mut range_1).__i_,
-                ) {
+                let ___range3 = rt::guard(range_1);
+                for field_type in
+                    rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
+                {
                     if !first {
                         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
                     }
@@ -3914,7 +3910,7 @@ impl TopType {
 
     #[inline]
     pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         {

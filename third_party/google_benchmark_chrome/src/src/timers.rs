@@ -73,9 +73,9 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
     // trailing zero).
     //
     // Thus, the maximum size this needs to be is 41.
-    rt::large!(tz_offset, [i8; 41]);
+    rt::local!(tz_offset, [i8; 41]);
     // Long enough buffer to avoid format-overflow warnings
-    rt::large!(storage, [i8; 128]);
+    rt::local!(storage, [i8; 128]);
     let mut timeinfo = tm {
         tm_sec: 0,
         tm_min: 0,

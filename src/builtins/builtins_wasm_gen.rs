@@ -61,7 +61,7 @@ use crate::src::wasm::wasm_objects::{
     WasmImportData, WasmInstanceObject, WasmTrustedInstanceData, kConstructorFunctionContextSlot,
     kMethodWrapperContextSlot,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl WasmBuiltinsAssembler {
     pub unsafe fn LoadInstanceDataFromFrame(this: *mut Self) -> TNode_WasmTrustedInstanceData {
@@ -88,30 +88,23 @@ impl WasmBuiltinsAssembler {
     }
 
     pub unsafe fn LoadContextFromWasmOrJsFrame(this: *mut Self) -> TNode_NativeContext {
-        let mut context_result = rt::room!(TypedCodeAssemblerVariable_NativeContext);
-        TypedCodeAssemblerVariable_NativeContext::ctor(
-            &raw mut context_result,
-            &raw mut (*this).base.base_CodeAssembler,
-        );
-        let _context_result = rt::guard(&raw mut context_result);
+        rt::local!(context_result, TypedCodeAssemblerVariable_NativeContext);
+        TypedCodeAssemblerVariable_NativeContext::ctor(context_result, &raw mut (*this).base.base_CodeAssembler);
+        let _context_result = rt::guard(context_result);
         let marker_or_context = CodeStubAssembler::LoadFromParentFrame(
             this as *mut CodeStubAssembler,
             CommonFrameConstants::kContextOrFrameTypeOffset,
         );
-        let mut is_js_function = rt::room!(CodeAssemblerLabel);
+        rt::local!(is_js_function, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut is_js_function,
+            is_js_function,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _is_js_function = rt::guard(&raw mut is_js_function);
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut done,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _done = rt::guard(&raw mut done);
+        let _is_js_function = rt::guard(is_js_function);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
         // The marker is not really a Smi (see `StackFrame::TypeToMarker`, but it
         // has a Smi tag, so the check does the right thing).
         CodeAssembler::GotoIf(
@@ -120,7 +113,7 @@ impl WasmBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(marker_or_context),
             )),
-            &raw mut is_js_function,
+            is_js_function,
             goto_hint::kNone,
         );
         // Otherwise this must be a proper `WASM` frame, holding a
@@ -147,7 +140,7 @@ impl WasmBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         TypedCodeAssemblerVariable_NativeContext::op_assign(
-            &raw mut context_result,
+            context_result,
             Self::LoadContextFromInstanceData(
                 this,
                 CodeAssembler::TrustedCast_feaa(
@@ -158,20 +151,20 @@ impl WasmBuiltinsAssembler {
                 ),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut is_js_function);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_js_function);
         let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
             &raw mut (*this).base.base_CodeAssembler,
             marker_or_context,
             rt::EMPTY.as_ptr(),
         ));
         TypedCodeAssemblerVariable_NativeContext::op_assign(
-            &raw mut context_result,
+            context_result,
             CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut done);
-        TypedCodeAssemblerVariable_NativeContext::value(&raw const context_result)
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
+        TypedCodeAssemblerVariable_NativeContext::value(context_result)
     }
 
     pub unsafe fn LoadContextFromInstanceData(
@@ -243,17 +236,17 @@ impl WasmBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn WasmFloat32ToNumber(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmFloat32ToNumberAssembler);
-        WasmFloat32ToNumberAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmFloat32ToNumberAssembler);
+        WasmFloat32ToNumberAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmFloat32ToNumber".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             121,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmFloat32ToNumber);
-        WasmFloat32ToNumberAssembler::GenerateWasmFloat32ToNumberImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmFloat32ToNumber);
+        WasmFloat32ToNumberAssembler::GenerateWasmFloat32ToNumberImpl(assembler);
     }
 }
 
@@ -296,17 +289,17 @@ impl WasmFloat32ToNumberAssembler {
 
 impl Generate {
     pub unsafe fn WasmFloat64ToNumber(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmFloat64ToNumberAssembler);
-        WasmFloat64ToNumberAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmFloat64ToNumberAssembler);
+        WasmFloat64ToNumberAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmFloat64ToNumber".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             126,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmFloat64ToNumber);
-        WasmFloat64ToNumberAssembler::GenerateWasmFloat64ToNumberImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmFloat64ToNumber);
+        WasmFloat64ToNumberAssembler::GenerateWasmFloat64ToNumberImpl(assembler);
     }
 }
 
@@ -349,17 +342,17 @@ impl WasmFloat64ToNumberAssembler {
 
 impl Generate {
     pub unsafe fn WasmFloat64ToString(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmFloat64ToStringAssembler);
-        WasmFloat64ToStringAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmFloat64ToStringAssembler);
+        WasmFloat64ToStringAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmFloat64ToString".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             131,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmFloat64ToString);
-        WasmFloat64ToStringAssembler::GenerateWasmFloat64ToStringImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmFloat64ToString);
+        WasmFloat64ToStringAssembler::GenerateWasmFloat64ToStringImpl(assembler);
     }
 }
 
@@ -402,17 +395,17 @@ impl WasmFloat64ToStringAssembler {
 
 impl Generate {
     pub unsafe fn JSToWasmLazyDeoptContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(JSToWasmLazyDeoptContinuationAssembler);
-        JSToWasmLazyDeoptContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, JSToWasmLazyDeoptContinuationAssembler);
+        JSToWasmLazyDeoptContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JSToWasmLazyDeoptContinuation".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             136,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::JSToWasmLazyDeoptContinuation);
-        JSToWasmLazyDeoptContinuationAssembler::GenerateJSToWasmLazyDeoptContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::JSToWasmLazyDeoptContinuation);
+        JSToWasmLazyDeoptContinuationAssembler::GenerateJSToWasmLazyDeoptContinuationImpl(assembler);
     }
 }
 
@@ -460,17 +453,17 @@ impl JSToWasmLazyDeoptContinuationAssembler {
 
 impl Generate {
     pub unsafe fn WasmToJsWrapperCSA(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmToJsWrapperCSAAssembler);
-        WasmToJsWrapperCSAAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmToJsWrapperCSAAssembler);
+        WasmToJsWrapperCSAAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmToJsWrapperCSA".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             142,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmToJsWrapperCSA);
-        WasmToJsWrapperCSAAssembler::GenerateWasmToJsWrapperCSAImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmToJsWrapperCSA);
+        WasmToJsWrapperCSAAssembler::GenerateWasmToJsWrapperCSAImpl(assembler);
     }
 }
 
@@ -520,17 +513,17 @@ impl WasmToJsWrapperCSAAssembler {
 
 impl Generate {
     pub unsafe fn WasmToJsWrapperInvalidSig(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmToJsWrapperInvalidSigAssembler);
-        WasmToJsWrapperInvalidSigAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmToJsWrapperInvalidSigAssembler);
+        WasmToJsWrapperInvalidSigAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmToJsWrapperInvalidSig".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             149,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmToJsWrapperInvalidSig);
-        WasmToJsWrapperInvalidSigAssembler::GenerateWasmToJsWrapperInvalidSigImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmToJsWrapperInvalidSig);
+        WasmToJsWrapperInvalidSigAssembler::GenerateWasmToJsWrapperInvalidSigImpl(assembler);
     }
 }
 
@@ -580,17 +573,17 @@ impl WasmToJsWrapperInvalidSigAssembler {
 
 impl Generate {
     pub unsafe fn WasmConstructorWrapper(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmConstructorWrapperAssembler);
-        WasmConstructorWrapperAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmConstructorWrapperAssembler);
+        WasmConstructorWrapperAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmConstructorWrapper".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             182,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmConstructorWrapper);
-        WasmConstructorWrapperAssembler::GenerateWasmConstructorWrapperImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmConstructorWrapper);
+        WasmConstructorWrapperAssembler::GenerateWasmConstructorWrapperImpl(assembler);
     }
 }
 
@@ -631,20 +624,20 @@ impl WasmConstructorWrapperAssembler {
             Builtin_WasmConstructorWrapper_InterfaceDescriptor::kJSNewTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7da08.p() }),
         );
-        let mut non_construct_call = rt::room!(CodeAssemblerLabel);
+        rt::local!(non_construct_call, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut non_construct_call,
+            non_construct_call,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _non_construct_call = rt::guard(&raw mut non_construct_call);
-        let mut create_object = rt::room!(CodeAssemblerLabel);
+        let _non_construct_call = rt::guard(non_construct_call);
+        rt::local!(create_object, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut create_object,
+            create_object,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _create_object = rt::guard(&raw mut create_object);
+        let _create_object = rt::guard(create_object);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -652,13 +645,13 @@ impl WasmConstructorWrapperAssembler {
                 new_target,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_50cf2.p() }),
             )),
-            &raw mut non_construct_call,
+            non_construct_call,
             goto_hint::kNone,
         );
         // When called as a constructor, we have to make sure we're returning a
         // JSReceiver.
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor(&raw mut args, &raw mut (*this).base.base, argc);
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor(args, &raw mut (*this).base.base, argc);
         let mut result = CodeAssembler::CallBuiltin_Object_e470(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunctionForwardVarargs,
@@ -674,7 +667,7 @@ impl WasmConstructorWrapperAssembler {
                 &raw mut (*this).base.base,
                 TNode_MaybeObject::new_Object(result),
             )),
-            &raw mut create_object,
+            create_object,
             goto_hint::kFallthrough,
         );
         CodeAssembler::GotoIfNot(
@@ -687,18 +680,18 @@ impl WasmConstructorWrapperAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut create_object,
+            create_object,
             goto_hint::kFallthrough,
         );
         CodeStubArguments::PopAndReturn(
-            &raw mut args,
+            args,
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut create_object);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, create_object);
         let this_constructor = Self::Parameter_JSFunction(
             this,
             Builtin_WasmConstructorWrapper_InterfaceDescriptor::kJSTarget,
@@ -712,14 +705,14 @@ impl WasmConstructorWrapperAssembler {
             new_target,
         );
         CodeStubArguments::PopAndReturn(
-            &raw mut args,
+            args,
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut non_construct_call);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, non_construct_call);
         CodeAssembler::TailCallBuiltin_TNode_JSFunction_TNode_Int32T(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunction_ReceiverIsNullOrUndefined,
@@ -778,17 +771,17 @@ pub const WasmConstructorWrapperAssembler_GenerateWasmConstructorWrapperImpl_kSl
 
 impl Generate {
     pub unsafe fn WasmMethodWrapper(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmMethodWrapperAssembler);
-        WasmMethodWrapperAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmMethodWrapperAssembler);
+        WasmMethodWrapperAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmMethodWrapper".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             238,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmMethodWrapper);
-        WasmMethodWrapperAssembler::GenerateWasmMethodWrapperImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmMethodWrapper);
+        WasmMethodWrapperAssembler::GenerateWasmMethodWrapperImpl(assembler);
     }
 }
 
@@ -809,8 +802,8 @@ impl WasmMethodWrapperAssembler {
             this,
             Builtin_WasmMethodWrapper_InterfaceDescriptor::kJSActualArgumentsCount,
         );
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor(&raw mut args, &raw mut (*this).base.base, argc);
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor(args, &raw mut (*this).base.base, argc);
         let context = Self::Parameter_Context(
             this,
             Builtin_WasmMethodWrapper_InterfaceDescriptor::kContext,
@@ -827,7 +820,7 @@ impl WasmMethodWrapperAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         let start_index = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
-        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(&raw const args));
+        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
         // We push the receiver twice: once into the usual receiver slot, where
         // the Wasm function callee ignores it; once more as the first parameter.
         let already_on_stack = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 2);
@@ -842,7 +835,7 @@ impl WasmMethodWrapperAssembler {
             receiver,
         );
         CodeStubArguments::PopAndReturn(
-            &raw mut args,
+            args,
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
@@ -913,17 +906,17 @@ impl WasmBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn WasmGetOwnProperty(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(WasmGetOwnPropertyAssembler);
-        WasmGetOwnPropertyAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, WasmGetOwnPropertyAssembler);
+        WasmGetOwnPropertyAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"WasmGetOwnProperty".as_ptr(),
             c"../../src/builtins/builtins-wasm-gen.cc".as_ptr(),
             279,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::WasmGetOwnProperty);
-        WasmGetOwnPropertyAssembler::GenerateWasmGetOwnPropertyImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::WasmGetOwnProperty);
+        WasmGetOwnPropertyAssembler::GenerateWasmGetOwnPropertyImpl(assembler);
     }
 }
 
@@ -950,20 +943,20 @@ impl WasmGetOwnPropertyAssembler {
             WasmGetOwnPropertyDescriptor::kSymbol,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d309b.p() }),
         );
-        let mut return_undefined = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_undefined, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_undefined,
+            return_undefined,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _return_undefined = rt::guard(&raw mut return_undefined);
+        let _return_undefined = rt::guard(return_undefined);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut return_undefined,
+            return_undefined,
             goto_hint::kNone,
         );
         let heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
@@ -978,7 +971,7 @@ impl WasmGetOwnPropertyAssembler {
                 &raw mut (*this).base.base,
                 instance_type,
             )),
-            &raw mut return_undefined,
+            return_undefined,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -987,7 +980,7 @@ impl WasmGetOwnPropertyAssembler {
                 &raw mut (*this).base.base,
                 instance_type,
             )),
-            &raw mut return_undefined,
+            return_undefined,
             goto_hint::kNone,
         );
         let js_object =
@@ -997,62 +990,59 @@ impl WasmGetOwnPropertyAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         {
-            let mut var_meta_storage = rt::room!(TypedCodeAssemblerVariable_HeapObject);
+            rt::local!(var_meta_storage, TypedCodeAssemblerVariable_HeapObject);
             TypedCodeAssemblerVariable_HeapObject::ctor(
-                &raw mut var_meta_storage,
+                var_meta_storage,
                 &raw mut (*this).base.base.base_CodeAssembler,
             );
-            let _var_meta_storage = rt::guard(&raw mut var_meta_storage);
-            let mut var_entry = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_entry, &raw mut (*this).base.base.base_CodeAssembler);
-            let _var_entry = rt::guard(&raw mut var_entry);
-            let mut var_value = rt::room!(TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(&raw mut var_value, &raw mut (*this).base.base.base_CodeAssembler);
-            let _var_value = rt::guard(&raw mut var_value);
-            let mut var_details = rt::room!(TypedCodeAssemblerVariable_Uint32T);
-            TypedCodeAssemblerVariable_Uint32T::ctor(
-                &raw mut var_details,
-                &raw mut (*this).base.base.base_CodeAssembler,
-            );
-            let _var_details = rt::guard(&raw mut var_details);
-            let mut if_found_fast = rt::room!(CodeAssemblerLabel);
+            let _var_meta_storage = rt::guard(var_meta_storage);
+            rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
+            TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, &raw mut (*this).base.base.base_CodeAssembler);
+            let _var_entry = rt::guard(var_entry);
+            rt::local!(var_value, TypedCodeAssemblerVariable_Object);
+            TypedCodeAssemblerVariable_Object::ctor(var_value, &raw mut (*this).base.base.base_CodeAssembler);
+            let _var_value = rt::guard(var_value);
+            rt::local!(var_details, TypedCodeAssemblerVariable_Uint32T);
+            TypedCodeAssemblerVariable_Uint32T::ctor(var_details, &raw mut (*this).base.base.base_CodeAssembler);
+            let _var_details = rt::guard(var_details);
+            rt::local!(if_found_fast, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_found_fast,
+                if_found_fast,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_found_fast = rt::guard(&raw mut if_found_fast);
-            let mut if_found_dict = rt::room!(CodeAssemblerLabel);
+            let _if_found_fast = rt::guard(if_found_fast);
+            rt::local!(if_found_dict, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_found_dict,
+                if_found_dict,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_found_dict = rt::guard(&raw mut if_found_dict);
-            let mut got_value = rt::room!(CodeAssemblerLabel);
+            let _if_found_dict = rt::guard(if_found_dict);
+            rt::local!(got_value, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut got_value,
+                got_value,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _got_value = rt::guard(&raw mut got_value);
+            let _got_value = rt::guard(got_value);
             CodeStubAssembler::TryLookupPropertyInSimpleObject(
                 &raw mut (*this).base.base,
                 js_object,
                 map,
                 TNode_Name::new_Symbol(symbol),
-                &raw mut if_found_fast,
-                &raw mut if_found_dict,
-                &raw mut var_meta_storage,
-                &raw mut var_entry,
-                &raw mut return_undefined,
-                &raw mut return_undefined,
+                if_found_fast,
+                if_found_dict,
+                var_meta_storage,
+                var_entry,
+                return_undefined,
+                return_undefined,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_found_fast);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_found_fast);
             let descriptors = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray_DescriptorArray(
                 &mut CodeAssembler::Cast_HeapObject(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_HeapObject::value(&raw const var_meta_storage),
+                    TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
                     rt::EMPTY.as_ptr(),
                 ),
             );
@@ -1061,31 +1051,31 @@ impl WasmGetOwnPropertyAssembler {
                 TNode_HeapObject::new_JSObject(js_object),
                 map,
                 descriptors,
-                TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_entry),
-                &raw mut var_details,
-                &raw mut var_value,
+                TypedCodeAssemblerVariable_IntPtrT::value(var_entry),
+                var_details,
+                var_value,
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut got_value);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_found_dict);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, got_value);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_found_dict);
             let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary_NameDictionary(
                 &mut CodeAssembler::Cast_HeapObject(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_HeapObject::value(&raw const var_meta_storage),
+                    TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
                     rt::EMPTY.as_ptr(),
                 ),
             );
             CodeStubAssembler::LoadPropertyFromDictionary_NameDictionary(
                 &raw mut (*this).base.base,
                 dictionary,
-                TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_entry),
-                &raw mut var_details,
-                &raw mut var_value,
+                TypedCodeAssemblerVariable_IntPtrT::value(var_entry),
+                var_details,
+                var_value,
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut got_value);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut got_value);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, got_value);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, got_value);
             let kind = CodeStubAssembler::DecodeWord32_BitField_PropertyKind_0_1(
                 &raw mut (*this).base.base,
-                TNode_Word32T::new_Uint32T(TypedCodeAssemblerVariable_Uint32T::value(&raw const var_details)),
+                TNode_Word32T::new_Uint32T(TypedCodeAssemblerVariable_Uint32T::value(var_details)),
             );
             let kData: i32 = property_kind::kData;
             CodeAssembler::GotoIfNot(
@@ -1098,7 +1088,7 @@ impl WasmGetOwnPropertyAssembler {
                         kData,
                     )),
                 )),
-                &raw mut return_undefined,
+                return_undefined,
                 goto_hint::kNone,
             );
             CodeStubAssembler::GotoIfLazyClosure(
@@ -1106,18 +1096,18 @@ impl WasmGetOwnPropertyAssembler {
                 CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyOrSharedFunctionInfo_JSAnyOrSharedFunctionInfo(
                     &mut CodeAssembler::Cast_Object(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_Object::value(&raw const var_value),
+                        TypedCodeAssemblerVariable_Object::value(var_value),
                         rt::EMPTY.as_ptr(),
                     ),
                 ),
-                &raw mut return_undefined,
+                return_undefined,
             );
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_value),
+                TypedCodeAssemblerVariable_Object::value(var_value),
             );
         }
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_undefined);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_undefined);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),

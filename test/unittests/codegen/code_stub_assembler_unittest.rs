@@ -118,13 +118,13 @@ impl CodeStubAssemblerTest_SmiTag_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(state, CodeStubAssemblerTestState);
+        rt::local!(state, CodeStubAssemblerTestState);
         CodeStubAssemblerTestState::ctor(state, this as *mut CodeStubAssemblerTest);
         let _state = rt::guard(state);
-        let mut m = rt::room!(CodeStubAssemblerForTest);
-        CodeStubAssemblerForTest::ctor(&raw mut m, state);
-        let _m = rt::guard(&raw mut m);
-        let value = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 44);
+        rt::local!(m, CodeStubAssemblerForTest);
+        CodeStubAssemblerForTest::ctor(m, state);
+        let _m = rt::guard(m);
+        let value = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 44);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -142,7 +142,7 @@ impl CodeStubAssemblerTest_SmiTag_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"m.SmiTag(value)".as_ptr(),
-                    &CodeStubAssembler::SmiTag(&raw mut m.base, value),
+                    &CodeStubAssembler::SmiTag(m as *mut CodeStubAssembler, value),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -177,8 +177,8 @@ impl CodeStubAssemblerTest_SmiTag_Test {
                     t_7.live(),
                     c"m.SmiUntag(m.ReinterpretCast<Smi>(value))".as_ptr(),
                     &CodeStubAssembler::SmiUntag(
-                        &raw mut m.base,
-                        CodeAssembler::ReinterpretCast_Smi(&raw mut m.base.base_CodeAssembler, value.to_Node_ptr()),
+                        m as *mut CodeStubAssembler,
+                        CodeAssembler::ReinterpretCast_Smi(&raw mut (*m).base.base_CodeAssembler, value.to_Node_ptr()),
                     ),
                 );
             }
@@ -298,15 +298,15 @@ impl CodeStubAssemblerTest_IntPtrMax_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(state, CodeStubAssemblerTestState);
+        rt::local!(state, CodeStubAssemblerTestState);
         CodeStubAssemblerTestState::ctor(state, this as *mut CodeStubAssemblerTest);
         let _state = rt::guard(state);
-        let mut m = rt::room!(CodeStubAssemblerForTest);
-        CodeStubAssemblerForTest::ctor(&raw mut m, state);
-        let _m = rt::guard(&raw mut m);
-        let a = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 100);
-        let b = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 1);
-        let z = CodeStubAssembler::IntPtrMax(&raw mut m.base, a, b);
+        rt::local!(m, CodeStubAssemblerForTest);
+        CodeStubAssemblerForTest::ctor(m, state);
+        let _m = rt::guard(m);
+        let a = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 100);
+        let b = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 1);
+        let z = CodeStubAssembler::IntPtrMax(m as *mut CodeStubAssembler, a, b);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -439,15 +439,15 @@ impl CodeStubAssemblerTest_IntPtrMin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(state, CodeStubAssemblerTestState);
+        rt::local!(state, CodeStubAssemblerTestState);
         CodeStubAssemblerTestState::ctor(state, this as *mut CodeStubAssemblerTest);
         let _state = rt::guard(state);
-        let mut m = rt::room!(CodeStubAssemblerForTest);
-        CodeStubAssemblerForTest::ctor(&raw mut m, state);
-        let _m = rt::guard(&raw mut m);
-        let a = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 100);
-        let b = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 1);
-        let z = CodeStubAssembler::IntPtrMin(&raw mut m.base, a, b);
+        rt::local!(m, CodeStubAssemblerForTest);
+        CodeStubAssemblerForTest::ctor(m, state);
+        let _m = rt::guard(m);
+        let a = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 100);
+        let b = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 1);
+        let z = CodeStubAssembler::IntPtrMin(m as *mut CodeStubAssembler, a, b);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -685,47 +685,44 @@ impl CodeStubAssemblerTest_ArrayListAllocateEquivalent_Test {
         // implementation.
         let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
         {
-            let mut tester = rt::room!(CodeAssemblerTester);
+            rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 JSParameterCount(0),
                 c"test".as_ptr(),
             );
-            let _tester = rt::guard(&raw mut tester);
-            let mut assembler = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-            let _assembler = rt::guard(&raw mut assembler);
+            let _tester = rt::guard(tester);
+            rt::local!(assembler, CodeStubAssembler);
+            CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+            let _assembler = rt::guard(assembler);
             let array = CodeStubAssembler::AllocateArrayList(
-                &raw mut assembler,
-                CodeAssembler::Uint32Constant(&raw mut assembler.base_CodeAssembler, L),
+                assembler,
+                CodeAssembler::Uint32Constant(assembler as *mut CodeAssembler, L),
             );
             CodeStubAssembler::ArrayListSet(
-                &raw mut assembler,
+                assembler,
                 array,
-                CodeAssembler::Uint32Constant(&raw mut assembler.base_CodeAssembler, 0),
-                TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut assembler)),
+                CodeAssembler::Uint32Constant(assembler as *mut CodeAssembler, 0),
+                TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(assembler)),
             );
-            CodeAssembler::Return_TNode_Object(
-                &raw mut assembler.base_CodeAssembler,
-                TNode_Object::new_ArrayList(array),
-            );
+            CodeAssembler::Return_TNode_Object(assembler as *mut CodeAssembler, TNode_Object::new_ArrayList(array));
             allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester));
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
         }
         let array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             L,
             allocation_type::kYoung,
         );
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             allocate_arraylist_in_csa,
             0,
         );
-        let array2 = FunctionTester::CallChecked_ArrayList(&raw mut ft);
+        let array2 = FunctionTester::CallChecked_ArrayList(ft);
         ExpectArrayListsEqual(array1, array2);
     }
 }
@@ -832,52 +829,49 @@ impl CodeStubAssemblerTest_ArrayListAddEquivalent_Test {
         // implementation.
         let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
         {
-            let mut tester = rt::room!(CodeAssemblerTester);
+            rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 JSParameterCount(0),
                 c"test".as_ptr(),
             );
-            let _tester = rt::guard(&raw mut tester);
-            let mut assembler = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-            let _assembler = rt::guard(&raw mut assembler);
+            let _tester = rt::guard(tester);
+            rt::local!(assembler, CodeStubAssembler);
+            CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+            let _assembler = rt::guard(assembler);
             let mut array = CodeStubAssembler::AllocateArrayList(
-                &raw mut assembler,
-                CodeAssembler::Uint32Constant(&raw mut assembler.base_CodeAssembler, L),
+                assembler,
+                CodeAssembler::Uint32Constant(assembler as *mut CodeAssembler, L),
             );
             array = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 array,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 0)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 0)),
             );
             array = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 array,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 1)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 1)),
             );
             array = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 array,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 2)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 2)),
             );
             array = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 array,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 3)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 3)),
             );
             array = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 array,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 4)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 4)),
             );
-            CodeAssembler::Return_TNode_Object(
-                &raw mut assembler.base_CodeAssembler,
-                TNode_Object::new_ArrayList(array),
-            );
+            CodeAssembler::Return_TNode_Object(assembler as *mut CodeAssembler, TNode_Object::new_ArrayList(array));
             allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester));
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
         }
         let mut array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -892,14 +886,14 @@ impl CodeStubAssemblerTest_ArrayListAddEquivalent_Test {
                 allocation_type::kYoung,
             );
         }
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             allocate_arraylist_in_csa,
             0,
         );
-        let list2 = FunctionTester::CallChecked_ArrayList(&raw mut ft);
+        let list2 = FunctionTester::CallChecked_ArrayList(ft);
         ExpectArrayListsEqual(array1, list2);
     }
 }
@@ -1006,52 +1000,52 @@ impl CodeStubAssemblerTest_ArrayListElementsEquivalent_Test {
         // implementation.
         let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
         {
-            let mut tester = rt::room!(CodeAssemblerTester);
+            rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 JSParameterCount(0),
                 c"test".as_ptr(),
             );
-            let _tester = rt::guard(&raw mut tester);
-            let mut assembler = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-            let _assembler = rt::guard(&raw mut assembler);
+            let _tester = rt::guard(tester);
+            rt::local!(assembler, CodeStubAssembler);
+            CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+            let _assembler = rt::guard(assembler);
             let mut list = CodeStubAssembler::AllocateArrayList(
-                &raw mut assembler,
-                CodeAssembler::Uint32Constant(&raw mut assembler.base_CodeAssembler, L),
+                assembler,
+                CodeAssembler::Uint32Constant(assembler as *mut CodeAssembler, L),
             );
             list = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 list,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 0)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 0)),
             );
             list = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 list,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 1)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 1)),
             );
             list = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 list,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 2)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 2)),
             );
             list = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 list,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 3)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 3)),
             );
             list = CodeStubAssembler::ArrayListAdd(
-                &raw mut assembler,
+                assembler,
                 list,
-                TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut assembler.base_CodeAssembler, 4)),
+                TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 4)),
             );
             CodeAssembler::Return_TNode_Object(
-                &raw mut assembler.base_CodeAssembler,
-                TNode_Object::new_FixedArray(CodeStubAssembler::ArrayListElements(&raw mut assembler, list)),
+                assembler as *mut CodeAssembler,
+                TNode_Object::new_FixedArray(CodeStubAssembler::ArrayListElements(assembler, list)),
             );
             allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester));
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
         }
         let mut array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1071,14 +1065,14 @@ impl CodeStubAssemblerTest_ArrayListElementsEquivalent_Test {
             array1,
             allocation_type::kYoung,
         );
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             allocate_arraylist_in_csa,
             0,
         );
-        let elements2 = FunctionTester::CallChecked_FixedArray(&raw mut ft);
+        let elements2 = FunctionTester::CallChecked_FixedArray(ft);
         let elements1_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
             &raw const (*elements1.op_arrow().op_arrow().op_arrow()).base.base,
         ));
@@ -1249,33 +1243,33 @@ impl CodeStubAssemblerTest_ShortCircuitLogicalOps_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code = DirectHandle_Code::new();
         {
-            let mut tester = rt::room!(CodeAssemblerTester);
+            rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
-                &raw mut tester,
+                tester,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 JSParameterCount(0),
                 c"test".as_ptr(),
             );
-            let _tester = rt::guard(&raw mut tester);
-            let mut assembler = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
-            let _assembler = rt::guard(&raw mut assembler);
+            let _tester = rt::guard(tester);
+            rt::local!(assembler, CodeStubAssembler);
+            CodeStubAssembler::ctor(assembler, CodeAssemblerTester::state(tester));
+            let _assembler = rt::guard(assembler);
             let mut weak_undef = TNode_MaybeObject::new_Weak_HeapObject(CodeStubAssembler::MakeWeak(
-                &raw mut assembler,
-                TNode_HeapObject::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut assembler)),
+                assembler,
+                TNode_HeapObject::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(assembler)),
             ));
             // Without short-circuiting, CAST(weak_undef) in the un-taken branches would
             // fail the CSA_DCHECK in CAST(MaybeObject).
             let and_false: TNode_BoolT = {
-                rt::large_temp!(t_1, __Cr_function_fn_a44ef);
+                rt::temp!(t_1, __Cr_function_fn_a44ef);
                 CodeStubAssembler::LogicalAnd_function_fn_ref(
-                    &raw mut assembler,
-                    CodeStubAssembler::IsStrong(&raw mut assembler, weak_undef),
+                    assembler,
+                    CodeStubAssembler::IsStrong(assembler, weak_undef),
                     {
                         __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_1ec8a(
                             t_1.p(),
                             CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_170 {
-                                assembler: &raw mut assembler,
+                                assembler,
                                 weak_undef: &raw mut weak_undef,
                             },
                         );
@@ -1284,60 +1278,53 @@ impl CodeStubAssemblerTest_ShortCircuitLogicalOps_Test {
                 )
             };
             let or_true: TNode_BoolT = {
-                rt::large_temp!(t_2, __Cr_function_fn_a44ef);
-                CodeStubAssembler::LogicalOr(
-                    &raw mut assembler,
-                    CodeStubAssembler::IsWeakOrCleared(&raw mut assembler, weak_undef),
-                    {
-                        __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_648c1(
-                            t_2.p(),
-                            CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_173 {
-                                assembler: &raw mut assembler,
-                                weak_undef: &raw mut weak_undef,
-                            },
-                        );
-                        t_2.live()
-                    },
-                )
+                rt::temp!(t_2, __Cr_function_fn_a44ef);
+                CodeStubAssembler::LogicalOr(assembler, CodeStubAssembler::IsWeakOrCleared(assembler, weak_undef), {
+                    __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_648c1(
+                        t_2.p(),
+                        CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_173 {
+                            assembler,
+                            weak_undef: &raw mut weak_undef,
+                        },
+                    );
+                    t_2.live()
+                })
             };
             let any_true = CodeStubAssembler::LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda(
-                &raw mut assembler,
-                CodeStubAssembler::IsStrong(&raw mut assembler, weak_undef),
+                assembler,
+                CodeStubAssembler::IsStrong(assembler, weak_undef),
                 &mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178 {
-                    assembler: &raw mut assembler,
+                    assembler,
                     weak_undef: &raw mut weak_undef,
                 },
                 &mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183 {
-                    assembler: &raw mut assembler,
+                    assembler,
                     weak_undef: &raw mut weak_undef,
                 },
                 &mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184 {
-                    assembler: &raw mut assembler,
+                    assembler,
                     weak_undef: &raw mut weak_undef,
                 },
             );
             let ok = CodeStubAssembler::LogicalAnd(
-                &raw mut assembler,
-                CodeAssembler::Word32BinaryNot(
-                    &raw mut assembler.base_CodeAssembler,
-                    TNode_Word32T::new_BoolT(and_false),
-                ),
-                CodeStubAssembler::LogicalAnd(&raw mut assembler, or_true, any_true),
+                assembler,
+                CodeAssembler::Word32BinaryNot(assembler as *mut CodeAssembler, TNode_Word32T::new_BoolT(and_false)),
+                CodeStubAssembler::LogicalAnd(assembler, or_true, any_true),
             );
             CodeAssembler::Return_TNode_Object(
-                &raw mut assembler.base_CodeAssembler,
-                TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(&raw mut assembler, ok)),
+                assembler as *mut CodeAssembler,
+                TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(assembler, ok)),
             );
-            code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester));
+            code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
         }
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             code,
             0,
         );
-        let result = FunctionTester::CallChecked_Oddball(&raw mut ft);
+        let result = FunctionTester::CallChecked_Oddball(ft);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsTrue_Tagged_HeapObject(result.op_deref().base)),
@@ -1482,7 +1469,7 @@ pub struct CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178
 impl CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_BoolT {
-        rt::large_temp!(t_1, __Cr_function_fn_a44ef);
+        rt::temp!(t_1, __Cr_function_fn_a44ef);
         CodeStubAssembler::LogicalAnd_function_fn_ref(
             (*this).assembler,
             CodeStubAssembler::IsStrong((*this).assembler, *(*this).weak_undef),

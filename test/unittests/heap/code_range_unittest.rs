@@ -62,26 +62,26 @@ pub unsafe fn FreePage(allocator: *mut PageAllocator, page: usize) -> bool {
 
 pub unsafe fn InitializeReservationAndAllocator(ret: *mut pair_VirtualMemory_bce6) {
     let platform_allocator = GetPlatformPageAllocator();
-    let mut reservation = rt::room!(VirtualMemory);
+    rt::local!(reservation, VirtualMemory);
     VirtualMemory::ctor_PageAllocator_ptr(
-        &raw mut reservation,
+        reservation,
         platform_allocator,
         kReservationSize,
         PageAllocator_AllocationHint::new(),
         kPageSize,
         PageAllocator::kReadWrite,
     );
-    let _reservation = rt::guard(&raw mut reservation);
+    let _reservation = rt::guard(reservation);
     let mut bpa = make_unique_c99c(
         platform_allocator,
-        VirtualMemory::address(&raw const reservation),
+        VirtualMemory::address(reservation),
         kReservationSize,
         kPageSize,
         page_initialization_mode::kRecommitOnly,
         page_freeing_mode::kDiscard,
     );
     let _bpa = rt::guard(&raw mut bpa);
-    make_pair_VirtualMemory_2739(ret, &raw mut reservation, &raw mut bpa);
+    make_pair_VirtualMemory_2739(ret, reservation, &raw mut bpa);
 }
 
 #[repr(C)]
@@ -305,11 +305,11 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut parts = rt::room!(pair_VirtualMemory_bce6);
-        InitializeReservationAndAllocator(&raw mut parts);
-        let unused_ = rt::guard(&raw mut parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(&raw mut parts);
-        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(&raw mut parts);
+        rt::local!(parts, pair_VirtualMemory_bce6);
+        InitializeReservationAndAllocator(parts);
+        let unused_ = rt::guard(parts);
+        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
+        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
@@ -575,11 +575,11 @@ impl RedZoneTest_SplitOnce_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut parts = rt::room!(pair_VirtualMemory_bce6);
-        InitializeReservationAndAllocator(&raw mut parts);
-        let unused_ = rt::guard(&raw mut parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(&raw mut parts);
-        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(&raw mut parts);
+        rt::local!(parts, pair_VirtualMemory_bce6);
+        InitializeReservationAndAllocator(parts);
+        let unused_ = rt::guard(parts);
+        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
+        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
@@ -846,11 +846,11 @@ impl RedZoneTest_SplitAll_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut parts = rt::room!(pair_VirtualMemory_bce6);
-        InitializeReservationAndAllocator(&raw mut parts);
-        let unused_ = rt::guard(&raw mut parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(&raw mut parts);
-        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(&raw mut parts);
+        rt::local!(parts, pair_VirtualMemory_bce6);
+        InitializeReservationAndAllocator(parts);
+        let unused_ = rt::guard(parts);
+        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
+        let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());

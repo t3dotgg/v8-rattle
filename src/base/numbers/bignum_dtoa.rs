@@ -45,13 +45,13 @@ pub unsafe fn BignumDtoa(
         *decimal_point = requested_digits.wrapping_neg();
         return;
     }
-    rt::large!(numerator, Bignum);
+    rt::local!(numerator, Bignum);
     Bignum::ctor(numerator);
-    rt::large!(denominator, Bignum);
+    rt::local!(denominator, Bignum);
     Bignum::ctor(denominator);
-    rt::large!(delta_minus, Bignum);
+    rt::local!(delta_minus, Bignum);
     Bignum::ctor(delta_minus);
-    rt::large!(delta_plus, Bignum);
+    rt::local!(delta_plus, Bignum);
     Bignum::ctor(delta_plus);
     let need_boundary_deltas: bool = mode == BIGNUM_DTOA_SHORTEST;
     InitialScaledStartValues(v, estimated_power, need_boundary_deltas, numerator, denominator, delta_minus, delta_plus);

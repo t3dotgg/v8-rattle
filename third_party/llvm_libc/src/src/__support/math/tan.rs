@@ -144,13 +144,10 @@ pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat_128; 9]> = rt::Const::new
 
 #[inline]
 pub unsafe fn newton_raphson_div(a: *const DyadicFloat_128, mut b: DyadicFloat_128, q: f64) -> DyadicFloat_128 {
-    let mut q0 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(&raw mut q0, q);
+    rt::local!(q0, DyadicFloat_128);
+    DyadicFloat_128::ctor_f64_0(q0, q);
     b.sign = if op_eq(b.sign, Sign::POS) { Sign::NEG } else { Sign::POS };
-    let q1 = quick_mul_128(
-        &raw const q0,
-        &quick_add_128(*newton_raphson_div_TWO.p(), quick_mul_128(&raw const b, &raw const q0)),
-    );
+    let q1 = quick_mul_128(q0, &quick_add_128(*newton_raphson_div_TWO.p(), quick_mul_128(&raw const b, q0)));
     let q2 = quick_mul_128(
         &raw const q1,
         &quick_add_128(*newton_raphson_div_TWO.p(), quick_mul_128(&raw const b, &raw const q1)),
@@ -247,14 +244,14 @@ pub unsafe fn tan(x: f64) -> f64 {
     if tan_upper == tan_lower {
         return tan_upper;
     }
-    let mut u_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut u_f128);
+    rt::local!(u_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor(u_f128);
     if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
-        u_f128 = range_reduction_small_f128(x);
+        *u_f128 = range_reduction_small_f128(x);
     } else {
-        u_f128 = LargeRangeReduction::accurate(&raw const range_reduction_large);
+        *u_f128 = LargeRangeReduction::accurate(&raw const range_reduction_large);
     }
-    let tan_u = tan_eval(&raw const u_f128);
+    let tan_u = tan_eval(u_f128);
     let get_sin_k = tan_Lambda { _empty: 0 };
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
     let sin_k_f128 = tan_Lambda::call(&raw const get_sin_k, k);

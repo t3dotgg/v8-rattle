@@ -1901,12 +1901,9 @@ impl Sweeper {
         rt::check!(_cmp, V8_Fatal, c"free_end > free_start");
         let size: usize = free_end.wrapping_sub(free_start);
         if free_space_treatment_mode == free_space_treatment_mode::kZapFreeSpace {
-            let mut memory_modification_scope = rt::room!(CodePageMemoryModificationScopeForDebugging);
-            CodePageMemoryModificationScopeForDebugging::ctor(
-                &raw mut memory_modification_scope,
-                page as *mut BasePage,
-            );
-            let _memory_modification_scope = rt::guard(&raw mut memory_modification_scope);
+            rt::local!(memory_modification_scope, CodePageMemoryModificationScopeForDebugging);
+            CodePageMemoryModificationScopeForDebugging::ctor(memory_modification_scope, page as *mut BasePage);
+            let _memory_modification_scope = rt::guard(memory_modification_scope);
             AtomicZapBlock(free_start, size);
         }
         let freed_bytes: usize = PagedSpaceBase::FreeDuringSweep(space as *mut PagedSpaceBase, free_start, size);
@@ -2109,9 +2106,9 @@ impl Sweeper {
             || !MutablePage::typed_slot_set_2_0(p as *mut MutablePage).is_null()
             || !MutablePage::typed_slot_set_3_0(p as *mut MutablePage).is_null();
         // The free ranges map is used for filtering typed slots.
-        let mut free_ranges_map = rt::room!(map_u32_u32);
-        map_u32_u32::ctor(&raw mut free_ranges_map);
-        let _free_ranges_map = rt::guard(&raw mut free_ranges_map);
+        rt::local!(free_ranges_map, map_u32_u32);
+        map_u32_u32::ctor(free_ranges_map);
+        let _free_ranges_map = rt::guard(free_ranges_map);
         // Iterate over the page using the live objects and free the memory before
         // the given live object.
         let mut free_start = BasePage::area_start(p as *const BasePage);
@@ -2124,7 +2121,7 @@ impl Sweeper {
             free_space_treatment_mode: &raw mut free_space_treatment_mode,
             should_reduce_memory: &raw mut should_reduce_memory,
             record_free_ranges: &raw mut record_free_ranges,
-            free_ranges_map: &raw mut free_ranges_map,
+            free_ranges_map,
             sweeping_mode: &raw mut sweeping_mode,
             live_bytes: &raw mut live_bytes,
             active_system_pages_after_sweeping: &raw mut active_system_pages_after_sweeping,
@@ -2154,13 +2151,13 @@ impl Sweeper {
                 free_end,
                 p,
                 record_free_ranges,
-                &raw mut free_ranges_map,
+                free_ranges_map,
                 sweeping_mode,
             );
         }
         // Phase 3: Post process the page.
         MutablePage::ReleaseSlotSet(p as *mut MutablePage, SURVIVOR_TO_EXTERNAL_POINTER);
-        Self::CleanupTypedSlotsInFreeMemory(this, p, &raw const free_ranges_map, sweeping_mode);
+        Self::CleanupTypedSlotsInFreeMemory(this, p, free_ranges_map, sweeping_mode);
         Self::ClearMarkBitsAndHandleLivenessStatistics(this, p, live_bytes);
         if active_system_pages_after_sweeping.to_bool() {
             // Decrement accounted memory for discarded memory.

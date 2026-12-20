@@ -108,7 +108,7 @@ impl Scheduler {
         let mut node_count_hint: usize = rt::f32_to_usize(node_hint_multiplier * TFGraph::NodeCount(graph) as f32);
         let schedule =
             Zone::New_Schedule_Zone_ptr_ref_usize_ref(schedule_zone, &raw mut schedule_zone, &raw mut node_count_hint);
-        rt::large!(scheduler, Self);
+        rt::local!(scheduler, Self);
         Self::ctor(scheduler, zone, graph, schedule, flags, node_count_hint, tick_counter, profile_data);
         let _scheduler = rt::guard(scheduler);
         Self::BuildCFG(scheduler);
@@ -1546,7 +1546,7 @@ impl Scheduler {
         zone: *mut Zone,
         schedule: *mut Schedule,
     ) -> *mut internal_ZoneVector_BasicBlock_ptr_6b328 {
-        rt::large!(numberer, SpecialRPONumberer);
+        rt::local!(numberer, SpecialRPONumberer);
         SpecialRPONumberer::ctor(numberer, zone, schedule);
         SpecialRPONumberer::ComputeSpecialRPO(numberer);
         SpecialRPONumberer::SerializeRPOIntoSchedule(numberer);
@@ -1632,7 +1632,7 @@ impl Scheduler {
         // This array stores a flattened list of pairs, e.g. if after finding the
         // {result}, we want to cache [(B11, B12) -> result, (B21, B22) -> result],
         // then we store [11, 12, 21, 22] here.
-        rt::large!(new_cache_entries, [i32; 100]);
+        rt::local!(new_cache_entries, [i32; 100]);
         // Next free slot in {new_cache_entries}.
         let mut new_cache_entries_cursor: i32 = 0;
         while b1 != b2 {
@@ -1857,7 +1857,7 @@ impl Scheduler {
         }
         // Count the uses of every node, which is used to ensure that all of a
         // node's uses are scheduled before the node itself.
-        rt::large!(prepare_uses, PrepareUsesVisitor);
+        rt::local!(prepare_uses, PrepareUsesVisitor);
         PrepareUsesVisitor::ctor(prepare_uses, this, (*this).graph_, (*this).zone_);
         let _prepare_uses = rt::guard(prepare_uses);
         PrepareUsesVisitor::Run(prepare_uses);
@@ -2275,9 +2275,9 @@ impl ScheduleLateNodeVisitor {
         // closure. Every marking partition has a unique dominator, which get's a
         // copy of the {node} with the exception of the first partition, which get's
         // the {node} itself.
-        let mut dominators = rt::room!(ZoneMap_BasicBlock_ptr_Node_ptr);
-        ZoneMap_BasicBlock_ptr_Node_ptr::ctor(&raw mut dominators, (*(*this).scheduler_).zone_);
-        let _dominators = rt::guard(&raw mut dominators);
+        rt::local!(dominators, ZoneMap_BasicBlock_ptr_Node_ptr);
+        ZoneMap_BasicBlock_ptr_Node_ptr::ctor(dominators, (*(*this).scheduler_).zone_);
+        let _dominators = rt::guard(dominators);
         let range_3 = Node::use_edges(node);
         let mut begin_3: Node_UseEdges_iterator = range_3.begin();
         let end_3: Node_UseEdges_iterator = range_3.end();
@@ -2295,9 +2295,9 @@ impl ScheduleLateNodeVisitor {
                     use_block = BasicBlock::dominator(use_block);
                 }
                 let use_node: *mut *mut Node =
-                    map_BasicBlock_ptr_1fcb::op_index(&raw mut dominators.base, &raw const use_block);
+                    map_BasicBlock_ptr_1fcb::op_index(dominators as *mut map_BasicBlock_ptr_1fcb, &raw const use_block);
                 if (*use_node).is_null() {
-                    if map_BasicBlock_ptr_1fcb::size(&raw const dominators.base) == 1 {
+                    if map_BasicBlock_ptr_1fcb::size(dominators as *const map_BasicBlock_ptr_1fcb) == 1 {
                         // Place the {node} at {use_block}.
                         block = use_block;
                         *use_node = node;
@@ -2544,7 +2544,7 @@ impl Scheduler {
             }
         }
         // Schedule: Places nodes in dominator block of all their uses.
-        rt::large!(schedule_late_visitor, ScheduleLateNodeVisitor);
+        rt::local!(schedule_late_visitor, ScheduleLateNodeVisitor);
         ScheduleLateNodeVisitor::ctor(schedule_late_visitor, (*this).zone_, this);
         let _schedule_late_visitor = rt::guard(schedule_late_visitor);
         ScheduleLateNodeVisitor::Run(schedule_late_visitor, &raw mut (*this).schedule_root_nodes_);
@@ -2586,7 +2586,7 @@ impl Scheduler {
         }
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_Schedule_0(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(
@@ -2613,9 +2613,9 @@ impl Scheduler {
         // TODO(turbofan): The following loop gathering the propagation roots is a
         // temporary solution and should be merged into the rest of the scheduler as
         // soon as the approach settled for all floating loops.
-        let mut propagation_roots = rt::room!(internal_ZoneVector_Node_ptr_45226);
+        rt::local!(propagation_roots, internal_ZoneVector_Node_ptr_45226);
         internal_ZoneVector_Node_ptr_45226::internal_ctor_ZoneVector_Node_ptr_ref_177c5(
-            &raw mut propagation_roots,
+            propagation_roots,
             &raw const (*(*this).control_flow_builder_).control_,
         );
         let range_1: *mut internal_ZoneVector_Node_ptr_45226 = &raw mut (*(*this).control_flow_builder_).control_;
@@ -2630,7 +2630,7 @@ impl Scheduler {
                 let use_: *mut Node = begin_2.op_deref();
                 if NodeProperties::IsPhi(use_) && Self::IsLive(this, use_) {
                     internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                        &raw mut propagation_roots,
+                        propagation_roots,
                         &raw const use_,
                     );
                 }
@@ -2642,8 +2642,8 @@ impl Scheduler {
                 PrintF(c"propagation roots: ".as_ptr(), rt::va!());
             }
             for r in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut propagation_roots),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut propagation_roots),
+                internal_ZoneVector_Node_ptr_45226::begin(propagation_roots),
+                internal_ZoneVector_Node_ptr_45226::end(propagation_roots),
             ) {
                 if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                     PrintF(c"#%d:%s ".as_ptr(), rt::va!(Node::id(r), Operator::mnemonic(Node::op(r))));
@@ -2655,7 +2655,7 @@ impl Scheduler {
         }
         let mut schedule_early_visitor = ScheduleEarlyNodeVisitor::new((*this).zone_, this);
         let _schedule_early_visitor = rt::guard(&raw mut schedule_early_visitor);
-        ScheduleEarlyNodeVisitor::Run(&raw mut schedule_early_visitor, &raw mut propagation_roots);
+        ScheduleEarlyNodeVisitor::Run(&raw mut schedule_early_visitor, propagation_roots);
         // Move previously planned nodes.
         // TODO(turbofan): Improve that by supporting bulk moves.
         ZoneVector_ZoneVector_Node_ptr_ptr::resize(
@@ -2665,7 +2665,7 @@ impl Scheduler {
         Self::MovePlannedNodes(this, block, Schedule::block((*this).schedule_, node));
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 op_shl_StdoutStream_Schedule_0(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(

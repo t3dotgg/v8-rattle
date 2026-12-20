@@ -130,9 +130,9 @@ impl InterpreterState {
 
     #[inline]
     pub unsafe fn ExecuteInParallel(this: *mut Self, moves: *const ParallelMove) {
-        let mut copy = rt::room!(Self);
-        Self::ctor_InterpreterState_ref(&raw mut copy, this);
-        let _copy = rt::guard(&raw mut copy);
+        rt::local!(copy, Self);
+        Self::ctor_InterpreterState_ref(copy, this);
+        let _copy = rt::guard(copy);
         let range_1: *const ParallelMove = moves;
         for m in rt::values(
             ZoneVector_MoveOperands_ptr::begin_const(range_1 as *const ZoneVector_MoveOperands_ptr),
@@ -169,14 +169,14 @@ impl InterpreterState {
                     Self::write(
                         this,
                         vector_InstructionOperand::op_index(&raw mut dst_fragments, i),
-                        Self::read(&raw const copy, vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
+                        Self::read(copy, vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
                     );
                     i = i.wrapping_add(1);
                 }
                 continue;
             }
             // All other moves.
-            Self::write(this, dst, Self::read(&raw const copy, src));
+            Self::write(this, dst, Self::read(copy, src));
         }
     }
 
@@ -569,13 +569,13 @@ impl ParallelMoveCreator {
     pub unsafe fn Create(this: *mut Self, size: i32) -> *mut ParallelMove {
         let parallel_move = Zone::New_ParallelMove_Zone_ptr(Self::main_zone(this), &mut Self::main_zone(this));
         // Valid ParallelMoves can't have interfering destination ops.
-        let mut destinations = rt::room!(set_425b);
-        set_425b::ctor(&raw mut destinations);
-        let _destinations = rt::guard(&raw mut destinations);
+        rt::local!(destinations, set_425b);
+        set_425b::ctor(destinations);
+        let _destinations = rt::guard(destinations);
         // Valid ParallelMoves can't have interfering source ops of different reps.
-        let mut sources = rt::room!(map_3020);
-        map_3020::ctor(&raw mut sources);
-        let _sources = rt::guard(&raw mut sources);
+        rt::local!(sources, map_3020);
+        map_3020::ctor(sources);
+        let _sources = rt::guard(sources);
         for _ in 0..size {
             let rep = Self::RandomRepresentation(this);
             let mut mo = MoveOperands::new(
@@ -604,16 +604,10 @@ impl ParallelMoveCreator {
                 let mut j: usize = 0;
                 while j < vector_InstructionOperand::size(&raw const dst_fragments) {
                     if op_eq___tree_const_iterator_a023_ref(
-                        set_425b::find(
-                            &raw mut destinations,
-                            vector_InstructionOperand::op_index(&raw mut dst_fragments, j),
-                        ),
-                        set_425b::end(&raw mut destinations),
+                        set_425b::find(destinations, vector_InstructionOperand::op_index(&raw mut dst_fragments, j)),
+                        set_425b::end(destinations),
                     ) {
-                        set_425b::insert(
-                            &raw mut destinations,
-                            vector_InstructionOperand::op_index(&raw mut dst_fragments, j),
-                        );
+                        set_425b::insert(destinations, vector_InstructionOperand::op_index(&raw mut dst_fragments, j));
                     } else {
                         reject = true;
                         break;
@@ -636,18 +630,16 @@ impl ParallelMoveCreator {
                     );
                     let mut j: usize = 0;
                     while j < vector_InstructionOperand::size(&raw const src_fragments) {
-                        let find_it = map_3020::find(
-                            &raw mut sources,
-                            vector_InstructionOperand::op_index(&raw mut src_fragments, j),
-                        );
-                        if op_ne___map_iterator_f3a7_ref(find_it, map_3020::end(&raw mut sources))
+                        let find_it =
+                            map_3020::find(sources, vector_InstructionOperand::op_index(&raw mut src_fragments, j));
+                        if op_ne___map_iterator_f3a7_ref(find_it, map_3020::end(sources))
                             && (*__map_iterator_f3a7::op_arrow(&raw const find_it)).second != src_rep
                         {
                             reject = true;
                             break;
                         }
                         map_3020::insert_e142(
-                            &raw mut sources,
+                            sources,
                             &mut make_pair_d2ae(
                                 *vector_InstructionOperand::op_index(&raw mut src_fragments, j),
                                 src_rep,
@@ -657,10 +649,10 @@ impl ParallelMoveCreator {
                     }
                 }
             } else if op_eq___tree_const_iterator_a023_ref(
-                set_425b::find(&raw mut destinations, dst),
-                set_425b::end(&raw mut destinations),
+                set_425b::find(destinations, dst),
+                set_425b::end(destinations),
             ) {
-                set_425b::insert(&raw mut destinations, dst);
+                set_425b::insert(destinations, dst);
             } else {
                 reject = true;
             }
@@ -790,21 +782,21 @@ impl ParallelMoveCreator_CreateRandomOperand_Lambda {
 
 pub unsafe fn RunTest(pm: *mut ParallelMove, zone: *mut Zone) {
     // Note: The gap resolver modifies the ParallelMove, so interpret first.
-    let mut mi1 = rt::room!(MoveInterpreter);
-    MoveInterpreter::ctor(&raw mut mi1, zone);
-    let _mi1 = rt::guard(&raw mut mi1);
-    MoveInterpreter::AssembleParallelMove(&raw mut mi1, pm);
-    let mut mi2 = rt::room!(MoveInterpreter);
-    MoveInterpreter::ctor(&raw mut mi2, zone);
-    let _mi2 = rt::guard(&raw mut mi2);
-    let mut resolver = GapResolver::new(&raw mut mi2 as *mut GapResolver_Assembler);
+    rt::local!(mi1, MoveInterpreter);
+    MoveInterpreter::ctor(mi1, zone);
+    let _mi1 = rt::guard(mi1);
+    MoveInterpreter::AssembleParallelMove(mi1, pm);
+    rt::local!(mi2, MoveInterpreter);
+    MoveInterpreter::ctor(mi2, zone);
+    let _mi2 = rt::guard(mi2);
+    let mut resolver = GapResolver::new(mi2 as *mut GapResolver_Assembler);
     GapResolver::Resolve(&raw mut resolver, pm);
     let mut mi2_state = rt::room!(InterpreterState);
-    MoveInterpreter::state(&raw mut mi2_state, &raw const mi2);
+    MoveInterpreter::state(&raw mut mi2_state, mi2);
     let _mi2_state = rt::guard(&raw mut mi2_state);
     let _cmp: bool = {
         rt::temp!(t_1, InterpreterState);
-        MoveInterpreter::state(t_1.p(), &raw const mi1);
+        MoveInterpreter::state(t_1.p(), mi1);
         CmpEQImpl_5789(t_1.live(), &raw const mi2_state)
     };
     rt::check!(_cmp, V8_Fatal, c"mi1.state() == mi2_state");
@@ -873,157 +865,157 @@ impl GapResolverTest_Aliasing_Test {
         let dSlot = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kFloat64, 3);
         // Cycles involving s- and d-registers.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[s2.base.base, s0.base.base, d0.base.base, d1.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves = rt::guard(&raw mut moves);
+            let _moves = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d0.base.base, d1.base.base, s2.base.base, s0.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves_2 = rt::guard(&raw mut moves);
+            let _moves_2 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[s2.base.base, s1.base.base, d0.base.base, d1.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves_3 = rt::guard(&raw mut moves);
+            let _moves_3 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d0.base.base, d1.base.base, s2.base.base, s1.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves_4 = rt::guard(&raw mut moves);
+            let _moves_4 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Two cycles involving a single d-register.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d0.base.base, d1.base.base, s2.base.base, s1.base.base, s3.base.base, s0.base.base]
                         as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
-            let _moves_5 = rt::guard(&raw mut moves);
+            let _moves_5 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Cycle with a float move that must be deferred until after swaps.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d0.base.base, d1.base.base, s2.base.base, s0.base.base, s3.base.base, s4.base.base]
                         as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
-            let _moves_6 = rt::guard(&raw mut moves);
+            let _moves_6 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Cycles involving s-registers and a non-aliased d-register.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d16.base.base, d0.base.base, s1.base.base, s2.base.base, d1.base.base, d16.base.base]
                         as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
-            let _moves_7 = rt::guard(&raw mut moves);
+            let _moves_7 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[s2.base.base, s1.base.base, d0.base.base, d16.base.base, d16.base.base, d1.base.base]
                         as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
-            let _moves_8 = rt::guard(&raw mut moves);
+            let _moves_8 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[d0.base.base, d16.base.base, d16.base.base, d1.base.base, s3.base.base, s0.base.base]
                         as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
-            let _moves_9 = rt::guard(&raw mut moves);
+            let _moves_9 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Cycle involving aliasing registers and a slot.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[
                         dSlot.base.base,
@@ -1036,9 +1028,9 @@ impl GapResolverTest_Aliasing_Test {
                     __size_: 6,
                 },
             );
-            let _moves_10 = rt::guard(&raw mut moves);
+            let _moves_10 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
@@ -1158,9 +1150,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
         {
             // A parallel move with multiple cycles that requires > 1 temporary
             // location.
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[
                         w64_2.base.base,
@@ -1175,17 +1167,17 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                     __size_: 8,
                 },
             );
-            let _moves = rt::guard(&raw mut moves);
+            let _moves = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Regression test for https://crbug.com/1335537.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[
                         s128_5.base.base,
@@ -1198,45 +1190,45 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                     __size_: 6,
                 },
             );
-            let _moves_2 = rt::guard(&raw mut moves);
+            let _moves_2 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // A cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same base address.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[s128_1.base.base, s128_reg.base.base, s128_reg.base.base, s128_2.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves_3 = rt::guard(&raw mut moves);
+            let _moves_3 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         // Another cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same representation.
         {
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[s128_2.base.base, s128_5.base.base, w64_2.base.base, w64_5.base.base]
                         as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
-            let _moves_4 = rt::guard(&raw mut moves);
+            let _moves_4 = rt::guard(moves);
             RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
@@ -1246,9 +1238,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             let f32_reg1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 1);
             // Cycle with a stack-to-stack move and a narrower-to-wider FP move.
             {
-                let mut moves = rt::room!(vector_InstructionOperand);
+                rt::local!(moves, vector_InstructionOperand);
                 vector_InstructionOperand::ctor(
-                    &raw mut moves,
+                    moves,
                     initializer_list_InstructionOperand {
                         __begin_: &[
                             s128_reg.base.base,
@@ -1264,17 +1256,17 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                         __size_: 8,
                     },
                 );
-                let _moves_5 = rt::guard(&raw mut moves);
+                let _moves_5 = rt::guard(moves);
                 RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
             }
             // Cycle with a stack-to-stack move and a wider-to-narrower FP move.
             {
-                let mut moves = rt::room!(vector_InstructionOperand);
+                rt::local!(moves, vector_InstructionOperand);
                 vector_InstructionOperand::ctor(
-                    &raw mut moves,
+                    moves,
                     initializer_list_InstructionOperand {
                         __begin_: &[
                             s128_reg.base.base,
@@ -1290,18 +1282,18 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                         __size_: 8,
                     },
                 );
-                let _moves_6 = rt::guard(&raw mut moves);
+                let _moves_6 = rt::guard(moves);
                 RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
             }
             // A 2-move cycle between mixed-width FP operands must not use AssembleSwap.
             {
                 let f64_slot = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kFloat64, 1);
-                let mut moves = rt::room!(vector_InstructionOperand);
+                rt::local!(moves, vector_InstructionOperand);
                 vector_InstructionOperand::ctor(
-                    &raw mut moves,
+                    moves,
                     initializer_list_InstructionOperand {
                         __begin_: &[s128_reg.base.base, f64_slot.base.base, f64_slot.base.base, s128_reg.base.base]
                             as *const [InstructionOperand; 4]
@@ -1309,9 +1301,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                         __size_: 4,
                     },
                 );
-                let _moves_7 = rt::guard(&raw mut moves);
+                let _moves_7 = rt::guard(moves);
                 RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, &raw const moves),
+                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
             }

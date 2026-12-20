@@ -181,9 +181,9 @@ impl LinkageTailCall_EmptyToEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut locations = LocationSignature::new(0, 0, std::ptr::null::<LinkageLocation>());
         let desc = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         let callee = CallDescriptorOf(Node::op(node));
@@ -355,9 +355,9 @@ impl LinkageTailCall_SameReturn_Test {
         let desc1 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         // Callee
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -535,9 +535,9 @@ impl LinkageTailCall_DifferingReturn_Test {
             [LinkageTailCall::RegisterLocation(this as *mut LinkageTailCall, 1)];
         let mut locations2 = LocationSignature::new(1, 0, &raw mut location_array2 as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -690,9 +690,9 @@ impl LinkageTailCall_MoreRegisterParametersCallee_Test {
         ];
         let mut locations2 = LocationSignature::new(1, 1, &raw mut location_array2 as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -873,9 +873,9 @@ impl LinkageTailCall_MoreRegisterParametersCaller_Test {
             [LinkageTailCall::RegisterLocation(this as *mut LinkageTailCall, 0)];
         let mut locations2 = LocationSignature::new(1, 0, &raw mut location_array2 as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -1059,9 +1059,9 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCallee_Test {
         ];
         let mut locations2 = LocationSignature::new(1, 3, &raw mut location_array2 as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -1248,9 +1248,9 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCaller_Test {
             [LinkageTailCall::RegisterLocation(this as *mut LinkageTailCall, 0)];
         let mut locations2 = LocationSignature::new(1, 0, &raw mut location_array2 as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node =
             Node::New(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
         {
@@ -1433,8 +1433,8 @@ impl LinkageTailCall_MatchingStackParameters_Test {
         // Callee
         let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -1446,7 +1446,7 @@ impl LinkageTailCall_MatchingStackParameters_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1454,7 +1454,7 @@ impl LinkageTailCall_MatchingStackParameters_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1462,13 +1462,13 @@ impl LinkageTailCall_MatchingStackParameters_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,
@@ -1655,8 +1655,8 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
         // Callee
         let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -1668,7 +1668,7 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1676,7 +1676,7 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1684,13 +1684,13 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,
@@ -1881,8 +1881,8 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
         // Callee
         let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -1894,7 +1894,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1902,7 +1902,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -1910,13 +1910,13 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,
@@ -2108,8 +2108,8 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         // Callee
         let locations2 = LocationSignature::new(1, 5, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -2121,7 +2121,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2129,7 +2129,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2137,7 +2137,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2145,13 +2145,13 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         let p4 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 3, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,
@@ -2343,8 +2343,8 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
         // Callee
         let mut locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -2356,7 +2356,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2364,7 +2364,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2372,7 +2372,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2380,13 +2380,13 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
         let p4 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 3, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,
@@ -2581,8 +2581,8 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
         // Callee
         let mut locations2 = LocationSignature::new(1, 5, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations2);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let p0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -2594,7 +2594,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
         let p1 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 0, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2602,7 +2602,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
         let p2 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 1, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2610,7 +2610,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
         let p3 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 2, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
@@ -2618,13 +2618,13 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
         let p4 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::Parameter(&raw mut common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::Parameter(common, 3, std::ptr::null::<i8>()),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
-        let op = CommonOperatorBuilder::Call(&raw mut common, desc2);
+        let op = CommonOperatorBuilder::Call(common, desc2);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             1,

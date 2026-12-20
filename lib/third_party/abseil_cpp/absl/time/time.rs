@@ -191,9 +191,9 @@ pub unsafe fn op_sub_Duration(mut lhs: Duration, rhs: Duration) -> Duration { *o
 
 #[inline]
 pub unsafe fn ZeroDuration() -> Duration {
-    let mut v_1 = rt::room!(Duration);
-    Duration::ctor(&raw mut v_1);
-    v_1
+    rt::local!(v_1, Duration);
+    Duration::ctor(v_1);
+    *v_1
 }
 
 // Nanoseconds()
@@ -320,9 +320,9 @@ pub unsafe fn InfiniteFuture() -> Time { Time::new(MakeDuration(isize::MAX, !0))
 
 #[inline]
 pub unsafe fn MakeDuration(hi: isize, lo: u32) -> Duration {
-    let mut v_1 = rt::room!(Duration);
-    Duration::ctor_isize(&raw mut v_1, hi, lo);
-    v_1
+    rt::local!(v_1, Duration);
+    Duration::ctor_isize(v_1, hi, lo);
+    *v_1
 }
 
 #[inline]

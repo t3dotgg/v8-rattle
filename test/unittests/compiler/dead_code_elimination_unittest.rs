@@ -107,20 +107,20 @@ impl DeadCodeEliminationTest {
         editor: *mut AdvancedReducer_Editor,
         node: *mut Node,
     ) -> Reduction {
-        let mut reducer = rt::room!(DeadCodeElimination);
+        rt::local!(reducer, DeadCodeElimination);
         DeadCodeElimination::ctor(
-            &raw mut reducer,
+            reducer,
             editor,
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        DeadCodeElimination::Reduce(&raw mut reducer, node)
+        DeadCodeElimination::Reduce(reducer, node)
     }
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         Self::Reduce_Editor_ptr(this, editor as *mut AdvancedReducer_Editor, node)
@@ -391,11 +391,11 @@ impl DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_77 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_77, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_77,
+                            gtest_trace_77,
                             c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                             77,
                             Message::op_shl_BranchHint(
@@ -413,7 +413,7 @@ impl DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_77 = rt::guard(&raw mut gtest_trace_77);
+                    let _gtest_trace_77 = rt::guard(gtest_trace_77);
                     while !hint_done {
                         let r = DeadCodeEliminationTest::Reduce(
                             this as *mut DeadCodeEliminationTest,
@@ -1527,7 +1527,7 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 16]);
+        rt::local!(inputs, [*mut Node; 16]);
         let mut input_count_i: i32 = 1;
         while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done: bool = false;
@@ -1535,11 +1535,11 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_151 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_151, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_151,
+                                gtest_trace_151,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 151,
                                 Message::op_shl_i32(
@@ -1557,7 +1557,7 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_151 = rt::guard(&raw mut gtest_trace_151);
+                        let _gtest_trace_151 = rt::guard(gtest_trace_151);
                         while !input_count_done {
                             for i in 0..input_count {
                                 *(inputs as *mut *mut Node).offset(i as isize) = TFGraph::NewNode(
@@ -1757,7 +1757,7 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 17]);
+        rt::local!(inputs, [*mut Node; 17]);
         let mut input_count_i: i32 = 1;
         while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done: bool = false;
@@ -1765,11 +1765,11 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_169 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_169, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_169,
+                                gtest_trace_169,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 169,
                                 Message::op_shl_i32(
@@ -1787,7 +1787,7 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_169 = rt::guard(&raw mut gtest_trace_169);
+                        let _gtest_trace_169 = rt::guard(gtest_trace_169);
                         while !input_count_done {
                             for i in 0..input_count {
                                 *(inputs as *mut *mut Node).offset(i as isize) = TFGraph::NewNode(
@@ -2037,7 +2037,7 @@ impl DeadCodeEliminationTest_MergeWithOneLiveAndOneDeadInput_Test {
             e1,
             merge,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -2331,7 +2331,7 @@ impl DeadCodeEliminationTest_MergeWithTwoLiveAndTwoDeadInputs_Test {
             e3,
             merge,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -2667,7 +2667,7 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 17]);
+        rt::local!(inputs, [*mut Node; 17]);
         let mut input_count_i: i32 = 1;
         while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done: bool = false;
@@ -2675,11 +2675,11 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_239 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_239, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_239,
+                                gtest_trace_239,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 239,
                                 Message::op_shl_i32(
@@ -2697,7 +2697,7 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_239 = rt::guard(&raw mut gtest_trace_239);
+                        let _gtest_trace_239 = rt::guard(gtest_trace_239);
                         while !input_count_done {
                             (*inputs)[0] = TFGraph::NewNode(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -2900,7 +2900,7 @@ impl DeadCodeEliminationTest_LoopWithOnlyDeadInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 17]);
+        rt::local!(inputs, [*mut Node; 17]);
         let mut input_count_i: i32 = 1;
         while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done: bool = false;
@@ -2908,11 +2908,11 @@ impl DeadCodeEliminationTest_LoopWithOnlyDeadInputs_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_254 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_254, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_254,
+                                gtest_trace_254,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 254,
                                 Message::op_shl_i32(
@@ -2930,7 +2930,7 @@ impl DeadCodeEliminationTest_LoopWithOnlyDeadInputs_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_254 = rt::guard(&raw mut gtest_trace_254);
+                        let _gtest_trace_254 = rt::guard(gtest_trace_254);
                         while !input_count_done {
                             for i in 0..input_count {
                                 *(inputs as *mut *mut Node).offset(i as isize) = TFGraph::NewNode(
@@ -3185,7 +3185,7 @@ impl DeadCodeEliminationTest_LoopWithOneLiveAndOneDeadInput_Test {
             ephi,
             loop_,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -3507,7 +3507,7 @@ impl DeadCodeEliminationTest_LoopWithTwoLiveAndTwoDeadInputs_Test {
             e3,
             loop_,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         {
@@ -3843,16 +3843,16 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 17]);
+        rt::local!(inputs, [*mut Node; 17]);
         for rep in rt::values_in(kMachineRepresentations.p()) {
             let mut rep_done: bool = false;
             while !rep_done {
                 {
-                    let mut gtest_trace_326 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_326, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_326,
+                            gtest_trace_326,
                             c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                             326,
                             Message::op_shl_MachineRepresentation(
@@ -3870,7 +3870,7 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_326 = rt::guard(&raw mut gtest_trace_326);
+                    let _gtest_trace_326 = rt::guard(gtest_trace_326);
                     while !rep_done {
                         let mut input_count_i: i32 = 1;
                         while input_count_i <= kMaxInputs {
@@ -3879,11 +3879,11 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                                 let input_count = input_count_i;
                                 while !input_count_done {
                                     {
-                                        let mut gtest_trace_327 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_327, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_327,
+                                                gtest_trace_327,
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"
                                                     .as_ptr(),
                                                 327,
@@ -3902,7 +3902,7 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_327 = rt::guard(&raw mut gtest_trace_327);
+                                        let _gtest_trace_327 = rt::guard(gtest_trace_327);
                                         while !input_count_done {
                                             for i in 0..input_count {
                                                 *(inputs as *mut *mut Node).offset(i as isize) =
@@ -4089,7 +4089,7 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 17]);
+        rt::local!(inputs, [*mut Node; 17]);
         let mut input_count_i: i32 = 1;
         while input_count_i <= kMaxInputs {
             let mut input_count_done: bool = false;
@@ -4097,11 +4097,11 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
                 let input_count = input_count_i;
                 while !input_count_done {
                     {
-                        let mut gtest_trace_347 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_347, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_347,
+                                gtest_trace_347,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 347,
                                 Message::op_shl_i32(
@@ -4119,7 +4119,7 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_347 = rt::guard(&raw mut gtest_trace_347);
+                        let _gtest_trace_347 = rt::guard(gtest_trace_347);
                         while !input_count_done {
                             for i in 0..input_count {
                                 *(inputs as *mut *mut Node).offset(i as isize) =

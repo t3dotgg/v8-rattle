@@ -288,13 +288,13 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
     let _lowest_child = rt::guard(&raw mut lowest_child);
     let mut highest_child = unique_ptr_InstanceTypeTree::new_b02d();
     let _highest_child = rt::guard(&raw mut highest_child);
-    let mut constrained_children_by_start = rt::room!(multimap_i32_unique_ptr_InstanceTypeTree);
-    multimap_i32_unique_ptr_InstanceTypeTree::ctor(&raw mut constrained_children_by_start);
-    let _constrained_children_by_start = rt::guard(&raw mut constrained_children_by_start);
+    rt::local!(constrained_children_by_start, multimap_i32_unique_ptr_InstanceTypeTree);
+    multimap_i32_unique_ptr_InstanceTypeTree::ctor(constrained_children_by_start);
+    let _constrained_children_by_start = rt::guard(constrained_children_by_start);
     // Using std::map because you can't std::move out of a std::set until C++17.
-    let mut unconstrained_children_by_size = rt::room!(map_3afa);
-    map_3afa::ctor(&raw mut unconstrained_children_by_size);
-    let _unconstrained_children_by_size = rt::guard(&raw mut unconstrained_children_by_size);
+    rt::local!(unconstrained_children_by_size, map_3afa);
+    map_3afa::ctor(unconstrained_children_by_size);
+    let _unconstrained_children_by_size = rt::guard(unconstrained_children_by_size);
     let range_1: *mut vector_unique_ptr_InstanceTypeTree = &raw mut (*root.op_arrow()).children;
     for child in rt::each(
         vector_unique_ptr_InstanceTypeTree::begin(range_1).__i_,
@@ -363,12 +363,12 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
             unique_ptr_InstanceTypeTree::op_assign(&raw mut lowest_child, child);
         } else if (*(*child).op_arrow()).start > (*(*child).op_arrow()).end {
             map_3afa::insert_9d6e(
-                &raw mut unconstrained_children_by_size,
+                unconstrained_children_by_size,
                 &mut rt::scoped(make_pair_1f63((*child).get(), child)).0,
             );
         } else {
             multimap_i32_unique_ptr_InstanceTypeTree::insert_b50b(
-                &raw mut constrained_children_by_start,
+                constrained_children_by_start,
                 &mut rt::scoped(make_pair_i32_ref_4ce3((*(*child).op_arrow()).start, child)).0,
             );
         }
@@ -383,8 +383,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
             &raw mut (*root.op_arrow()).children,
         );
     }
-    let mut begin_2 = multimap_i32_unique_ptr_InstanceTypeTree::begin(&raw mut constrained_children_by_start);
-    let end_2 = multimap_i32_unique_ptr_InstanceTypeTree::end(&raw mut constrained_children_by_start);
+    let mut begin_2 = multimap_i32_unique_ptr_InstanceTypeTree::begin(constrained_children_by_start);
+    let end_2 = multimap_i32_unique_ptr_InstanceTypeTree::end(constrained_children_by_start);
     while op_ne___map_iterator_f5f6_ref(begin_2, end_2) {
         {
             let constrained_child_pair: *mut pair_const_i32_0c2c = __map_iterator_f5f6::op_deref(&raw const begin_2);
@@ -406,8 +406,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
             // one. This simple greedy algorithm just puts the biggest unconstrained
             // children in first, which might not fill the space as efficiently as
             // possible but is good enough for our needs.
-            let mut it = map_3afa::begin(&raw mut unconstrained_children_by_size);
-            while op_ne___map_iterator_2a5f_ref(it, map_3afa::end(&raw mut unconstrained_children_by_size)) {
+            let mut it = map_3afa::begin(unconstrained_children_by_size);
+            while op_ne___map_iterator_2a5f_ref(it, map_3afa::end(unconstrained_children_by_size)) {
                 if (*(*__map_iterator_2a5f::op_arrow(&raw const it)).second.op_arrow())
                     .num_values
                     .wrapping_add(start_value)
@@ -420,7 +420,7 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                         start_value,
                         &raw mut (*root.op_arrow()).children,
                     );
-                    it = map_3afa::erase(&raw mut unconstrained_children_by_size, it);
+                    it = map_3afa::erase(unconstrained_children_by_size, it);
                 } else {
                     __map_iterator_2a5f::op_inc(&raw mut it);
                 }
@@ -438,8 +438,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
         start_value = SelectOwnValues(root.get(), start_value);
         own_type_pending = false;
     }
-    let mut begin_3 = map_3afa::begin(&raw mut unconstrained_children_by_size);
-    let end_3 = map_3afa::end(&raw mut unconstrained_children_by_size);
+    let mut begin_3 = map_3afa::begin(unconstrained_children_by_size);
+    let end_3 = map_3afa::end(unconstrained_children_by_size);
     while op_ne___map_iterator_2a5f_ref(begin_3, end_3) {
         let child_pair: *mut pair_4759 = __map_iterator_2a5f::op_deref(&raw const begin_3);
         start_value = SolveInstanceTypeConstraints_i32(
@@ -562,9 +562,9 @@ pub unsafe fn PrintInstanceTypes(
         );
     }
     let _type_name = rt::guard(&raw mut type_name);
-    let mut inner_indent = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut inner_indent, indent);
-    let _inner_indent = rt::guard(&raw mut inner_indent);
+    rt::local!(inner_indent, string);
+    string::__Cr_ctor_string_ref_366d5(inner_indent, indent);
+    let _inner_indent = rt::guard(inner_indent);
     // Every type gets FIRST_/LAST_ range markers, aliasing the sole value for
     // single-instance-type classes. Generated CSA references the range markers
     // unconditionally (see GetClassInstanceTypeRange), so the single-vs-range
@@ -589,7 +589,7 @@ pub unsafe fn PrintInstanceTypes(
         c") \\\n".as_ptr(),
     );
     if (*root).num_values > 1 {
-        string::op_add_assign_i8_ptr(&raw mut inner_indent, c"  ".as_ptr());
+        string::op_add_assign_i8_ptr(inner_indent, c"  ".as_ptr());
     }
     if (*root).num_own_values == 1 {
         op_shl_char_traits_i8_i8_ptr(
@@ -599,7 +599,7 @@ pub unsafe fn PrintInstanceTypes(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(definitions, &raw const inner_indent),
+                                    op_shl_i8_char_traits_i8_allocator_i8(definitions, inner_indent),
                                     c"V(".as_ptr(),
                                 ),
                                 &raw const type_name,
@@ -688,7 +688,7 @@ pub unsafe fn PrintInstanceTypes(
             it_list_single,
             it_list_multiple,
             it_list_range,
-            &raw const inner_indent,
+            inner_indent,
         );
     }
     // We can't emit LAST_STRING_TYPE because it's not a valid flags
@@ -766,28 +766,28 @@ impl ImplementationVisitor {
     pub unsafe fn GenerateInstanceTypes(this: *mut Self, output_directory: *const string) {
         let mut instance_types = rt::ok!(AssignInstanceTypes());
         let _instance_types = rt::guard(&raw mut instance_types);
-        rt::large!(assigned_instance_types, stringstream);
+        rt::local!(assigned_instance_types, stringstream);
         stringstream::ctor(assigned_instance_types);
         let _assigned_instance_types = rt::guard(assigned_instance_types);
-        rt::large!(values_list, stringstream);
+        rt::local!(values_list, stringstream);
         stringstream::ctor(values_list);
         let _values_list = rt::guard(values_list);
-        rt::large!(debug_reader_classes_single, stringstream);
+        rt::local!(debug_reader_classes_single, stringstream);
         stringstream::ctor(debug_reader_classes_single);
         let _debug_reader_classes_single = rt::guard(debug_reader_classes_single);
-        rt::large!(debug_reader_classes_multiple, stringstream);
+        rt::local!(debug_reader_classes_multiple, stringstream);
         stringstream::ctor(debug_reader_classes_multiple);
         let _debug_reader_classes_multiple = rt::guard(debug_reader_classes_multiple);
-        rt::large!(debug_reader_classes_range, stringstream);
+        rt::local!(debug_reader_classes_range, stringstream);
         stringstream::ctor(debug_reader_classes_range);
         let _debug_reader_classes_range = rt::guard(debug_reader_classes_range);
-        rt::large!(it_list_single, stringstream);
+        rt::local!(it_list_single, stringstream);
         stringstream::ctor(it_list_single);
         let _it_list_single = rt::guard(it_list_single);
-        rt::large!(it_list_multiple, stringstream);
+        rt::local!(it_list_multiple, stringstream);
         stringstream::ctor(it_list_multiple);
         let _it_list_multiple = rt::guard(it_list_multiple);
-        rt::large!(it_list_range, stringstream);
+        rt::local!(it_list_range, stringstream);
         stringstream::ctor(it_list_range);
         let _it_list_range = rt::guard(it_list_range);
         if !op_eq_InstanceTypeTree_0544(instance_types, std::ptr::null_mut::<rt::c_void>()) {
@@ -813,22 +813,22 @@ impl ImplementationVisitor {
         // Emit `torque-generated/instance-types.h`: IT enum + IT-name list. Pure
         // IT concern; consumed via src/objects/instance-types-gen.h's forwarder
         // when V8_USE_METAGEN is 0.
-        rt::large!(header, stringstream);
+        rt::local!(header, stringstream);
         stringstream::ctor(header);
         let _header = rt::guard(header);
-        let mut file_name = rt::room!(string);
-        string::ctor_0(&raw mut file_name, c"instance-types.h".as_ptr(), rt::zeroed!(allocator_i8));
-        let _file_name = rt::guard(&raw mut file_name);
+        rt::local!(file_name, string);
+        string::ctor_0(file_name, c"instance-types.h".as_ptr(), rt::zeroed!(allocator_i8));
+        let _file_name = rt::guard(file_name);
         {
-            let mut guard = rt::room!(IncludeGuardScope);
+            rt::local!(guard, IncludeGuardScope);
             {
                 rt::temp!(t_2, string);
-                IncludeGuardScope::ctor(&raw mut guard, (header as *mut u8).add(16) as *mut ostream, {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const file_name);
+                IncludeGuardScope::ctor(guard, (header as *mut u8).add(16) as *mut ostream, {
+                    string::__Cr_ctor_string_ref_366d5(t_2.p(), file_name);
                     t_2.live()
                 });
             }
-            let _guard = rt::guard(&raw mut guard);
+            let _guard = rt::guard(guard);
             op_shl_char_traits_i8_i8_ptr(
                 (header as *mut u8).add(16) as *mut ostream,
                 c"// Instance types for all classes except for those that use InstanceType as flags.\n".as_ptr(),
@@ -883,7 +883,7 @@ impl ImplementationVisitor {
                             );
                             t_6.live()
                         },
-                        &raw const file_name,
+                        file_name,
                     );
                     t_5.live()
                 },
@@ -899,26 +899,26 @@ impl ImplementationVisitor {
         // tools/gen-postmortem-metadata.py. Separate file (and separate include
         // guard) from instance-types.h so consumers can include it independently
         // of the IT enum, which they get from metagen via the forwarder.
-        rt::large!(debug_classes_header, stringstream);
+        rt::local!(debug_classes_header, stringstream);
         stringstream::ctor(debug_classes_header);
         let _debug_classes_header = rt::guard(debug_classes_header);
-        let mut debug_classes_file = rt::room!(string);
-        string::ctor_0(&raw mut debug_classes_file, c"debug-reader-classes-list.h".as_ptr(), rt::zeroed!(allocator_i8));
-        let _debug_classes_file = rt::guard(&raw mut debug_classes_file);
+        rt::local!(debug_classes_file, string);
+        string::ctor_0(debug_classes_file, c"debug-reader-classes-list.h".as_ptr(), rt::zeroed!(allocator_i8));
+        let _debug_classes_file = rt::guard(debug_classes_file);
         {
-            let mut debug_classes_guard = rt::room!(IncludeGuardScope);
+            rt::local!(debug_classes_guard, IncludeGuardScope);
             {
                 rt::temp!(t_8, string);
                 IncludeGuardScope::ctor(
-                    &raw mut debug_classes_guard,
+                    debug_classes_guard,
                     (debug_classes_header as *mut u8).add(16) as *mut ostream,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_8.p(), &raw const debug_classes_file);
+                        string::__Cr_ctor_string_ref_366d5(t_8.p(), debug_classes_file);
                         t_8.live()
                     },
                 );
             }
-            let _debug_classes_guard = rt::guard(&raw mut debug_classes_guard);
+            let _debug_classes_guard = rt::guard(debug_classes_guard);
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have a\n// Torque body and a single corresponding instance type. The\n// INSTANCE_TYPE symbols resolve via the IT enum provided by\n// instance-types-gen.h (which forwards to metagen's emission\n// by default).\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
                 (debug_classes_header as *mut u8).add(16) as *mut ostream,
@@ -979,7 +979,7 @@ impl ImplementationVisitor {
                             );
                             t_13.live()
                         },
-                        &raw const debug_classes_file,
+                        debug_classes_file,
                     );
                     t_12.live()
                 },
@@ -997,26 +997,22 @@ impl ImplementationVisitor {
         // branch and is additionally guarded below, so the metagen path never
         // sees it. Remove this file (and the #else include) once metagen is the
         // sole instance-type generator.
-        rt::large!(it_lists_header, stringstream);
+        rt::local!(it_lists_header, stringstream);
         stringstream::ctor(it_lists_header);
         let _it_lists_header = rt::guard(it_lists_header);
-        let mut it_lists_file = rt::room!(string);
-        string::ctor_0(&raw mut it_lists_file, c"instance-type-checker-lists.h".as_ptr(), rt::zeroed!(allocator_i8));
-        let _it_lists_file = rt::guard(&raw mut it_lists_file);
+        rt::local!(it_lists_file, string);
+        string::ctor_0(it_lists_file, c"instance-type-checker-lists.h".as_ptr(), rt::zeroed!(allocator_i8));
+        let _it_lists_file = rt::guard(it_lists_file);
         {
-            let mut it_lists_guard = rt::room!(IncludeGuardScope);
+            rt::local!(it_lists_guard, IncludeGuardScope);
             {
                 rt::temp!(t_15, string);
-                IncludeGuardScope::ctor(
-                    &raw mut it_lists_guard,
-                    (it_lists_header as *mut u8).add(16) as *mut ostream,
-                    {
-                        string::__Cr_ctor_string_ref_366d5(t_15.p(), &raw const it_lists_file);
-                        t_15.live()
-                    },
-                );
+                IncludeGuardScope::ctor(it_lists_guard, (it_lists_header as *mut u8).add(16) as *mut ostream, {
+                    string::__Cr_ctor_string_ref_366d5(t_15.p(), it_lists_file);
+                    t_15.live()
+                });
             }
-            let _it_lists_guard = rt::guard(&raw mut it_lists_guard);
+            let _it_lists_guard = rt::guard(it_lists_guard);
             op_shl_char_traits_i8_i8_ptr(
                 (it_lists_header as *mut u8).add(16) as *mut ostream,
                 c"#if !V8_USE_METAGEN\n".as_ptr(),
@@ -1082,7 +1078,7 @@ impl ImplementationVisitor {
                             );
                             t_20.live()
                         },
-                        &raw const it_lists_file,
+                        it_lists_file,
                     );
                     t_19.live()
                 },

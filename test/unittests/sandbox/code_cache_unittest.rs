@@ -196,12 +196,12 @@ impl CodeCacheTrustedSectionTest {
     // serializer visits.
     #[inline]
     pub unsafe fn Compile(this: *mut Self) {
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         {
             rt::temp!(t_1, string);
             string::ctor_0_usize(t_1.p(), 256, b'n' as i8, rt::zeroed!(allocator_i8));
             ScriptOrigin::ctor(
-                &raw mut origin,
+                origin,
                 Local_Value::new_String_(v8_TestWithIsolate::NewString(
                     this as *mut v8_TestWithIsolate,
                     string::c_str(t_1.live()),
@@ -219,7 +219,7 @@ impl CodeCacheTrustedSectionTest {
         }
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, kSource.p() as *const i8),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -655,9 +655,9 @@ impl CodeCacheTrustedSectionTest_InSandboxInterpreterData_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut flag_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut flag_scope, &raw mut (*v8_flags.p()).interpreted_frames_native_stack, true);
-        let _flag_scope = rt::guard(&raw mut flag_scope);
+        rt::local!(flag_scope, FlagScope_bool);
+        FlagScope_bool::ctor(flag_scope, &raw mut (*v8_flags.p()).interpreted_frames_native_stack, true);
+        let _flag_scope = rt::guard(flag_scope);
         CodeCacheTrustedSectionTest::Compile(this as *mut CodeCacheTrustedSectionTest);
         loop {
             if jump == 0 && AlwaysTrue() {
@@ -1867,24 +1867,23 @@ impl CodeCacheUntrustedSectionTest_TrustedExportIndexOutOfBounds_Test {
         CodeCacheUntrustedSectionTest::ProduceCodeCache(&raw mut cache, this as *mut CodeCacheUntrustedSectionTest);
         let _cache = rt::guard(&raw mut cache);
         // The wrapper of the top-level bytecode, which is export 0.
-        let mut wrapper = rt::room!(vector_u8);
-        BytecodeWrapperWithExport(&raw mut wrapper, 0);
-        let _wrapper = rt::guard(&raw mut wrapper);
+        rt::local!(wrapper, vector_u8);
+        BytecodeWrapperWithExport(wrapper, 0);
+        let _wrapper = rt::guard(wrapper);
         let it = search_b35c(
             vector_u8::begin(&raw mut cache).op_add(UntrustedSectionOffset(&raw const cache) as isize),
             vector_u8::end(&raw mut cache),
-            vector_u8::begin(&raw mut wrapper),
-            vector_u8::end(&raw mut wrapper),
+            vector_u8::begin(wrapper),
+            vector_u8::end(wrapper),
         );
         rt::check!(!op_eq___wrap_iter_u8_ptr_ref(it, vector_u8::end(&raw mut cache)), V8_Fatal, c"it != cache.end()");
         // Out of bounds, and encoded in one byte like 0.
-        let mut out_of_bounds = rt::room!(vector_u8);
-        BytecodeWrapperWithExport(&raw mut out_of_bounds, 63);
-        let _out_of_bounds = rt::guard(&raw mut out_of_bounds);
-        let _cmp =
-            CmpEQImpl_usize_usize(vector_u8::size(&raw const out_of_bounds), vector_u8::size(&raw const wrapper));
+        rt::local!(out_of_bounds, vector_u8);
+        BytecodeWrapperWithExport(out_of_bounds, 63);
+        let _out_of_bounds = rt::guard(out_of_bounds);
+        let _cmp = CmpEQImpl_usize_usize(vector_u8::size(out_of_bounds), vector_u8::size(wrapper));
         rt::check!(_cmp, V8_Fatal, c"out_of_bounds.size() == wrapper.size()");
-        copy_50be(vector_u8::begin(&raw mut out_of_bounds), vector_u8::end(&raw mut out_of_bounds), it);
+        copy_50be(vector_u8::begin(out_of_bounds), vector_u8::end(out_of_bounds), it);
         UpdateHeader(&raw mut cache);
         loop {
             if jump == 0 && AlwaysTrue() {
@@ -2634,13 +2633,9 @@ impl CodeCacheUntrustedSectionTest_OffThreadExternalString_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut stress_background_compile = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut stress_background_compile,
-            &raw mut (*v8_flags.p()).stress_background_compile,
-            true,
-        );
-        let _stress_background_compile = rt::guard(&raw mut stress_background_compile);
+        rt::local!(stress_background_compile, FlagScope_bool);
+        FlagScope_bool::ctor(stress_background_compile, &raw mut (*v8_flags.p()).stress_background_compile, true);
+        let _stress_background_compile = rt::guard(stress_background_compile);
         let live_external = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             rt::new_at(
@@ -2864,13 +2859,9 @@ impl CodeCacheUntrustedSectionTest_OffThreadExternalStringMakeThin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut stress_background_compile = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut stress_background_compile,
-            &raw mut (*v8_flags.p()).stress_background_compile,
-            true,
-        );
-        let _stress_background_compile = rt::guard(&raw mut stress_background_compile);
+        rt::local!(stress_background_compile, FlagScope_bool);
+        FlagScope_bool::ctor(stress_background_compile, &raw mut (*v8_flags.p()).stress_background_compile, true);
+        let _stress_background_compile = rt::guard(stress_background_compile);
         Factory::InternalizeUtf8String(
             Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             string_view::__Cr_new_i8_ptr_1bb49(
@@ -3097,16 +3088,16 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut concurrent_cache_deserialization = rt::room!(FlagScope_bool);
+        rt::local!(concurrent_cache_deserialization, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut concurrent_cache_deserialization,
+            concurrent_cache_deserialization,
             &raw mut (*v8_flags.p()).concurrent_cache_deserialization,
             true,
         );
-        let _concurrent_cache_deserialization = rt::guard(&raw mut concurrent_cache_deserialization);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _concurrent_cache_deserialization = rt::guard(concurrent_cache_deserialization);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let donor = Map::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         rt::check!(Maybe_bool::FromJust(&mut Object::CreateDataProperty_Local_Name(Local_Object::op_arrow(&donor.As_Object()), TestWithContext::context(this as *const TestWithContext), Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"rehash_test_prop".as_ptr())), Local_Value::new_Integer(Integer::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 1)))), V8_Fatal, c"donor.As<v8::Object>() ->CreateDataProperty(context(), NewString(\"rehash_test_prop\"), v8::Integer::New(isolate(), 1)) .FromJust()");
         let custom_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
@@ -3288,7 +3279,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
                                         V8_Fatal,
                                         c"(task) != nullptr"
                                     );
-                                    rt::large!(thread, CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test_TestBody_DeserializeThread);
+                                    rt::local!(thread, CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test_TestBody_DeserializeThread);
                                     CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test_TestBody_DeserializeThread::ctor(thread, unique_ptr_ConsumeCodeCacheTask::new(&raw mut task));
                                     let _thread = rt::guard(thread);
                                     rt::check!(

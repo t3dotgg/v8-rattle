@@ -2092,13 +2092,11 @@ impl JsonParser_u8 {
             let mut no_gc = DisallowGarbageCollection::new();
             SetScriptFieldsFromDetails((*this).isolate_, script.op_deref(), details, &raw mut no_gc);
         } else {
-            let mut it = rt::room!(DebuggableStackFrameIterator);
-            DebuggableStackFrameIterator::ctor(&raw mut it, (*this).isolate_);
-            if !DebuggableStackFrameIterator::done(&raw const it)
-                && DebuggableStackFrameIterator::is_javascript(&raw const it)
-            {
-                rt::large!(summary, FrameSummary);
-                DebuggableStackFrameIterator::GetTopValidFrame(summary, &raw const it);
+            rt::local!(it, DebuggableStackFrameIterator);
+            DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
+            if !DebuggableStackFrameIterator::done(it) && DebuggableStackFrameIterator::is_javascript(it) {
+                rt::local!(summary, FrameSummary);
+                DebuggableStackFrameIterator::GetTopValidFrame(summary, it);
                 let _summary = rt::guard(summary);
                 Script::set_eval_from_shared(
                     script.op_arrow().op_arrow(),
@@ -2126,8 +2124,8 @@ impl JsonParser_u8 {
         // We should sent compile error event because we compile JSON object in
         // separated source file.
         Debug::OnCompileError(Isolate::debug(Self::isolate(this)), DirectHandle_Script::new_Script(script));
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor_Handle_Script_i32_i32(&raw mut location, script, pos, pos.wrapping_add(1));
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor_Handle_Script_i32_i32(location, script, pos, pos.wrapping_add(1));
         let mut args: [DirectHandle_Object; 3] = [arg, arg2, arg3];
         let mut num_args: usize = 0;
         while num_args < size_of::<[i8; 3]>() && !(*(&raw mut args as *mut DirectHandle_Object).add(num_args)).is_null()
@@ -2145,7 +2143,7 @@ impl JsonParser_u8 {
                 )
                 .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
             )),
-            &raw mut location,
+            location,
         );
         // Move the cursor to the end so we won't be able to proceed parsing.
         (*this).cursor_ = (*this).end_;
@@ -2196,13 +2194,11 @@ impl JsonParser_u16 {
             let mut no_gc = DisallowGarbageCollection::new();
             SetScriptFieldsFromDetails((*this).isolate_, script.op_deref(), details, &raw mut no_gc);
         } else {
-            let mut it = rt::room!(DebuggableStackFrameIterator);
-            DebuggableStackFrameIterator::ctor(&raw mut it, (*this).isolate_);
-            if !DebuggableStackFrameIterator::done(&raw const it)
-                && DebuggableStackFrameIterator::is_javascript(&raw const it)
-            {
-                rt::large!(summary, FrameSummary);
-                DebuggableStackFrameIterator::GetTopValidFrame(summary, &raw const it);
+            rt::local!(it, DebuggableStackFrameIterator);
+            DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
+            if !DebuggableStackFrameIterator::done(it) && DebuggableStackFrameIterator::is_javascript(it) {
+                rt::local!(summary, FrameSummary);
+                DebuggableStackFrameIterator::GetTopValidFrame(summary, it);
                 let _summary = rt::guard(summary);
                 Script::set_eval_from_shared(
                     script.op_arrow().op_arrow(),
@@ -2230,8 +2226,8 @@ impl JsonParser_u16 {
         // We should sent compile error event because we compile JSON object in
         // separated source file.
         Debug::OnCompileError(Isolate::debug(Self::isolate(this)), DirectHandle_Script::new_Script(script));
-        let mut location = rt::room!(MessageLocation);
-        MessageLocation::ctor_Handle_Script_i32_i32(&raw mut location, script, pos, pos.wrapping_add(1));
+        rt::local!(location, MessageLocation);
+        MessageLocation::ctor_Handle_Script_i32_i32(location, script, pos, pos.wrapping_add(1));
         let mut args: [DirectHandle_Object; 3] = [arg, arg2, arg3];
         let mut num_args: usize = 0;
         while num_args < size_of::<[i8; 3]>() && !(*(&raw mut args as *mut DirectHandle_Object).add(num_args)).is_null()
@@ -2249,7 +2245,7 @@ impl JsonParser_u16 {
                 )
                 .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
             )),
-            &raw mut location,
+            location,
         );
         // Move the cursor to the end so we won't be able to proceed parsing.
         (*this).cursor_ = (*this).end_;
@@ -2996,9 +2992,9 @@ impl JsonParser_u8 {
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
         // value. Mutable HeapNumbers would make the snapshot incorrect.
-        let mut js_data_object_builder = rt::room!(JSDataObjectBuilder);
+        rt::local!(js_data_object_builder, JSDataObjectBuilder);
         JSDataObjectBuilder::ctor(
-            &raw mut js_data_object_builder,
+            js_data_object_builder,
             (*this).isolate_,
             elements_kind,
             named_length,
@@ -3010,7 +3006,7 @@ impl JsonParser_u8 {
             SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
             SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
         );
-        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(&raw mut js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
+        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
     }
 
     pub unsafe fn BuildJsonObject_1(
@@ -3228,9 +3224,9 @@ impl JsonParser_u8 {
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
         // value. Mutable HeapNumbers would make the snapshot incorrect.
-        let mut js_data_object_builder = rt::room!(JSDataObjectBuilder);
+        rt::local!(js_data_object_builder, JSDataObjectBuilder);
         JSDataObjectBuilder::ctor(
-            &raw mut js_data_object_builder,
+            js_data_object_builder,
             (*this).isolate_,
             elements_kind,
             named_length,
@@ -3242,7 +3238,7 @@ impl JsonParser_u8 {
             SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
             SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
         );
-        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(&raw mut js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
+        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
     }
 }
 
@@ -3454,9 +3450,9 @@ impl JsonParser_u16 {
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
         // value. Mutable HeapNumbers would make the snapshot incorrect.
-        let mut js_data_object_builder = rt::room!(JSDataObjectBuilder);
+        rt::local!(js_data_object_builder, JSDataObjectBuilder);
         JSDataObjectBuilder::ctor(
-            &raw mut js_data_object_builder,
+            js_data_object_builder,
             (*this).isolate_,
             elements_kind,
             named_length,
@@ -3468,7 +3464,7 @@ impl JsonParser_u16 {
             SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
             SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
         );
-        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(&raw mut js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
+        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
     }
 
     pub unsafe fn BuildJsonObject_1(
@@ -3686,9 +3682,9 @@ impl JsonParser_u16 {
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
         // value. Mutable HeapNumbers would make the snapshot incorrect.
-        let mut js_data_object_builder = rt::room!(JSDataObjectBuilder);
+        rt::local!(js_data_object_builder, JSDataObjectBuilder);
         JSDataObjectBuilder::ctor(
-            &raw mut js_data_object_builder,
+            js_data_object_builder,
             (*this).isolate_,
             elements_kind,
             named_length,
@@ -3700,7 +3696,7 @@ impl JsonParser_u16 {
             SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
             SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
         );
-        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(&raw mut js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
+        JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(js_data_object_builder, &raw mut it, MaybeDirectHandle_FixedArrayBase::new_FixedArrayBase(elements))
     }
 }
 
@@ -5888,9 +5884,9 @@ impl JsonParser_u16 {
 
 impl JsonParser_u8 {
     pub unsafe fn ParseJsonValue_0(this: *mut Self) -> MaybeHandle_Object {
-        let mut cont = rt::room!(JsonParser_u8_JsonContinuations);
-        JsonParser_u8_JsonContinuations::ctor(&raw mut cont, (*this).isolate_);
-        let _cont = rt::guard(&raw mut cont);
+        rt::local!(cont, JsonParser_u8_JsonContinuations);
+        JsonParser_u8_JsonContinuations::ctor(cont, (*this).isolate_);
+        let _cont = rt::guard(cont);
         let mut value = Handle_Object::new();
         // When should_track_json_source is true, we use val_node to record current
         // JSON value's parse node.
@@ -5920,13 +5916,13 @@ impl JsonParser_u8 {
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
-        rt::large!(element_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(element_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(element_val_node_stack);
         let _element_val_node_stack = rt::guard(element_val_node_stack);
         // property_val_node_stack is used to track all the property
         // value's parse nodes. And we use this to construct the
         // JSObject's parse node and value snapshot.
-        rt::large!(property_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(property_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(property_val_node_stack);
         let _property_val_node_stack = rt::guard(property_val_node_stack);
         loop {
@@ -5963,7 +5959,7 @@ impl JsonParser_u8 {
                         }
                         // Start parsing an object with properties.
                         JsonParser_u8_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u8_JsonContinuation::kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
@@ -5977,10 +5973,7 @@ impl JsonParser_u8 {
                         }
                         SmallVector_JsonProperty_32::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
-                            &mut Self::ScanJsonPropertyKey(
-                                this,
-                                JsonParser_u8_JsonContinuations::current(&raw mut cont),
-                            ),
+                            &mut Self::ScanJsonPropertyKey(this, JsonParser_u8_JsonContinuations::current(cont)),
                         );
                         if !Self::ExpectNext_10(
                             this,
@@ -6006,7 +5999,7 @@ impl JsonParser_u8 {
                         }
                         // Start parsing an array with elements.
                         JsonParser_u8_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u8_JsonContinuation::kArrayElement,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         );
@@ -6055,11 +6048,10 @@ impl JsonParser_u8 {
             'outer: loop {
                 // The switch is immediately followed by 'break' so we can use 'break' to
                 // break out of the loop, and 'continue' to continue the loop.
-                match JsonParser_u8_JsonContinuation::type_(JsonParser_u8_JsonContinuations::current(&raw mut cont)) {
+                match JsonParser_u8_JsonContinuation::type_(JsonParser_u8_JsonContinuations::current(cont)) {
                     JsonParser_u8_JsonContinuation::kReturn => {
                         return MaybeHandle_Object::new_Object(JsonParser_u8_JsonContinuations::CloseAndEscape_Object(
-                            &raw mut cont,
-                            value,
+                            cont, value,
                         ));
                     }
                     JsonParser_u8_JsonContinuation::kObjectProperty => 'switch: {
@@ -6076,10 +6068,7 @@ impl JsonParser_u8 {
                             }
                             SmallVector_JsonProperty_32::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
-                                &mut Self::ScanJsonPropertyKey(
-                                    this,
-                                    JsonParser_u8_JsonContinuations::current(&raw mut cont),
-                                ),
+                                &mut Self::ScanJsonPropertyKey(this, JsonParser_u8_JsonContinuations::current(cont)),
                             );
                             if !Self::ExpectNext_10(
                                 this,
@@ -6094,7 +6083,7 @@ impl JsonParser_u8 {
                         }
                         let mut feedback = Handle_Map::new();
                         if JsonParser_u8_JsonContinuations::HasArrayFeedback(
-                            &raw const cont,
+                            cont,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         ) && IsJSObject(
                             (*SmallVector_Handle_Object_128::back(&raw mut (*this).element_stack_)).op_deref(),
@@ -6116,7 +6105,7 @@ impl JsonParser_u8 {
                         }
                         value = Handle_Object::new_JSObject(Self::BuildJsonObject_0(
                             this,
-                            JsonParser_u8_JsonContinuations::current(&raw mut cont),
+                            JsonParser_u8_JsonContinuations::current(cont),
                             DirectHandle_Map::new_Map(feedback),
                         ));
                         if !Self::Expect_3(
@@ -6128,10 +6117,9 @@ impl JsonParser_u8 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the object.
-                        let start = JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
-                        value = JsonParser_u8_JsonContinuations::PopAndEscape_Object(&raw mut cont, value);
+                        let start =
+                            JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(cont));
+                        value = JsonParser_u8_JsonContinuations::PopAndEscape_Object(cont, value);
                         SmallVector_JsonProperty_32::resize(&raw mut (*this).property_stack_, start);
                         // Consume the produced object.
                         continue 'outer;
@@ -6146,9 +6134,8 @@ impl JsonParser_u8 {
                         if Self::Check_11(this) {
                             break 'switch;
                         }
-                        let start = JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(cont));
                         value = Self::BuildJsonArray(this, start);
                         if !Self::Expect_5(
                             this,
@@ -6159,7 +6146,7 @@ impl JsonParser_u8 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the array.
-                        value = JsonParser_u8_JsonContinuations::PopAndEscape_Object(&raw mut cont, value);
+                        value = JsonParser_u8_JsonContinuations::PopAndEscape_Object(cont, value);
                         SmallVector_Handle_Object_128::resize(&raw mut (*this).element_stack_, start);
                         // Consume the produced array.
                         continue 'outer;
@@ -6173,9 +6160,9 @@ impl JsonParser_u8 {
     }
 
     pub unsafe fn ParseJsonValue_1(this: *mut Self) -> MaybeHandle_Object {
-        let mut cont = rt::room!(JsonParser_u8_JsonContinuations);
-        JsonParser_u8_JsonContinuations::ctor(&raw mut cont, (*this).isolate_);
-        let _cont = rt::guard(&raw mut cont);
+        rt::local!(cont, JsonParser_u8_JsonContinuations);
+        JsonParser_u8_JsonContinuations::ctor(cont, (*this).isolate_);
+        let _cont = rt::guard(cont);
         let mut value = Handle_Object::new();
         // When should_track_json_source is true, we use val_node to record current
         // JSON value's parse node.
@@ -6207,13 +6194,13 @@ impl JsonParser_u8 {
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
-        rt::large!(element_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(element_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(element_val_node_stack);
         let _element_val_node_stack = rt::guard(element_val_node_stack);
         // property_val_node_stack is used to track all the property
         // value's parse nodes. And we use this to construct the
         // JSObject's parse node and value snapshot.
-        rt::large!(property_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(property_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(property_val_node_stack);
         let _property_val_node_stack = rt::guard(property_val_node_stack);
         loop {
@@ -6271,7 +6258,7 @@ impl JsonParser_u8 {
                         }
                         // Start parsing an object with properties.
                         JsonParser_u8_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u8_JsonContinuation::kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
@@ -6285,10 +6272,7 @@ impl JsonParser_u8 {
                         }
                         SmallVector_JsonProperty_32::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
-                            &mut Self::ScanJsonPropertyKey(
-                                this,
-                                JsonParser_u8_JsonContinuations::current(&raw mut cont),
-                            ),
+                            &mut Self::ScanJsonPropertyKey(this, JsonParser_u8_JsonContinuations::current(cont)),
                         );
                         SmallVector_Handle_Object_16::emplace_back_Handle_Object(
                             property_val_node_stack,
@@ -6324,7 +6308,7 @@ impl JsonParser_u8 {
                         }
                         // Start parsing an array with elements.
                         JsonParser_u8_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u8_JsonContinuation::kArrayElement,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         );
@@ -6382,14 +6366,10 @@ impl JsonParser_u8 {
             'outer: loop {
                 // The switch is immediately followed by 'break' so we can use 'break' to
                 // break out of the loop, and 'continue' to continue the loop.
-                match JsonParser_u8_JsonContinuation::type_(JsonParser_u8_JsonContinuations::current(&raw mut cont)) {
+                match JsonParser_u8_JsonContinuation::type_(JsonParser_u8_JsonContinuations::current(cont)) {
                     JsonParser_u8_JsonContinuation::kReturn => {
                         let mut t_2: pair_Handle_Object_Handle_Object =
-                            JsonParser_u8_JsonContinuations::CloseAndEscape_Object_Object(
-                                &raw mut cont,
-                                value,
-                                val_node,
-                            );
+                            JsonParser_u8_JsonContinuations::CloseAndEscape_Object_Object(cont, value, val_node);
                         tuple_880f::op_assign_Handle_Object_Handle_Object_0(
                             &mut tie_Handle_Object_MaybeHandle_Object(
                                 &raw mut value,
@@ -6414,10 +6394,7 @@ impl JsonParser_u8 {
                             }
                             SmallVector_JsonProperty_32::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
-                                &mut Self::ScanJsonPropertyKey(
-                                    this,
-                                    JsonParser_u8_JsonContinuations::current(&raw mut cont),
-                                ),
+                                &mut Self::ScanJsonPropertyKey(this, JsonParser_u8_JsonContinuations::current(cont)),
                             );
                             SmallVector_Handle_Object_16::emplace_back_Handle_Object(
                                 property_val_node_stack,
@@ -6436,7 +6413,7 @@ impl JsonParser_u8 {
                         }
                         let mut feedback = Handle_Map::new();
                         if JsonParser_u8_JsonContinuations::HasArrayFeedback(
-                            &raw const cont,
+                            cont,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         ) && IsJSObject(
                             (*SmallVector_Handle_Object_128::back(&raw mut (*this).element_stack_)).op_deref(),
@@ -6458,7 +6435,7 @@ impl JsonParser_u8 {
                         }
                         value = Handle_Object::new_JSObject(Self::BuildJsonObject_1(
                             this,
-                            JsonParser_u8_JsonContinuations::current(&raw mut cont),
+                            JsonParser_u8_JsonContinuations::current(cont),
                             DirectHandle_Map::new_Map(feedback),
                         ));
                         if !Self::Expect_3(
@@ -6470,9 +6447,8 @@ impl JsonParser_u8 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the object.
-                        let start = JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(cont));
                         let num_properties = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_)
                             .wrapping_sub(start) as i32;
                         let mut table = HashTable_5234::New_Isolate(
@@ -6512,9 +6488,7 @@ impl JsonParser_u8 {
                         SmallVector_Handle_Object_16::resize(property_val_node_stack, start);
                         let mut t_4: pair_Handle_Object_aa96 =
                             JsonParser_u8_JsonContinuations::PopAndEscape_Object_ObjectTwoHashTable_Handle(
-                                &raw mut cont,
-                                value,
-                                table,
+                                cont, value, table,
                             );
                         tuple_fde6::op_assign_Handle_Object_5a07(
                             &mut tie_Handle_Object_Handle_Object(&raw mut value, &raw mut val_node),
@@ -6538,9 +6512,8 @@ impl JsonParser_u8 {
                         if Self::Check_11(this) {
                             break 'switch;
                         }
-                        let start = JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u8_JsonContinuation::index(JsonParser_u8_JsonContinuations::current(cont));
                         value = Self::BuildJsonArray(this, start);
                         if !Self::Expect_5(
                             this,
@@ -6586,7 +6559,7 @@ impl JsonParser_u8 {
                         SmallVector_Handle_Object_16::resize(element_val_node_stack, start);
                         let mut t_6: pair_Handle_Object_Handle_FixedArray =
                             JsonParser_u8_JsonContinuations::PopAndEscape_Object_FixedArray_DirectHandle(
-                                &raw mut cont,
+                                cont,
                                 value,
                                 val_node_and_snapshot_array,
                             );
@@ -6609,9 +6582,9 @@ impl JsonParser_u8 {
 
 impl JsonParser_u16 {
     pub unsafe fn ParseJsonValue_0(this: *mut Self) -> MaybeHandle_Object {
-        let mut cont = rt::room!(JsonParser_u16_JsonContinuations);
-        JsonParser_u16_JsonContinuations::ctor(&raw mut cont, (*this).isolate_);
-        let _cont = rt::guard(&raw mut cont);
+        rt::local!(cont, JsonParser_u16_JsonContinuations);
+        JsonParser_u16_JsonContinuations::ctor(cont, (*this).isolate_);
+        let _cont = rt::guard(cont);
         let mut value = Handle_Object::new();
         // When should_track_json_source is true, we use val_node to record current
         // JSON value's parse node.
@@ -6641,13 +6614,13 @@ impl JsonParser_u16 {
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
-        rt::large!(element_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(element_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(element_val_node_stack);
         let _element_val_node_stack = rt::guard(element_val_node_stack);
         // property_val_node_stack is used to track all the property
         // value's parse nodes. And we use this to construct the
         // JSObject's parse node and value snapshot.
-        rt::large!(property_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(property_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(property_val_node_stack);
         let _property_val_node_stack = rt::guard(property_val_node_stack);
         loop {
@@ -6684,7 +6657,7 @@ impl JsonParser_u16 {
                         }
                         // Start parsing an object with properties.
                         JsonParser_u16_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u16_JsonContinuation::kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
@@ -6698,10 +6671,7 @@ impl JsonParser_u16 {
                         }
                         SmallVector_JsonProperty_32::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
-                            &mut Self::ScanJsonPropertyKey(
-                                this,
-                                JsonParser_u16_JsonContinuations::current(&raw mut cont),
-                            ),
+                            &mut Self::ScanJsonPropertyKey(this, JsonParser_u16_JsonContinuations::current(cont)),
                         );
                         if !Self::ExpectNext_10(
                             this,
@@ -6727,7 +6697,7 @@ impl JsonParser_u16 {
                         }
                         // Start parsing an array with elements.
                         JsonParser_u16_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u16_JsonContinuation::kArrayElement,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         );
@@ -6776,11 +6746,10 @@ impl JsonParser_u16 {
             'outer: loop {
                 // The switch is immediately followed by 'break' so we can use 'break' to
                 // break out of the loop, and 'continue' to continue the loop.
-                match JsonParser_u16_JsonContinuation::type_(JsonParser_u16_JsonContinuations::current(&raw mut cont)) {
+                match JsonParser_u16_JsonContinuation::type_(JsonParser_u16_JsonContinuations::current(cont)) {
                     JsonParser_u16_JsonContinuation::kReturn => {
                         return MaybeHandle_Object::new_Object(JsonParser_u16_JsonContinuations::CloseAndEscape_Object(
-                            &raw mut cont,
-                            value,
+                            cont, value,
                         ));
                     }
                     JsonParser_u16_JsonContinuation::kObjectProperty => 'switch: {
@@ -6797,10 +6766,7 @@ impl JsonParser_u16 {
                             }
                             SmallVector_JsonProperty_32::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
-                                &mut Self::ScanJsonPropertyKey(
-                                    this,
-                                    JsonParser_u16_JsonContinuations::current(&raw mut cont),
-                                ),
+                                &mut Self::ScanJsonPropertyKey(this, JsonParser_u16_JsonContinuations::current(cont)),
                             );
                             if !Self::ExpectNext_10(
                                 this,
@@ -6815,7 +6781,7 @@ impl JsonParser_u16 {
                         }
                         let mut feedback = Handle_Map::new();
                         if JsonParser_u16_JsonContinuations::HasArrayFeedback(
-                            &raw const cont,
+                            cont,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         ) && IsJSObject(
                             (*SmallVector_Handle_Object_128::back(&raw mut (*this).element_stack_)).op_deref(),
@@ -6837,7 +6803,7 @@ impl JsonParser_u16 {
                         }
                         value = Handle_Object::new_JSObject(Self::BuildJsonObject_0(
                             this,
-                            JsonParser_u16_JsonContinuations::current(&raw mut cont),
+                            JsonParser_u16_JsonContinuations::current(cont),
                             DirectHandle_Map::new_Map(feedback),
                         ));
                         if !Self::Expect_3(
@@ -6849,10 +6815,9 @@ impl JsonParser_u16 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the object.
-                        let start = JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
-                        value = JsonParser_u16_JsonContinuations::PopAndEscape_Object(&raw mut cont, value);
+                        let start =
+                            JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(cont));
+                        value = JsonParser_u16_JsonContinuations::PopAndEscape_Object(cont, value);
                         SmallVector_JsonProperty_32::resize(&raw mut (*this).property_stack_, start);
                         // Consume the produced object.
                         continue 'outer;
@@ -6867,9 +6832,8 @@ impl JsonParser_u16 {
                         if Self::Check_11(this) {
                             break 'switch;
                         }
-                        let start = JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(cont));
                         value = Self::BuildJsonArray(this, start);
                         if !Self::Expect_5(
                             this,
@@ -6880,7 +6844,7 @@ impl JsonParser_u16 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the array.
-                        value = JsonParser_u16_JsonContinuations::PopAndEscape_Object(&raw mut cont, value);
+                        value = JsonParser_u16_JsonContinuations::PopAndEscape_Object(cont, value);
                         SmallVector_Handle_Object_128::resize(&raw mut (*this).element_stack_, start);
                         // Consume the produced array.
                         continue 'outer;
@@ -6894,9 +6858,9 @@ impl JsonParser_u16 {
     }
 
     pub unsafe fn ParseJsonValue_1(this: *mut Self) -> MaybeHandle_Object {
-        let mut cont = rt::room!(JsonParser_u16_JsonContinuations);
-        JsonParser_u16_JsonContinuations::ctor(&raw mut cont, (*this).isolate_);
-        let _cont = rt::guard(&raw mut cont);
+        rt::local!(cont, JsonParser_u16_JsonContinuations);
+        JsonParser_u16_JsonContinuations::ctor(cont, (*this).isolate_);
+        let _cont = rt::guard(cont);
         let mut value = Handle_Object::new();
         // When should_track_json_source is true, we use val_node to record current
         // JSON value's parse node.
@@ -6928,13 +6892,13 @@ impl JsonParser_u16 {
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
-        rt::large!(element_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(element_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(element_val_node_stack);
         let _element_val_node_stack = rt::guard(element_val_node_stack);
         // property_val_node_stack is used to track all the property
         // value's parse nodes. And we use this to construct the
         // JSObject's parse node and value snapshot.
-        rt::large!(property_val_node_stack, SmallVector_Handle_Object_16);
+        rt::local!(property_val_node_stack, SmallVector_Handle_Object_16);
         SmallVector_Handle_Object_16::ctor(property_val_node_stack);
         let _property_val_node_stack = rt::guard(property_val_node_stack);
         loop {
@@ -6992,7 +6956,7 @@ impl JsonParser_u16 {
                         }
                         // Start parsing an object with properties.
                         JsonParser_u16_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u16_JsonContinuation::kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
@@ -7006,10 +6970,7 @@ impl JsonParser_u16 {
                         }
                         SmallVector_JsonProperty_32::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
-                            &mut Self::ScanJsonPropertyKey(
-                                this,
-                                JsonParser_u16_JsonContinuations::current(&raw mut cont),
-                            ),
+                            &mut Self::ScanJsonPropertyKey(this, JsonParser_u16_JsonContinuations::current(cont)),
                         );
                         SmallVector_Handle_Object_16::emplace_back_Handle_Object(
                             property_val_node_stack,
@@ -7045,7 +7006,7 @@ impl JsonParser_u16 {
                         }
                         // Start parsing an array with elements.
                         JsonParser_u16_JsonContinuations::New(
-                            &raw mut cont,
+                            cont,
                             JsonParser_u16_JsonContinuation::kArrayElement,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         );
@@ -7103,14 +7064,10 @@ impl JsonParser_u16 {
             'outer: loop {
                 // The switch is immediately followed by 'break' so we can use 'break' to
                 // break out of the loop, and 'continue' to continue the loop.
-                match JsonParser_u16_JsonContinuation::type_(JsonParser_u16_JsonContinuations::current(&raw mut cont)) {
+                match JsonParser_u16_JsonContinuation::type_(JsonParser_u16_JsonContinuations::current(cont)) {
                     JsonParser_u16_JsonContinuation::kReturn => {
                         let mut t_2: pair_Handle_Object_Handle_Object =
-                            JsonParser_u16_JsonContinuations::CloseAndEscape_Object_Object(
-                                &raw mut cont,
-                                value,
-                                val_node,
-                            );
+                            JsonParser_u16_JsonContinuations::CloseAndEscape_Object_Object(cont, value, val_node);
                         tuple_880f::op_assign_Handle_Object_Handle_Object_0(
                             &mut tie_Handle_Object_MaybeHandle_Object(
                                 &raw mut value,
@@ -7135,10 +7092,7 @@ impl JsonParser_u16 {
                             }
                             SmallVector_JsonProperty_32::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
-                                &mut Self::ScanJsonPropertyKey(
-                                    this,
-                                    JsonParser_u16_JsonContinuations::current(&raw mut cont),
-                                ),
+                                &mut Self::ScanJsonPropertyKey(this, JsonParser_u16_JsonContinuations::current(cont)),
                             );
                             SmallVector_Handle_Object_16::emplace_back_Handle_Object(
                                 property_val_node_stack,
@@ -7157,7 +7111,7 @@ impl JsonParser_u16 {
                         }
                         let mut feedback = Handle_Map::new();
                         if JsonParser_u16_JsonContinuations::HasArrayFeedback(
-                            &raw const cont,
+                            cont,
                             SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_),
                         ) && IsJSObject(
                             (*SmallVector_Handle_Object_128::back(&raw mut (*this).element_stack_)).op_deref(),
@@ -7179,7 +7133,7 @@ impl JsonParser_u16 {
                         }
                         value = Handle_Object::new_JSObject(Self::BuildJsonObject_1(
                             this,
-                            JsonParser_u16_JsonContinuations::current(&raw mut cont),
+                            JsonParser_u16_JsonContinuations::current(cont),
                             DirectHandle_Map::new_Map(feedback),
                         ));
                         if !Self::Expect_3(
@@ -7191,9 +7145,8 @@ impl JsonParser_u16 {
                             return MaybeHandle_Object::new();
                         }
                         // Return the object.
-                        let start = JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(cont));
                         let num_properties = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_)
                             .wrapping_sub(start) as i32;
                         let mut table = HashTable_5234::New_Isolate(
@@ -7233,9 +7186,7 @@ impl JsonParser_u16 {
                         SmallVector_Handle_Object_16::resize(property_val_node_stack, start);
                         let mut t_4: pair_Handle_Object_aa96 =
                             JsonParser_u16_JsonContinuations::PopAndEscape_Object_ObjectTwoHashTable_Handle(
-                                &raw mut cont,
-                                value,
-                                table,
+                                cont, value, table,
                             );
                         tuple_fde6::op_assign_Handle_Object_5a07(
                             &mut tie_Handle_Object_Handle_Object(&raw mut value, &raw mut val_node),
@@ -7259,9 +7210,8 @@ impl JsonParser_u16 {
                         if Self::Check_11(this) {
                             break 'switch;
                         }
-                        let start = JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(
-                            &raw mut cont,
-                        ));
+                        let start =
+                            JsonParser_u16_JsonContinuation::index(JsonParser_u16_JsonContinuations::current(cont));
                         value = Self::BuildJsonArray(this, start);
                         if !Self::Expect_5(
                             this,
@@ -7307,7 +7257,7 @@ impl JsonParser_u16 {
                         SmallVector_Handle_Object_16::resize(element_val_node_stack, start);
                         let mut t_6: pair_Handle_Object_Handle_FixedArray =
                             JsonParser_u16_JsonContinuations::PopAndEscape_Object_FixedArray_DirectHandle(
-                                &raw mut cont,
+                                cont,
                                 value,
                                 val_node_and_snapshot_array,
                             );
@@ -7792,9 +7742,9 @@ impl JsonParser_u8 {
                         (*this).remaining_heuristic_internalizations_.wrapping_sub(1);
                     should_internalize = true;
                 } else if (*this).chars_may_relocate_ {
-                    let mut key = rt::room!(SeqOneByteSubStringKey);
+                    rt::local!(key, SeqOneByteSubStringKey);
                     SeqOneByteSubStringKey::ctor(
-                        &raw mut key,
+                        key,
                         (*this).isolate_,
                         DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_String__Handle(
                             (*this).source_,
@@ -7806,7 +7756,7 @@ impl JsonParser_u8 {
                     let mut existing = StringTable::TryLookupKey_SeqOneByteSubStringKey_Isolate(
                         Isolate::string_table((*this).isolate_),
                         (*this).isolate_,
-                        &raw mut key,
+                        key,
                     );
                     if existing.to_bool() {
                         return Handle_String_::new_InternalizedString(handle_InternalizedString(
@@ -7819,12 +7769,12 @@ impl JsonParser_u8 {
                         (*this).chars_.offset((*string).start() as isize),
                         (*string).length() as usize,
                     );
-                    let mut key = rt::room!(OneByteStringKey);
-                    OneByteStringKey::ctor(&raw mut key, chars, HashSeed::new_Isolate_ptr((*this).isolate_));
+                    rt::local!(key, OneByteStringKey);
+                    OneByteStringKey::ctor(key, chars, HashSeed::new_Isolate_ptr((*this).isolate_));
                     let mut existing = StringTable::TryLookupKey_OneByteStringKey_Isolate(
                         Isolate::string_table((*this).isolate_),
                         (*this).isolate_,
-                        &raw mut key,
+                        key,
                     );
                     if existing.to_bool() {
                         return Handle_String_::new_InternalizedString(handle_InternalizedString(
@@ -7924,9 +7874,9 @@ impl JsonParser_u16 {
                         (*this).remaining_heuristic_internalizations_.wrapping_sub(1);
                     should_internalize = true;
                 } else if (*this).chars_may_relocate_ {
-                    let mut key = rt::room!(SeqOneByteSubStringKey);
+                    rt::local!(key, SeqOneByteSubStringKey);
                     SeqOneByteSubStringKey::ctor(
-                        &raw mut key,
+                        key,
                         (*this).isolate_,
                         DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_String__Handle(
                             (*this).source_,
@@ -7938,7 +7888,7 @@ impl JsonParser_u16 {
                     let mut existing = StringTable::TryLookupKey_SeqOneByteSubStringKey_Isolate(
                         Isolate::string_table((*this).isolate_),
                         (*this).isolate_,
-                        &raw mut key,
+                        key,
                     );
                     if existing.to_bool() {
                         return Handle_String_::new_InternalizedString(handle_InternalizedString(
@@ -7951,12 +7901,12 @@ impl JsonParser_u16 {
                         (*this).chars_.offset((*string).start() as isize),
                         (*string).length() as usize,
                     );
-                    let mut key = rt::room!(TwoByteStringKey);
-                    TwoByteStringKey::ctor(&raw mut key, chars, HashSeed::new_Isolate_ptr((*this).isolate_));
+                    rt::local!(key, TwoByteStringKey);
+                    TwoByteStringKey::ctor(key, chars, HashSeed::new_Isolate_ptr((*this).isolate_));
                     let mut existing = StringTable::TryLookupKey_TwoByteStringKey_Isolate(
                         Isolate::string_table((*this).isolate_),
                         (*this).isolate_,
-                        &raw mut key,
+                        key,
                     );
                     if existing.to_bool() {
                         return Handle_String_::new_InternalizedString(handle_InternalizedString(
@@ -8712,7 +8662,7 @@ impl JsonParser_u8 {
         let mut result = Handle_Object::new();
         let mut val_node = MaybeHandle_Object::new();
         {
-            rt::large!(parser, Self);
+            rt::local!(parser, Self);
             Self::ctor(parser, isolate, source, script_details);
             let _parser = rt::guard(parser);
             if !Self::ParseJson(parser, collect_source_strings).To_Object(&raw mut result) {
@@ -8771,7 +8721,7 @@ impl JsonParser_u16 {
         let mut result = Handle_Object::new();
         let mut val_node = MaybeHandle_Object::new();
         {
-            rt::large!(parser, Self);
+            rt::local!(parser, Self);
             Self::ctor(parser, isolate, source, script_details);
             let _parser = rt::guard(parser);
             if !Self::ParseJson(parser, collect_source_strings).To_Object(&raw mut result) {
@@ -9288,7 +9238,7 @@ impl rt::Destroy for JsonParser_u16 {
 impl JsonParser_u8 {
     #[inline]
     pub unsafe fn CheckRawJson(isolate: *mut Isolate, source: Handle_String_) -> bool {
-        rt::large_temp!(t_1, Self);
+        rt::temp!(t_1, Self);
         Self::ctor(t_1.p(), isolate, source, optional_ScriptDetails::new_nullopt_t(nullopt));
         Self::ParseRawJson(t_1.live())
     }
@@ -9297,7 +9247,7 @@ impl JsonParser_u8 {
 impl JsonParser_u16 {
     #[inline]
     pub unsafe fn CheckRawJson(isolate: *mut Isolate, source: Handle_String_) -> bool {
-        rt::large_temp!(t_1, Self);
+        rt::temp!(t_1, Self);
         Self::ctor(t_1.p(), isolate, source, optional_ScriptDetails::new_nullopt_t(nullopt));
         Self::ParseRawJson(t_1.live())
     }

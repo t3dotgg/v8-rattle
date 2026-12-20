@@ -779,9 +779,9 @@ pub unsafe fn CopyDictionaryToObjectElements(
     if to_start.wrapping_add(copy_size) > to_length {
         copy_size = to_length.wrapping_sub(to_start);
     }
-    let mut mode = rt::room!(WriteBarrierModeScope);
-    GetWriteBarrierMode(&raw mut mode, Tagged_FixedArrayBase::new_FixedArray(to), to_kind, no_gc);
-    let _mode = rt::guard(&raw mut mode);
+    rt::local!(mode, WriteBarrierModeScope);
+    GetWriteBarrierMode(mode, Tagged_FixedArrayBase::new_FixedArray(to), to_kind, no_gc);
+    let _mode = rt::guard(mode);
     for i in 0..copy_size {
         let entry = HashTable_NumberDictionary_b611::FindEntry_Isolate(
             &raw mut (*from.op_arrow()).base.base,
@@ -797,7 +797,7 @@ pub unsafe fn CopyDictionaryToObjectElements(
                 to.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i.wrapping_add(to_start),
                 value,
-                WriteBarrierModeScope::op_deref(&raw mut mode),
+                WriteBarrierModeScope::op_deref(mode),
             );
         } else {
             FixedArray::set_the_hole(to.op_arrow(), isolate, i.wrapping_add(to_start));
@@ -1155,22 +1155,22 @@ pub unsafe fn IncludesValueSlowPath(
 ) -> Maybe_bool {
     let search_for_hole = IsUndefined(value.op_deref());
     for k in start_from..length {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::ctor(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(receiver),
             k,
             LookupIterator::DEFAULT,
         );
-        if !LookupIterator::IsFound(&raw const it) {
+        if !LookupIterator::IsFound(it) {
             if search_for_hole {
                 return Just_bool_148(true);
             }
             continue;
         }
         let mut element_k = DirectHandle_Object::new();
-        if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
+        if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if Object::SameValueZero(value.op_deref(), element_k.op_deref()) {
@@ -1188,19 +1188,19 @@ pub unsafe fn IndexOfValueSlowPath(
     length: usize,
 ) -> Maybe_isize {
     for k in start_from..length {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::ctor(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(receiver),
             k,
             LookupIterator::DEFAULT,
         );
-        if !LookupIterator::IsFound(&raw const it) {
+        if !LookupIterator::IsFound(it) {
             continue;
         }
         let mut element_k = DirectHandle_Object::new();
-        if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
+        if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut element_k) {
             return Maybe_isize::new_NullMaybeType(kNullMaybe);
         }
         if Object::StrictEquals(value.op_deref(), element_k.op_deref()) {
@@ -41723,15 +41723,15 @@ impl ElementsAccessorBase_8021 {
                     value = DirectHandle_Object::new_Object(Self::GetInternalImpl(isolate, object, entry));
                 } else {
                     // This might modify the elements and/or change the elements kind.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         index as usize,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                 }
@@ -41790,15 +41790,15 @@ impl ElementsAccessorBase_8021 {
                     }
                 }
                 let mut value = DirectHandle_Object::new();
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     index as usize,
                     LookupIterator::OWN,
                 );
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if get_entries {
@@ -41876,15 +41876,15 @@ impl ElementsAccessorBase_3ca3 {
                     value = DirectHandle_Object::new_Object(Self::GetInternalImpl(isolate, object, entry));
                 } else {
                     // This might modify the elements and/or change the elements kind.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         index as usize,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                 }
@@ -41943,15 +41943,15 @@ impl ElementsAccessorBase_3ca3 {
                     }
                 }
                 let mut value = DirectHandle_Object::new();
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     index as usize,
                     LookupIterator::OWN,
                 );
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if get_entries {
@@ -42031,15 +42031,15 @@ impl ElementsAccessorBase_1026 {
                     ));
                 } else {
                     // This might modify the elements and/or change the elements kind.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         index as usize,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                 }
@@ -42098,15 +42098,15 @@ impl ElementsAccessorBase_1026 {
                     }
                 }
                 let mut value = DirectHandle_Object::new();
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     index as usize,
                     LookupIterator::OWN,
                 );
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if get_entries {
@@ -42184,15 +42184,15 @@ impl ElementsAccessorBase_b582 {
                     value = DirectHandle_Object::new_Object(Self::GetInternalImpl(isolate, object, entry));
                 } else {
                     // This might modify the elements and/or change the elements kind.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         index as usize,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                 }
@@ -42251,15 +42251,15 @@ impl ElementsAccessorBase_b582 {
                     }
                 }
                 let mut value = DirectHandle_Object::new();
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     index as usize,
                     LookupIterator::OWN,
                 );
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if get_entries {
@@ -42339,15 +42339,15 @@ impl ElementsAccessorBase_1ae6 {
                     ));
                 } else {
                     // This might modify the elements and/or change the elements kind.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         index as usize,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                 }
@@ -42406,15 +42406,15 @@ impl ElementsAccessorBase_1ae6 {
                     }
                 }
                 let mut value = DirectHandle_Object::new();
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     index as usize,
                     LookupIterator::OWN,
                 );
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if get_entries {
@@ -58751,16 +58751,16 @@ impl DictionaryElementsAccessor {
                     }
                 }
                 property_kind::kAccessor => {
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(receiver),
                         k,
                         LookupIterator::OWN_SKIP_INTERCEPTOR,
                     );
                     let mut element_k = DirectHandle_Object::new();
-                    if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                    if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                         return Maybe_bool::new_NullMaybeType(kNullMaybe);
                     }
                     if Object::SameValueZero(value.op_deref(), element_k.op_deref()) {
@@ -58936,16 +58936,16 @@ impl DictionaryElementsAccessor {
                     }
                 }
                 property_kind::kAccessor => {
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(receiver),
                         k,
                         LookupIterator::OWN_SKIP_INTERCEPTOR,
                     );
                     let mut element_k = DirectHandle_Object::new();
-                    if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                    if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                         return Maybe_isize::new_NullMaybeType(kNullMaybe);
                     }
                     if Object::StrictEquals(value.op_deref(), element_k.op_deref()) {
@@ -135480,9 +135480,9 @@ impl BigInt64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135516,9 +135516,9 @@ impl BigUint64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135552,9 +135552,9 @@ impl Float16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135588,9 +135588,9 @@ impl Float32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135624,9 +135624,9 @@ impl Float64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135660,9 +135660,9 @@ impl Int16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135696,9 +135696,9 @@ impl Int32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135732,9 +135732,9 @@ impl Int8ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135768,9 +135768,9 @@ impl RabGsabBigInt64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135804,9 +135804,9 @@ impl RabGsabBigUint64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135840,9 +135840,9 @@ impl RabGsabFloat16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135876,9 +135876,9 @@ impl RabGsabFloat32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135912,9 +135912,9 @@ impl RabGsabFloat64ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135948,9 +135948,9 @@ impl RabGsabInt16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -135984,9 +135984,9 @@ impl RabGsabInt32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136020,9 +136020,9 @@ impl RabGsabInt8ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136056,9 +136056,9 @@ impl RabGsabUint16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136092,9 +136092,9 @@ impl RabGsabUint32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136128,9 +136128,9 @@ impl RabGsabUint8ClampedElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136164,9 +136164,9 @@ impl RabGsabUint8ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136200,9 +136200,9 @@ impl Uint16ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136236,9 +136236,9 @@ impl Uint32ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136272,9 +136272,9 @@ impl Uint8ClampedElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136308,9 +136308,9 @@ impl Uint8ElementsAccessor {
         context: Tagged_Context,
         source: Tagged_JSArray,
     ) -> bool {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if Isolate::force_slow_path(isolate) {
             return true;
         }
@@ -136350,9 +136350,9 @@ impl BigInt64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -136489,9 +136489,9 @@ impl BigUint64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -136628,9 +136628,9 @@ impl Float16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -136767,9 +136767,9 @@ impl Float32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -136906,9 +136906,9 @@ impl Float64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137045,9 +137045,9 @@ impl Int16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137184,9 +137184,9 @@ impl Int32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137323,9 +137323,9 @@ impl Int8ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137462,9 +137462,9 @@ impl RabGsabBigInt64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137601,9 +137601,9 @@ impl RabGsabBigUint64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137740,9 +137740,9 @@ impl RabGsabFloat16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -137879,9 +137879,9 @@ impl RabGsabFloat32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138018,9 +138018,9 @@ impl RabGsabFloat64ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138157,9 +138157,9 @@ impl RabGsabInt16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138296,9 +138296,9 @@ impl RabGsabInt32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138435,9 +138435,9 @@ impl RabGsabInt8ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138574,9 +138574,9 @@ impl RabGsabUint16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138713,9 +138713,9 @@ impl RabGsabUint32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138852,9 +138852,9 @@ impl RabGsabUint8ClampedElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -138991,9 +138991,9 @@ impl RabGsabUint8ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -139130,9 +139130,9 @@ impl Uint16ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -139269,9 +139269,9 @@ impl Uint32ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -139408,9 +139408,9 @@ impl Uint8ClampedElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -139547,9 +139547,9 @@ impl Uint8ElementsAccessor {
             return false;
         }
         let isolate = Isolate::Current();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         rt::check!(
             !JSArrayBufferView::WasDetached(destination.op_arrow() as *const JSArrayBufferView),
             V8_Fatal,
@@ -139697,10 +139697,10 @@ impl BigInt64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -139785,10 +139785,10 @@ impl BigUint64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -139873,10 +139873,10 @@ impl Float16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -139961,10 +139961,10 @@ impl Float32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140049,10 +140049,10 @@ impl Float64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140137,10 +140137,10 @@ impl Int16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140225,10 +140225,10 @@ impl Int32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140313,10 +140313,10 @@ impl Int8ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140401,10 +140401,10 @@ impl RabGsabBigInt64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140489,10 +140489,10 @@ impl RabGsabBigUint64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140577,10 +140577,10 @@ impl RabGsabFloat16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140665,10 +140665,10 @@ impl RabGsabFloat32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140753,10 +140753,10 @@ impl RabGsabFloat64ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140841,10 +140841,10 @@ impl RabGsabInt16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -140929,10 +140929,10 @@ impl RabGsabInt32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141017,10 +141017,10 @@ impl RabGsabInt8ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141105,10 +141105,10 @@ impl RabGsabUint16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141193,10 +141193,10 @@ impl RabGsabUint32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141281,10 +141281,10 @@ impl RabGsabUint8ClampedElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141369,10 +141369,10 @@ impl RabGsabUint8ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141457,10 +141457,10 @@ impl Uint16ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141545,10 +141545,10 @@ impl Uint32ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141633,10 +141633,10 @@ impl Uint8ClampedElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -141721,10 +141721,10 @@ impl Uint8ElementsAccessor {
             let mut elem = DirectHandle_Object::new();
             // a. Let Pk be ! ToString(𝔽(k)).
             // b. Let value be ? Get(src, Pk).
-            let mut it = rt::room!(LookupIterator);
-            LookupIterator::ctor(&raw mut it, isolate, source, i, LookupIterator::DEFAULT);
+            rt::local!(it, LookupIterator);
+            LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
             let isolate__ = isolate;
-            if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
+            if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
                 );
@@ -173785,15 +173785,15 @@ impl SloppyArgumentsElementsAccessor_b428 {
                 entry,
             ));
             if IsAccessorPair(element_k.op_deref()) {
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     k,
                     LookupIterator::OWN,
                 );
-                if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if Object::SameValueZero(value.op_deref(), element_k.op_deref()) {
@@ -173853,15 +173853,15 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                 entry,
             ));
             if IsAccessorPair(element_k.op_deref()) {
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     k,
                     LookupIterator::OWN,
                 );
-                if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                 }
                 if Object::SameValueZero(value.op_deref(), element_k.op_deref()) {
@@ -173917,15 +173917,15 @@ impl SloppyArgumentsElementsAccessor_b428 {
                 entry,
             ));
             if IsAccessorPair(element_k.op_deref()) {
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     k,
                     LookupIterator::OWN,
                 );
-                if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                     return Maybe_isize::new_NullMaybeType(kNullMaybe);
                 }
                 if Object::StrictEquals(value.op_deref(), element_k.op_deref()) {
@@ -173981,15 +173981,15 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                 entry,
             ));
             if IsAccessorPair(element_k.op_deref()) {
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::ctor(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                     k,
                     LookupIterator::OWN,
                 );
-                if !Object::GetPropertyWithAccessor(&raw mut it).To_Object(&raw mut element_k) {
+                if !Object::GetPropertyWithAccessor(it).To_Object(&raw mut element_k) {
                     return Maybe_isize::new_NullMaybeType(kNullMaybe);
                 }
                 if Object::StrictEquals(value.op_deref(), element_k.op_deref()) {

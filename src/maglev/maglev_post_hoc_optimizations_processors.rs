@@ -467,9 +467,9 @@ impl RecomputePhiUseHintsProcessor {
         {
             {
                 let top_frame = *raw_hash_set_4141_const_iterator::op_deref(&raw const begin_1);
-                let mut info = rt::room!(EagerDeoptInfo);
-                EagerDeoptInfo::ctor(&raw mut info, Graph::zone(graph), top_frame, FeedbackSource::new());
-                EagerDeoptInfo::ForEachInput_Lambda_ref(&raw mut info, &raw mut record_deopt_use);
+                rt::local!(info, EagerDeoptInfo);
+                EagerDeoptInfo::ctor(info, Graph::zone(graph), top_frame, FeedbackSource::new());
+                EagerDeoptInfo::ForEachInput_Lambda_ref(info, &raw mut record_deopt_use);
             }
             raw_hash_set_4141_const_iterator::op_inc(&raw mut begin_1);
         }
@@ -482,16 +482,16 @@ impl RecomputePhiUseHintsProcessor {
                 let mut parts = *raw_hash_set_687d_const_iterator::op_deref(&raw const begin_2);
                 let top_frame: *const *mut DeoptFrame = get_0_725e(&raw mut parts);
                 let result_location: *mut pair_Register_i32 = get_1_b7cb(&raw mut parts);
-                let mut info = rt::room!(LazyDeoptInfo);
+                rt::local!(info, LazyDeoptInfo);
                 LazyDeoptInfo::ctor(
-                    &raw mut info,
+                    info,
                     Graph::zone(graph),
                     *top_frame,
                     (*result_location).first,
                     (*result_location).second,
                     FeedbackSource::new(),
                 );
-                LazyDeoptInfo::ForEachInput_Lambda_ref(&raw mut info, &raw mut record_deopt_use);
+                LazyDeoptInfo::ForEachInput_Lambda_ref(info, &raw mut record_deopt_use);
             }
             raw_hash_set_687d_const_iterator::op_inc(&raw mut begin_2);
         }
@@ -514,7 +514,7 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
         Phi::RecordUseReprHint(phi, UseRepresentationSet { bits_: -128 }, false);
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_e02d(
@@ -560,7 +560,7 @@ impl RecomputePhiUseHintsProcessor {
         } {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"cleaning use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (**ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it)).base.base)), c" previous values:  use_reprs=".as_ptr() as *const [i8; 30]), Phi::use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))) as *mut ostream, Some(endl_i8_char_traits_i8))
                 };
@@ -612,7 +612,7 @@ impl RecomputePhiUseHintsProcessor {
                         );
                         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
                             {
-                                rt::large_temp!(t_2, StdoutStream);
+                                rt::temp!(t_2, StdoutStream);
                                 StdoutStream::ctor(t_2.p());
                                 ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*input_phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(input_phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(input_phi)) as *mut ostream, Some(endl_i8_char_traits_i8))
                             };
@@ -716,7 +716,7 @@ impl RecomputePhiUseHintsProcessor {
                     );
                     if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
                         {
-                            rt::large_temp!(t_1, StdoutStream);
+                            rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
                             ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNode_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_1.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(phi)), c" after visiting input ".as_ptr() as *const [i8; 23]), &PrintNode::new(node, false, false)) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -21636,7 +21636,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
     #[inline]
     pub unsafe fn TryCSE_AssertPeeled(this: *mut Self, node: *mut AssertPeeled) -> ProcessResult {
-        rt::large!(inputs, array_ValueNode_ptr_0);
+        rt::local!(inputs, array_ValueNode_ptr_0);
         let mut i: i32 = 0;
         for input in rt::each(array_ValueNode_ptr_0::begin(inputs).__i_, array_ValueNode_ptr_0::end(inputs).__i_) {
             *input = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, i));
@@ -23868,7 +23868,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
     #[inline]
     pub unsafe fn TryCSE_ConstantGapMove(this: *mut Self, node: *mut ConstantGapMove) -> ProcessResult {
-        rt::large!(inputs, array_ValueNode_ptr_0);
+        rt::local!(inputs, array_ValueNode_ptr_0);
         let mut i: i32 = 0;
         for input in rt::each(array_ValueNode_ptr_0::begin(inputs).__i_, array_ValueNode_ptr_0::end(inputs).__i_) {
             *input = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, i));
@@ -23928,7 +23928,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
     #[inline]
     pub unsafe fn TryCSE_Dead(this: *mut Self, node: *mut Dead) -> ProcessResult {
-        rt::large!(inputs, array_ValueNode_ptr_0);
+        rt::local!(inputs, array_ValueNode_ptr_0);
         let mut i: i32 = 0;
         for input in rt::each(array_ValueNode_ptr_0::begin(inputs).__i_, array_ValueNode_ptr_0::end(inputs).__i_) {
             *input = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, i));
@@ -24783,7 +24783,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
     #[inline]
     pub unsafe fn TryCSE_GapMove(this: *mut Self, node: *mut GapMove) -> ProcessResult {
-        rt::large!(inputs, array_ValueNode_ptr_0);
+        rt::local!(inputs, array_ValueNode_ptr_0);
         let mut i: i32 = 0;
         for input in rt::each(array_ValueNode_ptr_0::begin(inputs).__i_, array_ValueNode_ptr_0::end(inputs).__i_) {
             *input = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, i));
@@ -26589,7 +26589,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
     #[inline]
     pub unsafe fn TryCSE_Trap(this: *mut Self, node: *mut Trap) -> ProcessResult {
-        rt::large!(inputs, array_ValueNode_ptr_0);
+        rt::local!(inputs, array_ValueNode_ptr_0);
         let mut i: i32 = 0;
         for input in rt::each(array_ValueNode_ptr_0::begin(inputs).__i_, array_ValueNode_ptr_0::end(inputs).__i_) {
             *input = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, i));

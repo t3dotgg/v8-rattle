@@ -49,18 +49,18 @@ pub unsafe fn NonZeroBytes(word: usize) -> u8 {
 impl CoverageMap {
     // static
     pub unsafe fn Create(id: i32, error: *mut string) -> unique_ptr_CoverageMap {
-        let mut name = rt::room!(string);
-        StringPrintf(&raw mut name, c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id));
-        let _name = rt::guard(&raw mut name);
-        shm_unlink(string::c_str(&raw const name));
-        let fd = shm_open(string::c_str(&raw const name), 2 | 0o100 | 0o200 | 0o2000000, (0o400i32 | 0o200) as u32);
+        rt::local!(name, string);
+        StringPrintf(name, c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id));
+        let _name = rt::guard(name);
+        shm_unlink(string::c_str(name));
+        let fd = shm_open(string::c_str(name), 2 | 0o100 | 0o200 | 0o2000000, (0o400i32 | 0o200) as u32);
         if fd < 0 {
             {
                 rt::temp!(t_1, string);
                 StringPrintf(
                     t_1.p(),
                     c"shm_open(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(&raw const name), strerror(*__errno_location())),
+                    rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
             };
@@ -74,12 +74,12 @@ impl CoverageMap {
                 StringPrintf(
                     t_2.p(),
                     c"ftruncate(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(&raw const name), strerror(*__errno_location())),
+                    rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
             };
             close(fd);
-            shm_unlink(string::c_str(&raw const name));
+            shm_unlink(string::c_str(name));
             return unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -92,11 +92,11 @@ impl CoverageMap {
                 StringPrintf(
                     t_3.p(),
                     c"mmap(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(&raw const name), strerror(*__errno_location())),
+                    rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
             };
-            shm_unlink(string::c_str(&raw const name));
+            shm_unlink(string::c_str(name));
             return unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -105,7 +105,7 @@ impl CoverageMap {
         {
             rt::temp!(t_5, string);
             let p_4 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const name);
+            string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
             Self::ctor(p_4, id, t_5.live(), mapping);
             unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_CoverageMap_ptr(p_4)
         }
@@ -239,13 +239,13 @@ pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
 
 impl CoverageMap {
     pub unsafe fn FinishInitialization(this: *mut Self, error: *mut string) -> bool {
-        rt::large!(header, Header);
+        rt::local!(header, Header);
         memcpy(header as *mut rt::c_void, (*this).shmem_ as *const rt::c_void, size_of::<Header>());
-        let mut problem = rt::room!(string);
-        CheckHeader(&raw mut problem, header);
-        let _problem = rt::guard(&raw mut problem);
-        if !string::empty(&raw const problem) {
-            string::__Cr_op_assign_string_ref_d0e05(error, &raw const problem);
+        rt::local!(problem, string);
+        CheckHeader(problem, header);
+        let _problem = rt::guard(problem);
+        if !string::empty(problem) {
+            string::__Cr_op_assign_string_ref_d0e05(error, problem);
             return false;
         }
         if (*this).real_edges_ != 0 {

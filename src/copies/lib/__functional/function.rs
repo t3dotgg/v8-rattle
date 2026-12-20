@@ -27516,7 +27516,7 @@ impl __Cr_function_fn_a4b11 {
         __f: *mut IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2120,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_6f35c(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -27529,7 +27529,7 @@ impl __Cr_function_fn_a4b11 {
         __f: *mut IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2124,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_7c383(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -27544,7 +27544,7 @@ impl __Cr_function_fn_89955 {
         __f: *mut IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2119,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_5ba6a(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -27557,7 +27557,7 @@ impl __Cr_function_fn_89955 {
         __f: *mut IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2123,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_1a7cd(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -27572,7 +27572,7 @@ impl __Cr_function_fn_4630d {
         __f: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_475,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_2618e(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -27585,7 +27585,7 @@ impl __Cr_function_fn_4630d {
         __f: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_493,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_170dd(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }

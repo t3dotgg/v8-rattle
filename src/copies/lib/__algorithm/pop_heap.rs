@@ -1693,23 +1693,23 @@ pub unsafe fn __pop_heap_4fbb(__first: *mut string, mut __last: *mut string, __c
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref: *mut __less = __comp;
     if __len > 1 {
-        let mut top = rt::room!(string);
+        rt::local!(top, string);
         string::__Cr_ctor_string_ref_c350e(
-            &raw mut top,
+            top,
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(__first),
         );
-        let ___top = rt::guard(&raw mut top);
+        let ___top = rt::guard(top);
         let mut hole = __floyd_sift_down_f0c5(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            string::__Cr_op_assign_string_ref_7549b(hole, &raw mut top);
+            string::__Cr_op_assign_string_ref_7549b(hole, top);
         } else {
             string::__Cr_op_assign_string_ref_7549b(
                 hole,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(__last),
             );
             hole = hole.add(1);
-            string::__Cr_op_assign_string_ref_7549b(__last, &raw mut top);
+            string::__Cr_op_assign_string_ref_7549b(__last, top);
             __sift_up_12f4(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -2294,16 +2294,16 @@ pub unsafe fn __pop_heap__RangeAlgPolicy_3db9(
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref: *mut _ProjectedPred_less_member = __comp;
     if __len > 1 {
-        let mut top = rt::room!(LoopInfo);
-        LoopInfo::ctor(&raw mut top, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
+        rt::local!(top, LoopInfo);
+        LoopInfo::ctor(top, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__first));
         let mut hole = __floyd_sift_down__RangeAlgPolicy_1838(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            LoopInfo::op_assign(hole, &raw mut top);
+            LoopInfo::op_assign(hole, top);
         } else {
             LoopInfo::op_assign(hole, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__last));
             hole = hole.add(1);
-            LoopInfo::op_assign(__last, &raw mut top);
+            LoopInfo::op_assign(__last, top);
             __sift_up__RangeAlgPolicy_157e(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }

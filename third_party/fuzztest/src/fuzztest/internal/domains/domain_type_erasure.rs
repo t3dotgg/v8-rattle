@@ -11302,7 +11302,7 @@ impl TypedDomainConcept_65c9 {
     #[inline]
     pub unsafe fn UntypedGetValue(ret: *mut MoveOnlyAny, this: *const Self, v: *const CopyableAny) {
         *ret = {
-            rt::large_temp!(t_1, tuple_WasmOpcode_ca5a);
+            rt::temp!(t_1, tuple_WasmOpcode_ca5a);
             DomainModel_2911::TypedGetValue(t_1.p(), this as *const DomainModel_2911, v);
             MoveOnlyAny::new_6a6c(in_place_type_5913, t_1.live())
         };
@@ -29766,7 +29766,7 @@ impl DomainModel_a950 {
     #[inline]
     pub unsafe fn UntypedInit(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, tuple_8723);
+            rt::temp!(t_1, tuple_8723);
             AggregateOfImpl_aa58::Init(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_e181(in_place_type_6778, t_1.live())
         };
@@ -30384,7 +30384,7 @@ impl DomainModel_9461 {
     #[inline]
     pub unsafe fn UntypedInit(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, tuple_d73d);
+            rt::temp!(t_1, tuple_d73d);
             MapImpl_Lambda_4042::Init(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_1600(in_place_type_dcff, t_1.live())
         };
@@ -30797,7 +30797,7 @@ impl DomainModel_4f54 {
     #[inline]
     pub unsafe fn UntypedInit(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             VariantOfImpl_fd79::Init(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_c35d(in_place_type_708f, t_1.live())
         };
@@ -30944,7 +30944,7 @@ impl DomainModel_48b4 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext_UntypedDomainConcept,
     ) {
-        rt::large!(value_or_157, StatusOr_array_u8_16);
+        rt::local!(value_or_157, StatusOr_array_u8_16);
         {
             rt::temp!(t_1, InitTraversalContext_bddd);
             InitTraversalContext_bddd::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -31119,17 +31119,17 @@ impl DomainModel_0b4c {
             }
             return;
         }
-        let mut res = rt::room!(tuple_string_CopyableAny);
+        rt::local!(res, tuple_string_CopyableAny);
         tuple_string_CopyableAny::__Cr_ctor_tuple_string_CopyableAny_ref_1373a(
-            &raw mut res,
+            res,
             OperatorBase_tuple_string_CopyableAny::value(
                 &raw mut value_or_157 as *mut OperatorBase_tuple_string_CopyableAny,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_8304(in_place_type_tuple_string_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_8304(in_place_type_tuple_string_CopyableAny, res)).0,
         );
     }
 }
@@ -31315,17 +31315,17 @@ impl DomainModel_1ac2 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_list_i32_list_i32);
+        rt::local!(res, tuple_list_i32_list_i32);
         tuple_list_i32_list_i32::__Cr_ctor_tuple_list_i32_list_i32_ref_50bfa(
-            &raw mut res,
+            res,
             OperatorBase_tuple_list_i32_list_i32::value(
                 &raw mut value_or_157 as *mut OperatorBase_tuple_list_i32_list_i32,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_b1e3(in_place_type_tuple_list_i32_list_i32, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_b1e3(in_place_type_tuple_list_i32_list_i32, res)).0,
         );
     }
 }
@@ -31358,15 +31358,15 @@ impl DomainModel_2a94 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_string_string);
+        rt::local!(res, tuple_string_string);
         tuple_string_string::__Cr_ctor_tuple_string_string_ref_a0b05(
-            &raw mut res,
+            res,
             OperatorBase_tuple_string_string::value(&raw mut value_or_157 as *mut OperatorBase_tuple_string_string),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_47fe(in_place_type_tuple_string_string, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_47fe(in_place_type_tuple_string_string, res)).0,
         );
     }
 }
@@ -31399,15 +31399,15 @@ impl DomainModel_7a6b {
             }
             return;
         }
-        let mut res = rt::room!(tuple_ASTNode_CopyableAny_CopyableAny);
+        rt::local!(res, tuple_ASTNode_CopyableAny_CopyableAny);
         tuple_ASTNode_CopyableAny_CopyableAny::__Cr_ctor_tuple_ASTNode_CopyableAny_CopyableAny_ref_3ee67(
-            &raw mut res,
+            res,
             OperatorBase_d4df::value(&raw mut value_or_157 as *mut OperatorBase_d4df),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, res)).0,
         );
     }
 }
@@ -31440,15 +31440,15 @@ impl DomainModel_5309 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_ASTNode_CopyableAny_CopyableAny);
+        rt::local!(res, tuple_ASTNode_CopyableAny_CopyableAny);
         tuple_ASTNode_CopyableAny_CopyableAny::__Cr_ctor_tuple_ASTNode_CopyableAny_CopyableAny_ref_3ee67(
-            &raw mut res,
+            res,
             OperatorBase_d4df::value(&raw mut value_or_157 as *mut OperatorBase_d4df),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, res)).0,
         );
     }
 }
@@ -31481,15 +31481,15 @@ impl DomainModel_b4be {
             }
             return;
         }
-        let mut res = rt::room!(tuple_string);
+        rt::local!(res, tuple_string);
         tuple_string::__Cr_ctor_tuple_string_ref_0aaaf(
-            &raw mut res,
+            res,
             OperatorBase_tuple_string::value(&raw mut value_or_157 as *mut OperatorBase_tuple_string),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, res)).0,
         );
     }
 }
@@ -31602,17 +31602,17 @@ impl DomainModel_6ad8 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_list_CopyableAny);
+        rt::local!(res, tuple_list_CopyableAny);
         tuple_list_CopyableAny::__Cr_ctor_tuple_list_CopyableAny_ref_748b0(
-            &raw mut res,
+            res,
             OperatorBase_tuple_list_CopyableAny::value(
                 &raw mut value_or_157 as *mut OperatorBase_tuple_list_CopyableAny,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, res)).0,
         );
     }
 }
@@ -31645,15 +31645,15 @@ impl DomainModel_007d {
             }
             return;
         }
-        let mut res = rt::room!(tuple_59d1);
+        rt::local!(res, tuple_59d1);
         tuple_59d1::__Cr_ctor_tuple_59d1_ref_9f9d3(
-            &raw mut res,
+            res,
             OperatorBase_0895::value(&raw mut value_or_157 as *mut OperatorBase_0895),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_0fa1(in_place_type_8e0e, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_0fa1(in_place_type_8e0e, res)).0,
         );
     }
 }
@@ -31822,7 +31822,7 @@ impl DomainModel_a950 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext_UntypedDomainConcept,
     ) {
-        rt::large!(value_or_157, StatusOr_8702);
+        rt::local!(value_or_157, StatusOr_8702);
         {
             rt::temp!(t_1, InitTraversalContext_0657);
             InitTraversalContext_0657::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -31837,7 +31837,7 @@ impl DomainModel_a950 {
             }
             return;
         }
-        rt::large!(res, tuple_8723);
+        rt::local!(res, tuple_8723);
         tuple_8723::__Cr_ctor_tuple_8723_ref_0bd1f(
             res,
             OperatorBase_243f::value(value_or_157 as *mut OperatorBase_243f),
@@ -31993,15 +31993,15 @@ impl DomainModel_472d {
             }
             return;
         }
-        let mut res = rt::room!(tuple_fff1);
+        rt::local!(res, tuple_fff1);
         tuple_fff1::__Cr_ctor_tuple_fff1_ref_50875(
-            &raw mut res,
+            res,
             OperatorBase_b526::value(&raw mut value_or_157 as *mut OperatorBase_b526),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_237e(in_place_type_1139, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_237e(in_place_type_1139, res)).0,
         );
     }
 }
@@ -32034,15 +32034,15 @@ impl DomainModel_11ff {
             }
             return;
         }
-        let mut res = rt::room!(tuple_5bd2);
+        rt::local!(res, tuple_5bd2);
         tuple_5bd2::__Cr_ctor_tuple_5bd2_ref_16550(
-            &raw mut res,
+            res,
             OperatorBase_90a5::value(&raw mut value_or_157 as *mut OperatorBase_90a5),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_5ae3(in_place_type_7c9d, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_5ae3(in_place_type_7c9d, res)).0,
         );
     }
 }
@@ -32219,15 +32219,15 @@ impl DomainModel_0d81 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_4b37);
+        rt::local!(res, tuple_4b37);
         tuple_4b37::__Cr_ctor_tuple_4b37_ref_9744f(
-            &raw mut res,
+            res,
             OperatorBase_9ab4::value(&raw mut value_or_157 as *mut OperatorBase_9ab4),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_413a(in_place_type_e896, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_413a(in_place_type_e896, res)).0,
         );
     }
 }
@@ -32260,15 +32260,15 @@ impl DomainModel_6d25 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_44cc);
+        rt::local!(res, tuple_44cc);
         tuple_44cc::__Cr_ctor_tuple_44cc_ref_da1a7(
-            &raw mut res,
+            res,
             OperatorBase_9059::value(&raw mut value_or_157 as *mut OperatorBase_9059),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_65d1(in_place_type_5bb1, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_65d1(in_place_type_5bb1, res)).0,
         );
     }
 }
@@ -32339,15 +32339,15 @@ impl DomainModel_f7be {
             }
             return;
         }
-        let mut res = rt::room!(tuple_7018);
+        rt::local!(res, tuple_7018);
         tuple_7018::__Cr_ctor_tuple_7018_ref_8c52f(
-            &raw mut res,
+            res,
             OperatorBase_eba3::value(&raw mut value_or_157 as *mut OperatorBase_eba3),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_bbc9(in_place_type_f7b2, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_bbc9(in_place_type_f7b2, res)).0,
         );
     }
 }
@@ -32380,15 +32380,15 @@ impl DomainModel_527d {
             }
             return;
         }
-        let mut res = rt::room!(tuple_a178);
+        rt::local!(res, tuple_a178);
         tuple_a178::__Cr_ctor_tuple_a178_ref_1edab(
-            &raw mut res,
+            res,
             OperatorBase_0dc7::value(&raw mut value_or_157 as *mut OperatorBase_0dc7),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_4bd9(in_place_type_3cdb, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_4bd9(in_place_type_3cdb, res)).0,
         );
     }
 }
@@ -32667,17 +32667,17 @@ impl DomainModel_f511 {
             }
             return;
         }
-        let mut res = rt::room!(list_tuple_string_CopyableAny);
+        rt::local!(res, list_tuple_string_CopyableAny);
         list_tuple_string_CopyableAny::__Cr_ctor_list_tuple_string_CopyableAny_ref_fa7bd(
-            &raw mut res,
+            res,
             OperatorBase_list_tuple_string_CopyableAny::value(
                 &raw mut value_or_157 as *mut OperatorBase_list_tuple_string_CopyableAny,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_1127(in_place_type_list_tuple_string_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_1127(in_place_type_list_tuple_string_CopyableAny, res)).0,
         );
     }
 }
@@ -32710,15 +32710,15 @@ impl DomainModel_0fc3 {
             }
             return;
         }
-        let mut res = rt::room!(list_i32);
+        rt::local!(res, list_i32);
         list_i32::__Cr_ctor_list_i32_ref_22e27(
-            &raw mut res,
+            res,
             OperatorBase_list_i32::value(&raw mut value_or_157 as *mut OperatorBase_list_i32),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_i32_list_i32(in_place_type_list_i32, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_i32_list_i32(in_place_type_list_i32, res)).0,
         );
     }
 }
@@ -33869,15 +33869,15 @@ impl DomainModel_a526 {
             }
             return;
         }
-        let mut res = rt::room!(tuple_string);
+        rt::local!(res, tuple_string);
         tuple_string::__Cr_ctor_tuple_string_ref_0aaaf(
-            &raw mut res,
+            res,
             OperatorBase_tuple_string::value(&raw mut value_or_157 as *mut OperatorBase_tuple_string),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, res)).0,
         );
     }
 }
@@ -34254,7 +34254,7 @@ impl DomainModel_9461 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext_UntypedDomainConcept,
     ) {
-        rt::large!(value_or_157, StatusOr_e301);
+        rt::local!(value_or_157, StatusOr_e301);
         {
             rt::temp!(t_1, InitTraversalContext_e1fe);
             InitTraversalContext_e1fe::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -34269,7 +34269,7 @@ impl DomainModel_9461 {
             }
             return;
         }
-        rt::large!(res, tuple_d73d);
+        rt::local!(res, tuple_d73d);
         tuple_d73d::__Cr_ctor_tuple_d73d_ref_b9fff(
             res,
             OperatorBase_9d40::value(value_or_157 as *mut OperatorBase_9d40),
@@ -34346,15 +34346,15 @@ impl DomainModel_b34f {
             }
             return;
         }
-        let mut res = rt::room!(tuple_list_tuple_string_CopyableAny);
+        rt::local!(res, tuple_list_tuple_string_CopyableAny);
         tuple_list_tuple_string_CopyableAny::__Cr_ctor_tuple_list_tuple_string_CopyableAny_ref_6e30d(
-            &raw mut res,
+            res,
             OperatorBase_ce31::value(&raw mut value_or_157 as *mut OperatorBase_ce31),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_d25c(in_place_type_9997, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_d25c(in_place_type_9997, res)).0,
         );
     }
 }
@@ -34387,17 +34387,17 @@ impl DomainModel_c58b {
             }
             return;
         }
-        let mut res = rt::room!(tuple_list_CopyableAny);
+        rt::local!(res, tuple_list_CopyableAny);
         tuple_list_CopyableAny::__Cr_ctor_tuple_list_CopyableAny_ref_748b0(
-            &raw mut res,
+            res,
             OperatorBase_tuple_list_CopyableAny::value(
                 &raw mut value_or_157 as *mut OperatorBase_tuple_list_CopyableAny,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, res)).0,
         );
     }
 }
@@ -34469,15 +34469,15 @@ impl DomainModel_2422 {
             }
             return;
         }
-        let mut res = rt::room!(variant_CopyableAny_dc04);
+        rt::local!(res, variant_CopyableAny_dc04);
         variant_CopyableAny_dc04::__Cr_ctor_variant_CopyableAny_dc04_ref_29f64(
-            &raw mut res,
+            res,
             OperatorBase_1cee::value(&raw mut value_or_157 as *mut OperatorBase_1cee),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_b962(in_place_type_a8c9, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_b962(in_place_type_a8c9, res)).0,
         );
     }
 }
@@ -34510,15 +34510,15 @@ impl DomainModel_d036 {
             }
             return;
         }
-        let mut res = rt::room!(variant_CopyableAny_f486);
+        rt::local!(res, variant_CopyableAny_f486);
         variant_CopyableAny_f486::__Cr_ctor_variant_CopyableAny_f486_ref_4af43(
-            &raw mut res,
+            res,
             OperatorBase_8639::value(&raw mut value_or_157 as *mut OperatorBase_8639),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_ff68(in_place_type_392f, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_ff68(in_place_type_392f, res)).0,
         );
     }
 }
@@ -34551,15 +34551,15 @@ impl DomainModel_ec9b {
             }
             return;
         }
-        let mut res = rt::room!(variant_37e9);
+        rt::local!(res, variant_37e9);
         variant_37e9::__Cr_ctor_variant_37e9_ref_4c451(
-            &raw mut res,
+            res,
             OperatorBase_d81c::value(&raw mut value_or_157 as *mut OperatorBase_d81c),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_a3d8(in_place_type_157c, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_a3d8(in_place_type_157c, res)).0,
         );
     }
 }
@@ -34664,15 +34664,15 @@ impl DomainModel_4d70 {
             }
             return;
         }
-        let mut res = rt::room!(variant_d3fa);
+        rt::local!(res, variant_d3fa);
         variant_d3fa::__Cr_ctor_variant_d3fa_ref_a55b2(
-            &raw mut res,
+            res,
             OperatorBase_b5ba::value(&raw mut value_or_157 as *mut OperatorBase_b5ba),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_e3f1(in_place_type_1757, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_e3f1(in_place_type_1757, res)).0,
         );
     }
 }
@@ -34705,15 +34705,15 @@ impl DomainModel_9ddf {
             }
             return;
         }
-        let mut res = rt::room!(variant_e1d0);
+        rt::local!(res, variant_e1d0);
         variant_e1d0::__Cr_ctor_variant_e1d0_ref_67dd9(
-            &raw mut res,
+            res,
             OperatorBase_605c::value(&raw mut value_or_157 as *mut OperatorBase_605c),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_8542(in_place_type_0ba5, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_8542(in_place_type_0ba5, res)).0,
         );
     }
 }
@@ -34962,15 +34962,15 @@ impl DomainModel_c2e2 {
             }
             return;
         }
-        let mut res = rt::room!(string);
+        rt::local!(res, string);
         string::__Cr_ctor_string_ref_c350e(
-            &raw mut res,
+            res,
             OperatorBase_string::value(&raw mut value_or_157 as *mut OperatorBase_string),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, res)).0,
         );
     }
 }
@@ -35003,15 +35003,15 @@ impl DomainModel_10b8 {
             }
             return;
         }
-        let mut res = rt::room!(string);
+        rt::local!(res, string);
         string::__Cr_ctor_string_ref_c350e(
-            &raw mut res,
+            res,
             OperatorBase_string::value(&raw mut value_or_157 as *mut OperatorBase_string),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, res)).0,
         );
     }
 }
@@ -35044,15 +35044,15 @@ impl DomainModel_8edc {
             }
             return;
         }
-        let mut res = rt::room!(list_CopyableAny);
+        rt::local!(res, list_CopyableAny);
         list_CopyableAny::__Cr_ctor_list_CopyableAny_ref_fe780(
-            &raw mut res,
+            res,
             OperatorBase_list_CopyableAny::value(&raw mut value_or_157 as *mut OperatorBase_list_CopyableAny),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
     }
 }
@@ -35163,15 +35163,15 @@ impl DomainModel_a504 {
             }
             return;
         }
-        let mut res = rt::room!(list_tuple_i8);
+        rt::local!(res, list_tuple_i8);
         list_tuple_i8::__Cr_ctor_list_tuple_i8_ref_54be9(
-            &raw mut res,
+            res,
             OperatorBase_list_tuple_i8::value(&raw mut value_or_157 as *mut OperatorBase_list_tuple_i8),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, res)).0,
         );
     }
 }
@@ -35204,15 +35204,15 @@ impl DomainModel_0c8b {
             }
             return;
         }
-        let mut res = rt::room!(list_ff33);
+        rt::local!(res, list_ff33);
         list_ff33::__Cr_ctor_list_ff33_ref_f9551(
-            &raw mut res,
+            res,
             OperatorBase_9e0e::value(&raw mut value_or_157 as *mut OperatorBase_9e0e),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, res)).0,
         );
     }
 }
@@ -35284,15 +35284,15 @@ impl DomainModel_ad17 {
             }
             return;
         }
-        let mut res = rt::room!(list_tuple_i8);
+        rt::local!(res, list_tuple_i8);
         list_tuple_i8::__Cr_ctor_list_tuple_i8_ref_54be9(
-            &raw mut res,
+            res,
             OperatorBase_list_tuple_i8::value(&raw mut value_or_157 as *mut OperatorBase_list_tuple_i8),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, res)).0,
         );
     }
 }
@@ -35325,15 +35325,15 @@ impl DomainModel_e032 {
             }
             return;
         }
-        let mut res = rt::room!(list_ff33);
+        rt::local!(res, list_ff33);
         list_ff33::__Cr_ctor_list_ff33_ref_f9551(
-            &raw mut res,
+            res,
             OperatorBase_9e0e::value(&raw mut value_or_157 as *mut OperatorBase_9e0e),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, res)).0,
         );
     }
 }
@@ -35366,15 +35366,15 @@ impl DomainModel_07bf {
             }
             return;
         }
-        let mut res = rt::room!(list_tuple_ElementOfImplCorpusType_u8);
+        rt::local!(res, list_tuple_ElementOfImplCorpusType_u8);
         list_tuple_ElementOfImplCorpusType_u8::__Cr_ctor_list_tuple_ElementOfImplCorpusType_u8_ref_82c25(
-            &raw mut res,
+            res,
             OperatorBase_d53a::value(&raw mut value_or_157 as *mut OperatorBase_d53a),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_4595(in_place_type_ea30, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_4595(in_place_type_ea30, res)).0,
         );
     }
 }
@@ -35407,15 +35407,15 @@ impl DomainModel_7c70 {
             }
             return;
         }
-        let mut res = rt::room!(list_tuple_u8_ElementOfImplCorpusType);
+        rt::local!(res, list_tuple_u8_ElementOfImplCorpusType);
         list_tuple_u8_ElementOfImplCorpusType::__Cr_ctor_list_tuple_u8_ElementOfImplCorpusType_ref_9d864(
-            &raw mut res,
+            res,
             OperatorBase_cddd::value(&raw mut value_or_157 as *mut OperatorBase_cddd),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_0ec3(in_place_type_1ea2, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_0ec3(in_place_type_1ea2, res)).0,
         );
     }
 }
@@ -35448,15 +35448,15 @@ impl DomainModel_376d {
             }
             return;
         }
-        let mut res = rt::room!(list_6dd3);
+        rt::local!(res, list_6dd3);
         list_6dd3::__Cr_ctor_list_6dd3_ref_861d8(
-            &raw mut res,
+            res,
             OperatorBase_6d0a::value(&raw mut value_or_157 as *mut OperatorBase_6d0a),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_8cb2(in_place_type_8b3d, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_8cb2(in_place_type_8b3d, res)).0,
         );
     }
 }
@@ -35489,15 +35489,15 @@ impl DomainModel_1479 {
             }
             return;
         }
-        let mut res = rt::room!(list_db77);
+        rt::local!(res, list_db77);
         list_db77::__Cr_ctor_list_db77_ref_c4255(
-            &raw mut res,
+            res,
             OperatorBase_45c4::value(&raw mut value_or_157 as *mut OperatorBase_45c4),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_26f5(in_place_type_12fd, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_26f5(in_place_type_12fd, res)).0,
         );
     }
 }
@@ -35530,17 +35530,17 @@ impl DomainModel_2da5 {
             }
             return;
         }
-        let mut res = rt::room!(list_ElementOfImplCorpusType);
+        rt::local!(res, list_ElementOfImplCorpusType);
         list_ElementOfImplCorpusType::__Cr_ctor_list_ElementOfImplCorpusType_ref_2beb8(
-            &raw mut res,
+            res,
             OperatorBase_list_ElementOfImplCorpusType::value(
                 &raw mut value_or_157 as *mut OperatorBase_list_ElementOfImplCorpusType,
             ),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_b311(in_place_type_list_ElementOfImplCorpusType, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_b311(in_place_type_list_ElementOfImplCorpusType, res)).0,
         );
     }
 }
@@ -35573,15 +35573,15 @@ impl DomainModel_c857 {
             }
             return;
         }
-        let mut res = rt::room!(list_CopyableAny);
+        rt::local!(res, list_CopyableAny);
         list_CopyableAny::__Cr_ctor_list_CopyableAny_ref_fe780(
-            &raw mut res,
+            res,
             OperatorBase_list_CopyableAny::value(&raw mut value_or_157 as *mut OperatorBase_list_CopyableAny),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
     }
 }
@@ -35614,15 +35614,15 @@ impl DomainModel_b5f9 {
             }
             return;
         }
-        let mut res = rt::room!(list_c801);
+        rt::local!(res, list_c801);
         list_c801::__Cr_ctor_list_c801_ref_cb34c(
-            &raw mut res,
+            res,
             OperatorBase_9d0c::value(&raw mut value_or_157 as *mut OperatorBase_9d0c),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_d80e(in_place_type_a93f, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_d80e(in_place_type_a93f, res)).0,
         );
     }
 }
@@ -35655,15 +35655,15 @@ impl DomainModel_92da {
             }
             return;
         }
-        let mut res = rt::room!(list_CopyableAny);
+        rt::local!(res, list_CopyableAny);
         list_CopyableAny::__Cr_ctor_list_CopyableAny_ref_fe780(
-            &raw mut res,
+            res,
             OperatorBase_list_CopyableAny::value(&raw mut value_or_157 as *mut OperatorBase_list_CopyableAny),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
     }
 }
@@ -35696,15 +35696,15 @@ impl DomainModel_01c2 {
             }
             return;
         }
-        let mut res = rt::room!(list_24c3);
+        rt::local!(res, list_24c3);
         list_24c3::__Cr_ctor_list_24c3_ref_6e85b(
-            &raw mut res,
+            res,
             OperatorBase_0193::value(&raw mut value_or_157 as *mut OperatorBase_0193),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_9c28(in_place_type_5c3d, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_9c28(in_place_type_5c3d, res)).0,
         );
     }
 }
@@ -35737,15 +35737,15 @@ impl DomainModel_dcb0 {
             }
             return;
         }
-        let mut res = rt::room!(list_c7b7);
+        rt::local!(res, list_c7b7);
         list_c7b7::__Cr_ctor_list_c7b7_ref_1a2f9(
-            &raw mut res,
+            res,
             OperatorBase_f41c::value(&raw mut value_or_157 as *mut OperatorBase_f41c),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_b29d(in_place_type_fcc6, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_b29d(in_place_type_fcc6, res)).0,
         );
     }
 }
@@ -35778,15 +35778,15 @@ impl DomainModel_3120 {
             }
             return;
         }
-        let mut res = rt::room!(list_98dd);
+        rt::local!(res, list_98dd);
         list_98dd::__Cr_ctor_list_98dd_ref_4934a(
-            &raw mut res,
+            res,
             OperatorBase_9fca::value(&raw mut value_or_157 as *mut OperatorBase_9fca),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_295e(in_place_type_0132, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_295e(in_place_type_0132, res)).0,
         );
     }
 }
@@ -35835,7 +35835,7 @@ impl DomainModel_4f54 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext_UntypedDomainConcept,
     ) {
-        rt::large!(value_or_157, StatusOr_3308);
+        rt::local!(value_or_157, StatusOr_3308);
         {
             rt::temp!(t_1, InitTraversalContext_9d82);
             InitTraversalContext_9d82::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -35850,7 +35850,7 @@ impl DomainModel_4f54 {
             }
             return;
         }
-        rt::large!(res, variant_00fe);
+        rt::local!(res, variant_00fe);
         variant_00fe::__Cr_ctor_variant_00fe_ref_5fe48(
             res,
             OperatorBase_c479::value(value_or_157 as *mut OperatorBase_c479),
@@ -35927,15 +35927,15 @@ impl DomainModel_InGrammarImpl_PatternNode {
             }
             return;
         }
-        let mut res = rt::room!(ASTNode);
+        rt::local!(res, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_82944(
-            &raw mut res,
+            res,
             OperatorBase_ASTNode::value(&raw mut value_or_157 as *mut OperatorBase_ASTNode),
         );
-        let _res = rt::guard(&raw mut res);
+        let _res = rt::guard(res);
         StatusOr_CopyableAny::ctor_CopyableAny_0(
             ret,
-            &mut rt::scoped(CopyableAny::new_ASTNode_ASTNode(in_place_type_ASTNode, &raw mut res)).0,
+            &mut rt::scoped(CopyableAny::new_ASTNode_ASTNode(in_place_type_ASTNode, res)).0,
         );
     }
 }
@@ -43244,7 +43244,7 @@ impl DomainModel_2911 {
 impl DomainModel_a950 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const tuple_WasmOpcode_913c) {
-        rt::large!(c, optional_36eb);
+        rt::local!(c, optional_36eb);
         AggregateOfImpl_aa58::FromValue(c, &raw const (*this).domain_, v);
         let _c = rt::guard(c);
         if optional_36eb::to_bool(c) {
@@ -44284,15 +44284,15 @@ impl DomainModel_InRangeImpl_u32 {
 impl DomainModel_InRegexpImpl {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const string) {
-        let mut c = rt::room!(optional_vector_Edge);
-        InRegexpImpl::FromValue(&raw mut c, &raw const (*this).domain_, v);
-        let _c = rt::guard(&raw mut c);
-        if optional_vector_Edge::to_bool(&raw const c) {
+        rt::local!(c, optional_vector_Edge);
+        InRegexpImpl::FromValue(c, &raw const (*this).domain_, v);
+        let _c = rt::guard(c);
+        if optional_vector_Edge::to_bool(c) {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_vector_Edge_vector_Edge(
                         in_place_type_vector_Edge,
-                        optional_vector_Edge::__Cr_op_deref_23bb2(&raw mut c),
+                        optional_vector_Edge::__Cr_op_deref_23bb2(c),
                     ))
                     .0,
                 )
@@ -44568,7 +44568,7 @@ impl DomainModel_aaca {
 impl DomainModel_9461 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const SubType) {
-        rt::large!(c, optional_2562);
+        rt::local!(c, optional_2562);
         MapImpl_Lambda_4042::FromValue(c, &raw const (*this).domain_, v);
         let _c = rt::guard(c);
         if optional_2562::to_bool(c) {
@@ -45432,7 +45432,7 @@ impl DomainModel_4f54 {
         this: *const Self,
         v: *const variant_FunctionType_a37b,
     ) {
-        rt::large!(c, optional_364b);
+        rt::local!(c, optional_364b);
         VariantOfImpl_fd79::FromValue(c, &raw const (*this).domain_, v);
         let _c = rt::guard(c);
         if optional_364b::to_bool(c) {
@@ -45765,7 +45765,7 @@ impl DomainModel_a950 {
     #[inline]
     pub unsafe fn UntypedGetRandomCorpusValue(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, tuple_8723);
+            rt::temp!(t_1, tuple_8723);
             DomainBase_b87e::GetRandomCorpusValue(t_1.p(), &raw mut (*this).domain_.base, prng);
             CopyableAny::new_e181(in_place_type_6778, t_1.live())
         };
@@ -46433,7 +46433,7 @@ impl DomainModel_9461 {
     #[inline]
     pub unsafe fn UntypedGetRandomCorpusValue(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, tuple_d73d);
+            rt::temp!(t_1, tuple_d73d);
             DomainBase_0266::GetRandomCorpusValue(t_1.p(), &raw mut (*this).domain_.base, prng);
             CopyableAny::new_1600(in_place_type_dcff, t_1.live())
         };
@@ -46867,7 +46867,7 @@ impl DomainModel_4f54 {
     #[inline]
     pub unsafe fn UntypedGetRandomCorpusValue(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             DomainBase_af7a::GetRandomCorpusValue(t_1.p(), &raw mut (*this).domain_.base, prng);
             CopyableAny::new_c35d(in_place_type_708f, t_1.live())
         };
@@ -47442,7 +47442,7 @@ impl DomainModel_2911 {
 impl DomainModel_a950 {
     #[inline]
     pub unsafe fn UntypedParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        rt::large!(res, optional_36eb);
+        rt::local!(res, optional_36eb);
         AggregateOfImpl_aa58::ParseCorpus(res, &raw const (*this).domain_, obj);
         let _res = rt::guard(res);
         if optional_36eb::to_bool(res) {
@@ -48483,15 +48483,15 @@ impl DomainModel_InRangeImpl_u32 {
 impl DomainModel_InRegexpImpl {
     #[inline]
     pub unsafe fn UntypedParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        let mut res = rt::room!(optional_vector_Edge);
-        InRegexpImpl::ParseCorpus(&raw mut res, &raw const (*this).domain_, obj);
-        let _res = rt::guard(&raw mut res);
-        if optional_vector_Edge::to_bool(&raw const res) {
+        rt::local!(res, optional_vector_Edge);
+        InRegexpImpl::ParseCorpus(res, &raw const (*this).domain_, obj);
+        let _res = rt::guard(res);
+        if optional_vector_Edge::to_bool(res) {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_vector_Edge_vector_Edge(
                         in_place_type_vector_Edge,
-                        optional_vector_Edge::__Cr_op_deref_23bb2(&raw mut res),
+                        optional_vector_Edge::__Cr_op_deref_23bb2(res),
                     ))
                     .0,
                 )
@@ -48767,7 +48767,7 @@ impl DomainModel_aaca {
 impl DomainModel_9461 {
     #[inline]
     pub unsafe fn UntypedParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        rt::large!(res, optional_2562);
+        rt::local!(res, optional_2562);
         MapImpl_Lambda_4042::ParseCorpus(res, &raw const (*this).domain_, obj);
         let _res = rt::guard(res);
         if optional_2562::to_bool(res) {
@@ -49624,7 +49624,7 @@ impl DomainModel_9227 {
 impl DomainModel_4f54 {
     #[inline]
     pub unsafe fn UntypedParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        rt::large!(res, optional_364b);
+        rt::local!(res, optional_364b);
         VariantOfImpl_fd79::ParseCorpus(res, &raw const (*this).domain_, obj);
         let _res = rt::guard(res);
         if optional_364b::to_bool(res) {

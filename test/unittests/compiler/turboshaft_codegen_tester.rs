@@ -56,7 +56,7 @@ impl Int32BinopInputShapeTester {
                 if i >= 0 && j >= 0 {
                     break;
                 }
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                     m,
                     (*this).isolate_,

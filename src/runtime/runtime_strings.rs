@@ -454,13 +454,10 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         Cast_FeedbackVector_HeapObject_Handle(maybe_feedback_vector, SourceLocation::CurrentIfDebug());
     // The cache is stored in the extra slot of the feedback slot group.
     let slot = FeedbackVector::ToSlot(slot_index as isize);
-    let mut nexus = rt::room!(FeedbackNexus);
-    FeedbackNexus::ctor(&raw mut nexus, isolate, feedback_vector, slot);
+    rt::local!(nexus, FeedbackNexus);
+    FeedbackNexus::ctor(nexus, isolate, feedback_vector, slot);
     let cache_obj = Handle_Object::new_Tagged_Object_Isolate_ptr(
-        Cast_Object_MaybeObject_Tagged(
-            FeedbackNexus::GetFeedbackExtra(&raw const nexus),
-            SourceLocation::CurrentIfDebug(),
-        ),
+        Cast_Object_MaybeObject_Tagged(FeedbackNexus::GetFeedbackExtra(nexus), SourceLocation::CurrentIfDebug()),
         isolate,
     );
     let mut cache = Handle_SimpleNameDictionary::new();
@@ -470,7 +467,7 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).uninitialized_symbol().base.base.base)
     {
         cache = HashTable_83f8::New_Isolate(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        FeedbackNexus::ConfigureStringAddInternalizeCache(&raw mut nexus, cache.op_deref());
+        FeedbackNexus::ConfigureStringAddInternalizeCache(nexus, cache.op_deref());
     } else {
         cache = Cast_d0c5(cache_obj, SourceLocation::CurrentIfDebug());
     }
@@ -505,7 +502,7 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         DirectHandle_Object::new_String__DirectHandle_String_(internalized),
     );
     if new_cache.op_deref().base.base.op_ne_1_usize(cache.op_deref().base.base) {
-        FeedbackNexus::ConfigureStringAddInternalizeCache(&raw mut nexus, new_cache.op_deref());
+        FeedbackNexus::ConfigureStringAddInternalizeCache(nexus, new_cache.op_deref());
     }
     Tagged_Object::new_TaggedImpl_1_usize(internalized.op_deref().base.base)
 }
@@ -1055,7 +1052,7 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: RuntimeArguments, isola
         return Tagged_Object::new_TaggedImpl_1_usize(string.op_deref().base.base);
     }
     // Find all quotes.
-    rt::large!(indices, SmallVector_i32_2);
+    rt::local!(indices, SmallVector_i32_2);
     SmallVector_i32_2::ctor_initializer_list_i32(
         indices,
         initializer_list_i32 { __begin_: &[quote_index] as *const [i32; 1] as *const i32, __size_: 1 },

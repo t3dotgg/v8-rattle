@@ -248,17 +248,13 @@ impl ModuleGenerationTest {
     pub unsafe fn TestRevec(this: *mut Self, tier_mask: i32, debug_mask: i32, input: *const vector_u8) {
         // Set the tier mask to deterministically test a combination of Liftoff and
         // Turbofan.
-        let mut tier_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut tier_mask_scope, &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing, tier_mask);
-        let _tier_mask_scope = rt::guard(&raw mut tier_mask_scope);
+        rt::local!(tier_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(tier_mask_scope, &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing, tier_mask);
+        let _tier_mask_scope = rt::guard(tier_mask_scope);
         // Generate debug code for some Liftoff functions.
-        let mut debug_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(
-            &raw mut debug_mask_scope,
-            &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing,
-            debug_mask,
-        );
-        let _debug_mask_scope = rt::guard(&raw mut debug_mask_scope);
+        rt::local!(debug_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(debug_mask_scope, &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing, debug_mask);
+        let _debug_mask_scope = rt::guard(debug_mask_scope);
         Zone::Reset(&raw mut (*this).zone_);
         // V8 unittests run on some bots that disable SIMD support. Check that
         // SIMD is supported before generating a module for revec to avoid failing
@@ -296,17 +292,13 @@ impl ModuleGenerationTest {
         }
         // Set the tier mask to deterministically test a combination of Liftoff and
         // Turbofan.
-        let mut tier_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut tier_mask_scope, &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing, tier_mask);
-        let _tier_mask_scope = rt::guard(&raw mut tier_mask_scope);
+        rt::local!(tier_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(tier_mask_scope, &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing, tier_mask);
+        let _tier_mask_scope = rt::guard(tier_mask_scope);
         // Generate debug code for some Liftoff functions.
-        let mut debug_mask_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(
-            &raw mut debug_mask_scope,
-            &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing,
-            debug_mask,
-        );
-        let _debug_mask_scope = rt::guard(&raw mut debug_mask_scope);
+        rt::local!(debug_mask_scope, FlagScope_i32);
+        FlagScope_i32::ctor(debug_mask_scope, &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing, debug_mask);
+        let _debug_mask_scope = rt::guard(debug_mask_scope);
         // Do not generate SIMD if the CPU does not support SIMD.
         if options.generate_simd() && !CpuFeatures::SupportsSimd128() {
             options = WasmModuleGenerationOptions::new(options.base.op_sub(kGenerateSIMD));
@@ -341,8 +333,8 @@ pub unsafe fn debug_mask_domain(ret: *mut ArbitraryImpl_i32) { Arbitrary_i32(ret
 #[inline]
 pub unsafe fn wire_bytes_domain(ret: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8) {
     {
-        rt::large_temp!(t_2, ArbitraryImpl_u8);
-        rt::large_temp!(t_1, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_2, ArbitraryImpl_u8);
+        rt::temp!(t_1, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         VectorOf_ArbitraryImpl_u8(t_1.p(), {
             Arbitrary_u8(t_2.p());
             t_2.live()
@@ -395,9 +387,9 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestAll() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_040b);
-        rt::large_temp!(t_6, ArbitraryImpl_i32);
-        rt::large_temp!(t_7, ArbitraryImpl_i32);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_6, ArbitraryImpl_i32);
+        rt::temp!(t_7, ArbitraryImpl_i32);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         rt::temp!(t_1, Registration_78b3);
         *RegistrationToken::op_assign_0bd9(&mut RegistrationToken { _empty: 0 }, {
             Registration_040b::WithDomains_240a(
@@ -441,10 +433,10 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestSimd() {
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_5795);
-        rt::large_temp!(t_7, ArbitraryImpl_i32);
-        rt::large_temp!(t_8, ArbitraryImpl_i32);
-        rt::large_temp!(t_9, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
-        rt::large_temp!(t_10, ArbitraryImpl_bool);
+        rt::temp!(t_7, ArbitraryImpl_i32);
+        rt::temp!(t_8, ArbitraryImpl_i32);
+        rt::temp!(t_9, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_10, ArbitraryImpl_bool);
         rt::temp!(t_2, Registration_338b);
         rt::temp!(t_11, vector_tuple_i32_i32_vector_u8_bool);
         rt::temp!(t_1, Registration_06c6);
@@ -504,9 +496,9 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestGC() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_040b);
-        rt::large_temp!(t_6, ArbitraryImpl_i32);
-        rt::large_temp!(t_7, ArbitraryImpl_i32);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_6, ArbitraryImpl_i32);
+        rt::temp!(t_7, ArbitraryImpl_i32);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         rt::temp!(t_1, Registration_78b3);
         *RegistrationToken::op_assign_0bd9(&mut RegistrationToken { _empty: 0 }, {
             Registration_040b::WithDomains_240a(
@@ -550,9 +542,9 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestMVP() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_040b);
-        rt::large_temp!(t_6, ArbitraryImpl_i32);
-        rt::large_temp!(t_7, ArbitraryImpl_i32);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_6, ArbitraryImpl_i32);
+        rt::temp!(t_7, ArbitraryImpl_i32);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         rt::temp!(t_1, Registration_78b3);
         *RegistrationToken::op_assign_0bd9(&mut RegistrationToken { _empty: 0 }, {
             Registration_040b::WithDomains_240a(
@@ -596,9 +588,9 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestRevec() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_040b);
-        rt::large_temp!(t_6, ArbitraryImpl_i32);
-        rt::large_temp!(t_7, ArbitraryImpl_i32);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
+        rt::temp!(t_6, ArbitraryImpl_i32);
+        rt::temp!(t_7, ArbitraryImpl_i32);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         rt::temp!(t_1, Registration_78b3);
         *RegistrationToken::op_assign_0bd9(&mut RegistrationToken { _empty: 0 }, {
             Registration_040b::WithDomains_240a(

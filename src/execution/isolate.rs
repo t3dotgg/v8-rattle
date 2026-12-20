@@ -634,7 +634,7 @@ use crate::src::wasm::wasm_engine::{GetWasmCodeManager, GetWasmEngine, WasmEngin
 use crate::src::wasm::wasm_objects::{WasmResumeData, WasmSuspenderObject};
 use crate::src::zone::accounting_allocator::{AccountingAllocator, AccountingAllocator_vtable, TracingAccountingAllocator};
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Isolate {
     #[inline(always)]
@@ -1955,9 +1955,9 @@ impl Isolate {
             )),
         );
         // Iterate over pointers on native execution stack.
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         for stack in rt::each(
             vector_unique_ptr_StackMemory::begin(&raw mut (*this).wasm_stacks_).__i_,
             vector_unique_ptr_StackMemory::end(&raw mut (*this).wasm_stacks_).__i_,
@@ -2039,7 +2039,7 @@ impl Isolate {
             V8_Fatal,
             c"LocalHeap::Current()->is_main_thread()"
         );
-        rt::large!(message, StackTraceFailureMessage);
+        rt::local!(message, StackTraceFailureMessage);
         StackTraceFailureMessage::ctor(
             message,
             this,
@@ -2095,7 +2095,7 @@ impl Isolate {
         ptr5: *mut rt::c_void,
         ptr6: *mut rt::c_void,
     ) -> ! {
-        rt::large!(message, StackTraceFailureMessage);
+        rt::local!(message, StackTraceFailureMessage);
         StackTraceFailureMessage::ctor(
             message,
             this,
@@ -2132,7 +2132,7 @@ impl Isolate {
         ptr5: *mut rt::c_void,
         ptr6: *mut rt::c_void,
     ) {
-        rt::large!(message, StackTraceFailureMessage);
+        rt::local!(message, StackTraceFailureMessage);
         StackTraceFailureMessage::ctor(
             message,
             this,
@@ -2158,7 +2158,7 @@ impl Isolate {
         ptr5: *mut rt::c_void,
         ptr6: *mut rt::c_void,
     ) {
-        rt::large!(message, StackTraceFailureMessage);
+        rt::local!(message, StackTraceFailureMessage);
         StackTraceFailureMessage::ctor(
             message,
             this,
@@ -2216,16 +2216,16 @@ impl StackTraceFailureMessage {
             // they get included in the minidump.
             let code_objects_length: usize = size_of::<[i8; 4]>();
             let mut i: usize = 0;
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor(&raw mut it, (*this).isolate_);
-            while !StackFrameIteratorBase::done(&raw const it.base) && i < code_objects_length {
-                let this_1 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor(it, (*this).isolate_);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) && i < code_objects_length {
+                let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
                 *(&raw mut (*this).code_objects_ as *mut usize).add({
                     let v_2 = i;
                     i = v_2.wrapping_add(1);
                     v_2
                 }) = ((**(this_1 as *const *const StackFrame_vtable)).unchecked_code)(this_1).base.ptr();
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
     }
@@ -3083,16 +3083,16 @@ pub unsafe fn CaptureAsyncStackTrace_DirectHandle_JSPromise(
                 );
                 rt::check!(_cmp, V8_Fatal, c"suspender->stack()->jmpbuf()->state == wasm::JumpBuffer::Suspended");
                 {
-                    let mut it = rt::room!(StackFrameIterator);
+                    rt::local!(it, StackFrameIterator);
                     StackFrameIterator::ctor_StackMemory_ptr(
-                        &raw mut it,
+                        it,
                         isolate,
                         WasmSuspenderObject::stack(suspender.op_arrow().op_arrow().op_arrow()),
                     );
-                    while !StackFrameIteratorBase::done(&raw const it.base) {
-                        let frame = StackFrameIterator::frame(&raw const it);
+                    while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                        let frame = StackFrameIterator::frame(it);
                         if StackFrame::is_wasm(frame) {
-                            rt::large!(summaries, FrameSummaries);
+                            rt::local!(summaries, FrameSummaries);
                             let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                             ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                                 summaries,
@@ -3119,7 +3119,7 @@ pub unsafe fn CaptureAsyncStackTrace_DirectHandle_JSPromise(
                                 reverse_iterator_FrameSummary_ptr::op_inc(&raw mut begin_1);
                             }
                         }
-                        StackFrameIterator::Advance(&raw mut it);
+                        StackFrameIterator::Advance(it);
                     }
                 }
                 let promise_obj = Tagged_Object::new_TaggedImpl_1_usize(
@@ -3325,14 +3325,14 @@ pub unsafe fn VisitStack_CurrentScriptDataStackVisitor(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3348,7 +3348,7 @@ pub unsafe fn VisitStack_CurrentScriptDataStackVisitor(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3380,7 +3380,7 @@ pub unsafe fn VisitStack_CurrentScriptDataStackVisitor(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3391,14 +3391,14 @@ pub unsafe fn VisitStack_CurrentScriptIdStackVisitor(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3414,7 +3414,7 @@ pub unsafe fn VisitStack_CurrentScriptIdStackVisitor(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3446,7 +3446,7 @@ pub unsafe fn VisitStack_CurrentScriptIdStackVisitor(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3457,14 +3457,14 @@ pub unsafe fn VisitStack_20df(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3480,7 +3480,7 @@ pub unsafe fn VisitStack_20df(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3512,7 +3512,7 @@ pub unsafe fn VisitStack_20df(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3523,14 +3523,14 @@ pub unsafe fn VisitStack_CurrentScriptNameStackVisitor(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3546,7 +3546,7 @@ pub unsafe fn VisitStack_CurrentScriptNameStackVisitor(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3578,7 +3578,7 @@ pub unsafe fn VisitStack_CurrentScriptNameStackVisitor(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3589,14 +3589,14 @@ pub unsafe fn VisitStack_CurrentScriptStackVisitor(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3612,7 +3612,7 @@ pub unsafe fn VisitStack_CurrentScriptStackVisitor(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3644,7 +3644,7 @@ pub unsafe fn VisitStack_CurrentScriptStackVisitor(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3655,14 +3655,14 @@ pub unsafe fn VisitStack_MinimalStackPrinter(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3678,7 +3678,7 @@ pub unsafe fn VisitStack_MinimalStackPrinter(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3710,7 +3710,7 @@ pub unsafe fn VisitStack_MinimalStackPrinter(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3721,14 +3721,14 @@ pub unsafe fn VisitStack_StackFrameBuilder(
     options: StackTrace_StackTraceOptions,
     allow_allocation: AllowAllocation,
 ) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE
                 | StackFrame::API_CALLBACK_EXIT
@@ -3744,7 +3744,7 @@ pub unsafe fn VisitStack_StackFrameBuilder(
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3776,7 +3776,7 @@ pub unsafe fn VisitStack_StackFrameBuilder(
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3784,17 +3784,17 @@ pub unsafe fn VisitStack_StackFrameBuilder(
 // Specialized stack walk for CallSiteBuilder, handling deferred baseline
 // frames and the construct-call flag on the previous frame.
 pub unsafe fn VisitStack_ForCallSiteBuilder(isolate: *mut Isolate, visitor: *mut CallSiteBuilder) {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     // Track whether the last physical frame produced any visited summarized
     // frames. Used to correctly attribute construct-call flags.
     let mut skipped_last_frame: bool = true;
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             match ((**(frame as *const *const StackFrame_vtable)).type_)(frame) {
                 StackFrame::BASELINE => {
                     // Baseline frames are captured as deferred entries so they can be
@@ -3824,7 +3824,7 @@ pub unsafe fn VisitStack_ForCallSiteBuilder(isolate: *mut Isolate, visitor: *mut
                 | StackFrame::WASM => {
                     // A standard frame may include many summarized frames (due to
                     // inlining).
-                    rt::large!(summaries, FrameSummaries);
+                    rt::local!(summaries, FrameSummaries);
                     let this_1 = CommonFrame::cast(frame) as *const CommonFrame;
                     ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
                         summaries,
@@ -3860,7 +3860,7 @@ pub unsafe fn VisitStack_ForCallSiteBuilder(isolate: *mut Isolate, visitor: *mut
                 }
                 _ => {}
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 }
@@ -3871,19 +3871,19 @@ pub unsafe fn CaptureSimpleStackTrace(
     mode: FrameSkipMode,
     caller: Handle_Object,
 ) -> Handle_FixedArray {
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
-    let mut builder = rt::room!(CallSiteBuilder);
-    CallSiteBuilder::ctor(&raw mut builder, isolate, mode, limit as u32, caller);
-    VisitStack_ForCallSiteBuilder(isolate, &raw mut builder);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
+    rt::local!(builder, CallSiteBuilder);
+    CallSiteBuilder::ctor(builder, isolate, mode, limit as u32, caller);
+    VisitStack_ForCallSiteBuilder(isolate, builder);
     // If --async-stack-traces are enabled and the "current microtask" is a
     // PromiseReactionJobTask, we try to enrich the stack trace with async
     // frames.
     if (*v8_flags.p()).async_stack_traces.to_bool() {
-        CaptureAsyncStackTrace(isolate, &raw mut builder);
+        CaptureAsyncStackTrace(isolate, builder);
     }
-    let stack_trace = CallSiteBuilder::Build(&raw mut builder);
+    let stack_trace = CallSiteBuilder::Build(builder);
     stack_trace
 }
 
@@ -4110,14 +4110,14 @@ impl Isolate {
     }
 
     pub unsafe fn GetAbstractPC(this: *mut Self, line: *mut i32, column: *mut i32) -> usize {
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, this);
-        if JavaScriptStackFrameIterator::done(&raw const it) {
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, this);
+        if JavaScriptStackFrameIterator::done(it) {
             *line = -1;
             *column = -1;
             return kNullAddress;
         }
-        let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+        let frame = JavaScriptStackFrameIterator::frame(it);
         let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
             JSFunction::shared(JavaScriptFrame::function(frame).op_arrow()),
             this,
@@ -4162,14 +4162,14 @@ impl Isolate {
         column: *mut i32,
         no_gc: *mut DisallowGarbageCollection,
     ) -> usize {
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, this);
-        if JavaScriptStackFrameIterator::done(&raw const it) {
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, this);
+        if JavaScriptStackFrameIterator::done(it) {
             *line = -1;
             *column = -1;
             return kNullAddress;
         }
-        let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+        let frame = JavaScriptStackFrameIterator::frame(it);
         let position: i32 = ((**(frame as *const *const CommonFrame_vtable)).position)(frame as *const CommonFrame);
         let maybe_script = Tagged_Object::new_TaggedImpl_1_usize(
             SharedFunctionInfo::script(JSFunction::shared(JavaScriptFrame::function(frame).op_arrow()).op_arrow()).base,
@@ -4628,11 +4628,11 @@ pub unsafe fn PrintFrames(
     mode: StackFrame_PrintMode,
     allow_allocation: AllowAllocation,
 ) {
-    let mut it = rt::room!(StackFrameIterator);
-    StackFrameIterator::ctor(&raw mut it, isolate);
+    rt::local!(it, StackFrameIterator);
+    StackFrameIterator::ctor(it, isolate);
     let mut i: i32 = 0;
-    while !StackFrameIteratorBase::done(&raw const it.base) {
-        let this_1 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+    while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+        let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
         ((**(this_1 as *const *const StackFrame_vtable)).Print)(
             this_1,
             accumulator,
@@ -4641,7 +4641,7 @@ pub unsafe fn PrintFrames(
             rt::same_bytes(allow_allocation),
         );
         i = i.wrapping_add(1);
-        StackFrameIterator::Advance(&raw mut it);
+        StackFrameIterator::Advance(it);
     }
 }
 
@@ -4806,16 +4806,13 @@ impl MinimalStackPrinter {
                 Cast_Script_Object_Handle(script, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
             );
             if IsString(name_or_url) {
-                let mut current_name = rt::room!(string);
+                rt::local!(current_name, string);
                 String_::ToStdString(
-                    &raw mut current_name,
+                    current_name,
                     Cast_String__Object_Tagged(name_or_url, SourceLocation::CurrentIfDebug()).op_arrow(),
                 );
-                let _current_name = rt::guard(&raw mut current_name);
-                if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                    &raw const current_name,
-                    &raw const (*this).prev_script_name_,
-                ) {
+                let _current_name = rt::guard(current_name);
+                if op_eq_i8_char_traits_i8_allocator_i8_string_ref(current_name, &raw const (*this).prev_script_name_) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
                             (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
@@ -4830,9 +4827,9 @@ impl MinimalStackPrinter {
                     );
                     op_shl_i8_char_traits_i8_allocator_i8(
                         (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
-                        &raw const current_name,
+                        current_name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).prev_script_name_, &raw mut current_name);
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).prev_script_name_, current_name);
                 }
             }
         }
@@ -4872,7 +4869,7 @@ impl MinimalStackPrinter {
 impl Isolate {
     pub unsafe fn BuildMinimalStack(ret: *mut string, this: *mut Self, max_length: usize) {
         let _scope = rt::scoped(HandleScope::new(this));
-        rt::large!(printer, MinimalStackPrinter);
+        rt::local!(printer, MinimalStackPrinter);
         MinimalStackPrinter::ctor(printer, max_length);
         let _printer = rt::guard(printer);
         VisitStack_MinimalStackPrinter(
@@ -4890,10 +4887,10 @@ pub const Isolate_BuildMinimalStack_stackTraceOptions: StackTrace_StackTraceOpti
 
 impl Isolate {
     pub unsafe fn PrintMinimalStack(this: *mut Self, out: *mut _IO_FILE) {
-        let mut stack = rt::room!(string);
-        Self::BuildMinimalStack(&raw mut stack, this, usize::MAX);
-        let _stack = rt::guard(&raw mut stack);
-        fputs(string::c_str(&raw const stack), out);
+        rt::local!(stack, string);
+        Self::BuildMinimalStack(stack, this, usize::MAX);
+        let _stack = rt::guard(stack);
+        fputs(string::c_str(stack), out);
     }
 
     pub unsafe fn ReportStackAsCrashKey(this: *mut Self) {
@@ -4901,14 +4898,14 @@ impl Isolate {
             return;
         }
         let kMaximumStackLengthBytes: usize = 1024;
-        let mut stack = rt::room!(string);
-        Self::BuildMinimalStack(&raw mut stack, this, kMaximumStackLengthBytes);
-        let _stack = rt::guard(&raw mut stack);
+        rt::local!(stack, string);
+        Self::BuildMinimalStack(stack, this, kMaximumStackLengthBytes);
+        let _stack = rt::guard(stack);
         Self::AddCrashKeyString(
             this,
             c"v8-oom-stack".as_ptr(),
             crash_key_size::Size1024,
-            string::to_string_view(&raw const stack),
+            string::to_string_view(stack),
         );
     }
 
@@ -5027,9 +5024,9 @@ impl Isolate {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             FatalNoSecurityImpact(c"Aborting on stack overflow".as_ptr(), rt::va!());
         }
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, this);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, this);
+        let _no_js = rt::guard(no_js);
         let _scope = rt::scoped(HandleScope::new(this));
         let fun = DirectHandle_JSFunction::new_JSFunction(Self::range_error_function(this));
         let msg = DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
@@ -5193,9 +5190,9 @@ impl Isolate {
             }
             let _state = rt::scoped(VMState_6::new(this));
             let _handle_scope = rt::scoped(HandleScope::new(this));
-            let mut no_js = rt::room!(DisallowJavascriptExecution);
-            DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, this);
-            let _no_js = rt::guard(&raw mut no_js);
+            rt::local!(no_js, DisallowJavascriptExecution);
+            DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, this);
+            let _no_js = rt::guard(no_js);
             rt::known(entry.first)(this as *mut crate::include::v8_isolate::Isolate, entry.second);
         }
     }
@@ -5387,7 +5384,7 @@ impl Isolate {
                         .get()
                     ),
                 );
-                rt::large!(stack_trace_stream, ostringstream);
+                rt::local!(stack_trace_stream, ostringstream);
                 ostringstream::ctor(stack_trace_stream);
                 let _stack_trace_stream = rt::guard(stack_trace_stream);
                 Self::PrintCurrentStackTrace(this, stack_trace_stream as *mut ostream, None);
@@ -5501,11 +5498,11 @@ impl Isolate {
         }
         // Generate the message if required.
         if requires_message && !rethrowing_message {
-            let mut computed_location = rt::room!(MessageLocation);
-            MessageLocation::ctor(&raw mut computed_location);
+            rt::local!(computed_location, MessageLocation);
+            MessageLocation::ctor(computed_location);
             // If no location was specified we try to use a computed one instead.
-            if location.is_null() && Self::ComputeLocation(this, &raw mut computed_location) {
-                location = &raw mut computed_location;
+            if location.is_null() && Self::ComputeLocation(this, computed_location) {
+                location = computed_location;
             }
             if Bootstrapper::IsActive(Self::bootstrapper(this)) {
                 // It's not safe to try to make message objects or collect stack traces
@@ -5574,8 +5571,8 @@ impl Isolate {
         // over the stack and dispatching according to the frame type.
         let mut ignore_next_frame: bool = false;
         {
-            let mut iter = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(&raw mut iter, this, Self::thread_local_top(this));
+            rt::local!(iter, StackFrameIterator);
+            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(iter, this, Self::thread_local_top(this));
             loop {
                 'next: {
                     if ignore_next_frame {
@@ -5583,40 +5580,39 @@ impl Isolate {
                         // Since we are skipping the next frame, we must manually perform the
                         // unwinding cleanup for it here, as the 'continue' will bypass the
                         // cleanup at the end of the loop body.
-                        if StackFrame::is_optimized_js(StackFrameIterator::frame(&raw const iter)) {
+                        if StackFrame::is_optimized_js(StackFrameIterator::frame(iter)) {
                             MaterializedObjectStore::Remove(
                                 (*this).materialized_object_store_,
-                                StackFrame::fp(StackFrameIterator::frame(&raw const iter)),
+                                StackFrame::fp(StackFrameIterator::frame(iter)),
                             );
                         }
                         break 'next;
                     }
-                    let visited_frames = StackFrame::iteration_depth(StackFrameIterator::frame(&raw const iter)) as i32;
-                    let this_1 = StackFrameIterator::frame(&raw const iter) as *const StackFrame;
+                    let visited_frames = StackFrame::iteration_depth(StackFrameIterator::frame(iter)) as i32;
+                    let this_1 = StackFrameIterator::frame(iter) as *const StackFrame;
                     if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) == StackFrame::WASM_JSPI {
                         if catchable_by_js
-                            && Code::builtin_id(
-                                StackFrame::LookupCode(StackFrameIterator::frame(&raw const iter)).op_arrow(),
-                            ) != builtin::JSToWasmStressSwitchStacksAsm
+                            && Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(iter)).op_arrow())
+                                != builtin::JSToWasmStressSwitchStacksAsm
                         {
                             let code = Builtins::code(Self::builtins(this), builtin::WasmReturnPromiseOnSuspendAsm);
-                            let mut table = rt::room!(HandlerTable);
-                            HandlerTable::ctor(&raw mut table, code);
+                            rt::local!(table, HandlerTable);
+                            HandlerTable::ctor(table, code);
                             let instruction_start = Code::InstructionStart(
                                 code.op_arrow(),
                                 this,
-                                StackFrame::pc(StackFrameIterator::frame(&raw const iter)),
+                                StackFrame::pc(StackFrameIterator::frame(iter)),
                             );
-                            let handler_offset = HandlerTable::LookupReturn(&raw mut table, 0);
+                            let handler_offset = HandlerTable::LookupReturn(table, 0);
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 instruction_start,
                                 handler_offset as isize,
                                 kNullAddress,
-                                StackFrame::sp(StackFrameIterator::frame(&raw const iter)),
-                                StackFrame::fp(StackFrameIterator::frame(&raw const iter)),
+                                StackFrame::sp(StackFrameIterator::frame(iter)),
+                                StackFrame::fp(StackFrameIterator::frame(iter)),
                                 visited_frames,
                             );
                         } else {
@@ -5625,7 +5621,7 @@ impl Isolate {
                             break 'next;
                         }
                     }
-                    let frame = StackFrameIterator::frame(&raw const iter);
+                    let frame = StackFrameIterator::frame(iter);
                     // The debugger implements the "restart frame" feature by throwing a
                     // terminate exception. Check and if we need to restart `frame`,
                     // jump into the `RestartFrameTrampoline` builtin instead of
@@ -5658,7 +5654,7 @@ impl Isolate {
                                 );
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 Code::instruction_start(code.op_arrow()),
                                 offset as isize,
@@ -5673,7 +5669,7 @@ impl Isolate {
                             Builtins::code_handle(Self::builtins(this), builtin::RestartFrameTrampoline).op_deref();
                         return Isolate_UnwindAndFindHandler_Lambda::call(
                             &raw const FoundHandler,
-                            &raw mut iter,
+                            iter,
                             Tagged_Context::new(),
                             Code::instruction_start(code.op_arrow()),
                             0,
@@ -5691,14 +5687,14 @@ impl Isolate {
                             (*Self::thread_local_top(this)).handler_ = StackHandler::next_address(handler);
                             // Gather information from the handler.
                             let code = StackFrame::LookupCode(frame);
-                            let mut table = rt::room!(HandlerTable);
-                            HandlerTable::ctor(&raw mut table, code);
+                            rt::local!(table, HandlerTable);
+                            HandlerTable::ctor(table, code);
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
-                                HandlerTable::LookupReturn(&raw mut table, 0) as isize,
+                                HandlerTable::LookupReturn(table, 0) as isize,
                                 Code::constant_pool(code.op_arrow()),
                                 StackHandler::address(handler).wrapping_add(StackHandlerConstants::kSize as usize),
                                 0,
@@ -5709,11 +5705,11 @@ impl Isolate {
                             let handler = StackFrame::top_handler(frame);
                             (*Self::thread_local_top(this)).handler_ = StackHandler::next_address(handler);
                             let code = StackFrame::LookupCode(frame);
-                            let mut table = rt::room!(HandlerTable);
-                            HandlerTable::ctor(&raw mut table, code);
+                            rt::local!(table, HandlerTable);
+                            HandlerTable::ctor(table, code);
                             let instruction_start = Code::instruction_start(code.op_arrow());
                             let return_offset = StackFrame::pc(frame).wrapping_sub(instruction_start) as i32;
-                            let handler_offset = HandlerTable::LookupReturn(&raw mut table, return_offset);
+                            let handler_offset = HandlerTable::LookupReturn(table, return_offset);
                             // Compute the stack pointer from the frame pointer. This ensures that
                             // argument slots on the stack are dropped as returning would.
                             let return_sp: usize = StackFrame::fp(frame)
@@ -5723,7 +5719,7 @@ impl Isolate {
                                 );
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 instruction_start,
                                 handler_offset as isize,
@@ -5762,7 +5758,7 @@ impl Isolate {
                                 .wrapping_sub(stack_slots.wrapping_mul(kSystemPointerSize) as usize);
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 WasmCode::instruction_start(wasm_code),
                                 offset as isize,
@@ -5812,7 +5808,7 @@ impl Isolate {
                             }
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                 offset as isize,
@@ -5847,7 +5843,7 @@ impl Isolate {
                                 );
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                 offset as isize,
@@ -5902,7 +5898,7 @@ impl Isolate {
                                 BaselineFrame::PatchContext(sp_frame, context);
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
                                     &raw const FoundHandler,
-                                    &raw mut iter,
+                                    iter,
                                     Tagged_Context::new(),
                                     Code::instruction_start(code.op_arrow()),
                                     pc_offset,
@@ -5923,7 +5919,7 @@ impl Isolate {
                                 rt::check!(_cmp, V8_Fatal, c"visited_frames >= 1");
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
                                     &raw const FoundHandler,
-                                    &raw mut iter,
+                                    iter,
                                     context,
                                     Code::instruction_start(code.op_arrow()),
                                     0,
@@ -5983,12 +5979,12 @@ impl Isolate {
                                 // return address of the fast call. If so, then we tell the
                                 // deoptimizer of the exception and just return the Deoptimization
                                 // Entry. Otherwise we iterate the stack further to find a handler.
-                                let mut table = rt::room!(HandlerTable);
+                                rt::local!(table, HandlerTable);
                                 HandlerTable::ctor(
-                                    &raw mut table,
+                                    table,
                                     TrustedCast_Code_GcSafeCode_Tagged(caller_code, SourceLocation::CurrentIfDebug()),
                                 );
-                                let handler_offset = HandlerTable::LookupReturn(&raw mut table, caller_offset);
+                                let handler_offset = HandlerTable::LookupReturn(table, caller_offset);
                                 if handler_offset < 0 {
                                     // No handler was registered for the fast call. The stack iteration
                                     // would therefore continue with the next frame, which is the frame
@@ -6011,7 +6007,7 @@ impl Isolate {
                                 Self::set_deoptimizer_lazy_throw(this, true);
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
                                     &raw const FoundHandler,
-                                    &raw mut iter,
+                                    iter,
                                     Tagged_Context::new(),
                                     GcSafeCode::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                     offset as isize,
@@ -6038,7 +6034,7 @@ impl Isolate {
                             let code = StackFrame::LookupCode(js_frame as *const StackFrame);
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
-                                &raw mut iter,
+                                iter,
                                 Tagged_Context::new(),
                                 Code::instruction_start(code.op_arrow()),
                                 0,
@@ -6058,7 +6054,7 @@ impl Isolate {
                             MaterializedObjectStore::Remove((*this).materialized_object_store_, StackFrame::fp(frame));
                     }
                 }
-                StackFrameIterator::Advance(&raw mut iter);
+                StackFrameIterator::Advance(iter);
             }
         }
     }
@@ -6229,7 +6225,7 @@ impl StackFrameSummaryIterator {
     pub unsafe fn InitSummaries(this: *mut Self) {
         while !Self::done(this) && StackFrame::is_javascript(Self::frame(this)) {
             {
-                rt::large_temp!(t_1, FrameSummaries);
+                rt::temp!(t_1, FrameSummaries);
                 let this_2 = JavaScriptFrame::cast(Self::frame(this)) as *const CommonFrameWithJSLinkage;
                 ((**(this_2 as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
                     t_1.p(),
@@ -6275,13 +6271,13 @@ pub unsafe fn PredictExceptionFromBytecode(
     bytecode: Tagged_BytecodeArray,
     code_offset: i32,
 ) -> HandlerTable_CatchPrediction {
-    let mut table = rt::room!(HandlerTable);
-    HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode);
-    let handler_index = HandlerTable::LookupHandlerIndexForRange(&raw const table, code_offset);
+    rt::local!(table, HandlerTable);
+    HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode);
+    let handler_index = HandlerTable::LookupHandlerIndexForRange(table, code_offset);
     if handler_index < 0 {
         return HandlerTable::UNCAUGHT;
     }
-    HandlerTable::GetRangePrediction(&raw const table, handler_index as u32)
+    HandlerTable::GetRangePrediction(table, handler_index as u32)
 }
 
 pub unsafe fn PredictException(summary: *const FrameSummary, isolate: *mut Isolate) -> HandlerTable_CatchPrediction {
@@ -6398,7 +6394,7 @@ impl Isolate {
         }
         // Search for an exception handler by performing a full walk over the stack.
         {
-            rt::large!(iter, StackFrameSummaryIterator);
+            rt::local!(iter, StackFrameSummaryIterator);
             StackFrameSummaryIterator::ctor(iter, this);
             let _iter = rt::guard(iter);
             while !StackFrameSummaryIterator::done(iter) {
@@ -6481,16 +6477,16 @@ impl Isolate {
     }
 
     pub unsafe fn ComputeLocation(this: *mut Self, target: *mut MessageLocation) -> bool {
-        let mut it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut it, this);
-        if DebuggableStackFrameIterator::done(&raw const it) {
+        rt::local!(it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(it, this);
+        if DebuggableStackFrameIterator::done(it) {
             return false;
         }
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
-        rt::large!(summary, FrameSummary);
-        DebuggableStackFrameIterator::GetTopValidFrame(summary, &raw const it);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
+        rt::local!(summary, FrameSummary);
+        DebuggableStackFrameIterator::GetTopValidFrame(summary, it);
         let _summary = rt::guard(summary);
         let mut shared = Handle_SharedFunctionInfo::new();
         let script = FrameSummary::script(summary);
@@ -6517,26 +6513,26 @@ impl Isolate {
         if FrameSummary::AreSourcePositionsAvailable(summary) {
             let pos = FrameSummary::SourcePosition(summary);
             {
-                let mut t_1 = rt::room!(MessageLocation);
+                rt::local!(t_1, MessageLocation);
                 MessageLocation::ctor_Handle_Script_i32_i32_Handle_SharedFunctionInfo(
-                    &raw mut t_1,
+                    t_1,
                     Cast_Script_Object_Handle(script, SourceLocation::CurrentIfDebug()),
                     pos,
                     pos.wrapping_add(1),
                     shared,
                 );
-                *target = t_1;
+                *target = *t_1;
             }
         } else {
             {
-                let mut t_2 = rt::room!(MessageLocation);
+                rt::local!(t_2, MessageLocation);
                 MessageLocation::ctor_Handle_Script_Handle_SharedFunctionInfo_i32(
-                    &raw mut t_2,
+                    t_2,
                     Cast_Script_Object_Handle(script, SourceLocation::CurrentIfDebug()),
                     shared,
                     FrameSummary::code_offset(summary),
                 );
-                *target = t_2;
+                *target = *t_2;
             }
         }
         true
@@ -6603,9 +6599,9 @@ impl Isolate {
             this,
         );
         {
-            let mut t_1 = rt::room!(MessageLocation);
-            MessageLocation::ctor_Handle_Script_i32_i32(&raw mut t_1, cast_script, start_pos_value, end_pos_value);
-            *target = t_1;
+            rt::local!(t_1, MessageLocation);
+            MessageLocation::ctor_Handle_Script_i32_i32(t_1, cast_script, start_pos_value, end_pos_value);
+            *target = *t_1;
         }
         true
     }
@@ -6664,14 +6660,14 @@ impl Isolate {
         );
         let pos = StackFrameInfo::GetSourcePosition(info);
         {
-            let mut t_1 = rt::room!(MessageLocation);
+            rt::local!(t_1, MessageLocation);
             MessageLocation::ctor_Handle_Script_i32_i32(
-                &raw mut t_1,
+                t_1,
                 handle_Script(StackFrameInfo::script(info.op_arrow().op_arrow().op_arrow()), this),
                 pos,
                 pos.wrapping_add(1),
             );
-            *target = t_1;
+            *target = *t_1;
         }
         true
     }
@@ -6706,14 +6702,14 @@ impl Isolate {
                 );
             }
         }
-        let mut computed_location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut computed_location);
+        rt::local!(computed_location, MessageLocation);
+        MessageLocation::ctor(computed_location);
         if location.is_null()
-            && (Self::ComputeLocationFromException(this, &raw mut computed_location, exception)
-                || Self::ComputeLocationFromSimpleStackTrace(this, &raw mut computed_location, exception)
-                || Self::ComputeLocation(this, &raw mut computed_location))
+            && (Self::ComputeLocationFromException(this, computed_location, exception)
+                || Self::ComputeLocationFromSimpleStackTrace(this, computed_location, exception)
+                || Self::ComputeLocation(this, computed_location))
         {
-            location = &raw mut computed_location;
+            location = computed_location;
         }
         MessageHandler::MakeMessageObject(this, message_template::kUncaughtException, location, exception, stack_trace)
     }
@@ -6733,12 +6729,12 @@ impl Isolate {
             ));
         }
         let mut location: *mut MessageLocation = std::ptr::null_mut::<MessageLocation>();
-        let mut computed_location = rt::room!(MessageLocation);
-        MessageLocation::ctor(&raw mut computed_location);
-        if Self::ComputeLocationFromException(this, &raw mut computed_location, exception)
-            || Self::ComputeLocationFromDetailedStackTrace(this, &raw mut computed_location, exception)
+        rt::local!(computed_location, MessageLocation);
+        MessageLocation::ctor(computed_location);
+        if Self::ComputeLocationFromException(this, computed_location, exception)
+            || Self::ComputeLocationFromDetailedStackTrace(this, computed_location, exception)
         {
-            location = &raw mut computed_location;
+            location = computed_location;
         }
         MessageHandler::MakeMessageObject(this, message_template::kPlaceholderOnly, location, exception, stack_trace)
     }
@@ -6822,9 +6818,9 @@ impl Isolate {
             }
             let start_pos = JSMessageObject::GetStartPosition(message.op_arrow().op_arrow().op_arrow());
             let end_pos = JSMessageObject::GetEndPosition(message.op_arrow().op_arrow().op_arrow());
-            let mut location = rt::room!(MessageLocation);
-            MessageLocation::ctor_Handle_Script_i32_i32(&raw mut location, script, start_pos, end_pos);
-            MessageHandler::ReportMessage(this, &raw const location, message);
+            rt::local!(location, MessageLocation);
+            MessageLocation::ctor_Handle_Script_i32_i32(location, script, start_pos, end_pos);
+            MessageHandler::ReportMessage(this, location, message);
         }
     }
 }
@@ -7114,128 +7110,125 @@ pub unsafe fn CallsCatchMethod_Isolate_ptr(
     bytecode_array: Handle_BytecodeArray,
     offset: i32,
 ) -> bool {
-    let mut iterator = rt::room!(BytecodeArrayIterator);
-    BytecodeArrayIterator::ctor(&raw mut iterator, bytecode_array, offset);
-    let _iterator = rt::guard(&raw mut iterator);
-    while !BytecodeArrayIterator::done(&raw const iterator) {
+    rt::local!(iterator, BytecodeArrayIterator);
+    BytecodeArrayIterator::ctor(iterator, bytecode_array, offset);
+    let _iterator = rt::guard(iterator);
+    while !BytecodeArrayIterator::done(iterator) {
         // We should be on a call instruction of some kind. While we could check
         // this, it may be difficult to create an exhaustive list of instructions
         // that could call, such as property getters, but at a minimum this
         // instruction should write to the accumulator.
-        if !Bytecodes::WritesAccumulator(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
+        if !Bytecodes::WritesAccumulator(BytecodeArrayIterator::current_bytecode(iterator)) {
             return false;
         }
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // While usually the next instruction is a Star, sometimes we store and
         // reload from context first.
-        if BytecodeArrayIterator::done(&raw const iterator) {
+        if BytecodeArrayIterator::done(iterator) {
             return false;
         }
-        if BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kStaCurrentContextSlot
-            || BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kStaCurrentContextSlotNoCell
+        if BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kStaCurrentContextSlot
+            || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kStaCurrentContextSlotNoCell
         {
             // Step over patterns like:
             //     StaCurrentContextSlot[NoCell] [x]
             //     LdaImmutableCurrentContextSlot/LdaCurrentContext[NoCell] [x]
-            let slot = BytecodeArrayIterator::GetContextSlotOperand(&raw const iterator, 0);
-            BytecodeArrayIterator::Advance(&raw mut iterator);
-            if !BytecodeArrayIterator::done(&raw const iterator)
-                && (BytecodeArrayIterator::current_bytecode(&raw const iterator)
-                    == bytecode::kLdaImmutableCurrentContextSlot
-                    || BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kLdaCurrentContextSlot
-                    || BytecodeArrayIterator::current_bytecode(&raw const iterator)
-                        == bytecode::kLdaCurrentContextSlotNoCell)
+            let slot = BytecodeArrayIterator::GetContextSlotOperand(iterator, 0);
+            BytecodeArrayIterator::Advance(iterator);
+            if !BytecodeArrayIterator::done(iterator)
+                && (BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaImmutableCurrentContextSlot
+                    || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaCurrentContextSlot
+                    || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaCurrentContextSlotNoCell)
             {
-                if BytecodeArrayIterator::GetContextSlotOperand(&raw const iterator, 0) != slot {
+                if BytecodeArrayIterator::GetContextSlotOperand(iterator, 0) != slot {
                     return false;
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
-        } else if BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kStaContextSlot
-            || BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kStaContextSlotNoCell
+        } else if BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kStaContextSlot
+            || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kStaContextSlotNoCell
         {
             // Step over patterns like:
             //     StaContextSlot[NoCell] r_x [y] [z]
             //     LdaContextSlot[NoCell] r_x [y] [z]
-            let context: i32 = BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 0).index();
-            let slot = BytecodeArrayIterator::GetContextSlotOperand(&raw const iterator, 1);
-            let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 2);
-            BytecodeArrayIterator::Advance(&raw mut iterator);
-            if !BytecodeArrayIterator::done(&raw const iterator)
-                && (BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kLdaImmutableContextSlot
-                    || BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kLdaContextSlot
-                    || BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kLdaContextSlotNoCell)
+            let context: i32 = BytecodeArrayIterator::GetRegisterOperand(iterator, 0).index();
+            let slot = BytecodeArrayIterator::GetContextSlotOperand(iterator, 1);
+            let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 2);
+            BytecodeArrayIterator::Advance(iterator);
+            if !BytecodeArrayIterator::done(iterator)
+                && (BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaImmutableContextSlot
+                    || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaContextSlot
+                    || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaContextSlotNoCell)
             {
-                if BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 0).index() != context
-                    || BytecodeArrayIterator::GetContextSlotOperand(&raw const iterator, 1) != slot
-                    || BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 2) != depth
+                if BytecodeArrayIterator::GetRegisterOperand(iterator, 0).index() != context
+                    || BytecodeArrayIterator::GetContextSlotOperand(iterator, 1) != slot
+                    || BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 2) != depth
                 {
                     return false;
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
-        } else if BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kStaLookupSlot {
+        } else if BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kStaLookupSlot {
             // Step over patterns like:
             //     StaLookupSlot [x] [_]
             //     LdaLookupSlot [x]
-            let slot = BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator, 0);
-            BytecodeArrayIterator::Advance(&raw mut iterator);
-            if !BytecodeArrayIterator::done(&raw const iterator)
-                && (BytecodeArrayIterator::current_bytecode(&raw const iterator) == bytecode::kLdaLookupSlot
-                    || BytecodeArrayIterator::current_bytecode(&raw const iterator)
-                        == bytecode::kLdaLookupSlotInsideTypeof)
+            let slot = BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator, 0);
+            BytecodeArrayIterator::Advance(iterator);
+            if !BytecodeArrayIterator::done(iterator)
+                && (BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaLookupSlot
+                    || BytecodeArrayIterator::current_bytecode(iterator) == bytecode::kLdaLookupSlotInsideTypeof)
             {
-                if BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator, 0) != slot {
+                if BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator, 0) != slot {
                     return false;
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
         }
         // Next instruction should be a Star (store accumulator to register)
-        if BytecodeArrayIterator::done(&raw const iterator)
-            || !Bytecodes::IsAnyStar(BytecodeArrayIterator::current_bytecode(&raw const iterator))
+        if BytecodeArrayIterator::done(iterator)
+            || !Bytecodes::IsAnyStar(BytecodeArrayIterator::current_bytecode(iterator))
         {
             return false;
         }
         // The register it stores to will be assumed to be our promise
-        let promise_register: i32 = BytecodeArrayIterator::GetStarTargetRegister(&raw const iterator).index();
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        let promise_register: i32 = BytecodeArrayIterator::GetStarTargetRegister(iterator).index();
+        BytecodeArrayIterator::Advance(iterator);
         // We should be on a GetNamedProperty instruction.
-        if BytecodeArrayIterator::done(&raw const iterator)
-            || BytecodeArrayIterator::current_bytecode(&raw const iterator) != bytecode::kGetNamedProperty
-            || BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 0).index() != promise_register
+        if BytecodeArrayIterator::done(iterator)
+            || BytecodeArrayIterator::current_bytecode(iterator) != bytecode::kGetNamedProperty
+            || BytecodeArrayIterator::GetRegisterOperand(iterator, 0).index() != promise_register
         {
             return false;
         }
-        let method = GetPromiseMethod(isolate, &raw const iterator);
+        let method = GetPromiseMethod(isolate, iterator);
         if method == kInvalid {
             return false;
         }
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Next instruction should be a Star (save immediate to register)
-        if BytecodeArrayIterator::done(&raw const iterator)
-            || !Bytecodes::IsAnyStar(BytecodeArrayIterator::current_bytecode(&raw const iterator))
+        if BytecodeArrayIterator::done(iterator)
+            || !Bytecodes::IsAnyStar(BytecodeArrayIterator::current_bytecode(iterator))
         {
             return false;
         }
         // This register contains the method we will eventually invoke
-        let method_register: i32 = BytecodeArrayIterator::GetStarTargetRegister(&raw const iterator).index();
+        let method_register: i32 = BytecodeArrayIterator::GetStarTargetRegister(iterator).index();
         if method_register == promise_register {
             return false;
         }
         // Now we step over multiple instructions creating the arguments for the
         // method.
         loop {
-            BytecodeArrayIterator::Advance(&raw mut iterator);
-            if BytecodeArrayIterator::done(&raw const iterator) {
+            BytecodeArrayIterator::Advance(iterator);
+            if BytecodeArrayIterator::done(iterator) {
                 return false;
             }
-            let bytecode = BytecodeArrayIterator::current_bytecode(&raw const iterator);
+            let bytecode = BytecodeArrayIterator::current_bytecode(iterator);
             if bytecode == bytecode::kCallProperty1 || bytecode == bytecode::kCallProperty2 {
                 // This is a call property call of the right size, but is it a call of
                 // the method and on the promise?
-                if BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 0).index() == method_register
-                    && BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 1).index() == promise_register
+                if BytecodeArrayIterator::GetRegisterOperand(iterator, 0).index() == method_register
+                    && BytecodeArrayIterator::GetRegisterOperand(iterator, 1).index() == promise_register
                 {
                     // This is our method call, but does it catch?
                     if method == kCatch || (method == kThen && bytecode == bytecode::kCallProperty2) {
@@ -7255,9 +7248,7 @@ pub unsafe fn CallsCatchMethod_Isolate_ptr(
                 // Stop scanning at control flow instructions that aren't calls
                 return false;
             }
-            if TouchesRegister(&raw const iterator, promise_register)
-                || TouchesRegister(&raw const iterator, method_register)
-            {
+            if TouchesRegister(iterator, promise_register) || TouchesRegister(iterator, method_register) {
                 // Stop scanning at instruction that unexpectedly interacts with one of
                 // the registers we care about.
                 return false;
@@ -7337,7 +7328,7 @@ impl Isolate {
         }
         // Search for an exception handler by performing a full walk over the stack.
         {
-            rt::large!(iter, StackFrameSummaryIterator);
+            rt::local!(iter, StackFrameSummaryIterator);
             StackFrameSummaryIterator::ctor(iter, this);
             let _iter = rt::guard(iter);
             while !StackFrameSummaryIterator::done(iter) {
@@ -7521,8 +7512,8 @@ impl Isolate {
     }
 
     pub unsafe fn GetIncumbentContextSlow(this: *mut Self) -> DirectHandle_NativeContext {
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, this);
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, this);
         // 1st candidate: most-recently-entered author function's context
         // if it's newer than the last Context::BackupIncumbentScope entry.
         //
@@ -7535,12 +7526,11 @@ impl Isolate {
         } else {
             0
         };
-        if !JavaScriptStackFrameIterator::done(&raw const it)
+        if !JavaScriptStackFrameIterator::done(it)
             && (top_backup_incumbent == 0
-                || StackFrame::fp(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame)
-                    < top_backup_incumbent)
+                || StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) < top_backup_incumbent)
         {
-            let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+            let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
             let context =
                 Cast_Context_Object_Tagged(JavaScriptFrame::context(this_1), SourceLocation::CurrentIfDebug());
             // If the topmost_script_having_context is set then it must be correct.
@@ -8924,16 +8914,16 @@ pub unsafe fn GetTargetFunctionTemplateInfo(info: *const FunctionCallbackInfo_Va
 impl Isolate {
     pub unsafe fn NotifyExceptionPropagationCallback(this: *mut Self) {
         let ext_callback_scope = Self::external_callback_scope(this);
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, this);
-        if StackFrameIteratorBase::done(&raw const it.base) && ext_callback_scope.is_null() {
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, this);
+        if StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) && ext_callback_scope.is_null() {
             // The exception was thrown directly by embedder code without crossing
             // "C++ -> JS" or "C++ -> Api callback" boundary.
             return;
         }
-        let mut is_direct_api_throw = StackFrameIteratorBase::done(&raw const it.base);
+        let mut is_direct_api_throw = StackFrameIteratorBase::done(it as *const StackFrameIteratorBase);
         if !is_direct_api_throw && !ext_callback_scope.is_null() {
-            let mut comparable_fp = StackFrame::fp(StackFrameIterator::frame(&raw const it));
+            let mut comparable_fp = StackFrame::fp(StackFrameIterator::frame(it));
             if !Self::IsOnCentralStack_usize(this, comparable_fp) {
                 // The topmost frame is on a Wasm secondary stack, whereas
                 // |ext_callback_scope| is always on the central stack. Compare against
@@ -9008,11 +8998,11 @@ impl Isolate {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        let this_1 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+        let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
         let frame_type: StackFrame_Type = ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1);
         match frame_type {
             StackFrame::API_CALLBACK_EXIT | StackFrame::API_CONSTRUCT_EXIT => {
-                let frame = ApiCallbackExitFrame::cast(StackFrameIterator::frame(&raw const it));
+                let frame = ApiCallbackExitFrame::cast(StackFrameIterator::frame(it));
                 let receiver = DirectHandle_JSReceiver::new_Tagged_JSReceiver(
                     Cast_JSReceiver_Object_Tagged(
                         ApiCallbackExitFrame::receiver(frame),
@@ -9029,7 +9019,7 @@ impl Isolate {
                 Self::ReportExceptionFunctionCallback(this, receiver, function_template_info, callback_kind);
             }
             StackFrame::API_NAMED_ACCESSOR_EXIT => {
-                let frame = ApiNamedAccessorExitFrame::cast(StackFrameIterator::frame(&raw const it));
+                let frame = ApiNamedAccessorExitFrame::cast(StackFrameIterator::frame(it));
                 let holder = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                     ApiAccessorExitFrame::holder(frame as *const ApiAccessorExitFrame),
                     this,
@@ -9051,7 +9041,7 @@ impl Isolate {
             }
             StackFrame::TURBOFAN_JS | StackFrame::WASM_TO_JS => {
                 rt::check!(
-                    StackFrame::InFastCCall(StackFrameIterator::frame(&raw const it)),
+                    StackFrame::InFastCCall(StackFrameIterator::frame(it)),
                     V8_Fatal,
                     c"it.frame()->InFastCCall()"
                 );
@@ -9126,9 +9116,9 @@ impl Isolate {
             let v8_isolate = this as *mut crate::include::v8_isolate::Isolate;
             // Ignore any exceptions thrown inside the callback and rethrow the
             // original exception/message.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_isolate);
+            let _try_catch = rt::guard(try_catch);
             rt::known((*this).exception_propagation_callback_)(ExceptionPropagationMessage::new(
                 v8_isolate,
                 Utils::ToLocal_DirectHandle_JSReceiver(exception),
@@ -9136,7 +9126,7 @@ impl Isolate {
                 Utils::ToLocal_DirectHandle_String_(property_name),
                 exception_context,
             ));
-            TryCatch::Reset(&raw mut try_catch);
+            TryCatch::Reset(try_catch);
         }
         Self::ReThrow_Tagged_Object(
             this,
@@ -9169,9 +9159,9 @@ impl Isolate {
             let v8_isolate = this as *mut crate::include::v8_isolate::Isolate;
             // Ignore any exceptions thrown inside the callback and rethrow the
             // original exception/message.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_isolate);
+            let _try_catch = rt::guard(try_catch);
             rt::known((*this).exception_propagation_callback_)(ExceptionPropagationMessage::new(
                 v8_isolate,
                 Utils::ToLocal_DirectHandle_JSReceiver(exception),
@@ -9179,7 +9169,7 @@ impl Isolate {
                 Utils::ToLocal_DirectHandle_String_(property_name),
                 exception_context,
             ));
-            TryCatch::Reset(&raw mut try_catch);
+            TryCatch::Reset(try_catch);
         }
         Self::ReThrow_Tagged_Object(
             this,
@@ -9389,7 +9379,7 @@ impl Isolate {
 }
 
 pub unsafe fn ToHexString(ret: *mut string, address: usize) {
-    rt::large!(stream_address, stringstream);
+    rt::local!(stream_address, stringstream);
     stringstream::ctor(stream_address);
     let _stream_address = rt::guard(stream_address);
     ostream::__Cr_op_shl_fn_912af(
@@ -13337,11 +13327,11 @@ impl Isolate {
             rt::new_at(rt::operator_new(size_of::<TieringManager>()) as *mut TieringManager, TieringManager::new(this));
         if !create_heap_objects {
             // If we are deserializing, read the state into the now-empty heap.
-            rt::large!(shared_heap_deserializer, SharedHeapDeserializer);
+            rt::local!(shared_heap_deserializer, SharedHeapDeserializer);
             SharedHeapDeserializer::ctor(shared_heap_deserializer, this, shared_heap_snapshot_data, can_rehash);
             let _shared_heap_deserializer = rt::guard(shared_heap_deserializer);
             SharedHeapDeserializer::DeserializeIntoIsolate(shared_heap_deserializer);
-            rt::large!(startup_deserializer, StartupDeserializer);
+            rt::local!(startup_deserializer, StartupDeserializer);
             StartupDeserializer::ctor(startup_deserializer, this, startup_snapshot_data, can_rehash);
             let _startup_deserializer = rt::guard(startup_deserializer);
             StartupDeserializer::DeserializeIntoIsolate(startup_deserializer);
@@ -13373,7 +13363,7 @@ impl Isolate {
             // Create an empty file.
             {
                 rt::temp!(t_31, string);
-                rt::large_temp!(t_30, ofstream);
+                rt::temp!(t_30, ofstream);
                 ofstream::ctor_i8_ptr(
                     t_30.p(),
                     string::c_str({
@@ -13491,7 +13481,7 @@ impl Isolate {
 
     pub unsafe fn DumpAndResetStats(this: *mut Self) {
         if (*v8_flags.p()).trace_turbo_stack_accesses.to_bool() {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os = rt::guard(os);
             let mut total_loads: usize = 0;
@@ -13522,12 +13512,12 @@ impl Isolate {
                     map_string_pair_usize_usize::cend(*stack_access_count_map.p()),
                 ) {
                     {
-                        let mut function_name = rt::room!(string);
+                        rt::local!(function_name, string);
                         string::__Cr_ctor_string_ref_366d5(
-                            &raw mut function_name,
+                            function_name,
                             &raw const (*__map_const_iterator_5659::op_deref(&raw const it)).first,
                         );
-                        let _function_name = rt::guard(&raw mut function_name);
+                        let _function_name = rt::guard(function_name);
                         let per_func_count = (*__map_const_iterator_5659::op_deref(&raw const it)).second;
                         ostream::__Cr_op_shl_fn_54236(
                             ostream::op_shl_usize(
@@ -13536,7 +13526,7 @@ impl Isolate {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_i8_char_traits_i8_allocator_i8(
                                                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"Name: ".as_ptr()),
-                                                &raw const function_name,
+                                                function_name,
                                             ),
                                             c", Loads: ".as_ptr(),
                                         ),
@@ -13570,7 +13560,7 @@ impl Isolate {
             }
         }
         if !op_eq_CompilationStatistics((*this).turbo_statistics_, std::ptr::null_mut::<rt::c_void>()) {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os_2 = rt::guard(os);
             if (*v8_flags.p()).turbo_stats.to_bool() {
@@ -13592,7 +13582,7 @@ impl Isolate {
             shared_ptr_CompilationStatistics::reset(&raw mut (*this).turbo_statistics_);
         }
         if !op_eq_CompilationStatistics((*this).maglev_statistics_, std::ptr::null_mut::<rt::c_void>()) {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os_3 = rt::guard(os);
             if (*v8_flags.p()).maglev_stats.to_bool() {
@@ -13633,12 +13623,12 @@ impl Isolate {
                         rt::va!((*v8_flags.p()).turbo_profiling_output.value()),
                     );
                 }
-                rt::large!(pgo_stream, OFStream);
+                rt::local!(pgo_stream, OFStream);
                 OFStream::ctor(pgo_stream, f);
                 let _pgo_stream = rt::guard(pgo_stream);
                 BasicBlockProfiler::Log(BasicBlockProfiler::Get(), this, pgo_stream as *mut ostream);
             } else {
-                rt::large!(out, StdoutStream);
+                rt::local!(out, StdoutStream);
                 StdoutStream::ctor(out);
                 let _out = rt::guard(out);
                 BasicBlockProfiler::Print(BasicBlockProfiler::Get(), this, out as *mut ostream);
@@ -13756,10 +13746,10 @@ impl Isolate {
         let mut vectors = DirectHandleVector_FeedbackVector::new_Isolate(this);
         let _vectors = rt::guard(&raw mut vectors);
         {
-            let mut heap_iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut heap_iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
-            let _heap_iterator = rt::guard(&raw mut heap_iterator);
-            let mut current_obj = HeapObjectIterator::Next(&raw mut heap_iterator);
+            rt::local!(heap_iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(heap_iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
+            let _heap_iterator = rt::guard(heap_iterator);
+            let mut current_obj = HeapObjectIterator::Next(heap_iterator);
             while !current_obj.is_null() {
                 'next: {
                     if !IsFeedbackVector_Tagged_HeapObject(current_obj) {
@@ -13773,7 +13763,7 @@ impl Isolate {
                     }
                     DirectHandleVector_FeedbackVector::emplace_back_01b0(&raw mut vectors, vector, this);
                 }
-                current_obj = HeapObjectIterator::Next(&raw mut heap_iterator);
+                current_obj = HeapObjectIterator::Next(heap_iterator);
             }
         }
         // Add collected feedback vectors to the root list lest we lose them to GC.
@@ -14130,17 +14120,17 @@ impl Isolate {
             return;
         }
         // Fire callbacks.  Increase call depth to prevent recursive callbacks.
-        let mut suppress = rt::room!(Isolate_SuppressMicrotaskExecutionScope);
+        rt::local!(suppress, Isolate_SuppressMicrotaskExecutionScope);
         Isolate_SuppressMicrotaskExecutionScope::ctor(
-            &raw mut suppress,
+            suppress,
             isolate,
             std::ptr::null_mut::<crate::include::v8_microtask_queue::MicrotaskQueue>(),
         );
-        let _suppress = rt::guard(&raw mut suppress);
-        let mut callbacks = rt::room!(vector_fn);
-        vector_fn::ctor(&raw mut callbacks, &raw const (*this).call_completed_callbacks_);
-        let _callbacks = rt::guard(&raw mut callbacks);
-        for callback in rt::each(vector_fn::begin(&raw mut callbacks).__i_, vector_fn::end(&raw mut callbacks).__i_) {
+        let _suppress = rt::guard(suppress);
+        rt::local!(callbacks, vector_fn);
+        vector_fn::ctor(callbacks, &raw const (*this).call_completed_callbacks_);
+        let _callbacks = rt::guard(callbacks);
+        for callback in rt::each(vector_fn::begin(callbacks).__i_, vector_fn::end(callbacks).__i_) {
             rt::known(*callback)(this as *mut crate::include::v8_isolate::Isolate);
         }
     }
@@ -14804,16 +14794,13 @@ impl Isolate {
         }
         let mut action_type = Nothing_DebugAsyncActionType();
         {
-            let mut frame_it = rt::room!(JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor(&raw mut frame_it, this);
-            while !JavaScriptStackFrameIterator::done(&raw const frame_it) {
+            rt::local!(frame_it, JavaScriptStackFrameIterator);
+            JavaScriptStackFrameIterator::ctor(frame_it, this);
+            while !JavaScriptStackFrameIterator::done(frame_it) {
                 {
                     let mut infos = vector_Handle_SharedFunctionInfo::new();
                     let _infos = rt::guard(&raw mut infos);
-                    JavaScriptFrame::GetFunctions(
-                        JavaScriptStackFrameIterator::frame(&raw const frame_it),
-                        &raw mut infos,
-                    );
+                    JavaScriptFrame::GetFunctions(JavaScriptStackFrameIterator::frame(frame_it), &raw mut infos);
                     let range_1 = Reversed_vector_Handle_SharedFunctionInfo(&raw mut infos);
                     let mut begin_1: reverse_iterator_80b1 = range_1.begin();
                     let end_1: reverse_iterator_80b1 = range_1.end();
@@ -14863,7 +14850,7 @@ impl Isolate {
                         reverse_iterator_80b1::op_inc(&raw mut begin_1);
                     }
                 }
-                JavaScriptStackFrameIterator::Advance(&raw mut frame_it);
+                JavaScriptStackFrameIterator::Advance(frame_it);
             }
         }
     }
@@ -15042,7 +15029,7 @@ impl Isolate {
             string::ctor_0(ret, filename, rt::zeroed!(allocator_i8));
             return;
         }
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -15311,10 +15298,10 @@ impl Isolate {
         let mut sfis = vector_Handle_SharedFunctionInfo::new();
         let _sfis = rt::guard(&raw mut sfis);
         {
-            let mut iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+            rt::local!(iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
+            let _iterator = rt::guard(iterator);
+            let mut obj = HeapObjectIterator::Next(iterator);
             while !obj.is_null() {
                 'next: {
                     if !IsSharedFunctionInfo_Tagged_HeapObject(obj) {
@@ -15335,7 +15322,7 @@ impl Isolate {
                         &mut Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(sfi, this),
                     );
                 }
-                obj = HeapObjectIterator::Next(&raw mut iterator);
+                obj = HeapObjectIterator::Next(iterator);
             }
         }
         for sfi in rt::values(
@@ -15380,7 +15367,7 @@ pub unsafe fn StringEqualsLocales(isolate: *mut Isolate, str_: *const string, lo
 impl Isolate {
     pub unsafe fn DefaultLocale(this: *mut Self) -> *const string {
         if string::empty(&raw const (*this).default_locale_) {
-            rt::large!(default_locale, Locale);
+            rt::local!(default_locale, Locale);
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
             // Translate ICU's fallback locale to a well-known locale.
@@ -15729,12 +15716,12 @@ impl Isolate {
             *stack_access_count_map.p() = p_1;
         }
         let map: *mut map_string_pair_usize_usize = *stack_access_count_map.p();
-        let mut name = rt::room!(string);
-        string::ctor_0(&raw mut name, function_name, rt::zeroed!(allocator_i8));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        string::ctor_0(name, function_name, rt::zeroed!(allocator_i8));
+        let _name = rt::guard(name);
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
-        &raw mut (*map_string_pair_usize_usize::op_index(map, &raw const name)).first as usize
+        &raw mut (*map_string_pair_usize_usize::op_index(map, name)).first as usize
     }
 
     // static
@@ -15745,12 +15732,12 @@ impl Isolate {
             *stack_access_count_map.p() = p_1;
         }
         let map: *mut map_string_pair_usize_usize = *stack_access_count_map.p();
-        let mut name = rt::room!(string);
-        string::ctor_0(&raw mut name, function_name, rt::zeroed!(allocator_i8));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        string::ctor_0(name, function_name, rt::zeroed!(allocator_i8));
+        let _name = rt::guard(name);
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
-        &raw mut (*map_string_pair_usize_usize::op_index(map, &raw const name)).second as usize
+        &raw mut (*map_string_pair_usize_usize::op_index(map, name)).second as usize
     }
 
     pub unsafe fn LocalsBlockListCacheRehash(this: *mut Self) {
@@ -15844,9 +15831,9 @@ pub unsafe fn DefaultWasmAsyncResolvePromiseCallback(
     result: Local_Value,
     success: WasmAsyncSuccess,
 ) {
-    let mut microtasks_scope = rt::room!(MicrotasksScope);
-    MicrotasksScope::ctor(&raw mut microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
-    let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+    rt::local!(microtasks_scope, MicrotasksScope);
+    MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
+    let _microtasks_scope = rt::guard(microtasks_scope);
     let ret_: Maybe_bool = if success == wasm_async_success::kSuccess {
         Promise_Resolver::Resolve(Local_Resolver::op_arrow(&raw const resolver), context, result)
     } else {

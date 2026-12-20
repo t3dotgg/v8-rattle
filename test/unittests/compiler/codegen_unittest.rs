@@ -99,7 +99,7 @@ impl CodeGenTest {
 
     #[inline]
     pub unsafe fn RunNumberConstant(this: *mut Self, v: f64) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -675,7 +675,7 @@ impl CodeGenTest_ParametersEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -790,7 +790,7 @@ impl CodeGenTest_RunEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -903,7 +903,7 @@ impl CodeGenTest_RunInt32Constants_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1231,7 +1231,7 @@ impl CodeGenTest_RunEmptyString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1344,7 +1344,7 @@ impl CodeGenTest_RunHeapConstant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1458,7 +1458,7 @@ impl CodeGenTest_RunHeapNumberConstant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_void_ptr);
+        rt::local!(m, RawMachineAssemblerTester_void_ptr);
         RawMachineAssemblerTester_void_ptr::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1576,7 +1576,7 @@ impl CodeGenTest_RunParam1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1690,7 +1690,7 @@ impl CodeGenTest_RunParam2_1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1804,7 +1804,7 @@ impl CodeGenTest_RunParam2_2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1919,7 +1919,7 @@ impl CodeGenTest_RunParam3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..3i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2045,75 +2045,75 @@ impl CodeGenTest_RunBinopTester_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
-            BinopTester_i32_0::AddReturn(&raw mut bt.base, bt.base.param0);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
+            BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, (*bt).base.param0);
             let range_1 = ValueHelper::int32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
-                let _cmp = CmpEQImpl_i32_i32(i, BinopTester_i32_0::call(&raw mut bt.base, i, 777));
+                let _cmp = CmpEQImpl_i32_i32(i, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, 777));
                 rt::check!(_cmp, V8_Fatal, c"i == bt.call(i, 777)");
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
-            BinopTester_i32_0::AddReturn(&raw mut bt.base, bt.base.param1);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
+            BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, (*bt).base.param1);
             let range_2 = ValueHelper::int32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
-                let _cmp = CmpEQImpl_i32_i32(i, BinopTester_i32_0::call(&raw mut bt.base, 666, i));
+                let _cmp = CmpEQImpl_i32_i32(i, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 666, i));
                 rt::check!(_cmp, V8_Fatal, c"i == bt.call(666, i)");
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
-            let mut bt = rt::room!(Float64BinopTester);
-            Float64BinopTester::ctor(&raw mut bt, m);
-            BinopTester_f64_1::AddReturn(&raw mut bt.base, bt.base.param0);
+            rt::local!(bt, Float64BinopTester);
+            Float64BinopTester::ctor(bt, m);
+            BinopTester_f64_1::AddReturn(bt as *mut BinopTester_f64_1, (*bt).base.param0);
             let range_3 = ValueHelper::float64_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(i),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, i, 9.0)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, i, 9.0)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(i) == DoubleWrapper(bt.call(i, 9.0))");
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
-            let mut bt = rt::room!(Float64BinopTester);
-            Float64BinopTester::ctor(&raw mut bt, m);
-            BinopTester_f64_1::AddReturn(&raw mut bt.base, bt.base.param1);
+            rt::local!(bt, Float64BinopTester);
+            Float64BinopTester::ctor(bt, m);
+            BinopTester_f64_1::AddReturn(bt as *mut BinopTester_f64_1, (*bt).base.param1);
             let range_4 = ValueHelper::float64_vector();
             for i in rt::values(range_4.begin(), range_4.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(i),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, -11.25, i)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, -11.25, i)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(i) == DoubleWrapper(bt.call(-11.25, i))");
             }
@@ -2226,7 +2226,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2241,7 +2241,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::check!(_cmp, V8_Fatal, c"0x12500000000 == m.Call()");
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f64);
             BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2260,7 +2260,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2295,7 +2295,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor_MachineType_f7ca(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2340,7 +2340,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor_MachineType_a707(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2395,7 +2395,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_void);
+            rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2422,7 +2422,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::check!(_cmp, V8_Fatal, c"0x12500000000 == result");
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_void);
+            rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2453,7 +2453,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_void);
+            rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2495,7 +2495,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_void);
+            rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_79af(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2545,7 +2545,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_void);
+            rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_009f(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

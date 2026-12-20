@@ -405,7 +405,7 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone_containers::ZoneVector_u16;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Factory {
     #[inline]
@@ -3377,34 +3377,38 @@ impl Factory {
     // Internalized strings are created in the old generation (data space).
     pub unsafe fn InternalizeUtf8String(this: *mut Self, str_: string_view) -> Handle_String_ {
         let utf8_data = OneByteVector_usize(str_.__Cr_data_const_6cc5d(), str_.__Cr_size_const_ed89c());
-        let mut decoder = rt::room!(Utf8Decoder);
-        Utf8Decoder::ctor(&raw mut decoder, utf8_data);
-        if decoder.base.is_ascii() {
+        rt::local!(decoder, Utf8Decoder);
+        Utf8Decoder::ctor(decoder, utf8_data);
+        if (*decoder).base.is_ascii() {
             return Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString_Vector_const_u8(
                 this as *mut FactoryBase_Factory,
                 utf8_data,
             ));
         }
-        if decoder.base.is_one_byte() {
-            let n_1 = decoder.base.utf16_length() as usize;
+        if (*decoder).base.is_one_byte() {
+            let n_1 = (*decoder).base.utf16_length() as usize;
             let mut buffer =
                 unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(rt::array_size::<u8>(n_1, 0)) as *mut u8);
             let _buffer = rt::guard(&raw mut buffer);
-            Utf8DecoderBase_Utf8Decoder::Decode_u8(&raw mut decoder.base, buffer.get(), utf8_data);
+            Utf8DecoderBase_Utf8Decoder::Decode_u8(
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
+                buffer.get(),
+                utf8_data,
+            );
             return Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString_Vector_const_u8(
                 this as *mut FactoryBase_Factory,
-                Vector_const_u8::new_u8_ptr(buffer.get(), decoder.base.utf16_length() as usize),
+                Vector_const_u8::new_u8_ptr(buffer.get(), (*decoder).base.utf16_length() as usize),
             ));
         }
-        let n_3 = decoder.base.utf16_length() as usize;
+        let n_3 = (*decoder).base.utf16_length() as usize;
         let mut buffer = __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
             n_3, 0,
         )) as *mut u16);
         let _buffer_2 = rt::guard(&raw mut buffer);
-        Utf8DecoderBase_Utf8Decoder::Decode_u16(&raw mut decoder.base, buffer.get(), utf8_data);
+        Utf8DecoderBase_Utf8Decoder::Decode_u16(decoder as *mut Utf8DecoderBase_Utf8Decoder, buffer.get(), utf8_data);
         Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString_Vector_const_u16(
             this as *mut FactoryBase_Factory,
-            Vector_const_u16::new_u16_ptr(buffer.get(), decoder.base.utf16_length() as usize),
+            Vector_const_u16::new_u16_ptr(buffer.get(), (*decoder).base.utf16_length() as usize),
         ))
     }
 
@@ -3414,11 +3418,11 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut key = rt::room!(SeqOneByteSubStringKey);
-        SeqOneByteSubStringKey::ctor(&raw mut key, Self::isolate(this), string, from as i32, length as i32);
+        rt::local!(key, SeqOneByteSubStringKey);
+        SeqOneByteSubStringKey::ctor(key, Self::isolate(this), string, from as i32, length as i32);
         Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeStringWithKey_SeqOneByteSubStringKey(
             this as *mut FactoryBase_Factory,
-            &raw mut key,
+            key,
         ))
     }
 
@@ -3428,9 +3432,9 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut key = rt::room!(SeqOneByteSubStringKey);
+        rt::local!(key, SeqOneByteSubStringKey);
         SeqOneByteSubStringKey::ctor(
-            &raw mut key,
+            key,
             Self::isolate(this),
             DirectHandle_SeqOneByteString::new_SeqOneByteString(string),
             from as i32,
@@ -3438,7 +3442,7 @@ impl Factory {
         );
         Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeStringWithKey_SeqOneByteSubStringKey(
             this as *mut FactoryBase_Factory,
-            &raw mut key,
+            key,
         ))
     }
 
@@ -3448,11 +3452,11 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut key = rt::room!(SeqTwoByteSubStringKey);
-        SeqTwoByteSubStringKey::ctor(&raw mut key, Self::isolate(this), string, from as i32, length as i32);
+        rt::local!(key, SeqTwoByteSubStringKey);
+        SeqTwoByteSubStringKey::ctor(key, Self::isolate(this), string, from as i32, length as i32);
         Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeStringWithKey_SeqTwoByteSubStringKey(
             this as *mut FactoryBase_Factory,
-            &raw mut key,
+            key,
         ))
     }
 
@@ -3462,9 +3466,9 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut key = rt::room!(SeqTwoByteSubStringKey);
+        rt::local!(key, SeqTwoByteSubStringKey);
         SeqTwoByteSubStringKey::ctor(
-            &raw mut key,
+            key,
             Self::isolate(this),
             DirectHandle_SeqTwoByteString::new_SeqTwoByteString(string),
             from as i32,
@@ -3472,7 +3476,7 @@ impl Factory {
         );
         Handle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeStringWithKey_SeqTwoByteSubStringKey(
             this as *mut FactoryBase_Factory,
-            &raw mut key,
+            key,
         ))
     }
 }
@@ -3859,15 +3863,15 @@ pub unsafe fn NewStringFromBytes_6caa(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(StrictUtf8Decoder);
-    StrictUtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, StrictUtf8Decoder);
+    StrictUtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -3876,14 +3880,14 @@ pub unsafe fn NewStringFromBytes_6caa(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -3894,7 +3898,7 @@ pub unsafe fn NewStringFromBytes_6caa(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -3903,7 +3907,7 @@ pub unsafe fn NewStringFromBytes_6caa(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -3911,7 +3915,7 @@ pub unsafe fn NewStringFromBytes_6caa(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -3920,7 +3924,7 @@ pub unsafe fn NewStringFromBytes_6caa(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_StrictUtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -3933,15 +3937,15 @@ pub unsafe fn NewStringFromBytes_9d15(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(StrictUtf8Decoder);
-    StrictUtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, StrictUtf8Decoder);
+    StrictUtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -3950,14 +3954,14 @@ pub unsafe fn NewStringFromBytes_9d15(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -3968,7 +3972,7 @@ pub unsafe fn NewStringFromBytes_9d15(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -3977,7 +3981,7 @@ pub unsafe fn NewStringFromBytes_9d15(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -3985,7 +3989,7 @@ pub unsafe fn NewStringFromBytes_9d15(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -3994,7 +3998,7 @@ pub unsafe fn NewStringFromBytes_9d15(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_StrictUtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -4007,15 +4011,15 @@ pub unsafe fn NewStringFromBytes_7304(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(StrictUtf8Decoder);
-    StrictUtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, StrictUtf8Decoder);
+    StrictUtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4024,14 +4028,14 @@ pub unsafe fn NewStringFromBytes_7304(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4042,7 +4046,7 @@ pub unsafe fn NewStringFromBytes_7304(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4051,7 +4055,7 @@ pub unsafe fn NewStringFromBytes_7304(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4059,7 +4063,7 @@ pub unsafe fn NewStringFromBytes_7304(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4068,7 +4072,7 @@ pub unsafe fn NewStringFromBytes_7304(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_StrictUtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4081,15 +4085,15 @@ pub unsafe fn NewStringFromBytes_a74c(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(StrictUtf8Decoder);
-    StrictUtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, StrictUtf8Decoder);
+    StrictUtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4098,14 +4102,14 @@ pub unsafe fn NewStringFromBytes_a74c(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4116,7 +4120,7 @@ pub unsafe fn NewStringFromBytes_a74c(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4125,7 +4129,7 @@ pub unsafe fn NewStringFromBytes_a74c(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4133,7 +4137,7 @@ pub unsafe fn NewStringFromBytes_a74c(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4142,7 +4146,7 @@ pub unsafe fn NewStringFromBytes_a74c(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_StrictUtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4155,15 +4159,15 @@ pub unsafe fn NewStringFromBytes_976f(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(StrictUtf8Decoder);
-    StrictUtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, StrictUtf8Decoder);
+    StrictUtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4172,14 +4176,14 @@ pub unsafe fn NewStringFromBytes_976f(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
             );
@@ -4190,7 +4194,7 @@ pub unsafe fn NewStringFromBytes_976f(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4199,7 +4203,7 @@ pub unsafe fn NewStringFromBytes_976f(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_StrictUtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
         );
@@ -4207,7 +4211,7 @@ pub unsafe fn NewStringFromBytes_976f(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4216,7 +4220,7 @@ pub unsafe fn NewStringFromBytes_976f(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_StrictUtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_StrictUtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
     );
@@ -4229,15 +4233,15 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4246,14 +4250,14 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Utf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -4264,7 +4268,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4273,7 +4277,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Utf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Utf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -4281,7 +4285,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4290,7 +4294,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_27ac(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -4303,15 +4307,15 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4320,14 +4324,14 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Utf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -4338,7 +4342,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4347,7 +4351,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Utf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Utf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -4355,7 +4359,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4364,7 +4368,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_6428(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -4377,15 +4381,15 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4394,14 +4398,14 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Utf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4412,7 +4416,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4421,7 +4425,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Utf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Utf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4429,7 +4433,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4438,7 +4442,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_f023(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4451,15 +4455,15 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4468,14 +4472,14 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Utf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4486,7 +4490,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4495,7 +4499,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Utf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Utf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4503,7 +4507,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4512,7 +4516,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_9adf(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4525,15 +4529,15 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4542,14 +4546,14 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Utf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Utf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
             );
@@ -4560,7 +4564,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4569,7 +4573,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Utf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Utf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
         );
@@ -4577,7 +4581,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4586,7 +4590,7 @@ pub unsafe fn NewStringFromBytes_Utf8Decoder_d0fe(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
     );
@@ -4599,15 +4603,15 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Wtf8Decoder);
-    Wtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Wtf8Decoder);
+    Wtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4616,14 +4620,14 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Wtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -4634,7 +4638,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4643,7 +4647,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Wtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -4651,7 +4655,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4660,7 +4664,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_7d48(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Wtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Wtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -4673,15 +4677,15 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Wtf8Decoder);
-    Wtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Wtf8Decoder);
+    Wtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4690,14 +4694,14 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Wtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
             );
@@ -4708,7 +4712,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4717,7 +4721,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Wtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
         );
@@ -4725,7 +4729,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4734,7 +4738,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dc01(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Wtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Wtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_932::call(&raw const peek_bytes),
     );
@@ -4747,15 +4751,15 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Wtf8Decoder);
-    Wtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Wtf8Decoder);
+    Wtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4764,14 +4768,14 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Wtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4782,7 +4786,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4791,7 +4795,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Wtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4799,7 +4803,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4808,7 +4812,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_bc31(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Wtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Wtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4821,15 +4825,15 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Wtf8Decoder);
-    Wtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Wtf8Decoder);
+    Wtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4838,14 +4842,14 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Wtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
             );
@@ -4856,7 +4860,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !SharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !SharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4865,7 +4869,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Wtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
         );
@@ -4873,7 +4877,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !SharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !SharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4882,7 +4886,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_dd5c(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Wtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Wtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_968::call(&raw const peek_bytes),
     );
@@ -4895,15 +4899,15 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
     allocation: AllocationType,
     message: MessageTemplate,
 ) -> MaybeHandle_String_ {
-    let mut decoder = rt::room!(Wtf8Decoder);
-    Wtf8Decoder::ctor(&raw mut decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
-    if decoder.is_invalid() {
+    rt::local!(decoder, Wtf8Decoder);
+    Wtf8Decoder::ctor(decoder, Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes));
+    if (*decoder).is_invalid() {
         if message != message_template::kNone {
             ThrowInvalidEncodedStringBytes(isolate, message);
         }
         return MaybeHandle_String_::new();
     }
-    if decoder.base.utf16_length() == 0 {
+    if (*decoder).base.utf16_length() == 0 {
         return MaybeHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
@@ -4912,14 +4916,14 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
         SynchronizationPointSupport::Get(),
         string_view { __data_: c"NewStringFromBytes".as_ptr(), __size_: 18 },
     );
-    if decoder.base.is_one_byte() {
-        if decoder.base.utf16_length() == 1 {
+    if (*decoder).base.is_one_byte() {
+        if (*decoder).base.utf16_length() == 1 {
             // A worker with in-sandbox corruption could be modifying the input
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
             Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-                &raw mut decoder.base,
+                decoder as *mut Utf8DecoderBase_Wtf8Decoder,
                 &raw mut codepoint as *mut u8,
                 Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
             );
@@ -4930,7 +4934,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
         }
         // Allocate string.
         let mut result = Handle_SeqOneByteString::new();
-        if !NonSharedStringPolicy::AllocateOneByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+        if !NonSharedStringPolicy::AllocateOneByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
             .To_SeqOneByteString(&raw mut result)
         {
             return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4939,7 +4943,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
         Utf8DecoderBase_Wtf8Decoder::Decode_u8(
-            &raw mut decoder.base,
+            decoder as *mut Utf8DecoderBase_Wtf8Decoder,
             SeqOneByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
             Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
         );
@@ -4947,7 +4951,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
     }
     // Allocate string.
     let mut result = Handle_SeqTwoByteString::new();
-    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, decoder.base.utf16_length() as u32, allocation)
+    if !NonSharedStringPolicy::AllocateTwoByteString(isolate, (*decoder).base.utf16_length() as u32, allocation)
         .To_SeqTwoByteString(&raw mut result)
     {
         return MaybeHandle_String_::new_NullMaybeType(kNullMaybe);
@@ -4956,7 +4960,7 @@ pub unsafe fn NewStringFromBytes_Wtf8Decoder_9171(
     let _publish_guard_2 =
         rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(result.op_deref().base, allocation));
     Utf8DecoderBase_Wtf8Decoder::Decode_u16(
-        &raw mut decoder.base,
+        decoder as *mut Utf8DecoderBase_Wtf8Decoder,
         SeqTwoByteString::GetChars(result.op_arrow().op_arrow(), no_gc),
         Factory_NewStringFromUtf8_Lambda_992::call(&raw const peek_bytes),
     );
@@ -7345,16 +7349,16 @@ impl Factory {
         let resume_sfi = Self::NewSharedFunctionInfoForWasmResume(this, resume_data);
         let context = DirectHandle_Context::new_NativeContext(Isolate::native_context(Self::isolate(this)));
         let resume: DirectHandle_JSObject = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, Self::isolate(this), resume_sfi, context);
-            DirectHandle_JSObject::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, Self::isolate(this), resume_sfi, context);
+            DirectHandle_JSObject::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         let reject_data = Self::NewWasmResumeData(Isolate::factory(Self::isolate(this)), suspender, on_resume::kThrow);
         let reject_sfi = Self::NewSharedFunctionInfoForWasmResume(Isolate::factory(Self::isolate(this)), reject_data);
         let reject: DirectHandle_JSObject = {
-            let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_2, Self::isolate(this), reject_sfi, context);
-            DirectHandle_JSObject::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_2))
+            rt::local!(t_2, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_2, Self::isolate(this), reject_sfi, context);
+            DirectHandle_JSObject::new_JSFunction(Factory_JSFunctionBuilder::Build(t_2))
         };
         WasmSuspenderObject::set_resume(
             suspender.op_arrow().op_arrow().op_arrow(),
@@ -11608,15 +11612,15 @@ impl Factory {
             );
             return MaybeDirectHandle_JSBoundFunction::new(kNullMaybe);
         }
-        let mut save = rt::room!(SaveAndSwitchContext);
+        rt::local!(save, SaveAndSwitchContext);
         SaveAndSwitchContext::ctor(
-            &raw mut save,
+            save,
             Self::isolate(this),
             Tagged_Context::new_NativeContext(*optional_Tagged_NativeContext::__Cr_value_51438(
                 &mut JSReceiver::GetCreationContext(target_function.op_arrow().op_arrow().op_arrow()),
             )),
         );
-        let _save = rt::guard(&raw mut save);
+        let _save = rt::guard(save);
         // Create the [[BoundArguments]] for the result.
         let mut bound_arguments = DirectHandle_FixedArray::new();
         if bound_args.empty() {
@@ -11983,7 +11987,7 @@ impl Factory {
             result =
                 FactoryBase_Factory::DoubleToString(this as *mut FactoryBase_Factory, double_value, false, cache_mode);
         } else {
-            rt::large!(arr, [i8; 32]);
+            rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             // Build the string backwards from the least significant digit.
             let mut i: i32 = buffer.length();
@@ -12890,9 +12894,9 @@ impl Factory {
             Self::isolate(this),
         );
         let function: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, Self::isolate(this), sfi, context);
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, Self::isolate(this), sfi, context);
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         JSReceiver::set_raw_properties_or_hash(
             &raw mut (*function.op_arrow().op_arrow().op_arrow()).base.base.base,
@@ -12939,14 +12943,14 @@ impl Factory {
         ));
         SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kSloppy);
         {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 Self::isolate(this),
                 info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(Self::isolate(this))),
             );
-            Factory_JSFunctionBuilder::Build(&raw mut t_1)
+            Factory_JSFunctionBuilder::Build(t_1)
         }
     }
 }

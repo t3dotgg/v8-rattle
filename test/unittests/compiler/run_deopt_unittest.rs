@@ -40,9 +40,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 
 pub unsafe fn IsOptimized(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, FunctionCallbackInfo_Value::GetIsolate(info) as *mut Isolate);
-    let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, FunctionCallbackInfo_Value::GetIsolate(info) as *mut Isolate);
+    let frame = JavaScriptStackFrameIterator::frame(it);
     ReturnValue_Value::Set_bool(
         &mut FunctionCallbackInfo_Value::GetReturnValue(info),
         JavaScriptFrame::is_turbofan(frame),
@@ -156,16 +156,16 @@ impl RunDeoptTest_DeoptSimple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".as_ptr(), 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".as_ptr(), 0);
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         );
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }
@@ -266,16 +266,16 @@ impl RunDeoptTest_DeoptSimpleInExpr_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".as_ptr(), 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".as_ptr(), 0);
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         );
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 6.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 3.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 6.0)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
         );
     }
 }
@@ -376,8 +376,8 @@ impl RunDeoptTest_DeoptExceptionHandlerCatch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".as_ptr(), 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".as_ptr(), 0);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
@@ -386,7 +386,7 @@ impl RunDeoptTest_DeoptExceptionHandlerCatch_Test {
             this as *mut RunDeoptTest,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         );
-        FunctionTester::CheckCall(&raw mut T, DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)));
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_Object(FunctionTester::false_value(T)));
     }
 }
 
@@ -487,8 +487,8 @@ impl RunDeoptTest_DeoptExceptionHandlerFinally_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".as_ptr(), 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".as_ptr(), 0);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
@@ -497,7 +497,7 @@ impl RunDeoptTest_DeoptExceptionHandlerFinally_Test {
             this as *mut RunDeoptTest,
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         );
-        FunctionTester::CheckCall(&raw mut T, DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)));
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_Object(FunctionTester::false_value(T)));
     }
 }
 
@@ -596,17 +596,14 @@ impl RunDeoptTest_DeoptTrivial_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function foo() {  %DeoptimizeFunction(foo);  return 1;})".as_ptr(),
             0,
         );
-        FunctionTester::CheckCall(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
-        );
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)));
     }
 }
 

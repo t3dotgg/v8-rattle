@@ -518,9 +518,9 @@ impl OperandGenerator {
             match (*constant).kind {
                 constant_op_kind::kWord32 => {
                     return {
-                        let mut v_1 = rt::room!(Constant);
-                        Constant::ctor(&raw mut v_1, ConstantOp::word32(constant) as i32);
-                        v_1
+                        rt::local!(v_1, Constant);
+                        Constant::ctor(v_1, ConstantOp::word32(constant) as i32);
+                        *v_1
                     };
                 }
                 constant_op_kind::kWord64 => return Constant::new_isize(ConstantOp::word64(constant) as isize),
@@ -546,9 +546,9 @@ impl OperandGenerator {
                     let tagged_index: usize = TaggedIndex::FromIntptr(value).base.ptr();
                     if kSystemPointerSize == kInt32Size {
                         return {
-                            let mut v_2 = rt::room!(Constant);
-                            Constant::ctor(&raw mut v_2, tagged_index as i32);
-                            v_2
+                            rt::local!(v_2, Constant);
+                            Constant::ctor(v_2, tagged_index as i32);
+                            *v_2
                         };
                     } else {
                         return Constant::new_isize(tagged_index as isize);
@@ -562,52 +562,52 @@ impl OperandGenerator {
                         RelocInfo::WASM_STUB_CALL
                     };
                     return {
-                        let mut v_3 = rt::room!(Constant);
+                        rt::local!(v_3, Constant);
                         Constant::ctor_RelocatablePtrConstantInfo(
-                            &raw mut v_3,
+                            v_3,
                             RelocatablePtrConstantInfo::new_isize(checked_cast_isize_CheckOnFailure_usize(value), mode),
                         );
-                        v_3
+                        *v_3
                     };
                 }
                 constant_op_kind::kRelocatableWasmCanonicalSignatureId => {
                     return {
-                        let mut v_4 = rt::room!(Constant);
+                        rt::local!(v_4, Constant);
                         Constant::ctor_RelocatablePtrConstantInfo(
-                            &raw mut v_4,
+                            v_4,
                             RelocatablePtrConstantInfo::new(
                                 checked_cast_i32_CheckOnFailure_usize(ConstantOp::integral(constant)),
                                 RelocInfo::WASM_CANONICAL_SIG_ID,
                             ),
                         );
-                        v_4
+                        *v_4
                     };
                 }
                 constant_op_kind::kRelocatableWasmCodePointer => {
                     return {
-                        let mut v_5 = rt::room!(Constant);
+                        rt::local!(v_5, Constant);
                         Constant::ctor_RelocatablePtrConstantInfo(
-                            &raw mut v_5,
+                            v_5,
                             RelocatablePtrConstantInfo::new_isize(
                                 checked_cast_isize_CheckOnFailure_usize(ConstantOp::integral(constant)),
                                 RelocInfo::WASM_CODE_POINTER,
                             ),
                         );
-                        v_5
+                        *v_5
                     };
                 }
                 constant_op_kind::kRelocatableWasmIndirectCallTarget => {
                     let value = ConstantOp::integral(constant);
                     return {
-                        let mut v_6 = rt::room!(Constant);
+                        rt::local!(v_6, Constant);
                         Constant::ctor_RelocatablePtrConstantInfo(
-                            &raw mut v_6,
+                            v_6,
                             RelocatablePtrConstantInfo::new(
                                 checked_cast_i32_CheckOnFailure_usize(value),
                                 RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY,
                             ),
                         );
-                        v_6
+                        *v_6
                     };
                 }
                 _ => {}

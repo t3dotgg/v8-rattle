@@ -67,7 +67,7 @@ use crate::src::objects::tagged_field::{
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone_containers::ZoneVector_SourceRange;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl BreakPointInfo {
     #[inline]
@@ -534,21 +534,17 @@ impl DebugInfo {
             // BytecodeArray before releasing that BytecodeArray from this DebugInfo.
             // Otherwise, it could be flushed and cause problems on resume. See v8:9067.
             {
-                let mut redirect_visitor = rt::room!(RedirectActiveFunctions);
+                rt::local!(redirect_visitor, RedirectActiveFunctions);
                 RedirectActiveFunctions::ctor(
-                    &raw mut redirect_visitor,
+                    redirect_visitor,
                     isolate,
                     Self::shared(this),
                     redirect_active_functions_mode::kUseOriginalBytecode,
                 );
-                RedirectActiveFunctions::VisitThread(
-                    &raw mut redirect_visitor,
-                    isolate,
-                    Isolate::thread_local_top(isolate),
-                );
+                RedirectActiveFunctions::VisitThread(redirect_visitor, isolate, Isolate::thread_local_top(isolate));
                 ThreadManager::IterateArchivedThreads(
                     Isolate::thread_manager(isolate),
-                    &raw mut redirect_visitor as *mut ThreadVisitor,
+                    redirect_visitor as *mut ThreadVisitor,
                 );
             }
             SharedFunctionInfo::UninstallDebugBytecode(Self::shared(this), isolate);

@@ -503,9 +503,9 @@ impl CaptureRule {
     }
 
     pub unsafe fn ToJson(ret: *mut string, this: *const Self) {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
         let mut names = vector_string::__Cr_new_5aa64();
         let _names = rt::guard(&raw mut names);
         vector_string::__Cr_reserve_usize_5c159(&raw mut names, vector_CaptureTrigger::size(&raw const (*this).on));
@@ -519,37 +519,37 @@ impl CaptureRule {
             );
         }
         JsonObject::AddArray_vector_string_ref(
-            &raw mut o,
+            o,
             string_view { __data_: c"on".as_ptr(), __size_: 2 },
             &raw const names,
         );
         JsonObject::AddArray_vector_string_ref(
-            &raw mut o,
+            o,
             string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
             &raw const (*this).mutators,
         );
-        JsonObject::Add_i32(&raw mut o, string_view { __data_: c"max".as_ptr(), __size_: 3 }, (*this).max);
-        JsonObject::ToString(ret, &raw const o);
+        JsonObject::Add_i32(o, string_view { __data_: c"max".as_ptr(), __size_: 3 }, (*this).max);
+        JsonObject::ToString(ret, o);
     }
 }
 
 impl StageTable {
     pub unsafe fn ToJson(ret: *mut string, this: *const Self) {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
         for i in 0..kNumStages {
             let s = StageStats::snapshot((&raw const (*this).stats as *const StageStats).offset(i as isize));
-            let mut row = rt::room!(JsonObject);
-            JsonObject::ctor(&raw mut row);
-            let _row = rt::guard(&raw mut row);
+            rt::local!(row, JsonObject);
+            JsonObject::ctor(row);
+            let _row = rt::guard(row);
             JsonObject::Add_usize(
                 JsonObject::Add_usize(
                     JsonObject::Add_usize(
                         JsonObject::Add_usize(
                             JsonObject::Add_usize(
                                 JsonObject::Add_usize(
-                                    &raw mut row,
+                                    row,
                                     string_view { __data_: c"invocations".as_ptr(), __size_: 11 },
                                     s.invocations,
                                 ),
@@ -571,20 +571,20 @@ impl StageTable {
             {
                 rt::temp!(t_1, string);
                 JsonObject::AddRaw(
-                    &raw mut o,
+                    o,
                     *(kStageNames.p() as *const string_view).offset(i as isize),
                     string::to_string_view({
-                        JsonObject::ToString(t_1.p(), &raw const row);
+                        JsonObject::ToString(t_1.p(), row);
                         t_1.live()
                     }),
                 )
             };
         }
-        JsonObject::ToString(ret, &raw const o);
+        JsonObject::ToString(ret, o);
     }
 
     pub unsafe fn Format(ret: *mut string, this: *const Self, enabled: *const bool) {
-        rt::large!(rows, [StageStats_Snapshot; 6]);
+        rt::local!(rows, [StageStats_Snapshot; 6]);
         let mut total_execs: usize = 0;
         let mut total_time: usize = 0;
         let mut total_timeouts: usize = 0;

@@ -673,9 +673,9 @@ impl ExternalPointerTable {
         // If from_space is present, take its segments and add them to the sweep
         // iterator.  Wait until after the sweep to actually give from_space's
         // segments to the other space, to avoid invalidating the iterator.
-        let mut from_space_segments = rt::room!(__Cr_set_Segment_6c00f);
-        __Cr_set_Segment_6c00f::ctor(&raw mut from_space_segments);
-        let _from_space_segments = rt::guard(&raw mut from_space_segments);
+        rt::local!(from_space_segments, __Cr_set_Segment_6c00f);
+        __Cr_set_Segment_6c00f::ctor(from_space_segments);
+        let _from_space_segments = rt::guard(from_space_segments);
         if !from_space.is_null() {
             let _from_space_guard =
                 rt::scoped(MutexGuard::new(&raw mut (*(from_space as *mut ExternalEntityTable_787a_Space)).mutex_));
@@ -683,7 +683,7 @@ impl ExternalPointerTable {
                 rt::scoped(MutexGuard::new(&raw mut (*from_space).base.invalidated_fields_mutex_));
             swap_Segment_92de(
                 &raw mut (*(from_space as *mut ExternalEntityTable_787a_Space)).segments_,
-                &raw mut from_space_segments,
+                from_space_segments,
             );
             let from_space_compaction = CompactibleExternalEntityTable_d881::FinishCompaction(
                 this as *mut CompactibleExternalEntityTable_d881,
@@ -692,7 +692,7 @@ impl ExternalPointerTable {
             );
             SegmentsIterator_Segment_CompactionResult::AddSegments(
                 &raw mut segments_iter,
-                &raw const from_space_segments,
+                from_space_segments,
                 from_space_compaction,
             );
             let empty_freelist = SegmentedTable_63dc_FreelistHead::new();
@@ -749,7 +749,7 @@ impl ExternalPointerTable {
         }
         __Cr_set_Segment_6c00f::merge_less_Segment(
             &raw mut (*(space as *mut ExternalEntityTable_787a_Space)).segments_,
-            &raw mut from_space_segments,
+            from_space_segments,
         );
         // We cannot deallocate the segments during the above loop, so do it now.
         for segment in rt::values(

@@ -579,7 +579,7 @@ impl ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_232 {
             Cast_ecb3(WeakCell::finalization_registry(weak_cell.op_arrow()), SourceLocation::CurrentIfDebug());
         if !JSFinalizationRegistry::scheduled_for_cleanup(finalization_registry.op_arrow()) {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_667c0);
+                rt::temp!(t_1, __Cr_function_fn_667c0);
                 Heap::EnqueueDirtyJSFinalizationRegistry(
                     (*this).heap,
                     finalization_registry,
@@ -682,7 +682,7 @@ pub struct Scavenger_ScavengedObjectListEntry {
 impl Scavenger_ScavengedObjectListEntry {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { heap_object: Tagged_HeapObject::new(), map: Tagged_Map::new(), size: rt::room!(SafeHeapObjectSize) }
+        Self { heap_object: Tagged_HeapObject::new(), map: Tagged_Map::new(), size: rt::zeroed!(SafeHeapObjectSize) }
     }
 
     #[inline]
@@ -4639,17 +4639,17 @@ pub unsafe fn PinObjectsConservative(
     // Scavenger reuses the page's marking bitmap as a temporary object
     // start bitmap. Stack scanning will incrementally build the map as it
     // searches through pages.
-    let mut stack_visitor = rt::room!(YoungGenerationConservativeStackVisitor);
+    rt::local!(stack_visitor, YoungGenerationConservativeStackVisitor);
     YoungGenerationConservativeStackVisitor::ctor(
-        &raw mut stack_visitor,
+        stack_visitor,
         isolate,
         &raw mut conservative_pinning_visitor.base.base,
     );
-    let _stack_visitor = rt::guard(&raw mut stack_visitor);
+    let _stack_visitor = rt::guard(stack_visitor);
     // Marker was already set by Heap::CollectGarbage.
-    Heap::IterateConservativeStackRoots(heap, &raw mut stack_visitor as *mut StackVisitor, stack_scan_mode);
+    Heap::IterateConservativeStackRoots(heap, stack_visitor as *mut StackVisitor, stack_scan_mode);
     if (*v8_flags.p()).stress_scavenger_conservative_object_pinning.to_bool() {
-        let mut handles_visitor = TreatConservativelyVisitor::new(&raw mut stack_visitor, heap);
+        let mut handles_visitor = TreatConservativelyVisitor::new(stack_visitor, heap);
         Heap::IterateRootsForPrecisePinning(heap, &raw mut handles_visitor as *mut RootVisitor);
     }
 }
@@ -4661,13 +4661,9 @@ pub unsafe fn PinObjectsPrecise(heap: *mut Heap, scavenger: *mut Scavenger, pinn
         thread_kind::kMain,
     ));
     let mut precise_pinning_visitor = PreciseObjectPinningVisitor::new(heap, scavenger, pinned_objects);
-    let mut left_trim_visitor = rt::room!(ClearStaleLeftTrimmedPointerVisitor);
-    ClearStaleLeftTrimmedPointerVisitor::ctor(
-        &raw mut left_trim_visitor,
-        heap,
-        &raw mut precise_pinning_visitor.base.base,
-    );
-    Heap::IterateRootsForPrecisePinning(heap, &raw mut left_trim_visitor as *mut RootVisitor);
+    rt::local!(left_trim_visitor, ClearStaleLeftTrimmedPointerVisitor);
+    ClearStaleLeftTrimmedPointerVisitor::ctor(left_trim_visitor, heap, &raw mut precise_pinning_visitor.base.base);
+    Heap::IterateRootsForPrecisePinning(heap, left_trim_visitor as *mut RootVisitor);
 }
 
 pub unsafe fn RestorePinnedObjects(new_space: *mut SemiSpaceNewSpace, pinned_objects: *const PinnedObjects) {
@@ -4761,7 +4757,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
             let page = MemoryChunk::Metadata_Isolate_ptr(chunk, Heap::isolate((*this).heap_)) as *mut NormalPage;
             if BasePage::owner_identity(page as *const BasePage) == NEW_SPACE {
                 {
-                    rt::large_temp!(t_1, __Cr_function_fn_e5c12);
+                    rt::temp!(t_1, __Cr_function_fn_e5c12);
                     __Cr_function_fn_e5c12::ctor_fn_void(t_1.p(), Some(Self::CreateFillerFreeSpaceHandler));
                     Self::SweepPage(
                         this,
@@ -4774,7 +4770,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
             } else {
                 let _guard = rt::scoped(MutexGuard::new_Mutex_ref(MutablePage::mutex(page as *mut MutablePage)));
                 let filler_size_on_page: usize = {
-                    rt::large_temp!(t_2, __Cr_function_fn_e5c12);
+                    rt::temp!(t_2, __Cr_function_fn_e5c12);
                     __Cr_function_fn_e5c12::ctor_fn_void(t_2.p(), Some(Self::AddToFreeListFreeSpaceHandler));
                     Self::SweepPage(
                         this,
@@ -5206,33 +5202,33 @@ pub unsafe fn HandleSurvivingNewLargeObjects(
 impl ScavengerCollector {
     pub unsafe fn CollectGarbage(this: *mut Self) {
         let isolate = Heap::isolate((*this).heap_);
-        let mut collect_full_heap_dump_if_crash = rt::room!(ScopedFullHeapCrashKey);
-        ScopedFullHeapCrashKey::ctor(&raw mut collect_full_heap_dump_if_crash);
-        let _collect_full_heap_dump_if_crash = rt::guard(&raw mut collect_full_heap_dump_if_crash);
+        rt::local!(collect_full_heap_dump_if_crash, ScopedFullHeapCrashKey);
+        ScopedFullHeapCrashKey::ctor(collect_full_heap_dump_if_crash);
+        let _collect_full_heap_dump_if_crash = rt::guard(collect_full_heap_dump_if_crash);
         let new_space = SemiSpaceNewSpace::From(Heap::new_space((*this).heap_));
         SemiSpaceNewSpace::GarbageCollectionPrologue(new_space);
         SemiSpaceNewSpace::SwapSemiSpaces(new_space);
         // We also flip the young generation large object space. All large objects
         // will be in the from space.
         NewLargeObjectSpace::Flip(Heap::new_lo_space((*this).heap_));
-        let mut empty_chunks = rt::room!(Worklist_MutablePage_ptr_64);
-        Worklist_MutablePage_ptr_64::ctor(&raw mut empty_chunks);
-        let _empty_chunks = rt::guard(&raw mut empty_chunks);
-        let mut copied_list = rt::room!(Worklist_ScavengedObjectListEntry_256);
-        Worklist_ScavengedObjectListEntry_256::ctor(&raw mut copied_list);
-        let _copied_list = rt::guard(&raw mut copied_list);
-        let mut promoted_list = rt::room!(Worklist_ScavengedObjectListEntry_256);
-        Worklist_ScavengedObjectListEntry_256::ctor(&raw mut promoted_list);
-        let _promoted_list = rt::guard(&raw mut promoted_list);
-        let mut ephemeron_table_list = rt::room!(Worklist_Tagged_EphemeronHashTable_128);
-        Worklist_Tagged_EphemeronHashTable_128::ctor(&raw mut ephemeron_table_list);
-        let _ephemeron_table_list = rt::guard(&raw mut ephemeron_table_list);
-        let mut js_weak_refs_list = rt::room!(Worklist_Tagged_JSWeakRef_64);
-        Worklist_Tagged_JSWeakRef_64::ctor(&raw mut js_weak_refs_list);
-        let _js_weak_refs_list = rt::guard(&raw mut js_weak_refs_list);
-        let mut weak_cells_list = rt::room!(Worklist_Tagged_WeakCell_64);
-        Worklist_Tagged_WeakCell_64::ctor(&raw mut weak_cells_list);
-        let _weak_cells_list = rt::guard(&raw mut weak_cells_list);
+        rt::local!(empty_chunks, Worklist_MutablePage_ptr_64);
+        Worklist_MutablePage_ptr_64::ctor(empty_chunks);
+        let _empty_chunks = rt::guard(empty_chunks);
+        rt::local!(copied_list, Worklist_ScavengedObjectListEntry_256);
+        Worklist_ScavengedObjectListEntry_256::ctor(copied_list);
+        let _copied_list = rt::guard(copied_list);
+        rt::local!(promoted_list, Worklist_ScavengedObjectListEntry_256);
+        Worklist_ScavengedObjectListEntry_256::ctor(promoted_list);
+        let _promoted_list = rt::guard(promoted_list);
+        rt::local!(ephemeron_table_list, Worklist_Tagged_EphemeronHashTable_128);
+        Worklist_Tagged_EphemeronHashTable_128::ctor(ephemeron_table_list);
+        let _ephemeron_table_list = rt::guard(ephemeron_table_list);
+        rt::local!(js_weak_refs_list, Worklist_Tagged_JSWeakRef_64);
+        Worklist_Tagged_JSWeakRef_64::ctor(js_weak_refs_list);
+        let _js_weak_refs_list = rt::guard(js_weak_refs_list);
+        rt::local!(weak_cells_list, Worklist_Tagged_WeakCell_64);
+        Worklist_Tagged_WeakCell_64::ctor(weak_cells_list);
+        let _weak_cells_list = rt::guard(weak_cells_list);
         let mut pinned_objects = PinnedObjects::new();
         let _pinned_objects = rt::guard(&raw mut pinned_objects);
         let stack_scan_mode = Heap::ConservativeStackScanningModeForMinorGC((*this).heap_);
@@ -5248,17 +5244,17 @@ impl ScavengerCollector {
         // Create a separate scavenger for the main thread to use during root
         // iteration. This runs in parallel with background threads, so it needs
         // its own scavenger to avoid conflicts.
-        rt::large!(main_thread_scavenger, Scavenger);
+        rt::local!(main_thread_scavenger, Scavenger);
         Scavenger::ctor(
             main_thread_scavenger,
             (*this).heap_,
             is_logging,
-            &raw mut empty_chunks,
-            &raw mut copied_list,
-            &raw mut promoted_list,
-            &raw mut ephemeron_table_list,
-            &raw mut js_weak_refs_list,
-            &raw mut weak_cells_list,
+            empty_chunks,
+            copied_list,
+            promoted_list,
+            ephemeron_table_list,
+            js_weak_refs_list,
+            weak_cells_list,
             should_handle_weak_objects_weakly,
             promote_all_young_objects,
         );
@@ -5274,12 +5270,12 @@ impl ScavengerCollector {
                 &mut rt::scoped(make_unique_Scavenger_d554(
                     (*this).heap_,
                     is_logging,
-                    &raw mut empty_chunks,
-                    &raw mut copied_list,
-                    &raw mut promoted_list,
-                    &raw mut ephemeron_table_list,
-                    &raw mut js_weak_refs_list,
-                    &raw mut weak_cells_list,
+                    empty_chunks,
+                    copied_list,
+                    promoted_list,
+                    ephemeron_table_list,
+                    js_weak_refs_list,
+                    weak_cells_list,
                     should_handle_weak_objects_weakly,
                     promote_all_young_objects,
                 ))
@@ -5324,8 +5320,8 @@ impl ScavengerCollector {
                 (*this).heap_,
                 &raw mut scavengers,
                 &raw mut old_to_new_chunks,
-                &raw mut copied_list,
-                &raw mut promoted_list,
+                copied_list,
+                promoted_list,
                 &raw mut estimate_concurrency,
             );
             let _job = rt::guard(&raw mut job);
@@ -5343,9 +5339,9 @@ impl ScavengerCollector {
                     GCTracer_Scope::SCAVENGER_SCAVENGE_ROOTS,
                     thread_kind::kMain,
                 ));
-                let mut root_scavenge_visitor = rt::room!(RootScavengeVisitor);
-                RootScavengeVisitor::ctor(&raw mut root_scavenge_visitor, main_thread_scavenger);
-                let _root_scavenge_visitor = rt::guard(&raw mut root_scavenge_visitor);
+                rt::local!(root_scavenge_visitor, RootScavengeVisitor);
+                RootScavengeVisitor::ctor(root_scavenge_visitor, main_thread_scavenger);
+                let _root_scavenge_visitor = rt::guard(root_scavenge_visitor);
                 // Scavenger treats all weak roots except for global handles as strong.
                 // That is why we don't set skip_weak = true here and instead visit
                 // global handles separately.
@@ -5355,17 +5351,17 @@ impl ScavengerCollector {
                 }
                 Heap::IterateRoots(
                     (*this).heap_,
-                    &raw mut root_scavenge_visitor as *mut RootVisitor,
+                    root_scavenge_visitor as *mut RootVisitor,
                     options,
                     heap_iterate_roots_mode::kMainIsolate,
                 );
                 GlobalHandles::IterateYoungStrongAndDependentRoots(
                     Isolate::global_handles(isolate),
-                    &raw mut root_scavenge_visitor as *mut RootVisitor,
+                    root_scavenge_visitor as *mut RootVisitor,
                 );
                 TracedHandles::IterateYoungRoots(
                     Isolate::traced_handles(isolate),
-                    &raw mut root_scavenge_visitor as *mut RootVisitor,
+                    root_scavenge_visitor as *mut RootVisitor,
                 );
             }
             // Notify the job system that more work is available now that root scanning
@@ -5426,9 +5422,9 @@ impl ScavengerCollector {
             surviving_new_large_objects_size =
                 HandleSurvivingNewLargeObjects((*this).heap_, &raw const surviving_new_large_objects);
         }
-        ScavengerEphemeronProcessor::Process((*this).heap_, &raw mut ephemeron_table_list);
+        ScavengerEphemeronProcessor::Process((*this).heap_, ephemeron_table_list);
         if should_handle_weak_objects_weakly {
-            ScavengerWeakObjectsProcessor::Process((*this).heap_, &raw mut js_weak_refs_list, &raw mut weak_cells_list);
+            ScavengerWeakObjectsProcessor::Process((*this).heap_, js_weak_refs_list, weak_cells_list);
         }
         {
             let _gc_tracer_scope11 = rt::scoped(GCTracer_Scope::new(
@@ -5444,7 +5440,7 @@ impl ScavengerCollector {
         // Since we promote all surviving large objects immediately, all remaining
         // large objects must be dead.
         {
-            rt::large_temp!(t_3, __Cr_function_fn_19edd);
+            rt::temp!(t_3, __Cr_function_fn_19edd);
             NewLargeObjectSpace::FreeDeadObjects(Heap::new_lo_space((*this).heap_), {
                 __Cr_function_fn_19edd::ctor_Lambda_void(
                     t_3.p(),
@@ -5472,7 +5468,7 @@ impl ScavengerCollector {
                 GCTracer_Scope::SCAVENGER_FREE_REMEMBERED_SET,
                 thread_kind::kMain,
             ));
-            let mut empty_chunks_local = Worklist_MutablePage_ptr_64_Local::new(&raw mut empty_chunks);
+            let mut empty_chunks_local = Worklist_MutablePage_ptr_64_Local::new(empty_chunks);
             let _empty_chunks_local = rt::guard(&raw mut empty_chunks_local);
             let mut chunk = std::ptr::null_mut::<MutablePage>();
             while Worklist_MutablePage_ptr_64_Local::Pop(&raw mut empty_chunks_local, &raw mut chunk) {
@@ -7198,13 +7194,13 @@ impl Scavenger {
             if typed_slot_count == 0 {
                 MutablePage::ReleaseTypedSlotSet(page, OLD_TO_NEW);
             }
-            let mut jit_page = rt::room!(WritableJitPage);
+            rt::local!(jit_page, WritableJitPage);
             ThreadIsolation::LookupWritableJitPage(
-                &raw mut jit_page,
+                jit_page,
                 BasePage::area_start(page as *const BasePage),
                 BasePage::area_size(page as *const BasePage),
             );
-            let _jit_page = rt::guard(&raw mut jit_page);
+            let _jit_page = rt::guard(jit_page);
             for slot_update in
                 rt::each(vector_4946::begin(&raw mut slot_updates).__i_, vector_4946::end(&raw mut slot_updates).__i_)
             {
@@ -7212,7 +7208,7 @@ impl Scavenger {
                 let slot_type = *get_1_e628(slot_update);
                 let slot_address = *get_2_58fe(slot_update);
                 let mut jit_allocation = rt::room!(WritableJitAllocation);
-                WritableJitPage::LookupAllocationContaining(&raw mut jit_allocation, &raw mut jit_page, slot_address);
+                WritableJitPage::LookupAllocationContaining(&raw mut jit_allocation, jit_page, slot_address);
                 let _jit_allocation = rt::guard(&raw mut jit_allocation);
                 UpdateTypedSlotHelper::internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_3f2ec(&raw mut jit_allocation, (*this).heap_, slot_type, slot_address, Scavenger_ScavengePage_Lambda_2538 { new_target });
             }

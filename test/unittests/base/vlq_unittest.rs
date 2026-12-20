@@ -751,13 +751,13 @@ pub static VLQ_Random_Test_VTABLE: rt::Const<(rt::VTable<VLQ_Random_Test_vtable>
 
 impl VLQ_Random_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *FLAGS_gtest_random_seed.p() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         for _ in 0..VLQ_Random_Test_TestBody_RANDOM_RUNS {
-            TestVLQUnsignedEquals(RandomNumberGenerator::NextInt_i32(&raw mut rng, i32::MAX) as u32);
+            TestVLQUnsignedEquals(RandomNumberGenerator::NextInt_i32(rng, i32::MAX) as u32);
         }
         for _ in 0..VLQ_Random_Test_TestBody_RANDOM_RUNS {
-            TestVLQEquals(RandomNumberGenerator::NextInt(&raw mut rng));
+            TestVLQEquals(RandomNumberGenerator::NextInt(rng));
         }
     }
 

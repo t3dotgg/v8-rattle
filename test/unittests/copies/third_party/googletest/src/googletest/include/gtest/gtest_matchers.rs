@@ -37161,13 +37161,13 @@ impl MatchesRegexMatcher {
     // because std::string_view has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        let mut s2 = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut s2, s);
-        let _s2 = rt::guard(&raw mut s2);
+        rt::local!(s2, string);
+        string::__Cr_ctor_string_ref_366d5(s2, s);
+        let _s2 = rt::guard(s2);
         if (*this).full_match_ {
-            RE::FullMatch_string_ref(&raw const s2, (*this).regex_.op_deref())
+            RE::FullMatch_string_ref(s2, (*this).regex_.op_deref())
         } else {
-            RE::PartialMatch_string_ref(&raw const s2, (*this).regex_.op_deref())
+            RE::PartialMatch_string_ref(s2, (*this).regex_.op_deref())
         }
     }
 }

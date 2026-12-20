@@ -109,25 +109,24 @@ pub unsafe fn ParseDouble(src_text: *const string, str_: *const i8, value: *mut 
 // Parses 'str' into KV pairs. If successful, writes the result to *value and
 // returns true; otherwise leaves *value unchanged and returns false.
 pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut map_string_string) -> bool {
-    let mut kvs = rt::room!(map_string_string);
-    map_string_string::__Cr_ctor_fa1d5(&raw mut kvs);
-    let _kvs = rt::guard(&raw mut kvs);
+    rt::local!(kvs, map_string_string);
+    map_string_string::__Cr_ctor_fa1d5(kvs);
+    let _kvs = rt::guard(kvs);
     {
-        let mut range_1 = rt::room!(vector_string);
+        rt::local!(range_1, vector_string);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), str_, rt::zeroed!(allocator_i8));
-            StrSplit(&raw mut range_1, t_1.live(), b',' as i8);
+            StrSplit(range_1, t_1.live(), b',' as i8);
         }
-        let ___range2 = rt::guard(&raw mut range_1);
-        for kvpair in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-        ) {
-            let mut kv = rt::room!(vector_string);
-            StrSplit(&raw mut kv, kvpair, b'=' as i8);
-            let _kv = rt::guard(&raw mut kv);
-            if vector_string::__Cr_size_const_b1cb9(&raw const kv) != 2 {
+        let ___range2 = rt::guard(range_1);
+        for kvpair in
+            rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+        {
+            rt::local!(kv, vector_string);
+            StrSplit(kv, kvpair, b'=' as i8);
+            let _kv = rt::guard(kv);
+            if vector_string::__Cr_size_const_b1cb9(kv) != 2 {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
@@ -144,9 +143,9 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
                 return false;
             }
             if !map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_0cf50(
-                &raw mut kvs,
-                vector_string::__Cr_op_index_usize_const_b1690(&raw const kv, 0),
-                vector_string::__Cr_op_index_usize_const_b1690(&raw const kv, 1),
+                kvs,
+                vector_string::__Cr_op_index_usize_const_b1690(kv, 0),
+                vector_string::__Cr_op_index_usize_const_b1690(kv, 1),
             )
             .second
             {
@@ -156,7 +155,7 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
                             op_shl_i8_char_traits_i8_allocator_i8(cerr.p(), src_text),
                             c" is expected to contain unique keys but key \"".as_ptr(),
                         ),
-                        vector_string::__Cr_op_index_usize_const_b1690(&raw const kv, 0),
+                        vector_string::__Cr_op_index_usize_const_b1690(kv, 0),
                     ),
                     c"\" was repeated.\n".as_ptr(),
                 );
@@ -164,7 +163,7 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
             }
         }
     }
-    map_string_string::op_assign(value, &raw const kvs);
+    map_string_string::op_assign(value, kvs);
     true
 }
 
@@ -172,24 +171,24 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
 // given flag.  For example, FlagToEnvVar("foo") will return
 // "BENCHMARK_FOO" in the open-source version.
 pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
-    let mut flag_str = rt::room!(string);
-    string::ctor_0(&raw mut flag_str, flag, rt::zeroed!(allocator_i8));
-    let _flag_str = rt::guard(&raw mut flag_str);
+    rt::local!(flag_str, string);
+    string::ctor_0(flag_str, flag, rt::zeroed!(allocator_i8));
+    let _flag_str = rt::guard(flag_str);
     string::ctor(ret);
     let _env_var = rt::guard(ret);
     let mut i: usize = 0;
-    while i != string::length(&raw const flag_str) {
-        string::op_add_assign(ret, toupper(*string::c_str(&raw const flag_str).add(i) as i32) as i8);
+    while i != string::length(flag_str) {
+        string::op_add_assign(ret, toupper(*string::c_str(flag_str).add(i) as i32) as i8);
         i = i.wrapping_add(1);
     }
     _env_var.forget();
 }
 
 pub unsafe fn BoolFromEnv(flag: *const i8, default_val: bool) -> bool {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value_str = getenv(string::c_str(&raw const env_var)) as *const i8;
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value_str = getenv(string::c_str(env_var)) as *const i8;
     {
         rt::temp!(t_1, string);
         if value_str.is_null() {
@@ -202,10 +201,10 @@ pub unsafe fn BoolFromEnv(flag: *const i8, default_val: bool) -> bool {
 }
 
 pub unsafe fn Int32FromEnv(flag: *const i8, default_val: i32) -> i32 {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value_str = getenv(string::c_str(&raw const env_var)) as *const i8;
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value_str = getenv(string::c_str(env_var)) as *const i8;
     let mut value = default_val;
     if {
         rt::temp!(t_2, string);
@@ -219,7 +218,7 @@ pub unsafe fn Int32FromEnv(flag: *const i8, default_val: i32) -> i32 {
                             string::ctor_0(t_2.p(), c"Environment variable ".as_ptr(), rt::zeroed!(allocator_i8));
                             t_2.live()
                         },
-                        &raw const env_var,
+                        env_var,
                     );
                     t_1.live()
                 },
@@ -233,10 +232,10 @@ pub unsafe fn Int32FromEnv(flag: *const i8, default_val: i32) -> i32 {
 }
 
 pub unsafe fn DoubleFromEnv(flag: *const i8, default_val: f64) -> f64 {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value_str = getenv(string::c_str(&raw const env_var)) as *const i8;
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value_str = getenv(string::c_str(env_var)) as *const i8;
     let mut value = default_val;
     if {
         rt::temp!(t_2, string);
@@ -250,7 +249,7 @@ pub unsafe fn DoubleFromEnv(flag: *const i8, default_val: f64) -> f64 {
                             string::ctor_0(t_2.p(), c"Environment variable ".as_ptr(), rt::zeroed!(allocator_i8));
                             t_2.live()
                         },
-                        &raw const env_var,
+                        env_var,
                     );
                     t_1.live()
                 },
@@ -264,34 +263,34 @@ pub unsafe fn DoubleFromEnv(flag: *const i8, default_val: f64) -> f64 {
 }
 
 pub unsafe fn StringFromEnv(flag: *const i8, default_val: *const i8) -> *const i8 {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value = getenv(string::c_str(&raw const env_var)) as *const i8;
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value = getenv(string::c_str(env_var)) as *const i8;
     if value.is_null() { default_val } else { value }
 }
 
 pub unsafe fn KvPairsFromEnv(ret: *mut map_string_string, flag: *const i8, default_val: *mut map_string_string) {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value_str = getenv(string::c_str(&raw const env_var)) as *const i8;
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value_str = getenv(string::c_str(env_var)) as *const i8;
     if value_str.is_null() {
         map_string_string::__Cr_ctor_map_string_string_ref_685cc(ret, default_val);
         return;
     }
-    let mut value = rt::room!(map_string_string);
-    map_string_string::__Cr_ctor_fa1d5(&raw mut value);
-    let _value = rt::guard(&raw mut value);
+    rt::local!(value, map_string_string);
+    map_string_string::__Cr_ctor_fa1d5(value);
+    let _value = rt::guard(value);
     if {
         rt::temp!(t_1, string);
-        op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"Environment variable ".as_ptr(), &raw const env_var);
-        !ParseKvPairs(t_1.live(), value_str, &raw mut value)
+        op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"Environment variable ".as_ptr(), env_var);
+        !ParseKvPairs(t_1.live(), value_str, value)
     } {
         map_string_string::__Cr_ctor_map_string_string_ref_685cc(ret, default_val);
         return;
     }
-    map_string_string::__Cr_ctor_map_string_string_ref_685cc(ret, &raw mut value);
+    map_string_string::__Cr_ctor_map_string_string_ref_685cc(ret, value);
 }
 
 // Parses a string as a command line flag.  The string should have
@@ -415,27 +414,26 @@ pub unsafe fn ParseKeyValueFlag(str_: *const i8, flag: *const i8, value: *mut ma
         return false;
     }
     {
-        let mut range_1 = rt::room!(vector_string);
+        rt::local!(range_1, vector_string);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator_i8));
-            StrSplit(&raw mut range_1, t_1.live(), b',' as i8);
+            StrSplit(range_1, t_1.live(), b',' as i8);
         }
-        let ___range1 = rt::guard(&raw mut range_1);
-        for kvpair in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-        ) {
-            let mut kv = rt::room!(vector_string);
-            StrSplit(&raw mut kv, kvpair, b'=' as i8);
-            let _kv = rt::guard(&raw mut kv);
-            if vector_string::__Cr_size_const_b1cb9(&raw const kv) != 2 {
+        let ___range1 = rt::guard(range_1);
+        for kvpair in
+            rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+        {
+            rt::local!(kv, vector_string);
+            StrSplit(kv, kvpair, b'=' as i8);
+            let _kv = rt::guard(kv);
+            if vector_string::__Cr_size_const_b1cb9(kv) != 2 {
                 return false;
             }
             map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_0cf50(
                 value,
-                vector_string::__Cr_op_index_usize_const_b1690(&raw const kv, 0),
-                vector_string::__Cr_op_index_usize_const_b1690(&raw const kv, 1),
+                vector_string::__Cr_op_index_usize_const_b1690(kv, 0),
+                vector_string::__Cr_op_index_usize_const_b1690(kv, 1),
             );
         }
     }
@@ -451,18 +449,18 @@ pub unsafe fn IsTruthyFlagValue(value: *const string) -> bool {
             && !(v as u8 == b'0' || v as u8 == b'f' || v as u8 == b'F' || v as u8 == b'n' || v as u8 == b'N');
     }
     if !string::empty(value) {
-        let mut value_lower = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut value_lower, value);
-        let _value_lower = rt::guard(&raw mut value_lower);
+        rt::local!(value_lower, string);
+        string::__Cr_ctor_string_ref_366d5(value_lower, value);
+        let _value_lower = rt::guard(value_lower);
         transform_575f(
-            string::begin(&raw mut value_lower),
-            string::end(&raw mut value_lower),
-            string::begin(&raw mut value_lower),
+            string::begin(value_lower),
+            string::end(value_lower),
+            string::begin(value_lower),
             IsTruthyFlagValue_Lambda { _empty: 0 },
         );
-        return !(op_eq_i8_char_traits_i8_allocator_i8(&raw const value_lower, c"false".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(&raw const value_lower, c"no".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(&raw const value_lower, c"off".as_ptr()));
+        return !(op_eq_i8_char_traits_i8_allocator_i8(value_lower, c"false".as_ptr())
+            || op_eq_i8_char_traits_i8_allocator_i8(value_lower, c"no".as_ptr())
+            || op_eq_i8_char_traits_i8_allocator_i8(value_lower, c"off".as_ptr()));
     }
     true
 }

@@ -210,7 +210,7 @@ impl NodeRanges {
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, range);
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -247,7 +247,7 @@ impl NodeRanges {
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, range);
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -278,7 +278,7 @@ impl NodeRanges {
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, new_range);
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(t_2.live(), c"[ranges] Union update in Block b".as_ptr() as *const [i8; 33]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c" to: ".as_ptr() as *const [i8; 6]), &raw const new_range) as *mut ostream, Some(endl_i8_char_traits_i8))
                 };
@@ -360,7 +360,7 @@ impl NodeRanges {
                 if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                     if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                         {
-                            rt::large_temp!(t_1, StdoutStream);
+                            rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
                             ostream::__Cr_op_shl_fn_54236(
                                 op_shl_StdoutStream_u32_0(
@@ -408,7 +408,7 @@ impl NodeRanges {
         if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_u32_0(
@@ -456,7 +456,7 @@ impl NodeRanges {
         if current_range.is_null() {
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -486,7 +486,7 @@ impl NodeRanges {
         } else if !narrowed_range.is_empty() {
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d17ec(t_2.live(), c"[ranges] Narrow update in Block b".as_ptr() as *const [i8; 34]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c", to: ".as_ptr() as *const [i8; 7]), &raw const narrowed_range) as *mut ostream, Some(endl_i8_char_traits_i8))
                 };
@@ -494,7 +494,7 @@ impl NodeRanges {
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, narrowed_range);
         } else if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
             {
-                rt::large_temp!(t_3, StdoutStream);
+                rt::temp!(t_3, StdoutStream);
                 StdoutStream::ctor(t_3.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Range_0(
@@ -5081,7 +5081,7 @@ impl RangeProcessor {
         }
         if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_u32_0(
@@ -5111,7 +5111,7 @@ impl RangeProcessor {
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -5130,7 +5130,7 @@ impl RangeProcessor {
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -5146,7 +5146,7 @@ impl RangeProcessor {
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_4, StdoutStream);
+                    rt::temp!(t_4, StdoutStream);
                     StdoutStream::ctor(t_4.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -5162,7 +5162,7 @@ impl RangeProcessor {
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_Range_0(
@@ -5179,7 +5179,7 @@ impl RangeProcessor {
             if !range.op_eq(widened) {
                 if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                     {
-                        rt::large_temp!(t_6, StdoutStream);
+                        rt::temp!(t_6, StdoutStream);
                         StdoutStream::ctor(t_6.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(
@@ -5195,7 +5195,7 @@ impl RangeProcessor {
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
-                    rt::large_temp!(t_7, StdoutStream);
+                    rt::temp!(t_7, StdoutStream);
                     StdoutStream::ctor(t_7.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_u32_0(

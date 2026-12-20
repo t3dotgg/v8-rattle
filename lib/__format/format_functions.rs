@@ -46,9 +46,9 @@ use crate::test_::shared::copies::lib::__optional::optional::optional_locale;
 pub unsafe fn make_format_args_format_context_const_i8_array(
     __args: *const [i8; 1],
 ) -> __format_arg_store_format_context_const_i8_array {
-    let mut v_1 = rt::room!(__format_arg_store_format_context_const_i8_array);
-    __format_arg_store_format_context_const_i8_array::ctor(&raw mut v_1, __args);
-    v_1
+    rt::local!(v_1, __format_arg_store_format_context_const_i8_array);
+    __format_arg_store_format_context_const_i8_array::ctor(v_1, __args);
+    *v_1
 }
 
 #[inline]
@@ -413,7 +413,7 @@ pub unsafe fn vformat_void(ret: *mut string, __fmt: string_view, __args: basic_f
         string::__Cr_ctor_string_ref_c350e(ret, optional_string::__Cr_op_deref_8257c(&raw mut result));
         return;
     }
-    rt::large!(buffer, __allocating_buffer_i8);
+    rt::local!(buffer, __allocating_buffer_i8);
     __allocating_buffer_i8::ctor(buffer);
     let ___buffer = rt::guard(buffer);
     vformat_to_91fe(__output_buffer_i8::__make_output_iterator(buffer as *mut __output_buffer_i8), __fmt, __args);

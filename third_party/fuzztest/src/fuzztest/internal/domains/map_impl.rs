@@ -1322,7 +1322,7 @@ impl MapImpl_Lambda_4042 {
     #[inline]
     pub unsafe fn Init(ret: *mut tuple_d73d, this: *mut Self, mut prng: BitGenRef) {
         {
-            rt::large!(seed, optional_2562);
+            rt::local!(seed, optional_2562);
             DomainBase_0266::MaybeGetRandomSeed(seed, this as *mut DomainBase_0266, prng);
             let _seed = rt::guard(seed);
             if optional_2562::to_bool(seed) {
@@ -1679,7 +1679,7 @@ impl MapImpl_Lambda_4042_Init_Lambda {
         inner_3: *mut OneOfImpl_bebd,
     ) {
         {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             VariantOfImpl_fd79::Init(t_1.p(), inner, *(*this).prng);
             tuple_d73d::ctor_1d01(
                 ret,
@@ -6549,7 +6549,7 @@ pub unsafe fn NamedMap_Lambda_1ce7(
     inner: *mut AggregateOfImpl_NumType_1_7ad2,
 ) {
     {
-        rt::large_temp!(t_1, AggregateOfImpl_NumType_1_7ad2);
+        rt::temp!(t_1, AggregateOfImpl_NumType_1_7ad2);
         MapImpl_Lambda_e38c::ctor_string_view(ret, name, mapper, {
             AggregateOfImpl_NumType_1_7ad2::internal_ctor_AggregateOfImpl_NumType_1_7ad2_ref_f6408(t_1.p(), inner);
             t_1.live()
@@ -6566,9 +6566,9 @@ pub unsafe fn NamedMap_Lambda_9382(
     inner_5: *mut MapImpl_Lambda_InRangeImpl_i32,
 ) {
     {
-        rt::large_temp!(t_1, InRangeImpl_i32);
-        rt::large_temp!(t_2, InRangeImpl_i32);
-        rt::large_temp!(t_3, MapImpl_Lambda_InRangeImpl_i32);
+        rt::temp!(t_1, InRangeImpl_i32);
+        rt::temp!(t_2, InRangeImpl_i32);
+        rt::temp!(t_3, MapImpl_Lambda_InRangeImpl_i32);
         MapImpl_Lambda_8872::ctor_string_view(
             ret,
             name,
@@ -6601,7 +6601,7 @@ pub unsafe fn NamedMap_Lambda_6c1e(
     inner_5: *mut ElementOfImpl_Nullability,
 ) {
     {
-        rt::large_temp!(t_1, VariantOfImpl_53a7);
+        rt::temp!(t_1, VariantOfImpl_53a7);
         rt::temp!(t_2, ElementOfImpl_SharedFlag);
         rt::temp!(t_3, ElementOfImpl_Nullability);
         MapImpl_Lambda_3383::ctor_string_view(
@@ -6633,9 +6633,9 @@ pub unsafe fn NamedMap_Lambda_f65c(
     inner_5: *mut OneOfImpl_bebd,
 ) {
     {
-        rt::large_temp!(t_1, VariantOfImpl_fd79);
+        rt::temp!(t_1, VariantOfImpl_fd79);
         rt::temp!(t_3, ArbitraryImpl_bool);
-        rt::large_temp!(t_2, OneOfImpl_bebd);
+        rt::temp!(t_2, OneOfImpl_bebd);
         MapImpl_Lambda_4042::ctor_string_view(
             ret,
             name,
@@ -6663,7 +6663,7 @@ pub unsafe fn NamedMap_Lambda_4846(
     inner: *mut VariantOfImpl_8c94,
 ) {
     {
-        rt::large_temp!(t_1, VariantOfImpl_8c94);
+        rt::temp!(t_1, VariantOfImpl_8c94);
         MapImpl_Lambda_5faa::ctor_string_view(ret, name, mapper, {
             VariantOfImpl_8c94::internal_ctor_VariantOfImpl_8c94_ref_2c6f5(t_1.p(), inner);
             t_1.live()

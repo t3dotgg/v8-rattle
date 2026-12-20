@@ -480,7 +480,7 @@ impl CodeGenerator {
                 block,
             );
             if FlagValues::code_comments.to_bool() && !InstructionBlock::omitted_by_jump_threading(block) {
-                rt::large!(buffer, ostringstream);
+                rt::local!(buffer, ostringstream);
                 ostringstream::ctor(buffer);
                 let _buffer = rt::guard(buffer);
                 op_shl_char_traits_i8_i8_ptr(
@@ -718,9 +718,9 @@ impl CodeGenerator {
     }
 
     pub unsafe fn PrepareCodeOnBackground(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, local_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, local_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         let mut code = Handle_Code::new();
         if Self::BuildCodeObject(this, local_isolate).ToHandle_Code(&raw mut code) {
             (*this).code_ = MaybeHandle_Code::new_Code(LocalHeap::NewPersistentHandle_Code_Handle(
@@ -728,7 +728,7 @@ impl CodeGenerator {
                 code,
             ));
             {
-                rt::large_temp!(t_1, SmallVector_Handle_Map_8);
+                rt::temp!(t_1, SmallVector_Handle_Map_8);
                 OptimizedCompilationJob::CollectRetainedMaps(
                     t_1.p(),
                     DirectHandle_Code::new_Code(code),
@@ -765,9 +765,9 @@ impl CodeGenerator {
                 &raw mut desc,
             );
         }
-        let mut builder = rt::room!(Factory_CodeBuilder);
+        rt::local!(builder, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor_LocalIsolate_ptr(
-            &raw mut builder,
+            builder,
             local_isolate,
             &raw const desc,
             OptimizedCompilationInfo::code_kind(Self::info(this)),
@@ -779,7 +779,7 @@ impl CodeGenerator {
                         Factory_CodeBuilder::set_parameter_count(
                             Factory_CodeBuilder::set_inlined_bytecode_size(
                                 Factory_CodeBuilder::set_builtin(
-                                    &raw mut builder,
+                                    builder,
                                     OptimizedCompilationInfo::builtin(Self::info(this)),
                                 ),
                                 OptimizedCompilationInfo::inlined_bytecode_size(Self::info(this)),
@@ -795,15 +795,15 @@ impl CodeGenerator {
             OptimizedCompilationInfo::osr_offset(Self::info(this)),
         );
         if OptimizedCompilationInfo::function_context_specializing(Self::info(this)) {
-            Factory_CodeBuilder::set_is_context_specialized(&raw mut builder);
+            Factory_CodeBuilder::set_is_context_specialized(builder);
         }
         if CodeKindUsesDeoptimizationData(OptimizedCompilationInfo::code_kind(Self::info(this))) {
             Factory_CodeBuilder::set_deoptimization_data(
-                &raw mut builder,
+                builder,
                 Self::GenerateDeoptimizationData(this, local_isolate),
             );
         }
-        let maybe_code = Factory_CodeBuilder::TryBuild(&raw mut builder);
+        let maybe_code = Factory_CodeBuilder::TryBuild(builder);
         let mut code = Handle_Code::new();
         if !maybe_code.ToHandle_Code(&raw mut code) {
             let this_2 = Self::masm(this) as *mut AssemblerBase;
@@ -845,18 +845,15 @@ impl CodeGenerator {
     }
 
     pub unsafe fn RecordSafepoint(this: *mut Self, references: *mut ReferenceMap, pc_offset: i32) {
-        let mut safepoint = rt::room!(SafepointTableBuilder_Safepoint);
+        rt::local!(safepoint, SafepointTableBuilder_Safepoint);
         SafepointTableBuilder::DefineSafepoint(
-            &raw mut safepoint,
+            safepoint,
             Self::safepoints(this),
             Self::masm(this) as *mut Assembler,
             pc_offset,
         );
-        let _safepoint = rt::guard(&raw mut safepoint);
-        SafepointTableBuilder_Safepoint::DefineTaggedStackSlots(
-            &raw mut safepoint,
-            Frame::tagged_slots(Self::frame(this)),
-        );
+        let _safepoint = rt::guard(safepoint);
+        SafepointTableBuilder_Safepoint::DefineTaggedStackSlots(safepoint, Frame::tagged_slots(Self::frame(this)));
         let frame_header_offset = Frame::GetFixedSlotCount(Self::frame(this));
         let range_1: *const InstructionOperandVector = ReferenceMap::reference_operands(references);
         for operand in
@@ -872,7 +869,7 @@ impl CodeGenerator {
                 if index < frame_header_offset {
                     continue;
                 }
-                SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(&raw mut safepoint, index);
+                SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(safepoint, index);
             }
         }
     }
@@ -1252,7 +1249,7 @@ impl CodeGenerator {
                     return;
                 }
             }
-            rt::large!(buffer, ostringstream);
+            rt::local!(buffer, ostringstream);
             ostringstream::ctor(buffer);
             let _buffer = rt::guard(buffer);
             op_shl_char_traits_i8_i8_ptr(buffer as *mut ostream, c"-- ".as_ptr());

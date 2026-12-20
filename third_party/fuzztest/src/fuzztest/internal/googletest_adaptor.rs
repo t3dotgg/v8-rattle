@@ -71,13 +71,12 @@ impl GTest_TestAdaptor {
         *ret = vector_string::__Cr_new_5aa64();
         let _result = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_const_TestInfo_ptr);
-            GetRegisteredTests(&raw mut range_1);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for test in rt::values(
-                vector_const_TestInfo_ptr::begin(&raw mut range_1).__i_,
-                vector_const_TestInfo_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_const_TestInfo_ptr);
+            GetRegisteredTests(range_1);
+            let ___range2 = rt::guard(range_1);
+            for test in
+                rt::values(vector_const_TestInfo_ptr::begin(range_1).__i_, vector_const_TestInfo_ptr::end(range_1).__i_)
+            {
                 if !TestInfo::should_run(test) {
                     continue;
                 }
@@ -127,7 +126,7 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
     configuration: *const Configuration,
     crashing_input_path: string_view,
 ) {
-    rt::large!(fixture_factory, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
+    rt::local!(fixture_factory, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
     (*fixture_factory).argc = argc;
     (*fixture_factory).argv = argv;
     (*fixture_factory).test = test;
@@ -135,7 +134,7 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
     let _fixture_factory = rt::guard(fixture_factory);
     if crashing_input_path.__Cr_empty_const_13357() {
         {
-            rt::large_temp!(t_1, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
+            rt::temp!(t_1, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
             testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53(
                 string::c_str(FuzzTest::suite_name(test)),
                 string::c_str(FuzzTest::test_name(test)),
@@ -151,14 +150,14 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
         };
         return;
     }
-    let mut regression_test_name = rt::room!(StatusOr_string);
+    rt::local!(regression_test_name, StatusOr_string);
     RegressionTestNameForCrashingInput(
-        &raw mut regression_test_name,
+        regression_test_name,
         string::to_string_view(FuzzTest::test_name(test)),
         crashing_input_path,
     );
-    let _regression_test_name = rt::guard(&raw mut regression_test_name);
-    if !StatusOr_string::ok(&raw const regression_test_name) {
+    let _regression_test_name = rt::guard(regression_test_name);
+    if !StatusOr_string::ok(regression_test_name) {
         {
             rt::temp!(t_2, LogMessage);
             ctor_i8_ptr_i32_WarningTag(
@@ -180,16 +179,16 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
                     ),
                     c"Status: ".as_ptr() as *const [i8; 9],
                 ),
-                StatusOr_string::status_const(&raw const regression_test_name),
+                StatusOr_string::status_const(regression_test_name),
             ));
         }
         return;
     }
     {
-        rt::large_temp!(t_3, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
+        rt::temp!(t_3, RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda);
         testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53(
             string::c_str(FuzzTest::suite_name(test)),
-            string::c_str(OperatorBase_string::op_arrow(&raw const regression_test_name as *const OperatorBase_string)),
+            string::c_str(OperatorBase_string::op_arrow(regression_test_name as *const OperatorBase_string)),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             string::c_str(FuzzTest::file(test)),
@@ -209,7 +208,7 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
     configuration: *const Configuration,
     crashing_input_path: string_view,
 ) {
-    rt::large!(fixture_factory, RegisterFuzzTestAsGTest_Test_Lambda);
+    rt::local!(fixture_factory, RegisterFuzzTestAsGTest_Test_Lambda);
     (*fixture_factory).argc = argc;
     (*fixture_factory).argv = argv;
     (*fixture_factory).test = test;
@@ -217,7 +216,7 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
     let _fixture_factory = rt::guard(fixture_factory);
     if crashing_input_path.__Cr_empty_const_13357() {
         {
-            rt::large_temp!(t_1, RegisterFuzzTestAsGTest_Test_Lambda);
+            rt::temp!(t_1, RegisterFuzzTestAsGTest_Test_Lambda);
             testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
                 string::c_str(FuzzTest::suite_name(test)),
                 string::c_str(FuzzTest::test_name(test)),
@@ -233,14 +232,14 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
         };
         return;
     }
-    let mut regression_test_name = rt::room!(StatusOr_string);
+    rt::local!(regression_test_name, StatusOr_string);
     RegressionTestNameForCrashingInput(
-        &raw mut regression_test_name,
+        regression_test_name,
         string::to_string_view(FuzzTest::test_name(test)),
         crashing_input_path,
     );
-    let _regression_test_name = rt::guard(&raw mut regression_test_name);
-    if !StatusOr_string::ok(&raw const regression_test_name) {
+    let _regression_test_name = rt::guard(regression_test_name);
+    if !StatusOr_string::ok(regression_test_name) {
         {
             rt::temp!(t_2, LogMessage);
             ctor_i8_ptr_i32_WarningTag(
@@ -262,16 +261,16 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
                     ),
                     c"Status: ".as_ptr() as *const [i8; 9],
                 ),
-                StatusOr_string::status_const(&raw const regression_test_name),
+                StatusOr_string::status_const(regression_test_name),
             ));
         }
         return;
     }
     {
-        rt::large_temp!(t_3, RegisterFuzzTestAsGTest_Test_Lambda);
+        rt::temp!(t_3, RegisterFuzzTestAsGTest_Test_Lambda);
         testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
             string::c_str(FuzzTest::suite_name(test)),
-            string::c_str(OperatorBase_string::op_arrow(&raw const regression_test_name as *const OperatorBase_string)),
+            string::c_str(OperatorBase_string::op_arrow(regression_test_name as *const OperatorBase_string)),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             string::c_str(FuzzTest::file(test)),
@@ -345,7 +344,7 @@ impl RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda {
 impl RegisterFuzzTestAsGTest_Test_Lambda {
     #[inline]
     pub unsafe fn call(this: *mut Self) -> *mut Test {
-        rt::large_temp!(t_2, Configuration);
+        rt::temp!(t_2, Configuration);
         let p_1 = rt::operator_new(size_of::<GTest_TestAdaptor>()) as *mut GTest_TestAdaptor;
         GTest_TestAdaptor::ctor(p_1, (*this).test, (*this).argc, (*this).argv, {
             Configuration::internal_ctor_Configuration_ref_77277(t_2.p(), &raw mut (*this).configuration);
@@ -358,7 +357,7 @@ impl RegisterFuzzTestAsGTest_Test_Lambda {
 impl RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda {
     #[inline]
     pub unsafe fn call(this: *mut Self) -> *mut GTest_TestAdaptor {
-        rt::large_temp!(t_2, Configuration);
+        rt::temp!(t_2, Configuration);
         let p_1 = rt::operator_new(size_of::<GTest_TestAdaptor>()) as *mut GTest_TestAdaptor;
         GTest_TestAdaptor::ctor(p_1, (*this).test, (*this).argc, (*this).argv, {
             Configuration::internal_ctor_Configuration_ref_77277(t_2.p(), &raw mut (*this).configuration);
@@ -387,25 +386,21 @@ pub unsafe fn RegisterSeparateRegressionTestForEachCrashingInput_GTest_TestAdapt
     if !(*configuration).reproduce_findings_as_separate_tests {
         return;
     }
-    let mut corpus_database = rt::room!(CorpusDatabase);
-    CorpusDatabase::ctor(&raw mut corpus_database, configuration);
-    let _corpus_database = rt::guard(&raw mut corpus_database);
-    let mut crash_inputs = rt::room!(vector_string);
+    rt::local!(corpus_database, CorpusDatabase);
+    CorpusDatabase::ctor(corpus_database, configuration);
+    let _corpus_database = rt::guard(corpus_database);
+    rt::local!(crash_inputs, vector_string);
     {
         rt::temp!(t_1, string);
         FuzzTest::full_name(t_1.p(), test);
-        CorpusDatabase::GetCrashingInputsIfAny(
-            &raw mut crash_inputs,
-            &raw const corpus_database,
-            string::to_string_view(t_1.live()),
-        );
+        CorpusDatabase::GetCrashingInputsIfAny(crash_inputs, corpus_database, string::to_string_view(t_1.live()));
     }
-    let _crash_inputs = rt::guard(&raw mut crash_inputs);
+    let _crash_inputs = rt::guard(crash_inputs);
     for input in rt::each(
-        vector_string::__Cr_begin_const_912fb(&raw const crash_inputs).__i_,
-        vector_string::__Cr_end_const_a4519(&raw const crash_inputs).__i_,
+        vector_string::__Cr_begin_const_912fb(crash_inputs).__i_,
+        vector_string::__Cr_end_const_a4519(crash_inputs).__i_,
     ) {
-        rt::large!(updated_configuration, Configuration);
+        rt::local!(updated_configuration, Configuration);
         Configuration::internal_ctor_Configuration_ref_01bc5(updated_configuration, configuration);
         let _updated_configuration = rt::guard(updated_configuration);
         optional_string::__Cr_op_assign_string_ref_0_string_ref_444_8a336(
@@ -431,25 +426,21 @@ pub unsafe fn RegisterSeparateRegressionTestForEachCrashingInput_Test(
     if !(*configuration).reproduce_findings_as_separate_tests {
         return;
     }
-    let mut corpus_database = rt::room!(CorpusDatabase);
-    CorpusDatabase::ctor(&raw mut corpus_database, configuration);
-    let _corpus_database = rt::guard(&raw mut corpus_database);
-    let mut crash_inputs = rt::room!(vector_string);
+    rt::local!(corpus_database, CorpusDatabase);
+    CorpusDatabase::ctor(corpus_database, configuration);
+    let _corpus_database = rt::guard(corpus_database);
+    rt::local!(crash_inputs, vector_string);
     {
         rt::temp!(t_1, string);
         FuzzTest::full_name(t_1.p(), test);
-        CorpusDatabase::GetCrashingInputsIfAny(
-            &raw mut crash_inputs,
-            &raw const corpus_database,
-            string::to_string_view(t_1.live()),
-        );
+        CorpusDatabase::GetCrashingInputsIfAny(crash_inputs, corpus_database, string::to_string_view(t_1.live()));
     }
-    let _crash_inputs = rt::guard(&raw mut crash_inputs);
+    let _crash_inputs = rt::guard(crash_inputs);
     for input in rt::each(
-        vector_string::__Cr_begin_const_912fb(&raw const crash_inputs).__i_,
-        vector_string::__Cr_end_const_a4519(&raw const crash_inputs).__i_,
+        vector_string::__Cr_begin_const_912fb(crash_inputs).__i_,
+        vector_string::__Cr_end_const_a4519(crash_inputs).__i_,
     ) {
-        rt::large!(updated_configuration, Configuration);
+        rt::local!(updated_configuration, Configuration);
         Configuration::internal_ctor_Configuration_ref_01bc5(updated_configuration, configuration);
         let _updated_configuration = rt::guard(updated_configuration);
         optional_string::__Cr_op_assign_string_ref_0_string_ref_444_8a336(

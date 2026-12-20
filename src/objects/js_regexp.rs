@@ -793,15 +793,15 @@ impl JSRegExp {
             return optional_Flags_Flag_u32::new();
         }
         let mut value = Flags::new();
-        let mut reader = rt::room!(FlatStringReader);
+        rt::local!(reader, FlatStringReader);
         FlatStringReader::ctor(
-            &raw mut reader,
+            reader,
             isolate,
             String_::Flatten_String__DirectHandle(isolate, flags, allocation_type::kYoung),
         );
-        let _reader = rt::guard(&raw mut reader);
+        let _reader = rt::guard(reader);
         for i in 0..length {
-            let mut flag = Self::FlagFromChar(FlatStringReader::Get(&raw const reader, i as u32) as i8);
+            let mut flag = Self::FlagFromChar(FlatStringReader::Get(reader, i as u32) as i8);
             if !flag.base.base.base.base.base.has_value() {
                 return optional_Flags_Flag_u32::new();
             }
@@ -815,7 +815,7 @@ impl JSRegExp {
 
     // static
     pub unsafe fn StringFromFlags(isolate: *mut Isolate, flags: base_Flags_Flag_u32_bca5a) -> DirectHandle_String_ {
-        rt::large!(buffer, array_i8_10);
+        rt::local!(buffer, array_i8_10);
         DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             Self::FlagsToString(flags, buffer),

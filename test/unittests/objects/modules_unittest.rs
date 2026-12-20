@@ -86,9 +86,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 pub unsafe fn ModuleOrigin(resource_name: Local_Value, isolate: *mut Isolate) -> ScriptOrigin {
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         resource_name,
         0,
         0,
@@ -100,7 +100,7 @@ pub unsafe fn ModuleOrigin(resource_name: Local_Value, isolate: *mut Isolate) ->
         true,
         Local_Data::new(),
     );
-    origin
+    *origin
 }
 
 pub static dep1_global: rt::Global<Global_Module> = rt::Global::zeroed();
@@ -209,9 +209,9 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -325,9 +325,9 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         }
         // Instantiation should fail.
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local_Module::op_arrow(&raw const module),
@@ -339,10 +339,10 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
                 V8_Fatal,
                 c"module->InstantiateModule(context(), ResolveCallback).IsNothing()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"boom".as_ptr()
@@ -415,9 +415,9 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         }
         // Instantiation should fail because a sub-module fails to resolve.
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_2 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local_Module::op_arrow(&raw const module),
@@ -429,10 +429,10 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
                 V8_Fatal,
                 c"module->InstantiateModule(context(), ResolveCallback).IsNothing()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"boom".as_ptr()
@@ -447,7 +447,7 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"Module::kUninstantiated == module->GetStatus()");
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         PersistentBase_Module::Reset(dep1_global.p() as *mut PersistentBase_Module);
     }
 }
@@ -665,9 +665,9 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
         let prev_import_attributes: bool = (*v8_flags.p()).harmony_import_attributes.to_bool();
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -903,7 +903,7 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"42 == res->Int32Value(context()).FromJust()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).harmony_import_attributes, prev_import_attributes);
         PersistentBase_Module::Reset(fooModule_global.p() as *mut PersistentBase_Module);
         PersistentBase_Module::Reset(barModule_global.p() as *mut PersistentBase_Module);
@@ -1007,9 +1007,9 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // root1.js
         let mut root = Local_Module::new();
         {
@@ -1103,9 +1103,9 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
         }
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local_Module::op_arrow(&raw const root),
@@ -1117,10 +1117,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
                 V8_Fatal,
                 c"root->InstantiateModule(context(), ResolveCallback).IsNothing()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"boom".as_ptr()
@@ -1178,9 +1178,9 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
         }
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_2 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local_Module::op_arrow(&raw const root),
@@ -1192,10 +1192,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
                 V8_Fatal,
                 c"root->InstantiateModule(context(), ResolveCallback).IsNothing()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 !Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"boom".as_ptr()
@@ -1253,9 +1253,9 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
         }
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_3 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_3 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local_Module::op_arrow(&raw const root),
@@ -1267,10 +1267,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
                 V8_Fatal,
                 c"root->InstantiateModule(context(), ResolveCallback).IsNothing()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"boom".as_ptr()
@@ -1442,9 +1442,9 @@ impl ModuleTest_ModuleEvaluation_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let source_text = v8_TestWithIsolate::NewString(
             this as *mut v8_TestWithIsolate,
             c"import 'Object.expando = 5';import 'Object.expando *= 2';".as_ptr(),
@@ -1522,7 +1522,7 @@ impl ModuleTest_ModuleEvaluation_Test {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"10 == res->Int32Value(context()).FromJust()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -1622,9 +1622,9 @@ impl ModuleTest_ModuleEvaluationError1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let source_text = v8_TestWithIsolate::NewString(
             this as *mut v8_TestWithIsolate,
             c"Object.x = (Object.x || 0) + 1; throw 'boom';".as_ptr(),
@@ -1672,9 +1672,9 @@ impl ModuleTest_ModuleEvaluationError1_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             let mut result = MaybeLocal_Value::new_Promise_MaybeLocal_Promise(Module::Evaluate(
                 Local_Module::op_arrow(&raw const module),
                 TestWithContext::context(this as *const TestWithContext),
@@ -1707,7 +1707,7 @@ impl ModuleTest_ModuleEvaluationError1_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"1 == res->Int32Value(context()).FromJust()");
-            rt::check!(!TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise: Local_Promise = MaybeLocal_Value::ToLocalChecked(&raw mut result).As_Promise();
             let _cmp = CmpEQImpl_PromiseState_PromiseState(
                 Promise::State(Local_Promise::op_arrow(&raw const promise)),
@@ -1721,9 +1721,9 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             rt::check!(_cmp, V8_Fatal, c"promise->Result() == module->GetException()");
         }
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_2 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_2 = rt::guard(inner_try_catch);
             let mut result = MaybeLocal_Value::new_Promise_MaybeLocal_Promise(Module::Evaluate(
                 Local_Module::op_arrow(&raw const module),
                 TestWithContext::context(this as *const TestWithContext),
@@ -1756,7 +1756,7 @@ impl ModuleTest_ModuleEvaluationError1_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"1 == res->Int32Value(context()).FromJust()");
-            rt::check!(!TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise: Local_Promise = MaybeLocal_Value::ToLocalChecked(&raw mut result).As_Promise();
             let _cmp = CmpEQImpl_PromiseState_PromiseState(
                 Promise::State(Local_Promise::op_arrow(&raw const promise)),
@@ -1769,7 +1769,7 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"promise->Result() == module->GetException()");
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -1934,9 +1934,9 @@ impl ModuleTest_ModuleEvaluationError2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let failure_text = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"throw 'boom';".as_ptr());
         let failure_origin = ModuleOrigin(
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
@@ -1984,9 +1984,9 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == failure_module->GetStatus()");
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             let mut result = MaybeLocal_Value::new_Promise_MaybeLocal_Promise(Module::Evaluate(
                 Local_Module::op_arrow(&raw const failure_module),
                 TestWithContext::context(this as *const TestWithContext),
@@ -2008,7 +2008,7 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
             );
-            rt::check!(!TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise: Local_Promise = MaybeLocal_Value::ToLocalChecked(&raw mut result).As_Promise();
             let _cmp = CmpEQImpl_PromiseState_PromiseState(
                 Promise::State(Local_Promise::op_arrow(&raw const promise)),
@@ -2071,9 +2071,9 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == dependent_module->GetStatus()");
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_2 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_2 = rt::guard(inner_try_catch);
             let mut result = MaybeLocal_Value::new_Promise_MaybeLocal_Promise(Module::Evaluate(
                 Local_Module::op_arrow(&raw const dependent_module),
                 TestWithContext::context(this as *const TestWithContext),
@@ -2100,7 +2100,7 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                 &Module::GetException(Local_Module::op_arrow(&raw const failure_module)),
             );
             rt::check!(_cmp, V8_Fatal, c"exception == failure_module->GetException()");
-            rt::check!(!TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise: Local_Promise = MaybeLocal_Value::ToLocalChecked(&raw mut result).As_Promise();
             let _cmp = CmpEQImpl_PromiseState_PromiseState(
                 Promise::State(Local_Promise::op_arrow(&raw const promise)),
@@ -2124,7 +2124,7 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                 c"failure_module->GetException()->StrictEquals(NewString(\"boom\"))"
             );
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         PersistentBase_Module::Reset(failure_module_global.p() as *mut PersistentBase_Module);
         PersistentBase_Module::Reset(dependent_module_global.p() as *mut PersistentBase_Module);
     }
@@ -2226,9 +2226,9 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 17] = [
             rt::EMPTY.as_ptr(),
             c"var a = 1".as_ptr(),
@@ -2339,7 +2339,7 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
                 c"promise_too->Result()->IsUndefined()"
             );
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -2439,9 +2439,9 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 16] = [
             c"'gaga'; ".as_ptr(),
             c"'gaga'; var a = 1".as_ptr(),
@@ -2550,7 +2550,7 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
                 c"promise_too->Result()->IsUndefined()"
             );
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -2649,9 +2649,9 @@ impl ModuleTest_ModuleNamespace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let ReferenceError = MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
             Local_Value::op_arrow(&v8_TestWithIsolate::RunJS(
                 this as *mut v8_TestWithIsolate,
@@ -2763,9 +2763,9 @@ impl ModuleTest_ModuleNamespace_Test {
         rt::check!(Value::IsUndefined(Local_Value::op_arrow(&raw const a)), V8_Fatal, c"a->IsUndefined()");
         // getb
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             let getb = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const nsobj),
                 TestWithContext::context(this as *const TestWithContext),
@@ -2786,10 +2786,10 @@ impl ModuleTest_ModuleNamespace_Test {
                 V8_Fatal,
                 c"getb.As<v8::Function>()->Call(context(), getb, 0, nullptr).IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::InstanceOf(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     TestWithContext::context(this as *const TestWithContext),
                     ReferenceError
                 )),
@@ -2799,9 +2799,9 @@ impl ModuleTest_ModuleNamespace_Test {
         }
         // radio
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch_2 = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&raw const nsobj),
@@ -2815,10 +2815,10 @@ impl ModuleTest_ModuleNamespace_Test {
                 V8_Fatal,
                 c"nsobj->Get(context(), NewString(\"radio\")).IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::InstanceOf(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     TestWithContext::context(this as *const TestWithContext),
                     ReferenceError
                 )),
@@ -2833,7 +2833,7 @@ impl ModuleTest_ModuleNamespace_Test {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"gaga".as_ptr())),
         ));
         rt::check!(Value::IsUndefined(Local_Value::op_arrow(&raw const gaga)), V8_Fatal, c"gaga->IsUndefined()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let _cmp = CmpEQImpl_Status_Status(
             Module::kInstantiated,
             Module::GetStatus(Local_Module::op_arrow(&raw const module)),
@@ -2916,7 +2916,7 @@ impl ModuleTest_ModuleNamespace_Test {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"4 == gaga->Int32Value(context()).FromJust()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -3016,9 +3016,9 @@ impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] =
             [c"await 42".as_ptr(), c"import 'await 42';".as_ptr(), c"import '42'; import 'await 42';".as_ptr()];
         for src in rt::values_in(&raw const sources) {
@@ -3084,7 +3084,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
                 V8_Fatal,
                 c"promise->Result()->IsUndefined()"
             );
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
     }
 }
@@ -3192,9 +3192,9 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             c"import '42'; import 'await 42; throw \"boom\";';".as_ptr(),
         ];
         for src in rt::values_in(&raw const sources) {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             let source_text = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, src);
             let origin = ModuleOrigin(
                 Local_Value::new_String_(v8_TestWithIsolate::NewString(
@@ -3270,7 +3270,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
                 V8_Fatal,
                 c"module->GetException()->StrictEquals(NewString(\"boom\"))"
             );
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
     }
 }
@@ -3369,9 +3369,9 @@ pub unsafe fn DoHostImportModuleDynamically(data: Local_Data) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let resolver = PersistentBase_Resolver::Get(&raw const (*import_data_.op_arrow()).resolver.base, isolate);
     let realm = PersistentBase_Context::Get(&raw const (*import_data_.op_arrow()).context.base, isolate);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, realm);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, realm);
+    let _context_scope = rt::guard(context_scope);
     if (*import_data_.op_arrow()).should_resolve {
         Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
             Local_Resolver::op_arrow(&raw const resolver),
@@ -3523,9 +3523,9 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Some(HostImportModuleDynamicallyCallbackResolve_plain),
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] = [
             c"await import('foo');".as_ptr(),
             c"import 'await import(\"foo\");';".as_ptr(),
@@ -3587,7 +3587,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
                 Promise::kPending,
             );
             rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
             Isolate::PerformMicrotaskCheckpoint(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
             let _cmp = CmpEQImpl_PromiseState_PromiseState(
                 Promise::State(Local_Promise::op_arrow(&raw const promise)),
@@ -3706,9 +3706,9 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Some(HostImportModuleDynamicallyCallbackReject_plain),
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] = [
             c"await import('foo');".as_ptr(),
             c"import 'await import(\"foo\");';".as_ptr(),
@@ -3770,7 +3770,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
                 Promise::kPending,
             );
             rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
             Isolate::PerformMicrotaskCheckpoint(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
             let _cmp =
                 CmpEQImpl_Status_Status(Module::kErrored, Module::GetStatus(Local_Module::op_arrow(&raw const module)));
@@ -3802,7 +3802,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
                 V8_Fatal,
                 c"module->GetException()->StrictEquals(NewString(\"boom\"))"
             );
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
     }
 }
@@ -3905,9 +3905,9 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
                 this as *const TestWithContext,
@@ -3969,8 +3969,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
             V8_Fatal,
             c"module->Evaluate(context()).IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         let _cmp =
             CmpEQImpl_Status_Status(Module::GetStatus(Local_Module::op_arrow(&raw const module)), Module::kErrored);
         rt::check!(_cmp, V8_Fatal, c"module->GetStatus() == Module::kErrored");
@@ -4100,9 +4100,9 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
                 this as *const TestWithContext,
@@ -4183,15 +4183,15 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
             Promise::kPending,
         );
         rt::check!(_cmp, V8_Fatal, c"promise->State() == Promise::PromiseState::kPending");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-        rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
         Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
             Local_Resolver::op_arrow(&raw const eval_promise),
             TestWithContext::context(this as *const TestWithContext),
             Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
         ));
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         let _cmp = CmpEQImpl_PromiseState_PromiseState(
             Promise::State(Local_Promise::op_arrow(&raw const promise)),
             Promise::kPending,
@@ -4760,10 +4760,10 @@ pub unsafe fn ResolveSourceReturnObject(
 ) -> MaybeLocal_Object {
     let isolate = Isolate::GetCurrent();
     rt::check!(!specifier.base.base.IsEmpty(), V8_Fatal, c"!specifier.IsEmpty()");
-    let mut specifier_utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut specifier_utf8, isolate, Local_Value::new_String_(specifier));
-    let _specifier_utf8 = rt::guard(&raw mut specifier_utf8);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"my-mod".as_ptr(), String__Utf8Value::op_deref(&raw mut specifier_utf8)));
+    rt::local!(specifier_utf8, String__Utf8Value);
+    String__Utf8Value::ctor(specifier_utf8, isolate, Local_Value::new_String_(specifier));
+    let _specifier_utf8 = rt::guard(specifier_utf8);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"my-mod".as_ptr(), String__Utf8Value::op_deref(specifier_utf8)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"my-mod\", *specifier_utf8)");
     let _cmp = CmpEQImpl_i32_i32(0, FixedArray::Length(Local_FixedArray::op_arrow(&raw const import_attributes)));
     rt::check!(_cmp, V8_Fatal, c"0 == import_attributes->Length()");
@@ -4819,18 +4819,18 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let url = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"www.google.com".as_ptr());
         let source_text = v8_TestWithIsolate::NewString(
             this as *mut v8_TestWithIsolate,
             c"import source modSource from 'my-mod';".as_ptr(),
         );
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(url),
             0,
             0,
@@ -4844,7 +4844,7 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -4997,9 +4997,9 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
+        let _f = rt::guard(f);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         // A module with both a source phase import and an evaluation phase import.
         // The evaluation phase import will fail to resolve, triggering ResetGraph
@@ -5009,9 +5009,9 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
             this as *mut v8_TestWithIsolate,
             c"import source modSource from 'source-mod';import val from 'eval-mod';".as_ptr(),
         );
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(url),
             0,
             0,
@@ -5025,7 +5025,7 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -5587,9 +5587,9 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -5735,7 +5735,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
             Promise::kFulfilled,
         );
         rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kFulfilled");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let _cmp = CmpEQImpl_i32_i32(
             42,
             Maybe_i32::ToChecked(&Value::Int32Value(
@@ -5927,9 +5927,9 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -5967,14 +5967,14 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
         }
         // Instantiation should fail and the callback should only be called once.
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local_Module::op_arrow(&raw const module), TestWithContext::context(this as *const TestWithContext), Some(ResolveModuleByIndexFailureCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain)).IsNothing(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexFailureCallback, ResolveSourceByIndexUnreachableCallback) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"module 0 not found".as_ptr()
@@ -5989,7 +5989,7 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"Module::kUninstantiated == module->GetStatus()");
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -6146,9 +6146,9 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
         let prev_import_attributes: bool = (*v8_flags.p()).js_source_phase_imports.to_bool();
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_source_phase_imports, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -6186,14 +6186,14 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
         }
         // Instantiation should fail and the callback should only be called once.
         {
-            let mut inner_try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _inner_try_catch = rt::guard(&raw mut inner_try_catch);
+            rt::local!(inner_try_catch, TryCatch);
+            TryCatch::ctor(inner_try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local_Module::op_arrow(&raw const module), TestWithContext::context(this as *const TestWithContext), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexFailureCallback_plain)).IsNothing(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexFailureCallback) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(&raw const inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
-                    Local_Value::op_arrow(&TryCatch::Exception(&raw const inner_try_catch)),
+                    Local_Value::op_arrow(&TryCatch::Exception(inner_try_catch)),
                     Local_Value::new_String_(v8_TestWithIsolate::NewString(
                         this as *mut v8_TestWithIsolate,
                         c"module source 0 not found".as_ptr()
@@ -6208,7 +6208,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"Module::kUninstantiated == module->GetStatus()");
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_source_phase_imports, prev_import_attributes);
     }
 }
@@ -6340,9 +6340,9 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
         let prev_import_attributes: bool = (*v8_flags.p()).js_source_phase_imports.to_bool();
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_source_phase_imports, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let mut module = Local_Module::new();
         {
             let source_text = v8_TestWithIsolate::NewString(
@@ -6427,7 +6427,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
             Promise::kFulfilled,
         );
         rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kFulfilled");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let mod_ = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(
                 &Module::GetModuleNamespace(
@@ -7314,9 +7314,9 @@ impl ModuleTest_SyntheticModuleGetResourceNameInError_Test {
             V8_Fatal,
             c"module->GetResourceName()->StrictEquals(resource_name)"
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(
             Module::Evaluate(
                 Local_Module::op_arrow(&raw const module),
@@ -8014,9 +8014,9 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut defer_imports = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _defer_imports = rt::guard(&raw mut defer_imports);
+        rt::local!(defer_imports, FlagScope_bool);
+        FlagScope_bool::ctor(defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _defer_imports = rt::guard(defer_imports);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         *deferred_rejections_reported.p() = 0;
         Isolate::SetPromiseRejectCallback(
@@ -8091,9 +8091,9 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
             c"module->InstantiateModule(context(), ResolveDeferredThrowingDependency) .FromJust()"
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 !Module::Evaluate(
                     Local_Module::op_arrow(&raw const module),
@@ -8103,7 +8103,7 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
                 V8_Fatal,
                 c"!module->Evaluate(context()).IsEmpty()"
             );
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
         let _cmp = CmpEQImpl_i32_i32(1, *deferred_rejections_reported.p());
         rt::check!(_cmp, V8_Fatal, c"1 == deferred_rejections_reported");
@@ -8253,9 +8253,9 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut defer_imports = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let _defer_imports = rt::guard(&raw mut defer_imports);
+        rt::local!(defer_imports, FlagScope_bool);
+        FlagScope_bool::ctor(defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
+        let _defer_imports = rt::guard(defer_imports);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         *synthetic_unhandled_rejections.p() = 0;
         Isolate::SetPromiseRejectCallback(
@@ -8283,9 +8283,9 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
             c"synthetic ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback) .FromJust()"
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 Module::Evaluate(
                     Local_Module::op_arrow(&raw const synthetic),
@@ -8295,7 +8295,7 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
                 V8_Fatal,
                 c"synthetic->Evaluate(context()).IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         let _cmp =
             CmpEQImpl_Status_Status(Module::kErrored, Module::GetStatus(Local_Module::op_arrow(&raw const synthetic)));
@@ -8453,9 +8453,9 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda {
         // Re-entrantly evaluating a kEvaluating synthetic module via its
         // deferred namespace must fail ReadyForSyncExecution with a TypeError.
         {
-            let mut reentrant_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut reentrant_catch, isolate);
-            let _reentrant_catch = rt::guard(&raw mut reentrant_catch);
+            rt::local!(reentrant_catch, TryCatch);
+            TryCatch::ctor(reentrant_catch, isolate);
+            let _reentrant_catch = rt::guard(reentrant_catch);
             let deferred_ns: Local_Object =
                 Module::GetModuleNamespace(Local_Module::op_arrow(&raw const module), module_import_phase::kDefer)
                     .As_Object();
@@ -8473,7 +8473,7 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda {
                 V8_Fatal,
                 c"deferred_ns ->Get(context, String::NewFromUtf8Literal(isolate, \"x\")) .IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const reentrant_catch), V8_Fatal, c"reentrant_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(reentrant_catch), V8_Fatal, c"reentrant_catch.HasCaught()");
         }
         Isolate::ThrowException(
             isolate,

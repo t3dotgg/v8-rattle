@@ -13622,7 +13622,7 @@ pub unsafe fn op_shl_StandardCharacterSet(os: *mut ostream, val: StandardCharact
 }
 
 pub unsafe fn RegExpBytecodeDisassembleSingle(code_base: *const u8, mut pc: *const u8) {
-    rt::large!(os, StdoutStream);
+    rt::local!(os, StdoutStream);
     StdoutStream::ctor(os);
     let _os = rt::guard(os);
     let mut no_gc = DisallowGarbageCollection::new();

@@ -22,7 +22,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::Runtime_FunctionId;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl BaselineAssembler {
     #[inline]
@@ -208,10 +208,10 @@ impl BaselineAssembler {
     #[inline]
     pub unsafe fn LoadFeedbackCell(this: *mut Self, output: crate::src::codegen::x64::register_x64::Register) {
         Self::Move_Register_Operand(this, output, Self::FeedbackCellOperand(this));
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
     }
 
     #[inline]

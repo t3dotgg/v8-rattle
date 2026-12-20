@@ -328,7 +328,7 @@ pub static kObjectAsStoredInHeap: rt::Const<[i8; 49]> =
     rt::Const::new(rt::chars(b"v8::internal::TaggedMember<v8::internal::Object>"));
 
 pub unsafe fn AppendAddressAndType(ret: *mut string, brief: *const string, address: usize, type_: *const i8) {
-    rt::large!(brief_stream, stringstream);
+    rt::local!(brief_stream, stringstream);
     stringstream::ctor(brief_stream);
     let _brief_stream = rt::guard(brief_stream);
     op_shl_char_traits_i8_i8_ptr(
@@ -5527,14 +5527,14 @@ pub unsafe fn GetTypedHeapObject(
     }
     // We can't read the Map, so check whether it is in the list of known Maps,
     // as another way to get its instance type.
-    let mut known_map_type = rt::room!(KnownInstanceType);
-    FindKnownMapInstanceTypes(&raw mut known_map_type, map_ptr.value, heap_addresses);
-    let _known_map_type = rt::guard(&raw mut known_map_type);
-    if known_map_type.confidence == known_instance_type_confidence::kHigh {
+    rt::local!(known_map_type, KnownInstanceType);
+    FindKnownMapInstanceTypes(known_map_type, map_ptr.value, heap_addresses);
+    let _known_map_type = rt::guard(known_map_type);
+    if (*known_map_type).confidence == known_instance_type_confidence::kHigh {
         GetTypedObjectByInstanceType(
             ret,
             address,
-            *vector_InstanceType::op_index(&raw mut known_map_type.types, 0),
+            *vector_InstanceType::op_index(&raw mut (*known_map_type).types, 0),
             type_check_result::kKnownMapPointer,
         );
         return;
@@ -5554,31 +5554,31 @@ pub unsafe fn GetTypedHeapObject(
     // HeapObject. However, a type hint of Object would be even less specific, so
     // we'll only use the type hint if it's a subclass of HeapObject.
     if !type_hint.is_null() {
-        let mut hint_result = rt::room!(TypedObject);
+        rt::local!(hint_result, TypedObject);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), type_hint, rt::zeroed!(allocator_i8));
-            GetTypedObjectByHint(&raw mut hint_result, address, t_1.live());
+            GetTypedObjectByHint(hint_result, address, t_1.live());
         }
-        let _hint_result = rt::guard(&raw mut hint_result);
+        let _hint_result = rt::guard(hint_result);
         let this_2 = (*ret).object.op_arrow() as *const TqObject;
-        if ((**(this_2 as *const *const TqObject_vtable)).IsSuperclassOf)(this_2, hint_result.object.get()) {
-            TypedObject::op_assign(ret, &raw mut hint_result);
+        if ((**(this_2 as *const *const TqObject_vtable)).IsSuperclassOf)(this_2, (*hint_result).object.get()) {
+            TypedObject::op_assign(ret, hint_result);
         }
     }
     // If low-confidence results are available from known Maps, include them only
     // if they don't contradict the primary type and would provide some additional
     // specificity.
     for type_guess in rt::values(
-        vector_InstanceType::begin(&raw mut known_map_type.types).__i_,
-        vector_InstanceType::end(&raw mut known_map_type.types).__i_,
+        vector_InstanceType::begin(&raw mut (*known_map_type).types).__i_,
+        vector_InstanceType::end(&raw mut (*known_map_type).types).__i_,
     ) {
-        let mut guess_result = rt::room!(TypedObject);
-        GetTypedObjectByInstanceType(&raw mut guess_result, address, type_guess, type_check_result::kKnownMapPointer);
-        let _guess_result = rt::guard(&raw mut guess_result);
+        rt::local!(guess_result, TypedObject);
+        GetTypedObjectByInstanceType(guess_result, address, type_guess, type_check_result::kKnownMapPointer);
+        let _guess_result = rt::guard(guess_result);
         let this_3 = (*ret).object.op_arrow() as *const TqObject;
-        if ((**(this_3 as *const *const TqObject_vtable)).IsSuperclassOf)(this_3, guess_result.object.get()) {
-            vector_TypedObject::push_back(&raw mut (*ret).possible_types, &raw mut guess_result);
+        if ((**(this_3 as *const *const TqObject_vtable)).IsSuperclassOf)(this_3, (*guess_result).object.get()) {
+            vector_TypedObject::push_back(&raw mut (*ret).possible_types, guess_result);
         }
     }
     _result.forget();
@@ -6579,12 +6579,12 @@ impl ReadStringVisitor {
         heap_addresses: *const HeapAddresses,
         object: *const TqString,
     ) {
-        let mut visitor = rt::room!(Self);
-        Self::ctor(&raw mut visitor, accessor, heap_addresses);
-        let _visitor = rt::guard(&raw mut visitor);
-        ((**(object as *const *const TqString_vtable)).Visit)(object, &raw mut visitor as *mut TqObjectVisitor);
-        Self::GetString(&raw mut (*ret).maybe_truncated_string, &raw mut visitor);
-        (*ret).maybe_raw_characters_property = Self::GetRawCharactersProperty(&raw mut visitor);
+        rt::local!(visitor, Self);
+        Self::ctor(visitor, accessor, heap_addresses);
+        let _visitor = rt::guard(visitor);
+        ((**(object as *const *const TqString_vtable)).Visit)(object, visitor as *mut TqObjectVisitor);
+        Self::GetString(&raw mut (*ret).maybe_truncated_string, visitor);
+        (*ret).maybe_raw_characters_property = Self::GetRawCharactersProperty(visitor);
     }
 
     // Returns the result as UTF-8 once visiting is complete.
@@ -6594,20 +6594,20 @@ impl ReadStringVisitor {
             *ret = optional_string::__Cr_new_8fc27();
             return;
         }
-        let mut result = rt::room!(vector_i8);
+        rt::local!(result, vector_i8);
         vector_i8::ctor(
-            &raw mut result,
+            result,
             u16string::size(&raw const (*this).string_)
                 .wrapping_mul(Utf16::kMaxExtraUtf8BytesForOneUtf16CodeUnit as usize),
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         let mut write_index: u32 = 0;
         let mut prev_char: i32 = Utf16::kNoPreviousCharacter;
         let mut read_index: usize = 0;
         while read_index < u16string::size(&raw const (*this).string_) {
             let character = *u16string::op_index(&raw mut (*this).string_, read_index);
             write_index = write_index.wrapping_add(Utf8::Encode(
-                vector_i8::data(&raw mut result).offset(write_index as isize),
+                vector_i8::data(result).offset(write_index as isize),
                 character as u32,
                 prev_char,
                 true,
@@ -6617,12 +6617,7 @@ impl ReadStringVisitor {
         }
         {
             rt::temp!(t_1, string);
-            string::ctor_i8_ptr(
-                t_1.p(),
-                vector_i8::data(&raw mut result),
-                write_index as usize,
-                rt::zeroed!(allocator_i8),
-            );
+            string::ctor_i8_ptr(t_1.p(), vector_i8::data(result), write_index as usize, rt::zeroed!(allocator_i8));
             optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, t_1.live());
         }
     }
@@ -6869,16 +6864,16 @@ impl ReadStringVisitor {
         if (*this).done_ {
             return false;
         }
-        let mut instance_types = rt::room!(KnownInstanceType);
-        FindKnownMapInstanceTypes(&raw mut instance_types, map, (*this).heap_addresses_);
-        let _instance_types = rt::guard(&raw mut instance_types);
+        rt::local!(instance_types, KnownInstanceType);
+        FindKnownMapInstanceTypes(instance_types, map, (*this).heap_addresses_);
+        let _instance_types = rt::guard(instance_types);
         // Exactly one of the matched instance types should be a string type,
         // because all maps for string types are in the same space (read-only
         // space). The "uncached" flag on that instance type tells us whether it's
         // safe to read the cached data.
         for type_ in rt::each(
-            vector_InstanceType::begin(&raw mut instance_types.types).__i_,
-            vector_InstanceType::end(&raw mut instance_types.types).__i_,
+            vector_InstanceType::begin(&raw mut (*instance_types).types).__i_,
+            vector_InstanceType::end(&raw mut (*instance_types).types).__i_,
         ) {
             if (*type_ as u32 & kIsNotStringMask) == kStringTag
                 && (*type_ as u32 & kStringRepresentationMask) == kExternalStringTag
@@ -8082,11 +8077,11 @@ impl AddInfoVisitor {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         heap_addresses: *const HeapAddresses,
     ) {
-        let mut visitor = rt::room!(Self);
-        Self::ctor(&raw mut visitor, accessor, heap_addresses);
-        let _visitor = rt::guard(&raw mut visitor);
-        ((**(object as *const *const TqObject_vtable)).Visit)(object, &raw mut visitor as *mut TqObjectVisitor);
-        pair_string_5a2e::ctor_string_0b38(ret, &raw mut visitor.brief_, &raw mut visitor.properties_);
+        rt::local!(visitor, Self);
+        Self::ctor(visitor, accessor, heap_addresses);
+        let _visitor = rt::guard(visitor);
+        ((**(object as *const *const TqObject_vtable)).Visit)(object, visitor as *mut TqObjectVisitor);
+        pair_string_5a2e::ctor_string_0b38(ret, &raw mut (*visitor).brief_, &raw mut (*visitor).properties_);
     }
 
     #[inline]
@@ -8094,13 +8089,10 @@ impl AddInfoVisitor {
         let mut visit_result = rt::room!(ReadStringVisitor_Result_);
         ReadStringVisitor::Visit(&raw mut visit_result, (*this).accessor_, (*this).heap_addresses_, object);
         let _visit_result = rt::guard(&raw mut visit_result);
-        let mut str_ = rt::room!(optional_string);
-        optional_string::__Cr_ctor_optional_string_ref_430f6(
-            &raw mut str_,
-            &raw const visit_result.maybe_truncated_string,
-        );
-        let _str = rt::guard(&raw mut str_);
-        if __optional_storage_base_string::__Cr_has_value_const_df46b(&raw const str_.base.base.base.base.base) {
+        rt::local!(str_, optional_string);
+        optional_string::__Cr_ctor_optional_string_ref_430f6(str_, &raw const visit_result.maybe_truncated_string);
+        let _str = rt::guard(str_);
+        if __optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*str_).base.base.base.base.base) {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
@@ -8110,7 +8102,7 @@ impl AddInfoVisitor {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_2.p(),
                             c"\"".as_ptr(),
-                            optional_string::__Cr_op_deref_925f3(&raw mut str_),
+                            optional_string::__Cr_op_deref_925f3(str_),
                         );
                         t_2.live()
                     },
@@ -8200,25 +8192,25 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
 ) -> unique_ptr_ObjectPropertiesResult {
     // Regardless of whether we can read the object itself, maybe we can find its
     // pointer in the list of known objects.
-    let mut brief = rt::room!(string);
-    FindKnownObject(&raw mut brief, address, heap_addresses);
-    let _brief = rt::guard(&raw mut brief);
-    let mut typed = rt::room!(TypedObject);
-    GetTypedHeapObject(&raw mut typed, address, accessor, type_hint, heap_addresses);
-    let _typed = rt::guard(&raw mut typed);
-    let mut props = rt::room!(vector_unique_ptr_ObjectProperty);
-    let this_1 = typed.object.op_arrow() as *const TqObject;
-    ((**(this_1 as *const *const TqObject_vtable)).GetProperties)(&raw mut props, this_1, accessor);
-    let _props = rt::guard(&raw mut props);
+    rt::local!(brief, string);
+    FindKnownObject(brief, address, heap_addresses);
+    let _brief = rt::guard(brief);
+    rt::local!(typed, TypedObject);
+    GetTypedHeapObject(typed, address, accessor, type_hint, heap_addresses);
+    let _typed = rt::guard(typed);
+    rt::local!(props, vector_unique_ptr_ObjectProperty);
+    let this_1 = (*typed).object.op_arrow() as *const TqObject;
+    ((**(this_1 as *const *const TqObject_vtable)).GetProperties)(props, this_1, accessor);
+    let _props = rt::guard(props);
     // Use the AddInfoVisitor to get any extra properties or descriptive text that
     // can't be directly derived from Torque class definitions.
     let mut extra_info = rt::room!(pair_string_5a2e);
-    AddInfoVisitor::Visit(&raw mut extra_info, typed.object.get(), accessor, heap_addresses);
+    AddInfoVisitor::Visit(&raw mut extra_info, (*typed).object.get(), accessor, heap_addresses);
     let _extra_info = rt::guard(&raw mut extra_info);
     {
         rt::temp!(t_2, string);
-        JoinWithSpace(t_2.p(), &raw const brief, &raw const extra_info.first);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut brief, t_2.live())
+        JoinWithSpace(t_2.p(), brief, &raw const extra_info.first);
+        string::__Cr_op_assign_string_ref_7549b(brief, t_2.live())
     };
     // Overwrite existing properties if they have the same name.
     let mut i: usize = 0;
@@ -8226,10 +8218,10 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
         'next: {
             let mut overwrite: bool = false;
             let mut j: usize = 0;
-            while j < vector_unique_ptr_ObjectProperty::size(&raw const props) {
+            while j < vector_unique_ptr_ObjectProperty::size(props) {
                 if strcmp(
                     (*ObjectProperty::GetPublicView(
-                        (*vector_unique_ptr_ObjectProperty::op_index(&raw mut props, j)).op_arrow(),
+                        (*vector_unique_ptr_ObjectProperty::op_index(props, j)).op_arrow(),
                     ))
                     .base
                     .name,
@@ -8241,7 +8233,7 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
                 ) == 0
                 {
                     unique_ptr_ObjectProperty::op_assign(
-                        vector_unique_ptr_ObjectProperty::op_index(&raw mut props, j),
+                        vector_unique_ptr_ObjectProperty::op_index(props, j),
                         vector_unique_ptr_ObjectProperty::op_index(&raw mut extra_info.second, i),
                     );
                     overwrite = true;
@@ -8253,7 +8245,7 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
                 break 'next;
             }
             vector_unique_ptr_ObjectProperty::push_back(
-                &raw mut props,
+                props,
                 vector_unique_ptr_ObjectProperty::op_index(&raw mut extra_info.second, i),
             );
         }
@@ -8261,19 +8253,19 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
     }
     {
         rt::temp!(t_3, string);
-        AppendAddressAndType(t_3.p(), &raw const brief, address, {
-            let this_4 = typed.object.op_arrow() as *const TqObject;
+        AppendAddressAndType(t_3.p(), brief, address, {
+            let this_4 = (*typed).object.op_arrow() as *const TqObject;
             ((**(this_4 as *const *const TqObject_vtable)).GetName)(this_4)
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut brief, t_3.live())
+        string::__Cr_op_assign_string_ref_7549b(brief, t_3.live())
     };
     // Convert the low-confidence guessed types to a list of strings as expected
     // for the response.
     let mut guessed_types = vector_string::__Cr_new_5aa64();
     let _guessed_types = rt::guard(&raw mut guessed_types);
     for guess in rt::each(
-        vector_TypedObject::begin(&raw mut typed.possible_types).__i_,
-        vector_TypedObject::end(&raw mut typed.possible_types).__i_,
+        vector_TypedObject::begin(&raw mut (*typed).possible_types).__i_,
+        vector_TypedObject::end(&raw mut (*typed).possible_types).__i_,
     ) {
         {
             rt::temp!(t_5, string);
@@ -8288,10 +8280,10 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut guessed_types, t_5.live());
         }
     }
-    let p_7 = &raw mut typed.type_check_result;
-    let this_9 = typed.object.op_arrow() as *const TqObject;
+    let p_7 = &raw mut (*typed).type_check_result;
+    let this_9 = (*typed).object.op_arrow() as *const TqObject;
     let mut t_13: *const i8 = ((**(this_9 as *const *const TqObject_vtable)).GetName)(this_9);
-    make_unique_53ed(*p_7, &raw mut brief, &raw mut t_13, &raw mut props, &raw mut guessed_types)
+    make_unique_53ed(*p_7, brief, &raw mut t_13, props, &raw mut guessed_types)
 }
 
 // Describes one bitfield of a SmiTagged<...> slot as a struct property. The
@@ -8485,15 +8477,15 @@ pub unsafe fn GetHeapObjectPropertiesMaybeCompressed(
     }
     if any_uncompressed_ptr == 0 {
         // We can't figure out the heap range. Just check for known objects.
-        let mut brief = rt::room!(string);
-        FindKnownObject(&raw mut brief, address, &raw const heap_addresses);
-        let _brief = rt::guard(&raw mut brief);
+        rt::local!(brief, string);
+        FindKnownObject(brief, address, &raw const heap_addresses);
+        let _brief = rt::guard(brief);
         {
             rt::temp!(t_1, string);
-            AppendAddressAndType(t_1.p(), &raw const brief, address, kTaggedValue.p() as *const i8);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut brief, t_1.live())
+            AppendAddressAndType(t_1.p(), brief, address, kTaggedValue.p() as *const i8);
+            string::__Cr_op_assign_string_ref_7549b(brief, t_1.live())
         };
-        return make_unique_d8d8(type_check_result::kUnableToDecompress, &raw mut brief, kTaggedValue.p());
+        return make_unique_d8d8(type_check_result::kUnableToDecompress, brief, kTaggedValue.p());
     }
     address = EnsureDecompressed(address, any_uncompressed_ptr);
     GetHeapObjectPropertiesNotCompressed(address, memory_accessor, type_hint, &raw const heap_addresses)
@@ -8528,7 +8520,7 @@ pub unsafe fn GetObjectProperties(
     // For smi values, construct a response with a description representing the
     // untagged value.
     let value = PlatformSmiTagging::SmiToInt(address);
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     op_shl_char_traits_i8_i8_ptr(

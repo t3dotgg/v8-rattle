@@ -70,7 +70,7 @@ use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use crate::src::sandbox::isolate::{GetCurrentIsolateForSandbox, IsolateForSandbox};
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember_RegExpData_7_7;
 use crate::src::zone::zone_list::ZoneList_ClassLiteralProperty_ptr;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl ObjectBoilerplateDescription {
     // static
@@ -483,10 +483,10 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
     // avoid creation of closures that will be overwritten anyway.
     if entry.is_not_found() {
         // Entry not found, add new one.
-        let mut d = rt::room!(Descriptor);
-        Descriptor::ctor(&raw mut d);
+        rt::local!(d, Descriptor);
+        Descriptor::ctor(d);
         if value_kind == ClassBoilerplate::kData {
-            d = Descriptor::DataConstant(name, value, DONT_ENUM);
+            *d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
             let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -496,9 +496,9 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
                 value_kind,
                 Cast_Smi_Object_Tagged(value.op_deref(), SourceLocation::CurrentIfDebug()),
             );
-            d = Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(pair), DONT_ENUM);
+            *d = Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(pair), DONT_ENUM);
         }
-        DescriptorArray::Append(descriptor_array_template.op_arrow().op_arrow().op_arrow(), &raw mut d);
+        DescriptorArray::Append(descriptor_array_template.op_arrow().op_arrow().op_arrow(), d);
     } else {
         let sorted_index: i32 =
             DescriptorArray::GetDetails(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry).pointer();
@@ -549,10 +549,10 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
     // avoid creation of closures that will be overwritten anyway.
     if entry.is_not_found() {
         // Entry not found, add new one.
-        let mut d = rt::room!(Descriptor);
-        Descriptor::ctor(&raw mut d);
+        rt::local!(d, Descriptor);
+        Descriptor::ctor(d);
         if value_kind == ClassBoilerplate::kData {
-            d = Descriptor::DataConstant(name, value, DONT_ENUM);
+            *d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
             let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
@@ -562,9 +562,9 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
                 value_kind,
                 Cast_Smi_Object_Tagged(value.op_deref(), SourceLocation::CurrentIfDebug()),
             );
-            d = Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(pair), DONT_ENUM);
+            *d = Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(pair), DONT_ENUM);
         }
-        DescriptorArray::Append(descriptor_array_template.op_arrow().op_arrow().op_arrow(), &raw mut d);
+        DescriptorArray::Append(descriptor_array_template.op_arrow().op_arrow().op_arrow(), d);
     } else {
         let sorted_index: i32 =
             DescriptorArray::GetDetails(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry).pointer();
@@ -2927,9 +2927,9 @@ impl ClassBoilerplate {
         // Create a non-caching handle scope to ensure that the temporary handle used
         // by ObjectDescriptor for passing Smis around does not corrupt handle cache
         // in CanonicalHandleScope.
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut scope, isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(scope, isolate);
+        let _scope = rt::guard(scope);
         let factory = LocalIsolate::factory(isolate);
         let mut static_desc = ObjectDescriptor_LocalIsolate::new(Self::kMinimumClassPropertiesCount);
         let mut instance_desc = ObjectDescriptor_LocalIsolate::new(Self::kMinimumPrototypePropertiesCount);
@@ -3105,7 +3105,7 @@ impl ClassBoilerplate {
             ),
             isolate,
         );
-        LocalHandleScope::CloseAndEscape_ClassBoilerplate_Handle(&raw mut scope, result)
+        LocalHandleScope::CloseAndEscape_ClassBoilerplate_Handle(scope, result)
     }
 }
 

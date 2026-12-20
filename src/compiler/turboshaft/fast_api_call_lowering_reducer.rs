@@ -60,7 +60,7 @@ use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::objects::instance_type::{kIsNotStringMask, kSeqOneByteStringTag, kStringRepresentationAndEncodingMask};
 use crate::src::objects::js_objects::JSExternalObject;
 use crate::src::objects::smi::Smi;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -117,10 +117,10 @@ impl FastApiCallLoweringReducer_e5ed {
         let c_function = (*parameters).c_function;
         let c_signature: *const CFunctionInfo = (*parameters).c_signature();
         let c_arg_count = (*c_signature).ArgumentCount() as i32;
-        rt::large!(handle_error, Label);
+        rt::local!(handle_error, Label);
         Label::ctor_de0e(handle_error, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _handle_error = rt::guard(handle_error);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_4165(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let result = VariableReducer_3786::NewVariable(
@@ -135,7 +135,7 @@ impl FastApiCallLoweringReducer_e5ed {
             &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
             ExternalReference::Create_usize(c_function.address, ExternalReference::FAST_C_CALL),
         );
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(args);
         let _args = rt::guard(args);
         for i in 0..c_arg_count {
@@ -232,7 +232,7 @@ impl FastApiCallLoweringReducer_e5ed {
                 context,
                 VectorOf_SmallVector_OpIndex_16_ref(args).to_Vector_const_OpIndex_OpIndex(),
             );
-            rt::large!(trigger_exception, Label);
+            rt::local!(trigger_exception, Label);
             Label::ctor_de0e(trigger_exception, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _trigger_exception = rt::guard(trigger_exception);
             let exception = V_Object::new_OpIndex(AssemblerOpInterface_5af8::Load(
@@ -369,10 +369,10 @@ impl FastApiCallLoweringReducer_1201 {
         let c_function = (*parameters).c_function;
         let c_signature: *const CFunctionInfo = (*parameters).c_signature();
         let c_arg_count = (*c_signature).ArgumentCount() as i32;
-        rt::large!(handle_error, Label);
+        rt::local!(handle_error, Label);
         Label::ctor_9d49(handle_error, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _handle_error = rt::guard(handle_error);
-        rt::large!(done, Label_Word32);
+        rt::local!(done, Label_Word32);
         Label_Word32::ctor_08d1(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let result = VariableReducer_7ccb::NewVariable(
@@ -405,7 +405,7 @@ impl FastApiCallLoweringReducer_1201 {
                 .base,
             ExternalReference::Create_usize(c_function.address, ExternalReference::FAST_C_CALL),
         );
-        rt::large!(args, SmallVector_OpIndex_16);
+        rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(args);
         let _args = rt::guard(args);
         for i in 0..c_arg_count {
@@ -592,7 +592,7 @@ impl FastApiCallLoweringReducer_1201 {
                 context,
                 VectorOf_SmallVector_OpIndex_16_ref(args).to_Vector_const_OpIndex_OpIndex(),
             );
-            rt::large!(trigger_exception, Label);
+            rt::local!(trigger_exception, Label);
             Label::ctor_9d49(trigger_exception, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _trigger_exception = rt::guard(trigger_exception);
             let exception = V_Object::new_OpIndex(AssemblerOpInterface_3260::Load(
@@ -1409,7 +1409,7 @@ impl FastApiCallLoweringReducer_e5ed {
                         handle_error,
                         rt::zeroed!(tuple),
                     );
-                    rt::large!(done, Label_Word64);
+                    rt::local!(done, Label_Word64);
                     Label_Word64::ctor_ec08(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done = rt::guard(done);
                     AssemblerOpInterface_5af8::ControlFlowHelper_GotoIf_Label_Word64(
@@ -2014,7 +2014,7 @@ impl FastApiCallLoweringReducer_1201 {
                         handle_error,
                         rt::zeroed!(tuple),
                     );
-                    rt::large!(done, Label_Word64);
+                    rt::local!(done, Label_Word64);
                     Label_Word64::ctor_f118(done, this, LabelBase_0_Word64::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done = rt::guard(done);
                     AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Word64(
@@ -2600,7 +2600,7 @@ impl FastApiCallLoweringReducer_e5ed {
             ),
             branch_hint::kNone,
         );
-        rt::large!(done, Label_Float64);
+        rt::local!(done, Label_Float64);
         Label_Float64::ctor_de52(done, this, LabelBase_0_Float64::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let rounded = AssemblerOpInterface_5af8::Float64RoundTiesEven(
@@ -2826,7 +2826,7 @@ impl FastApiCallLoweringReducer_1201 {
             ),
             branch_hint::kNone,
         );
-        rt::large!(done, Label_Float64);
+        rt::local!(done, Label_Float64);
         Label_Float64::ctor_4024(done, this, LabelBase_0_Float64::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let rounded = AssemblerOpInterface_3260::Float64RoundTiesEven(
@@ -3482,7 +3482,7 @@ impl FastApiCallLoweringReducer_1201 {
 impl FastApiCallLoweringReducer_e5ed {
     #[inline]
     pub unsafe fn BuildAllocateJSExternalObject(this: *mut Self, pointer: V_Word64) -> V_HeapObject {
-        rt::large!(done, Label_HeapObject);
+        rt::local!(done, Label_HeapObject);
         Label_HeapObject::ctor_e779(done, this, LabelBase_0_HeapObject::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_5af8::ControlFlowHelper_GotoIf_Label_HeapObject(
@@ -3593,7 +3593,7 @@ impl FastApiCallLoweringReducer_e5ed {
 impl FastApiCallLoweringReducer_1201 {
     #[inline]
     pub unsafe fn BuildAllocateJSExternalObject(this: *mut Self, pointer: V_Word64) -> V_HeapObject {
-        rt::large!(done, Label_HeapObject);
+        rt::local!(done, Label_HeapObject);
         Label_HeapObject::ctor_022c(done, this, LabelBase_0_HeapObject::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_HeapObject(

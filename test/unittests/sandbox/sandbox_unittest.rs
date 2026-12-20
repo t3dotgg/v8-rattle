@@ -129,8 +129,8 @@ impl SandboxTest_Initialization_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         {
@@ -235,7 +235,7 @@ impl SandboxTest_Initialization_Test {
         Sandbox::Initialize(
             &raw mut sandbox,
             TestWithPlatform::platform(&raw const (*this).base.base),
-            &raw mut vas.base.base,
+            &raw mut (*vas).base.base,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -462,10 +462,10 @@ impl SandboxTest_InitializationWithSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         // This test only works if virtual memory subspaces can be allocated.
-        if !VirtualAddressSpace::CanAllocateSubspaces(&raw mut vas) {
+        if !VirtualAddressSpace::CanAllocateSubspaces(vas) {
             return;
         }
         let mut sandbox = Sandbox::new();
@@ -475,7 +475,7 @@ impl SandboxTest_InitializationWithSize_Test {
         Sandbox::Initialize_usize(
             &raw mut sandbox,
             TestWithPlatform::platform(&raw const (*this).base.base),
-            &raw mut vas.base.base,
+            &raw mut (*vas).base.base,
             size,
             use_guard_regions,
         );
@@ -677,8 +677,8 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         // Total size of the sandbox.
@@ -686,14 +686,14 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
         // Size of the virtual memory that is actually reserved at the start of the
         // sandbox.
         let reserved_size: usize = 2usize.wrapping_mul(
-            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const vas.base.base),
+            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Sandbox::InitializeAsPartiallyReservedSandbox(
                     &raw mut sandbox,
                     TestWithPlatform::platform(&raw const (*this).base.base),
-                    &raw mut vas.base.base,
+                    &raw mut (*vas).base.base,
                     size,
                     reserved_size,
                 )),
@@ -1173,14 +1173,14 @@ impl SandboxTest_Contains_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         Sandbox::Initialize(
             &raw mut sandbox,
             TestWithPlatform::platform(&raw const (*this).base.base),
-            &raw mut vas.base.base,
+            &raw mut (*vas).base.base,
         );
         if Sandbox::is_partially_reserved(&raw const sandbox) {
             // If we couldn't create a "full" sandbox, this test will fail, so skip it.
@@ -1189,8 +1189,8 @@ impl SandboxTest_Contains_Test {
         }
         let base = Sandbox::base(&raw const sandbox);
         let size = Sandbox::size(&raw const sandbox);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *FLAGS_gtest_random_seed.p() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Sandbox::Contains(&raw const sandbox, base)),
@@ -1342,7 +1342,7 @@ impl SandboxTest_Contains_Test {
             }
         }
         for _ in 0..10i32 {
-            let offset: usize = rt::rem(RandomNumberGenerator::NextInt64(&raw mut rng) as usize, size);
+            let offset: usize = rt::rem(RandomNumberGenerator::NextInt64(rng) as usize, size);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Sandbox::Contains(
@@ -1696,7 +1696,7 @@ impl SandboxTest_Contains_Test {
             }
         }
         for _ in 0..10i32 {
-            let addr = RandomNumberGenerator::NextInt64(&raw mut rng) as usize;
+            let addr = RandomNumberGenerator::NextInt64(rng) as usize;
             if addr < base || addr >= base.wrapping_add(size) {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1877,14 +1877,14 @@ impl SandboxTest_PageAllocation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut root_vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut root_vas);
+        rt::local!(root_vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(root_vas);
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         Sandbox::Initialize(
             &raw mut sandbox,
             TestWithPlatform::platform(&raw const (*this).base.base),
-            &raw mut root_vas.base.base,
+            &raw mut (*root_vas).base.base,
         );
         let kNumAllocations = size_of::<[i8; 9]>() as i32;
         let vas = Sandbox::address_space(&raw const sandbox);
@@ -2080,10 +2080,10 @@ impl SandboxTest_SandboxName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         // This test only works if virtual memory subspaces can be allocated.
-        if !VirtualAddressSpace::CanAllocateSubspaces(&raw mut vas) {
+        if !VirtualAddressSpace::CanAllocateSubspaces(vas) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -2105,9 +2105,9 @@ impl SandboxTest_SandboxName_Test {
         Sandbox::Initialize(
             &raw mut sandbox,
             TestWithPlatform::platform(&raw const (*this).base.base),
-            &raw mut vas.base.base,
+            &raw mut (*vas).base.base,
         );
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
         {
@@ -2149,10 +2149,10 @@ impl SandboxTest_SandboxName_Test {
         }
         // Check if the system supports naming.
         let mut control_subspace = VirtualAddressSpace::AllocateSubspace(
-            &raw mut vas,
+            vas,
             0,
-            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const vas.base.base),
-            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const vas.base.base),
+            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
+            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             page_permissions::kReadWrite,
             optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
             PlatformSharedMemoryHandle::new(nullopt),

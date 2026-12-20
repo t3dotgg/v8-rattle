@@ -243,24 +243,24 @@ pub unsafe fn reason(reason: DeoptimizeReason) -> *const i8 { DeoptimizeReasonTo
 
 pub unsafe fn TestStartStop() {
     let isolate = CcTest::i_isolate();
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
-    let mut profiles = rt::room!(CpuProfilesCollection);
-    CpuProfilesCollection::ctor(&raw mut profiles, isolate);
-    let _profiles = rt::guard(&raw mut profiles);
-    let mut code_observer = rt::room!(ProfilerCodeObserver);
-    ProfilerCodeObserver::ctor(&raw mut code_observer, isolate, &raw mut storage);
-    let _code_observer = rt::guard(&raw mut code_observer);
-    let mut symbolizer = rt::room!(Symbolizer);
-    Symbolizer::ctor(&raw mut symbolizer, ProfilerCodeObserver::instruction_stream_map(&raw mut code_observer));
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
+    rt::local!(profiles, CpuProfilesCollection);
+    CpuProfilesCollection::ctor(profiles, isolate);
+    let _profiles = rt::guard(profiles);
+    rt::local!(code_observer, ProfilerCodeObserver);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
+    let _code_observer = rt::guard(code_observer);
+    rt::local!(symbolizer, Symbolizer);
+    Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_1 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
     SamplingEventsProcessor::ctor(
         p_1,
         isolate,
-        &raw mut symbolizer,
-        &raw mut code_observer,
-        &raw mut profiles,
+        symbolizer,
+        code_observer,
+        profiles,
         TimeDelta::FromMicroseconds(100),
         true,
         None,
@@ -288,7 +288,7 @@ pub unsafe fn start_register_test_StartStop() {
 }
 
 pub unsafe fn EnqueueTickSampleEvent(proc: *mut ProfilerEventsProcessor, frame1: usize, frame2: usize, frame3: usize) {
-    rt::large!(sample, TickSample);
+    rt::local!(sample, TickSample);
     TickSample::ctor(sample);
     (*sample).pc = frame1 as *mut rt::c_void;
     (*sample).tos = frame1 as *mut rt::c_void;
@@ -331,8 +331,8 @@ impl TestSetup {
 }
 
 pub unsafe fn CreateCode(isolate: *mut Isolate, env: *mut LocalContext) -> Tagged_AbstractCode {
-    rt::large!(script, array_i8_256);
-    rt::large!(name, array_i8_32);
+    rt::local!(script, array_i8_256);
+    rt::local!(name, array_i8_32);
     SNPrintF(
         span_i8::new_i8_32(name),
         c"function_%d".as_ptr(),
@@ -358,39 +358,39 @@ pub static CreateCode_counter: rt::Global<i32> = rt::Global::new(0);
 
 pub unsafe fn TestCodeEvents() {
     CcTest::InitializeVM();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let factory = Isolate::factory(isolate);
     let _test_setup = rt::scoped(TestSetup::new());
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let aaa_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let comment_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let comment2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let moved_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    let aaa_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let comment_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let comment2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let moved_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
-    let mut code_observer = rt::room!(ProfilerCodeObserver);
-    ProfilerCodeObserver::ctor(&raw mut code_observer, isolate, &raw mut storage);
-    let _code_observer = rt::guard(&raw mut code_observer);
+    rt::local!(code_observer, ProfilerCodeObserver);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
+    let _code_observer = rt::guard(code_observer);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
-    Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(&raw mut code_observer));
+    Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_3 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
     SamplingEventsProcessor::ctor(
         p_3,
         isolate,
         symbolizer,
-        &raw mut code_observer,
+        code_observer,
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
@@ -398,22 +398,22 @@ pub unsafe fn TestCodeEvents() {
     );
     let processor = p_3 as *mut ProfilerEventsProcessor;
     rt::check!(Thread::Start(processor as *mut Thread), V8_Fatal, c"processor->Start()");
-    let mut profiler_listener = rt::room!(ProfilerListener);
+    rt::local!(profiler_listener, ProfilerListener);
     ProfilerListener::ctor(
-        &raw mut profiler_listener,
+        profiler_listener,
         isolate,
         if processor.is_null() {
             std::ptr::null_mut::<CodeEventObserver>()
         } else {
             &raw mut (*processor).base_CodeEventObserver
         },
-        ProfilerCodeObserver::code_entries(&raw mut code_observer),
-        ProfilerCodeObserver::weak_code_registry(&raw mut code_observer),
+        ProfilerCodeObserver::code_entries(code_observer),
+        ProfilerCodeObserver::weak_code_registry(code_observer),
         kDebugNaming,
     );
-    let _profiler_listener = rt::guard(&raw mut profiler_listener);
+    let _profiler_listener = rt::guard(profiler_listener);
     rt::check!(
-        Logger::AddListener(Isolate::logger(isolate), &raw mut profiler_listener as *mut LogEventListener),
+        Logger::AddListener(Isolate::logger(isolate), profiler_listener as *mut LogEventListener),
         V8_Fatal,
         c"isolate->logger()->AddListener(&profiler_listener)"
     );
@@ -425,32 +425,32 @@ pub unsafe fn TestCodeEvents() {
         allocation_type::kYoung,
     ));
     ProfilerListener::CodeCreateEvent_DirectHandle_Name(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kFunction,
         aaa_code,
         DirectHandle_Name::new_String__DirectHandle_String_(aaa_name),
     );
     ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kBuiltin,
         comment_code,
         c"comment".as_ptr(),
     );
     ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kBuiltin,
         comment2_code,
         c"comment2".as_ptr(),
     );
     if IsBytecodeArray_Tagged_HeapObject(comment2_code.op_deref().base) {
         ProfilerListener::BytecodeMoveEvent(
-            &raw mut profiler_listener,
+            profiler_listener,
             AbstractCode::GetBytecodeArray(comment2_code.op_arrow().op_arrow().op_arrow()),
             AbstractCode::GetBytecodeArray(moved_code.op_arrow().op_arrow().op_arrow()),
         );
     } else {
         ProfilerListener::CodeMoveEvent(
-            &raw mut profiler_listener,
+            profiler_listener,
             Code::instruction_stream(AbstractCode::GetCode(comment2_code.op_arrow().op_arrow().op_arrow()).op_arrow()),
             Code::instruction_stream(AbstractCode::GetCode(moved_code.op_arrow().op_arrow().op_arrow()).op_arrow()),
         );
@@ -463,7 +463,7 @@ pub unsafe fn TestCodeEvents() {
         kNullAddress,
     );
     rt::check!(
-        Logger::RemoveListener(Isolate::logger(isolate), &raw mut profiler_listener as *mut LogEventListener),
+        Logger::RemoveListener(Isolate::logger(isolate), profiler_listener as *mut LogEventListener),
         V8_Fatal,
         c"isolate->logger()->RemoveListener(&profiler_listener)"
     );
@@ -523,28 +523,28 @@ pub unsafe fn start_register_test_CodeEvents() {
 
 pub unsafe fn TestTickEvents() {
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let frame1_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let frame2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let frame3_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    let frame1_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let frame2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let frame3_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -559,7 +559,7 @@ pub unsafe fn TestTickEvents() {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -590,9 +590,9 @@ pub unsafe fn TestTickEvents() {
         .id
     };
     rt::check!(Thread::Start(processor as *mut Thread), V8_Fatal, c"processor->Start()");
-    let mut profiler_listener = rt::room!(ProfilerListener);
+    rt::local!(profiler_listener, ProfilerListener);
     ProfilerListener::ctor(
-        &raw mut profiler_listener,
+        profiler_listener,
         isolate,
         if processor.is_null() {
             std::ptr::null_mut::<CodeEventObserver>()
@@ -603,26 +603,26 @@ pub unsafe fn TestTickEvents() {
         ProfilerCodeObserver::weak_code_registry(code_observer),
         kDebugNaming,
     );
-    let _profiler_listener = rt::guard(&raw mut profiler_listener);
+    let _profiler_listener = rt::guard(profiler_listener);
     rt::check!(
-        Logger::AddListener(Isolate::logger(isolate), &raw mut profiler_listener as *mut LogEventListener),
+        Logger::AddListener(Isolate::logger(isolate), profiler_listener as *mut LogEventListener),
         V8_Fatal,
         c"isolate->logger()->AddListener(&profiler_listener)"
     );
     ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kBuiltin,
         frame1_code,
         c"bbb".as_ptr(),
     );
     ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kStub,
         frame2_code,
         c"ccc".as_ptr(),
     );
     ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kBuiltin,
         frame3_code,
         c"ddd".as_ptr(),
@@ -648,7 +648,7 @@ pub unsafe fn TestTickEvents() {
         AbstractCode::InstructionEnd(frame1_code.op_arrow().op_arrow().op_arrow()).wrapping_sub(1),
     );
     rt::check!(
-        Logger::RemoveListener(Isolate::logger(isolate), &raw mut profiler_listener as *mut LogEventListener),
+        Logger::RemoveListener(Isolate::logger(isolate), profiler_listener as *mut LogEventListener),
         V8_Fatal,
         c"isolate->logger()->RemoveListener(&profiler_listener)"
     );
@@ -711,19 +711,19 @@ pub unsafe fn start_register_test_TickEvents() {
 
 pub unsafe fn TestCodeMapClearedBetweenProfilesWithLazyLogging() {
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This gets logged when the profiler starts up and scans the heap.
-    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, isolate, kDebugNaming, kLazyLogging);
     let _profiler = rt::guard(profiler);
     {
@@ -753,7 +753,7 @@ pub unsafe fn TestCodeMapClearedBetweenProfilesWithLazyLogging() {
     rt::check!(_cmp, V8_Fatal, c"instruction_stream_map->size() == 0");
     crate::src::profiler::cpu_profiler::CpuProfiler::DeleteProfile(profiler, profile);
     // Create code between profiles. This should not be logged yet.
-    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
+    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
     rt::check!(
         InstructionStreamMap::FindEntry(
             instruction_stream_map,
@@ -784,19 +784,19 @@ pub unsafe fn start_register_test_CodeMapClearedBetweenProfilesWithLazyLogging()
 
 pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This gets logged when the profiler starts up and scans the heap.
-    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, isolate, kDebugNaming, kEagerLogging);
     let _profiler = rt::guard(profiler);
     {
@@ -841,7 +841,7 @@ pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
     let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"function_1".as_ptr(), CodeEntry::name(code1_entry)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"function_1\", code1_entry->name())");
     // Create code between profiles. This should be logged too.
-    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
+    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
     rt::check!(
         !InstructionStreamMap::FindEntry(
             instruction_stream_map,
@@ -995,26 +995,26 @@ pub unsafe fn start_register_test_CrashIfStoppingLastNonExistentProfile() {
 
 pub unsafe fn TestIssue1398() {
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, &raw mut env), isolate);
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    let code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -1029,7 +1029,7 @@ pub unsafe fn TestIssue1398() {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -1062,9 +1062,9 @@ pub unsafe fn TestIssue1398() {
         .id
     };
     rt::check!(Thread::Start(processor as *mut Thread), V8_Fatal, c"processor->Start()");
-    let mut profiler_listener = rt::room!(ProfilerListener);
+    rt::local!(profiler_listener, ProfilerListener);
     ProfilerListener::ctor(
-        &raw mut profiler_listener,
+        profiler_listener,
         isolate,
         if processor.is_null() {
             std::ptr::null_mut::<CodeEventObserver>()
@@ -1075,14 +1075,9 @@ pub unsafe fn TestIssue1398() {
         ProfilerCodeObserver::weak_code_registry(code_observer),
         kDebugNaming,
     );
-    let _profiler_listener = rt::guard(&raw mut profiler_listener);
-    ProfilerListener::CodeCreateEvent(
-        &raw mut profiler_listener,
-        log_event_listener_code_tag::kBuiltin,
-        code,
-        c"bbb".as_ptr(),
-    );
-    rt::large!(sample, TickSample);
+    let _profiler_listener = rt::guard(profiler_listener);
+    ProfilerListener::CodeCreateEvent(profiler_listener, log_event_listener_code_tag::kBuiltin, code, c"bbb".as_ptr());
+    rt::local!(sample, TickSample);
     TickSample::ctor(sample);
     (*sample).pc = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow()) as *mut rt::c_void;
     (*sample).tos = std::ptr::null_mut::<rt::c_void>();
@@ -1293,16 +1288,16 @@ pub unsafe fn FindCpuProfile(
 }
 
 pub unsafe fn TestDeleteCpuProfile() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let iprofiler = cpu_profiler as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
     let _cmp = CmpEQImpl_i32_i32(0, crate::src::profiler::cpu_profiler::CpuProfiler::GetProfilesCount(iprofiler));
     rt::check!(_cmp, V8_Fatal, c"0 == iprofiler->GetProfilesCount()");
@@ -1361,16 +1356,16 @@ pub unsafe fn start_register_test_DeleteCpuProfile() {
 }
 
 pub unsafe fn TestProfileStartEndTime() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let profile_name = v8_str(c"test".as_ptr());
     CpuProfiler::StartProfiling(cpu_profiler, profile_name, false);
     let profile =
@@ -1631,19 +1626,19 @@ pub static cpu_profiler_test_source: rt::Global<*const i8> = rt::Global::new(c"%
 
 pub unsafe fn TestCollectCpuProfile() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*cpu_profiler_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -1658,25 +1653,25 @@ pub unsafe fn TestCollectCpuProfile() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    let foo_node = GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"foo".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    let foo_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"foo".as_ptr());
     let mut bar_branch: [*const i8; 3] = [c"bar".as_ptr(), c"delay".as_ptr(), c"loop".as_ptr()];
     CheckSimpleBranch(
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         foo_node,
         &raw mut bar_branch as *mut *const i8,
         size_of::<[i8; 3]>() as i32,
     );
     let mut baz_branch: [*const i8; 3] = [c"baz".as_ptr(), c"delay".as_ptr(), c"loop".as_ptr()];
     CheckSimpleBranch(
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         foo_node,
         &raw mut baz_branch as *mut *const i8,
         size_of::<[i8; 3]>() as i32,
     );
     let mut delay_branch: [*const i8; 2] = [c"delay".as_ptr(), c"loop".as_ptr()];
     CheckSimpleBranch(
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         foo_node,
         &raw mut delay_branch as *mut *const i8,
         size_of::<[i8; 2]>() as i32,
@@ -1702,19 +1697,19 @@ pub unsafe fn start_register_test_CollectCpuProfile() {
 
 pub unsafe fn TestCollectCpuProfileCallerLineNumbers() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*cpu_profiler_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -1776,21 +1771,21 @@ pub static hot_deopt_no_frame_entry_test_source: rt::Global<*const i8> = rt::Glo
 
 pub unsafe fn TestHotDeoptNoFrameEntry() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     CompileRun(*hot_deopt_no_frame_entry_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
     let profiling_interval_ms: i32 = 200;
     let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), profiling_interval_ms))];
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), profiling_interval_ms))];
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -1806,14 +1801,14 @@ pub unsafe fn TestHotDeoptNoFrameEntry() {
     );
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const function),
-        LocalContext::local(&raw const env),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+        LocalContext::local(env),
+        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
         size_of::<[i8; 1]>() as i32,
         &raw mut args as *mut Local_Value,
     ));
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"foo".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"foo".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -1834,33 +1829,33 @@ pub unsafe fn start_register_test_HotDeoptNoFrameEntry() {
 }
 
 pub unsafe fn TestCollectCpuProfileSamplesOrder() {
-    let mut scope_turbofan0 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_turbofan0, &raw mut (*v8_flags.p()).turbofan, false);
-    let ___scope_turbofan0 = rt::guard(&raw mut scope_turbofan0);
-    let mut scope_maglev1 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_maglev1, &raw mut (*v8_flags.p()).maglev, false);
-    let ___scope_maglev1 = rt::guard(&raw mut scope_maglev1);
+    rt::local!(scope_turbofan0, FlagScope_bool);
+    FlagScope_bool::ctor(scope_turbofan0, &raw mut (*v8_flags.p()).turbofan, false);
+    let ___scope_turbofan0 = rt::guard(scope_turbofan0);
+    rt::local!(scope_maglev1, FlagScope_bool);
+    FlagScope_bool::ctor(scope_maglev1, &raw mut (*v8_flags.p()).maglev, false);
+    let ___scope_maglev1 = rt::guard(scope_maglev1);
     if (*v8_flags.p()).turbofan.to_bool() {
         return;
     }
-    let mut scope_allow_natives_syntax2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_allow_natives_syntax2, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let ___scope_allow_natives_syntax2 = rt::guard(&raw mut scope_allow_natives_syntax2);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(scope_allow_natives_syntax2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_allow_natives_syntax2, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let ___scope_allow_natives_syntax2 = rt::guard(scope_allow_natives_syntax2);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     // Don't use the native CollectSample helper to avoid subtle sample ordering
     // issues when combining them with the ones from the sampling-thread.
     CompileRun(c"\n    function CollectSample() {\n      const timeout = 10;\n      const start = Date.now();\n      do {\n        var duration = Date.now() - start;\n      } while (duration < timeout);\n      return duration;\n    }\n  ".as_ptr());
     CompileRun(*cpu_profiler_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -1918,21 +1913,20 @@ pub static cpu_profiler_test_source2: rt::Global<*const i8> = rt::Global::new(c"
 
 pub unsafe fn TestSampleWhenFrameIsNotSetup() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     CompileRun(*cpu_profiler_test_source2.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
     let duration_ms: i32 = 100;
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), duration_ms))];
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), duration_ms))];
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -1947,9 +1941,9 @@ pub unsafe fn TestSampleWhenFrameIsNotSetup() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    let delay_node = GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"delay".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), delay_node, c"loop".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    let delay_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"delay".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), delay_node, c"loop".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -2048,15 +2042,15 @@ impl TestApiCallbacks {
 }
 
 pub unsafe fn TestNativeAccessorUninitializedIC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
     let func_template = FunctionTemplate::New(
         isolate,
@@ -2087,21 +2081,21 @@ pub unsafe fn TestNativeAccessorUninitializedIC() {
     );
     let func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const func_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const func),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"instance".as_ptr())),
         Local_Value::new_Object(instance),
     ));
     CompileRun(*native_accessor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let repeat_count: i32 = 1;
     let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, repeat_count))];
@@ -2118,9 +2112,9 @@ pub unsafe fn TestNativeAccessorUninitializedIC() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"get foo".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"set foo".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"get foo".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"set foo".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -2141,15 +2135,15 @@ pub unsafe fn start_register_test_NativeAccessorUninitializedIC() {
 }
 
 pub unsafe fn TestNativeAccessorMonomorphicIC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
     let func_template = FunctionTemplate::New(
         isolate,
@@ -2180,20 +2174,20 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
     );
     let func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const func_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const func),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"instance".as_ptr())),
         Local_Value::new_Object(instance),
     ));
     CompileRun(*native_accessor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
     {
         // Make sure accessors ICs are in monomorphic state before starting
         // profiling.
@@ -2202,8 +2196,8 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
         let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, warm_up_iterations))];
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const function),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             size_of::<[i8; 1]>() as i32,
             &raw mut args as *mut Local_Value,
         ));
@@ -2211,7 +2205,7 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
     }
     let repeat_count: i32 = 100;
     let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, repeat_count))];
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -2226,9 +2220,9 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"get foo".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"set foo".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"get foo".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"set foo".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -2253,15 +2247,15 @@ pub static native_method_test_source: rt::Global<*const i8> = rt::Global::new(
 );
 
 pub unsafe fn TestNativeMethodUninitializedIC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
     let mut callbacks = TestApiCallbacks::new();
     let data = External::New(isolate, &raw mut callbacks as *mut rt::c_void, kTestApiCallbacksTag);
@@ -2306,21 +2300,21 @@ pub unsafe fn TestNativeMethodUninitializedIC() {
     );
     let func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const func_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const func),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"instance".as_ptr())),
         Local_Value::new_Object(instance),
     ));
     CompileRun(*native_method_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let repeat_count: i32 = 1;
     let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, repeat_count))];
@@ -2337,8 +2331,8 @@ pub unsafe fn TestNativeMethodUninitializedIC() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"fooMethod".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"fooMethod".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -2359,15 +2353,15 @@ pub unsafe fn start_register_test_NativeMethodUninitializedIC() {
 }
 
 pub unsafe fn TestNativeMethodMonomorphicIC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
     let mut callbacks = TestApiCallbacks::new();
     let data = External::New(isolate, &raw mut callbacks as *mut rt::c_void, kTestApiCallbacksTag);
@@ -2412,20 +2406,20 @@ pub unsafe fn TestNativeMethodMonomorphicIC() {
     );
     let func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const func_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const func),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"instance".as_ptr())),
         Local_Value::new_Object(instance),
     ));
     CompileRun(*native_method_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
     {
         // Make sure method ICs are in monomorphic state before starting
         // profiling.
@@ -2434,14 +2428,14 @@ pub unsafe fn TestNativeMethodMonomorphicIC() {
         let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, warm_up_iterations))];
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const function),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             size_of::<[i8; 1]>() as i32,
             &raw mut args as *mut Local_Value,
         ));
         TestApiCallbacks::set_warming_up(&raw mut callbacks, false);
     }
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let repeat_count: i32 = 100;
     let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(isolate, repeat_count))];
@@ -2458,9 +2452,9 @@ pub unsafe fn TestNativeMethodMonomorphicIC() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"fooMethod".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"fooMethod".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -2491,9 +2485,9 @@ pub unsafe fn TestBoundFunctionCall() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     CompileRun(*bound_function_test_source.p());
     let function = GetFunction(env, c"start".as_ptr());
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
@@ -2542,23 +2536,23 @@ pub unsafe fn TickLines(optimize: bool) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).maglev, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev, false);
     CcTest::InitializeVM();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let isolate = LocalContext::i_isolate(env);
     let factory = Isolate::factory(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Ensure that source positions are collected everywhere.
     Isolate::SetIsProfiling(isolate, true);
-    rt::large!(script, array_i8_512);
-    rt::large!(prepare_opt, array_i8_64);
-    rt::large!(optimize_call, array_i8_64);
+    rt::local!(script, array_i8_512);
+    rt::local!(prepare_opt, array_i8_64);
+    rt::local!(optimize_call, array_i8_64);
     let func_name: *const i8 = c"func".as_ptr();
     if optimize {
         SNPrintF(
@@ -2582,7 +2576,7 @@ pub unsafe fn TickLines(optimize: bool) {
     CompileRun(array_i8_512::data(script));
     let func = Cast_JSFunction_d281(
         Utils::OpenDirectHandle_Function_ptr(
-            Local_Function::op_deref(&GetFunction(LocalContext::local(&raw const env), func_name)),
+            Local_Function::op_deref(&GetFunction(LocalContext::local(env), func_name)),
             false,
         ),
         SourceLocation::CurrentIfDebug(),
@@ -2620,15 +2614,15 @@ pub unsafe fn TickLines(optimize: bool) {
     let code_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
     let _cmp = CmpNEImpl_usize_usize(code_address, kNullAddress);
     rt::check!(_cmp, V8_Fatal, c"code_address != kNullAddress");
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -2643,7 +2637,7 @@ pub unsafe fn TickLines(optimize: bool) {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -2679,9 +2673,9 @@ pub unsafe fn TickLines(optimize: bool) {
     // but doesn't because it's constructed with a symbolizer and a processor.
     V8FileLogger::LogCompiledFunctions(Isolate::v8_file_logger(isolate), true);
     rt::check!(Thread::Start(processor as *mut Thread), V8_Fatal, c"processor->Start()");
-    let mut profiler_listener = rt::room!(ProfilerListener);
+    rt::local!(profiler_listener, ProfilerListener);
     ProfilerListener::ctor(
-        &raw mut profiler_listener,
+        profiler_listener,
         isolate,
         if processor.is_null() {
             std::ptr::null_mut::<CodeEventObserver>()
@@ -2692,7 +2686,7 @@ pub unsafe fn TickLines(optimize: bool) {
         ProfilerCodeObserver::weak_code_registry(code_observer),
         kDebugNaming,
     );
-    let _profiler_listener = rt::guard(&raw mut profiler_listener);
+    let _profiler_listener = rt::guard(profiler_listener);
     // Enqueue code creation events.
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         factory as *mut FactoryBase_Factory,
@@ -2702,7 +2696,7 @@ pub unsafe fn TickLines(optimize: bool) {
     let line: i32 = 1;
     let column: i32 = 1;
     ProfilerListener::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__2050d(
-        &raw mut profiler_listener,
+        profiler_listener,
         log_event_listener_code_tag::kFunction,
         code,
         direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(
@@ -2818,25 +2812,24 @@ pub unsafe fn TestFunctionCallSample() {
         return;
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     // Collect garbage that might have be generated while installing
     // extensions.
     InvokeMajorGC(CcTest::heap());
     CompileRun(*call_function_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let duration_ms: i32 = 100;
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), duration_ms))];
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), duration_ms))];
     let profile = ProfilerHelper::Run(
         &raw mut helper,
         function,
@@ -2850,14 +2843,13 @@ pub unsafe fn TestFunctionCallSample() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"bar".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"bar".as_ptr());
     let unresolved_node =
-        FindChild_Local_Context(LocalContext::local(&raw const env), root, *CodeEntry_kUnresolvedFunctionName.p());
+        FindChild_Local_Context(LocalContext::local(env), root, *CodeEntry_kUnresolvedFunctionName.p());
     rt::check!(
         unresolved_node.is_null()
-            || !GetChild_Local_Context(LocalContext::local(&raw const env), unresolved_node, c"call".as_ptr())
-                .is_null(),
+            || !GetChild_Local_Context(LocalContext::local(env), unresolved_node, c"call".as_ptr()).is_null(),
         V8_Fatal,
         c"!unresolved_node || GetChild(env.local(), unresolved_node, \"call\")"
     );
@@ -2884,19 +2876,19 @@ pub static function_apply_test_source: rt::Global<*const i8> = rt::Global::new(c
 
 pub unsafe fn TestFunctionApplySample() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*function_apply_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -2911,18 +2903,14 @@ pub unsafe fn TestFunctionApplySample() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    let test_node = GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"test".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), test_node, c"bar".as_ptr());
-    let unresolved_node = FindChild_Local_Context(
-        LocalContext::local(&raw const env),
-        start_node,
-        *CodeEntry_kUnresolvedFunctionName.p(),
-    );
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    let test_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"test".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), test_node, c"bar".as_ptr());
+    let unresolved_node =
+        FindChild_Local_Context(LocalContext::local(env), start_node, *CodeEntry_kUnresolvedFunctionName.p());
     rt::check!(
         unresolved_node.is_null()
-            || !GetChild_Local_Context(LocalContext::local(&raw const env), unresolved_node, c"apply".as_ptr())
-                .is_null(),
+            || !GetChild_Local_Context(LocalContext::local(env), unresolved_node, c"apply".as_ptr()).is_null(),
         V8_Fatal,
         c"!unresolved_node || GetChild(env.local(), unresolved_node, \"apply\")"
     );
@@ -2956,9 +2944,9 @@ pub unsafe fn TestCpuProfileDeepStack() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     CompileRun(*cpu_profiler_deep_stack_test_source.p());
@@ -3030,9 +3018,9 @@ pub unsafe fn TestJsNativeJsSample() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let func_template = FunctionTemplate::New(
         CcTest::isolate(),
         Some(CallJsFunction),
@@ -3109,9 +3097,9 @@ pub unsafe fn TestJsNativeJsRuntimeJsSample() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let func_template = FunctionTemplate::New(
         CcTest::isolate(),
         Some(CallJsFunction),
@@ -3193,9 +3181,9 @@ pub unsafe fn TestJsNative1JsNative2JsSample() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let func1 = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&FunctionTemplate::New(
             CcTest::isolate(),
@@ -3295,9 +3283,9 @@ pub unsafe fn TestCollectSampleAPI() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     InstallCollectSampleFunction(env);
     CompileRun(*js_force_collect_sample_source.p());
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
@@ -3351,9 +3339,9 @@ pub unsafe fn TestJsNativeJsRuntimeJsSampleMultiple() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let func_template = FunctionTemplate::New(
         CcTest::isolate(),
         Some(CallJsFunction),
@@ -3436,9 +3424,9 @@ pub unsafe fn TestInlining() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     // Ensure that source positions are collected everywhere.
@@ -3500,9 +3488,9 @@ pub unsafe fn TestInliningTopLevel() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     // Ensure that source positions are collected everywhere.
@@ -3559,23 +3547,22 @@ pub unsafe fn TestInlining2() {
         return;
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     CpuProfiler::UseDetailedSourcePositionsForProfiling(isolate);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     CompileRun(*inlining_test_source2.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), 20))];
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), 20))];
     let profile = ProfilerHelper::Run(
         &raw mut helper,
         function,
@@ -3590,7 +3577,7 @@ pub unsafe fn TestInlining2() {
     );
     rt::check!(!profile.is_null(), V8_Fatal, c"profile");
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
     let mut l421_a17: [NameLinePair; 5] = [
         NameLinePair { name: c"level1".as_ptr(), line_number: 27 },
         NameLinePair { name: c"level2".as_ptr(), line_number: 23 },
@@ -3662,32 +3649,31 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers() {
         return;
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     CpuProfiler::UseDetailedSourcePositionsForProfiling(isolate);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let script_a = CompileWithOrigin(*cross_script_source_a.p(), c"script_a".as_ptr(), false);
     let script_b = CompileWithOrigin(*cross_script_source_b.p(), c"script_b".as_ptr(), false);
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_a),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_b),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), 10))];
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), 10))];
     let profile = ProfilerHelper::Run(
         &raw mut helper,
         function,
@@ -3702,7 +3688,7 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers() {
     );
     rt::check!(!profile.is_null(), V8_Fatal, c"profile");
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"script_b".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(start_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_b\", start_node->GetScriptResourceNameStr())");
     let mut l19_a10: [NameLinePair; 2] = [
@@ -3710,11 +3696,11 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers() {
         NameLinePair { name: c"action".as_ptr(), line_number: 15 },
     ];
     CheckBranch(start_node, &raw mut l19_a10 as *mut NameLinePair, size_of::<[i8; 2]>() as i32);
-    let level1_node = GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"level1".as_ptr());
+    let level1_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"level1".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_a".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(level1_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_a\", level1_node->GetScriptResourceNameStr())");
-    let action_node = GetChild_Local_Context(LocalContext::local(&raw const env), level1_node, c"action".as_ptr());
+    let action_node = GetChild_Local_Context(LocalContext::local(env), level1_node, c"action".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_a".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(action_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_a\", action_node->GetScriptResourceNameStr())");
@@ -3755,42 +3741,41 @@ pub static cross_script_source_f: rt::Global<*const i8> = rt::Global::new(c"\n  
 
 pub unsafe fn TestCrossScriptInliningCallerLineNumbers2() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     // Install CollectSample callback for more deterministic sampling.
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    InstallCollectSampleFunction(LocalContext::local(env));
     let script_c = CompileWithOrigin(*cross_script_source_c.p(), c"script_c".as_ptr(), false);
     let script_d = CompileWithOrigin(*cross_script_source_d.p(), c"script_d".as_ptr(), false);
     let script_e = CompileWithOrigin(*cross_script_source_e.p(), c"script_e".as_ptr(), false);
     let script_f = CompileWithOrigin(*cross_script_source_f.p(), c"script_f".as_ptr(), false);
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_c),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_d),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_e),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script_f),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), 10))];
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), 10))];
     let profile = ProfilerHelper::Run(
         &raw mut helper,
         function,
@@ -3805,22 +3790,22 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers2() {
     );
     rt::check!(!profile.is_null(), V8_Fatal, c"profile");
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"script_f".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(start_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_f\", start_node->GetScriptResourceNameStr())");
-    let level1_node = GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"level1".as_ptr());
+    let level1_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"level1".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_e".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(level1_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_e\", level1_node->GetScriptResourceNameStr())");
-    let level2_node = GetChild_Local_Context(LocalContext::local(&raw const env), level1_node, c"level2".as_ptr());
+    let level2_node = GetChild_Local_Context(LocalContext::local(env), level1_node, c"level2".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_d".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(level2_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_d\", level2_node->GetScriptResourceNameStr())");
-    let level3_node = GetChild_Local_Context(LocalContext::local(&raw const env), level2_node, c"level3".as_ptr());
+    let level3_node = GetChild_Local_Context(LocalContext::local(env), level2_node, c"level3".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_c".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(level3_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_c\", level3_node->GetScriptResourceNameStr())");
-    let action_node = GetChild_Local_Context(LocalContext::local(&raw const env), level3_node, c"action".as_ptr());
+    let action_node = GetChild_Local_Context(LocalContext::local(env), level3_node, c"action".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(0, strcmp(c"script_c".as_ptr(), CpuProfileNode::GetScriptResourceNameStr(action_node)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"script_c\", action_node->GetScriptResourceNameStr())");
@@ -3848,16 +3833,16 @@ pub const TestCrossScriptInliningCallerLineNumbers2_min_samples: u32 = 0;
 pub const TestCrossScriptInliningCallerLineNumbers2_min_ext_samples: u32 = 0;
 
 pub unsafe fn TestIdleTime() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let profile_name = v8_str(c"my_profile".as_ptr());
     CpuProfiler::StartProfiling(cpu_profiler, profile_name, false);
     let isolate = CcTest::i_isolate();
@@ -3876,13 +3861,12 @@ pub unsafe fn TestIdleTime() {
     // Dump collected profile to have a better diagnostic in case of failure.
     CpuProfile::Print(profile as *const CpuProfile);
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let program_node =
-        GetChild_Local_Context(LocalContext::local(&raw const env), root, *CodeEntry_kProgramEntryName.p());
+    let program_node = GetChild_Local_Context(LocalContext::local(env), root, *CodeEntry_kProgramEntryName.p());
     let _cmp = CmpEQImpl_i32_i32(0, CpuProfileNode::GetChildrenCount(program_node));
     rt::check!(_cmp, V8_Fatal, c"0 == program_node->GetChildrenCount()");
     let _cmp = CmpGEImpl_u32_u32(CpuProfileNode::GetHitCount(program_node), 1);
     rt::check!(_cmp, V8_Fatal, c"program_node->GetHitCount() >= 1u");
-    let idle_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, *CodeEntry_kIdleEntryName.p());
+    let idle_node = GetChild_Local_Context(LocalContext::local(env), root, *CodeEntry_kIdleEntryName.p());
     let _cmp = CmpEQImpl_i32_i32(0, CpuProfileNode::GetChildrenCount(idle_node));
     rt::check!(_cmp, V8_Fatal, c"0 == idle_node->GetChildrenCount()");
     let _cmp = CmpGEImpl_u32_u32(CpuProfileNode::GetHitCount(idle_node), 4);
@@ -3963,9 +3947,9 @@ pub unsafe fn TestFunctionDetails() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let _helper = rt::scoped(ProfilerHelper::new(env, kLazyLogging));
     let script_a = CompileWithOrigin(c"%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(bar);\n    function foo\n() { bar(); }\n function bar() { startProfiling(); }\n".as_ptr(), c"script_a".as_ptr(), false);
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script_a), env));
@@ -4069,9 +4053,9 @@ pub unsafe fn TestFunctionDetailsInlining() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let _helper = rt::scoped(ProfilerHelper::new(env, kLazyLogging));
     let script_b = CompileWithOrigin(c"function beta(k) {\n  let sum = 2;\n  for(let i = 0; i < k; i ++) {\n    sum += i;\n    sum = sum + 'a';\n  }\n  return sum;\n}\n\n".as_ptr(), c"script_b".as_ptr(), true);
     let script_a = CompileWithOrigin(c"function alpha(p) {\n  let res = beta(p);\n  res = res + res;\n  return res;\n}\nlet p = 2;\n\n\n// Warm up before profiling or the inlining doesn't happen.\n%PrepareFunctionForOptimization(alpha);\np = alpha(p);\np = alpha(p);\n%OptimizeFunctionOnNextCall(alpha);\np = alpha(p);\n\n\nstartProfiling();\nfor(let i = 0; i < 10000; i++) {\n  p = alpha(p);\n}\nstopProfiling();\n\n\n".as_ptr(), c"script_a".as_ptr(), false);
@@ -4155,9 +4139,9 @@ pub unsafe fn TestStartProfilingAfterOsr() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     CpuProfiler::SetSamplingInterval(ProfilerHelper::profiler(&raw mut helper), 100);
@@ -4209,9 +4193,9 @@ pub unsafe fn TestDontStopOnFinishedProfileDelete() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let profiler = CpuProfiler::New(CcTest::isolate(), kDebugNaming, kLazyLogging);
     let iprofiler = profiler as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
     let _cmp = CmpEQImpl_i32_i32(0, crate::src::profiler::cpu_profiler::CpuProfiler::GetProfilesCount(iprofiler));
@@ -4288,14 +4272,14 @@ pub unsafe fn TestCollectDeoptEvents() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
     for i in 0..3i32 {
-        rt::large!(buffer, array_i8_221);
+        rt::local!(buffer, array_i8_221);
         SNPrintF(span_i8::new_i8_221(buffer), TestCollectDeoptEvents_opt_source.p() as *const i8, rt::va!(i, i));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -4370,23 +4354,23 @@ pub static TestCollectDeoptEvents_opt_source: rt::Const<[i8; 121]> = rt::Const::
 
 pub unsafe fn TestSourceLocation() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     let source: *const i8 = c"function CompareStatementWithThis() {\n  if (this === 1) {}\n}\n%PrepareFunctionForOptimization(CompareStatementWithThis);\nCompareStatementWithThis();\n%OptimizeFunctionOnNextCall(CompareStatementWithThis);\nCompareStatementWithThis();\n".as_ptr();
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             v8_str(source),
             std::ptr::null_mut::<ScriptOrigin>(),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
 }
 
@@ -4422,9 +4406,9 @@ pub unsafe fn TestDeoptAtFirstLevelInlinedSource() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
@@ -4510,9 +4494,9 @@ pub unsafe fn TestDeoptAtSecondLevelInlinedSource() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
@@ -4532,36 +4516,36 @@ pub unsafe fn TestDeoptAtSecondLevelInlinedSource() {
     let deopt_infos: *const vector_CpuProfileDeoptInfo = ProfileNode::deopt_infos(itest_node);
     let _cmp = CmpEQImpl_u32_usize(1, vector_CpuProfileDeoptInfo::size(deopt_infos));
     rt::check!(_cmp, V8_Fatal, c"1U == deopt_infos.size()");
-    let mut info = rt::room!(CpuProfileDeoptInfo);
-    CpuProfileDeoptInfo::ctor(&raw mut info, vector_CpuProfileDeoptInfo::op_index(deopt_infos, 0));
-    let _info = rt::guard(&raw mut info);
-    rt::check!(reason(deoptimize_reason::kNotASmi) == info.deopt_reason || reason(deoptimize_reason::kNotAHeapNumber) == info.deopt_reason, V8_Fatal, c"reason(i::DeoptimizeReason::kNotASmi) == info.deopt_reason || reason(i::DeoptimizeReason::kNotAHeapNumber) == info.deopt_reason");
-    let _cmp = CmpEQImpl_u32_usize(3, vector_CpuProfileDeoptFrame::size(&raw const info.stack));
+    rt::local!(info, CpuProfileDeoptInfo);
+    CpuProfileDeoptInfo::ctor(info, vector_CpuProfileDeoptInfo::op_index(deopt_infos, 0));
+    let _info = rt::guard(info);
+    rt::check!(reason(deoptimize_reason::kNotASmi) == (*info).deopt_reason || reason(deoptimize_reason::kNotAHeapNumber) == (*info).deopt_reason, V8_Fatal, c"reason(i::DeoptimizeReason::kNotASmi) == info.deopt_reason || reason(i::DeoptimizeReason::kNotAHeapNumber) == info.deopt_reason");
+    let _cmp = CmpEQImpl_u32_usize(3, vector_CpuProfileDeoptFrame::size(&raw const (*info).stack));
     rt::check!(_cmp, V8_Fatal, c"3U == info.stack.size()");
     let _cmp = CmpEQImpl_i32_i32(
         inlined_script_id,
-        (*vector_CpuProfileDeoptFrame::op_index(&raw const info.stack, 0)).script_id,
+        (*vector_CpuProfileDeoptFrame::op_index(&raw const (*info).stack, 0)).script_id,
     );
     rt::check!(_cmp, V8_Fatal, c"inlined_script_id == info.stack[0].script_id");
     let _cmp = CmpLEImpl_i32_i32(
         dist_usize_usize(
             offset(*inlined_source.p(), c"*right".as_ptr()),
-            (*vector_CpuProfileDeoptFrame::op_index(&raw const info.stack, 0)).position,
+            (*vector_CpuProfileDeoptFrame::op_index(&raw const (*info).stack, 0)).position,
         ),
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"dist(offset(inlined_source, \"*right\"), info.stack[0].position) <= 1");
     let _cmp =
-        CmpEQImpl_i32_i32(script_id, (*vector_CpuProfileDeoptFrame::op_index(&raw const info.stack, 1)).script_id);
+        CmpEQImpl_i32_i32(script_id, (*vector_CpuProfileDeoptFrame::op_index(&raw const (*info).stack, 1)).script_id);
     rt::check!(_cmp, V8_Fatal, c"script_id == info.stack[1].script_id");
     let _cmp = CmpEQImpl_usize_usize(
         offset(source, c"opt_function(left,".as_ptr()),
-        (*vector_CpuProfileDeoptFrame::op_index(&raw const info.stack, 1)).position,
+        (*vector_CpuProfileDeoptFrame::op_index(&raw const (*info).stack, 1)).position,
     );
     rt::check!(_cmp, V8_Fatal, c"offset(source, \"opt_function(left,\") == info.stack[1].position");
     let _cmp = CmpEQImpl_usize_usize(
         offset(source, c"test2(left, right);".as_ptr()),
-        (*vector_CpuProfileDeoptFrame::op_index(&raw const info.stack, 2)).position,
+        (*vector_CpuProfileDeoptFrame::op_index(&raw const (*info).stack, 2)).position,
     );
     rt::check!(_cmp, V8_Fatal, c"offset(source, \"test2(left, right);\") == info.stack[2].position");
     crate::src::profiler::cpu_profiler::CpuProfiler::DeleteProfile(iprofiler, iprofile);
@@ -4596,9 +4580,9 @@ pub unsafe fn TestDeoptUntrackedFunction() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
@@ -4742,9 +4726,9 @@ pub unsafe fn TestTracingCpuProfiler() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let this_1 = V8::GetCurrentPlatform();
     let tracing_controller =
         ((**(this_1 as *const *const Platform_vtable)).GetTracingController)(this_1) as *mut TracingController;
@@ -4779,20 +4763,17 @@ pub unsafe fn TestTracingCpuProfiler() {
             TracingController::StartTracing(tracing_controller, trace_config);
             CompileRun(string::c_str(&raw const test_code));
             TracingController::StopTracing(tracing_controller);
-            let mut profile_json = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(
-                &raw mut profile_json,
-                CpuProfileEventChecker::result_json(event_checker),
-            );
-            let _profile_json = rt::guard(&raw mut profile_json);
+            rt::local!(profile_json, string);
+            string::__Cr_ctor_string_ref_366d5(profile_json, CpuProfileEventChecker::result_json(event_checker));
+            let _profile_json = rt::guard(profile_json);
             CpuProfileEventChecker::Reset(event_checker);
-            let _cmp = CmpLTImpl_u32_usize(0, string::length(&raw const profile_json));
+            let _cmp = CmpLTImpl_u32_usize(0, string::length(profile_json));
             rt::check!(_cmp, V8_Fatal, c"0u < profile_json.length()");
-            rt::printf(c"Profile JSON: %s\n".as_ptr(), rt::va!(string::c_str(&raw const profile_json)));
+            rt::printf(c"Profile JSON: %s\n".as_ptr(), rt::va!(string::c_str(profile_json)));
             let mut profile_checker_code = rt::room!(string);
             {
                 rt::temp!(t_6, string);
-                op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c"\n        function checkProfile(json) {\n          const profile_header = json[0];\n          if (typeof profile_header['startTime'] !== 'number')\n            return false;\n          if (profile_header.source !== 'Internal')\n            return false;\n          if (!json.every(event => event.source === 'Internal'))\n            return false;\n          return json.some(event => (event.lines || []).some(line => line)) &&\n              json.filter(e => e.cpuProfile && e.cpuProfile.nodes)\n              .some(e => e.cpuProfile.nodes\n                  .some(n => n.callFrame.codeType == \"JS\"));\n        }\n        checkProfile(".as_ptr(), &raw const profile_json);
+                op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c"\n        function checkProfile(json) {\n          const profile_header = json[0];\n          if (typeof profile_header['startTime'] !== 'number')\n            return false;\n          if (profile_header.source !== 'Internal')\n            return false;\n          if (!json.every(event => event.source === 'Internal'))\n            return false;\n          return json.some(event => (event.lines || []).some(line => line)) &&\n              json.filter(e => e.cpuProfile && e.cpuProfile.nodes)\n              .some(e => e.cpuProfile.nodes\n                  .some(n => n.callFrame.codeType == \"JS\"));\n        }\n        checkProfile(".as_ptr(), profile_json);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut profile_checker_code,
                     t_6.live(),
@@ -4832,70 +4813,70 @@ pub unsafe fn start_register_test_TracingCpuProfiler() {
 
 pub unsafe fn TestCpuProfilingOptionsProfileSource() {
     {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kUnspecified,
         );
-        let _options = rt::guard(&raw mut options);
+        let _options = rt::guard(options);
         let _cmp = CmpEQImpl_CpuProfileSource_ef92(
             cpu_profile_source::kUnspecified,
-            CpuProfilingOptions::profile_source(&raw const options),
+            CpuProfilingOptions::profile_source(options),
         );
         rt::check!(_cmp, V8_Fatal, c"v8::CpuProfileSource::kUnspecified == options.profile_source()");
     }
     {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kInspector,
         );
-        let _options_2 = rt::guard(&raw mut options);
+        let _options_2 = rt::guard(options);
         let _cmp = CmpEQImpl_CpuProfileSource_ef92(
             cpu_profile_source::kInspector,
-            CpuProfilingOptions::profile_source(&raw const options),
+            CpuProfilingOptions::profile_source(options),
         );
         rt::check!(_cmp, V8_Fatal, c"v8::CpuProfileSource::kInspector == options.profile_source()");
     }
     {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kSelfProfiling,
         );
-        let _options_3 = rt::guard(&raw mut options);
+        let _options_3 = rt::guard(options);
         let _cmp = CmpEQImpl_CpuProfileSource_ef92(
             cpu_profile_source::kSelfProfiling,
-            CpuProfilingOptions::profile_source(&raw const options),
+            CpuProfilingOptions::profile_source(options),
         );
         rt::check!(_cmp, V8_Fatal, c"v8::CpuProfileSource::kSelfProfiling == options.profile_source()");
     }
     {
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kInternal,
         );
-        let _options_4 = rt::guard(&raw mut options);
+        let _options_4 = rt::guard(options);
         let _cmp = CmpEQImpl_CpuProfileSource_ef92(
             cpu_profile_source::kInternal,
-            CpuProfilingOptions::profile_source(&raw const options),
+            CpuProfilingOptions::profile_source(options),
         );
         rt::check!(_cmp, V8_Fatal, c"v8::CpuProfileSource::kInternal == options.profile_source()");
     }
@@ -4919,18 +4900,18 @@ pub unsafe fn start_register_test_CpuProfilingOptionsProfileSource() {
 
 pub unsafe fn TestIssue763073() {
     let _allow_natives_syntax_scope = rt::scoped(TestIssue763073_AllowNativesSyntax::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     CompileRun(c"function f() { return function g(x) { }; }var g = f();%PrepareFunctionForOptimization(g);\ng(1);%OptimizeFunctionOnNextCall(g);g(1);%DeoptimizeFunction(g);var h = f();%PrepareFunctionForOptimization(h);\nh(1);%OptimizeFunctionOnNextCall(h);h(1);".as_ptr());
     // Start profiling.
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let profile_name = v8_str(c"test".as_ptr());
     // Here we test that the heap iteration upon profiling start is not
     // confused by having a deoptimized code object for a closure while
@@ -4993,19 +4974,19 @@ pub static js_collect_sample_api_source: rt::Global<*const i8> =
 
 pub unsafe fn TestStaticCollectSampleAPI() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*js_collect_sample_api_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -5020,8 +5001,8 @@ pub unsafe fn TestStaticCollectSampleAPI() {
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let start_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"start".as_ptr());
-    GetChild_Local_Context(LocalContext::local(&raw const env), start_node, c"CollectSample".as_ptr());
+    let start_node = GetChild_Local_Context(LocalContext::local(env), root, c"start".as_ptr());
+    GetChild_Local_Context(LocalContext::local(env), start_node, c"CollectSample".as_ptr());
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -5050,12 +5031,12 @@ pub unsafe fn TestCodeEntriesMemoryLeak() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut source = rt::room!(string);
-    string::ctor_0(&raw mut source, c"function start() {}\n".as_ptr(), rt::zeroed!(allocator_i8));
-    let _source = rt::guard(&raw mut source);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(source, string);
+    string::ctor_0(source, c"function start() {}\n".as_ptr(), rt::zeroed!(allocator_i8));
+    let _source = rt::guard(source);
     for i in 0..1000i32 {
         {
             rt::temp!(t_7, string);
@@ -5116,10 +5097,10 @@ pub unsafe fn TestCodeEntriesMemoryLeak() {
                 },
                 c"();\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
     }
-    CompileRun(string::c_str(&raw const source));
+    CompileRun(string::c_str(source));
     let function = GetFunction(env, c"start".as_ptr());
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
@@ -5177,9 +5158,9 @@ pub unsafe fn TestNativeFrameStackTrace() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     let source: *const i8 = c"\n      function jsFunction() {\n        var s = {};\n        for (var i = 0; i < 1e4; ++i) {\n          for (var j = 0; j < 100; j++) {\n            s['item' + j] = 'alph';\n          }\n        }\n      }".as_ptr();
     CompileRun(source);
     let function = GetFunction(env, c"jsFunction".as_ptr());
@@ -5416,15 +5397,15 @@ pub unsafe fn start_register_test_MultipleProfilers() {
 }
 
 pub unsafe fn TestCrashReusedProfiler() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let p_1 = rt::operator_new(size_of::<crate::src::profiler::cpu_profiler::CpuProfiler>())
         as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
@@ -5470,7 +5451,7 @@ pub unsafe fn TestCrashReusedProfiler() {
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
         )
     };
-    CreateCode(isolate, &raw mut env);
+    CreateCode(isolate, env);
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"2".as_ptr());
 }
 
@@ -5491,15 +5472,15 @@ pub unsafe fn start_register_test_CrashReusedProfiler() {
 }
 
 pub unsafe fn TestMultipleProfilersSampleIndependently() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Create two profilers- one slow ticking one, and one fast ticking one.
     // Ensure that the slow ticking profiler does not receive samples from the
@@ -5533,8 +5514,8 @@ pub unsafe fn TestMultipleProfilersSampleIndependently() {
         )
     };
     CompileRun(c"\n    function start() {\n      let val = 1;\n      for (let i = 0; i < 10e3; i++) {\n        val = (val * 2) % 3;\n      }\n      return val;\n    }\n  ".as_ptr());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -5576,15 +5557,15 @@ pub unsafe fn start_register_test_MultipleProfilersSampleIndependently() {
 pub unsafe fn ProfileSomeCode(isolate: *mut crate::include::v8_isolate::Isolate) {
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor_Isolate_ptr(
-        &raw mut context,
+        context,
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let profiler = CpuProfiler::New(isolate, kDebugNaming, kLazyLogging);
     let profile_name = v8_str(c"1".as_ptr());
     CpuProfiler::StartProfiling(profiler, profile_name, false);
@@ -5645,7 +5626,7 @@ impl IsolateThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -5656,10 +5637,10 @@ impl IsolateThread {
 }
 
 pub unsafe fn TestMultipleIsolates() {
-    rt::large!(thread1, IsolateThread);
+    rt::local!(thread1, IsolateThread);
     IsolateThread::ctor(thread1);
     let _thread1 = rt::guard(thread1);
-    rt::large!(thread2, IsolateThread);
+    rt::local!(thread2, IsolateThread);
     IsolateThread::ctor(thread2);
     let _thread2 = rt::guard(thread2);
     rt::check!(Thread::Start(&raw mut (*thread1).base.base), V8_Fatal, c"thread1.Start()");
@@ -5749,9 +5730,9 @@ impl UnlockingThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let isolate = CcTest::isolate();
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, isolate);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, isolate);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
         let env = Local_Context::New_PersistentBase_Context_ref(isolate, &raw const (*this).env_.base);
@@ -5763,9 +5744,9 @@ impl UnlockingThread {
         let _cmp = CmpLTImpl_i32_i32(threadNumber, Self::maxThreads_);
         rt::check!(_cmp, V8_Fatal, c"threadNumber < maxThreads_");
         let isolate = CcTest::isolate();
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, env);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, env);
+        let _context_scope = rt::guard(context_scope);
         let profiler = CpuProfiler::New(isolate, kDebugNaming, kLazyLogging);
         CpuProfiler::SetSamplingInterval(profiler, 200);
         let profile_name = v8_str(c"1".as_ptr());
@@ -5813,9 +5794,9 @@ impl UnlockingThread {
 pub unsafe fn TestMultipleThreadsSingleIsolate() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let isolate = CcTest::isolate();
-    let mut locker = rt::room!(Locker);
-    Locker::ctor(&raw mut locker, isolate);
-    let _locker = rt::guard(&raw mut locker);
+    rt::local!(locker, Locker);
+    Locker::ctor(locker, isolate);
+    let _locker = rt::guard(locker);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
     let env = CcTest::NewContext_initializer_list_CcTestExtensionId(
         initializer_list_CcTestExtensionId {
@@ -5824,19 +5805,19 @@ pub unsafe fn TestMultipleThreadsSingleIsolate() {
         },
         CcTest::isolate(),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, env);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, env);
+    let _context_scope = rt::guard(context_scope);
     CcTest::AddGlobalFunction(
         env,
         c"YieldIsolate".as_ptr(),
         TestMultipleThreadsSingleIsolate_Lambda::to_fn(&TestMultipleThreadsSingleIsolate_Lambda { _empty: 0 }),
     );
     CompileRun(*varying_frame_size_script.p());
-    rt::large!(thread1, UnlockingThread);
+    rt::local!(thread1, UnlockingThread);
     UnlockingThread::ctor(thread1, env, 1);
     let _thread1 = rt::guard(thread1);
-    rt::large!(thread2, UnlockingThread);
+    rt::local!(thread2, UnlockingThread);
     UnlockingThread::ctor(thread2, env, 2);
     let _thread2 = rt::guard(thread2);
     rt::check!(Thread::Start(&raw mut (*thread1).base.base), V8_Fatal, c"thread1.Start()");
@@ -5845,9 +5826,9 @@ pub unsafe fn TestMultipleThreadsSingleIsolate() {
     UnlockingThread::Profile(env, 0);
     crate::include::v8_isolate::Isolate::Exit(isolate);
     {
-        let mut unlocker = rt::room!(Unlocker);
-        Unlocker::ctor(&raw mut unlocker, isolate);
-        let _unlocker = rt::guard(&raw mut unlocker);
+        rt::local!(unlocker, Unlocker);
+        Unlocker::ctor(unlocker, isolate);
+        let _unlocker = rt::guard(unlocker);
         Thread::Join(&raw mut (*thread1).base.base);
         Thread::Join(&raw mut (*thread2).base.base);
     }
@@ -5893,9 +5874,9 @@ impl TestMultipleThreadsSingleIsolate_Lambda {
         }
         crate::include::v8_isolate::Isolate::Exit(isolate);
         {
-            let mut unlocker = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlocker, isolate);
-            let _unlocker = rt::guard(&raw mut unlocker);
+            rt::local!(unlocker, Unlocker);
+            Unlocker::ctor(unlocker, isolate);
+            let _unlocker = rt::guard(unlocker);
             OS::Sleep(TimeDelta::FromMilliseconds(1));
         }
         crate::include::v8_isolate::Isolate::Enter(isolate);
@@ -5963,17 +5944,17 @@ pub static TestFastStopProfiling_kWaitThreshold_: rt::Const<TimeDelta> =
     rt::Const::new(TestFastStopProfiling_kWaitThreshold);
 
 pub unsafe fn TestMaxSimultaneousProfiles() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     // Spin up first profiler. Verify that status is kStarted
     let firstStatus: CpuProfilingStatus = {
         rt::temp!(t_1, CpuProfilingOptions);
@@ -6115,24 +6096,24 @@ pub unsafe fn start_register_test_MaxSimultaneousProfiles() {
 
 pub unsafe fn TestLowPrecisionSamplingStartStopInternal() {
     let isolate = CcTest::i_isolate();
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
-    let mut profiles = rt::room!(CpuProfilesCollection);
-    CpuProfilesCollection::ctor(&raw mut profiles, isolate);
-    let _profiles = rt::guard(&raw mut profiles);
-    let mut code_observer = rt::room!(ProfilerCodeObserver);
-    ProfilerCodeObserver::ctor(&raw mut code_observer, isolate, &raw mut storage);
-    let _code_observer = rt::guard(&raw mut code_observer);
-    let mut symbolizer = rt::room!(Symbolizer);
-    Symbolizer::ctor(&raw mut symbolizer, ProfilerCodeObserver::instruction_stream_map(&raw mut code_observer));
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
+    rt::local!(profiles, CpuProfilesCollection);
+    CpuProfilesCollection::ctor(profiles, isolate);
+    let _profiles = rt::guard(profiles);
+    rt::local!(code_observer, ProfilerCodeObserver);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
+    let _code_observer = rt::guard(code_observer);
+    rt::local!(symbolizer, Symbolizer);
+    Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_1 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
     SamplingEventsProcessor::ctor(
         p_1,
         isolate,
-        &raw mut symbolizer,
-        &raw mut code_observer,
-        &raw mut profiles,
+        symbolizer,
+        code_observer,
+        profiles,
         TimeDelta::FromMicroseconds(100),
         false,
         None,
@@ -6160,16 +6141,16 @@ pub unsafe fn start_register_test_LowPrecisionSamplingStartStopInternal() {
 }
 
 pub unsafe fn TestLowPrecisionSamplingStartStopPublic() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     CpuProfiler::SetUsePreciseSampling(cpu_profiler, false);
     let profile_name = v8_str(rt::EMPTY.as_ptr());
     CpuProfiler::StartProfiling(cpu_profiler, profile_name, true);
@@ -6196,29 +6177,26 @@ pub unsafe fn start_register_test_LowPrecisionSamplingStartStopPublic() {
 pub static naming_test_source: rt::Global<*const i8> = rt::Global::new(c"\n  (function testAssignmentPropertyNamedFunction() {\n    let object = {};\n    object.propNamed = function () {\n      CollectSample();\n    };\n    object.propNamed();\n  })();\n  ".as_ptr());
 
 pub unsafe fn TestStandardNaming() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
-    let profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kStandardNaming, kLazyLogging);
+    InstallCollectSampleFunction(LocalContext::local(env));
+    let profiler = CpuProfiler::New(LocalContext::isolate(env), kStandardNaming, kLazyLogging);
     let profile_name = v8_str(rt::EMPTY.as_ptr());
     CpuProfiler::StartProfiling(profiler, profile_name, false);
     CompileRun(*naming_test_source.p());
     let profile = CpuProfiler::StopProfiling(profiler, profile_name);
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
     let toplevel = FindChild(root, rt::EMPTY.as_ptr());
-    let prop_assignment_named_test = GetChild_Local_Context(
-        LocalContext::local(&raw const env),
-        toplevel,
-        c"testAssignmentPropertyNamedFunction".as_ptr(),
-    );
+    let prop_assignment_named_test =
+        GetChild_Local_Context(LocalContext::local(env), toplevel, c"testAssignmentPropertyNamedFunction".as_ptr());
     rt::check!(
         !FindChild(prop_assignment_named_test, rt::EMPTY.as_ptr()).is_null(),
         V8_Fatal,
@@ -6244,29 +6222,26 @@ pub unsafe fn start_register_test_StandardNaming() {
 }
 
 pub unsafe fn TestDebugNaming() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
-    let profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    InstallCollectSampleFunction(LocalContext::local(env));
+    let profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let profile_name = v8_str(rt::EMPTY.as_ptr());
     CpuProfiler::StartProfiling(profiler, profile_name, false);
     CompileRun(*naming_test_source.p());
     let profile = CpuProfiler::StopProfiling(profiler, profile_name);
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
     let toplevel = FindChild(root, rt::EMPTY.as_ptr());
-    let prop_assignment_named_test = GetChild_Local_Context(
-        LocalContext::local(&raw const env),
-        toplevel,
-        c"testAssignmentPropertyNamedFunction".as_ptr(),
-    );
+    let prop_assignment_named_test =
+        GetChild_Local_Context(LocalContext::local(env), toplevel, c"testAssignmentPropertyNamedFunction".as_ptr());
     rt::check!(
         !FindChild(prop_assignment_named_test, c"object.propNamed".as_ptr()).is_null(),
         V8_Fatal,
@@ -6292,20 +6267,20 @@ pub unsafe fn start_register_test_DebugNaming() {
 }
 
 pub unsafe fn TestSampleLimit() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     CompileRun(c"\n    function start() {\n      let val = 1;\n      for (let i = 0; i < 10e3; i++) {\n        val = (val * 2) % 3;\n      }\n      return val;\n    }\n  ".as_ptr());
     // Take 100 samples of `start`, but set the max samples to 50.
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -6340,25 +6315,25 @@ pub unsafe fn start_register_test_SampleLimit() {
 }
 
 pub unsafe fn TestProflilerSubsampling() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -6373,7 +6348,7 @@ pub unsafe fn TestProflilerSubsampling() {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -6386,7 +6361,7 @@ pub unsafe fn TestProflilerSubsampling() {
     );
     let _profiler = rt::guard(profiler);
     // Create a new CpuProfile that wants samples at 8us.
-    rt::large!(profile, CpuProfile);
+    rt::local!(profile, CpuProfile);
     {
         rt::temp!(t_5, CpuProfilingOptions);
         CpuProfile::ctor(
@@ -6483,25 +6458,25 @@ pub unsafe fn start_register_test_ProflilerSubsampling() {
 }
 
 pub unsafe fn TestDynamicResampling() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -6516,7 +6491,7 @@ pub unsafe fn TestDynamicResampling() {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -6656,25 +6631,25 @@ pub unsafe fn start_register_test_DynamicResampling() {
 }
 
 pub unsafe fn TestDynamicResamplingWithBaseInterval() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
     let symbolizer: *mut Symbolizer = rt::operator_new(size_of::<Symbolizer>()) as *mut Symbolizer;
     Symbolizer::ctor(symbolizer, ProfilerCodeObserver::instruction_stream_map(code_observer));
     let p_4 = SamplingEventsProcessor::op_new(size_of::<SamplingEventsProcessor>()) as *mut SamplingEventsProcessor;
@@ -6689,7 +6664,7 @@ pub unsafe fn TestDynamicResamplingWithBaseInterval() {
         None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -6851,17 +6826,17 @@ pub unsafe fn start_register_test_DynamicResamplingWithBaseInterval() {
 }
 
 pub unsafe fn TestBug9151StaleCodeEntries() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
-    let profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kEagerLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
+    let profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kEagerLogging);
     let profile_name = v8_str(rt::EMPTY.as_ptr());
     // Warm up the profiler to create the initial code map.
     CpuProfiler::StartProfiling(profiler, profile_name, false);
@@ -6873,10 +6848,10 @@ pub unsafe fn TestBug9151StaleCodeEntries() {
     CompileRun(c"start();".as_ptr());
     let profile = CpuProfiler::StopProfiling(profiler, profile_name);
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let toplevel = GetChild_Local_Context(LocalContext::local(&raw const env), root, rt::EMPTY.as_ptr());
-    let start = FindChild_Local_Context(LocalContext::local(&raw const env), toplevel, c"start".as_ptr());
+    let toplevel = GetChild_Local_Context(LocalContext::local(env), root, rt::EMPTY.as_ptr());
+    let start = FindChild_Local_Context(LocalContext::local(env), toplevel, c"start".as_ptr());
     rt::check!(!start.is_null(), V8_Fatal, c"start");
-    let callback = FindChild_Local_Context(LocalContext::local(&raw const env), start, c"CollectSample".as_ptr());
+    let callback = FindChild_Local_Context(LocalContext::local(env), start, c"CollectSample".as_ptr());
     rt::check!(!callback.is_null(), V8_Fatal, c"callback");
 }
 
@@ -6898,21 +6873,21 @@ pub unsafe fn start_register_test_Bug9151StaleCodeEntries() {
 
 pub unsafe fn TestContextIsolation() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut execution_env = rt::room!(LocalContext);
+    rt::local!(execution_env, LocalContext);
     LocalContext::ctor(
-        &raw mut execution_env,
+        execution_env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _execution_env = rt::guard(&raw mut execution_env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(&raw const execution_env)));
+    let _execution_env = rt::guard(execution_env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(execution_env)));
     // Install CollectSample callback for more deterministic sampling.
-    InstallCollectSampleFunction(LocalContext::local(&raw const execution_env));
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const execution_env), kLazyLogging);
+    InstallCollectSampleFunction(LocalContext::local(execution_env));
+    let mut helper = ProfilerHelper::new(LocalContext::local(execution_env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     CompileRun(c"\n    function optimized() {\n      CollectSample();\n    }\n\n    function unoptimized() {\n      CollectSample();\n    }\n\n    function start() {\n      // Test optimized functions\n      %PrepareFunctionForOptimization(optimized);\n      optimized();\n      optimized();\n      %OptimizeFunctionOnNextCall(optimized);\n      optimized();\n\n      // Test unoptimized functions\n      %NeverOptimizeFunction(unoptimized);\n      unoptimized();\n\n      // Test callback\n      CollectSample();\n    }\n  ".as_ptr());
-    let function = GetFunction(LocalContext::local(&raw const execution_env), c"start".as_ptr());
+    let function = GetFunction(LocalContext::local(execution_env), c"start".as_ptr());
     let same_context_profile = ProfilerHelper::Run(
         &raw mut helper,
         function,
@@ -6922,7 +6897,7 @@ pub unsafe fn TestContextIsolation() {
         0,
         kLeafNodeLineNumbers,
         CpuProfilingOptions::kNoSampleLimit,
-        LocalContext::local(&raw const execution_env),
+        LocalContext::local(execution_env),
         None,
     );
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(same_context_profile);
@@ -6935,14 +6910,14 @@ pub unsafe fn TestContextIsolation() {
     let callback_node = FindChild(start_node, c"CollectSample".as_ptr());
     rt::check!(!callback_node.is_null(), V8_Fatal, c"callback_node");
     {
-        let mut filter_env = rt::room!(LocalContext);
+        rt::local!(filter_env, LocalContext);
         LocalContext::ctor(
-            &raw mut filter_env,
+            filter_env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _filter_env = rt::guard(&raw mut filter_env);
+        let _filter_env = rt::guard(filter_env);
         let diff_context_profile = ProfilerHelper::Run(
             &raw mut helper,
             function,
@@ -6952,7 +6927,7 @@ pub unsafe fn TestContextIsolation() {
             0,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            LocalContext::local(&raw const filter_env),
+            LocalContext::local(filter_env),
             None,
         );
         let diff_root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(diff_context_profile);
@@ -7006,18 +6981,18 @@ pub unsafe fn ValidateEmbedderState(
 
 pub unsafe fn TestEmbedderContextIsolation() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut execution_env = rt::room!(LocalContext);
+    rt::local!(execution_env, LocalContext);
     LocalContext::ctor(
-        &raw mut execution_env,
+        execution_env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _execution_env = rt::guard(&raw mut execution_env);
-    let _handle_scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(&raw const execution_env)));
-    let isolate = LocalContext::isolate(&raw const execution_env);
+    let _execution_env = rt::guard(execution_env);
+    let _handle_scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(execution_env)));
+    let isolate = LocalContext::isolate(execution_env);
     // Install CollectSample callback for more deterministic sampling.
-    InstallCollectSampleFunction(LocalContext::local(&raw const execution_env));
+    InstallCollectSampleFunction(LocalContext::local(execution_env));
     let diff_context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -7035,9 +7010,9 @@ pub unsafe fn TestEmbedderContextIsolation() {
             c"(CcTest::i_isolate()->current_embedder_state()) == nullptr"
         );
         // prepare other embedder state
-        let mut scope = rt::room!(EmbedderStateScope);
-        EmbedderStateScope::ctor(&raw mut scope, isolate, diff_context, embedder_state_tag::OTHER);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, EmbedderStateScope);
+        EmbedderStateScope::ctor(scope, isolate, diff_context, embedder_state_tag::OTHER);
+        let _scope = rt::guard(scope);
         let _cmp = CmpEQImpl_EmbedderStateTag_f2a4(
             EmbedderState::GetState(Isolate::current_embedder_state(CcTest::i_isolate())),
             embedder_state_tag::OTHER,
@@ -7047,10 +7022,10 @@ pub unsafe fn TestEmbedderContextIsolation() {
             V8_Fatal,
             c"CcTest::i_isolate()->current_embedder_state()->GetState() == EmbedderStateTag::OTHER"
         );
-        let mut helper = ProfilerHelper::new(LocalContext::local(&raw const execution_env), kLazyLogging);
+        let mut helper = ProfilerHelper::new(LocalContext::local(execution_env), kLazyLogging);
         let _helper = rt::guard(&raw mut helper);
         CompileRun(c"\n      function optimized() {\n        CollectSample();\n      }\n\n      function unoptimized() {\n        CollectSample();\n      }\n\n      function start() {\n        // Test optimized functions\n        %PrepareFunctionForOptimization(optimized);\n        optimized();\n        optimized();\n        %OptimizeFunctionOnNextCall(optimized);\n        optimized();\n\n        // Test unoptimized functions\n        %NeverOptimizeFunction(unoptimized);\n        unoptimized();\n\n        // Test callback\n        CollectSample();\n      }\n    ".as_ptr());
-        let function = GetFunction(LocalContext::local(&raw const execution_env), c"start".as_ptr());
+        let function = GetFunction(LocalContext::local(execution_env), c"start".as_ptr());
         let profile = ProfilerHelper::Run(
             &raw mut helper,
             function,
@@ -7060,7 +7035,7 @@ pub unsafe fn TestEmbedderContextIsolation() {
             0,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            LocalContext::local(&raw const execution_env),
+            LocalContext::local(execution_env),
             None,
         );
         ValidateEmbedderState(profile, embedder_state_tag::EMPTY);
@@ -7090,34 +7065,29 @@ pub unsafe fn start_register_test_EmbedderContextIsolation() {
 
 pub unsafe fn TestEmbedderStatePropagate() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut execution_env = rt::room!(LocalContext);
+    rt::local!(execution_env, LocalContext);
     LocalContext::ctor(
-        &raw mut execution_env,
+        execution_env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _execution_env = rt::guard(&raw mut execution_env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(&raw const execution_env)));
-    let isolate = LocalContext::isolate(&raw const execution_env);
+    let _execution_env = rt::guard(execution_env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(execution_env)));
+    let isolate = LocalContext::isolate(execution_env);
     // Install CollectSample callback for more deterministic sampling.
-    InstallCollectSampleFunction(LocalContext::local(&raw const execution_env));
+    InstallCollectSampleFunction(LocalContext::local(execution_env));
     {
         // prepare embedder state
-        let mut embedderState = rt::room!(EmbedderState);
-        EmbedderState::ctor(
-            &raw mut embedderState,
-            isolate,
-            LocalContext::local(&raw const execution_env),
-            embedder_state_tag::OTHER,
-        );
-        let _embedderState = rt::guard(&raw mut embedderState);
-        let _cmp = CmpEQImpl_a653(Isolate::current_embedder_state(CcTest::i_isolate()), &raw mut embedderState);
+        rt::local!(embedderState, EmbedderState);
+        EmbedderState::ctor(embedderState, isolate, LocalContext::local(execution_env), embedder_state_tag::OTHER);
+        let _embedderState = rt::guard(embedderState);
+        let _cmp = CmpEQImpl_a653(Isolate::current_embedder_state(CcTest::i_isolate()), embedderState);
         rt::check!(_cmp, V8_Fatal, c"CcTest::i_isolate()->current_embedder_state() == &embedderState");
-        let mut helper = ProfilerHelper::new(LocalContext::local(&raw const execution_env), kLazyLogging);
+        let mut helper = ProfilerHelper::new(LocalContext::local(execution_env), kLazyLogging);
         let _helper = rt::guard(&raw mut helper);
         CompileRun(c"\n      function optimized() {\n        CollectSample();\n      }\n\n      function unoptimized() {\n        CollectSample();\n      }\n\n      function start() {\n        // Test optimized functions\n        %PrepareFunctionForOptimization(optimized);\n        optimized();\n        optimized();\n        %OptimizeFunctionOnNextCall(optimized);\n        optimized();\n\n        // Test unoptimized functions\n        %NeverOptimizeFunction(unoptimized);\n        unoptimized();\n\n        // Test callback\n        CollectSample();\n      }\n    ".as_ptr());
-        let function = GetFunction(LocalContext::local(&raw const execution_env), c"start".as_ptr());
+        let function = GetFunction(LocalContext::local(execution_env), c"start".as_ptr());
         let profile = ProfilerHelper::Run(
             &raw mut helper,
             function,
@@ -7127,7 +7097,7 @@ pub unsafe fn TestEmbedderStatePropagate() {
             0,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            LocalContext::local(&raw const execution_env),
+            LocalContext::local(execution_env),
             None,
         );
         ValidateEmbedderState(profile, embedder_state_tag::OTHER);
@@ -7175,36 +7145,31 @@ pub unsafe fn TestEmbedderStatePropagateNativeContextMove() {
         return;
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _manual_evacuation_candidate_selection_scope =
-        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
     let _scope = rt::scoped(HandleScope::new(CcTest::i_isolate()));
     // Ensures that the context isn't allocated on a NEVER_EVACUATE page.
     AbandonCurrentlyFreeMemory(Heap::old_space(Isolate::heap(CcTest::i_isolate())) as *mut PagedSpace);
-    let mut execution_env = rt::room!(LocalContext);
+    rt::local!(execution_env, LocalContext);
     LocalContext::ctor(
-        &raw mut execution_env,
+        execution_env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _execution_env = rt::guard(&raw mut execution_env);
-    let isolate = LocalContext::isolate(&raw const execution_env);
+    let _execution_env = rt::guard(execution_env);
+    let isolate = LocalContext::isolate(execution_env);
     // Install CollectSample callback for more deterministic sampling.
-    InstallCollectSampleFunction(LocalContext::local(&raw const execution_env));
+    InstallCollectSampleFunction(LocalContext::local(execution_env));
     {
         // prepare embedder state
-        let mut embedderState = rt::room!(EmbedderState);
-        EmbedderState::ctor(
-            &raw mut embedderState,
-            isolate,
-            LocalContext::local(&raw const execution_env),
-            embedder_state_tag::OTHER,
-        );
-        let _embedderState = rt::guard(&raw mut embedderState);
-        let _cmp = CmpEQImpl_a653(Isolate::current_embedder_state(CcTest::i_isolate()), &raw mut embedderState);
+        rt::local!(embedderState, EmbedderState);
+        EmbedderState::ctor(embedderState, isolate, LocalContext::local(execution_env), embedder_state_tag::OTHER);
+        let _embedderState = rt::guard(embedderState);
+        let _cmp = CmpEQImpl_a653(Isolate::current_embedder_state(CcTest::i_isolate()), embedderState);
         rt::check!(_cmp, V8_Fatal, c"CcTest::i_isolate()->current_embedder_state() == &embedderState");
         let initial_address =
             EmbedderState::native_context_address(Isolate::current_embedder_state(CcTest::i_isolate()));
@@ -7215,7 +7180,7 @@ pub unsafe fn TestEmbedderStatePropagateNativeContextMove() {
         );
         // Install a function that triggers the native context to be moved.
         let move_func_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const execution_env),
+            LocalContext::isolate(execution_env),
             TestEmbedderStatePropagateNativeContextMove_Lambda::to_fn(
                 &TestEmbedderStatePropagateNativeContextMove_Lambda { _empty: 0 },
             ),
@@ -7231,22 +7196,22 @@ pub unsafe fn TestEmbedderStatePropagateNativeContextMove() {
         );
         let move_func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const move_func_template),
-            LocalContext::local(&raw const execution_env),
+            LocalContext::local(execution_env),
         ));
         Function::SetName(Local_Function::op_arrow(&raw const move_func), v8_str(c"ForceNativeContextMove".as_ptr()));
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut execution_env))),
-            LocalContext::local(&raw const execution_env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(execution_env))),
+            LocalContext::local(execution_env),
             Local_Value::new_String_(v8_str(c"ForceNativeContextMove".as_ptr())),
             Local_Value::new_Function(move_func),
         ));
-        let mut helper = ProfilerHelper::new(LocalContext::local(&raw const execution_env), kLazyLogging);
+        let mut helper = ProfilerHelper::new(LocalContext::local(execution_env), kLazyLogging);
         let _helper = rt::guard(&raw mut helper);
         CompileRun(
             c"\n      function start() {\n        ForceNativeContextMove();\n        CollectSample();\n      }\n    "
                 .as_ptr(),
         );
-        let function = GetFunction(LocalContext::local(&raw const execution_env), c"start".as_ptr());
+        let function = GetFunction(LocalContext::local(execution_env), c"start".as_ptr());
         let profile = ProfilerHelper::Run(
             &raw mut helper,
             function,
@@ -7256,7 +7221,7 @@ pub unsafe fn TestEmbedderStatePropagateNativeContextMove() {
             0,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            LocalContext::local(&raw const execution_env),
+            LocalContext::local(execution_env),
             None,
         );
         ValidateEmbedderState(profile, embedder_state_tag::OTHER);
@@ -7333,20 +7298,20 @@ pub static sample_context_extractor_test_source: rt::Global<*const i8> =
     rt::Global::new(c"function start() {\n  for (var i = 0; i < 10; i++) {\n    CollectSample();\n  }\n}\n".as_ptr());
 
 pub unsafe fn TestSampleContextExtractor() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     __atomic_base_i32_0::store(&raw mut (*g_extractor_call_count.p()).base.base, 0, memory_order_relaxed);
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -7400,19 +7365,19 @@ pub unsafe fn start_register_test_SampleContextExtractor() {
 }
 
 pub unsafe fn TestSampleContextExtractorAbsent() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     // helper.Run() installs no extractor by default.
     let profile = ProfilerHelper::Run(
@@ -7467,20 +7432,20 @@ pub unsafe fn ExtractorA(p1: *mut crate::include::v8_isolate::Isolate) -> *mut r
 pub unsafe fn ExtractorB(p1: *mut crate::include::v8_isolate::Isolate) -> *mut rt::c_void { *kExtractorBSentinel.p() }
 
 pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let profiler_a = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
-    let profiler_b = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let profiler_a = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
+    let profiler_b = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     CpuProfiler::SetSampleContextExtractor(profiler_a, Some(ExtractorA));
     CpuProfiler::SetSampleContextExtractor(profiler_b, Some(ExtractorB));
     let name_a = v8_str(c"profile_a".as_ptr());
@@ -7501,8 +7466,8 @@ pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
     // both profiles receive each of these samples.
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const function),
-        LocalContext::local(&raw const env),
-        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&LocalContext::local(&raw const env)))),
+        LocalContext::local(env),
+        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&LocalContext::local(env)))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
@@ -7557,19 +7522,19 @@ pub unsafe fn start_register_test_SampleContextExtractorPerProfilerIsolation() {
 }
 
 pub unsafe fn TestSampleContextExtractorReplaced() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     for session in rt::each_in(TestSampleContextExtractorReplaced_sessions.p()) {
         let profile = ProfilerHelper::Run(
@@ -7637,19 +7602,19 @@ pub static TestSampleContextExtractorReplaced_sessions: rt::Const<[TestSampleCon
     ]);
 
 pub unsafe fn TestSampleContextExtractorOutlivesFirstProfile() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    InstallCollectSampleFunction(LocalContext::local(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
-    let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
-    let profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
+    let profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     CpuProfiler::SetSampleContextExtractor(profiler, Some(ExtractorA));
     let first = v8_str(c"first".as_ptr());
     let second = v8_str(c"second".as_ptr());
@@ -7666,8 +7631,8 @@ pub unsafe fn TestSampleContextExtractorOutlivesFirstProfile() {
     crate::include::v8_profiler::CpuProfile::Delete(CpuProfiler::StopProfiling(profiler, first));
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const function),
-        LocalContext::local(&raw const env),
-        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&LocalContext::local(&raw const env)))),
+        LocalContext::local(env),
+        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&LocalContext::local(env)))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
@@ -7708,26 +7673,26 @@ pub unsafe fn start_register_test_SampleContextExtractorOutlivesFirstProfile() {
 
 pub unsafe fn TestContextFilterMovedNativeContext() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _manual_evacuation_candidate_selection_scope =
-        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
-    let mut env = rt::room!(LocalContext);
+        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::i_isolate(env)));
     {
         // Install CollectSample callback for more deterministic sampling.
-        InstallCollectSampleFunction(LocalContext::local(&raw const env));
+        InstallCollectSampleFunction(LocalContext::local(env));
         // Install a function that triggers the native context to be moved.
         let move_func_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             TestContextFilterMovedNativeContext_Lambda::to_fn(&TestContextFilterMovedNativeContext_Lambda {
                 _empty: 0,
             }),
@@ -7743,22 +7708,22 @@ pub unsafe fn TestContextFilterMovedNativeContext() {
         );
         let move_func = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const move_func_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Function::SetName(Local_Function::op_arrow(&raw const move_func), v8_str(c"ForceNativeContextMove".as_ptr()));
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"ForceNativeContextMove".as_ptr())),
             Local_Value::new_Function(move_func),
         ));
-        let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+        let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
         let _helper = rt::guard(&raw mut helper);
         CompileRun(
             c"\n      function start() {\n        ForceNativeContextMove();\n        CollectSample();\n      }\n    "
                 .as_ptr(),
         );
-        let function = GetFunction(LocalContext::local(&raw const env), c"start".as_ptr());
+        let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
         let profile = ProfilerHelper::Run(
             &raw mut helper,
             function,
@@ -7768,7 +7733,7 @@ pub unsafe fn TestContextFilterMovedNativeContext() {
             0,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             None,
         );
         let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
@@ -7844,9 +7809,9 @@ pub unsafe fn GetSourcePositionEntryCount(isolate: *mut Isolate, source: *const 
         JSFunction::code(function.op_arrow().op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
         isolate,
     );
-    let mut iterator = rt::room!(SourcePositionTableIterator);
+    rt::local!(iterator, SourcePositionTableIterator);
     SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-        &raw mut iterator,
+        iterator,
         CheckedCast_TrustedByteArray_ed92(
             Code::source_position_table(code.op_arrow().op_arrow().op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -7854,16 +7819,14 @@ pub unsafe fn GetSourcePositionEntryCount(isolate: *mut Isolate, source: *const 
         SourcePositionTableIterator::kJavaScriptOnly,
         SourcePositionTableIterator::kSkipFunctionEntry,
     );
-    while !SourcePositionTableIterator::done(&raw const iterator) {
-        if mode == entry_count_mode::kAll
-            || SourcePositionTableIterator::source_position(&raw const iterator).isInlined()
-        {
+    while !SourcePositionTableIterator::done(iterator) {
+        if mode == entry_count_mode::kAll || SourcePositionTableIterator::source_position(iterator).isInlined() {
             unordered_set_isize::insert(
                 &raw mut raw_position_set,
-                &mut SourcePositionTableIterator::source_position(&raw const iterator).raw(),
+                &mut SourcePositionTableIterator::source_position(iterator).raw(),
             );
         }
-        SourcePositionTableIterator::Advance(&raw mut iterator);
+        SourcePositionTableIterator::Advance(iterator);
     }
     unordered_set_isize::size(&raw const raw_position_set) as i32
 }
@@ -7871,7 +7834,7 @@ pub unsafe fn GetSourcePositionEntryCount(isolate: *mut Isolate, source: *const 
 pub unsafe fn TestDetailedSourcePositionAPI() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).detailed_line_info, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -7890,9 +7853,9 @@ pub unsafe fn TestDetailedSourcePositionAPI() {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let i_isolate = isolate as *mut Isolate;
         rt::check!(
             !Isolate::NeedsDetailedOptimizedCodeLineInfo(i_isolate),
@@ -7933,7 +7896,7 @@ pub unsafe fn TestDetailedSourcePositionAPI_Inlining() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).turbo_inlining, true);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_inline, true);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -7952,9 +7915,9 @@ pub unsafe fn TestDetailedSourcePositionAPI_Inlining() {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let i_isolate = isolate as *mut Isolate;
         rt::check!(
             !Isolate::NeedsDetailedOptimizedCodeLineInfo(i_isolate),
@@ -8067,17 +8030,17 @@ pub unsafe fn CreateApiCode(env: *mut LocalContext) -> Local_Function {
 
 pub unsafe fn TestCanStartStopProfilerWithTitlesAndIds() {
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::i_isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, isolate, kDebugNaming, kLazyLogging);
     let _profiler = rt::guard(profiler);
     let anonymous_id_1: u32 = {
@@ -8175,25 +8138,25 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     if (*v8_flags.p()).jitless.to_bool() {
         return;
     }
-    let mut scope_turbofan3 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_turbofan3, &raw mut (*v8_flags.p()).turbofan, true);
-    let ___scope_turbofan3 = rt::guard(&raw mut scope_turbofan3);
-    let mut scope_maglev4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_maglev4, &raw mut (*v8_flags.p()).maglev, true);
-    let ___scope_maglev4 = rt::guard(&raw mut scope_maglev4);
-    let mut scope_allow_natives_syntax5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_allow_natives_syntax5, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let ___scope_allow_natives_syntax5 = rt::guard(&raw mut scope_allow_natives_syntax5);
+    rt::local!(scope_turbofan3, FlagScope_bool);
+    FlagScope_bool::ctor(scope_turbofan3, &raw mut (*v8_flags.p()).turbofan, true);
+    let ___scope_turbofan3 = rt::guard(scope_turbofan3);
+    rt::local!(scope_maglev4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_maglev4, &raw mut (*v8_flags.p()).maglev, true);
+    let ___scope_maglev4 = rt::guard(scope_maglev4);
+    rt::local!(scope_allow_natives_syntax5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_allow_natives_syntax5, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let ___scope_allow_natives_syntax5 = rt::guard(scope_allow_natives_syntax5);
     CcTest::InitializeVM();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let i_isolate = isolate as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(i_isolate));
     let receiver_templ = FunctionTemplate::New(
@@ -8220,17 +8183,17 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     );
     let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const object_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"receiver".as_ptr())),
         Local_Value::new_Object(object),
     )
     .Check();
     // Prepare the code.
-    let function = CreateApiCode(&raw mut env);
+    let function = CreateApiCode(env);
     let i_function = Cast_JSFunction_d281(
         Utils::OpenDirectHandle_Function_ptr(Local_Function::op_deref(&raw const function), false),
         SourceLocation::CurrentIfDebug(),
@@ -8257,9 +8220,8 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     rt::check!(Protectors::IsNoProfilingIntact(i_isolate), V8_Fatal, c"Protectors::IsNoProfilingIntact(i_isolate)");
     // Setup and start CPU profiler.
     let num_runs_arg: i32 = 100;
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), num_runs_arg))];
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kEagerLogging);
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), num_runs_arg))];
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kEagerLogging);
     let _helper = rt::guard(&raw mut helper);
     // Run some code to ensure that interrupt request that should invalidate
     // NoProfilingProtector is processed.
@@ -8288,13 +8250,13 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     );
     // Check that generated profile has the expected structure.
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let foo_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"foo".as_ptr());
-    let api_func_node = GetChild_Local_Context(LocalContext::local(&raw const env), foo_node, api_func_str);
+    let foo_node = GetChild_Local_Context(LocalContext::local(env), root, c"foo".as_ptr());
+    let api_func_node = GetChild_Local_Context(LocalContext::local(env), foo_node, api_func_str);
     rt::check!(!api_func_node.is_null(), V8_Fatal, c"(api_func_node) != nullptr");
     let _cmp = CmpEQImpl_SourceType_SourceType(CpuProfileNode::GetSourceType(api_func_node), CpuProfileNode::kCallback);
     rt::check!(_cmp, V8_Fatal, c"api_func_node->GetSourceType() == CpuProfileNode::kCallback");
     // Ensure the API function frame appears only once in the stack trace.
-    let api_func_node2 = FindChild_Local_Context(LocalContext::local(&raw const env), api_func_node, api_func_str);
+    let api_func_node2 = FindChild_Local_Context(LocalContext::local(env), api_func_node, api_func_str);
     rt::check!(api_func_node2.is_null(), V8_Fatal, c"(api_func_node2) == nullptr");
     let foo_ticks = CpuProfileNode::GetHitCount(foo_node) as i32;
     let api_func_ticks = CpuProfileNode::GetHitCount(api_func_node) as i32;
@@ -8351,46 +8313,46 @@ pub unsafe fn TestFastApiCPUProfiler() {
     if (*v8_flags.p()).jitless.to_bool() {
         return;
     }
-    let mut scope_turbofan6 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_turbofan6, &raw mut (*v8_flags.p()).turbofan, true);
-    let ___scope_turbofan6 = rt::guard(&raw mut scope_turbofan6);
-    let mut scope_turbo_fast_api_calls7 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_turbo_fast_api_calls7, &raw mut (*v8_flags.p()).turbo_fast_api_calls, true);
-    let ___scope_turbo_fast_api_calls7 = rt::guard(&raw mut scope_turbo_fast_api_calls7);
-    let mut scope_allow_natives_syntax8 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_allow_natives_syntax8, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let ___scope_allow_natives_syntax8 = rt::guard(&raw mut scope_allow_natives_syntax8);
-    let mut scope_prof_browser_mode9 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_prof_browser_mode9, &raw mut (*v8_flags.p()).prof_browser_mode, false);
-    let ___scope_prof_browser_mode9 = rt::guard(&raw mut scope_prof_browser_mode9);
-    let mut scope_maglev10 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_maglev10, &raw mut (*v8_flags.p()).maglev, false);
-    let ___scope_maglev10 = rt::guard(&raw mut scope_maglev10);
-    let mut scope_optimize_on_next_call_optimizes_to_maglev11 = rt::room!(FlagScope_bool);
+    rt::local!(scope_turbofan6, FlagScope_bool);
+    FlagScope_bool::ctor(scope_turbofan6, &raw mut (*v8_flags.p()).turbofan, true);
+    let ___scope_turbofan6 = rt::guard(scope_turbofan6);
+    rt::local!(scope_turbo_fast_api_calls7, FlagScope_bool);
+    FlagScope_bool::ctor(scope_turbo_fast_api_calls7, &raw mut (*v8_flags.p()).turbo_fast_api_calls, true);
+    let ___scope_turbo_fast_api_calls7 = rt::guard(scope_turbo_fast_api_calls7);
+    rt::local!(scope_allow_natives_syntax8, FlagScope_bool);
+    FlagScope_bool::ctor(scope_allow_natives_syntax8, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let ___scope_allow_natives_syntax8 = rt::guard(scope_allow_natives_syntax8);
+    rt::local!(scope_prof_browser_mode9, FlagScope_bool);
+    FlagScope_bool::ctor(scope_prof_browser_mode9, &raw mut (*v8_flags.p()).prof_browser_mode, false);
+    let ___scope_prof_browser_mode9 = rt::guard(scope_prof_browser_mode9);
+    rt::local!(scope_maglev10, FlagScope_bool);
+    FlagScope_bool::ctor(scope_maglev10, &raw mut (*v8_flags.p()).maglev, false);
+    let ___scope_maglev10 = rt::guard(scope_maglev10);
+    rt::local!(scope_optimize_on_next_call_optimizes_to_maglev11, FlagScope_bool);
     FlagScope_bool::ctor(
-        &raw mut scope_optimize_on_next_call_optimizes_to_maglev11,
+        scope_optimize_on_next_call_optimizes_to_maglev11,
         &raw mut (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev,
         false,
     );
     let ___scope_optimize_on_next_call_optimizes_to_maglev11 =
-        rt::guard(&raw mut scope_optimize_on_next_call_optimizes_to_maglev11);
+        rt::guard(scope_optimize_on_next_call_optimizes_to_maglev11);
     CcTest::InitializeVM();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let i_isolate = isolate as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(i_isolate));
     // Setup the fast call.
     let mut receiver = FastApiReceiver::new();
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let c_func = CFunction::v8_Make_fn_fn_Int64Representation_405_161ef(
         Some(FastApiReceiver::FastCallback_plain),
         c_function_info_int64_representation::kNumber,
@@ -8423,7 +8385,7 @@ pub unsafe fn TestFastApiCPUProfiler() {
     );
     let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const object_template),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Object::SetAlignedPointerInInternalField(
         Local_Object::op_arrow(&raw const object),
@@ -8433,18 +8395,17 @@ pub unsafe fn TestFastApiCPUProfiler() {
     );
     let num_runs_arg: i32 = 100;
     Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"receiver".as_ptr())),
         Local_Value::new_Object(object),
     )
     .Check();
     // Prepare the code.
-    let function = CreateApiCode(&raw mut env);
+    let function = CreateApiCode(env);
     // Setup and start CPU profiler.
-    let mut args: [Local_Value; 1] =
-        [Local_Value::new_Integer(Integer::New(LocalContext::isolate(&raw const env), num_runs_arg))];
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kEagerLogging);
+    let mut args: [Local_Value; 1] = [Local_Value::new_Integer(Integer::New(LocalContext::isolate(env), num_runs_arg))];
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kEagerLogging);
     let _helper = rt::guard(&raw mut helper);
     // TODO(mslekova): We could tweak the following count to reduce test
     // runtime, while still keeping the test stable.
@@ -8463,16 +8424,16 @@ pub unsafe fn TestFastApiCPUProfiler() {
     );
     rt::check!(FastApiReceiver::DidCallFast(&raw const receiver), V8_Fatal, c"receiver.DidCallFast()");
     rt::check!(FastApiReceiver::DidCallSlow(&raw const receiver), V8_Fatal, c"receiver.DidCallSlow()");
-    rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+    rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     // Check that generated profile has the expected structure.
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
-    let foo_node = GetChild_Local_Context(LocalContext::local(&raw const env), root, c"foo".as_ptr());
-    let api_func_node = GetChild_Local_Context(LocalContext::local(&raw const env), foo_node, api_func_str);
+    let foo_node = GetChild_Local_Context(LocalContext::local(env), root, c"foo".as_ptr());
+    let api_func_node = GetChild_Local_Context(LocalContext::local(env), foo_node, api_func_str);
     rt::check!(!api_func_node.is_null(), V8_Fatal, c"(api_func_node) != nullptr");
     let _cmp = CmpEQImpl_SourceType_SourceType(CpuProfileNode::GetSourceType(api_func_node), CpuProfileNode::kCallback);
     rt::check!(_cmp, V8_Fatal, c"api_func_node->GetSourceType() == CpuProfileNode::kCallback");
     // Ensure the API function frame appears only once in the stack trace.
-    let api_func_node2 = FindChild_Local_Context(LocalContext::local(&raw const env), api_func_node, api_func_str);
+    let api_func_node2 = FindChild_Local_Context(LocalContext::local(env), api_func_node, api_func_str);
     rt::check!(api_func_node2.is_null(), V8_Fatal, c"(api_func_node2) == nullptr");
     // Check that the CodeEntry is the expected one, i.e. the fast callback.
     let code_entry = ProfileNode::entry(api_func_node as *const ProfileNode);
@@ -8523,14 +8484,14 @@ pub unsafe fn TestBytecodeFlushEventsEagerLogging() {
         return;
     }
     let _test_setup = rt::scoped(TestSetup::new());
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, *CcTest_isolate_.p() as *mut Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     CcTest::InitializeVM();
     let isolate = CcTest::isolate();
     let i_isolate = CcTest::i_isolate();
     let factory = Isolate::factory(i_isolate);
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, i_isolate, kDebugNaming, kEagerLogging);
     let _profiler = rt::guard(profiler);
     let instruction_stream_map = crate::src::profiler::cpu_profiler::CpuProfiler::code_map_for_test(profiler);
@@ -8632,25 +8593,25 @@ pub unsafe fn start_register_test_BytecodeFlushEventsEagerLogging() {
 }
 
 pub unsafe fn TestClearUnusedWithEagerLogging() {
-    let mut manual_gc = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc, *CcTest_isolate_.p() as *mut Isolate);
-    let _manual_gc = rt::guard(&raw mut manual_gc);
+    rt::local!(manual_gc, ManualGCScope);
+    ManualGCScope::ctor(manual_gc, *CcTest_isolate_.p() as *mut Isolate);
+    let _manual_gc = rt::guard(manual_gc);
     let _test_setup = rt::scoped(TestSetup::new());
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, CcTest::heap());
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+    DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, CcTest::heap());
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
     let code_observer: *mut ProfilerCodeObserver =
         rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(code_observer, isolate, &raw mut storage);
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    ProfilerCodeObserver::ctor(code_observer, isolate, storage);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -8670,14 +8631,14 @@ pub unsafe fn TestClearUnusedWithEagerLogging() {
         // Do this in a new context, so that some_func isn't retained by the
         // context's global object past this scope.
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         CompileRun(c"function some_func() {}some_func();".as_ptr());
         let _cmp = CmpGTImpl_usize_usize(InstructionStreamMap::size(instruction_stream_map), initial_size);
         rt::check!(_cmp, V8_Fatal, c"instruction_stream_map->size() > initial_size");
@@ -8727,21 +8688,21 @@ pub unsafe fn start_register_test_ClearUnusedWithEagerLogging() {
 }
 
 pub unsafe fn TestSkipEstimatedSizeWhenActiveProfiling() {
-    let mut manual_gc = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc, *CcTest_isolate_.p() as *mut Isolate);
-    let _manual_gc = rt::guard(&raw mut manual_gc);
+    rt::local!(manual_gc, ManualGCScope);
+    ManualGCScope::ctor(manual_gc, *CcTest_isolate_.p() as *mut Isolate);
+    let _manual_gc = rt::guard(manual_gc);
     let _test_setup = rt::scoped(TestSetup::new());
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut storage = rt::room!(CodeEntryStorage);
-    CodeEntryStorage::ctor(&raw mut storage);
-    let _storage = rt::guard(&raw mut storage);
+    rt::local!(storage, CodeEntryStorage);
+    CodeEntryStorage::ctor(storage);
+    let _storage = rt::guard(storage);
     let profiles: *mut CpuProfilesCollection =
         rt::operator_new(size_of::<CpuProfilesCollection>()) as *mut CpuProfilesCollection;
     CpuProfilesCollection::ctor(profiles, isolate);
-    rt::large!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
+    rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     let p_2 = rt::operator_new(size_of::<ProfilerCodeObserver>()) as *mut ProfilerCodeObserver;
-    ProfilerCodeObserver::ctor(p_2, isolate, &raw mut storage);
+    ProfilerCodeObserver::ctor(p_2, isolate, storage);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor_CpuProfilesCollection_ptr(
         profiler,
         isolate,
@@ -8810,16 +8771,16 @@ pub unsafe fn start_register_test_SkipEstimatedSizeWhenActiveProfiling() {
 }
 
 pub unsafe fn TestCpuProfileJSONSerialization() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
-    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(&raw const env), kDebugNaming, kLazyLogging);
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
     let name = v8_str(c"1".as_ptr());
     CpuProfiler::StartProfiling(cpu_profiler, name, false);
     let profile = CpuProfiler::StopProfiling(cpu_profiler, name);
@@ -8850,11 +8811,11 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         OneByteResource::new(Vector_i8::new_i8_18446744073709551615(UniqueArray_i8::as_span(&raw const json))),
     );
     let json_string = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         json_res as *mut String__ExternalOneByteStringResource,
     ));
     let context = Context::New(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         std::ptr::null_mut::<ExtensionConfiguration>(),
         MaybeLocal_ObjectTemplate::new(),
         MaybeLocal_Value::new(),
@@ -8876,7 +8837,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"nodes".as_ptr()))
             )
         ))),
@@ -8887,7 +8848,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Value::IsNumber(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"startTime".as_ptr()))
             )
         ))),
@@ -8898,7 +8859,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Value::IsNumber(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"endTime".as_ptr()))
             )
         ))),
@@ -8909,7 +8870,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"samples".as_ptr()))
             )
         ))),
@@ -8920,7 +8881,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"timeDeltas".as_ptr()))
             )
         ))),
@@ -8931,7 +8892,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Number::Value(Local_Number::op_arrow(
             &MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"startTime".as_ptr()))
             ))
             .As_Number()
@@ -8943,7 +8904,7 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
         Number::Value(Local_Number::op_arrow(
             &MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const profile_obj),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"endTime".as_ptr()))
             ))
             .As_Number()
@@ -8971,25 +8932,25 @@ pub unsafe fn start_register_test_CpuProfileJSONSerialization() {
 
 pub unsafe fn TestCpuProfileJSONSerializationWithEscapedStrings() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
     // Script URL contains JSON-special characters: double-quote and backslash.
     let origin_url: *const i8 = c"test/\"quoted\"/\\path.js".as_ptr();
     let script = CompileWithOrigin(c"%NeverOptimizeFunction(foo);\nfunction foo() {\n  var n = 0;\n  for (var i = 0; i < 1e5; i++) n += i;\n  return n;\n}\n".as_ptr(), origin_url, false);
     rt::check!(!script.base.base.IsEmpty(), V8_Fatal, c"!script.IsEmpty()");
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
-    let foo = GetFunction(LocalContext::local(&raw const env), c"foo".as_ptr());
-    let mut helper = ProfilerHelper::new(LocalContext::local(&raw const env), kLazyLogging);
+    let foo = GetFunction(LocalContext::local(env), c"foo".as_ptr());
+    let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
     let profile = ProfilerHelper::Run(
         &raw mut helper,
@@ -9050,11 +9011,11 @@ pub unsafe fn TestCpuProfileJSONSerializationWithEscapedStrings() {
         OneByteResource::new(Vector_i8::new_i8_18446744073709551615(UniqueArray_i8::as_span(&raw const json))),
     );
     let json_string = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         json_res as *mut String__ExternalOneByteStringResource,
     ));
     let context = Context::New(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         std::ptr::null_mut::<ExtensionConfiguration>(),
         MaybeLocal_ObjectTemplate::new(),
         MaybeLocal_Value::new(),
@@ -9086,7 +9047,7 @@ pub unsafe fn TestUnalignedFastCCallFP() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     // Allocate some memory to act as our stack.
-    rt::large!(stack, [u8; 1024]);
+    rt::local!(stack, [u8; 1024]);
     let fp = &raw mut (*stack)[512] as usize;
     let sp: usize = fp.wrapping_sub(128);
     let pc = Code::instruction_start(Builtins::code(Isolate::builtins(isolate), builtin::JSEntry).op_arrow());
@@ -9099,7 +9060,7 @@ pub unsafe fn TestUnalignedFastCCallFP() {
     // Set up kNextExitFrameFPOffset to a valid value just in case
     *Memory_usize(fp.wrapping_add(EntryFrameConstants::kNextExitFrameFPOffset as usize)) = fp.wrapping_add(128);
     // Iterate over it.
-    rt::large!(it, StackFrameIteratorForProfilerForTesting);
+    rt::local!(it, StackFrameIteratorForProfilerForTesting);
     StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, fp, sp, kNullAddress, sp);
     // Advance should safely terminate because HasValidExitIfEntryFrame will
     // return false when it sees the unaligned fast C call FP, instead of doing an
@@ -9129,7 +9090,7 @@ pub unsafe fn TestUnalignedFramePointer() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let kStackSize: usize = 1024;
-    rt::large!(stack, rt::Align8<array_u8_1024>);
+    rt::local!(stack, rt::Align8<array_u8_1024>);
     (*stack).0 = array_u8_1024 { __elems_: [0; 1024] };
     let stack_base = array_u8_1024::data(&raw mut (*stack).0) as usize;
     let sp: usize = stack_base.wrapping_add(128);
@@ -9140,7 +9101,7 @@ pub unsafe fn TestUnalignedFramePointer() {
     // Case 1: Top-most FP register is unaligned (e.g. interrupted in a signal
     // handler or frame-pointer-less C++ code).
     {
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(
             it,
             isolate,
@@ -9158,7 +9119,7 @@ pub unsafe fn TestUnalignedFramePointer() {
             StackFrame::TypeToMarker(StackFrame::INTERNAL) as usize;
         *Memory_usize(fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize)) = caller_fp.wrapping_add(1);
         *Memory_usize(fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize)) = pc;
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, fp, sp, kNullAddress, js_entry_sp);
         rt::check!(StackFrameIteratorBase::done(it as *const StackFrameIteratorBase), V8_Fatal, c"it.done()");
     }
@@ -9174,7 +9135,7 @@ pub unsafe fn TestUnalignedFramePointer() {
             StackFrame::TypeToMarker(StackFrame::EXIT) as usize;
         *Memory_usize(exit_fp.wrapping_add(ExitFrameConstants::kSPOffset as usize)) = unaligned_exit_sp;
         WriteUnalignedValue_usize(unaligned_exit_sp.wrapping_sub(kPCOnStackSize as usize), pc);
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, fp, sp, kNullAddress, js_entry_sp);
         rt::check!(StackFrameIteratorBase::done(it as *const StackFrameIteratorBase), V8_Fatal, c"it.done()");
     }
@@ -9183,7 +9144,7 @@ pub unsafe fn TestUnalignedFramePointer() {
         let unaligned_fp: usize = fp.wrapping_add(1);
         *Memory_usize(IsolateData::fast_c_call_caller_pc_address(Isolate::isolate_data(isolate))) = pc;
         *Memory_usize(IsolateData::fast_c_call_caller_fp_address(Isolate::isolate_data(isolate))) = unaligned_fp;
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, unaligned_fp, sp, kNullAddress, js_entry_sp);
         *Memory_usize(IsolateData::fast_c_call_caller_fp_address(Isolate::isolate_data(isolate))) = kNullAddress;
         *Memory_usize(IsolateData::fast_c_call_caller_pc_address(Isolate::isolate_data(isolate))) = kNullAddress;
@@ -9197,7 +9158,7 @@ pub unsafe fn TestUnalignedFramePointer() {
         let interp_entry_pc =
             EmbeddedData::InstructionStartOf(&raw const embedded_data, builtin::InterpreterEnterAtBytecode);
         WriteUnalignedValue_usize(unaligned_sp, interp_entry_pc);
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(
             it,
             isolate,

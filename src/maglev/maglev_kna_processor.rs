@@ -747,7 +747,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             );
             if Self::is_tracing(this) {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_KnownNodeAspects(
                         TraceLogger::op_shl_TraceNewline_ref(
@@ -825,7 +825,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if !is_fallthrough {
             if Self::is_tracing(this) {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_KnownNodeAspects(
                         TraceLogger::op_shl_TraceNewline_ref(
@@ -9200,7 +9200,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         maybe_assigned: MaybeAssignedFlag,
     ) {
         {
-            rt::large!(t_1, KnownNodeAspects_ContextStoreResult);
+            rt::local!(t_1, KnownNodeAspects_ContextStoreResult);
             KnownNodeAspects::RecordContextSlotStore(
                 t_1,
                 Self::known_node_aspects(this),

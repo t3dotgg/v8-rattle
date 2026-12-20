@@ -630,7 +630,7 @@ impl ExtendedFunctionDis {
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
             (*this).base.current_opcode_ = opcode;
-            rt::large!(immediates, StringBuilder);
+            rt::local!(immediates, StringBuilder);
             StringBuilder::ctor(immediates);
             let _immediates = rt::guard(immediates);
             let opcode_length = FunctionBodyDisassembler::PrintImmediatesAndGetLength(
@@ -685,7 +685,7 @@ impl ExtendedFunctionDis {
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
             (*this).base.current_opcode_ = opcode;
-            rt::large!(immediates, StringBuilder);
+            rt::local!(immediates, StringBuilder);
             StringBuilder::ctor(immediates);
             let _immediates = rt::guard(immediates);
             let mut length = FunctionBodyDisassembler::PrintImmediatesAndGetLength(
@@ -755,24 +755,24 @@ impl ExtendedFunctionDis {
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
             if opcode == kExprI32Const {
-                let mut imm = rt::room!(ImmI32Immediate);
+                rt::local!(imm, ImmI32Immediate);
                 ImmI32Immediate::ctor_NoValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*(this as *mut Decoder)).pc_.add(1),
                     Decoder::kNoValidation,
                 );
-                InstructionStatistics::RecordImmediate(stats, opcode, imm.value);
+                InstructionStatistics::RecordImmediate(stats, opcode, (*imm).value);
             } else if opcode == kExprLocalGet || opcode == kExprGlobalGet {
-                let mut imm = rt::room!(IndexImmediate);
+                rt::local!(imm, IndexImmediate);
                 IndexImmediate::ctor_NoValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*(this as *mut Decoder)).pc_.add(1),
                     rt::EMPTY.as_ptr(),
                     Decoder::kNoValidation,
                 );
-                InstructionStatistics::RecordImmediate(stats, opcode, imm.index as i32);
+                InstructionStatistics::RecordImmediate(stats, opcode, (*imm).index as i32);
             }
             let length = WasmDecoder_FullValidationTag::OpcodeLength(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -1329,7 +1329,7 @@ impl HexDumpModuleDis {
         if module.is_null() {
             module = (*ModuleDecoderImpl::shared_module(&raw const (*this).decoder_.base)).get();
         }
-        rt::large!(d, ExtendedFunctionDis);
+        rt::local!(d, ExtendedFunctionDis);
         ExtendedFunctionDis::ctor(
             d,
             &raw mut (*this).zone_,
@@ -1357,7 +1357,7 @@ impl HexDumpModuleDis {
         if module.is_null() {
             module = (*ModuleDecoderImpl::shared_module(&raw const (*this).decoder_.base)).get();
         }
-        rt::large!(d, ExtendedFunctionDis);
+        rt::local!(d, ExtendedFunctionDis);
         ExtendedFunctionDis::ctor(
             d,
             &raw mut (*this).zone_,
@@ -1380,25 +1380,24 @@ impl HexDumpModuleDis {
     // decoder mostly just skips over it.
     #[inline]
     pub unsafe fn NameSection(this: *mut Self, start: *const u8, end: *const u8, offset: u32) {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, start, end, offset);
-        let _decoder = rt::guard(&raw mut decoder);
-        while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
-            let name_type =
-                Decoder::consume_u8_ITracer_ptr(&raw mut decoder, c"name type: ".as_ptr(), this as *mut ITracer);
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, offset);
+        let _decoder = rt::guard(decoder);
+        while Decoder::ok(decoder) && Decoder::more(decoder) {
+            let name_type = Decoder::consume_u8_ITracer_ptr(decoder, c"name type: ".as_ptr(), this as *mut ITracer);
             Self::Description_i8_ptr(this, Self::NameTypeName(name_type));
             Self::NextLine(this);
             let payload_length =
-                Decoder::consume_u32v_ITracer_ptr(&raw mut decoder, c"payload length:".as_ptr(), this as *mut ITracer);
+                Decoder::consume_u32v_ITracer_ptr(decoder, c"payload length:".as_ptr(), this as *mut ITracer);
             Self::Description(this, payload_length);
             Self::NextLine(this);
-            if !Decoder::checkAvailable(&raw mut decoder, payload_length) {
+            if !Decoder::checkAvailable(decoder, payload_length) {
                 break;
             }
             match name_type {
                 kModuleCode => {
                     consume_string_ITracer_ptr(
-                        &raw mut decoder,
+                        decoder,
                         utf8_variant::kLossyUtf8,
                         c"module name".as_ptr(),
                         this as *mut ITracer,
@@ -1406,15 +1405,15 @@ impl HexDumpModuleDis {
                 }
                 kFunctionCode | kTypeCode | kTableCode | kMemoryCode | kGlobalCode | kElementSegmentCode
                 | kDataSegmentCode | kTagCode => {
-                    Self::DumpNameMap(this, &raw mut decoder);
+                    Self::DumpNameMap(this, decoder);
                 }
                 kLocalCode | kLabelCode | kFieldCode => {
-                    Self::DumpIndirectNameMap(this, &raw mut decoder);
+                    Self::DumpIndirectNameMap(this, decoder);
                 }
                 _ => {
-                    Self::Bytes(this, Decoder::pc(&raw const decoder), payload_length);
+                    Self::Bytes(this, Decoder::pc(decoder), payload_length);
                     Self::NextLine(this);
-                    Decoder::consume_bytes(&raw mut decoder, payload_length, c"skip".as_ptr());
+                    Decoder::consume_bytes(decoder, payload_length, c"skip".as_ptr());
                 }
             }
         }
@@ -1672,15 +1671,11 @@ impl FormatConverter {
             &raw mut (*this).offsets_provider_,
             &mut rt::scoped(AllocateOffsetsProvider()).0,
         );
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
-        DecodeWasmModuleForDisassembler(
-            &raw mut result,
-            Self::raw_bytes(this),
-            (*this).offsets_provider_.get() as *mut ITracer,
-        );
-        let _result = rt::guard(&raw mut result);
-        if Result__shared_ptr_WasmModule::failed(&raw const result) {
-            let error: *const WasmError = Result__shared_ptr_WasmModule::error_const(&raw const result);
+        rt::local!(result, Result__shared_ptr_WasmModule);
+        DecodeWasmModuleForDisassembler(result, Self::raw_bytes(this), (*this).offsets_provider_.get() as *mut ITracer);
+        let _result = rt::guard(result);
+        if Result__shared_ptr_WasmModule::failed(result) {
+            let error: *const WasmError = Result__shared_ptr_WasmModule::error_const(result);
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_u32(
                     op_shl_char_traits_i8_i8_ptr(
@@ -1699,7 +1694,7 @@ impl FormatConverter {
         (*this).status_ = Self::kModuleReady;
         shared_ptr_WasmModule::__Cr_op_assign_shared_ptr_WasmModule_ref_63dee(
             &raw mut (*this).module_,
-            *Result__shared_ptr_WasmModule::value_const(&raw const result),
+            *Result__shared_ptr_WasmModule::value_const(result),
         );
         unique_ptr_NamesProvider::op_assign(
             &raw mut (*this).names_provider_,
@@ -1744,7 +1739,7 @@ impl FormatConverter {
             c"% of them \"small\"); the following have names:\n".as_ptr(),
         );
         for i in 0..num_functions {
-            rt::large!(sb, StringBuilder);
+            rt::local!(sb, StringBuilder);
             StringBuilder::ctor(sb);
             let _sb = rt::guard(sb);
             NamesProvider::PrintFunctionName(
@@ -1757,18 +1752,13 @@ impl FormatConverter {
             if StringBuilder::length(sb) == 0 {
                 continue;
             }
-            let mut name = rt::room!(string);
-            string::ctor_i8_ptr(
-                &raw mut name,
-                StringBuilder::start(sb),
-                StringBuilder::length(sb),
-                rt::zeroed!(allocator_i8),
-            );
-            let _name = rt::guard(&raw mut name);
+            rt::local!(name, string);
+            string::ctor_i8_ptr(name, StringBuilder::start(sb), StringBuilder::length(sb), rt::zeroed!(allocator_i8));
+            let _name = rt::guard(name);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(ostream::op_shl_u32((*this).out_, i), c" ".as_ptr()),
-                    &raw const name,
+                    name,
                 ),
                 c"\n".as_ptr(),
             );
@@ -1791,28 +1781,27 @@ impl FormatConverter {
         module: *const WasmModule,
         kind: *const i8,
     ) {
-        let mut sig_uses_vector = rt::room!(vector_pair_u32_u32);
-        vector_pair_u32_u32::ctor_4c32(&raw mut sig_uses_vector, map_u32_u32::begin(uses), map_u32_u32::end(uses));
-        let _sig_uses_vector = rt::guard(&raw mut sig_uses_vector);
+        rt::local!(sig_uses_vector, vector_pair_u32_u32);
+        vector_pair_u32_u32::ctor_4c32(sig_uses_vector, map_u32_u32::begin(uses), map_u32_u32::end(uses));
+        let _sig_uses_vector = rt::guard(sig_uses_vector);
         sort___wrap_iter_pair_u32_u32_ptr_fn(
-            vector_pair_u32_u32::begin(&raw mut sig_uses_vector),
-            vector_pair_u32_u32::end(&raw mut sig_uses_vector),
+            vector_pair_u32_u32::begin(sig_uses_vector),
+            vector_pair_u32_u32::end(sig_uses_vector),
             Some(Self::sig_uses_vector_comparison_plain),
         );
         ostream::__Cr_op_shl_fn_54236(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_usize((*this).out_, vector_pair_u32_u32::size(&raw const sig_uses_vector)),
+                    ostream::op_shl_usize((*this).out_, vector_pair_u32_u32::size(sig_uses_vector)),
                     c" different signatures get used by ".as_ptr(),
                 ),
                 kind,
             ),
             Some(endl_i8_char_traits_i8),
         );
-        for sig_use in rt::values(
-            vector_pair_u32_u32::begin(&raw mut sig_uses_vector).__i_,
-            vector_pair_u32_u32::end(&raw mut sig_uses_vector).__i_,
-        ) {
+        for sig_use in
+            rt::values(vector_pair_u32_u32::begin(sig_uses_vector).__i_, vector_pair_u32_u32::end(sig_uses_vector).__i_)
+        {
             let sig_index = sig_use.first;
             let use_count = sig_use.second;
             let sig = WasmModule::signature(module, ModuleTypeIndex { base: TypeIndex { index: sig_index } });
@@ -1836,43 +1825,41 @@ impl FormatConverter {
     pub unsafe fn ListSignatures(this: *mut Self) {
         let m = Self::module(this);
         let num_functions = vector_WasmFunction::size(&raw const (*m).functions) as u32;
-        let mut sig_uses = rt::room!(map_u32_u32);
-        map_u32_u32::ctor(&raw mut sig_uses);
-        let _sig_uses = rt::guard(&raw mut sig_uses);
-        let mut export_sig_uses = rt::room!(map_u32_u32);
-        map_u32_u32::ctor(&raw mut export_sig_uses);
-        let _export_sig_uses = rt::guard(&raw mut export_sig_uses);
+        rt::local!(sig_uses, map_u32_u32);
+        map_u32_u32::ctor(sig_uses);
+        let _sig_uses = rt::guard(sig_uses);
+        rt::local!(export_sig_uses, map_u32_u32);
+        map_u32_u32::ctor(export_sig_uses);
+        let _export_sig_uses = rt::guard(export_sig_uses);
         for i in 0..num_functions {
             let f: *const WasmFunction = vector_WasmFunction::op_index_const(&raw const (*m).functions, i as usize);
-            let p_1 = map_u32_u32::__Cr_op_index_u32_ref_69cb0(&raw mut sig_uses, &raw const (*f).sig_index.base.index);
+            let p_1 = map_u32_u32::__Cr_op_index_u32_ref_69cb0(sig_uses, &raw const (*f).sig_index.base.index);
             *p_1 = (*p_1).wrapping_add(1);
             if (*f).exported {
-                let p_2 = map_u32_u32::__Cr_op_index_u32_ref_69cb0(
-                    &raw mut export_sig_uses,
-                    &raw const (*f).sig_index.base.index,
-                );
+                let p_2 =
+                    map_u32_u32::__Cr_op_index_u32_ref_69cb0(export_sig_uses, &raw const (*f).sig_index.base.index);
                 *p_2 = (*p_2).wrapping_add(1);
             }
         }
         {
             rt::temp!(t_3, map_u32_u32);
-            map_u32_u32::ctor_map_u32_u32_ref(t_3.p(), &raw const sig_uses);
+            map_u32_u32::ctor_map_u32_u32_ref(t_3.p(), sig_uses);
             Self::SortAndPrintSigUses(this, t_3.live(), m, c"functions".as_ptr());
         }
         ostream::__Cr_op_shl_fn_54236((*this).out_, Some(endl_i8_char_traits_i8));
         {
             rt::temp!(t_4, map_u32_u32);
-            map_u32_u32::ctor_map_u32_u32_ref(t_4.p(), &raw const export_sig_uses);
+            map_u32_u32::ctor_map_u32_u32_ref(t_4.p(), export_sig_uses);
             Self::SortAndPrintSigUses(this, t_4.live(), m, c"exported functions".as_ptr());
         }
     }
 
     #[inline]
     pub unsafe fn SectionStats(this: *mut Self) {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor(&raw mut decoder, Self::raw_bytes(this), 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        Decoder::consume_bytes(&raw mut decoder, Self::kModuleHeaderSize as u32, c"module header".as_ptr());
+        rt::local!(decoder, Decoder);
+        Decoder::ctor(decoder, Self::raw_bytes(this), 0);
+        let _decoder = rt::guard(decoder);
+        Decoder::consume_bytes(decoder, Self::kModuleHeaderSize as u32, c"module header".as_ptr());
         let module_size = Self::raw_bytes(this).size() as u32;
         let digits = GetNumDigits(module_size);
         let kMinNameLength: usize = 8;
@@ -1888,7 +1875,7 @@ impl FormatConverter {
             ),
             c" bytes\n".as_ptr(),
         );
-        let mut it = WasmSectionIterator::new(&raw mut decoder, *ITracer_NoTrace.p());
+        let mut it = WasmSectionIterator::new(decoder, *ITracer_NoTrace.p());
         while WasmSectionIterator::more(&raw const it) {
             let name = SectionName(WasmSectionIterator::section_code(&raw const it));
             let mut name_len: usize = rt::strlen(name);
@@ -1928,12 +1915,12 @@ impl FormatConverter {
 
     #[inline]
     pub unsafe fn Strip(this: *mut Self) {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor(&raw mut decoder, Self::raw_bytes(this), 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        ostream::write((*this).out_, Decoder::pc(&raw const decoder) as *const i8, Self::kModuleHeaderSize as isize);
-        Decoder::consume_bytes(&raw mut decoder, Self::kModuleHeaderSize as u32, c"skip".as_ptr());
-        let mut it = WasmSectionIterator::new(&raw mut decoder, *ITracer_NoTrace.p());
+        rt::local!(decoder, Decoder);
+        Decoder::ctor(decoder, Self::raw_bytes(this), 0);
+        let _decoder = rt::guard(decoder);
+        ostream::write((*this).out_, Decoder::pc(decoder) as *const i8, Self::kModuleHeaderSize as isize);
+        Decoder::consume_bytes(decoder, Self::kModuleHeaderSize as u32, c"skip".as_ptr());
+        let mut it = WasmSectionIterator::new(decoder, *ITracer_NoTrace.p());
         while WasmSectionIterator::more(&raw const it) {
             'next: {
                 if WasmSectionIterator::section_code(&raw const it) == kNameSectionCode {
@@ -1951,22 +1938,22 @@ impl FormatConverter {
 
     #[inline]
     pub unsafe fn InstructionStats(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut (*this).allocator_, c"disassembler".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut stats = rt::room!(InstructionStatistics);
-        InstructionStatistics::ctor(&raw mut stats);
-        let _stats = rt::guard(&raw mut stats);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, &raw mut (*this).allocator_, c"disassembler".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(stats, InstructionStatistics);
+        InstructionStatistics::ctor(stats);
+        let _stats = rt::guard(stats);
         let mut i = (*Self::module(this)).num_imported_functions;
         while (i as usize) < vector_WasmFunction::size(&raw const (*Self::module(this)).functions) {
             {
                 let func = vector_WasmFunction::op_index_const(&raw const (*Self::module(this)).functions, i as usize);
                 let mut detected = WasmDetectedFeatures::new();
                 let code: Vector_const_u8 = (*this).wire_bytes_.GetFunctionBytes(func);
-                rt::large!(d, ExtendedFunctionDis);
+                rt::local!(d, ExtendedFunctionDis);
                 ExtendedFunctionDis::ctor(
                     d,
-                    &raw mut zone,
+                    zone,
                     Self::module(this),
                     i,
                     &raw mut detected,
@@ -1978,26 +1965,26 @@ impl FormatConverter {
                     Self::names(this),
                 );
                 let _d = rt::guard(d);
-                ExtendedFunctionDis::CollectInstructionStats(d, &raw mut stats);
-                InstructionStatistics::RecordCodeSize(&raw mut stats, code.size());
+                ExtendedFunctionDis::CollectInstructionStats(d, stats);
+                InstructionStatistics::RecordCodeSize(stats, code.size());
             }
             i = i.wrapping_add(1);
         }
-        InstructionStatistics::WriteTo(&raw mut stats, (*this).out_);
+        InstructionStatistics::WriteTo(stats, (*this).out_);
     }
 
     #[inline]
     pub unsafe fn FunctionStats(this: *mut Self, bucket_size: usize, bucket_count: usize) {
-        let mut stats = rt::room!(FunctionStatistics);
-        FunctionStatistics::ctor(&raw mut stats, bucket_size, bucket_count);
-        let _stats = rt::guard(&raw mut stats);
+        rt::local!(stats, FunctionStatistics);
+        FunctionStatistics::ctor(stats, bucket_size, bucket_count);
+        let _stats = rt::guard(stats);
         let mut i = (*Self::module(this)).num_imported_functions;
         while (i as usize) < vector_WasmFunction::size(&raw const (*Self::module(this)).functions) {
             let func = vector_WasmFunction::op_index_const(&raw const (*Self::module(this)).functions, i as usize);
-            FunctionStatistics::addFunction(&raw mut stats, (*this).wire_bytes_.GetFunctionBytes(func).size());
+            FunctionStatistics::addFunction(stats, (*this).wire_bytes_.GetFunctionBytes(func).size());
             i = i.wrapping_add(1);
         }
-        FunctionStatistics::WriteTo(&raw mut stats, (*this).out_);
+        FunctionStatistics::WriteTo(stats, (*this).out_);
     }
 
     #[inline]
@@ -2207,7 +2194,7 @@ impl FormatConverter_TypeStats_Lambda {
 impl FormatConverter {
     #[inline]
     pub unsafe fn DisassembleFunction(this: *mut Self, func_index: u32, mode: OutputMode) {
-        rt::large!(sb, MultiLineStringBuilder);
+        rt::local!(sb, MultiLineStringBuilder);
         MultiLineStringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         if func_index as usize >= vector_WasmFunction::size(&raw const (*Self::module(this)).functions) {
@@ -2219,15 +2206,15 @@ impl FormatConverter {
             return;
         }
         let func = vector_WasmFunction::op_index_const(&raw const (*Self::module(this)).functions, func_index as usize);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut (*this).allocator_, c"disassembler".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, &raw mut (*this).allocator_, c"disassembler".as_ptr());
+        let _zone = rt::guard(zone);
         let mut detected = WasmDetectedFeatures::new();
         let code: Vector_const_u8 = (*this).wire_bytes_.GetFunctionBytes(func);
-        rt::large!(d, ExtendedFunctionDis);
+        rt::local!(d, ExtendedFunctionDis);
         ExtendedFunctionDis::ctor(
             d,
-            &raw mut zone,
+            zone,
             Self::module(this),
             func_index,
             &raw mut detected,
@@ -2256,9 +2243,9 @@ impl FormatConverter {
         // If we ever want to support disassembling more than one function, we
         // should find a way to reuse the {offsets_provider_} (which is currently
         // consumed and released by the {ModuleDisassembler}).
-        let mut md = rt::room!(ModuleDisassembler);
+        rt::local!(md, ModuleDisassembler);
         ModuleDisassembler::ctor(
-            &raw mut md,
+            md,
             sb,
             Self::module(this),
             Self::names(this),
@@ -2267,14 +2254,14 @@ impl FormatConverter {
             unique_ptr_OffsetsProvider::new(&raw mut (*this).offsets_provider_),
             std::ptr::null_mut::<vector_i32>(),
         );
-        let _md = rt::guard(&raw mut md);
+        let _md = rt::guard(md);
         let range_1: *mut set_u32 = FunctionBodyDisassembler::used_types(d as *mut FunctionBodyDisassembler);
         let mut begin_1 = set_u32::begin(range_1);
         let end_1 = set_u32::end(range_1);
         while op_ne___tree_const_iterator_u32_9018_ref(begin_1, end_1) {
             let type_index = *__tree_const_iterator_u32_9018::op_deref(&raw const begin_1);
             ModuleDisassembler::PrintTypeDefinition(
-                &raw mut md,
+                md,
                 type_index,
                 Indentation::new(0, 1),
                 NamesProvider::kIndexAsComment,
@@ -2286,12 +2273,12 @@ impl FormatConverter {
 
     #[inline]
     pub unsafe fn WatForModule(this: *mut Self) {
-        rt::large!(sb, MultiLineStringBuilder);
+        rt::local!(sb, MultiLineStringBuilder);
         MultiLineStringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
-        let mut md = rt::room!(ModuleDisassembler);
+        rt::local!(md, ModuleDisassembler);
         ModuleDisassembler::ctor(
-            &raw mut md,
+            md,
             sb,
             Self::module(this),
             Self::names(this),
@@ -2300,19 +2287,19 @@ impl FormatConverter {
             unique_ptr_OffsetsProvider::new(&raw mut (*this).offsets_provider_),
             std::ptr::null_mut::<vector_i32>(),
         );
-        let _md = rt::guard(&raw mut md);
+        let _md = rt::guard(md);
         // 100 GB is an approximation of "unlimited".
         let max_mb: usize = 100_000;
-        ModuleDisassembler::PrintModule(&raw mut md, Indentation::new(0, 2), max_mb);
+        ModuleDisassembler::PrintModule(md, Indentation::new(0, 2), max_mb);
         MultiLineStringBuilder::WriteTo(sb, (*this).out_, (*this).print_offsets_, std::ptr::null_mut::<vector_u32>());
     }
 
     #[inline]
     pub unsafe fn HexdumpForModule(this: *mut Self) {
-        rt::large!(sb, MultiLineStringBuilder);
+        rt::local!(sb, MultiLineStringBuilder);
         MultiLineStringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
-        rt::large!(md, HexDumpModuleDis);
+        rt::local!(md, HexDumpModuleDis);
         HexDumpModuleDis::ctor(
             md,
             sb,
@@ -2328,10 +2315,10 @@ impl FormatConverter {
 
     #[inline]
     pub unsafe fn Mjsunit(this: *mut Self) {
-        rt::large!(sb, MultiLineStringBuilder);
+        rt::local!(sb, MultiLineStringBuilder);
         MultiLineStringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
-        rt::large!(md, MjsunitModuleDis);
+        rt::local!(md, MjsunitModuleDis);
         MjsunitModuleDis::ctor(
             md,
             sb,
@@ -2427,7 +2414,7 @@ impl FormatConverter {
         if op_eq_i8_char_traits_i8_allocator_i8(path, c"-".as_ptr()) {
             return Self::LoadFileFromStream(this, cin.p());
         }
-        rt::large!(input, ifstream);
+        rt::local!(input, ifstream);
         ifstream::ctor_string_ref(input, path, ios_base::binary);
         let _input = rt::guard(input);
         if !ifstream::is_open(input) {
@@ -2862,7 +2849,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     let _platform = rt::guard(&raw mut platform);
     V8::InitializePlatform(platform.get());
     V8::Initialize();
-    rt::large!(fc, FormatConverter);
+    rt::local!(fc, FormatConverter);
     FormatConverter::ctor(fc, options.input, options.output, options.offsets);
     let _fc = rt::guard(fc);
     if FormatConverter::status(fc) == FormatConverter::kNotReady {

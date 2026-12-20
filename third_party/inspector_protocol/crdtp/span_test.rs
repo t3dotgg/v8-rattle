@@ -951,13 +951,13 @@ impl SpanTest_FiveItems_Test_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut test_input = rt::room!(vector_u8);
+        rt::local!(test_input, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut test_input,
+            test_input,
             initializer_list_u8 { __begin_: &[31u8, 32, 33, 34, 35] as *const [u8; 5] as *const u8, __size_: 5 },
         );
-        let _test_input = rt::guard(&raw mut test_input);
-        let five_items = span_const_u8::new_u8_ptr(vector_u8::data(&raw mut test_input), 5);
+        let _test_input = rt::guard(test_input);
+        let five_items = span_const_u8::new_u8_ptr(vector_u8::data(test_input), 5);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(five_items.empty()),
@@ -1449,13 +1449,13 @@ impl SpanTest_FiveItems_Test_u16 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut test_input = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(test_input, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut test_input,
+            test_input,
             initializer_list_u16 { __begin_: &[31u16, 32, 33, 34, 35] as *const [u16; 5] as *const u16, __size_: 5 },
         );
-        let _test_input = rt::guard(&raw mut test_input);
-        let five_items = span_const_u16::new_u16_ptr(__Cr_vector_u16_afb8d::data(&raw mut test_input), 5);
+        let _test_input = rt::guard(test_input);
+        let five_items = span_const_u16::new_u16_ptr(__Cr_vector_u16_afb8d::data(test_input), 5);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(five_items.empty()),
@@ -2271,20 +2271,20 @@ impl SpanFromTest_FromVectorUint8AndUint16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut foo = rt::room!(vector_u8);
+        rt::local!(foo, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut foo,
+            foo,
             initializer_list_u8 { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
-        let _foo = rt::guard(&raw mut foo);
-        let foo_span = SpanFrom_vector_u8_void(&raw const foo);
+        let _foo = rt::guard(foo);
+        let foo_span = SpanFrom_vector_u8_void(foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector_u8::size(&raw const foo),
+                &vector_u8::size(foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2305,20 +2305,20 @@ impl SpanFromTest_FromVectorUint8AndUint16_Test {
                 }
             }
         }
-        let mut bar = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(bar, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut bar,
+            bar,
             initializer_list_u16 { __begin_: &[0xffu16, 0xef, 0xeb] as *const [u16; 3] as *const u16, __size_: 3 },
         );
-        let _bar = rt::guard(&raw mut bar);
-        let bar_span = SpanFrom_vector_u16_void(&raw const bar);
+        let _bar = rt::guard(bar);
+        let bar_span = SpanFrom_vector_u16_void(bar);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"bar.size()".as_ptr(),
                 c"bar_span.size()".as_ptr(),
-                &__Cr_vector_u16_afb8d::size(&raw const bar),
+                &__Cr_vector_u16_afb8d::size(bar),
                 &bar_span.size(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2436,20 +2436,20 @@ impl SpanFromTest_FromVectorImplicit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut foo = rt::room!(vector_u8);
+        rt::local!(foo, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut foo,
+            foo,
             initializer_list_u8 { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
-        let _foo = rt::guard(&raw mut foo);
-        let foo_span = span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut foo);
+        let _foo = rt::guard(foo);
+        let foo_span = span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector_u8::size(&raw const foo),
+                &vector_u8::size(foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2648,14 +2648,14 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             }
         }
         // Compare message with itself.
-        let mut msg = rt::room!(string);
-        string::ctor_0(&raw mut msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator_i8));
-        let _msg = rt::guard(&raw mut msg);
+        rt::local!(msg, string);
+        string::ctor_0(msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator_i8));
+        let _msg = rt::guard(msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
-                    SpanFrom_string_ref(&raw const msg),
-                    SpanFrom_string_ref(&raw const msg),
+                    SpanFrom_string_ref(msg),
+                    SpanFrom_string_ref(msg),
                 )),
                 expected_result: false,
             };
@@ -2693,8 +2693,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanEquals_span_const_u8(
-                    SpanFrom_string_ref(&raw const msg),
-                    SpanFrom_string_ref(&raw const msg),
+                    SpanFrom_string_ref(msg),
+                    SpanFrom_string_ref(msg),
                 )),
                 expected_result: true,
             };
@@ -2734,9 +2734,9 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                 rt::temp!(t_17, string);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
-                        SpanFrom_string_ref(&raw const msg),
+                        SpanFrom_string_ref(msg),
                         SpanFrom_string_ref({
-                            string::__Cr_ctor_string_ref_366d5(t_17.p(), &raw const msg);
+                            string::__Cr_ctor_string_ref_366d5(t_17.p(), msg);
                             t_17.live()
                         }),
                     )),
@@ -2779,9 +2779,9 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                 rt::temp!(t_22, string);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(SpanEquals_span_const_u8(
-                        SpanFrom_string_ref(&raw const msg),
+                        SpanFrom_string_ref(msg),
                         SpanFrom_string_ref({
-                            string::__Cr_ctor_string_ref_366d5(t_22.p(), &raw const msg);
+                            string::__Cr_ctor_string_ref_366d5(t_22.p(), msg);
                             t_22.live()
                         }),
                     )),
@@ -2821,14 +2821,14 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         }
         // Compare two messages. |lesser_msg| < |msg| because of the first
         // byte ('A' < 'H').
-        let mut lesser_msg = rt::room!(string);
-        string::ctor_0(&raw mut lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator_i8));
-        let _lesser_msg = rt::guard(&raw mut lesser_msg);
+        rt::local!(lesser_msg, string);
+        string::ctor_0(lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator_i8));
+        let _lesser_msg = rt::guard(lesser_msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
-                    SpanFrom_string_ref(&raw const lesser_msg),
-                    SpanFrom_string_ref(&raw const msg),
+                    SpanFrom_string_ref(lesser_msg),
+                    SpanFrom_string_ref(msg),
                 )),
                 expected_result: true,
             };
@@ -2866,8 +2866,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
-                    SpanFrom_string_ref(&raw const msg),
-                    SpanFrom_string_ref(&raw const lesser_msg),
+                    SpanFrom_string_ref(msg),
+                    SpanFrom_string_ref(lesser_msg),
                 )),
                 expected_result: false,
             };
@@ -2905,8 +2905,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanEquals_span_const_u8(
-                    SpanFrom_string_ref(&raw const msg),
-                    SpanFrom_string_ref(&raw const lesser_msg),
+                    SpanFrom_string_ref(msg),
+                    SpanFrom_string_ref(lesser_msg),
                 )),
                 expected_result: false,
             };

@@ -612,7 +612,7 @@ pub unsafe fn negative_digit_comp_f64(bigmant: *mut bigint, am: adjusted_mantiss
     let mut b = 0.0f64;
     to_float_f64(false, am_b, &raw mut b);
     let theor = to_extended_halfway_f64(b);
-    rt::large!(theor_digits, bigint);
+    rt::local!(theor_digits, bigint);
     bigint::ctor_usize(theor_digits, theor.mantissa);
     let theor_exp = theor.power2;
     // scale real digits and theor digits to be same power.
@@ -703,7 +703,7 @@ pub unsafe fn digit_comp_f64_u16(num: *mut parsed_number_string_t_u16, mut am: a
     let sci_exp = scientific_exponent((*num).mantissa, (*num).exponent as i32);
     let max_digits = binary_format_f64::max_digits();
     let mut digits: usize = 0;
-    rt::large!(bigmant, bigint);
+    rt::local!(bigmant, bigint);
     bigint::ctor(bigmant);
     parse_mantissa_u16(bigmant, num, max_digits, &raw mut digits);
     // can't underflow, since digits is at most max_digits.
@@ -722,7 +722,7 @@ pub unsafe fn digit_comp_f64_i8(num: *mut parsed_number_string, mut am: adjusted
     let sci_exp = scientific_exponent((*num).mantissa, (*num).exponent as i32);
     let max_digits = binary_format_f64::max_digits();
     let mut digits: usize = 0;
-    rt::large!(bigmant, bigint);
+    rt::local!(bigmant, bigint);
     bigint::ctor(bigmant);
     parse_mantissa_i8(bigmant, num, max_digits, &raw mut digits);
     // can't underflow, since digits is at most max_digits.

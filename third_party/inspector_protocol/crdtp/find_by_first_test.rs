@@ -76,9 +76,9 @@ impl FindByFirst_SpanBySpan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut sorted_span_by_span = rt::room!(vector_pair_span_const_u8_span_const_u8);
+        rt::local!(sorted_span_by_span, vector_pair_span_const_u8_span_const_u8);
         vector_pair_span_const_u8_span_const_u8::ctor(
-            &raw mut sorted_span_by_span,
+            sorted_span_by_span,
             initializer_list_pair_span_const_u8_span_const_u8 {
                 __begin_: &[
                     pair_span_const_u8_span_const_u8::new_span_const_u8_span_const_u8_0(
@@ -98,12 +98,9 @@ impl FindByFirst_SpanBySpan_Test {
                 __size_: 3,
             },
         );
-        let _sorted_span_by_span = rt::guard(&raw mut sorted_span_by_span);
-        let result = FindByFirst_span_const_u8(
-            &raw const sorted_span_by_span,
-            SpanFrom(c"foo1".as_ptr()),
-            SpanFrom(c"not_found".as_ptr()),
-        );
+        let _sorted_span_by_span = rt::guard(sorted_span_by_span);
+        let result =
+            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"foo1".as_ptr()), SpanFrom(c"not_found".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -142,11 +139,8 @@ impl FindByFirst_SpanBySpan_Test {
                 }
             }
         }
-        let result = FindByFirst_span_const_u8(
-            &raw const sorted_span_by_span,
-            SpanFrom(c"foo3".as_ptr()),
-            SpanFrom(c"not_found".as_ptr()),
-        );
+        let result =
+            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"foo3".as_ptr()), SpanFrom(c"not_found".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -185,11 +179,8 @@ impl FindByFirst_SpanBySpan_Test {
                 }
             }
         }
-        let result = FindByFirst_span_const_u8(
-            &raw const sorted_span_by_span,
-            SpanFrom(c"baz".as_ptr()),
-            SpanFrom(c"not_found".as_ptr()),
-        );
+        let result =
+            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"baz".as_ptr()), SpanFrom(c"not_found".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {

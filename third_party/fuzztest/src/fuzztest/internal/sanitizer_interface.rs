@@ -204,12 +204,12 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
     if callback.is_none() {
         return;
     }
-    let mut crash_type = rt::room!(StatusOr_string_view);
-    ParseCrashTypeFromSanitizerSummary(&raw mut crash_type, NullSafeStringView(error_summary));
-    let _crash_type = rt::guard(&raw mut crash_type);
+    rt::local!(crash_type, StatusOr_string_view);
+    ParseCrashTypeFromSanitizerSummary(crash_type, NullSafeStringView(error_summary));
+    let _crash_type = rt::guard(crash_type);
     {
         rt::temp!(t_1, LogMessage);
-        if !StatusOr_string_view::ok(&raw const crash_type) {
+        if !StatusOr_string_view::ok(crash_type) {
             ctor_i8_ptr_i32_ErrorTag(
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
@@ -220,14 +220,12 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
                     LogMessage::InternalStream(t_1.live()),
                     c"Failed to extract sanitizer crash type: ".as_ptr() as *const [i8; 41],
                 ),
-                StatusOr_string_view::status(&raw const crash_type),
+                StatusOr_string_view::status(crash_type),
             ));
         }
     }
-    let resolved_crash_type = StatusOr_string_view::value_or_i8_array_ref_0(
-        &raw const crash_type,
-        c"Sanitizer crash".as_ptr() as *const [i8; 16],
-    );
+    let resolved_crash_type =
+        StatusOr_string_view::value_or_i8_array_ref_0(crash_type, c"Sanitizer crash".as_ptr() as *const [i8; 16]);
     rt::known(callback)(resolved_crash_type.__Cr_data_const_6cc5d(), resolved_crash_type.__Cr_size_const_ed89c());
 }
 

@@ -205,7 +205,7 @@ use crate::src::zone::zone_containers::{
     internal_ZoneVector_Entry_ptr_e0659, internal_ZoneVector_Entry_ptr_e0b91, internal_ZoneVector_Entry_ptr_e6cc8,
     internal_ZoneVector_Entry_ptr_e810e, internal_ZoneVector_Entry_ptr_fd976,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -124085,7 +124085,7 @@ impl ValueNumberingReducer_ee82 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124125,7 +124125,7 @@ impl ValueNumberingReducer_ed69 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124165,7 +124165,7 @@ impl ValueNumberingReducer_d617 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124205,7 +124205,7 @@ impl ValueNumberingReducer_584f {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124245,7 +124245,7 @@ impl ValueNumberingReducer_490a {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124285,7 +124285,7 @@ impl ValueNumberingReducer_60ea {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124325,7 +124325,7 @@ impl ValueNumberingReducer_22df {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124365,7 +124365,7 @@ impl ValueNumberingReducer_5969 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124405,7 +124405,7 @@ impl ValueNumberingReducer_d082 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124445,7 +124445,7 @@ impl ValueNumberingReducer_6aca {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124485,7 +124485,7 @@ impl ValueNumberingReducer_dc90 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124525,7 +124525,7 @@ impl ValueNumberingReducer_6f0a {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124565,7 +124565,7 @@ impl ValueNumberingReducer_eec5 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124605,7 +124605,7 @@ impl ValueNumberingReducer_8925 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124645,7 +124645,7 @@ impl ValueNumberingReducer_5545 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124685,7 +124685,7 @@ impl ValueNumberingReducer_5f26 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124725,7 +124725,7 @@ impl ValueNumberingReducer_0d5c {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124765,7 +124765,7 @@ impl ValueNumberingReducer_0cb1 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
@@ -124805,7 +124805,7 @@ impl ValueNumberingReducer_40e2 {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::large!(range_1, SmallVector_Block_ptr_8);
+            rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
             let ___range4 = rt::guard(range_1);
             for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {

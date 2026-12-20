@@ -15,13 +15,13 @@ use crate::src::zone::zone::Zone;
 
 impl TypedOptimizationsPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut typing_args = rt::room!(ContextualVariable_222a_Scope);
+        rt::local!(typing_args, ContextualVariable_222a_Scope);
         ContextualVariable_222a_Scope::ctor_InputGraphTyping_5af8(
-            &raw mut typing_args,
+            typing_args,
             type_inference_reducer_args_input_graph_typing::kPrecise,
             type_inference_reducer_args_output_graph_typing::kNone,
         );
-        let _typing_args = rt::guard(&raw mut typing_args);
+        let _typing_args = rt::guard(typing_args);
         CopyingPhase_4336::Run(data, temp_zone);
     }
 }

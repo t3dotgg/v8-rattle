@@ -163,7 +163,7 @@ use crate::src::zone::zone_containers::{
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_be8d;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl EscapeAnalysisData {
     pub unsafe fn Get(this: *mut Self, base: *mut InlinedAllocation, offset: i32) -> *mut ValueNode {
@@ -192,15 +192,15 @@ impl EscapeAnalysisData {
 
     pub unsafe fn GetMaps(ret: *mut SmallVector_MapRef_8, this: *mut Self, alloc_: *mut InlinedAllocation) {
         let map_node = Self::Get(this, alloc_, offset_of!(HeapObject, map_) as i32);
-        let mut seen = rt::room!(ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq);
-        ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::ctor(&raw mut seen, (*this).zone, 0);
-        let _seen = rt::guard(&raw mut seen);
+        rt::local!(seen, ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq);
+        ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::ctor(seen, (*this).zone, 0);
+        let _seen = rt::guard(seen);
         SmallVector_MapRef_8::ctor(ret);
         let _maps = rt::guard(ret);
-        rt::large!(worklist, SmallVector_ValueNode_ptr_8);
+        rt::local!(worklist, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let maybe_push = EscapeAnalysisData_GetMaps_Lambda { seen: &raw mut seen, worklist };
+        let maybe_push = EscapeAnalysisData_GetMaps_Lambda { seen, worklist };
         EscapeAnalysisData_GetMaps_Lambda::call(&raw const maybe_push, map_node);
         while !SmallVector_ValueNode_ptr_8::empty(worklist) {
             let curr = *SmallVector_ValueNode_ptr_8::back(worklist);
@@ -405,7 +405,7 @@ impl EscapeAnalysisData {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b0744(
                     TraceLogger::op_shl_i32(
@@ -771,20 +771,20 @@ pub unsafe fn DeepClone(input_frame: *const DeoptFrame, zone: *mut Zone) -> *mut
 
 impl EscapeAnalysis {
     pub unsafe fn Run(graph: *mut Graph, compilation_info: *mut MaglevCompilationInfo, phase_zone: *mut Zone) {
-        rt::large!(analyzer, Self);
+        rt::local!(analyzer, Self);
         Self::ctor(analyzer, graph, compilation_info, phase_zone);
         let _analyzer = rt::guard(analyzer);
         Self::AnalyzeCandidates(analyzer);
         if !Self::HasElidableCandidates(analyzer) {
-            let mut tracer_ = rt::room!(Tracer);
-            Tracer::ctor_MaglevCompilationInfo_ptr(&raw mut tracer_, compilation_info);
-            let _tracer_ = rt::guard(&raw mut tracer_);
-            if (*MaglevCompilationInfo::flags(Tracer::info(&raw const tracer_))).trace_escape_analysis
-                && Tracer::IsEnabled(&raw const tracer_)
+            rt::local!(tracer_, Tracer);
+            Tracer::ctor_MaglevCompilationInfo_ptr(tracer_, compilation_info);
+            let _tracer_ = rt::guard(tracer_);
+            if (*MaglevCompilationInfo::flags(Tracer::info(tracer_))).trace_escape_analysis
+                && Tracer::IsEnabled(tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
-                    TraceLogger::ctor(t_1.p(), &raw const tracer_);
+                    rt::temp!(t_1, TraceLogger);
+                    TraceLogger::ctor(t_1.p(), tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_688e4(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
                             t_1.live(),
@@ -10414,7 +10414,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_c6f7c(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -10431,7 +10431,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10477,7 +10477,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_ac61b(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -10505,7 +10505,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
                         TraceLogger::op_shl_i32(
@@ -10559,7 +10559,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i32(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_209b1(
@@ -10592,7 +10592,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_4, TraceLogger);
+                    rt::temp!(t_4, TraceLogger);
                     TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_28aa8(
                         TraceLogger::op_shl_i32(
@@ -10616,7 +10616,7 @@ impl CandidateAnalyzer {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_6, TraceLogger);
+                        rt::temp!(t_6, TraceLogger);
                         TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_e841c(
                             TraceLogger::op_shl_i32(
@@ -10644,7 +10644,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_8, TraceLogger);
+                    rt::temp!(t_8, TraceLogger);
                     TraceLogger::ctor(t_8.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_cf52a(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -10670,7 +10670,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10716,7 +10716,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10762,7 +10762,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10807,7 +10807,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10877,7 +10877,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -10947,7 +10947,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -11062,7 +11062,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -11121,7 +11121,7 @@ impl CandidateAnalyzer {
         // candidate as escaping. Instead of marking {alloc} as escaped, we could
         // just keep going, and in the Elider, replace this CheckMaps by a similar
         // node that doesn't load the map but take it as input.
-        rt::large!(possible_maps, SmallVector_MapRef_8);
+        rt::local!(possible_maps, SmallVector_MapRef_8);
         EscapeAnalysisData::GetMaps(possible_maps, (*this).data_, alloc_);
         let _possible_maps = rt::guard(possible_maps);
         for object_map in
@@ -11155,7 +11155,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -11191,7 +11191,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_bcb58(
@@ -11213,7 +11213,7 @@ impl CandidateAnalyzer {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4cc07(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11230,7 +11230,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_7db11(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11255,7 +11255,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -11291,7 +11291,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_bcb58(
@@ -11313,7 +11313,7 @@ impl CandidateAnalyzer {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4cc07(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11330,7 +11330,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_7db11(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11355,7 +11355,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -11391,7 +11391,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_bcb58(
@@ -11413,7 +11413,7 @@ impl CandidateAnalyzer {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4cc07(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11430,7 +11430,7 @@ impl CandidateAnalyzer {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_7db11(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -11527,7 +11527,7 @@ impl CandidateAnalyzer {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -18784,7 +18784,7 @@ impl FieldValuesTracker {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_cb9da(
@@ -18815,7 +18815,7 @@ impl FieldValuesTracker {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a73bc(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -18847,7 +18847,7 @@ impl FieldValuesTracker {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_6c43c(
@@ -18861,7 +18861,7 @@ impl FieldValuesTracker {
                 )
             };
         }
-        rt::large!(predecessors_snapshots, SmallVector_Snapshot_4);
+        rt::local!(predecessors_snapshots, SmallVector_Snapshot_4);
         SmallVector_Snapshot_4::ctor(predecessors_snapshots);
         let _predecessors_snapshots = rt::guard(predecessors_snapshots);
         BasicBlock::maglev_ForEachPredecessor_Lambda_Lambda_ref_const_215_fd5d9(
@@ -18984,7 +18984,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                 && Tracer::IsEnabled(&raw const (*(*this).this_).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*(*this).this_).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_68bfa(
                         TraceLogger::op_shl_PrintNode(
@@ -19102,7 +19102,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
             && Tracer::IsEnabled(&raw const (*(*this).this_).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*(*this).this_).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -19198,7 +19198,7 @@ impl FieldValuesTracker {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_1, TraceLogger);
+                        rt::temp!(t_1, TraceLogger);
                         TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_9a296(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -19283,7 +19283,7 @@ impl FieldValuesTracker {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_99585(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_df0ee(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b1d1c(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(t_1.live(), c"[escape-analysis] ".as_ptr() as *const [i8; 19]), c">> Updating loop phi backedge: ".as_ptr() as *const [i8; 32]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (**phi).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (**phi).base.base, false, false)), c" backedge ".as_ptr() as *const [i8; 11]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), c" -> ".as_ptr() as *const [i8; 5]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*backedge_val).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*backedge_val).base.base, false, false))
                 };
@@ -19304,7 +19304,7 @@ impl FieldValuesTracker {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a73bc(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -19320,7 +19320,7 @@ impl FieldValuesTracker {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_2, TraceLogger);
+                    rt::temp!(t_2, TraceLogger);
                     TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_45071(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -19344,7 +19344,7 @@ impl FieldValuesTracker {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_3, TraceLogger);
+                        rt::temp!(t_3, TraceLogger);
                         TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b0744(
                             TraceLogger::op_shl_i32(
@@ -32308,7 +32308,7 @@ impl EscapeAnalysis {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_20acb(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32323,7 +32323,7 @@ impl EscapeAnalysis {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_49acb(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32338,16 +32338,16 @@ impl EscapeAnalysis {
         // Escape Analysis to save time. To do so, it would be nice if the PrePass
         // didn't need the EscapeAnalysisData. We can achieve this by not relying on
         // `data_.candidates` but instead use the HasEscaped bit of InlinedAllocation.
-        let mut prepass = rt::room!(GraphProcessor_AnalyzerPrePass);
-        GraphProcessor_AnalyzerPrePass::ctor_EscapeAnalysisData_ref(&raw mut prepass, &raw mut (*this).data_);
-        let _prepass = rt::guard(&raw mut prepass);
-        GraphProcessor_AnalyzerPrePass::ProcessGraph(&raw mut prepass, (*this).data_.graph);
+        rt::local!(prepass, GraphProcessor_AnalyzerPrePass);
+        GraphProcessor_AnalyzerPrePass::ctor_EscapeAnalysisData_ref(prepass, &raw mut (*this).data_);
+        let _prepass = rt::guard(prepass);
+        GraphProcessor_AnalyzerPrePass::ProcessGraph(prepass, (*this).data_.graph);
         if !Self::HasElidableCandidates(this) {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_7eef6(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32364,7 +32364,7 @@ impl EscapeAnalysis {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a73bc(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32375,7 +32375,7 @@ impl EscapeAnalysis {
                 )
             };
         }
-        rt::large!(main_analysis, GraphProcessor_FieldValuesTracker);
+        rt::local!(main_analysis, GraphProcessor_FieldValuesTracker);
         GraphProcessor_FieldValuesTracker::ctor_EscapeAnalysisData_ref(main_analysis, &raw mut (*this).data_);
         let _main_analysis = rt::guard(main_analysis);
         GraphProcessor_FieldValuesTracker::ProcessGraph(main_analysis, (*this).data_.graph);
@@ -32469,7 +32469,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32639,7 +32639,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32655,7 +32655,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -32989,7 +32989,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33005,7 +33005,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33035,7 +33035,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33065,7 +33065,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33095,7 +33095,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33125,7 +33125,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33141,7 +33141,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33171,7 +33171,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33201,7 +33201,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33231,7 +33231,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33261,7 +33261,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33291,7 +33291,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33405,7 +33405,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33449,7 +33449,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33479,7 +33479,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33509,7 +33509,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33539,7 +33539,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33569,7 +33569,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33599,7 +33599,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33629,7 +33629,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33659,7 +33659,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33689,7 +33689,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33719,7 +33719,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33749,7 +33749,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33779,7 +33779,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33809,7 +33809,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33839,7 +33839,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33869,7 +33869,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33913,7 +33913,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33943,7 +33943,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -33973,7 +33973,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34003,7 +34003,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34033,7 +34033,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34063,7 +34063,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34093,7 +34093,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34123,7 +34123,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34153,7 +34153,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34183,7 +34183,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34213,7 +34213,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34243,7 +34243,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34273,7 +34273,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34303,7 +34303,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34333,7 +34333,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34363,7 +34363,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34393,7 +34393,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34423,7 +34423,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34453,7 +34453,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34483,7 +34483,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34513,7 +34513,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34543,7 +34543,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34573,7 +34573,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34603,7 +34603,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34633,7 +34633,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34663,7 +34663,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34693,7 +34693,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34723,7 +34723,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34753,7 +34753,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34783,7 +34783,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34813,7 +34813,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34843,7 +34843,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34873,7 +34873,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34903,7 +34903,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34933,7 +34933,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34963,7 +34963,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -34993,7 +34993,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35023,7 +35023,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35053,7 +35053,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35083,7 +35083,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35113,7 +35113,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35143,7 +35143,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35173,7 +35173,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35203,7 +35203,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35233,7 +35233,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35263,7 +35263,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35321,7 +35321,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35351,7 +35351,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35381,7 +35381,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35439,7 +35439,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35497,7 +35497,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35527,7 +35527,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35557,7 +35557,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35587,7 +35587,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35617,7 +35617,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35685,7 +35685,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35715,7 +35715,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35745,7 +35745,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35771,7 +35771,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35815,7 +35815,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -35845,7 +35845,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36113,7 +36113,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36199,7 +36199,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36257,7 +36257,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36315,7 +36315,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36383,7 +36383,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36413,7 +36413,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36443,7 +36443,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36473,7 +36473,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36503,7 +36503,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36533,7 +36533,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36563,7 +36563,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36593,7 +36593,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36623,7 +36623,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36653,7 +36653,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36683,7 +36683,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36713,7 +36713,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36743,7 +36743,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36773,7 +36773,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36803,7 +36803,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36833,7 +36833,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36863,7 +36863,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36893,7 +36893,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36923,7 +36923,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36953,7 +36953,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -36983,7 +36983,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37013,7 +37013,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37057,7 +37057,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37087,7 +37087,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37131,7 +37131,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37161,7 +37161,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37191,7 +37191,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37319,7 +37319,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37363,7 +37363,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37505,7 +37505,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37549,7 +37549,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37593,7 +37593,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37623,7 +37623,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37681,7 +37681,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37711,7 +37711,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37797,7 +37797,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37855,7 +37855,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -37951,7 +37951,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38037,7 +38037,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38165,7 +38165,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38237,7 +38237,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38267,7 +38267,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38465,7 +38465,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38495,7 +38495,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38539,7 +38539,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38569,7 +38569,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38609,7 +38609,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38639,7 +38639,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38655,7 +38655,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38789,7 +38789,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38819,7 +38819,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38891,7 +38891,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -38921,7 +38921,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39091,7 +39091,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39121,7 +39121,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39305,7 +39305,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39335,7 +39335,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39393,7 +39393,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39517,7 +39517,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39533,7 +39533,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_2, TraceLogger);
+                rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39587,7 +39587,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39617,7 +39617,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39647,7 +39647,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39677,7 +39677,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39707,7 +39707,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39737,7 +39737,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39791,7 +39791,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39821,7 +39821,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39851,7 +39851,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39881,7 +39881,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39939,7 +39939,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -39979,7 +39979,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -40009,7 +40009,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -40039,7 +40039,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -40083,7 +40083,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -40141,7 +40141,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -43982,7 +43982,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_d1ef4(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44009,7 +44009,7 @@ impl DeoptFrameUpdater {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_2, TraceLogger);
+                        rt::temp!(t_2, TraceLogger);
                         TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_PrintNode(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44048,7 +44048,7 @@ impl DeoptFrameUpdater {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_4, TraceLogger);
+                        rt::temp!(t_4, TraceLogger);
                         TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
                             TraceLogger::op_shl_usize(
@@ -44078,7 +44078,7 @@ impl DeoptFrameUpdater {
                     // required by the current DeoptFrame, we shouldn't need this bailout.
                     break 'next;
                 }
-                rt::large!(maps, SmallVector_MapRef_8);
+                rt::local!(maps, SmallVector_MapRef_8);
                 EscapeAnalysisData::GetMaps(maps, (*this).data_, *node);
                 let _maps = rt::guard(maps);
                 let vobj = NodeBase::New_VirtualObject_c16e(
@@ -44095,7 +44095,7 @@ impl DeoptFrameUpdater {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_6, TraceLogger);
+                        rt::temp!(t_6, TraceLogger);
                         TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_VirtualObject_ptr(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_36c18(
@@ -44121,7 +44121,7 @@ impl DeoptFrameUpdater {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_7, TraceLogger);
+                rt::temp!(t_7, TraceLogger);
                 TraceLogger::ctor(t_7.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_840f6(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44147,7 +44147,7 @@ impl DeoptFrameUpdater {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_8, TraceLogger);
+                        rt::temp!(t_8, TraceLogger);
                         TraceLogger::ctor(t_8.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_PrintNode(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44193,7 +44193,7 @@ impl DeoptFrameUpdater {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_10, TraceLogger);
+                        rt::temp!(t_10, TraceLogger);
                         TraceLogger::ctor(t_10.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i32(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b0744(
@@ -44218,7 +44218,7 @@ impl DeoptFrameUpdater {
                             && Tracer::IsEnabled(&raw const (*this).tracer_)
                         {
                             {
-                                rt::large_temp!(t_12, TraceLogger);
+                                rt::temp!(t_12, TraceLogger);
                                 TraceLogger::ctor(t_12.p(), &raw const (*this).tracer_);
                                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_fdc50(
                                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44236,7 +44236,7 @@ impl DeoptFrameUpdater {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_13, TraceLogger);
+                            rt::temp!(t_13, TraceLogger);
                             TraceLogger::ctor(t_13.p(), &raw const (*this).tracer_);
                             TraceLogger::op_shl_i32(
                                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_209b1(
@@ -44330,7 +44330,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_49acb(
@@ -44352,7 +44352,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_6c43c(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44394,7 +44394,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_PrintNode(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44426,7 +44426,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_3, TraceLogger);
+                rt::temp!(t_3, TraceLogger);
                 TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44461,7 +44461,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44489,7 +44489,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_688e4(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44506,7 +44506,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_45071(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44625,7 +44625,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44657,7 +44657,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_c6f7c(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44682,7 +44682,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44719,7 +44719,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f546a(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44736,7 +44736,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_68bfa(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44759,7 +44759,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44796,7 +44796,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f546a(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44813,7 +44813,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_68bfa(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44836,7 +44836,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -44873,7 +44873,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f546a(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44890,7 +44890,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_4, TraceLogger);
+                rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_68bfa(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44944,7 +44944,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a8634(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -44971,7 +44971,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45003,7 +45003,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_PrintNode(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45100,7 +45100,7 @@ impl Elider {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_9a296(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45117,7 +45117,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45146,7 +45146,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45175,7 +45175,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_PrintNode(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45272,7 +45272,7 @@ impl Elider {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_9a296(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45289,7 +45289,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45318,7 +45318,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45347,7 +45347,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_PrintNode(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45444,7 +45444,7 @@ impl Elider {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_9a296(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45461,7 +45461,7 @@ impl Elider {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_6, TraceLogger);
+                    rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_f32d2(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -45601,7 +45601,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45640,7 +45640,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45676,7 +45676,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45712,7 +45712,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45748,7 +45748,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45787,7 +45787,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45826,7 +45826,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45865,7 +45865,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45904,7 +45904,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45943,7 +45943,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -45979,7 +45979,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46018,7 +46018,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46057,7 +46057,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46096,7 +46096,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46135,7 +46135,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46174,7 +46174,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46213,7 +46213,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46252,7 +46252,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46291,7 +46291,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46330,7 +46330,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46369,7 +46369,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46408,7 +46408,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46447,7 +46447,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46486,7 +46486,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46525,7 +46525,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46564,7 +46564,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46603,7 +46603,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46642,7 +46642,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46681,7 +46681,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46720,7 +46720,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46759,7 +46759,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46798,7 +46798,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46833,7 +46833,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46869,7 +46869,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46905,7 +46905,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46941,7 +46941,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -46980,7 +46980,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47016,7 +47016,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47052,7 +47052,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47088,7 +47088,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47124,7 +47124,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47163,7 +47163,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47202,7 +47202,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47241,7 +47241,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47280,7 +47280,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47319,7 +47319,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47358,7 +47358,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47397,7 +47397,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47436,7 +47436,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47475,7 +47475,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47514,7 +47514,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47553,7 +47553,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47592,7 +47592,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47631,7 +47631,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47670,7 +47670,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47709,7 +47709,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47748,7 +47748,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47787,7 +47787,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47826,7 +47826,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47865,7 +47865,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47904,7 +47904,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47943,7 +47943,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -47982,7 +47982,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48021,7 +48021,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48060,7 +48060,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48099,7 +48099,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48138,7 +48138,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48177,7 +48177,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48216,7 +48216,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48255,7 +48255,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48294,7 +48294,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48333,7 +48333,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48372,7 +48372,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48411,7 +48411,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48450,7 +48450,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48489,7 +48489,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48528,7 +48528,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48567,7 +48567,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48606,7 +48606,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48645,7 +48645,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48684,7 +48684,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48723,7 +48723,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48762,7 +48762,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48801,7 +48801,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48840,7 +48840,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48879,7 +48879,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48918,7 +48918,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48957,7 +48957,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -48996,7 +48996,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49035,7 +49035,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49074,7 +49074,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49113,7 +49113,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49152,7 +49152,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49188,7 +49188,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49224,7 +49224,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49263,7 +49263,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49302,7 +49302,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49341,7 +49341,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49380,7 +49380,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49419,7 +49419,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49458,7 +49458,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49497,7 +49497,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49536,7 +49536,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49575,7 +49575,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49614,7 +49614,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49653,7 +49653,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49692,7 +49692,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49731,7 +49731,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49770,7 +49770,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49809,7 +49809,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49848,7 +49848,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49887,7 +49887,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49926,7 +49926,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -49962,7 +49962,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50001,7 +50001,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50040,7 +50040,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50079,7 +50079,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50118,7 +50118,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50157,7 +50157,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50196,7 +50196,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50235,7 +50235,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50274,7 +50274,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50313,7 +50313,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50352,7 +50352,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50387,7 +50387,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50426,7 +50426,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50465,7 +50465,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50504,7 +50504,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50543,7 +50543,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50582,7 +50582,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50614,7 +50614,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50653,7 +50653,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50692,7 +50692,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50731,7 +50731,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50770,7 +50770,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50809,7 +50809,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50848,7 +50848,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50887,7 +50887,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50926,7 +50926,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -50965,7 +50965,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51004,7 +51004,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51043,7 +51043,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51079,7 +51079,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51115,7 +51115,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51154,7 +51154,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51193,7 +51193,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51232,7 +51232,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51271,7 +51271,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51310,7 +51310,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51346,7 +51346,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51385,7 +51385,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51424,7 +51424,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51463,7 +51463,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51502,7 +51502,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51541,7 +51541,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51580,7 +51580,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51619,7 +51619,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51658,7 +51658,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51697,7 +51697,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51736,7 +51736,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51775,7 +51775,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51814,7 +51814,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51853,7 +51853,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51888,7 +51888,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51927,7 +51927,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -51963,7 +51963,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52002,7 +52002,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52041,7 +52041,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52080,7 +52080,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52119,7 +52119,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52158,7 +52158,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52197,7 +52197,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52236,7 +52236,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52275,7 +52275,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52314,7 +52314,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52353,7 +52353,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52392,7 +52392,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52431,7 +52431,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52470,7 +52470,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52509,7 +52509,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52548,7 +52548,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52587,7 +52587,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52626,7 +52626,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52665,7 +52665,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52704,7 +52704,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52743,7 +52743,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52782,7 +52782,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52821,7 +52821,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52860,7 +52860,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52899,7 +52899,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52935,7 +52935,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -52974,7 +52974,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53013,7 +53013,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53052,7 +53052,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53091,7 +53091,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53130,7 +53130,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53169,7 +53169,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53208,7 +53208,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53247,7 +53247,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53286,7 +53286,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53325,7 +53325,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53361,7 +53361,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53400,7 +53400,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53439,7 +53439,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53478,7 +53478,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53517,7 +53517,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53556,7 +53556,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53595,7 +53595,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53634,7 +53634,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53673,7 +53673,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53709,7 +53709,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53748,7 +53748,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53787,7 +53787,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53826,7 +53826,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53865,7 +53865,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53904,7 +53904,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53943,7 +53943,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -53982,7 +53982,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54021,7 +54021,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54060,7 +54060,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54099,7 +54099,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54138,7 +54138,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54177,7 +54177,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54216,7 +54216,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54255,7 +54255,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54294,7 +54294,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54333,7 +54333,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54372,7 +54372,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54411,7 +54411,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54450,7 +54450,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54489,7 +54489,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54528,7 +54528,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54567,7 +54567,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54606,7 +54606,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54641,7 +54641,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54680,7 +54680,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54719,7 +54719,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54755,7 +54755,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54791,7 +54791,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54830,7 +54830,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54869,7 +54869,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54908,7 +54908,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54947,7 +54947,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -54986,7 +54986,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55022,7 +55022,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55061,7 +55061,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55100,7 +55100,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55139,7 +55139,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55175,7 +55175,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55214,7 +55214,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55253,7 +55253,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55292,7 +55292,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55331,7 +55331,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55367,7 +55367,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55406,7 +55406,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55442,7 +55442,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55481,7 +55481,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55520,7 +55520,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55556,7 +55556,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55595,7 +55595,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55634,7 +55634,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55673,7 +55673,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55712,7 +55712,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55748,7 +55748,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55787,7 +55787,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55826,7 +55826,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55862,7 +55862,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55901,7 +55901,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55940,7 +55940,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -55979,7 +55979,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56018,7 +56018,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56057,7 +56057,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56093,7 +56093,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56125,7 +56125,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56160,7 +56160,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56199,7 +56199,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56235,7 +56235,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56271,7 +56271,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56310,7 +56310,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56349,7 +56349,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56388,7 +56388,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56427,7 +56427,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56466,7 +56466,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56505,7 +56505,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56544,7 +56544,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56583,7 +56583,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56622,7 +56622,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56661,7 +56661,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56700,7 +56700,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56739,7 +56739,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56778,7 +56778,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56817,7 +56817,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56856,7 +56856,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56895,7 +56895,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56934,7 +56934,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -56973,7 +56973,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57012,7 +57012,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57051,7 +57051,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57090,7 +57090,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57129,7 +57129,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57168,7 +57168,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57207,7 +57207,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57243,7 +57243,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57282,7 +57282,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57321,7 +57321,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57360,7 +57360,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57399,7 +57399,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57434,7 +57434,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57473,7 +57473,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57512,7 +57512,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57551,7 +57551,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57590,7 +57590,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57629,7 +57629,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57668,7 +57668,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57704,7 +57704,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57739,7 +57739,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57778,7 +57778,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57817,7 +57817,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57856,7 +57856,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57895,7 +57895,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57934,7 +57934,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -57973,7 +57973,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58012,7 +58012,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58047,7 +58047,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58086,7 +58086,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58122,7 +58122,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58161,7 +58161,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58200,7 +58200,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58239,7 +58239,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58278,7 +58278,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58313,7 +58313,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58352,7 +58352,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58391,7 +58391,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58427,7 +58427,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58466,7 +58466,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58505,7 +58505,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58544,7 +58544,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58583,7 +58583,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58622,7 +58622,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58661,7 +58661,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58697,7 +58697,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58736,7 +58736,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58775,7 +58775,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58811,7 +58811,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58850,7 +58850,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58889,7 +58889,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58928,7 +58928,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -58967,7 +58967,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59006,7 +59006,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59045,7 +59045,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59084,7 +59084,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59120,7 +59120,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59156,7 +59156,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59195,7 +59195,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59234,7 +59234,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59273,7 +59273,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59312,7 +59312,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59351,7 +59351,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59390,7 +59390,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59429,7 +59429,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59468,7 +59468,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59507,7 +59507,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -59543,7 +59543,7 @@ impl Elider {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(
@@ -68350,7 +68350,7 @@ impl EscapeAnalysis {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_20acb(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(
@@ -68386,7 +68386,7 @@ impl EscapeAnalysis {
         //      DeoptFrames (and thus no need to process them with the
         //      DeoptFrameUpdater).
         //
-        rt::large!(processor, GraphProcessor_f0cc);
+        rt::local!(processor, GraphProcessor_f0cc);
         {
             rt::temp!(t_2, FieldValuesRestorer);
             rt::temp!(t_3, Elider);

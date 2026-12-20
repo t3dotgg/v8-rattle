@@ -131,9 +131,9 @@ impl CsaEffectsComputationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         // We need to unpark the local heap so that we can look if HeapConstants are
         // builtin code or not.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         let builtin = OptimizedCompilationInfo::builtin(PipelineData::info(data));
         let mut can_allocate: BuiltinAllocateEffect = builtin_allocate_effect::kNo;
         let mut called_builtins = unordered_set_Builtin::new();

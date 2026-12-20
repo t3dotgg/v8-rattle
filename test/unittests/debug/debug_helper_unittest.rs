@@ -431,14 +431,14 @@ impl DebugHelperTest_GetObjectProperties_Test {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor(
-            &raw mut context,
+            context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
+        let _context = rt::guard(context);
         // Claim we don't know anything about the heap layout.
         let mut heap_addresses = HeapAddresses {
             map_space_first_page: 0,
@@ -828,15 +828,15 @@ impl DebugHelperTest_GetObjectProperties_Test {
             ))
             .0,
         );
-        let mut weak_ref_prefix = rt::room!(string);
-        string::ctor_0(&raw mut weak_ref_prefix, c"weak ref to ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _weak_ref_prefix = rt::guard(&raw mut weak_ref_prefix);
+        rt::local!(weak_ref_prefix, string);
+        string::ctor_0(weak_ref_prefix, c"weak ref to ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _weak_ref_prefix = rt::guard(weak_ref_prefix);
         rt::check!(
             !{
                 rt::temp!(t_13, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                     t_13.p(),
-                    &raw const weak_ref_prefix,
+                    weak_ref_prefix,
                     (*props.op_arrow()).brief,
                 );
                 !op_eq_i8_char_traits_i8_allocator_i8(t_13.live(), (*props2.op_arrow()).brief)
@@ -1402,14 +1402,14 @@ impl DebugHelperTest_GetObjectPropertiesWithOnlyIsolate_Test {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor(
-            &raw mut context,
+            context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
+        let _context = rt::guard(context);
         let heap = crate::src::execution::isolate::Isolate::heap(i_isolate);
         // The debug helper uses the undefined value (which is supposed to be in
         // read-only space) and the empty script (which is in old space)
@@ -1548,7 +1548,7 @@ impl DebugHelperTest_GetObjectPropertiesWithOnlyIsolate_Test {
             ))
             .0,
         );
-        rt::large!(expected, stringstream);
+        rt::local!(expected, stringstream);
         stringstream::ctor(expected);
         let _expected = rt::guard(expected);
         op_shl_char_traits_i8_i8_ptr(
@@ -1629,15 +1629,15 @@ impl DebugHelperTest_GetObjectPropertiesWithOnlyIsolate_Test {
 }
 
 pub unsafe fn FrameIterationCheck(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    let mut iter = rt::room!(StackFrameIterator);
+    rt::local!(iter, StackFrameIterator);
     StackFrameIterator::ctor(
-        &raw mut iter,
+        iter,
         PropertyCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate,
     );
     let mut i: i32 = 0;
-    while !StackFrameIteratorBase::done(&raw const iter.base) {
+    while !StackFrameIteratorBase::done(iter as *const StackFrameIteratorBase) {
         {
-            let frame = StackFrameIterator::frame(&raw const iter);
+            let frame = StackFrameIterator::frame(iter);
             rt::check!(
                 i != 0 || ((**(frame as *const *const StackFrame_vtable)).type_)(frame) == StackFrame::EXIT,
                 V8_Fatal,
@@ -1791,7 +1791,7 @@ pub unsafe fn FrameIterationCheck(name: Local_Name, info: *const PropertyCallbac
                 let _cmp = CmpEQImpl_usize_i32((*props.op_arrow()).num_properties, 0);
                 rt::check!(_cmp, V8_Fatal, c"props->num_properties == 0");
             }
-            StackFrameIterator::Advance(&raw mut iter);
+            StackFrameIterator::Advance(iter);
         }
         i = i.wrapping_add(1);
     }
@@ -1845,15 +1845,15 @@ impl DebugHelperTest_GetFrameStack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
         Template::SetNativeDataProperty(
@@ -1866,9 +1866,9 @@ impl DebugHelperTest_GetFrameStack_Test {
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
         );
-        rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))), LocalContext::local(&raw const env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(&raw const env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+        rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
         // Cover matched, under-applied, and over-applied argument counts.
-        MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut crate::include::v8_script::Script::Compile(LocalContext::local(&raw const env), v8_str(c"function exact(a) {  return obj.xxx;}function underapplied(a, b, c) {  return exact(40);}function overapplied(x) {  return underapplied(41);}overapplied(42, 43);".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(&raw const env)));
+        MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut crate::include::v8_script::Script::Compile(LocalContext::local(env), v8_str(c"function exact(a) {  return obj.xxx;}function underapplied(a, b, c) {  return exact(40);}function overapplied(x) {  return underapplied(41);}overapplied(42, 43);".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
     }
 }
 
@@ -1969,15 +1969,15 @@ impl DebugHelperTest_SmallOrderedHashSetGetObjectProperties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor(
-            &raw mut context,
+            context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
-        let isolate = LocalContext::i_isolate(&raw const context);
+        let _context = rt::guard(context);
+        let isolate = LocalContext::i_isolate(context);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let set = DirectHandle_SmallOrderedHashSet::new_SmallOrderedHashSet(Factory::NewSmallOrderedHashSet(

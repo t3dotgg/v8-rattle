@@ -183,7 +183,7 @@ use crate::src::zone::zone_containers::{
     ZoneMap_ValueNode_ptr_Range, ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr, ZoneVector_Identity_ptr,
     ZoneVector_pair_i32_Node_ptr, internal_ZoneVector_BasicBlock_ptr_8d3f0, internal_ZoneVector_Node_ptr_61005,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 // The scope's captured nodes become inputs of the cloned deopt frame, so they
 // need a deopt use each. Without it, reducing the current node can drop their
@@ -557,14 +557,14 @@ impl Subgraph_MaglevGraphOptimizer {
                     (*pending).exit = exit_block;
                 } else {
                     {
-                        let mut t_1 = rt::room!(internal_ZoneVector_BasicBlock_ptr_8d3f0);
+                        rt::local!(t_1, internal_ZoneVector_BasicBlock_ptr_8d3f0);
                         MaglevReducer_MaglevGraphOptimizer::RecordPendingSplice(
                             (*this).base.reducer_,
                             entry_block,
                             exit_block,
                             {
-                                internal_ZoneVector_BasicBlock_ptr_8d3f0::internal_ctor_ZoneVector_BasicBlock_ptr_ref_bbe78(&raw mut t_1, &raw const (*this).blocks_);
-                                &raw mut t_1
+                                internal_ZoneVector_BasicBlock_ptr_8d3f0::internal_ctor_ZoneVector_BasicBlock_ptr_ref_bbe78(t_1, &raw const (*this).blocks_);
+                                t_1
                             },
                         );
                     }
@@ -910,7 +910,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -939,7 +939,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -993,7 +993,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1026,7 +1026,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1145,7 +1145,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1183,7 +1183,7 @@ impl MaglevGraphOptimizer {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                         t_2.live()
@@ -1214,7 +1214,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_4, Tracer);
-                rt::large_temp!(t_3, TraceLogger);
+                rt::temp!(t_3, TraceLogger);
                 TraceLogger::ctor(t_3.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_4.p(), &raw const (*this).reducer_);
                     t_4.live()
@@ -1263,7 +1263,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1306,7 +1306,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1346,7 +1346,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1386,7 +1386,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1426,7 +1426,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1466,7 +1466,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1509,7 +1509,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1549,7 +1549,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -1589,7 +1589,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -2415,7 +2415,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()
@@ -3893,7 +3893,7 @@ impl MaglevGraphOptimizer {
         if SharedFunctionInfoRef::HasBuiltinId(&raw const shared) {
             let mut builtin_id = SharedFunctionInfoRef::builtin_id(&raw const shared);
             if MaglevGraphBuilder::IsReducibleBuiltin(builtin_id) {
-                rt::large!(args, CallArguments);
+                rt::local!(args, CallArguments);
                 CallArguments::ctor(args, node);
                 let _args = rt::guard(args);
                 let reduction = MaglevReducer_MaglevGraphOptimizer::TryReduceBuiltin(
@@ -3911,7 +3911,7 @@ impl MaglevGraphOptimizer {
                     if Self::is_tracing(this) {
                         {
                             rt::temp!(t_2, Tracer);
-                            rt::large_temp!(t_1, TraceLogger);
+                            rt::temp!(t_1, TraceLogger);
                             TraceLogger::ctor(t_1.p(), {
                                 MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                                 t_2.live()
@@ -3956,7 +3956,7 @@ impl MaglevGraphOptimizer {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_5, Tracer);
-                        rt::large_temp!(t_4, TraceLogger);
+                        rt::temp!(t_4, TraceLogger);
                         TraceLogger::ctor(t_4.p(), {
                             MaglevReducer_MaglevGraphOptimizer::tracer(t_5.p(), &raw const (*this).reducer_);
                             t_5.live()
@@ -4083,7 +4083,7 @@ impl MaglevGraphOptimizer {
             DeoptInfo::top_frame(NodeBase::lazy_deopt_info(&raw mut (*new_call_node).base.base) as *mut DeoptInfo),
         );
         let call_site: *mut MaglevCallSiteInfo = {
-            rt::large_temp!(t_7, MaglevCallerDetails);
+            rt::temp!(t_7, MaglevCallerDetails);
             Zone::New_b111(
                 MaglevReducer_MaglevGraphOptimizer::zone(&raw const (*this).reducer_),
                 {
@@ -4120,7 +4120,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_10, Tracer);
-                rt::large_temp!(t_9, TraceLogger);
+                rt::temp!(t_9, TraceLogger);
                 TraceLogger::ctor(t_9.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_10.p(), &raw const (*this).reducer_);
                     t_10.live()
@@ -4339,7 +4339,7 @@ impl MaglevGraphOptimizer {
         if !target_function.has_value() {
             return process_result::kContinue;
         }
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_CallKnownBuiltin_ptr(args, node);
         let _args = rt::guard(args);
         let reduction = MaglevReducer_MaglevGraphOptimizer::TryReduceBuiltin(
@@ -4359,7 +4359,7 @@ impl MaglevGraphOptimizer {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     MaglevReducer_MaglevGraphOptimizer::tracer(t_2.p(), &raw const (*this).reducer_);
                     t_2.live()

@@ -23,11 +23,11 @@ pub unsafe fn ParseInt64(text: string_view, out: *mut isize) -> bool {
     if text.__Cr_empty_const_13357() {
         return false;
     }
-    let mut buffer = rt::room!(string);
-    string::ctor_string_view_0(&raw mut buffer, text, rt::zeroed!(allocator_i8));
-    let _buffer = rt::guard(&raw mut buffer);
+    rt::local!(buffer, string);
+    string::ctor_string_view_0(buffer, text, rt::zeroed!(allocator_i8));
+    let _buffer = rt::guard(buffer);
     let mut multiplier: isize = 1;
-    let last = *string::back(&raw mut buffer);
+    let last = *string::back(buffer);
     if last as u8 == b'k' || last as u8 == b'K' {
         multiplier = 1024;
     } else if last as u8 == b'm' || last as u8 == b'M' {
@@ -36,14 +36,14 @@ pub unsafe fn ParseInt64(text: string_view, out: *mut isize) -> bool {
         multiplier = 1024 * 1024 * 1024;
     }
     if multiplier != 1 {
-        string::pop_back(&raw mut buffer);
+        string::pop_back(buffer);
     }
-    if string::empty(&raw const buffer) {
+    if string::empty(buffer) {
         return false;
     }
     *__errno_location() = 0;
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let value = strtoll(string::c_str(&raw const buffer), &raw mut end, 0);
+    let value = strtoll(string::c_str(buffer), &raw mut end, 0);
     if *__errno_location() != 0 || end.is_null() || *end != 0 {
         return false;
     }
@@ -239,23 +239,23 @@ impl Flags {
     pub unsafe fn GetList(ret: *mut vector_string, this: *const Self, name: string_view, separator: i8) {
         *ret = vector_string::__Cr_new_5aa64();
         let _result = rt::guard(ret);
-        let mut value = rt::room!(string);
+        rt::local!(value, string);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            Self::GetString(&raw mut value, this, name, t_1.live());
+            Self::GetString(value, this, name, t_1.live());
         }
-        let _value = rt::guard(&raw mut value);
+        let _value = rt::guard(value);
         let mut start: usize = 0;
-        while start <= string::size(&raw const value) {
-            let mut end = string::find(&raw const value, separator, start);
+        while start <= string::size(value) {
+            let mut end = string::find(value, separator, start);
             if end == usize::MAX {
-                end = string::size(&raw const value);
+                end = string::size(value);
             }
             if end > start {
                 {
                     rt::temp!(t_2, string);
-                    string::substr(t_2.p(), &raw const value, start, end.wrapping_sub(start));
+                    string::substr(t_2.p(), value, start, end.wrapping_sub(start));
                     vector_string::__Cr_push_back_string_ref_206d1(ret, t_2.live());
                 }
             }

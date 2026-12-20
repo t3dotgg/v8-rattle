@@ -41,7 +41,7 @@ use crate::src::torque::utils::{
 };
 
 pub unsafe fn ReadFile(ret: *mut optional_string, path: *const string) {
-    rt::large!(file_stream, ifstream);
+    rt::local!(file_stream, ifstream);
     ifstream::ctor_string_ref(file_stream, path, ios_base::in_);
     let _file_stream = rt::guard(file_stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(file_stream, -3)) {
@@ -70,36 +70,36 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
             t_1.live()
         })
     };
-    let mut source_id_scope = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
-    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId_ref(&raw mut source_id_scope, source_id);
-    let _source_id_scope = rt::guard(&raw mut source_id_scope);
+    rt::local!(source_id_scope, ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId_ref(source_id_scope, source_id);
+    let _source_id_scope = rt::guard(source_id_scope);
     // path might be either a normal file path or an encoded URI.
-    let mut maybe_content = rt::room!(optional_string);
+    rt::local!(maybe_content, optional_string);
     {
         rt::temp!(t_2, string);
-        ReadFile(&raw mut maybe_content, {
+        ReadFile(maybe_content, {
             SourceFileMap::AbsolutePath(t_2.p(), source_id);
             t_2.live()
         });
     }
-    let _maybe_content = rt::guard(&raw mut maybe_content);
-    if !optional_string::__Cr_to_bool_const_cd2ea(&raw const maybe_content) {
+    let _maybe_content = rt::guard(maybe_content);
+    if !optional_string::__Cr_to_bool_const_cd2ea(maybe_content) {
         {
-            let mut maybe_path = rt::room!(optional_string);
-            FileUriDecode(&raw mut maybe_path, string::to_string_view(path));
-            let _maybe_path = rt::guard(&raw mut maybe_path);
-            if optional_string::__Cr_to_bool_const_cd2ea(&raw const maybe_path) {
+            rt::local!(maybe_path, optional_string);
+            FileUriDecode(maybe_path, string::to_string_view(path));
+            let _maybe_path = rt::guard(maybe_path);
+            if optional_string::__Cr_to_bool_const_cd2ea(maybe_path) {
                 {
                     rt::temp!(t_3, optional_string);
-                    optional_string::__Cr_op_assign_optional_string_ref_dc68f(&raw mut maybe_content, {
-                        ReadFile(t_3.p(), optional_string::__Cr_op_deref_83742(&raw mut maybe_path));
+                    optional_string::__Cr_op_assign_optional_string_ref_dc68f(maybe_content, {
+                        ReadFile(t_3.p(), optional_string::__Cr_op_deref_83742(maybe_path));
                         t_3.live()
                     })
                 };
             }
         }
     }
-    if !optional_string::__Cr_to_bool_const_cd2ea(&raw const maybe_content) {
+    if !optional_string::__Cr_to_bool_const_cd2ea(maybe_content) {
         {
             rt::temp!(t_4, MessageBuilder);
             {
@@ -115,14 +115,14 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
             }
         }
     }
-    rt::ok!(ParseTorque(optional_string::__Cr_op_deref_83742(&raw mut maybe_content)));
+    rt::ok!(ParseTorque(optional_string::__Cr_op_deref_83742(maybe_content)));
 }
 
 pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
-    let mut output_directory = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut output_directory, &raw const (*options).output_directory);
-    let _output_directory = rt::guard(&raw mut output_directory);
-    rt::large!(global_context, ContextualVariable_GlobalContext_GlobalContext_Scope);
+    rt::local!(output_directory, string);
+    string::__Cr_ctor_string_ref_366d5(output_directory, &raw const (*options).output_directory);
+    let _output_directory = rt::guard(output_directory);
+    rt::local!(global_context, ContextualVariable_GlobalContext_GlobalContext_Scope);
     ContextualVariable_GlobalContext_GlobalContext_Scope::ctor_Ast(
         global_context,
         ContextualVariable_CurrentAst_Ast::Get(),
@@ -158,15 +158,15 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
             });
         }
     }
-    rt::large!(type_oracle, ContextualVariable_TypeOracle_TypeOracle_Scope);
+    rt::local!(type_oracle, ContextualVariable_TypeOracle_TypeOracle_Scope);
     ContextualVariable_TypeOracle_TypeOracle_Scope::ctor(type_oracle);
     let _type_oracle = rt::guard(type_oracle);
-    let mut current_namespace = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+    rt::local!(current_namespace, ContextualVariable_CurrentScope_Scope_ptr_Scope);
     ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
-        &raw mut current_namespace,
+        current_namespace,
         GlobalContext::GetDefaultNamespace(),
     );
-    let _current_namespace = rt::guard(&raw mut current_namespace);
+    let _current_namespace = rt::guard(current_namespace);
     // Two-step process of predeclaration + resolution allows to resolve type
     // declarations independent of the order they are given.
     rt::ok!(PredeclarationVisitor::Predeclare(GlobalContext::ast()));
@@ -184,18 +184,18 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
     if (*options).output_tsa {
         rt::fatal!(V8_Fatal, c"unreachable code");
     }
-    rt::large!(implementation_visitor, ImplementationVisitor);
+    rt::local!(implementation_visitor, ImplementationVisitor);
     ImplementationVisitor::ctor(implementation_visitor);
     let _implementation_visitor = rt::guard(implementation_visitor);
-    ImplementationVisitor::SetDryRun(implementation_visitor, string::empty(&raw const output_directory));
-    rt::ok!(ImplementationVisitor::GenerateInstanceTypes(implementation_visitor, &raw const output_directory));
+    ImplementationVisitor::SetDryRun(implementation_visitor, string::empty(output_directory));
+    rt::ok!(ImplementationVisitor::GenerateInstanceTypes(implementation_visitor, output_directory));
     if (*options).output_rust {
-        let mut rust_border = rt::room!(ContextualVariable_RustBorder_RustBorder_Scope);
-        ContextualVariable_RustBorder_RustBorder_Scope::ctor(&raw mut rust_border);
-        let _rust_border = rt::guard(&raw mut rust_border);
+        rt::local!(rust_border, ContextualVariable_RustBorder_RustBorder_Scope);
+        ContextualVariable_RustBorder_RustBorder_Scope::ctor(rust_border);
+        let _rust_border = rt::guard(rust_border);
         rt::ok!(ImplementationVisitor::VisitAllDeclarables(implementation_visitor));
         ReportAllUnusedMacros();
-        rt::ok!(ImplementationVisitor::GenerateRust(implementation_visitor, &raw const output_directory));
+        rt::ok!(ImplementationVisitor::GenerateRust(implementation_visitor, output_directory));
         return;
     }
     rt::ok!(ImplementationVisitor::BeginGeneratedFiles(implementation_visitor));
@@ -204,30 +204,27 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
     ReportAllUnusedMacros();
     rt::ok!(ImplementationVisitor::GenerateBuiltinDefinitionsAndInterfaceDescriptors(
         implementation_visitor,
-        &raw const output_directory
+        output_directory
     ));
-    rt::ok!(ImplementationVisitor::GenerateBitFields(implementation_visitor, &raw const output_directory));
-    rt::ok!(ImplementationVisitor::GenerateClassDefinitions(implementation_visitor, &raw const output_directory));
-    rt::ok!(ImplementationVisitor::GenerateClassDebugReaders(implementation_visitor, &raw const output_directory));
-    ImplementationVisitor::GenerateEnumVerifiers(implementation_visitor, &raw const output_directory);
-    rt::ok!(ImplementationVisitor::GenerateExportedMacrosAssembler(
-        implementation_visitor,
-        &raw const output_directory
-    ));
-    rt::ok!(ImplementationVisitor::GenerateCSATypes(implementation_visitor, &raw const output_directory));
+    rt::ok!(ImplementationVisitor::GenerateBitFields(implementation_visitor, output_directory));
+    rt::ok!(ImplementationVisitor::GenerateClassDefinitions(implementation_visitor, output_directory));
+    rt::ok!(ImplementationVisitor::GenerateClassDebugReaders(implementation_visitor, output_directory));
+    ImplementationVisitor::GenerateEnumVerifiers(implementation_visitor, output_directory);
+    rt::ok!(ImplementationVisitor::GenerateExportedMacrosAssembler(implementation_visitor, output_directory));
+    rt::ok!(ImplementationVisitor::GenerateCSATypes(implementation_visitor, output_directory));
     ImplementationVisitor::EndGeneratedFiles(implementation_visitor);
     ImplementationVisitor::EndDebugMacrosFile(implementation_visitor);
-    rt::ok!(ImplementationVisitor::GenerateImplementation(implementation_visitor, &raw const output_directory));
+    rt::ok!(ImplementationVisitor::GenerateImplementation(implementation_visitor, output_directory));
     if GlobalContext::collect_language_server_data() {
         {
-            rt::large_temp!(t_2, GlobalContext);
+            rt::temp!(t_2, GlobalContext);
             LanguageServerData::SetGlobalContext({
                 GlobalContext::ctor_GlobalContext_ref(t_2.p(), ContextualVariable_GlobalContext_GlobalContext::Get());
                 t_2.live()
             });
         }
         {
-            rt::large_temp!(t_3, TypeOracle);
+            rt::temp!(t_3, TypeOracle);
             LanguageServerData::SetTypeOracle({
                 TypeOracle::ctor_TypeOracle_ref(t_3.p(), ContextualVariable_TypeOracle_TypeOracle::Get());
                 t_3.live()
@@ -241,39 +238,39 @@ pub unsafe fn CompileTorque(
     source: *const string,
     options: *mut TorqueCompilerOptions,
 ) {
-    rt::large!(compiler_options_scope, ContextualVariable_f770_Scope);
+    rt::local!(compiler_options_scope, ContextualVariable_f770_Scope);
     ContextualVariable_f770_Scope::ctor_TorqueCompilerOptions_ref(compiler_options_scope, options);
     let _compiler_options_scope = rt::guard(compiler_options_scope);
-    let mut target_architecture = rt::room!(ContextualVariable_6eec_Scope);
-    ContextualVariable_6eec_Scope::ctor_bool_ref(&raw mut target_architecture, (*options).force_32bit_output);
-    let _target_architecture = rt::guard(&raw mut target_architecture);
-    let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(target_architecture, ContextualVariable_6eec_Scope);
+    ContextualVariable_6eec_Scope::ctor_bool_ref(target_architecture, (*options).force_32bit_output);
+    let _target_architecture = rt::guard(target_architecture);
+    rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_string_ref(
-        &raw mut source_map_scope,
+        source_map_scope,
         &raw mut (*options).v8_root,
     );
-    let _source_map_scope = rt::guard(&raw mut source_map_scope);
-    let mut no_file_scope = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    let _source_map_scope = rt::guard(source_map_scope);
+    rt::local!(no_file_scope, ContextualVariable_CurrentSourceFile_SourceId_Scope);
     {
         rt::temp!(t_1, string);
         ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
-            &raw mut no_file_scope,
+            no_file_scope,
             SourceFileMap::AddSource({
                 string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
             }),
         );
     }
-    let _no_file_scope = rt::guard(&raw mut no_file_scope);
-    let mut ast_scope = rt::room!(ContextualVariable_CurrentAst_Ast_Scope);
-    ContextualVariable_CurrentAst_Ast_Scope::ctor(&raw mut ast_scope);
-    let _ast_scope = rt::guard(&raw mut ast_scope);
-    let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-    ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-    let _messages_scope = rt::guard(&raw mut messages_scope);
-    let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-    ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-    let _server_data_scope = rt::guard(&raw mut server_data_scope);
+    let _no_file_scope = rt::guard(no_file_scope);
+    rt::local!(ast_scope, ContextualVariable_CurrentAst_Ast_Scope);
+    ContextualVariable_CurrentAst_Ast_Scope::ctor(ast_scope);
+    let _ast_scope = rt::guard(ast_scope);
+    rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+    ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+    let _messages_scope = rt::guard(messages_scope);
+    rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+    ContextualVariable_e067_Scope::ctor(server_data_scope);
+    let _server_data_scope = rt::guard(server_data_scope);
     TorqueCompilerResult::ctor(ret);
     let _result = rt::guard(ret);
     'tried: {
@@ -290,7 +287,7 @@ pub unsafe fn CompileTorque(
                 );
             }
             {
-                rt::large_temp!(t_2, TorqueCompilerOptions);
+                rt::temp!(t_2, TorqueCompilerOptions);
                 rt::ok!(
                     CompileCurrentAst({
                         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_2.p(), options);
@@ -323,33 +320,30 @@ pub unsafe fn CompileTorque_vector_string_ref(
     files: *const vector_string,
     options: *mut TorqueCompilerOptions,
 ) {
-    rt::large!(compiler_options_scope, ContextualVariable_f770_Scope);
+    rt::local!(compiler_options_scope, ContextualVariable_f770_Scope);
     ContextualVariable_f770_Scope::ctor_TorqueCompilerOptions_ref(compiler_options_scope, options);
     let _compiler_options_scope = rt::guard(compiler_options_scope);
-    let mut target_architecture = rt::room!(ContextualVariable_6eec_Scope);
-    ContextualVariable_6eec_Scope::ctor_bool_ref(&raw mut target_architecture, (*options).force_32bit_output);
-    let _target_architecture = rt::guard(&raw mut target_architecture);
-    let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(target_architecture, ContextualVariable_6eec_Scope);
+    ContextualVariable_6eec_Scope::ctor_bool_ref(target_architecture, (*options).force_32bit_output);
+    let _target_architecture = rt::guard(target_architecture);
+    rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_string_ref(
-        &raw mut source_map_scope,
+        source_map_scope,
         &raw mut (*options).v8_root,
     );
-    let _source_map_scope = rt::guard(&raw mut source_map_scope);
-    let mut unknown_source_file_scope = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
-    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
-        &raw mut unknown_source_file_scope,
-        SourceId::Invalid(),
-    );
-    let _unknown_source_file_scope = rt::guard(&raw mut unknown_source_file_scope);
-    let mut ast_scope = rt::room!(ContextualVariable_CurrentAst_Ast_Scope);
-    ContextualVariable_CurrentAst_Ast_Scope::ctor(&raw mut ast_scope);
-    let _ast_scope = rt::guard(&raw mut ast_scope);
-    let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-    ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-    let _messages_scope = rt::guard(&raw mut messages_scope);
-    let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-    ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-    let _server_data_scope = rt::guard(&raw mut server_data_scope);
+    let _source_map_scope = rt::guard(source_map_scope);
+    rt::local!(unknown_source_file_scope, ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(unknown_source_file_scope, SourceId::Invalid());
+    let _unknown_source_file_scope = rt::guard(unknown_source_file_scope);
+    rt::local!(ast_scope, ContextualVariable_CurrentAst_Ast_Scope);
+    ContextualVariable_CurrentAst_Ast_Scope::ctor(ast_scope);
+    let _ast_scope = rt::guard(ast_scope);
+    rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+    ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+    let _messages_scope = rt::guard(messages_scope);
+    rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+    ContextualVariable_e067_Scope::ctor(server_data_scope);
+    let _server_data_scope = rt::guard(server_data_scope);
     TorqueCompilerResult::ctor(ret);
     let _result = rt::guard(ret);
     'tried: {
@@ -371,7 +365,7 @@ pub unsafe fn CompileTorque_vector_string_ref(
                 );
             }
             {
-                rt::large_temp!(t_1, TorqueCompilerOptions);
+                rt::temp!(t_1, TorqueCompilerOptions);
                 rt::ok!(
                     CompileCurrentAst({
                         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_1.p(), options);
@@ -405,34 +399,31 @@ pub unsafe fn CompileTorqueForKythe(
     options: *mut TorqueCompilerOptions,
     consumer: *mut KytheConsumer,
 ) {
-    rt::large!(compiler_options_scope, ContextualVariable_f770_Scope);
+    rt::local!(compiler_options_scope, ContextualVariable_f770_Scope);
     ContextualVariable_f770_Scope::ctor_TorqueCompilerOptions_ref(compiler_options_scope, options);
     let _compiler_options_scope = rt::guard(compiler_options_scope);
-    let mut target_architecture = rt::room!(ContextualVariable_6eec_Scope);
-    ContextualVariable_6eec_Scope::ctor_bool_ref(&raw mut target_architecture, (*options).force_32bit_output);
-    let _target_architecture = rt::guard(&raw mut target_architecture);
-    let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(target_architecture, ContextualVariable_6eec_Scope);
+    ContextualVariable_6eec_Scope::ctor_bool_ref(target_architecture, (*options).force_32bit_output);
+    let _target_architecture = rt::guard(target_architecture);
+    rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_string_ref(
-        &raw mut source_map_scope,
+        source_map_scope,
         &raw mut (*options).v8_root,
     );
-    let _source_map_scope = rt::guard(&raw mut source_map_scope);
-    let mut unknown_source_file_scope = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
-    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
-        &raw mut unknown_source_file_scope,
-        SourceId::Invalid(),
-    );
-    let _unknown_source_file_scope = rt::guard(&raw mut unknown_source_file_scope);
-    let mut ast_scope = rt::room!(ContextualVariable_CurrentAst_Ast_Scope);
-    ContextualVariable_CurrentAst_Ast_Scope::ctor(&raw mut ast_scope);
-    let _ast_scope = rt::guard(&raw mut ast_scope);
-    let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-    ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-    let _messages_scope = rt::guard(&raw mut messages_scope);
-    let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-    ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-    let _server_data_scope = rt::guard(&raw mut server_data_scope);
-    rt::large!(kythe_scope, ContextualVariable_KytheData_KytheData_Scope);
+    let _source_map_scope = rt::guard(source_map_scope);
+    rt::local!(unknown_source_file_scope, ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(unknown_source_file_scope, SourceId::Invalid());
+    let _unknown_source_file_scope = rt::guard(unknown_source_file_scope);
+    rt::local!(ast_scope, ContextualVariable_CurrentAst_Ast_Scope);
+    ContextualVariable_CurrentAst_Ast_Scope::ctor(ast_scope);
+    let _ast_scope = rt::guard(ast_scope);
+    rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+    ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+    let _messages_scope = rt::guard(messages_scope);
+    rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+    ContextualVariable_e067_Scope::ctor(server_data_scope);
+    let _server_data_scope = rt::guard(server_data_scope);
+    rt::local!(kythe_scope, ContextualVariable_KytheData_KytheData_Scope);
     ContextualVariable_KytheData_KytheData_Scope::ctor(kythe_scope);
     let _kythe_scope = rt::guard(kythe_scope);
     KytheData::SetConsumer(consumer);
@@ -451,16 +442,13 @@ pub unsafe fn CompileTorqueForKythe(
                         t_1.live()
                     })
                 };
-                let mut source_id_scope = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
-                ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId_ref(
-                    &raw mut source_id_scope,
-                    source_id,
-                );
-                let _source_id_scope = rt::guard(&raw mut source_id_scope);
+                rt::local!(source_id_scope, ContextualVariable_CurrentSourceFile_SourceId_Scope);
+                ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId_ref(source_id_scope, source_id);
+                let _source_id_scope = rt::guard(source_id_scope);
                 rt::ok!(ParseTorque(&raw const (*unit).file_content), break 'caught);
             }
             {
-                rt::large_temp!(t_2, TorqueCompilerOptions);
+                rt::temp!(t_2, TorqueCompilerOptions);
                 rt::ok!(
                     CompileCurrentAst({
                         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_2.p(), options);

@@ -256,7 +256,7 @@ impl ConcurrentAllocationThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -322,7 +322,7 @@ impl LargeObjectConcurrentAllocationThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -412,7 +412,7 @@ impl ConcurrentBlackAllocationThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -517,7 +517,7 @@ impl ConcurrentWriteBarrierThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -586,7 +586,7 @@ impl ConcurrentRecordRelocSlotThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -598,33 +598,33 @@ impl ConcurrentRecordRelocSlotThread {
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
         let istream = Code::instruction_stream((*this).code_.op_arrow());
         let mode_mask = RelocInfo::EmbeddedObjectModeMask();
-        let mut jit_allocation = rt::room!(WritableJitAllocation);
+        rt::local!(jit_allocation, WritableJitAllocation);
         ThreadIsolation::LookupJitAllocation(
-            &raw mut jit_allocation,
+            jit_allocation,
             HeapObject::address(&raw const (*istream.op_arrow()).base.base),
             InstructionStream::Size(istream.op_arrow()) as usize,
             thread_isolation_jit_allocation_type::kInstructionStream,
             true,
         );
-        let _jit_allocation = rt::guard(&raw mut jit_allocation);
+        let _jit_allocation = rt::guard(jit_allocation);
         {
-            let mut it = rt::room!(WritableRelocIterator);
+            rt::local!(it, WritableRelocIterator);
             WritableRelocIterator::ctor(
-                &raw mut it,
-                &raw mut jit_allocation,
+                it,
+                jit_allocation,
                 istream,
                 Code::constant_pool((*this).code_.op_arrow()),
                 mode_mask,
             );
-            while !RelocIteratorBase_WritableRelocInfo::done(&raw const it.base) {
+            while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
                 WritableRelocInfo::set_target_object_Tagged_InstructionStream(
-                    RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base),
+                    RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
                     istream,
                     (*this).value_,
                     UPDATE_WRITE_BARRIER,
                     FLUSH_ICACHE_IF_NEEDED,
                 );
-                RelocIteratorBase_WritableRelocInfo::next(&raw mut it.base);
+                RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
             }
         }
     }
@@ -680,11 +680,11 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpace_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit, false);
         FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 64);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let mut threads = vector_e4cb::new();
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
@@ -813,11 +813,11 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpaceFromMai
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 4);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         AllocateSomeObjects(Isolate::main_thread_local_heap(i_isolate));
     }
@@ -937,10 +937,10 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIs
             if (*v8_flags.p()).conservative_stack_scanning.to_bool() { 10i32 } else { 4i32 } as usize,
         );
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let mut threads = vector_e4cb::new();
         let _threads = rt::guard(&raw mut threads);
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_3a409(
@@ -1095,10 +1095,10 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadPa
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).incremental_marking, false);
         FlagList::EnforceFlagImplications();
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let mut threads = vector_e4cb::new();
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
@@ -1262,10 +1262,10 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRu
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).incremental_marking, false);
         FlagList::EnforceFlagImplications();
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let mut threads = vector_e4cb::new();
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
@@ -1406,11 +1406,11 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationInLargeSpace_Test
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit, false);
         FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 32);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let mut threads = vector_0051::new();
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
@@ -1535,19 +1535,19 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let mut objects = vector_usize::__Cr_new_ed013();
         let _objects = rt::guard(&raw mut objects);
-        rt::large!(sema_white, Semaphore);
+        rt::local!(sema_white, Semaphore);
         Semaphore::ctor(sema_white, 0);
         let _sema_white = rt::guard(sema_white);
-        rt::large!(sema_marking_started, Semaphore);
+        rt::local!(sema_marking_started, Semaphore);
         Semaphore::ctor(sema_marking_started, 0);
         let _sema_marking_started = rt::guard(sema_marking_started);
         let mut thread = make_unique_94d5(heap, &raw mut objects, sema_white, sema_marking_started);
@@ -1879,14 +1879,14 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
             // The test requires concurrent marking barrier.
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let mut fixed_array = Tagged_FixedArray::new();
@@ -2107,24 +2107,24 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             // The test requires concurrent marking barrier.
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let isolate = IsolateWrapper::isolate(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let mut code = Tagged_Code::new();
         let mut value = Tagged_HeapObject::new();
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
-            rt::large!(buffer, [u8; 4096]);
-            rt::large!(masm, MacroAssembler);
+            rt::local!(buffer, [u8; 4096]);
+            rt::local!(masm, MacroAssembler);
             MacroAssembler::ctor(
                 masm,
                 i_isolate,
@@ -2141,9 +2141,9 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             let mut desc = CodeDesc::new();
             Assembler::GetCode(masm as *mut Assembler, i_isolate, &raw mut desc);
             let code_handle: DirectHandle_Code = {
-                let mut t_1 = rt::room!(Factory_CodeBuilder);
-                Factory_CodeBuilder::ctor(&raw mut t_1, i_isolate, &raw const desc, code_kind::FOR_TESTING);
-                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+                rt::local!(t_1, Factory_CodeBuilder);
+                Factory_CodeBuilder::ctor(t_1, i_isolate, &raw const desc, code_kind::FOR_TESTING);
+                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
             };
             // Globalize the handle for |code| for the incremental marker to mark it.
             GlobalHandles::Create_Code(Isolate::global_handles(i_isolate), code_handle.op_deref());

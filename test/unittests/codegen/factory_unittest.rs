@@ -102,14 +102,14 @@ impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
         let code: DirectHandle_Code = {
-            let mut t_2 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_2))
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
         };
         rt::check!(
             Heap::InSpace(
@@ -308,14 +308,14 @@ impl FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test {
         desc.instr_size = kInstructionSize;
         desc.buffer = instructions.get();
         let code: DirectHandle_Code = {
-            let mut t_2 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_2))
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
         };
         rt::check!(!code.is_null(), V8_Fatal, c"!code.is_null()");
         rt::check!(
@@ -432,14 +432,14 @@ impl FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Test {
         desc.instr_size = kInstructionSize;
         desc.buffer = instructions.get();
         let code: MaybeDirectHandle_Code = {
-            let mut t_2 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            MaybeDirectHandle_Code::new_Code(Factory_CodeBuilder::TryBuild(&raw mut t_2))
+            MaybeDirectHandle_Code::new_Code(Factory_CodeBuilder::TryBuild(t_2))
         };
         rt::check!(code.is_null(), V8_Fatal, c"code.is_null()");
         rt::check!(

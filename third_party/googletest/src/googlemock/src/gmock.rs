@@ -177,11 +177,11 @@ pub unsafe fn InitGoogleMockImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
                 }
             }
             if !found_gmock_flag {
-                let mut value = rt::room!(string);
-                string::__Cr_ctor_string_ref_366d5(&raw mut value, FLAGS_gmock_verbose.p());
-                let _value = rt::guard(&raw mut value);
-                if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), &raw mut value) {
-                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), &raw const value);
+                rt::local!(value, string);
+                string::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
+                let _value = rt::guard(value);
+                if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), value) {
+                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
                     found_gmock_flag = true;
                 }
             }
@@ -237,11 +237,11 @@ pub unsafe fn InitGoogleMockImpl_i32(argc: *mut i32, argv: *mut *mut i32) {
                 }
             }
             if !found_gmock_flag {
-                let mut value = rt::room!(string);
-                string::__Cr_ctor_string_ref_366d5(&raw mut value, FLAGS_gmock_verbose.p());
-                let _value = rt::guard(&raw mut value);
-                if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), &raw mut value) {
-                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), &raw const value);
+                rt::local!(value, string);
+                string::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
+                let _value = rt::guard(value);
+                if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), value) {
+                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
                     found_gmock_flag = true;
                 }
             }

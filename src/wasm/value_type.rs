@@ -92,7 +92,7 @@ impl ValueTypeBase {
     }
 
     pub unsafe fn generic_heaptype_name(ret: *mut string, this: *const Self) {
-        rt::large!(buf, ostringstream);
+        rt::local!(buf, ostringstream);
         ostringstream::ctor(buf);
         let _buf = rt::guard(buf);
         if *SharedFlag::to_bool_ref(&(*this).is_shared()) {
@@ -263,7 +263,7 @@ impl ValueTypeBase {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        rt::large!(buf, ostringstream);
+        rt::local!(buf, ostringstream);
         ostringstream::ctor(buf);
         let _buf = rt::guard(buf);
         if (*this).has_index() {

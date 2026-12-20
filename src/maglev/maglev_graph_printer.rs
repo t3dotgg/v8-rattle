@@ -16321,25 +16321,22 @@ pub unsafe fn MaybePrintProvenance(
                 false,
             );
         }
-        let mut iterator = rt::room!(BytecodeArrayIterator);
+        rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor_DisallowGarbageCollection_ref(
-            &raw mut iterator,
+            iterator,
             BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(provenance.unit)),
             provenance.bytecode_offset.ToInt(),
             &raw mut no_gc,
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         if (*v8_flags.p()).log_colour.to_bool() {
             op_shl_char_traits_i8_i8_ptr(os, c"\x1b[0;34m".as_ptr());
         }
         op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(
-                op_shl_i8_char_traits_i8(os, setw(4)),
-                BytecodeArrayIterator::current_offset(&raw const iterator),
-            ),
+            ostream::op_shl_i32(op_shl_i8_char_traits_i8(os, setw(4)), BytecodeArrayIterator::current_offset(iterator)),
             c" : ".as_ptr(),
         );
-        BytecodeArrayIterator::PrintCurrentBytecodeTo(&raw const iterator, os);
+        BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, os);
         op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
         if (*v8_flags.p()).log_colour.to_bool() {
             op_shl_char_traits_i8_i8_ptr(os, c"\x1b[m".as_ptr());
@@ -16742,14 +16739,14 @@ impl MaglevPrintingVisitor {
             let target = UnconditionalControlNode::target(NodeBase::Cast_UnconditionalControlNode(
                 control_node as *mut NodeBase,
             ));
-            let mut arrows_starting_here = rt::room!(set_usize);
-            set_usize::ctor(&raw mut arrows_starting_here);
-            let _arrows_starting_here = rt::guard(&raw mut arrows_starting_here);
+            rt::local!(arrows_starting_here, set_usize);
+            set_usize::ctor(arrows_starting_here);
+            let _arrows_starting_here = rt::guard(arrows_starting_here);
             has_fallthrough |= !AddTargetIfNotNext(
                 &raw mut (*this).targets_,
                 target,
                 ProcessingState::next_block(state),
-                &raw mut arrows_starting_here,
+                arrows_starting_here,
             );
             {
                 rt::temp!(t_7, set_usize);
@@ -16758,7 +16755,7 @@ impl MaglevPrintingVisitor {
                     (*this).os_,
                     &raw const (*this).targets_,
                     {
-                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_7.p(), &raw const arrows_starting_here);
+                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_7.p(), arrows_starting_here);
                         t_7.live()
                     },
                     {
@@ -16791,20 +16788,20 @@ impl MaglevPrintingVisitor {
                 BranchControlNode::if_true(NodeBase::Cast_BranchControlNode(control_node as *mut NodeBase));
             let false_target =
                 BranchControlNode::if_false(NodeBase::Cast_BranchControlNode(control_node as *mut NodeBase));
-            let mut arrows_starting_here = rt::room!(set_usize);
-            set_usize::ctor(&raw mut arrows_starting_here);
-            let _arrows_starting_here_2 = rt::guard(&raw mut arrows_starting_here);
+            rt::local!(arrows_starting_here, set_usize);
+            set_usize::ctor(arrows_starting_here);
+            let _arrows_starting_here_2 = rt::guard(arrows_starting_here);
             has_fallthrough |= !AddTargetIfNotNext(
                 &raw mut (*this).targets_,
                 false_target,
                 ProcessingState::next_block(state),
-                &raw mut arrows_starting_here,
+                arrows_starting_here,
             );
             has_fallthrough |= !AddTargetIfNotNext(
                 &raw mut (*this).targets_,
                 true_target,
                 ProcessingState::next_block(state),
-                &raw mut arrows_starting_here,
+                arrows_starting_here,
             );
             {
                 rt::temp!(t_10, set_usize);
@@ -16813,7 +16810,7 @@ impl MaglevPrintingVisitor {
                     (*this).os_,
                     &raw const (*this).targets_,
                     {
-                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_10.p(), &raw const arrows_starting_here);
+                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_10.p(), arrows_starting_here);
                         t_10.live()
                     },
                     {
@@ -16838,9 +16835,9 @@ impl MaglevPrintingVisitor {
                 );
             }
         } else if NodeBase::Is_Switch(control_node as *const NodeBase) {
-            let mut arrows_starting_here = rt::room!(set_usize);
-            set_usize::ctor(&raw mut arrows_starting_here);
-            let _arrows_starting_here_3 = rt::guard(&raw mut arrows_starting_here);
+            rt::local!(arrows_starting_here, set_usize);
+            set_usize::ctor(arrows_starting_here);
+            let _arrows_starting_here_3 = rt::guard(arrows_starting_here);
             let mut i: i32 = 0;
             while i < Switch::size(NodeBase::Cast_Switch(control_node as *mut NodeBase)) {
                 let target: *const BasicBlockRef =
@@ -16849,7 +16846,7 @@ impl MaglevPrintingVisitor {
                     &raw mut (*this).targets_,
                     BasicBlockRef::block_ptr(target),
                     ProcessingState::next_block(state),
-                    &raw mut arrows_starting_here,
+                    arrows_starting_here,
                 );
                 i = i.wrapping_add(1);
             }
@@ -16859,7 +16856,7 @@ impl MaglevPrintingVisitor {
                     &raw mut (*this).targets_,
                     fallthrough_target,
                     ProcessingState::next_block(state),
-                    &raw mut arrows_starting_here,
+                    arrows_starting_here,
                 );
             }
             {
@@ -16869,7 +16866,7 @@ impl MaglevPrintingVisitor {
                     (*this).os_,
                     &raw const (*this).targets_,
                     {
-                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_13.p(), &raw const arrows_starting_here);
+                        set_usize::__Cr_ctor_set_usize_ref_7d405(t_13.p(), arrows_starting_here);
                         t_13.live()
                     },
                     {
@@ -17259,30 +17256,27 @@ impl MaglevPrintingVisitor_Process_Lambda {
 }
 
 pub unsafe fn PrintGraph(os: *mut ostream, graph: *mut Graph, phase: MaglevPhase) {
-    rt::large!(counting_stream, LineCountingStream);
+    rt::local!(counting_stream, LineCountingStream);
     LineCountingStream::ctor(counting_stream, os);
     let _counting_stream = rt::guard(counting_stream);
-    rt::large!(printer, GraphProcessor_MaglevPrintingVisitor);
+    rt::local!(printer, GraphProcessor_MaglevPrintingVisitor);
     GraphProcessor_MaglevPrintingVisitor::ctor_61fb(printer, counting_stream, graph, phase);
     let _printer = rt::guard(printer);
     GraphProcessor_MaglevPrintingVisitor::ProcessGraph(printer, graph);
 }
 
 pub unsafe fn PrintGraphToFile(graph: *mut Graph, phase: MaglevPhase) {
-    let mut func_name = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(
-        &raw mut func_name,
-        MaglevCompilationInfo::function_name(Graph::compilation_info(graph)),
-    );
-    let _func_name = rt::guard(&raw mut func_name);
+    rt::local!(func_name, string);
+    string::__Cr_ctor_string_ref_366d5(func_name, MaglevCompilationInfo::function_name(Graph::compilation_info(graph)));
+    let _func_name = rt::guard(func_name);
     let mut filename = rt::room!(string);
     GetMaglevGraphFilename(
         &raw mut filename,
-        &raw const func_name,
+        func_name,
         MaglevCompilationInfo::optimization_id(Graph::compilation_info(graph)),
     );
     let _filename = rt::guard(&raw mut filename);
-    rt::large!(file, ofstream);
+    rt::local!(file, ofstream);
     ofstream::ctor_string_ref(file, &raw const filename, ios_base::out);
     let _file = rt::guard(file);
     if ofstream::is_open(file) {

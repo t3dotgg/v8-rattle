@@ -96,11 +96,11 @@ impl PipelineStatisticsBase {
 
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut diff = rt::room!(CompilationStatistics_BasicStats);
-            CompilationStatistics_BasicStats::ctor(&raw mut diff);
-            let _diff = rt::guard(&raw mut diff);
-            PipelineStatisticsBase_CommonStats::End(&raw mut (*this).total_stats_, this, &raw mut diff);
-            CompilationStatistics::RecordTotalStats((*this).compilation_stats_.op_arrow(), &raw const diff);
+            rt::local!(diff, CompilationStatistics_BasicStats);
+            CompilationStatistics_BasicStats::ctor(diff);
+            let _diff = rt::guard(diff);
+            PipelineStatisticsBase_CommonStats::End(&raw mut (*this).total_stats_, this, diff);
+            CompilationStatistics::RecordTotalStats((*this).compilation_stats_.op_arrow(), diff);
         }
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_stats_);
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_kind_stats_);
@@ -189,10 +189,10 @@ impl TurbofanPipelineStatistics {
     }
 
     pub unsafe fn EndPhaseKind(this: *mut Self) {
-        let mut diff = rt::room!(CompilationStatistics_BasicStats);
-        CompilationStatistics_BasicStats::ctor(&raw mut diff);
-        let _diff = rt::guard(&raw mut diff);
-        PipelineStatisticsBase::EndPhaseKind(this as *mut PipelineStatisticsBase, &raw mut diff);
+        rt::local!(diff, CompilationStatistics_BasicStats);
+        CompilationStatistics_BasicStats::ctor(diff);
+        let _diff = rt::guard(diff);
+        PipelineStatisticsBase::EndPhaseKind(this as *mut PipelineStatisticsBase, diff);
     }
 
     pub unsafe fn BeginPhase(this: *mut Self, name: *const i8) {
@@ -200,10 +200,10 @@ impl TurbofanPipelineStatistics {
     }
 
     pub unsafe fn EndPhase(this: *mut Self) {
-        let mut diff = rt::room!(CompilationStatistics_BasicStats);
-        CompilationStatistics_BasicStats::ctor(&raw mut diff);
-        let _diff = rt::guard(&raw mut diff);
-        PipelineStatisticsBase::EndPhase(this as *mut PipelineStatisticsBase, &raw mut diff);
+        rt::local!(diff, CompilationStatistics_BasicStats);
+        CompilationStatistics_BasicStats::ctor(diff);
+        let _diff = rt::guard(diff);
+        PipelineStatisticsBase::EndPhase(this as *mut PipelineStatisticsBase, diff);
     }
 }
 

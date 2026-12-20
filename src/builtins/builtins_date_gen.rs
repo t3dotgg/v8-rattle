@@ -96,7 +96,7 @@ use crate::src::date::date::DateCache;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::objects::instance_type::JS_DATE_TYPE;
 use crate::src::objects::js_objects::JSDate;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -114,27 +114,23 @@ impl DateBuiltinsAssembler {
     }
 
     pub unsafe fn Generate_IsDateCheck(this: *mut Self, context: TNode_Context, receiver: TNode_Object) {
-        let mut ok = rt::room!(CodeAssemblerLabel);
+        rt::local!(ok, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(ok, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _ok = rt::guard(ok);
+        rt::local!(receiver_not_date, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut ok,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _ok = rt::guard(&raw mut ok);
-        let mut receiver_not_date = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut receiver_not_date,
+            receiver_not_date,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _receiver_not_date = rt::guard(&raw mut receiver_not_date);
+        let _receiver_not_date = rt::guard(receiver_not_date);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(receiver),
             )),
-            &raw mut receiver_not_date,
+            receiver_not_date,
             goto_hint::kNone,
         );
         let receiver_instance_type = CodeStubAssembler::LoadInstanceType(
@@ -152,11 +148,11 @@ impl DateBuiltinsAssembler {
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
                 JS_DATE_TYPE as i32,
             )),
-            &raw mut ok,
-            &raw mut receiver_not_date,
+            ok,
+            receiver_not_date,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut receiver_not_date);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_not_date);
         CodeStubAssembler::ThrowTypeError(
             this as *mut CodeStubAssembler,
             context,
@@ -164,7 +160,7 @@ impl DateBuiltinsAssembler {
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut ok);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ok);
     }
 
     pub unsafe fn Generate_DatePrototype_GetField(
@@ -179,13 +175,13 @@ impl DateBuiltinsAssembler {
         );
         // Load the specified date field, falling back to the runtime as necessary.
         if field_index < JSDate::kFirstUncachedField as i32 {
-            let mut stamp_mismatch = rt::room!(CodeAssemblerLabel);
+            rt::local!(stamp_mismatch, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut stamp_mismatch,
+                stamp_mismatch,
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssemblerLabel::kDeferred,
             );
-            let _stamp_mismatch = rt::guard(&raw mut stamp_mismatch);
+            let _stamp_mismatch = rt::guard(stamp_mismatch);
             let date_cache_stamp = CodeAssembler::Load_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::IsolateField(
@@ -207,7 +203,7 @@ impl DateBuiltinsAssembler {
                     TNode_0ae0::new_Object(cache_stamp),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a7ce4.p() }),
                 )),
-                &raw mut stamp_mismatch,
+                stamp_mismatch,
                 goto_hint::kNone,
             );
             CodeAssembler::Return_TNode_Object(
@@ -218,7 +214,7 @@ impl DateBuiltinsAssembler {
                     (offset_of!(JSDate, year_) as i32).wrapping_add(field_index.wrapping_mul(kTaggedSize)),
                 ),
             );
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut stamp_mismatch);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, stamp_mismatch);
         }
         let isolate_ptr = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
@@ -248,20 +244,16 @@ impl DateBuiltinsAssembler {
             // DisallowGarbageCollection and cannot allocate the HeapNumber that a
             // fractional-minute offset needs. Divide here instead. The cached path
             // above would skip this, so the field must be uncached.
-            let mut if_nan = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                &raw mut if_nan,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kDeferred,
-            );
-            let _if_nan = rt::guard(&raw mut if_nan);
+            rt::local!(if_nan, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(if_nan, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+            let _if_nan = rt::guard(if_nan);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
                     TNode_MaybeObject::new_Object(result),
                 )),
-                &raw mut if_nan,
+                if_nan,
                 goto_hint::kNone,
             );
             let offset_ms = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
@@ -283,7 +275,7 @@ impl DateBuiltinsAssembler {
                     ),
                 )),
             );
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_nan);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_nan);
         }
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
     }
@@ -291,17 +283,17 @@ impl DateBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetDate(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetDateAssembler);
-        DatePrototypeGetDateAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetDateAssembler);
+        DatePrototypeGetDateAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetDate".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             94,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetDate);
-        DatePrototypeGetDateAssembler::GenerateDatePrototypeGetDateImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetDate);
+        DatePrototypeGetDateAssembler::GenerateDatePrototypeGetDateImpl(assembler);
     }
 }
 
@@ -365,17 +357,17 @@ impl DatePrototypeGetDateAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetDay(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetDayAssembler);
-        DatePrototypeGetDayAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetDayAssembler);
+        DatePrototypeGetDayAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetDay".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             101,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetDay);
-        DatePrototypeGetDayAssembler::GenerateDatePrototypeGetDayImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetDay);
+        DatePrototypeGetDayAssembler::GenerateDatePrototypeGetDayImpl(assembler);
     }
 }
 
@@ -439,17 +431,17 @@ impl DatePrototypeGetDayAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetFullYear(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetFullYearAssembler);
-        DatePrototypeGetFullYearAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetFullYearAssembler);
+        DatePrototypeGetFullYearAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetFullYear".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             108,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetFullYear);
-        DatePrototypeGetFullYearAssembler::GenerateDatePrototypeGetFullYearImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetFullYear);
+        DatePrototypeGetFullYearAssembler::GenerateDatePrototypeGetFullYearImpl(assembler);
     }
 }
 
@@ -513,17 +505,17 @@ impl DatePrototypeGetFullYearAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetHours(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetHoursAssembler);
-        DatePrototypeGetHoursAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetHoursAssembler);
+        DatePrototypeGetHoursAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetHours".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             115,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetHours);
-        DatePrototypeGetHoursAssembler::GenerateDatePrototypeGetHoursImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetHours);
+        DatePrototypeGetHoursAssembler::GenerateDatePrototypeGetHoursImpl(assembler);
     }
 }
 
@@ -587,17 +579,17 @@ impl DatePrototypeGetHoursAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetMilliseconds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetMillisecondsAssembler);
-        DatePrototypeGetMillisecondsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetMillisecondsAssembler);
+        DatePrototypeGetMillisecondsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetMilliseconds".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             122,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetMilliseconds);
-        DatePrototypeGetMillisecondsAssembler::GenerateDatePrototypeGetMillisecondsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetMilliseconds);
+        DatePrototypeGetMillisecondsAssembler::GenerateDatePrototypeGetMillisecondsImpl(assembler);
     }
 }
 
@@ -663,17 +655,17 @@ impl DatePrototypeGetMillisecondsAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetMinutes(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetMinutesAssembler);
-        DatePrototypeGetMinutesAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetMinutesAssembler);
+        DatePrototypeGetMinutesAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetMinutes".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             129,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetMinutes);
-        DatePrototypeGetMinutesAssembler::GenerateDatePrototypeGetMinutesImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetMinutes);
+        DatePrototypeGetMinutesAssembler::GenerateDatePrototypeGetMinutesImpl(assembler);
     }
 }
 
@@ -737,17 +729,17 @@ impl DatePrototypeGetMinutesAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetMonth(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetMonthAssembler);
-        DatePrototypeGetMonthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetMonthAssembler);
+        DatePrototypeGetMonthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetMonth".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             136,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetMonth);
-        DatePrototypeGetMonthAssembler::GenerateDatePrototypeGetMonthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetMonth);
+        DatePrototypeGetMonthAssembler::GenerateDatePrototypeGetMonthImpl(assembler);
     }
 }
 
@@ -811,17 +803,17 @@ impl DatePrototypeGetMonthAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetSeconds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetSecondsAssembler);
-        DatePrototypeGetSecondsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetSecondsAssembler);
+        DatePrototypeGetSecondsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetSeconds".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             143,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetSeconds);
-        DatePrototypeGetSecondsAssembler::GenerateDatePrototypeGetSecondsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetSeconds);
+        DatePrototypeGetSecondsAssembler::GenerateDatePrototypeGetSecondsImpl(assembler);
     }
 }
 
@@ -885,17 +877,17 @@ impl DatePrototypeGetSecondsAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetTime(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetTimeAssembler);
-        DatePrototypeGetTimeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetTimeAssembler);
+        DatePrototypeGetTimeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetTime".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             150,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetTime);
-        DatePrototypeGetTimeAssembler::GenerateDatePrototypeGetTimeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetTime);
+        DatePrototypeGetTimeAssembler::GenerateDatePrototypeGetTimeImpl(assembler);
     }
 }
 
@@ -971,17 +963,17 @@ impl DatePrototypeGetTimeAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetTimezoneOffset(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetTimezoneOffsetAssembler);
-        DatePrototypeGetTimezoneOffsetAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetTimezoneOffsetAssembler);
+        DatePrototypeGetTimezoneOffsetAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetTimezoneOffset".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             160,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetTimezoneOffset);
-        DatePrototypeGetTimezoneOffsetAssembler::GenerateDatePrototypeGetTimezoneOffsetImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetTimezoneOffset);
+        DatePrototypeGetTimezoneOffsetAssembler::GenerateDatePrototypeGetTimezoneOffsetImpl(assembler);
     }
 }
 
@@ -1047,17 +1039,17 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCDate(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCDateAssembler);
-        DatePrototypeGetUTCDateAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCDateAssembler);
+        DatePrototypeGetUTCDateAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCDate".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             167,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCDate);
-        DatePrototypeGetUTCDateAssembler::GenerateDatePrototypeGetUTCDateImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCDate);
+        DatePrototypeGetUTCDateAssembler::GenerateDatePrototypeGetUTCDateImpl(assembler);
     }
 }
 
@@ -1121,17 +1113,17 @@ impl DatePrototypeGetUTCDateAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCDay(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCDayAssembler);
-        DatePrototypeGetUTCDayAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCDayAssembler);
+        DatePrototypeGetUTCDayAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCDay".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             174,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCDay);
-        DatePrototypeGetUTCDayAssembler::GenerateDatePrototypeGetUTCDayImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCDay);
+        DatePrototypeGetUTCDayAssembler::GenerateDatePrototypeGetUTCDayImpl(assembler);
     }
 }
 
@@ -1195,17 +1187,17 @@ impl DatePrototypeGetUTCDayAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCFullYear(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCFullYearAssembler);
-        DatePrototypeGetUTCFullYearAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCFullYearAssembler);
+        DatePrototypeGetUTCFullYearAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCFullYear".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             181,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCFullYear);
-        DatePrototypeGetUTCFullYearAssembler::GenerateDatePrototypeGetUTCFullYearImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCFullYear);
+        DatePrototypeGetUTCFullYearAssembler::GenerateDatePrototypeGetUTCFullYearImpl(assembler);
     }
 }
 
@@ -1271,17 +1263,17 @@ impl DatePrototypeGetUTCFullYearAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCHours(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCHoursAssembler);
-        DatePrototypeGetUTCHoursAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCHoursAssembler);
+        DatePrototypeGetUTCHoursAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCHours".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             188,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCHours);
-        DatePrototypeGetUTCHoursAssembler::GenerateDatePrototypeGetUTCHoursImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCHours);
+        DatePrototypeGetUTCHoursAssembler::GenerateDatePrototypeGetUTCHoursImpl(assembler);
     }
 }
 
@@ -1345,17 +1337,17 @@ impl DatePrototypeGetUTCHoursAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCMilliseconds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCMillisecondsAssembler);
-        DatePrototypeGetUTCMillisecondsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCMillisecondsAssembler);
+        DatePrototypeGetUTCMillisecondsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCMilliseconds".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             195,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCMilliseconds);
-        DatePrototypeGetUTCMillisecondsAssembler::GenerateDatePrototypeGetUTCMillisecondsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCMilliseconds);
+        DatePrototypeGetUTCMillisecondsAssembler::GenerateDatePrototypeGetUTCMillisecondsImpl(assembler);
     }
 }
 
@@ -1421,17 +1413,17 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCMinutes(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCMinutesAssembler);
-        DatePrototypeGetUTCMinutesAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCMinutesAssembler);
+        DatePrototypeGetUTCMinutesAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCMinutes".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             202,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCMinutes);
-        DatePrototypeGetUTCMinutesAssembler::GenerateDatePrototypeGetUTCMinutesImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCMinutes);
+        DatePrototypeGetUTCMinutesAssembler::GenerateDatePrototypeGetUTCMinutesImpl(assembler);
     }
 }
 
@@ -1497,17 +1489,17 @@ impl DatePrototypeGetUTCMinutesAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCMonth(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCMonthAssembler);
-        DatePrototypeGetUTCMonthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCMonthAssembler);
+        DatePrototypeGetUTCMonthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCMonth".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             209,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCMonth);
-        DatePrototypeGetUTCMonthAssembler::GenerateDatePrototypeGetUTCMonthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCMonth);
+        DatePrototypeGetUTCMonthAssembler::GenerateDatePrototypeGetUTCMonthImpl(assembler);
     }
 }
 
@@ -1571,17 +1563,17 @@ impl DatePrototypeGetUTCMonthAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeGetUTCSeconds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeGetUTCSecondsAssembler);
-        DatePrototypeGetUTCSecondsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeGetUTCSecondsAssembler);
+        DatePrototypeGetUTCSecondsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeGetUTCSeconds".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             216,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeGetUTCSeconds);
-        DatePrototypeGetUTCSecondsAssembler::GenerateDatePrototypeGetUTCSecondsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeGetUTCSeconds);
+        DatePrototypeGetUTCSecondsAssembler::GenerateDatePrototypeGetUTCSecondsImpl(assembler);
     }
 }
 
@@ -1647,17 +1639,17 @@ impl DatePrototypeGetUTCSecondsAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeValueOf(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeValueOfAssembler);
-        DatePrototypeValueOfAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeValueOfAssembler);
+        DatePrototypeValueOfAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeValueOf".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             223,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::DatePrototypeValueOf);
-        DatePrototypeValueOfAssembler::GenerateDatePrototypeValueOfImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::DatePrototypeValueOf);
+        DatePrototypeValueOfAssembler::GenerateDatePrototypeValueOfImpl(assembler);
     }
 }
 
@@ -1733,17 +1725,17 @@ impl DatePrototypeValueOfAssembler {
 
 impl Generate {
     pub unsafe fn DatePrototypeToPrimitive(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DatePrototypeToPrimitiveAssembler);
-        DatePrototypeToPrimitiveAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DatePrototypeToPrimitiveAssembler);
+        DatePrototypeToPrimitiveAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DatePrototypeToPrimitive".as_ptr(),
             c"../../src/builtins/builtins-date-gen.cc".as_ptr(),
             233,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::DatePrototypeToPrimitive);
-        DatePrototypeToPrimitiveAssembler::GenerateDatePrototypeToPrimitiveImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::DatePrototypeToPrimitive);
+        DatePrototypeToPrimitiveAssembler::GenerateDatePrototypeToPrimitiveImpl(assembler);
     }
 }
 
@@ -1781,20 +1773,20 @@ impl DatePrototypeToPrimitiveAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_561d9.p() }),
         );
         // Check if the {receiver} is actually a JSReceiver.
-        let mut receiver_is_invalid = rt::room!(CodeAssemblerLabel);
+        rt::local!(receiver_is_invalid, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut receiver_is_invalid,
+            receiver_is_invalid,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _receiver_is_invalid = rt::guard(&raw mut receiver_is_invalid);
+        let _receiver_is_invalid = rt::guard(receiver_is_invalid);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(receiver),
             )),
-            &raw mut receiver_is_invalid,
+            receiver_is_invalid,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
@@ -1807,31 +1799,31 @@ impl DatePrototypeToPrimitiveAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut receiver_is_invalid,
+            receiver_is_invalid,
             goto_hint::kNone,
         );
         // Dispatch to the appropriate OrdinaryToPrimitive builtin.
-        let mut hint_is_number = rt::room!(CodeAssemblerLabel);
+        rt::local!(hint_is_number, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut hint_is_number,
+            hint_is_number,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _hint_is_number = rt::guard(&raw mut hint_is_number);
-        let mut hint_is_string = rt::room!(CodeAssemblerLabel);
+        let _hint_is_number = rt::guard(hint_is_number);
+        rt::local!(hint_is_string, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut hint_is_string,
+            hint_is_string,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _hint_is_string = rt::guard(&raw mut hint_is_string);
-        let mut hint_is_invalid = rt::room!(CodeAssemblerLabel);
+        let _hint_is_string = rt::guard(hint_is_string);
+        rt::local!(hint_is_invalid, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut hint_is_invalid,
+            hint_is_invalid,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _hint_is_invalid = rt::guard(&raw mut hint_is_invalid);
+        let _hint_is_invalid = rt::guard(hint_is_invalid);
         // Fast cases for internalized strings.
         let number_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::NumberStringConstant(
             this as *mut CodeStubAssembler,
@@ -1844,7 +1836,7 @@ impl DatePrototypeToPrimitiveAssembler {
                 TNode_0ae0::new_String_(number_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_63613.p() }),
             )),
-            &raw mut hint_is_number,
+            hint_is_number,
             goto_hint::kNone,
         );
         let default_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::DefaultStringConstant(
@@ -1858,7 +1850,7 @@ impl DatePrototypeToPrimitiveAssembler {
                 TNode_0ae0::new_String_(default_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_97e95.p() }),
             )),
-            &raw mut hint_is_string,
+            hint_is_string,
             goto_hint::kNone,
         );
         let string_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::StringStringConstant(
@@ -1872,7 +1864,7 @@ impl DatePrototypeToPrimitiveAssembler {
                 TNode_0ae0::new_String_(string_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ce413.p() }),
             )),
-            &raw mut hint_is_string,
+            hint_is_string,
             goto_hint::kNone,
         );
         // Slow-case with actual string comparisons.
@@ -1882,7 +1874,7 @@ impl DatePrototypeToPrimitiveAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(hint),
             )),
-            &raw mut hint_is_invalid,
+            hint_is_invalid,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
@@ -1895,7 +1887,7 @@ impl DatePrototypeToPrimitiveAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut hint_is_invalid,
+            hint_is_invalid,
             goto_hint::kNone,
         );
         let hint_length = CodeStubAssembler::LoadStringLengthAsWord(
@@ -1915,7 +1907,7 @@ impl DatePrototypeToPrimitiveAssembler {
             )),
             hint_length,
             number_string,
-            &raw mut hint_is_number,
+            hint_is_number,
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
@@ -1926,7 +1918,7 @@ impl DatePrototypeToPrimitiveAssembler {
             )),
             hint_length,
             default_string,
-            &raw mut hint_is_string,
+            hint_is_string,
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
@@ -1937,10 +1929,10 @@ impl DatePrototypeToPrimitiveAssembler {
             )),
             hint_length,
             string_string,
-            &raw mut hint_is_string,
+            hint_is_string,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut hint_is_invalid);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut hint_is_number);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, hint_is_invalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_number);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kNumber);
         let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1949,7 +1941,7 @@ impl DatePrototypeToPrimitiveAssembler {
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut hint_is_string);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_string);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kString);
         let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1958,7 +1950,7 @@ impl DatePrototypeToPrimitiveAssembler {
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut hint_is_invalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
             context,
@@ -1967,7 +1959,7 @@ impl DatePrototypeToPrimitiveAssembler {
             optional_TNode_Object::new_nullopt_t(nullopt),
             optional_TNode_Object::new_nullopt_t(nullopt),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut receiver_is_invalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_is_invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
             context,

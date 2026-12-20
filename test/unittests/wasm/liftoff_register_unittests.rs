@@ -284,7 +284,7 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test {
             let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for feedback_vector_slot in rt::values(range_1.begin(), range_1.end()) {
                 {
-                    rt::large!(t_2, [i32; 5]);
+                    rt::local!(t_2, [i32; 5]);
                     *(t_2 as *mut i32) = 32;
                     *(t_2 as *mut i32).add(1) = 36;
                     *(t_2 as *mut i32).add(2) = 40;
@@ -371,7 +371,7 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assm, LiftoffAssembler);
+        rt::local!(assm, LiftoffAssembler);
         LiftoffAssembler::ctor(
             assm,
             TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
@@ -379,7 +379,7 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
         );
         let _assm = rt::guard(assm);
         MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
-        rt::large!(safepoint_table_builder, SafepointTableBuilder);
+        rt::local!(safepoint_table_builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(
             safepoint_table_builder,
             TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
@@ -631,7 +631,7 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(assm, LiftoffAssembler);
+        rt::local!(assm, LiftoffAssembler);
         LiftoffAssembler::ctor(
             assm,
             TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
@@ -639,7 +639,7 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
         );
         let _assm = rt::guard(assm);
         MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
-        rt::large!(safepoint_table_builder, SafepointTableBuilder);
+        rt::local!(safepoint_table_builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(
             safepoint_table_builder,
             TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
@@ -648,10 +648,10 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
         MacroAssembler::EnterFrame(assm as *mut MacroAssembler, StackFrame::WASM);
         Assembler::movq_Register_Register(assm as *mut Assembler, r8, rsp);
         LiftoffAssembler::PushRegisters(assm, regs);
-        let mut safepoint = rt::room!(SafepointTableBuilder_Safepoint);
-        SafepointTableBuilder::DefineSafepoint(&raw mut safepoint, safepoint_table_builder, assm as *mut Assembler, 0);
-        let _safepoint = rt::guard(&raw mut safepoint);
-        LiftoffAssembler::RecordSpillsInSafepoint(assm, &raw mut safepoint, regs, LiftoffRegList::new(), 0);
+        rt::local!(safepoint, SafepointTableBuilder_Safepoint);
+        SafepointTableBuilder::DefineSafepoint(safepoint, safepoint_table_builder, assm as *mut Assembler, 0);
+        let _safepoint = rt::guard(safepoint);
+        LiftoffAssembler::RecordSpillsInSafepoint(assm, safepoint, regs, LiftoffRegList::new(), 0);
         // Measure how many bytes PushRegisters allocated on the stack and check
         // {rsp & 15 == 0} while registers are pushed.
         Assembler::movq_Register_Register(assm as *mut Assembler, r9, r8);
@@ -832,7 +832,7 @@ impl LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
                     jit_permission::kMapAsJittable,
                 );
                 let _buffer = rt::guard(&raw mut buffer);
-                rt::large!(assm, LiftoffAssembler);
+                rt::local!(assm, LiftoffAssembler);
                 LiftoffAssembler::ctor(
                     assm,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),

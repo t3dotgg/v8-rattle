@@ -70,7 +70,7 @@ impl Block {
             }
             return;
         }
-        rt::large!(error, stringstream);
+        rt::local!(error, stringstream);
         stringstream::ctor(error);
         let _error = rt::guard(error);
         op_shl_char_traits_i8_i8_ptr(
@@ -400,9 +400,9 @@ pub unsafe fn CountBlockPredecessors(ret: *mut vector_usize, cfg: *const Control
 
 impl CfgAssembler {
     pub unsafe fn OptimizeCfg(this: *mut Self) {
-        let mut predecessor_count = rt::room!(vector_usize);
-        CountBlockPredecessors(&raw mut predecessor_count, &raw const (*this).cfg_);
-        let _predecessor_count = rt::guard(&raw mut predecessor_count);
+        rt::local!(predecessor_count, vector_usize);
+        CountBlockPredecessors(predecessor_count, &raw const (*this).cfg_);
+        let _predecessor_count = rt::guard(predecessor_count);
         let range_1: *const vector_Block_ptr = ControlFlowGraph::blocks(&raw const (*this).cfg_);
         for block in rt::values(vector_Block_ptr::begin_const(range_1).__i_, vector_Block_ptr::end_const(range_1).__i_)
         {
@@ -412,7 +412,7 @@ impl CfgAssembler {
             {
                 continue;
             }
-            if *vector_usize::__Cr_op_index_usize_e30b7(&raw mut predecessor_count, Block::id(block)) == 0 {
+            if *vector_usize::__Cr_op_index_usize_e30b7(predecessor_count, Block::id(block)) == 0 {
                 continue;
             }
             while !vector_Instruction::empty(Block::instructions(block)) {
@@ -430,7 +430,7 @@ impl CfgAssembler {
                 {
                     break;
                 }
-                if *vector_usize::__Cr_op_index_usize_e30b7(&raw mut predecessor_count, Block::id(destination)) != 1 {
+                if *vector_usize::__Cr_op_index_usize_e30b7(predecessor_count, Block::id(destination)) != 1 {
                     break;
                 }
                 vector_Instruction::pop_back(Block::instructions(block));
@@ -442,13 +442,13 @@ impl CfgAssembler {
                     vector_Instruction::begin(Block::instructions(destination)),
                     vector_Instruction::end(Block::instructions(destination)),
                 );
-                let p_1 = vector_usize::__Cr_op_index_usize_e30b7(&raw mut predecessor_count, Block::id(destination));
+                let p_1 = vector_usize::__Cr_op_index_usize_e30b7(predecessor_count, Block::id(destination));
                 *p_1 = (*p_1).wrapping_sub(1);
             }
         }
         ControlFlowGraph::UnplaceBlockIf_Lambda(
             &raw mut (*this).cfg_,
-            &mut CfgAssembler_OptimizeCfg_Lambda { predecessor_count: &raw mut predecessor_count },
+            &mut CfgAssembler_OptimizeCfg_Lambda { predecessor_count },
         );
     }
 }
@@ -486,18 +486,14 @@ impl CfgAssembler {
         // Run fixpoint algorithm.
         while !Worklist_Block_ptr::IsEmpty(&raw const worklist) {
             let block = Worklist_Block_ptr::Dequeue(&raw mut worklist);
-            let mut definitions = rt::room!(Stack_DefinitionLocation);
-            Stack_DefinitionLocation::ctor(&raw mut definitions, Block::InputDefinitions(block));
-            let _definitions = rt::guard(&raw mut definitions);
+            rt::local!(definitions, Stack_DefinitionLocation);
+            Stack_DefinitionLocation::ctor(definitions, Block::InputDefinitions(block));
+            let _definitions = rt::guard(definitions);
             // Propagate through block's instructions.
             let range_1: *mut vector_Instruction = Block::instructions(block);
             for instruction in rt::each(vector_Instruction::begin(range_1).__i_, vector_Instruction::end(range_1).__i_)
             {
-                rt::ok!(Instruction::RecomputeDefinitionLocations(
-                    instruction,
-                    &raw mut definitions,
-                    &raw mut worklist
-                ));
+                rt::ok!(Instruction::RecomputeDefinitionLocations(instruction, definitions, &raw mut worklist));
             }
         }
         let range_2: *const vector_Block_ptr = ControlFlowGraph::blocks(&raw const (*this).cfg_);
@@ -559,12 +555,12 @@ impl Block {
 
     #[inline]
     pub unsafe fn Retype(this: *mut Self) {
-        let mut current_stack = rt::room!(Stack_const_Type_ptr);
-        Stack_const_Type_ptr::ctor(&raw mut current_stack, Self::InputTypes(this));
-        let _current_stack = rt::guard(&raw mut current_stack);
+        rt::local!(current_stack, Stack_const_Type_ptr);
+        Stack_const_Type_ptr::ctor(current_stack, Self::InputTypes(this));
+        let _current_stack = rt::guard(current_stack);
         let range_1: *mut vector_Instruction = Self::instructions(this);
         for instruction in rt::each(vector_Instruction::begin(range_1).__i_, vector_Instruction::end(range_1).__i_) {
-            rt::ok!(Instruction::TypeInstruction(instruction, &raw mut current_stack, (*this).cfg_));
+            rt::ok!(Instruction::TypeInstruction(instruction, current_stack, (*this).cfg_));
         }
     }
 
@@ -771,7 +767,7 @@ impl ControlFlowGraph {
             return;
         }
         if !op_eq_const_Type_ptr_2185(t, optional_vector_const_Type_ptr::op_deref(&raw mut (*this).return_type_)) {
-            rt::large!(message, stringstream);
+            rt::local!(message, stringstream);
             stringstream::ctor(message);
             let _message = rt::guard(message);
             op_shl_char_traits_i8_i8_ptr(

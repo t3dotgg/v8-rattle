@@ -39671,7 +39671,7 @@ impl __Cr_function_fn_baa93 {
         __f: *mut AccessorAssembler_LazyLoadICParameters_ctor_Lambda_204,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_d9a5a(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -39686,7 +39686,7 @@ impl __Cr_function_fn_64ad2 {
         __f: *mut AccessorAssembler_LazyLoadICParameters_ctor_Lambda_205,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_1f983(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -39701,7 +39701,7 @@ impl __Cr_function_fn_049ba {
         __f: *mut AccessorAssembler_LazyLoadICParameters_ctor_Lambda_203,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_dce4a(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -39716,7 +39716,7 @@ impl __Cr_function_fn_963e8 {
         __f: *mut AccessorAssembler_HandleStoreICProtoHandler_Lambda_2033,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_Lambda_void(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }

@@ -464,21 +464,21 @@ impl VirtualMemoryCage {
                 V8_Fatal,
                 c"IsAligned(hint, params.base_alignment)"
             );
-            let mut reservation = rt::room!(VirtualMemory);
+            rt::local!(reservation, VirtualMemory);
             VirtualMemory::ctor_PageAllocator_ptr(
-                &raw mut reservation,
+                reservation,
                 (*params).page_allocator,
                 (*params).reservation_size,
                 PageAllocator_AllocationHint::new().WithAddress(hint as *mut rt::c_void),
                 (*params).base_alignment,
                 (*params).permissions,
             );
-            let _reservation = rt::guard(&raw mut reservation);
+            let _reservation = rt::guard(reservation);
             // The virtual memory reservation fails only due to OOM.
-            if !VirtualMemory::IsReserved(&raw const reservation) {
+            if !VirtualMemory::IsReserved(reservation) {
                 return false;
             }
-            VirtualMemory::op_assign(&raw mut (*this).reservation_, &raw mut reservation);
+            VirtualMemory::op_assign(&raw mut (*this).reservation_, reservation);
             (*this).base_ = VirtualMemory::address(&raw const (*this).reservation_);
             let _cmp =
                 CmpEQImpl_usize_usize(VirtualMemory::size(&raw const (*this).reservation_), (*params).reservation_size);
@@ -524,6 +524,8 @@ impl VirtualMemoryCage {
         }
     }
 }
+
+pub static Malloced_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"N2v88internal8MallocedE"));
 
 // Superclass for classes managed with new & delete.
 #[repr(C)]

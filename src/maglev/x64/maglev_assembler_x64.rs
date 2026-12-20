@@ -162,7 +162,7 @@ use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[inline]
 pub unsafe fn ConditionForFloat64(operation: Operation) -> Condition {
@@ -1732,7 +1732,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn GetStackSlot(this: *mut Self, operand: AllocatedOperand) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(
             v_1,
             rbp,
@@ -1772,7 +1772,7 @@ impl MaglevAssembler {
         index: Register,
         element_size: i32,
     ) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_1, data_pointer, index, ScaleFactorFromInt(element_size), 0);
         *v_1
     }
@@ -1785,7 +1785,7 @@ impl MaglevAssembler {
         index: Register,
         element_size: i32,
     ) {
-        rt::large!(element_address, Operand);
+        rt::local!(element_address, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(element_address, data_pointer, index, times_1, 0);
         Self::StoreField(this, *element_address, value, element_size);
     }
@@ -1798,7 +1798,7 @@ impl MaglevAssembler {
         index: Register,
         element_size: i32,
     ) {
-        rt::large!(element_address, Operand);
+        rt::local!(element_address, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(element_address, data_pointer, index, times_1, 0);
         Self::LoadSignedField(this, result, *element_address, element_size);
     }
@@ -1811,7 +1811,7 @@ impl MaglevAssembler {
         index: Register,
         element_size: i32,
     ) {
-        rt::large!(element_address, Operand);
+        rt::local!(element_address, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(element_address, data_pointer, index, times_1, 0);
         Self::LoadUnsignedField(this, result, *element_address, element_size);
     }
@@ -2129,7 +2129,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn StackSlotOperand(this: *mut Self, stack_slot: StackSlot) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, stack_slot.index);
         *v_1
     }
@@ -2160,7 +2160,7 @@ impl MaglevAssembler {
             Self::AddInt32(this, dst, amount);
         } else {
             Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, src, amount);
                 *v_1
             });
@@ -2375,7 +2375,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn LoadUnalignedFloat32(this: *mut Self, dst: XMMRegister, base: Register, index: Register) {
         Self::LoadFloat32(this, dst, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
             *v_1
         });
@@ -2389,7 +2389,7 @@ impl MaglevAssembler {
         index: Register,
     ) {
         Assembler::movl_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
             *v_1
         });
@@ -2407,7 +2407,7 @@ impl MaglevAssembler {
         Self::StoreFloat32(
             this,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
                 *v_1
             },
@@ -2432,7 +2432,7 @@ impl MaglevAssembler {
         Assembler::movl_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
                 *v_1
             },
@@ -2443,7 +2443,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn LoadUnalignedFloat64(this: *mut Self, dst: XMMRegister, base: Register, index: Register) {
         Self::LoadFloat64(this, dst, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
             *v_1
         });
@@ -2457,7 +2457,7 @@ impl MaglevAssembler {
         index: Register,
     ) {
         Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
             *v_1
         });
@@ -2470,7 +2470,7 @@ impl MaglevAssembler {
         Self::StoreFloat64(
             this,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
                 *v_1
             },
@@ -2490,7 +2490,7 @@ impl MaglevAssembler {
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, base, index, times_1, 0);
                 *v_1
             },
@@ -3064,7 +3064,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn JumpIfUndefinedNan(this: *mut Self, operand: Operand, target: *mut Label, distance: Label_Distance) {
         Assembler::movl_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor(v_1, operand, kDoubleSize / 2);
             *v_1
         });
@@ -3175,7 +3175,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn JumpIfHoleNan(this: *mut Self, operand: Operand, target: *mut Label, distance: Label_Distance) {
         Assembler::movl_Register_Operand(this as *mut Assembler, kScratchRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor(v_1, operand, kDoubleSize / 2);
             *v_1
         });
@@ -3633,7 +3633,7 @@ impl MaglevAssembler {
         if stack_check_offset > kStackLimitSlackForDeoptimizationInBytes {
             stack_cmp_reg = kScratchRegister;
             Assembler::leaq_Register_Operand(this as *mut Assembler, stack_cmp_reg, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, stack_check_offset.wrapping_neg());
                 *v_1
             });
@@ -3726,7 +3726,7 @@ pub unsafe fn LoadNewAllocationTop(
     size_in_bytes: i32,
 ) {
     Assembler::leaq_Register_Operand(masm as *mut Assembler, new_top, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, object, size_in_bytes);
         *v_1
     });
@@ -3887,7 +3887,7 @@ impl MaglevAssembler {
             );
         }
         Assembler::movq_Register_Operand(this as *mut Assembler, result, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_1,
                 kRootRegister,
@@ -4292,10 +4292,10 @@ impl MaglevAssembler_StringCharCodeOrCodePointAt_Lambda {
 impl MaglevAssembler {
     pub unsafe fn SeqOneByteStringCharCodeAt(this: *mut Self, result: Register, string: Register, index: Register) {
         if FlagValues::debug_code.to_bool() {
-            let mut scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scope, this);
-            let _scope = rt::guard(&raw mut scope);
-            let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut scope);
+            rt::local!(scope, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(scope, this);
+            let _scope = rt::guard(scope);
+            let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(scope);
             // Check if {string} is a string.
             MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, string);
             Self::CompareInstanceTypeRange(this, scratch, scratch, FIRST_STRING_TYPE, LAST_STRING_TYPE);
@@ -4386,7 +4386,7 @@ impl MaglevAssembler_TruncateDoubleToInt32_Lambda {
         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
             masm as *mut SharedMacroAssemblerBase,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
@@ -4394,7 +4394,7 @@ impl MaglevAssembler_TruncateDoubleToInt32_Lambda {
         );
         MaglevAssembler::CallBuiltin(masm, builtin::DoubleToI);
         Assembler::movl_Register_Operand(masm as *mut Assembler, dst, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -4621,10 +4621,10 @@ impl MaglevAssembler {
     }
 
     pub unsafe fn Move_ExternalReference_i32(this: *mut Self, dst: ExternalReference, imm: i32) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         Assembler::movq_Operand_Immediate(
             this as *mut Assembler,
             MacroAssembler::ExternalReferenceAsOperand_ExternalReference(this as *mut MacroAssembler, dst, scratch),

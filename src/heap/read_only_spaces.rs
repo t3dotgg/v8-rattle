@@ -34,7 +34,7 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::heap::allocation_result::AllocationResult;
 use crate::src::heap::allocation_stats::AllocationStats;
 use crate::src::heap::base_page::BasePage;
-use crate::src::heap::base_space::BaseSpace;
+use crate::src::heap::base_space::{BaseSpace, BaseSpace_TYPE_INFO};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::memory_allocator::MemoryAllocator;
@@ -817,6 +817,10 @@ impl ReadOnlyArtifacts {
     }
 }
 
+pub static ReadOnlySpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal13ReadOnlySpaceE", BaseSpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 // -----------------------------------------------------------------------------
 // Read Only space for all Immortal Immovable and Immutable objects
 #[repr(C)]
@@ -888,6 +892,10 @@ impl ReadOnlySpace {
     }
 }
 
+pub static SharedReadOnlySpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal19SharedReadOnlySpaceE", ReadOnlySpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedReadOnlySpace_vtable {
@@ -908,7 +916,7 @@ pub struct SharedReadOnlySpace {
 pub static SharedReadOnlySpace_VTABLE: rt::Const<(rt::VTable<SharedReadOnlySpace_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: SharedReadOnlySpace_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: SharedReadOnlySpace_vtable {
             CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
             CommittedPhysicalMemory: |p0| unsafe { ReadOnlySpace::CommittedPhysicalMemory(p0 as *const ReadOnlySpace) },

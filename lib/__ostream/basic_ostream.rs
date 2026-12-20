@@ -19,7 +19,7 @@ use crate::lib::__ostream::put_character_sequence::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_i32;
-use crate::lib::ios::{ios, ios_base};
+use crate::lib::ios::{ios, ios_TYPE_INFO, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -37,6 +37,12 @@ pub struct ostream {
     pub vptr: *const rt::Table,
     pub base: ios,
 }
+
+pub static ostream_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<1>>> = rt::Const::new(rt::TypeInfo::with_bases(
+    c"NSt4__Cr13basic_ostreamIcNS_11char_traitsIcEEEE",
+    0,
+    [rt::BaseInfo::virtual_at(ios_TYPE_INFO.p() as *const rt::TypeInfo, -24, true)],
+));
 
 impl ostream {
     #[inline]

@@ -12772,7 +12772,7 @@ impl VariableReducer_b19b {
 impl VariableReducer_9f3b {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -12786,7 +12786,7 @@ impl VariableReducer_9f3b {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -12865,7 +12865,7 @@ impl VariableReducer_9f3b {
 impl VariableReducer_78fd {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -12879,7 +12879,7 @@ impl VariableReducer_78fd {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -12958,7 +12958,7 @@ impl VariableReducer_78fd {
 impl VariableReducer_17bd {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -12972,7 +12972,7 @@ impl VariableReducer_17bd {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13066,7 +13066,7 @@ impl VariableReducer_17bd {
 impl VariableReducer_c558 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13077,7 +13077,7 @@ impl VariableReducer_c558 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13154,7 +13154,7 @@ impl VariableReducer_c558 {
 impl VariableReducer_1f75 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13168,7 +13168,7 @@ impl VariableReducer_1f75 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13247,7 +13247,7 @@ impl VariableReducer_1f75 {
 impl VariableReducer_3786 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13258,7 +13258,7 @@ impl VariableReducer_3786 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13335,7 +13335,7 @@ impl VariableReducer_3786 {
 impl VariableReducer_2ee4 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13346,7 +13346,7 @@ impl VariableReducer_2ee4 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13423,7 +13423,7 @@ impl VariableReducer_2ee4 {
 impl VariableReducer_fdf2 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13434,7 +13434,7 @@ impl VariableReducer_fdf2 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13511,7 +13511,7 @@ impl VariableReducer_fdf2 {
 impl VariableReducer_5b8f {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13525,7 +13525,7 @@ impl VariableReducer_5b8f {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13604,7 +13604,7 @@ impl VariableReducer_5b8f {
 impl VariableReducer_0ec2 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13618,7 +13618,7 @@ impl VariableReducer_0ec2 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13697,7 +13697,7 @@ impl VariableReducer_0ec2 {
 impl VariableReducer_60fb {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13711,7 +13711,7 @@ impl VariableReducer_60fb {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13804,7 +13804,7 @@ impl VariableReducer_60fb {
 impl VariableReducer_2da5 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13818,7 +13818,7 @@ impl VariableReducer_2da5 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13897,7 +13897,7 @@ impl VariableReducer_2da5 {
 impl VariableReducer_6376 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -13911,7 +13911,7 @@ impl VariableReducer_6376 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -13990,7 +13990,7 @@ impl VariableReducer_6376 {
 impl VariableReducer_96cb {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14004,7 +14004,7 @@ impl VariableReducer_96cb {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14083,7 +14083,7 @@ impl VariableReducer_96cb {
 impl VariableReducer_7d8e {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14097,7 +14097,7 @@ impl VariableReducer_7d8e {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14176,7 +14176,7 @@ impl VariableReducer_7d8e {
 impl VariableReducer_072c {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14190,7 +14190,7 @@ impl VariableReducer_072c {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14269,7 +14269,7 @@ impl VariableReducer_072c {
 impl VariableReducer_8b38 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14283,7 +14283,7 @@ impl VariableReducer_8b38 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14362,7 +14362,7 @@ impl VariableReducer_8b38 {
 impl VariableReducer_fdbf {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14376,7 +14376,7 @@ impl VariableReducer_fdbf {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14455,7 +14455,7 @@ impl VariableReducer_fdbf {
 impl VariableReducer_e806 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14469,7 +14469,7 @@ impl VariableReducer_e806 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14548,7 +14548,7 @@ impl VariableReducer_e806 {
 impl VariableReducer_506b {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14562,7 +14562,7 @@ impl VariableReducer_506b {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14641,7 +14641,7 @@ impl VariableReducer_506b {
 impl VariableReducer_f019 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14655,7 +14655,7 @@ impl VariableReducer_f019 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14751,7 +14751,7 @@ impl VariableReducer_f019 {
 impl VariableReducer_44b5 {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14762,7 +14762,7 @@ impl VariableReducer_44b5 {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14850,7 +14850,7 @@ impl VariableReducer_44b5 {
 impl VariableReducer_32cb {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14864,7 +14864,7 @@ impl VariableReducer_32cb {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -14961,7 +14961,7 @@ impl VariableReducer_32cb {
 impl VariableReducer_572b {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -14975,7 +14975,7 @@ impl VariableReducer_572b {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15054,7 +15054,7 @@ impl VariableReducer_572b {
 impl VariableReducer_554e {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15068,7 +15068,7 @@ impl VariableReducer_554e {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15147,7 +15147,7 @@ impl VariableReducer_554e {
 impl VariableReducer_e5dd {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15161,7 +15161,7 @@ impl VariableReducer_e5dd {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15240,7 +15240,7 @@ impl VariableReducer_e5dd {
 impl VariableReducer_71aa {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15254,7 +15254,7 @@ impl VariableReducer_71aa {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15333,7 +15333,7 @@ impl VariableReducer_71aa {
 impl VariableReducer_7ccb {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15347,7 +15347,7 @@ impl VariableReducer_7ccb {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15444,7 +15444,7 @@ impl VariableReducer_7ccb {
 impl VariableReducer_c1ac {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15458,7 +15458,7 @@ impl VariableReducer_c1ac {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
@@ -15537,7 +15537,7 @@ impl VariableReducer_c1ac {
 impl VariableReducer_b19b {
     #[inline]
     pub unsafe fn MergeFrameState(this: *mut Self, frame_states_indices: Vector_const_OpIndex) -> OpIndex {
-        rt::large!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
+        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
         SmallVector_const_FrameStateOp_ptr_32::ctor(frame_states);
         let _frame_states = rt::guard(frame_states);
         SmallVector_const_FrameStateOp_ptr_32::reserve(frame_states, frame_states_indices.size());
@@ -15551,7 +15551,7 @@ impl VariableReducer_b19b {
             );
         }
         let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::large!(new_inputs, SmallVector_OpIndex_32);
+        rt::local!(new_inputs, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.

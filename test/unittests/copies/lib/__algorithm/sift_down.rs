@@ -106,12 +106,12 @@ pub unsafe fn __sift_down_a1e6(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = rt::room!(pair_string_Regexp_ptr);
+    rt::local!(top, pair_string_Regexp_ptr);
     pair_string_Regexp_ptr::ctor(
-        &raw mut top,
+        top,
         _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_0(__first.offset(__start)),
     );
-    let ___top = rt::guard(&raw mut top);
+    let ___top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         pair_string_Regexp_ptr::op_assign(
@@ -130,11 +130,11 @@ pub unsafe fn __sift_down_a1e6(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if RE2_Set_Compile_Lambda::call(__comp, __first.offset(child), &raw const top) {
+        if RE2_Set_Compile_Lambda::call(__comp, __first.offset(child), top) {
             break;
         }
     }
-    pair_string_Regexp_ptr::op_assign(__first.offset(__start), &raw mut top);
+    pair_string_Regexp_ptr::op_assign(__first.offset(__start), top);
 }
 
 #[inline]

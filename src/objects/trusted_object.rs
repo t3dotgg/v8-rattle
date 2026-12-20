@@ -31,7 +31,7 @@ use crate::src::sandbox::trusted_pointer::{InitSelfTrustedPointerField, TrustedP
 use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTable;
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTagFromInstanceType, kUnpublishedTrustedPointerTag};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TrustedObject {
     #[inline]

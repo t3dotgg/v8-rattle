@@ -91,7 +91,7 @@ impl DebugStackTraceIterator {
             while (*this).inlined_frame_index_ >= 0 {
                 // Omit functions from native and extension scripts.
                 if {
-                    rt::large_temp!(t_1, FrameSummary);
+                    rt::temp!(t_1, FrameSummary);
                     FrameSummary::Get(
                         t_1.p(),
                         DebuggableStackFrameIterator::frame(&raw const (*this).iterator_),
@@ -166,12 +166,12 @@ impl DebugStackTraceIterator {
             if !Context::IsFunctionContext(context.op_arrow().op_arrow().op_arrow()) {
                 return MaybeLocal_Value::new();
             }
-            let mut scope_iterator = rt::room!(ScopeIterator);
-            ScopeIterator::ctor(&raw mut scope_iterator, (*this).isolate_, (*this).frame_inspector_.get());
-            let _scope_iterator = rt::guard(&raw mut scope_iterator);
+            rt::local!(scope_iterator, ScopeIterator);
+            ScopeIterator::ctor(scope_iterator, (*this).isolate_, (*this).frame_inspector_.get());
+            let _scope_iterator = rt::guard(scope_iterator);
             // We lookup this variable in function context only when it is used in arrow
             // function otherwise V8 can optimize it out.
-            if !ScopeIterator::ClosureScopeHasThisReference(&raw const scope_iterator) {
+            if !ScopeIterator::ClosureScopeHasThisReference(scope_iterator) {
                 return MaybeLocal_Value::new();
             }
             let slot_index = ScopeInfo::ContextSlotIndex(
@@ -247,9 +247,9 @@ impl DebugStackTraceIterator {
         let script = Self::GetScript(this);
         if script.base.base.IsEmpty() {
             return {
-                let mut v_1 = rt::room!(Location);
-                Location::ctor(&raw mut v_1);
-                v_1
+                rt::local!(v_1, Location);
+                Location::ctor(v_1);
+                *v_1
             };
         }
         Script::GetSourceLocation(
@@ -262,13 +262,13 @@ impl DebugStackTraceIterator {
         let func = Self::GetFunction(this);
         if !func.base.base.IsEmpty() {
             return {
-                let mut v_1 = rt::room!(Location);
+                rt::local!(v_1, Location);
                 Location::ctor_i32(
-                    &raw mut v_1,
+                    v_1,
                     Function::GetScriptLineNumber(Local_Function::op_arrow(&raw const func)),
                     Function::GetScriptColumnNumber(Local_Function::op_arrow(&raw const func)),
                 );
-                v_1
+                *v_1
             };
         }
         if StackFrame::is_wasm(DebuggableStackFrameIterator::frame(&raw const (*this).iterator_) as *const StackFrame) {
@@ -278,7 +278,7 @@ impl DebugStackTraceIterator {
                 ((**(frame as *const *const WasmFrame_vtable)).trusted_instance_data)(frame).op_arrow(),
             );
             let func_index: u32 = {
-                rt::large_temp!(t_2, FrameSummary);
+                rt::temp!(t_2, FrameSummary);
                 FrameSummary::Get(t_2.p(), frame as *const CommonFrame, (*this).inlined_frame_index_);
                 FrameSummary_WasmFrameSummary::function_index(FrameSummary::AsWasm(t_2.live()))
             };
@@ -287,15 +287,15 @@ impl DebugStackTraceIterator {
                     .code
                     .offset();
             return {
-                let mut v_3 = rt::room!(Location);
-                Location::ctor_i32(&raw mut v_3, 0, offset as i32);
-                v_3
+                rt::local!(v_3, Location);
+                Location::ctor_i32(v_3, 0, offset as i32);
+                *v_3
             };
         }
         {
-            let mut v_4 = rt::room!(Location);
-            Location::ctor(&raw mut v_4);
-            v_4
+            rt::local!(v_4, Location);
+            Location::ctor(v_4);
+            *v_4
         }
     }
 
@@ -350,7 +350,7 @@ impl DebugStackTraceIterator {
 
     pub unsafe fn UpdateInlineFrameIndexAndResumableFnOnStack(this: *mut Self) {
         rt::check!(!DebuggableStackFrameIterator::done(&raw const (*this).iterator_), V8_Fatal, c"!iterator_.done()");
-        rt::large!(summaries, FrameSummaries);
+        rt::local!(summaries, FrameSummaries);
         let this_1 = DebuggableStackFrameIterator::frame(&raw const (*this).iterator_) as *const CommonFrame;
         ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
             summaries,
@@ -387,9 +387,9 @@ impl DebugStackTraceIterator {
         scope_index: i32,
     ) -> MaybeLocal_Value {
         let mut value = DirectHandle_Object::new();
-        let mut safe_for_interrupt_scope = rt::room!(SafeForInterruptsScope);
-        SafeForInterruptsScope::ctor(&raw mut safe_for_interrupt_scope, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
-        let _safe_for_interrupt_scope = rt::guard(&raw mut safe_for_interrupt_scope);
+        rt::local!(safe_for_interrupt_scope, SafeForInterruptsScope);
+        SafeForInterruptsScope::ctor(safe_for_interrupt_scope, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
+        let _safe_for_interrupt_scope = rt::guard(safe_for_interrupt_scope);
         if !DebugEvaluate::Local(
             (*this).isolate_,
             StackFrame::id(DebuggableStackFrameIterator::frame(&raw const (*this).iterator_) as *const StackFrame),

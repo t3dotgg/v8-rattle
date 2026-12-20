@@ -80,13 +80,13 @@ pub unsafe fn test_flatten_regions_to_parts(
     regions: *const vector_NumberFormatSpan,
     expected_parts: *const vector_NumberFormatSpan,
 ) {
-    let mut mutable_regions = rt::room!(vector_NumberFormatSpan);
-    vector_NumberFormatSpan::ctor(&raw mut mutable_regions, regions);
-    let _mutable_regions = rt::guard(&raw mut mutable_regions);
-    let mut parts = rt::room!(vector_NumberFormatSpan);
-    FlattenRegionsToParts(&raw mut parts, &raw mut mutable_regions);
-    let _parts = rt::guard(&raw mut parts);
-    let _cmp = CmpEQImpl_e517(expected_parts, &raw const parts);
+    rt::local!(mutable_regions, vector_NumberFormatSpan);
+    vector_NumberFormatSpan::ctor(mutable_regions, regions);
+    let _mutable_regions = rt::guard(mutable_regions);
+    rt::local!(parts, vector_NumberFormatSpan);
+    FlattenRegionsToParts(parts, mutable_regions);
+    let _parts = rt::guard(parts);
+    let _cmp = CmpEQImpl_e517(expected_parts, parts);
     rt::check!(_cmp, V8_Fatal, c"expected_parts == parts");
 }
 
@@ -486,15 +486,15 @@ impl IntlTest_GetStringOption_Test {
         );
         rt::check!(!Maybe_bool::FromJust_const(&raw const found), V8_Fatal, c"!found.FromJust()");
         rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_String__DirectHandle_String_(key),
             LookupIterator::DEFAULT,
         );
-        rt::check!(Maybe_bool::FromJust(&mut Object::SetProperty(&raw mut it, DirectHandle_Object::new_Smi_DirectHandle_Smi(DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError))), V8_Fatal, c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
+        rt::check!(Maybe_bool::FromJust(&mut Object::SetProperty(it, DirectHandle_Object::new_Smi_DirectHandle_Smi(DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))), store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError))), V8_Fatal, c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
         {
             // Value found
             let mut result = DirectHandle_String_::new();
@@ -506,10 +506,10 @@ impl IntlTest_GetStringOption_Test {
                 &raw mut result,
             );
             rt::check!(Maybe_bool::FromJust_const(&raw const found), V8_Fatal, c"found.FromJust()");
-            let mut s = rt::room!(string);
-            String_::ToStdString(&raw mut s, result.op_arrow().op_arrow().op_arrow());
-            let _s = rt::guard(&raw mut s);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const s, c"42".as_ptr());
+            rt::local!(s, string);
+            String_::ToStdString(s, result.op_arrow().op_arrow().op_arrow());
+            let _s = rt::guard(s);
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(s, c"42".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"s == \"42\"");
         }
         // No expected value in values array
@@ -661,9 +661,9 @@ impl IntlTest_GetBoolOption_Test {
         rt::check!(!Maybe_bool::FromJust_const(&raw const found), V8_Fatal, c"!found.FromJust()");
         rt::check!(!result, V8_Fatal, c"!result");
         {
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(options),
                 DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -700,9 +700,9 @@ impl IntlTest_GetBoolOption_Test {
             rt::check!(!result, V8_Fatal, c"!result");
         }
         {
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(options),
                 DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -836,15 +836,15 @@ impl IntlTest_GetAvailableLocales_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut locales = rt::room!(set_string);
-        set_string::__Cr_ctor_82420(&raw mut locales);
-        let _locales = rt::guard(&raw mut locales);
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSV8BreakIterator::GetAvailableLocales());
+        rt::local!(locales, set_string);
+        set_string::__Cr_ctor_82420(locales);
+        let _locales = rt::guard(locales);
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSV8BreakIterator::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_1.live()) == 0
+                set_string::count(locales, t_1.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
@@ -853,77 +853,77 @@ impl IntlTest_GetAvailableLocales_Test {
             !{
                 rt::temp!(t_2, string);
                 string::ctor_0(t_2.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_2.live()) != 0
+                set_string::count(locales, t_2.live()) != 0
             },
             V8_Fatal,
             c"!locales.count(\"abcdefg\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSCollator::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSCollator::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_3, string);
                 string::ctor_0(t_3.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_3.live()) == 0
+                set_string::count(locales, t_3.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSDateTimeFormat::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSDateTimeFormat::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_4, string);
                 string::ctor_0(t_4.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_4.live()) == 0
+                set_string::count(locales, t_4.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSListFormat::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSListFormat::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_5, string);
                 string::ctor_0(t_5.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_5.live()) == 0
+                set_string::count(locales, t_5.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSNumberFormat::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSNumberFormat::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_6, string);
                 string::ctor_0(t_6.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_6.live()) == 0
+                set_string::count(locales, t_6.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSPluralRules::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSPluralRules::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_7, string);
                 string::ctor_0(t_7.p(), c"en".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_7.live()) == 0
+                set_string::count(locales, t_7.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSRelativeTimeFormat::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSRelativeTimeFormat::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_8, string);
                 string::ctor_0(t_8.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_8.live()) == 0
+                set_string::count(locales, t_8.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(&raw mut locales, JSSegmenter::GetAvailableLocales());
+        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSSegmenter::GetAvailableLocales());
         rt::check!(
             !{
                 rt::temp!(t_9, string);
                 string::ctor_0(t_9.p(), c"en-US".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_9.live()) == 0
+                set_string::count(locales, t_9.live()) == 0
             },
             V8_Fatal,
             c"locales.count(\"en-US\")"
@@ -932,7 +932,7 @@ impl IntlTest_GetAvailableLocales_Test {
             !{
                 rt::temp!(t_10, string);
                 string::ctor_0(t_10.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator_i8));
-                set_string::count(&raw const locales, t_10.live()) != 0
+                set_string::count(locales, t_10.live()) != 0
             },
             V8_Fatal,
             c"!locales.count(\"abcdefg\")"

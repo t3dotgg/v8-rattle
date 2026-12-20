@@ -309,10 +309,10 @@ impl ZoneStatsTest_Empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         ZoneStatsTest::ExpectForPool(this as *mut ZoneStatsTest, 0, 0, 0);
         {
-            let mut stats = rt::room!(ZoneStats_StatsScope);
-            ZoneStats_StatsScope::ctor(&raw mut stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
-            let _stats = rt::guard(&raw mut stats);
-            ZoneStatsTest::Expect(this as *mut ZoneStatsTest, &raw mut stats, 0, 0, 0);
+            rt::local!(stats, ZoneStats_StatsScope);
+            ZoneStats_StatsScope::ctor(stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
+            let _stats = rt::guard(stats);
+            ZoneStatsTest::Expect(this as *mut ZoneStatsTest, stats, 0, 0, 0);
         }
         ZoneStatsTest::ExpectForPool(this as *mut ZoneStatsTest, 0, 0, 0);
         {
@@ -422,7 +422,7 @@ pub static ZoneStatsTest_MultipleZonesWithDeletion_Test_VTABLE: rt::Const<(
 
 impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(scopes, [*mut ZoneStats_Scope; 10]);
+        rt::local!(scopes, [*mut ZoneStats_Scope; 10]);
         // Initialize.
         let mut before_stats: usize = 0;
         for i in 0..ZoneStatsTest_MultipleZonesWithDeletion_Test_TestBody_kArraySize {
@@ -440,9 +440,9 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
             ));
         }
         ZoneStatsTest::ExpectForPool(this as *mut ZoneStatsTest, before_stats, before_stats, before_stats);
-        let mut stats = rt::room!(ZoneStats_StatsScope);
-        ZoneStats_StatsScope::ctor(&raw mut stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
-        let _stats = rt::guard(&raw mut stats);
+        rt::local!(stats, ZoneStats_StatsScope);
+        ZoneStats_StatsScope::ctor(stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
+        let _stats = rt::guard(stats);
         let mut before_deletion: usize = 0;
         for i in 0..ZoneStatsTest_MultipleZonesWithDeletion_Test_TestBody_kArraySize {
             before_deletion = before_deletion.wrapping_add(ZoneStatsTest::Allocate(
@@ -450,13 +450,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
                 ZoneStats_Scope::zone(*(scopes as *mut *mut ZoneStats_Scope).add(i)),
             ));
         }
-        ZoneStatsTest::Expect(
-            this as *mut ZoneStatsTest,
-            &raw mut stats,
-            before_deletion,
-            before_deletion,
-            before_deletion,
-        );
+        ZoneStatsTest::Expect(this as *mut ZoneStatsTest, stats, before_deletion, before_deletion, before_deletion);
         ZoneStatsTest::ExpectForPool(
             this as *mut ZoneStatsTest,
             before_stats.wrapping_add(before_deletion),
@@ -479,7 +473,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
                 ),
             );
         }
-        ZoneStatsTest::Expect(this as *mut ZoneStatsTest, &raw mut stats, 0, before_deletion, before_deletion);
+        ZoneStatsTest::Expect(this as *mut ZoneStatsTest, stats, 0, before_deletion, before_deletion);
         ZoneStatsTest::ExpectForPool(
             this as *mut ZoneStatsTest,
             0,
@@ -495,7 +489,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
         }
         ZoneStatsTest::Expect(
             this as *mut ZoneStatsTest,
-            &raw mut stats,
+            stats,
             after_deletion,
             after_deletion.max(before_deletion),
             before_deletion.wrapping_add(after_deletion),
@@ -516,7 +510,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
         }
         ZoneStatsTest::Expect(
             this as *mut ZoneStatsTest,
-            &raw mut stats,
+            stats,
             0,
             after_deletion.max(before_deletion),
             before_deletion.wrapping_add(after_deletion),
@@ -630,9 +624,9 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
         let runs: i32 = 20;
         let mut total_allocated: usize = 0;
         let mut max_loop_allocation: usize = 0;
-        let mut outer_stats = rt::room!(ZoneStats_StatsScope);
-        ZoneStats_StatsScope::ctor(&raw mut outer_stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
-        let _outer_stats = rt::guard(&raw mut outer_stats);
+        rt::local!(outer_stats, ZoneStats_StatsScope);
+        ZoneStats_StatsScope::ctor(outer_stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
+        let _outer_stats = rt::guard(outer_stats);
         {
             let mut outer_scope = ZoneStats_Scope::new(
                 ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest),
@@ -646,9 +640,9 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
                     ZoneStatsTest::Allocate(this as *mut ZoneStatsTest, ZoneStats_Scope::zone(&raw mut outer_scope));
                 outer_allocated = outer_allocated.wrapping_add(bytes);
                 total_allocated = total_allocated.wrapping_add(bytes);
-                let mut inner_stats = rt::room!(ZoneStats_StatsScope);
-                ZoneStats_StatsScope::ctor(&raw mut inner_stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
-                let _inner_stats = rt::guard(&raw mut inner_stats);
+                rt::local!(inner_stats, ZoneStats_StatsScope);
+                ZoneStats_StatsScope::ctor(inner_stats, ZoneStatsTest::zone_stats(this as *mut ZoneStatsTest));
+                let _inner_stats = rt::guard(inner_stats);
                 let mut allocated: usize = 0;
                 {
                     let mut inner_scope = ZoneStats_Scope::new(
@@ -665,16 +659,10 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
                         allocated = allocated.wrapping_add(bytes);
                         total_allocated = total_allocated.wrapping_add(bytes);
                         max_loop_allocation = max_loop_allocation.max(outer_allocated.wrapping_add(allocated));
+                        ZoneStatsTest::Expect(this as *mut ZoneStatsTest, inner_stats, allocated, allocated, allocated);
                         ZoneStatsTest::Expect(
                             this as *mut ZoneStatsTest,
-                            &raw mut inner_stats,
-                            allocated,
-                            allocated,
-                            allocated,
-                        );
-                        ZoneStatsTest::Expect(
-                            this as *mut ZoneStatsTest,
-                            &raw mut outer_stats,
+                            outer_stats,
                             outer_allocated.wrapping_add(allocated),
                             max_loop_allocation,
                             total_allocated,
@@ -687,10 +675,10 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
                         );
                     }
                 }
-                ZoneStatsTest::Expect(this as *mut ZoneStatsTest, &raw mut inner_stats, 0, allocated, allocated);
+                ZoneStatsTest::Expect(this as *mut ZoneStatsTest, inner_stats, 0, allocated, allocated);
                 ZoneStatsTest::Expect(
                     this as *mut ZoneStatsTest,
-                    &raw mut outer_stats,
+                    outer_stats,
                     outer_allocated,
                     max_loop_allocation,
                     total_allocated,
@@ -703,13 +691,7 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
                 );
             }
         }
-        ZoneStatsTest::Expect(
-            this as *mut ZoneStatsTest,
-            &raw mut outer_stats,
-            0,
-            max_loop_allocation,
-            total_allocated,
-        );
+        ZoneStatsTest::Expect(this as *mut ZoneStatsTest, outer_stats, 0, max_loop_allocation, total_allocated);
         ZoneStatsTest::ExpectForPool(this as *mut ZoneStatsTest, 0, max_loop_allocation, total_allocated);
     }
 

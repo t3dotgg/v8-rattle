@@ -149,7 +149,7 @@ impl MachineLoweringReducer_43c5 {
         let value_f64 = V_Float64::Cast_Float(value);
         match kind {
             numeric_kind::kFloat64Hole => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
@@ -214,7 +214,7 @@ impl MachineLoweringReducer_43c5 {
                 return *result;
             }
             numeric_kind::kFloat64Undefined => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_2 = rt::guard(done);
                 AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
@@ -279,7 +279,7 @@ impl MachineLoweringReducer_43c5 {
                 return *result;
             }
             numeric_kind::kFloat64UndefinedOrHole => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_3 = rt::guard(done);
                 AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
@@ -388,7 +388,7 @@ impl MachineLoweringReducer_43c5 {
                 );
             }
             numeric_kind::kSafeInteger => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_4 = rt::guard(done);
                 let trunc = AssemblerOpInterface_4a7d::Float64RoundToZero(
@@ -454,7 +454,7 @@ impl MachineLoweringReducer_43c5 {
                 return *result;
             }
             numeric_kind::kInt32 => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_5 = rt::guard(done);
                 let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
@@ -628,7 +628,7 @@ impl MachineLoweringReducer_43c5 {
                 return *result;
             }
             numeric_kind::kSmi => {
-                rt::large!(done, Label_Word32);
+                rt::local!(done, Label_Word32);
                 Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_6 = rt::guard(done);
                 let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
@@ -846,7 +846,7 @@ impl MachineLoweringReducer_43c5 {
                         ConstOrV_Word64_usize::new(kMinusZeroBits as usize),
                     );
                 } else {
-                    rt::large!(done, Label_Word32);
+                    rt::local!(done, Label_Word32);
                     Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_7 = rt::guard(done);
                     let value_lo = AssemblerOpInterface_4a7d::Float64ExtractLowWord32(
@@ -981,7 +981,7 @@ impl MachineLoweringReducer_43c5 {
         match kind {
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBigInt => {
                 let input_w64 = V_Word64::Cast_Untagged(input);
-                rt::large!(done, Label_BigInt);
+                rt::local!(done, Label_BigInt);
                 Label_BigInt::ctor_84a4(done, this, LabelBase_0_BigInt::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
                 AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_BigInt(
@@ -1172,7 +1172,7 @@ impl MachineLoweringReducer_43c5 {
                                 ConstOrV_Word32_u32::new_Word32(input_w32),
                             ));
                         }
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_3b26(
                             done,
                             this,
@@ -1180,7 +1180,7 @@ impl MachineLoweringReducer_43c5 {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_2 = rt::guard(done);
-                        rt::large!(overflow, Label);
+                        rt::local!(overflow, Label);
                         Label::ctor_af04(overflow, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                         let _overflow = rt::guard(overflow);
                         Self::TagSmiOrOverflow(this, input_w32, overflow, done);
@@ -1257,7 +1257,7 @@ impl MachineLoweringReducer_43c5 {
                             V8_Fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_3b26(
                             done,
                             this,
@@ -1358,7 +1358,7 @@ impl MachineLoweringReducer_43c5 {
                 } else if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word64().base) {
                     let input_w64 = V_Word64::Cast_Untagged(input);
                     if input_interpretation == convert_untagged_to_js_primitive_op_input_interpretation::kSigned {
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_3b26(
                             done,
                             this,
@@ -1366,7 +1366,7 @@ impl MachineLoweringReducer_43c5 {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_4 = rt::guard(done);
-                        rt::large!(outside_smi_range, Label);
+                        rt::local!(outside_smi_range, Label);
                         Label::ctor_af04(
                             outside_smi_range,
                             this,
@@ -1505,7 +1505,7 @@ impl MachineLoweringReducer_43c5 {
                             V8_Fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
-                        rt::large!(done, Label_Number);
+                        rt::local!(done, Label_Number);
                         Label_Number::ctor_3b26(
                             done,
                             this,
@@ -1617,10 +1617,10 @@ impl MachineLoweringReducer_43c5 {
                     }
                 } else {
                     let input_f64 = V_Float64::Cast_Untagged(input);
-                    rt::large!(done, Label_Number);
+                    rt::local!(done, Label_Number);
                     Label_Number::ctor_3b26(done, this, LabelBase_0_Number::kUnknown, SourceLocation::CurrentIfDebug());
                     let _done_6 = rt::guard(done);
-                    rt::large!(outside_smi_range, Label);
+                    rt::local!(outside_smi_range, Label);
                     Label::ctor_af04(outside_smi_range, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                     let _outside_smi_range_2 = rt::guard(outside_smi_range);
                     let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
@@ -1873,7 +1873,7 @@ impl MachineLoweringReducer_43c5 {
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumberOrUndefined => {
                 let input_f64 = V_Float64::Cast_Untagged(input);
-                rt::large!(done, Label_Union_HeapNumber_Undefined);
+                rt::local!(done, Label_Union_HeapNumber_Undefined);
                 Label_Union_HeapNumber_Undefined::ctor_919b(
                     done,
                     this,
@@ -1881,7 +1881,7 @@ impl MachineLoweringReducer_43c5 {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_7 = rt::guard(done);
-                rt::large!(allocate_heap_number, Label);
+                rt::local!(allocate_heap_number, Label);
                 Label::ctor_af04(allocate_heap_number, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _allocate_heap_number = rt::guard(allocate_heap_number);
                 {
@@ -2126,7 +2126,7 @@ impl MachineLoweringReducer_43c5 {
                 ));
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBoolean => {
-                rt::large!(done, Label_Boolean);
+                rt::local!(done, Label_Boolean);
                 Label_Boolean::ctor_80e0(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
                 let _done_8 = rt::guard(done);
                 {
@@ -2353,7 +2353,7 @@ impl MachineLoweringReducer_43c5 {
                         -4503599627370496.0E0,
                     );
                     if kind == float_unary_op_kind::kRoundUp {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_12f1(
                             done,
                             this,
@@ -2831,7 +2831,7 @@ impl MachineLoweringReducer_43c5 {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_12f1(
                             done,
                             this,
@@ -3309,7 +3309,7 @@ impl MachineLoweringReducer_43c5 {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_2);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_12f1(
                             done,
                             this,
@@ -3509,7 +3509,7 @@ impl MachineLoweringReducer_43c5 {
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_3);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
-                        rt::large!(done, Label_Float64);
+                        rt::local!(done, Label_Float64);
                         Label_Float64::ctor_12f1(
                             done,
                             this,
@@ -4024,7 +4024,7 @@ impl MachineLoweringReducer_43c5 {
 
     #[inline]
     pub unsafe fn StringFromSingleCharCode(this: *mut Self, code: V_Word32) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_f7e2(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -4233,7 +4233,7 @@ impl MachineLoweringReducer_43c5 {
         codepoint: V_Word32,
         encoding: UnicodeEncoding,
     ) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_f7e2(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_String_(

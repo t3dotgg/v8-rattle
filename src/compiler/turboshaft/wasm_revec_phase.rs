@@ -17,19 +17,19 @@ use crate::src::zone::zone::Zone;
 
 impl WasmRevecPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(analyzer, WasmRevecAnalyzer);
+        rt::local!(analyzer, WasmRevecAnalyzer);
         WasmRevecAnalyzer::ctor(analyzer, data, temp_zone, PipelineData::graph(data));
         let _analyzer = rt::guard(analyzer);
         if WasmRevecAnalyzer::ShouldReduce(analyzer) {
             PipelineData::set_wasm_revec_percent(data, WasmRevecAnalyzer::revectorized_percent(analyzer));
             PipelineData::set_wasm_revec_analyzer(data, analyzer);
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
+            rt::local!(scope, UnparkedScopeIfNeeded);
             UnparkedScopeIfNeeded::ctor(
-                &raw mut scope,
+                scope,
                 PipelineData::broker(data),
                 FlagValues::turboshaft_trace_reduction.to_bool(),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             CopyingPhase_WasmRevecReducer::Run(data, temp_zone);
             let isolate = Isolate::TryGetCurrent();
             let revec_observer_for_test: *mut WasmRevecVerifier = if !isolate.is_null() {

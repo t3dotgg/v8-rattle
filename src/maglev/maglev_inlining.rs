@@ -86,7 +86,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_fdc50(
@@ -145,7 +145,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_45071(
@@ -192,7 +192,7 @@ impl MaglevInliner {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_6, TraceLogger);
+                        rt::temp!(t_6, TraceLogger);
                         TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_TraceColor(
                             TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
@@ -225,7 +225,7 @@ impl MaglevInliner {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_8, TraceLogger);
+                        rt::temp!(t_8, TraceLogger);
                         TraceLogger::ctor(t_8.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_TraceSkip_ref(t_8.live(), &{
                             let mut v_9 = rt::room!(TraceSkip);
@@ -253,7 +253,7 @@ impl MaglevInliner {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_10, TraceLogger);
+                            rt::temp!(t_10, TraceLogger);
                             TraceLogger::ctor(t_10.p(), &raw const (*this).tracer_);
                             TraceLogger::op_shl_TraceColor(
                                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
@@ -293,7 +293,7 @@ impl MaglevInliner {
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
                         {
-                            rt::large_temp!(t_12, TraceLogger);
+                            rt::temp!(t_12, TraceLogger);
                             TraceLogger::ctor(t_12.p(), &raw const (*this).tracer_);
                             TraceLogger::op_shl_TraceSkip_ref(t_12.live(), &{
                                 let mut v_13 = rt::room!(TraceSkip);
@@ -330,17 +330,16 @@ impl MaglevInliner {
     }
 
     pub unsafe fn RunOptimizer(this: *mut Self) {
-        let mut exception_handler_tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut exception_handler_tracker, (*this).graph_);
-        let _exception_handler_tracker = rt::guard(&raw mut exception_handler_tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, (*this).graph_, &raw mut exception_handler_tracker);
+        rt::local!(exception_handler_tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(exception_handler_tracker, (*this).graph_);
+        let _exception_handler_tracker = rt::guard(exception_handler_tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, (*this).graph_, exception_handler_tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, (*this).graph_, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        let mut optimization_pass =
-            GraphProcessor_acf3::new_f4ea(optimizer, &raw mut exception_handler_tracker, kna_processor);
+        let mut optimization_pass = GraphProcessor_acf3::new_f4ea(optimizer, exception_handler_tracker, kna_processor);
         GraphProcessor_acf3::ProcessGraph(&raw mut optimization_pass, (*this).graph_);
         // Remove unreachable blocks if we have any.
         if Graph::may_have_unreachable_blocks((*this).graph_) {
@@ -444,7 +443,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_2f686(
                         TraceLogger::op_shl_TraceSkip_ref(t_1.live(), &{
@@ -464,7 +463,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_7eef6(
                         TraceLogger::op_shl_TraceSkip_ref(t_3.live(), &{
@@ -488,7 +487,7 @@ impl MaglevInliner {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_5, TraceLogger);
+                rt::temp!(t_5, TraceLogger);
                 TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_TraceInline_ref(t_5.live(), &{
                     let mut v_6 = rt::room!(TraceInline);
@@ -523,8 +522,8 @@ impl MaglevInliner {
             Graph::set_may_have_unreachable_blocks((*this).graph_, true);
         }
         // Truncate the basic block.
-        let mut rem_nodes_in_call_block = rt::room!(internal_ZoneVector_Node_ptr_61005);
-        BasicBlock::Split(&raw mut rem_nodes_in_call_block, call_block, call_node as *mut Node, Self::zone(this));
+        rt::local!(rem_nodes_in_call_block, internal_ZoneVector_Node_ptr_61005);
+        BasicBlock::Split(rem_nodes_in_call_block, call_block, call_node as *mut Node, Self::zone(this));
         // Create a new compilation unit.
         let context = ValueNode::Unwrap(CallKnownJSFunction::ContextInput(call_node).node());
         let inner_unit = MaglevCompilationUnit::NewInner(
@@ -543,7 +542,7 @@ impl MaglevInliner {
         KnownNodeAspects::MarkSideEffectsRequireInvalidation((*call_site).caller_details.known_node_aspects.op_arrow());
         // Create a new graph builder for the inlined function.
         let local_isolate = JSHeapBroker::local_isolate_or_isolate(Self::broker(this));
-        rt::large!(inner_graph_builder, MaglevGraphBuilder);
+        rt::local!(inner_graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             inner_graph_builder,
             local_isolate,
@@ -568,9 +567,9 @@ impl MaglevInliner {
         );
         // We truncate the graph to build the function in-place, preserving the
         // invariant that all jumps move forward (except JumpLoop).
-        let mut saved_bb = rt::room!(__Cr_vector_BasicBlock_ptr_65289);
-        Self::TruncateGraphAt(&raw mut saved_bb, this, call_block);
-        let _saved_bb = rt::guard(&raw mut saved_bb);
+        rt::local!(saved_bb, __Cr_vector_BasicBlock_ptr_65289);
+        Self::TruncateGraphAt(saved_bb, this, call_block);
+        let _saved_bb = rt::guard(saved_bb);
         let control_node = BasicBlock::reset_control_node(call_block);
         // Set the inner graph builder to build in the truncated call block.
         MaglevGraphBuilder::set_current_block(inner_graph_builder, call_block);
@@ -610,7 +609,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_12d0b(
@@ -639,7 +638,7 @@ impl MaglevInliner {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_9, TraceLogger);
+                    rt::temp!(t_9, TraceLogger);
                     TraceLogger::ctor(t_9.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_12d0b(
@@ -670,8 +669,8 @@ impl MaglevInliner {
             // Since the rest of the block is dead, these nodes don't belong
             // to any basic block anymore.
             for node in rt::values(
-                internal_ZoneVector_Node_ptr_61005::begin(&raw mut rem_nodes_in_call_block),
-                internal_ZoneVector_Node_ptr_61005::end(&raw mut rem_nodes_in_call_block),
+                internal_ZoneVector_Node_ptr_61005::begin(rem_nodes_in_call_block),
+                internal_ZoneVector_Node_ptr_61005::end(rem_nodes_in_call_block),
             ) {
                 if node.is_null() {
                     continue;
@@ -680,8 +679,8 @@ impl MaglevInliner {
             }
             // Restore the rest of the graph.
             for bb in rt::values(
-                __Cr_vector_BasicBlock_ptr_65289::begin(&raw mut saved_bb).__i_,
-                __Cr_vector_BasicBlock_ptr_65289::end(&raw mut saved_bb).__i_,
+                __Cr_vector_BasicBlock_ptr_65289::begin(saved_bb).__i_,
+                __Cr_vector_BasicBlock_ptr_65289::end(saved_bb).__i_,
             ) {
                 Graph::Add((*this).graph_, bb);
             }
@@ -705,12 +704,12 @@ impl MaglevInliner {
         // Add remaining nodes to the final block and use the control flow of the
         // old call block.
         let final_block: *mut BasicBlock = {
-            let mut t_11 = rt::room!(internal_ZoneVector_Node_ptr_61005);
+            rt::local!(t_11, internal_ZoneVector_Node_ptr_61005);
             internal_ZoneVector_Node_ptr_61005::internal_ctor_ZoneVector_Node_ptr_ref_ed14a(
-                &raw mut t_11,
-                &raw const rem_nodes_in_call_block,
+                t_11,
+                rem_nodes_in_call_block,
             );
-            MaglevGraphBuilder::FinishInlinedBlockForCaller(inner_graph_builder, control_node, &raw mut t_11)
+            MaglevGraphBuilder::FinishInlinedBlockForCaller(inner_graph_builder, control_node, t_11)
         };
         // Update the predecessor of the successors of the {final_block}, that were
         // previously pointing to {call_block}.
@@ -720,8 +719,8 @@ impl MaglevInliner {
         );
         // Restore the rest of the graph.
         for bb in rt::values(
-            __Cr_vector_BasicBlock_ptr_65289::begin(&raw mut saved_bb).__i_,
-            __Cr_vector_BasicBlock_ptr_65289::end(&raw mut saved_bb).__i_,
+            __Cr_vector_BasicBlock_ptr_65289::begin(saved_bb).__i_,
+            __Cr_vector_BasicBlock_ptr_65289::end(saved_bb).__i_,
         ) {
             Graph::Add((*this).graph_, bb);
         }
@@ -796,7 +795,7 @@ impl MaglevInliner {
     pub unsafe fn PrintMaglevGraph(this: *mut Self, msg: *const i8, ref_: OptionalSharedFunctionInfoRef) {
         if MaglevCompilationInfo::is_turbolev(Graph::compilation_info((*this).graph_)) {
             let code_tracer = Self::GetCodeTracer(this);
-            rt::large!(tracing_scope, CodeTracer_StreamScope);
+            rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, code_tracer);
             let _tracing_scope = rt::guard(tracing_scope);
             op_shl_char_traits_i8_i8_ptr(

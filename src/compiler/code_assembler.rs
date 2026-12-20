@@ -897,22 +897,22 @@ impl CodeAssembler {
     }
 
     pub unsafe fn ReturnIf(this: *mut Self, condition: TNode_BoolT, value: TNode_Object) {
-        let mut if_return = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_return, this, CodeAssemblerLabel::kNonDeferred);
-        let _if_return = rt::guard(&raw mut if_return);
-        let mut if_continue = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_continue, this, CodeAssemblerLabel::kNonDeferred);
-        let _if_continue = rt::guard(&raw mut if_continue);
+        rt::local!(if_return, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_return, this, CodeAssemblerLabel::kNonDeferred);
+        let _if_return = rt::guard(if_return);
+        rt::local!(if_continue, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_continue, this, CodeAssemblerLabel::kNonDeferred);
+        let _if_continue = rt::guard(if_continue);
         Self::Branch_TNode_IntegralT(
             this,
             TNode_IntegralT::new_BoolT(condition),
-            &raw mut if_return,
-            &raw mut if_continue,
+            if_return,
+            if_continue,
             branch_hint::kNone,
         );
-        Self::Bind(this, &raw mut if_return);
+        Self::Bind(this, if_return);
         Self::Return_TNode_Object(this, value);
-        Self::Bind(this, &raw mut if_continue);
+        Self::Bind(this, if_continue);
     }
 
     pub unsafe fn AbortCSADcheck(this: *mut Self, message: *mut Node) {
@@ -3305,16 +3305,16 @@ impl CodeAssembler {
         if Operator::HasProperty(Node::op(node), Operator::kNoThrow) {
             return;
         }
-        let mut success = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut success, this, CodeAssemblerLabel::kNonDeferred);
-        let _success = rt::guard(&raw mut success);
-        let mut exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut exception, this, CodeAssemblerLabel::kDeferred);
-        let _exception = rt::guard(&raw mut exception);
-        CodeAssemblerLabel::MergeVariables(&raw mut success);
-        CodeAssemblerLabel::MergeVariables(&raw mut exception);
-        RawMachineAssembler::Continuations(Self::raw_assembler(this), node, success.label_, exception.label_);
-        Self::Bind(this, &raw mut exception);
+        rt::local!(success, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(success, this, CodeAssemblerLabel::kNonDeferred);
+        let _success = rt::guard(success);
+        rt::local!(exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(exception, this, CodeAssemblerLabel::kDeferred);
+        let _exception = rt::guard(exception);
+        CodeAssemblerLabel::MergeVariables(success);
+        CodeAssemblerLabel::MergeVariables(exception);
+        RawMachineAssembler::Continuations(Self::raw_assembler(this), node, (*success).label_, (*exception).label_);
+        Self::Bind(this, exception);
         let op = CommonOperatorBuilder::IfException(RawMachineAssembler::common(Self::raw_assembler(this)));
         let exception_value = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             Self::raw_assembler(this),
@@ -3334,7 +3334,7 @@ impl CodeAssembler {
             this,
             CodeAssemblerParameterizedLabelBase::plain_label(label as *mut CodeAssemblerParameterizedLabelBase),
         );
-        Self::Bind(this, &raw mut success);
+        Self::Bind(this, success);
         RawMachineAssembler::AddNode_Operator_ptr_Node_ptr_1166(
             Self::raw_assembler(this),
             CommonOperatorBuilder::IfSuccess(RawMachineAssembler::common(Self::raw_assembler(this))),
@@ -3574,7 +3574,7 @@ impl CodeAssembler {
         );
         let ref_ = Self::ExternalConstant(this, ExternalReference::Create(function));
         let arity = Self::Int32Constant(this, argc);
-        rt::large!(inputs, NodeArray_11);
+        rt::local!(inputs, NodeArray_11);
         NodeArray_11::ctor(inputs);
         NodeArray_11::Add(inputs, centry_code.to_Node_ptr());
         for arg in rt::each(args.begin(), args.end()) {
@@ -3616,9 +3616,9 @@ impl CodeAssembler {
 
     pub unsafe fn SwitchFromTheCentralStack(this: *mut Self, old_sp: TNode_RawPtrT) {
         let do_switch = Self::ExternalConstant(this, ExternalReference::wasm_switch_from_the_central_stack_for_js());
-        let mut skip = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut skip, this, CodeAssemblerLabel::kNonDeferred);
-        let _skip = rt::guard(&raw mut skip);
+        rt::local!(skip, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(skip, this, CodeAssemblerLabel::kNonDeferred);
+        let _skip = rt::guard(skip);
         Self::GotoIf(
             this,
             TNode_IntegralT::new_BoolT(Self::IntPtrEqual(
@@ -3626,7 +3626,7 @@ impl CodeAssembler {
                 TNode_WordT::new_RawPtrT(old_sp),
                 TNode_WordT::new_UintPtrT(Self::UintPtrConstant(this, 0)),
             )),
-            &raw mut skip,
+            skip,
             goto_hint::kNone,
         );
         Self::CallCFunction_e79a(
@@ -3639,33 +3639,33 @@ impl CodeAssembler {
             ),
         );
         Self::SetStackPointer(this, old_sp);
-        Self::Goto(this, &raw mut skip);
-        Self::Bind(this, &raw mut skip);
+        Self::Goto(this, skip);
+        Self::Bind(this, skip);
     }
 
     pub unsafe fn SwitchToTheCentralStackIfNeeded(this: *mut Self) -> TNode_RawPtrT {
-        let mut old_sp = rt::room!(TypedCodeAssemblerVariable_RawPtrT);
+        rt::local!(old_sp, TypedCodeAssemblerVariable_RawPtrT);
         TypedCodeAssemblerVariable_RawPtrT::ctor_TNode_RawPtrT(
-            &raw mut old_sp,
+            old_sp,
             Self::PointerConstant(this, std::ptr::null_mut::<rt::c_void>()),
             this,
         );
-        let _old_sp = rt::guard(&raw mut old_sp);
-        let mut no_switch = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut no_switch, this, CodeAssemblerLabel::kNonDeferred);
-        let _no_switch = rt::guard(&raw mut no_switch);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        let _old_sp = rt::guard(old_sp);
+        rt::local!(no_switch, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(no_switch, this, CodeAssemblerLabel::kNonDeferred);
+        let _no_switch = rt::guard(no_switch);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         let is_on_central_stack_flag = Self::LoadUint8FromRootRegister(
             this,
             Self::IntPtrConstant(this, IsolateData::is_on_central_stack_flag_offset() as isize),
         );
-        Self::GotoIf(this, TNode_IntegralT::new_Uint8T(is_on_central_stack_flag), &raw mut no_switch, goto_hint::kNone);
-        TypedCodeAssemblerVariable_RawPtrT::op_assign(&raw mut old_sp, Self::SwitchToTheCentralStack(this));
-        Self::Goto(this, &raw mut no_switch);
-        Self::Bind(this, &raw mut no_switch);
-        TypedCodeAssemblerVariable_RawPtrT::value(&raw const old_sp)
+        Self::GotoIf(this, TNode_IntegralT::new_Uint8T(is_on_central_stack_flag), no_switch, goto_hint::kNone);
+        TypedCodeAssemblerVariable_RawPtrT::op_assign(old_sp, Self::SwitchToTheCentralStack(this));
+        Self::Goto(this, no_switch);
+        Self::Bind(this, no_switch);
+        TypedCodeAssemblerVariable_RawPtrT::value(old_sp)
     }
 
     pub unsafe fn TailCallRuntimeImpl(
@@ -3696,7 +3696,7 @@ impl CodeAssembler {
             LazyDeoptOnThrow::new(false),
         );
         let ref_ = Self::ExternalConstant(this, ExternalReference::Create(function));
-        rt::large!(inputs, NodeArray_10);
+        rt::local!(inputs, NodeArray_10);
         NodeArray_10::ctor(inputs);
         NodeArray_10::Add(inputs, centry_code.to_Node_ptr());
         for arg in rt::each(args.begin(), args.end()) {
@@ -3756,7 +3756,7 @@ impl CodeAssembler {
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
-        rt::large!(inputs, NodeArray_13);
+        rt::local!(inputs, NodeArray_13);
         NodeArray_13::ctor(inputs);
         NodeArray_13::Add(inputs, target.to_Node_ptr());
         for arg in rt::values(args.begin(), args.end()) {
@@ -3781,7 +3781,7 @@ impl CodeAssembler {
         context: TNode_Object,
         args: initializer_list_Node_ptr,
     ) -> *mut Node {
-        rt::large!(inputs, NodeArray_12);
+        rt::local!(inputs, NodeArray_12);
         NodeArray_12::ctor(inputs);
         NodeArray_12::Add(inputs, target.to_Node_ptr());
         for arg in rt::values(args.begin(), args.end()) {
@@ -3805,7 +3805,7 @@ impl CodeAssembler {
         mut dispatch_handle: optional_TNode_JSDispatchHandleT,
         args: initializer_list_Node_ptr,
     ) -> *mut Node {
-        rt::large!(inputs, NodeArray_16);
+        rt::local!(inputs, NodeArray_16);
         NodeArray_16::ctor(inputs);
         NodeArray_16::Add(inputs, target.to_Node_ptr());
         NodeArray_16::Add(inputs, function.to_Node_ptr());
@@ -3852,7 +3852,7 @@ impl CodeAssembler {
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
-        rt::large!(inputs, NodeArray_8);
+        rt::local!(inputs, NodeArray_8);
         NodeArray_8::ctor(inputs);
         NodeArray_8::Add(inputs, target);
         for arg in rt::values(args.begin(), args.end()) {
@@ -4007,17 +4007,17 @@ impl CodeAssembler {
         true_label: *mut CodeAssemblerLabel,
         goto_hint: GotoHint,
     ) {
-        let mut false_label = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut false_label, this, CodeAssemblerLabel::kNonDeferred);
-        let _false_label = rt::guard(&raw mut false_label);
+        rt::local!(false_label, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(false_label, this, CodeAssemblerLabel::kNonDeferred);
+        let _false_label = rt::guard(false_label);
         let mut branch_hint: BranchHint = branch_hint::kNone;
         if goto_hint == goto_hint::kLabel {
             branch_hint = branch_hint::kTrue;
         } else if goto_hint == goto_hint::kFallthrough {
             branch_hint = branch_hint::kFalse;
         }
-        Self::Branch_TNode_IntegralT(this, condition, true_label, &raw mut false_label, branch_hint);
-        Self::Bind(this, &raw mut false_label);
+        Self::Branch_TNode_IntegralT(this, condition, true_label, false_label, branch_hint);
+        Self::Bind(this, false_label);
     }
 
     pub unsafe fn GotoIfNot(
@@ -4026,17 +4026,17 @@ impl CodeAssembler {
         false_label: *mut CodeAssemblerLabel,
         goto_hint: GotoHint,
     ) {
-        let mut true_label = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut true_label, this, CodeAssemblerLabel::kNonDeferred);
-        let _true_label = rt::guard(&raw mut true_label);
+        rt::local!(true_label, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(true_label, this, CodeAssemblerLabel::kNonDeferred);
+        let _true_label = rt::guard(true_label);
         let mut branch_hint: BranchHint = branch_hint::kNone;
         if goto_hint == goto_hint::kLabel {
             branch_hint = branch_hint::kFalse;
         } else if goto_hint == goto_hint::kFallthrough {
             branch_hint = branch_hint::kTrue;
         }
-        Self::Branch_TNode_IntegralT(this, condition, &raw mut true_label, false_label, branch_hint);
-        Self::Bind(this, &raw mut true_label);
+        Self::Branch_TNode_IntegralT(this, condition, true_label, false_label, branch_hint);
+        Self::Bind(this, true_label);
     }
 
     pub unsafe fn Branch_TNode_IntegralT(
@@ -4081,22 +4081,16 @@ impl CodeAssembler {
             }
             return;
         }
-        let mut vtrue = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut vtrue, this, CodeAssemblerLabel::kNonDeferred);
-        let _vtrue = rt::guard(&raw mut vtrue);
-        let mut vfalse = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut vfalse, this, CodeAssemblerLabel::kNonDeferred);
-        let _vfalse = rt::guard(&raw mut vfalse);
-        Self::Branch_TNode_IntegralT(
-            this,
-            TNode_IntegralT::new_BoolT(condition),
-            &raw mut vtrue,
-            &raw mut vfalse,
-            branch_hint::kNone,
-        );
-        Self::Bind(this, &raw mut vtrue);
+        rt::local!(vtrue, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(vtrue, this, CodeAssemblerLabel::kNonDeferred);
+        let _vtrue = rt::guard(vtrue);
+        rt::local!(vfalse, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(vfalse, this, CodeAssemblerLabel::kNonDeferred);
+        let _vfalse = rt::guard(vfalse);
+        Self::Branch_TNode_IntegralT(this, TNode_IntegralT::new_BoolT(condition), vtrue, vfalse, branch_hint::kNone);
+        Self::Bind(this, vtrue);
         __Cr_function_fn_d0930::call(true_body);
-        Self::Bind(this, &raw mut vfalse);
+        Self::Bind(this, vfalse);
         __Cr_function_fn_d0930::call(false_body);
     }
 
@@ -4115,17 +4109,17 @@ impl CodeAssembler {
             }
             return;
         }
-        let mut vfalse = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut vfalse, this, CodeAssemblerLabel::kNonDeferred);
-        let _vfalse = rt::guard(&raw mut vfalse);
+        rt::local!(vfalse, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(vfalse, this, CodeAssemblerLabel::kNonDeferred);
+        let _vfalse = rt::guard(vfalse);
         Self::Branch_TNode_IntegralT(
             this,
             TNode_IntegralT::new_BoolT(condition),
             true_label,
-            &raw mut vfalse,
+            vfalse,
             branch_hint::kNone,
         );
-        Self::Bind(this, &raw mut vfalse);
+        Self::Bind(this, vfalse);
         __Cr_function_fn_d0930::call(false_body);
     }
 
@@ -4144,17 +4138,17 @@ impl CodeAssembler {
             }
             return;
         }
-        let mut vtrue = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut vtrue, this, CodeAssemblerLabel::kNonDeferred);
-        let _vtrue = rt::guard(&raw mut vtrue);
+        rt::local!(vtrue, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(vtrue, this, CodeAssemblerLabel::kNonDeferred);
+        let _vtrue = rt::guard(vtrue);
         Self::Branch_TNode_IntegralT(
             this,
             TNode_IntegralT::new_BoolT(condition),
-            &raw mut vtrue,
+            vtrue,
             false_label,
             branch_hint::kNone,
         );
-        Self::Bind(this, &raw mut vtrue);
+        Self::Bind(this, vtrue);
         __Cr_function_fn_d0930::call(true_body);
     }
 
@@ -4191,7 +4185,7 @@ impl CodeAssembler {
         let case_count: usize = (*cases).size();
         let labels = Zone::AllocateArray_d8e2(Self::zone(this), case_count);
         let mut i: usize = 0;
-        rt::large!(case_values, SmallVector_i32_8);
+        rt::local!(case_values, SmallVector_i32_8);
         SmallVector_i32_8::ctor(case_values, case_count, rt::zeroed!(allocator_i32));
         let _case_values = rt::guard(case_values);
         for at_1 in rt::each((*cases).begin(), (*cases).end()) {
@@ -4613,12 +4607,12 @@ impl ScopedExceptionHandler {
                 (*this).label_.op_arrow() as *const CodeAssemblerParameterizedLabelBase
             )
         {
-            let mut skip = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(&raw mut skip, (*this).assembler_, CodeAssemblerLabel::kNonDeferred);
-            let _skip = rt::guard(&raw mut skip);
+            rt::local!(skip, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(skip, (*this).assembler_, CodeAssemblerLabel::kNonDeferred);
+            let _skip = rt::guard(skip);
             let inside_block = CodeAssemblerState::InsideBlock(CodeAssembler::state((*this).assembler_));
             if inside_block {
-                CodeAssembler::Goto((*this).assembler_, &raw mut skip);
+                CodeAssembler::Goto((*this).assembler_, skip);
             }
             let mut e = TNode_JSAny::new();
             CodeAssembler::Bind_JSAny((*this).assembler_, (*this).label_.get(), &raw mut e);
@@ -4627,7 +4621,7 @@ impl ScopedExceptionHandler {
             }
             CodeAssembler::Goto((*this).assembler_, (*this).compatibility_label_);
             if inside_block {
-                CodeAssembler::Bind((*this).assembler_, &raw mut skip);
+                CodeAssembler::Bind((*this).assembler_, skip);
             }
         }
         unique_ptr_8f9f::dtor(&raw mut (*this).label_);
@@ -4656,6 +4650,9 @@ pub mod store_to_object_write_barrier {
     pub const kMap: i32 = 1;
     pub const kFull: i32 = 2;
 }
+
+pub static CodeAssembler_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal8compiler13CodeAssemblerE"));
 
 // A "public" interface used by components outside of compiler directory to
 // create code objects with TurboFan's backend. This class is mostly a thin
@@ -5166,7 +5163,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Context(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Context {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(

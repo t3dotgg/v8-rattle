@@ -79,7 +79,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     V8::InitializePlatform(platform.get());
     V8::SetFlagsFromCommandLine(&raw mut argc, argv, true);
     V8::Initialize();
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -88,16 +88,16 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     let mut result: i32 = 0;
     {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-        let mut context = rt::room!(Global_Context);
-        CreateShellContext(&raw mut context, isolate);
-        let _context = rt::guard(&raw mut context);
-        if context.base.base.IsEmpty() {
+        rt::local!(context, Global_Context);
+        CreateShellContext(context, isolate);
+        let _context = rt::guard(context);
+        if (*context).base.base.IsEmpty() {
             rt::fprintf(*stderr.p(), c"Error creating context\n".as_ptr(), rt::va!());
             return 1;
         }
-        result = RunMain(isolate, &raw const context, platform.get(), argc, argv);
+        result = RunMain(isolate, context, platform.get(), argc, argv);
         if *run_shell.p() {
-            RunShell(isolate, &raw const context, platform.get());
+            RunShell(isolate, context, platform.get());
         }
     }
     Isolate::Dispose(isolate);
@@ -254,14 +254,14 @@ pub unsafe fn Print(info: *const FunctionCallbackInfo_Value) {
             } else {
                 rt::printf(c" ".as_ptr(), rt::va!());
             }
-            let mut str_ = rt::room!(String__Utf8Value);
+            rt::local!(str_, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut str_,
+                str_,
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 FunctionCallbackInfo_Value::op_index(info, i),
             );
-            let _str = rt::guard(&raw mut str_);
-            let cstr = ToCString(&raw const str_);
+            let _str = rt::guard(str_);
+            let cstr = ToCString(str_);
             rt::printf(c"%s".as_ptr(), rt::va!(cstr));
         }
         i = i.wrapping_add(1);
@@ -281,14 +281,14 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo_Value) {
         );
         return;
     }
-    let mut file = rt::room!(String__Utf8Value);
+    rt::local!(file, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut file,
+        file,
         FunctionCallbackInfo_Value::GetIsolate(info),
         FunctionCallbackInfo_Value::op_index(info, 0),
     );
-    let _file = rt::guard(&raw mut file);
-    if String__Utf8Value::op_deref(&raw mut file).is_null() {
+    let _file = rt::guard(file);
+    if String__Utf8Value::op_deref(file).is_null() {
         Isolate::ThrowError_19(
             FunctionCallbackInfo_Value::GetIsolate(info),
             c"Error loading file".as_ptr() as *const [i8; 19],
@@ -297,7 +297,7 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo_Value) {
     }
     let mut source = Local_String_::new();
     if !MaybeLocal_String_::ToLocal_String_(
-        &ReadFile(FunctionCallbackInfo_Value::GetIsolate(info), String__Utf8Value::op_deref(&raw mut file)),
+        &ReadFile(FunctionCallbackInfo_Value::GetIsolate(info), String__Utf8Value::op_deref(file)),
         &raw mut source,
     ) {
         Isolate::ThrowError_19(
@@ -317,14 +317,14 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo_Value) {
     while i < FunctionCallbackInfo_Value::Length(info) {
         {
             let _handle_scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-            let mut file = rt::room!(String__Utf8Value);
+            rt::local!(file, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut file,
+                file,
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 FunctionCallbackInfo_Value::op_index(info, i),
             );
-            let _file = rt::guard(&raw mut file);
-            if String__Utf8Value::op_deref(&raw mut file).is_null() {
+            let _file = rt::guard(file);
+            if String__Utf8Value::op_deref(file).is_null() {
                 Isolate::ThrowError_19(
                     FunctionCallbackInfo_Value::GetIsolate(info),
                     c"Error loading file".as_ptr() as *const [i8; 19],
@@ -333,7 +333,7 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo_Value) {
             }
             let mut source = Local_String_::new();
             if !MaybeLocal_String_::ToLocal_String_(
-                &ReadFile(FunctionCallbackInfo_Value::GetIsolate(info), String__Utf8Value::op_deref(&raw mut file)),
+                &ReadFile(FunctionCallbackInfo_Value::GetIsolate(info), String__Utf8Value::op_deref(file)),
                 &raw mut source,
             ) {
                 Isolate::ThrowError_19(
@@ -447,12 +447,12 @@ pub unsafe fn RunMain(
                 {
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                    let mut context_scope = rt::room!(Context_Scope);
+                    rt::local!(context_scope, Context_Scope);
                     Context_Scope::ctor(
-                        &raw mut context_scope,
+                        context_scope,
                         PersistentBase_Context::Get(context as *const PersistentBase_Context, isolate),
                     );
-                    let _context_scope = rt::guard(&raw mut context_scope);
+                    let _context_scope = rt::guard(context_scope);
                     let file_name = String_::NewFromUtf8Literal_8(
                         isolate,
                         c"unnamed".as_ptr() as *const [i8; 8],
@@ -480,12 +480,12 @@ pub unsafe fn RunMain(
                 {
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
-                    let mut context_scope = rt::room!(Context_Scope);
+                    rt::local!(context_scope, Context_Scope);
                     Context_Scope::ctor(
-                        &raw mut context_scope,
+                        context_scope,
                         PersistentBase_Context::Get(context as *const PersistentBase_Context, isolate),
                     );
-                    let _context_scope_2 = rt::guard(&raw mut context_scope);
+                    let _context_scope_2 = rt::guard(context_scope);
                     let file_name = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                         isolate,
                         str_,
@@ -516,7 +516,7 @@ pub unsafe fn RunMain(
 pub unsafe fn RunShell(isolate: *mut Isolate, context: *const Global_Context, platform: *mut Platform) {
     rt::fprintf(*stderr.p(), c"V8 version %s [sample shell]\n".as_ptr(), rt::va!(V8::GetVersion()));
     loop {
-        rt::large!(buffer, [i8; 256]);
+        rt::local!(buffer, [i8; 256]);
         rt::fprintf(*stderr.p(), c"> ".as_ptr(), rt::va!());
         let str_ = fgets(buffer as *mut i8, RunShell_kBufferSize, *stdin.p());
         if str_.is_null() {
@@ -525,12 +525,12 @@ pub unsafe fn RunShell(isolate: *mut Isolate, context: *const Global_Context, pl
         {
             // Enter the execution environment before evaluating any code.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let mut context_scope = rt::room!(Context_Scope);
+            rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(
-                &raw mut context_scope,
+                context_scope,
                 PersistentBase_Context::Get(context as *const PersistentBase_Context, isolate),
             );
-            let _context_scope = rt::guard(&raw mut context_scope);
+            let _context_scope = rt::guard(context_scope);
             let name =
                 String_::NewFromUtf8Literal_8(isolate, c"(shell)".as_ptr() as *const [i8; 8], new_string_type::kNormal);
             ExecuteString(
@@ -564,30 +564,17 @@ pub unsafe fn ExecuteString(
     report_exceptions: bool,
 ) -> bool {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
-    let mut origin = rt::room!(ScriptOrigin);
-    ScriptOrigin::ctor(
-        &raw mut origin,
-        name,
-        0,
-        0,
-        false,
-        -1,
-        Local_Value::new(),
-        false,
-        false,
-        false,
-        Local_Data::new(),
-    );
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
+    rt::local!(origin, ScriptOrigin);
+    ScriptOrigin::ctor(origin, name, 0, 0, false, -1, Local_Value::new(), false, false, false, Local_Data::new());
     let context = Isolate::GetCurrentContext(isolate);
     let mut script = v8_Local_Script_c65f6::new();
-    if !v8_MaybeLocal_Script_d6e5f::ToLocal_Script(&Script::Compile(context, source, &raw mut origin), &raw mut script)
-    {
+    if !v8_MaybeLocal_Script_d6e5f::ToLocal_Script(&Script::Compile(context, source, origin), &raw mut script) {
         // Print errors that happened during compilation.
         if report_exceptions {
-            ReportException(isolate, &raw mut try_catch);
+            ReportException(isolate, try_catch);
         }
         false
     } else {
@@ -598,17 +585,17 @@ pub unsafe fn ExecuteString(
         ) {
             // Print errors that happened during execution.
             if report_exceptions {
-                ReportException(isolate, &raw mut try_catch);
+                ReportException(isolate, try_catch);
             }
             false
         } else {
             if print_result && !Value::IsUndefined(Local_Value::op_arrow(&raw const result)) {
                 // If all went well and the result wasn't undefined then print
                 // the returned value.
-                let mut str_ = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut str_, isolate, result);
-                let _str = rt::guard(&raw mut str_);
-                let cstr = ToCString(&raw const str_);
+                rt::local!(str_, String__Utf8Value);
+                String__Utf8Value::ctor(str_, isolate, result);
+                let _str = rt::guard(str_);
+                let cstr = ToCString(str_);
                 rt::printf(c"%s\n".as_ptr(), rt::va!(cstr));
             }
             true
@@ -618,10 +605,10 @@ pub unsafe fn ExecuteString(
 
 pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut exception = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut exception, isolate, TryCatch::Exception(try_catch));
-    let _exception = rt::guard(&raw mut exception);
-    let exception_string = ToCString(&raw const exception);
+    rt::local!(exception, String__Utf8Value);
+    String__Utf8Value::ctor(exception, isolate, TryCatch::Exception(try_catch));
+    let _exception = rt::guard(exception);
+    let exception_string = ToCString(exception);
     let message = TryCatch::Message(try_catch);
     if message.base.base.IsEmpty() {
         // V8 didn't provide any extra information about this error; just
@@ -629,30 +616,30 @@ pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
         rt::fprintf(*stderr.p(), c"%s\n".as_ptr(), rt::va!(exception_string));
     } else {
         // Print (filename):(line number): (message).
-        let mut filename = rt::room!(String__Utf8Value);
+        rt::local!(filename, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut filename,
+            filename,
             isolate,
             ScriptOrigin::ResourceName(&Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message))),
         );
-        let _filename = rt::guard(&raw mut filename);
+        let _filename = rt::guard(filename);
         let context = Isolate::GetCurrentContext(isolate);
-        let filename_string = ToCString(&raw const filename);
+        let filename_string = ToCString(filename);
         let linenum =
             Maybe_i32::FromJust(&mut Message::GetLineNumber(Local_Message::op_arrow(&raw const message), context));
         rt::fprintf(*stderr.p(), c"%s:%i: %s\n".as_ptr(), rt::va!(filename_string, linenum, exception_string));
         // Print line of source code.
-        let mut sourceline = rt::room!(String__Utf8Value);
+        rt::local!(sourceline, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut sourceline,
+            sourceline,
             isolate,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut Message::GetSourceLine(
                 Local_Message::op_arrow(&raw const message),
                 context,
             ))),
         );
-        let _sourceline = rt::guard(&raw mut sourceline);
-        let sourceline_string = ToCString(&raw const sourceline);
+        let _sourceline = rt::guard(sourceline);
+        let sourceline_string = ToCString(sourceline);
         rt::fprintf(*stderr.p(), c"%s\n".as_ptr(), rt::va!(sourceline_string));
         // Print wavy underline (GetUnderline is deprecated).
         let start = Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
@@ -675,10 +662,10 @@ pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
             && Value::IsString(Local_Value::op_arrow(&raw const stack_trace_string))
             && String_::Length(Local_String_::op_arrow(&stack_trace_string.As_String_())) > 0
         {
-            let mut stack_trace = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut stack_trace, isolate, stack_trace_string);
-            let _stack_trace = rt::guard(&raw mut stack_trace);
-            let err = ToCString(&raw const stack_trace);
+            rt::local!(stack_trace, String__Utf8Value);
+            String__Utf8Value::ctor(stack_trace, isolate, stack_trace_string);
+            let _stack_trace = rt::guard(stack_trace);
+            let err = ToCString(stack_trace);
             rt::fprintf(*stderr.p(), c"%s\n".as_ptr(), rt::va!(err));
         }
     }

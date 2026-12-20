@@ -510,22 +510,18 @@ impl BytecodeGraphTester {
 
     #[inline]
     pub unsafe fn CheckThrowsReturnMessage(this: *mut Self) -> Local_Message {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let mut callable = rt::room!(BytecodeGraphCallable);
         Self::GetCallable(&raw mut callable, this, kFunctionName.p() as *const i8);
         let no_result =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(BytecodeGraphCallable::call(&raw mut callable));
         rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
-        TryCatch::Message(&raw const try_catch)
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
+        TryCatch::Message(try_catch)
     }
 
     #[inline]
@@ -562,17 +558,17 @@ impl BytecodeGraphTester {
             V8_Fatal,
             c"function->shared()->HasBytecodeArray()"
         );
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator((*this).isolate_), c"GetFunction".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator((*this).isolate_), c"GetFunction".as_ptr());
+        let _zone = rt::guard(zone);
         let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
             JSFunction::shared(function.op_arrow().op_arrow()),
             (*this).isolate_,
         );
-        rt::large!(compilation_info, OptimizedCompilationInfo);
+        rt::local!(compilation_info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             compilation_info,
-            &raw mut zone,
+            zone,
             (*this).isolate_,
             shared,
             function,
@@ -739,7 +735,7 @@ impl RunBytecodeGraphBuilderTest {
                 if i % 2 != shard {
                     break 'next;
                 }
-                rt::large!(script, array_i8_3072);
+                rt::local!(script, array_i8_3072);
                 SNPrintF(
                     span_i8::new_i8_3072(script),
                     c"function %s(p1) { %s };\n%s({});".as_ptr(),
@@ -792,7 +788,7 @@ impl RunBytecodeGraphBuilderTest {
                 if i % 2 != shard {
                     break 'next;
                 }
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1, p2) { %s };\n%s({});".as_ptr(),
@@ -871,7 +867,7 @@ impl RunBytecodeGraphBuilderTest {
         let mut constants = start;
         while constants < 300 {
             {
-                rt::large!(filler_os, stringstream);
+                rt::local!(filler_os, stringstream);
                 stringstream::ctor(filler_os);
                 let _filler_os = rt::guard(filler_os);
                 // Generate a string that consumes constant pool entries and
@@ -891,7 +887,7 @@ impl RunBytecodeGraphBuilderTest {
                 let mut filler = rt::room!(string);
                 stringstream::str__const(&raw mut filler, filler_os);
                 let _filler = rt::guard(&raw mut filler);
-                rt::large!(script_os, stringstream);
+                rt::local!(script_os, stringstream);
                 stringstream::ctor(script_os);
                 let _script_os = rt::guard(script_os);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1150,7 +1146,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderReturnStatements_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 15]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -1321,7 +1317,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPrimitiveExpressions_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -1645,7 +1641,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTwoParameterTests_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 11]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1, p2) { %s }\n%s(0, 0);".as_ptr(),
@@ -1791,7 +1787,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderNamedLoad_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
@@ -1936,7 +1932,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderKeyedLoad_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1, p2) { %s };\n%s(0);".as_ptr(),
@@ -2534,7 +2530,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPropertyCall_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s({func() {}});".as_ptr(),
@@ -3472,7 +3468,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderToName_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s({});".as_ptr(),
@@ -3661,7 +3657,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLogicalNot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -3864,7 +3860,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTypeOf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -4106,7 +4102,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCompareTypeOf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 11]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -4422,7 +4418,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCountOperation_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 14]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -4625,7 +4621,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDelete_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -4770,7 +4766,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteGlobal_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s %s({});".as_ptr(),
@@ -4922,7 +4918,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteLookupSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s %s %s".as_ptr(),
@@ -5101,7 +5097,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s %s %s".as_ptr(),
@@ -5260,7 +5256,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s %s %s } ; %s() ;".as_ptr(),
@@ -5318,7 +5314,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s %s %s } ; %s() ;".as_ptr(),
@@ -5480,7 +5476,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s %s %s } ; %s() ;".as_ptr(),
@@ -5538,7 +5534,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s %s %s } ; %s() ;".as_ptr(),
@@ -5677,7 +5673,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlotWide_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_3072);
+                rt::local!(script, array_i8_3072);
                 SNPrintF(
                     span_i8::new_i8_3072(script),
                     c"%s %s %s".as_ptr(),
@@ -5825,7 +5821,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallLookupSlot_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -6042,7 +6038,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 16]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -6198,7 +6194,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEvalParams_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s(0);".as_ptr(),
@@ -6558,7 +6554,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCompare_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1, p2) { %s }\n%s({}, {});".as_ptr(),
@@ -6810,7 +6806,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTestIn_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1, p2) { %s }\n%s({}, {});".as_ptr(),
@@ -6983,7 +6979,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTestInstanceOf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
@@ -7127,7 +7123,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryCatch_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -7261,7 +7257,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally1_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -7404,7 +7400,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally2_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -7568,7 +7564,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderThrow_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -7710,7 +7706,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderContext_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 3]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s".as_ptr(),
@@ -7840,7 +7836,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLoadContextNoCell_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s".as_ptr(),
@@ -8013,7 +8009,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArgumentsNoParameters
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s\n%s();".as_ptr(),
@@ -8148,7 +8144,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArguments_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s\n%s();".as_ptr(),
@@ -8294,7 +8290,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateRestArguments_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s\n%s();".as_ptr(),
@@ -8441,7 +8437,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderRegExpLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                rt::large!(script, array_i8_4096);
+                rt::local!(script, array_i8_4096);
                 SNPrintF(
                     span_i8::new_i8_4096(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -8576,7 +8572,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderArrayLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
             {
-                rt::large!(script, array_i8_4096);
+                rt::local!(script, array_i8_4096);
                 SNPrintF(
                     span_i8::new_i8_4096(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -8730,7 +8726,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderObjectLiterals_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 18]>() {
             {
-                rt::large!(script, array_i8_4096);
+                rt::local!(script, array_i8_4096);
                 SNPrintF(
                     span_i8::new_i8_4096(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -8864,7 +8860,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 14]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
@@ -9062,7 +9058,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConditionalOperator_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
@@ -9300,7 +9296,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderSwitch_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
@@ -9538,7 +9534,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderSwitchMerge_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 7]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
@@ -9821,7 +9817,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderNestedSwitch_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_2048);
+                rt::local!(script, array_i8_2048);
                 SNPrintF(
                     span_i8::new_i8_2048(script),
                     c"function %s(p1, p2) { %s };\n%s(0, 0);".as_ptr(),
@@ -9967,7 +9963,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderBreakableBlocks_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -10101,7 +10097,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWhile_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -10235,7 +10231,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDo_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -10369,7 +10365,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderFor_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 11]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -10503,7 +10499,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForIn_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 8]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -10636,7 +10632,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForOf_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -11201,7 +11197,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -11389,7 +11385,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -11420,7 +11416,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
@@ -11575,7 +11571,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -11606,7 +11602,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
@@ -11769,7 +11765,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstInLookupContextChain_T
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"%s %s %s".as_ptr(),
@@ -11929,7 +11925,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
@@ -11968,7 +11964,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                rt::large!(script, array_i8_1024);
+                rt::local!(script, array_i8_1024);
                 SNPrintF(
                     span_i8::new_i8_1024(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),

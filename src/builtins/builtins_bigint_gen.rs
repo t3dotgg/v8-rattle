@@ -67,21 +67,21 @@ impl BigIntToI64Assembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3aeca.p() }),
         );
         let n = CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, value);
-        let mut var_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_low, &raw mut (*this).base.base_CodeAssembler);
-        let _var_low = rt::guard(&raw mut var_low);
-        let mut var_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_high, &raw mut (*this).base.base_CodeAssembler);
-        let _var_high = rt::guard(&raw mut var_high);
+        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        let _var_low = rt::guard(var_low);
+        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
             n,
-            &raw mut var_low,
-            &raw mut var_high,
+            var_low,
+            var_high,
         );
         CodeAssembler::Return(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low)),
+            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
         );
     }
 
@@ -109,17 +109,17 @@ impl BigIntToI64Assembler {
 
 impl Generate {
     pub unsafe fn BigIntToI64(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BigIntToI64Assembler);
-        BigIntToI64Assembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BigIntToI64Assembler);
+        BigIntToI64Assembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BigIntToI64".as_ptr(),
             c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
             18,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BigIntToI64);
-        BigIntToI64Assembler::GenerateBigIntToI64Impl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BigIntToI64);
+        BigIntToI64Assembler::GenerateBigIntToI64Impl(assembler);
     }
 }
 
@@ -156,22 +156,22 @@ impl BigIntToI32PairAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8dbce.p() }),
         );
         let bigint = CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, value);
-        let mut var_low = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_low, &raw mut (*this).base.base_CodeAssembler);
-        let _var_low = rt::guard(&raw mut var_low);
-        let mut var_high = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_high, &raw mut (*this).base.base_CodeAssembler);
-        let _var_high = rt::guard(&raw mut var_high);
+        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        let _var_low = rt::guard(var_low);
+        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
             bigint,
-            &raw mut var_low,
-            &raw mut var_high,
+            var_low,
+            var_high,
         );
         CodeAssembler::Return_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_low)),
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_high)),
+            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
+            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_high)),
         );
     }
 
@@ -199,31 +199,31 @@ impl BigIntToI32PairAssembler {
 
 impl Generate {
     pub unsafe fn BigIntToI32Pair(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BigIntToI32PairAssembler);
-        BigIntToI32PairAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BigIntToI32PairAssembler);
+        BigIntToI32PairAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BigIntToI32Pair".as_ptr(),
             c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
             36,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BigIntToI32Pair);
-        BigIntToI32PairAssembler::GenerateBigIntToI32PairImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BigIntToI32Pair);
+        BigIntToI32PairAssembler::GenerateBigIntToI32PairImpl(assembler);
     }
 
     pub unsafe fn I64ToBigInt(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(I64ToBigIntAssembler);
-        I64ToBigIntAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, I64ToBigIntAssembler);
+        I64ToBigIntAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"I64ToBigInt".as_ptr(),
             c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
             54,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::I64ToBigInt);
-        I64ToBigIntAssembler::GenerateI64ToBigIntImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::I64ToBigInt);
+        I64ToBigIntAssembler::GenerateI64ToBigIntImpl(assembler);
     }
 }
 
@@ -270,17 +270,17 @@ impl I64ToBigIntAssembler {
 
 impl Generate {
     pub unsafe fn I32PairToBigInt(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(I32PairToBigIntAssembler);
-        I32PairToBigIntAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, I32PairToBigIntAssembler);
+        I32PairToBigIntAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"I32PairToBigInt".as_ptr(),
             c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
             66,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::I32PairToBigInt);
-        I32PairToBigIntAssembler::GenerateI32PairToBigIntImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::I32PairToBigInt);
+        I32PairToBigIntAssembler::GenerateI32PairToBigIntImpl(assembler);
     }
 }
 

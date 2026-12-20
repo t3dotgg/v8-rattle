@@ -146,17 +146,17 @@ impl BytecodeArrayIterator {
     // static
     pub unsafe fn IsValidOffset(bytecode_array: Handle_BytecodeArray, offset: i32) -> bool {
         {
-            let mut it = rt::room!(Self);
-            Self::ctor(&raw mut it, bytecode_array, 0);
-            let _it = rt::guard(&raw mut it);
-            while !Self::done(&raw const it) {
-                if Self::current_offset(&raw const it) == offset {
+            rt::local!(it, Self);
+            Self::ctor(it, bytecode_array, 0);
+            let _it = rt::guard(it);
+            while !Self::done(it) {
+                if Self::current_offset(it) == offset {
                     return true;
                 }
-                if Self::current_offset(&raw const it) > offset {
+                if Self::current_offset(it) > offset {
                     break;
                 }
-                Self::Advance(&raw mut it);
+                Self::Advance(it);
             }
         }
         false
@@ -164,10 +164,10 @@ impl BytecodeArrayIterator {
 
     // static
     pub unsafe fn IsValidOSREntryOffset(bytecode_array: Handle_BytecodeArray, offset: i32) -> bool {
-        let mut it = rt::room!(Self);
-        Self::ctor(&raw mut it, bytecode_array, offset);
-        let _it = rt::guard(&raw mut it);
-        Self::CurrentBytecodeIsValidOSREntry(&raw const it)
+        rt::local!(it, Self);
+        Self::ctor(it, bytecode_array, offset);
+        let _it = rt::guard(it);
+        Self::CurrentBytecodeIsValidOSREntry(it)
     }
 
     pub unsafe fn CurrentBytecodeIsValidOSREntry(this: *const Self) -> bool {
@@ -411,9 +411,9 @@ impl BytecodeArrayIterator {
             case_value_base = Self::GetImmediateOperand(this, 2);
         }
         {
-            let mut v_1 = rt::room!(JumpTableTargetOffsets);
-            JumpTableTargetOffsets::ctor(&raw mut v_1, this, table_start as i32, table_size as i32, case_value_base);
-            v_1
+            rt::local!(v_1, JumpTableTargetOffsets);
+            JumpTableTargetOffsets::ctor(v_1, this, table_start as i32, table_size as i32, case_value_base);
+            *v_1
         }
     }
 
@@ -509,27 +509,27 @@ impl JumpTableTargetOffsets {
     }
 
     pub unsafe fn begin(this: *const Self) -> JumpTableTargetOffsets_iterator {
-        let mut v_1 = rt::room!(JumpTableTargetOffsets_iterator);
+        rt::local!(v_1, JumpTableTargetOffsets_iterator);
         JumpTableTargetOffsets_iterator::ctor(
-            &raw mut v_1,
+            v_1,
             (*this).case_value_base_,
             (*this).table_start_,
             (*this).table_start_.wrapping_add((*this).table_size_),
             (*this).iterator_,
         );
-        v_1
+        *v_1
     }
 
     pub unsafe fn end(this: *const Self) -> JumpTableTargetOffsets_iterator {
-        let mut v_1 = rt::room!(JumpTableTargetOffsets_iterator);
+        rt::local!(v_1, JumpTableTargetOffsets_iterator);
         JumpTableTargetOffsets_iterator::ctor(
-            &raw mut v_1,
+            v_1,
             (*this).case_value_base_.wrapping_add((*this).table_size_),
             (*this).table_start_.wrapping_add((*this).table_size_),
             (*this).table_start_.wrapping_add((*this).table_size_),
             (*this).iterator_,
         );
-        v_1
+        *v_1
     }
 
     pub unsafe fn size(this: *const Self) -> i32 { (*this).table_size_ }

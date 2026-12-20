@@ -48,21 +48,21 @@ use crate::src::objects::map::Map;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::Tagged_JSReceiver;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub const kBogusTaggedValue: u32 = 1515870811;
 
 pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
     let message = TryCatch::Message(try_catch);
-    let mut message_str = rt::room!(String__Utf8Value);
+    rt::local!(message_str, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut message_str,
+        message_str,
         isolate,
         Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const message))),
     );
-    let _message_str = rt::guard(&raw mut message_str);
+    let _message_str = rt::guard(message_str);
     ostream::__Cr_op_shl_fn_54236(
-        op_shl_char_traits_i8_i8_ptr(cerr.p(), String__Utf8Value::op_deref(&raw mut message_str)),
+        op_shl_char_traits_i8_i8_ptr(cerr.p(), String__Utf8Value::op_deref(message_str)),
         Some(endl_i8_char_traits_i8),
     );
     Message::PrintCurrentStackTrace(isolate, cerr.p(), None);
@@ -70,7 +70,7 @@ pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
 }
 
 pub unsafe fn ReadFile(path: *const i8, contents: *mut string) -> bool {
-    rt::large!(input, ifstream);
+    rt::local!(input, ifstream);
     ifstream::ctor(input, path, ios_base::binary);
     let _input = rt::guard(input);
     if !ifstream::is_open(input) {
@@ -214,21 +214,21 @@ pub unsafe fn InstallHelpers(isolate: *mut Isolate, context: Local_Context) {
 }
 
 pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_path: *const i8) -> bool {
-    let mut source_text = rt::room!(string);
-    string::ctor(&raw mut source_text);
-    let _source_text = rt::guard(&raw mut source_text);
-    if !ReadFile(script_path, &raw mut source_text) {
+    rt::local!(source_text, string);
+    string::ctor(source_text);
+    let _source_text = rt::guard(source_text);
+    if !ReadFile(script_path, source_text) {
         rt::fprintf(*stderr.p(), c"corruption_harness: failed to read script file\n".as_ptr(), rt::va!());
         return false;
     }
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
-        string::c_str(&raw const source_text),
+        string::c_str(source_text),
         new_string_type::kNormal,
-        string::size(&raw const source_text) as i32,
+        string::size(source_text) as i32,
     ));
     let resource_name = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
@@ -236,9 +236,9 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_pa
         new_string_type::kNormal,
         -1,
     ));
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(resource_name),
         0,
         0,
@@ -252,10 +252,10 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_pa
     );
     let mut script = v8_Local_Script_c65f6::new();
     if !v8_MaybeLocal_Script_d6e5f::ToLocal_Script(
-        &crate::include::v8_script::Script::Compile(context, source, &raw mut origin),
+        &crate::include::v8_script::Script::Compile(context, source, origin),
         &raw mut script,
     ) {
-        ReportException(isolate, &raw mut try_catch);
+        ReportException(isolate, try_catch);
         return false;
     }
     let mut result = Local_Value::new();
@@ -263,7 +263,7 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_pa
         &crate::include::v8_script::Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context),
         &raw mut result,
     ) {
-        ReportException(isolate, &raw mut try_catch);
+        ReportException(isolate, try_catch);
         return false;
     }
     true
@@ -302,7 +302,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     let _platform = rt::guard(&raw mut platform);
     V8::InitializePlatform(platform.get());
     V8::Initialize();
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -321,9 +321,9 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         InstallHelpers(isolate, context);
         if !RunScript(isolate, context, options.script_path) {
             exit_code = 1;

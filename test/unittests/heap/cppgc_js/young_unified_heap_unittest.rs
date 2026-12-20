@@ -292,16 +292,16 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
             rt::zeroed!(less_usize),
         );
         set_usize::ctor(&raw mut (*this).young_wrappers_before_);
-        let mut visitor = rt::room!(YoungWrapperCollector);
-        YoungWrapperCollector::ctor(&raw mut visitor);
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, YoungWrapperCollector);
+        YoungWrapperCollector::ctor(visitor);
+        let _visitor = rt::guard(visitor);
         TracedHandles::IterateYoungRootsWithOldHostsForTesting(
             crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-            &raw mut visitor as *mut RootVisitor,
+            visitor as *mut RootVisitor,
         );
         {
             rt::temp!(t_1, set_usize);
-            YoungWrapperCollector::get_wrappers(t_1.p(), &raw mut visitor);
+            YoungWrapperCollector::get_wrappers(t_1.p(), visitor);
             set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live())
         };
         let mut diff = vector_usize::__Cr_new_ed013();
@@ -354,15 +354,15 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut visitor = rt::room!(YoungWrapperCollector);
-            YoungWrapperCollector::ctor(&raw mut visitor);
-            let _visitor = rt::guard(&raw mut visitor);
+            rt::local!(visitor, YoungWrapperCollector);
+            YoungWrapperCollector::ctor(visitor);
+            let _visitor = rt::guard(visitor);
             TracedHandles::IterateYoungRootsWithOldHostsForTesting(
                 crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-                &raw mut visitor as *mut RootVisitor,
+                visitor as *mut RootVisitor,
             );
             let mut young_wrappers_after = rt::room!(set_usize);
-            YoungWrapperCollector::get_wrappers(&raw mut young_wrappers_after, &raw mut visitor);
+            YoungWrapperCollector::get_wrappers(&raw mut young_wrappers_after, visitor);
             let _young_wrappers_after = rt::guard(&raw mut young_wrappers_after);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -479,16 +479,16 @@ impl ExpectCppGCToV8NoGenerationalBarrier {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate_ = isolate as *mut crate::src::execution::isolate::Isolate;
         set_usize::ctor(&raw mut (*this).young_wrappers_before_);
-        let mut visitor = rt::room!(YoungWrapperCollector);
-        YoungWrapperCollector::ctor(&raw mut visitor);
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, YoungWrapperCollector);
+        YoungWrapperCollector::ctor(visitor);
+        let _visitor = rt::guard(visitor);
         TracedHandles::IterateYoungRootsWithOldHostsForTesting(
             crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-            &raw mut visitor as *mut RootVisitor,
+            visitor as *mut RootVisitor,
         );
         {
             rt::temp!(t_1, set_usize);
-            YoungWrapperCollector::get_wrappers(t_1.p(), &raw mut visitor);
+            YoungWrapperCollector::get_wrappers(t_1.p(), visitor);
             set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live())
         };
     }
@@ -496,15 +496,15 @@ impl ExpectCppGCToV8NoGenerationalBarrier {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut visitor = rt::room!(YoungWrapperCollector);
-            YoungWrapperCollector::ctor(&raw mut visitor);
-            let _visitor = rt::guard(&raw mut visitor);
+            rt::local!(visitor, YoungWrapperCollector);
+            YoungWrapperCollector::ctor(visitor);
+            let _visitor = rt::guard(visitor);
             TracedHandles::IterateYoungRootsWithOldHostsForTesting(
                 crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-                &raw mut visitor as *mut RootVisitor,
+                visitor as *mut RootVisitor,
             );
             let mut young_wrappers_after = rt::room!(set_usize);
-            YoungWrapperCollector::get_wrappers(&raw mut young_wrappers_after, &raw mut visitor);
+            YoungWrapperCollector::get_wrappers(&raw mut young_wrappers_after, visitor);
             let _young_wrappers_after = rt::guard(&raw mut young_wrappers_after);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1328,9 +1328,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
         let api_object = WrapperHelper::CreateWrapper(
             TestWithHeapInternalsAndContext::context(this as *const TestWithHeapInternalsAndContext),
             std::ptr::null_mut::<rt::c_void>(),
@@ -1590,21 +1590,21 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializingStoreBarrier
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
         let mut local = Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));
         {
-            let mut expect_no_barrier = rt::room!(ExpectCppGCToV8NoGenerationalBarrier);
+            rt::local!(expect_no_barrier, ExpectCppGCToV8NoGenerationalBarrier);
             ExpectCppGCToV8NoGenerationalBarrier::ctor(
-                &raw mut expect_no_barrier,
+                expect_no_barrier,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _expect_no_barrier = rt::guard(&raw mut expect_no_barrier);
+            let _expect_no_barrier = rt::guard(expect_no_barrier);
             let wrappable = MakeGarbageCollected_Wrappable_c235(
                 UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
                 &mut WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -1727,22 +1727,22 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
-        let mut wrappable_object = rt::room!(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
+        rt::local!(wrappable_object, internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
         internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::ctor(
-            &raw mut wrappable_object,
+            wrappable_object,
             cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(UnifiedHeapTest::allocation_handle(
                 this as *mut UnifiedHeapTest,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8e27d.p() }),
         );
-        let _wrappable_object = rt::guard(&raw mut wrappable_object);
+        let _wrappable_object = rt::guard(wrappable_object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectYoung(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -1809,7 +1809,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -1893,9 +1893,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                 }
             }
             {
-                let mut expect_barrier = rt::room!(ExpectCppGCToV8GenerationalBarrierToFire);
+                rt::local!(expect_barrier, ExpectCppGCToV8GenerationalBarrierToFire);
                 ExpectCppGCToV8GenerationalBarrierToFire::ctor(
-                    &raw mut expect_barrier,
+                    expect_barrier,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
@@ -1905,11 +1905,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                         __size_: 1,
                     },
                 );
-                let _expect_barrier = rt::guard(&raw mut expect_barrier);
+                let _expect_barrier = rt::guard(expect_barrier);
                 Wrappable::SetWrapper(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_arrow(
-                        &raw const wrappable_object,
-                    ),
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_arrow(wrappable_object),
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
@@ -1923,7 +1921,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
         );
         let local = BasicTracedReference_Object::Get(
             Wrappable::wrapper(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_arrow(
-                &raw const wrappable_object,
+                wrappable_object,
             )) as *const BasicTracedReference_Object,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2072,22 +2070,22 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
-        let mut wrappable_object = rt::room!(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
+        rt::local!(wrappable_object, internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
         internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::ctor(
-            &raw mut wrappable_object,
+            wrappable_object,
             cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(UnifiedHeapTest::allocation_handle(
                 this as *mut UnifiedHeapTest,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ae787.p() }),
         );
-        let _wrappable_object = rt::guard(&raw mut wrappable_object);
+        let _wrappable_object = rt::guard(wrappable_object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectYoung(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -2154,7 +2152,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -2240,14 +2238,14 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
             let mut another_wrappable_object: *mut Wrappable = std::ptr::null_mut::<Wrappable>();
             {
                 // Assign to young host and expect no barrier.
-                let mut expect_no_barrier = rt::room!(ExpectCppGCToV8NoGenerationalBarrier);
+                rt::local!(expect_no_barrier, ExpectCppGCToV8NoGenerationalBarrier);
                 ExpectCppGCToV8NoGenerationalBarrier::ctor(
-                    &raw mut expect_no_barrier,
+                    expect_no_barrier,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
                 );
-                let _expect_no_barrier = rt::guard(&raw mut expect_no_barrier);
+                let _expect_no_barrier = rt::guard(expect_no_barrier);
                 another_wrappable_object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(
                     UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
                 );
@@ -2262,9 +2260,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
             {
                 // Assign to old object using TracedReference::operator= and expect
                 // the barrier to trigger.
-                let mut expect_barrier = rt::room!(ExpectCppGCToV8GenerationalBarrierToFire);
+                rt::local!(expect_barrier, ExpectCppGCToV8GenerationalBarrierToFire);
                 ExpectCppGCToV8GenerationalBarrierToFire::ctor(
-                    &raw mut expect_barrier,
+                    expect_barrier,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
@@ -2274,11 +2272,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                         __size_: 1,
                     },
                 );
-                let _expect_barrier = rt::guard(&raw mut expect_barrier);
+                let _expect_barrier = rt::guard(expect_barrier);
                 Wrappable::local_op_assign_Wrappable_ref_336f0(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_deref(
-                        &raw const wrappable_object,
-                    ),
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_deref(wrappable_object),
                     another_wrappable_object,
                 );
             }
@@ -2289,7 +2285,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
         );
         let local = BasicTracedReference_Object::Get(
             Wrappable::wrapper(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_arrow(
-                &raw const wrappable_object,
+                wrappable_object,
             )) as *const BasicTracedReference_Object,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2438,22 +2434,22 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
-        let mut wrappable_object = rt::room!(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
+        rt::local!(wrappable_object, internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da);
         internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::ctor(
-            &raw mut wrappable_object,
+            wrappable_object,
             cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(UnifiedHeapTest::allocation_handle(
                 this as *mut UnifiedHeapTest,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cd46e.p() }),
         );
-        let _wrappable_object = rt::guard(&raw mut wrappable_object);
+        let _wrappable_object = rt::guard(wrappable_object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectYoung(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -2520,7 +2516,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(&raw const wrappable_object)
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::Get(wrappable_object)
                         as *mut rt::c_void,
                 )),
                 expected_result: true,
@@ -2606,14 +2602,14 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
             let mut another_wrappable_object: *mut Wrappable = std::ptr::null_mut::<Wrappable>();
             {
                 // Assign to young host and expect no barrier.
-                let mut expect_no_barrier = rt::room!(ExpectCppGCToV8NoGenerationalBarrier);
+                rt::local!(expect_no_barrier, ExpectCppGCToV8NoGenerationalBarrier);
                 ExpectCppGCToV8NoGenerationalBarrier::ctor(
-                    &raw mut expect_no_barrier,
+                    expect_no_barrier,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
                 );
-                let _expect_no_barrier = rt::guard(&raw mut expect_no_barrier);
+                let _expect_no_barrier = rt::guard(expect_no_barrier);
                 another_wrappable_object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(
                     UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
                 );
@@ -2628,9 +2624,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
             {
                 // Assign to old object using TracedReference::operator= and expect
                 // the barrier to trigger.
-                let mut expect_barrier = rt::room!(ExpectCppGCToV8GenerationalBarrierToFire);
+                rt::local!(expect_barrier, ExpectCppGCToV8GenerationalBarrierToFire);
                 ExpectCppGCToV8GenerationalBarrierToFire::ctor(
-                    &raw mut expect_barrier,
+                    expect_barrier,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
@@ -2640,11 +2636,9 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                         __size_: 1,
                     },
                 );
-                let _expect_barrier = rt::guard(&raw mut expect_barrier);
+                let _expect_barrier = rt::guard(expect_barrier);
                 Wrappable::local_op_assign_Wrappable_ref_43058(
-                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_deref(
-                        &raw const wrappable_object,
-                    ),
+                    internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_deref(wrappable_object),
                     another_wrappable_object,
                 );
             }
@@ -2655,7 +2649,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
         );
         let local = BasicTracedReference_Object::Get(
             Wrappable::wrapper(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_4e6da::op_arrow(
-                &raw const wrappable_object,
+                wrappable_object,
             )) as *const BasicTracedReference_Object,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,

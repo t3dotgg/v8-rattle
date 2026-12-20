@@ -37824,7 +37824,7 @@ impl __Cr_function_fn_32119 {
         __f: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_Lambda_void(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37837,7 +37837,7 @@ impl __Cr_function_fn_32119 {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_4dfde::internal_new_ActionAdaptor_ref_db4f0(__f),
@@ -37852,7 +37852,7 @@ impl __Cr_function_fn_44e11 {
     #[inline]
     pub unsafe fn op_assign_Impl_usize_void(this: *mut Self, __f: ReturnAction_i32_Impl_usize) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_Impl_usize_void(t_1.p(), ReturnAction_i32_Impl_usize::internal_new_Impl_usize_ref_ee121(__f));
             Self::swap(t_1.live(), this);
         }
@@ -37865,7 +37865,7 @@ impl __Cr_function_fn_44e11 {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_f610c,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_f610c::internal_new_ActionAdaptor_ref_97f97(__f),
@@ -37883,7 +37883,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_1f57f(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37896,7 +37896,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_02143(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37909,7 +37909,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_9a2a2(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37922,7 +37922,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_e6569(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37935,7 +37935,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_2877c(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37948,7 +37948,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_bde42(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37961,7 +37961,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_531cc(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37974,7 +37974,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_d2728(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -37987,7 +37987,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_12b44(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38000,7 +38000,7 @@ impl __Cr_function_fn_ccfbc {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_de4f2,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_de4f2::internal_new_ActionAdaptor_ref_d076d(__f),
@@ -38018,7 +38018,7 @@ impl __Cr_function_fn_1027a {
         __f: Action_fn_IgnoreArgs_Impl_Maybe_u32,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_IgnoreArgs_Impl_Maybe_u32_void(
                 t_1.p(),
                 Action_fn_IgnoreArgs_Impl_Maybe_u32::testing_new_IgnoreArgs_Impl_Maybe_u32_ref_40eb1(__f),
@@ -38034,7 +38034,7 @@ impl __Cr_function_fn_1027a {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_3b0b5,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_3b0b5::internal_new_ActionAdaptor_ref_1975c(__f),
@@ -38052,7 +38052,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_6547e(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38065,7 +38065,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_473b6(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38078,7 +38078,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_6fe88(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38091,7 +38091,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_9f3ae(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38104,7 +38104,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_f49dd(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38117,7 +38117,7 @@ impl __Cr_function_fn_96194 {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_41776,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_41776::internal_new_ActionAdaptor_ref_5e681(__f),
@@ -38132,7 +38132,7 @@ impl __Cr_function_fn_3eedd {
     #[inline]
     pub unsafe fn op_assign_3fa6(this: *mut Self, __f: Action_fn_IgnoreArgs_d891) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_3514(t_1.p(), Action_fn_IgnoreArgs_d891::testing_new_IgnoreArgs_d891_ref_00685(__f));
             Self::swap(t_1.live(), this);
         }
@@ -38145,7 +38145,7 @@ impl __Cr_function_fn_3eedd {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_2fbec,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_2fbec::internal_new_ActionAdaptor_ref_5f424(__f),
@@ -38163,7 +38163,7 @@ impl __Cr_function_fn_f1fea {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_24706::internal_new_ActionAdaptor_ref_33ceb(__f),
@@ -38178,7 +38178,7 @@ impl __Cr_function_fn_d0930 {
     #[inline]
     pub unsafe fn op_assign_Lambda_void(this: *mut Self, __f: *mut GTest_TestAdaptor_TestBody_Lambda) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_124e5(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -38191,7 +38191,7 @@ impl __Cr_function_fn_d0930 {
         __f: *mut internal_TypedExpectation_fn_ActionAdaptor_ebdfd,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor_ActionAdaptor_void(
                 t_1.p(),
                 internal_TypedExpectation_fn_ActionAdaptor_ebdfd::internal_new_ActionAdaptor_ref_64f3d(__f),

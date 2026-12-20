@@ -2376,18 +2376,18 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                         this as *const __split_buffer_pointer_layout_69b3,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_69b3::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_960c(
-                    &raw mut t,
+                    t,
                     move_iterator_AsyncContext_ptr_ptr::new(__split_buffer_pointer_layout_69b3::begin(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     )),
@@ -2395,7 +2395,7 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                 );
                 __split_buffer_pointer_layout_69b3::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_69b3,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_69b3,
                 );
             }
         }
@@ -2438,18 +2438,18 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                         this as *const __split_buffer_pointer_layout_69b3,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_69b3::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_960c(
-                    &raw mut t,
+                    t,
                     move_iterator_AsyncContext_ptr_ptr::new(__split_buffer_pointer_layout_69b3::begin(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     )),
@@ -2457,7 +2457,7 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                 );
                 __split_buffer_pointer_layout_69b3::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_69b3,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_69b3,
                 );
             }
         }
@@ -2501,18 +2501,18 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                         this as *const __split_buffer_pointer_layout_69b3,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_69b3::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_960c(
-                    &raw mut t,
+                    t,
                     move_iterator_AsyncContext_ptr_ptr::new(__split_buffer_pointer_layout_69b3::begin(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     )),
@@ -2520,7 +2520,7 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                 );
                 __split_buffer_pointer_layout_69b3::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_69b3,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_69b3,
                 );
             }
         }
@@ -2561,18 +2561,18 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                         this as *const __split_buffer_pointer_layout_69b3,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_69b3::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_960c(
-                    &raw mut t,
+                    t,
                     move_iterator_AsyncContext_ptr_ptr::new(__split_buffer_pointer_layout_69b3::begin(
                         this as *mut __split_buffer_pointer_layout_69b3,
                     )),
@@ -2580,7 +2580,7 @@ impl __split_buffer_AsyncContext_ptr_ba26 {
                 );
                 __split_buffer_pointer_layout_69b3::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_69b3,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_69b3,
                 );
             }
         }

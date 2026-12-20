@@ -120,7 +120,7 @@ impl BackgroundThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -130,9 +130,9 @@ impl BackgroundThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         let isolate = Heap::isolate((*this).heap_);
         for i in 0..kNumArrays {
             *vector_Handle_JSArray::op_index(&raw mut (*this).handles_, i as usize) =
@@ -333,7 +333,7 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
                 &mut PersistentHandles::NewHandle_JSArray(ph.op_arrow(), x),
             );
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         // Pass persistent handles to background thread.

@@ -14,9 +14,9 @@ impl CodeEliminationAndSimplificationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         // StoreStoreElimination needs the broken unparked in order to combine
         // consecutive stores of read-only objects (for the RO check).
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         CopyingPhase_f7d0::Run(data, temp_zone);
     }
 }

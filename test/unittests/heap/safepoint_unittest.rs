@@ -83,9 +83,9 @@ impl SafepointTest_ReachSafepointWithoutLocalHeaps_Test {
         let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let mut run: bool = false;
         {
-            let mut scope = rt::room!(IsolateSafepointScope);
-            IsolateSafepointScope::ctor(&raw mut scope, heap);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, IsolateSafepointScope);
+            IsolateSafepointScope::ctor(scope, heap);
+            let _scope = rt::guard(scope);
             run = true;
         }
         rt::check!(run, V8_Fatal, c"run");
@@ -190,7 +190,7 @@ impl ParkedThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -254,29 +254,25 @@ impl SafepointTest_StopParkedThreads_Test {
         let kThreads: i32 = 10;
         let kRuns: i32 = 5;
         for _ in 0..kRuns {
-            let mut mutex = rt::room!(Mutex);
-            Mutex::ctor(&raw mut mutex);
-            let _mutex = rt::guard(&raw mut mutex);
+            rt::local!(mutex, Mutex);
+            Mutex::ctor(mutex);
+            let _mutex = rt::guard(mutex);
             let mut threads = vector_ParkedThread_ptr::new();
             let _threads = rt::guard(&raw mut threads);
-            Mutex::Lock(&raw mut mutex);
+            Mutex::Lock(mutex);
             for i in 0..kThreads {
                 let thread: *mut ParkedThread = rt::operator_new(size_of::<ParkedThread>()) as *mut ParkedThread;
-                ParkedThread::ctor(
-                    thread,
-                    heap,
-                    if i % 2 == 0 { &raw mut mutex } else { std::ptr::null_mut::<Mutex>() },
-                );
+                ParkedThread::ctor(thread, heap, if i % 2 == 0 { mutex } else { std::ptr::null_mut::<Mutex>() });
                 rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread->Start()");
                 vector_ParkedThread_ptr::push_back(&raw mut threads, &raw const thread);
             }
             {
-                let mut scope = rt::room!(IsolateSafepointScope);
-                IsolateSafepointScope::ctor(&raw mut scope, heap);
-                let _scope = rt::guard(&raw mut scope);
+                rt::local!(scope, IsolateSafepointScope);
+                IsolateSafepointScope::ctor(scope, heap);
+                let _scope = rt::guard(scope);
                 safepoints = safepoints.wrapping_add(1);
             }
-            Mutex::Unlock(&raw mut mutex);
+            Mutex::Unlock(mutex);
             for thread in rt::values(
                 vector_ParkedThread_ptr::begin(&raw mut threads).__i_,
                 vector_ParkedThread_ptr::end(&raw mut threads).__i_,
@@ -392,7 +388,7 @@ impl RunningThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -471,9 +467,9 @@ impl SafepointTest_StopRunningThreads_Test {
                 vector_RunningThread_ptr::push_back(&raw mut threads, &raw const thread);
             }
             for _ in 0..kSafepoints {
-                let mut scope = rt::room!(IsolateSafepointScope);
-                IsolateSafepointScope::ctor(&raw mut scope, heap);
-                let _scope = rt::guard(&raw mut scope);
+                rt::local!(scope, IsolateSafepointScope);
+                IsolateSafepointScope::ctor(scope, heap);
+                let _scope = rt::guard(scope);
                 safepoint_count = safepoint_count.wrapping_add(1);
             }
             for thread in rt::values(

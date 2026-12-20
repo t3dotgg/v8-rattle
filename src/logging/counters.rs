@@ -3707,6 +3707,9 @@ impl Counters {
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 }
 
+pub static CountersVisitor_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal15CountersVisitorE"));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CountersVisitor_vtable {
@@ -3732,7 +3735,7 @@ pub struct CountersVisitor {
 
 pub static CountersVisitor_VTABLE: rt::Const<(rt::VTable<CountersVisitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: CountersVisitor_TYPE_INFO.p(),
     slots: CountersVisitor_vtable {
         VisitHistograms: CountersVisitor::VisitHistograms,
         VisitStatsCounters: CountersVisitor::VisitStatsCounters,

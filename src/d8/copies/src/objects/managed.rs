@@ -32,7 +32,7 @@ use crate::src::objects::managed::{CppGCManagedBase, CppGCManagedWrapper};
 use crate::src::objects::tagged::{Tagged_CppGCManagedBase, Tagged_ea67};
 use crate::src::sandbox::cppheap_pointer_tag::kCppGCManagedTag;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
 // to actually delete the shared pointer and decrement the shared refcount.

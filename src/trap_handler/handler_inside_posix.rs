@@ -41,7 +41,7 @@ impl rt::Destroy for UnmaskOobSignalScope {
 impl UnmaskOobSignalScope {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::large!(sigs, __sigset_t);
+        rt::local!(sigs, __sigset_t);
         // Fortunately, sigemptyset and sigaddset are async-signal-safe according to
         // the POSIX standard.
         sigemptyset(sigs);
@@ -85,7 +85,7 @@ pub unsafe fn TryHandleSignal(signum: i32, info: *mut siginfo_t, context: *mut r
     // separate block to ensure that we restore the signal mask before we
     // deactivate the TrapHandlerGuard (via its destructor).
     {
-        rt::large!(unmask_oob_signal, UnmaskOobSignalScope);
+        rt::local!(unmask_oob_signal, UnmaskOobSignalScope);
         UnmaskOobSignalScope::ctor(unmask_oob_signal);
         let _unmask_oob_signal = rt::guard(unmask_oob_signal);
         let uc = context as *mut ucontext_t;

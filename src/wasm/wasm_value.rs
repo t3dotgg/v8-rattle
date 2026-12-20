@@ -281,14 +281,14 @@ impl WasmValue {
     pub unsafe fn Packed(this: *const Self, packed_type: ValueType) -> Self {
         if kWasmI8.op_eq(packed_type) {
             return {
-                rt::large!(v_1, Self);
+                rt::local!(v_1, Self);
                 Self::ctor(v_1, Self::to_i32(this) as i8);
                 *v_1
             };
         }
         if kWasmI16.op_eq(packed_type) {
             return {
-                rt::large!(v_2, Self);
+                rt::local!(v_2, Self);
                 Self::ctor_i16(v_2, Self::to_i32(this) as i16);
                 *v_2
             };
@@ -298,7 +298,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn ForUintPtr(value: usize) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_usize(v_1, value);
         *v_1
     }
@@ -335,28 +335,22 @@ impl WasmValue {
                 return;
             }
             kS128 => {
-                rt::large!(stream, stringstream);
+                rt::local!(stream, stringstream);
                 stringstream::ctor(stream);
                 let _stream = rt::guard(stream);
                 ostream::__Cr_op_shl_fn_912af(
                     op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"0x".as_ptr()),
                     Some(hex),
                 );
-                let mut native_pattern = rt::room!(vector_u8);
+                rt::local!(native_pattern, vector_u8);
                 vector_u8::ctor_const_u8_ptr_0(
-                    &raw mut native_pattern,
+                    native_pattern,
                     &raw const (*this).bit_pattern_ as *const u8,
                     (&raw const (*this).bit_pattern_ as *const u8).add(size_of::<[i8; 16]>()),
                 );
-                let _native_pattern = rt::guard(&raw mut native_pattern);
-                reverse___wrap_iter_u8_ptr(
-                    vector_u8::begin(&raw mut native_pattern),
-                    vector_u8::end(&raw mut native_pattern),
-                );
-                for byte in rt::values(
-                    vector_u8::begin(&raw mut native_pattern).__i_,
-                    vector_u8::end(&raw mut native_pattern).__i_,
-                ) {
+                let _native_pattern = rt::guard(native_pattern);
+                reverse___wrap_iter_u8_ptr(vector_u8::begin(native_pattern), vector_u8::end(native_pattern));
+                for byte in rt::values(vector_u8::begin(native_pattern).__i_, vector_u8::end(native_pattern).__i_) {
                     if (byte & 0xf0) == 0 {
                         op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, b'0' as i8);
                     }

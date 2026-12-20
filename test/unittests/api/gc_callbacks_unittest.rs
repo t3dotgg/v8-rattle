@@ -518,7 +518,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test {
         );
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::large!(on_prologue, __Cr_function_fn_bbd2c);
+        rt::local!(on_prologue, __Cr_function_fn_bbd2c);
         __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_7b3ce(
             on_prologue,
             GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
@@ -532,7 +532,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test {
             },
         );
         let _on_prologue = rt::guard(on_prologue);
-        rt::large!(on_epilogue, __Cr_function_fn_bbd2c);
+        rt::local!(on_epilogue, __Cr_function_fn_bbd2c);
         __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_a8ded(
             on_epilogue,
             GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_230 {
@@ -1348,18 +1348,15 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(
-            &raw mut gc_scope,
-            WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
-        );
-        let _gc_scope = rt::guard(&raw mut gc_scope);
+        rt::local!(gc_scope, ManualGCScope);
+        ManualGCScope::ctor(gc_scope, WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
+        let _gc_scope = rt::guard(gc_scope);
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::large!(callback_scope, CallbackScope);
+        rt::local!(callback_scope, CallbackScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_bbd2c);
-            rt::large_temp!(t_2, __Cr_function_fn_bbd2c);
+            rt::temp!(t_1, __Cr_function_fn_bbd2c);
+            rt::temp!(t_2, __Cr_function_fn_bbd2c);
             CallbackScope::ctor(
                 callback_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -1727,18 +1724,15 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(
-            &raw mut gc_scope,
-            WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
-        );
-        let _gc_scope = rt::guard(&raw mut gc_scope);
+        rt::local!(gc_scope, ManualGCScope);
+        ManualGCScope::ctor(gc_scope, WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
+        let _gc_scope = rt::guard(gc_scope);
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::large!(callback_scope, CallbackScope);
+        rt::local!(callback_scope, CallbackScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_bbd2c);
-            rt::large_temp!(t_2, __Cr_function_fn_bbd2c);
+            rt::temp!(t_1, __Cr_function_fn_bbd2c);
+            rt::temp!(t_2, __Cr_function_fn_bbd2c);
             CallbackScope::ctor(
                 callback_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(

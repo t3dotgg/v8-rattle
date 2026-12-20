@@ -312,7 +312,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
 use crate::src::zone::zone_containers::{ZoneVector_CFunctionInfoWithDetails, ZoneVector_Handle_Map, ZoneVector_MapRef};
-use std::mem::offset_of;
+use rt::offset_of;
 
 // There are several kinds of ObjectData values.
 //
@@ -386,7 +386,7 @@ impl ObjectData {
         *storage = this;
         if JSHeapBroker::tracing_enabled(broker) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_i8_0(
@@ -690,7 +690,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
     {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -710,7 +710,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
         if !constant.base.base.base.base.base.has_value() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -733,7 +733,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
         if !IsPropertyArray(raw_properties_or_hash.base) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     rt::temp!(t_6, string);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
@@ -759,7 +759,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
         } else {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_7, StdoutStream);
+                    rt::temp!(t_7, StdoutStream);
                     rt::temp!(t_8, string);
                     StdoutStream::ctor(t_7.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
@@ -783,7 +783,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
     {
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_9, StdoutStream);
+                rt::temp!(t_9, StdoutStream);
                 rt::temp!(t_10, string);
                 StdoutStream::ctor(t_9.p());
                 ostream::__Cr_op_shl_fn_54236(
@@ -836,7 +836,7 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
         };
         if JSHeapBroker::tracing_enabled(broker) {
             {
-                rt::large_temp!(t_11, StdoutStream);
+                rt::temp!(t_11, StdoutStream);
                 rt::temp!(t_12, string);
                 StdoutStream::ctor(t_11.p());
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_Representation_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
@@ -1257,7 +1257,7 @@ pub unsafe fn InstanceSizeWithMinSlack(mut broker: *mut JSHeapBroker, map: MapRe
     let mut maps = ZoneVector_Handle_Map::new(JSHeapBroker::zone(broker));
     ZoneVector_Handle_Map::push_back(&raw mut maps, &mut MapRef::object(&raw const map));
     {
-        rt::large_temp!(t_1, __Cr_function_fn_4630d);
+        rt::temp!(t_1, __Cr_function_fn_4630d);
         TransitionsAccessor::TraverseTransitionTree(
             &mut TransitionsAccessor::new(
                 JSHeapBroker::isolate(broker),
@@ -1274,9 +1274,9 @@ pub unsafe fn InstanceSizeWithMinSlack(mut broker: *mut JSHeapBroker, map: MapRe
         );
     }
     // The lock is needed for UnusedPropertyFields and InstanceSizeFromSlack.
-    let mut mumd_scope = rt::room!(JSHeapBroker_MapUpdaterGuardIfNeeded);
-    JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(&raw mut mumd_scope, broker);
-    let _mumd_scope = rt::guard(&raw mut mumd_scope);
+    rt::local!(mumd_scope, JSHeapBroker_MapUpdaterGuardIfNeeded);
+    JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, broker);
+    let _mumd_scope = rt::guard(mumd_scope);
     let mut slack: i32 = i32::MAX;
     for at_1 in rt::each(ZoneVector_Handle_Map::begin(&raw mut maps), ZoneVector_Handle_Map::end(&raw mut maps)) {
         let m = DirectHandle_Map::new_Map(*at_1);
@@ -1412,7 +1412,7 @@ impl JSFunctionData {
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c780d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -1436,7 +1436,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_3, StdoutStream);
+                        rt::temp!(t_3, StdoutStream);
                         rt::temp!(t_4, string);
                         StdoutStream::ctor(t_3.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -1452,7 +1452,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_5, StdoutStream);
+                        rt::temp!(t_5, StdoutStream);
                         rt::temp!(t_6, string);
                         StdoutStream::ctor(t_5.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
@@ -1469,7 +1469,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_7, StdoutStream);
+                        rt::temp!(t_7, StdoutStream);
                         rt::temp!(t_8, string);
                         StdoutStream::ctor(t_7.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
@@ -1491,7 +1491,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_9, StdoutStream);
+                        rt::temp!(t_9, StdoutStream);
                         rt::temp!(t_10, string);
                         StdoutStream::ctor(t_9.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_9.live(), {
@@ -1511,7 +1511,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_11, StdoutStream);
+                        rt::temp!(t_11, StdoutStream);
                         rt::temp!(t_12, string);
                         StdoutStream::ctor(t_11.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
@@ -1533,7 +1533,7 @@ impl JSFunctionData {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_13, StdoutStream);
+                        rt::temp!(t_13, StdoutStream);
                         rt::temp!(t_14, string);
                         StdoutStream::ctor(t_13.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_13.live(), {
@@ -1551,7 +1551,7 @@ impl JSFunctionData {
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_15, StdoutStream);
+                    rt::temp!(t_15, StdoutStream);
                     rt::temp!(t_16, string);
                     StdoutStream::ctor(t_15.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_15.live(), {
@@ -1571,7 +1571,7 @@ impl JSFunctionData {
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_17, StdoutStream);
+                    rt::temp!(t_17, StdoutStream);
                     rt::temp!(t_18, string);
                     StdoutStream::ctor(t_17.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_17.live(), {
@@ -1659,9 +1659,9 @@ impl HeapObjectData {
         } else if IsNullOrUndefined(o) {
             return optional_bool::new_bool_0(false);
         } else if {
-            let mut t_1 = rt::room!(MapRef);
-            MapRef::ctor(&raw mut t_1, Self::map(this), true);
-            MapRef::is_undetectable(&raw mut t_1)
+            rt::local!(t_1, MapRef);
+            MapRef::ctor(t_1, Self::map(this), true);
+            MapRef::is_undetectable(t_1)
         } {
             return optional_bool::new_bool_0(false);
         } else if IsString_InstanceType(t) {
@@ -1762,9 +1762,9 @@ impl MapData {
         // while the lock is held the Map object may not be modified (except in
         // benign ways).
         // TODO(jgruber): Consider removing this lock by being smrt.
-        let mut mumd_scope = rt::room!(JSHeapBroker_MapUpdaterGuardIfNeeded);
-        JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(&raw mut mumd_scope, broker);
-        let _mumd_scope = rt::guard(&raw mut mumd_scope);
+        rt::local!(mumd_scope, JSHeapBroker_MapUpdaterGuardIfNeeded);
+        JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, broker);
+        let _mumd_scope = rt::guard(mumd_scope);
         // When background serializing the map, we can perform a lite serialization
         // since the MapRef will read some of the Map's fields directly.
         (*this).instance_type_ = Map::instance_type(object.op_arrow().op_arrow());
@@ -3064,7 +3064,7 @@ impl JSHeapBroker {
         {
             if Self::tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Tagged_HeapObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_52c77(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -3726,297 +3726,297 @@ impl ObjectRef {
     }
 
     pub unsafe fn AsAccessorInfo(this: *const Self) -> AccessorInfoRef {
-        let mut v_1 = rt::room!(AccessorInfoRef);
-        AccessorInfoRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, AccessorInfoRef);
+        AccessorInfoRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsAllocationSite(this: *const Self) -> AllocationSiteRef {
-        let mut v_1 = rt::room!(AllocationSiteRef);
-        AllocationSiteRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, AllocationSiteRef);
+        AllocationSiteRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsArrayBoilerplateDescription(this: *const Self) -> ArrayBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(ArrayBoilerplateDescriptionRef);
-        ArrayBoilerplateDescriptionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ArrayBoilerplateDescriptionRef);
+        ArrayBoilerplateDescriptionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsBigInt(this: *const Self) -> BigIntRef {
-        let mut v_1 = rt::room!(BigIntRef);
-        BigIntRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, BigIntRef);
+        BigIntRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsBytecodeArray(this: *const Self) -> BytecodeArrayRef {
-        let mut v_1 = rt::room!(BytecodeArrayRef);
-        BytecodeArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, BytecodeArrayRef);
+        BytecodeArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsCell(this: *const Self) -> CellRef {
-        let mut v_1 = rt::room!(CellRef);
-        CellRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, CellRef);
+        CellRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsCode(this: *const Self) -> CodeRef {
-        let mut v_1 = rt::room!(CodeRef);
-        CodeRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, CodeRef);
+        CodeRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsContext(this: *const Self) -> ContextRef {
-        let mut v_1 = rt::room!(ContextRef);
-        ContextRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ContextRef);
+        ContextRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsContextCell(this: *const Self) -> ContextCellRef {
-        let mut v_1 = rt::room!(ContextCellRef);
-        ContextCellRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ContextCellRef);
+        ContextCellRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsDataHandler(this: *const Self) -> DataHandlerRef {
-        let mut v_1 = rt::room!(DataHandlerRef);
-        DataHandlerRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, DataHandlerRef);
+        DataHandlerRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsDescriptorArray(this: *const Self) -> DescriptorArrayRef {
-        let mut v_1 = rt::room!(DescriptorArrayRef);
-        DescriptorArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, DescriptorArrayRef);
+        DescriptorArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFeedbackCell(this: *const Self) -> FeedbackCellRef {
-        let mut v_1 = rt::room!(FeedbackCellRef);
-        FeedbackCellRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FeedbackCellRef);
+        FeedbackCellRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFeedbackVector(this: *const Self) -> FeedbackVectorRef {
-        let mut v_1 = rt::room!(FeedbackVectorRef);
-        FeedbackVectorRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FeedbackVectorRef);
+        FeedbackVectorRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFixedArray(this: *const Self) -> FixedArrayRef {
-        let mut v_1 = rt::room!(FixedArrayRef);
-        FixedArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FixedArrayRef);
+        FixedArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFixedArrayBase(this: *const Self) -> FixedArrayBaseRef {
-        let mut v_1 = rt::room!(FixedArrayBaseRef);
-        FixedArrayBaseRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FixedArrayBaseRef);
+        FixedArrayBaseRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFixedDoubleArray(this: *const Self) -> FixedDoubleArrayRef {
-        let mut v_1 = rt::room!(FixedDoubleArrayRef);
-        FixedDoubleArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FixedDoubleArrayRef);
+        FixedDoubleArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsFunctionTemplateInfo(this: *const Self) -> FunctionTemplateInfoRef {
-        let mut v_1 = rt::room!(FunctionTemplateInfoRef);
-        FunctionTemplateInfoRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, FunctionTemplateInfoRef);
+        FunctionTemplateInfoRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsHeapNumber(this: *const Self) -> HeapNumberRef {
-        let mut v_1 = rt::room!(HeapNumberRef);
-        HeapNumberRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, HeapNumberRef);
+        HeapNumberRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsHeapObject(this: *const Self) -> HeapObjectRef {
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsInternalizedString(this: *const Self) -> InternalizedStringRef {
-        let mut v_1 = rt::room!(InternalizedStringRef);
-        InternalizedStringRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, InternalizedStringRef);
+        InternalizedStringRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSArray(this: *const Self) -> JSArrayRef {
-        let mut v_1 = rt::room!(JSArrayRef);
-        JSArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSArrayRef);
+        JSArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSBoundFunction(this: *const Self) -> JSBoundFunctionRef {
-        let mut v_1 = rt::room!(JSBoundFunctionRef);
-        JSBoundFunctionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSBoundFunctionRef);
+        JSBoundFunctionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSDataView(this: *const Self) -> JSDataViewRef {
-        let mut v_1 = rt::room!(JSDataViewRef);
-        JSDataViewRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSDataViewRef);
+        JSDataViewRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSFunction(this: *const Self) -> JSFunctionRef {
-        let mut v_1 = rt::room!(JSFunctionRef);
-        JSFunctionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSFunctionRef);
+        JSFunctionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSFunctionWithPrototype(this: *const Self) -> JSFunctionWithPrototypeRef {
-        let mut v_1 = rt::room!(JSFunctionWithPrototypeRef);
-        JSFunctionWithPrototypeRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSFunctionWithPrototypeRef);
+        JSFunctionWithPrototypeRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSFunctionWithoutPrototype(this: *const Self) -> JSFunctionWithoutPrototypeRef {
-        let mut v_1 = rt::room!(JSFunctionWithoutPrototypeRef);
-        JSFunctionWithoutPrototypeRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSFunctionWithoutPrototypeRef);
+        JSFunctionWithoutPrototypeRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSGlobalObject(this: *const Self) -> JSGlobalObjectRef {
-        let mut v_1 = rt::room!(JSGlobalObjectRef);
-        JSGlobalObjectRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSGlobalObjectRef);
+        JSGlobalObjectRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSGlobalProxy(this: *const Self) -> JSGlobalProxyRef {
-        let mut v_1 = rt::room!(JSGlobalProxyRef);
-        JSGlobalProxyRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSGlobalProxyRef);
+        JSGlobalProxyRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSObject(this: *const Self) -> JSObjectRef {
-        let mut v_1 = rt::room!(JSObjectRef);
-        JSObjectRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSObjectRef);
+        JSObjectRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSPrimitiveWrapper(this: *const Self) -> JSPrimitiveWrapperRef {
-        let mut v_1 = rt::room!(JSPrimitiveWrapperRef);
-        JSPrimitiveWrapperRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSPrimitiveWrapperRef);
+        JSPrimitiveWrapperRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSProxy(this: *const Self) -> JSProxyRef {
-        let mut v_1 = rt::room!(JSProxyRef);
-        JSProxyRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSProxyRef);
+        JSProxyRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSReceiver(this: *const Self) -> JSReceiverRef {
-        let mut v_1 = rt::room!(JSReceiverRef);
-        JSReceiverRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSReceiverRef);
+        JSReceiverRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsJSTypedArray(this: *const Self) -> JSTypedArrayRef {
-        let mut v_1 = rt::room!(JSTypedArrayRef);
-        JSTypedArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, JSTypedArrayRef);
+        JSTypedArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsMap(this: *const Self) -> MapRef {
-        let mut v_1 = rt::room!(MapRef);
-        MapRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, MapRef);
+        MapRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsName(this: *const Self) -> NameRef {
-        let mut v_1 = rt::room!(NameRef);
-        NameRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, NameRef);
+        NameRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsNativeContext(this: *const Self) -> NativeContextRef {
-        let mut v_1 = rt::room!(NativeContextRef);
-        NativeContextRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, NativeContextRef);
+        NativeContextRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsObjectBoilerplateDescription(this: *const Self) -> ObjectBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(ObjectBoilerplateDescriptionRef);
-        ObjectBoilerplateDescriptionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ObjectBoilerplateDescriptionRef);
+        ObjectBoilerplateDescriptionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsPropertyCell(this: *const Self) -> PropertyCellRef {
-        let mut v_1 = rt::room!(PropertyCellRef);
-        PropertyCellRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, PropertyCellRef);
+        PropertyCellRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsRegExpBoilerplateDescription(this: *const Self) -> RegExpBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(RegExpBoilerplateDescriptionRef);
-        RegExpBoilerplateDescriptionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, RegExpBoilerplateDescriptionRef);
+        RegExpBoilerplateDescriptionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsScopeInfo(this: *const Self) -> ScopeInfoRef {
-        let mut v_1 = rt::room!(ScopeInfoRef);
-        ScopeInfoRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ScopeInfoRef);
+        ScopeInfoRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsScriptContextTable(this: *const Self) -> ScriptContextTableRef {
-        let mut v_1 = rt::room!(ScriptContextTableRef);
-        ScriptContextTableRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, ScriptContextTableRef);
+        ScriptContextTableRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsSharedFunctionInfo(this: *const Self) -> SharedFunctionInfoRef {
-        let mut v_1 = rt::room!(SharedFunctionInfoRef);
-        SharedFunctionInfoRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, SharedFunctionInfoRef);
+        SharedFunctionInfoRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsSourceTextModule(this: *const Self) -> SourceTextModuleRef {
-        let mut v_1 = rt::room!(SourceTextModuleRef);
-        SourceTextModuleRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, SourceTextModuleRef);
+        SourceTextModuleRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsString(this: *const Self) -> StringRef {
-        let mut v_1 = rt::room!(StringRef);
-        StringRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, StringRef);
+        StringRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsSymbol(this: *const Self) -> SymbolRef {
-        let mut v_1 = rt::room!(SymbolRef);
-        SymbolRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, SymbolRef);
+        SymbolRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsTemplateObjectDescription(this: *const Self) -> TemplateObjectDescriptionRef {
-        let mut v_1 = rt::room!(TemplateObjectDescriptionRef);
-        TemplateObjectDescriptionRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, TemplateObjectDescriptionRef);
+        TemplateObjectDescriptionRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsTuple2(this: *const Self) -> Tuple2Ref {
-        let mut v_1 = rt::room!(Tuple2Ref);
-        Tuple2Ref::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, Tuple2Ref);
+        Tuple2Ref::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsUninitializedHeapNumber(this: *const Self) -> UninitializedHeapNumberRef {
-        let mut v_1 = rt::room!(UninitializedHeapNumberRef);
-        UninitializedHeapNumberRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, UninitializedHeapNumberRef);
+        UninitializedHeapNumberRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn AsWeakHomomorphicFixedArray(this: *const Self) -> WeakHomomorphicFixedArrayRef {
-        let mut v_1 = rt::room!(WeakHomomorphicFixedArrayRef);
-        WeakHomomorphicFixedArrayRef::ctor(&raw mut v_1, Self::data(this), true);
-        v_1
+        rt::local!(v_1, WeakHomomorphicFixedArrayRef);
+        WeakHomomorphicFixedArrayRef::ctor(v_1, Self::data(this), true);
+        *v_1
     }
 
     pub unsafe fn Is_AccessorInfo(this: *const Self) -> bool { Self::IsAccessorInfo(this) }
@@ -5433,7 +5433,7 @@ impl MapRef {
         if !maybe_result.base.base.base.base.base.has_value() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_MapRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5591,7 +5591,7 @@ impl JSObjectRef {
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5607,7 +5607,7 @@ impl JSObjectRef {
         if !maybe_value.base.base.base.base.base.has_value() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -5703,7 +5703,7 @@ impl StringRef {
         if result == ConcurrentLookupIterator::kGaveUp {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cab26(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5740,7 +5740,7 @@ impl StringRef {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b573e(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5767,7 +5767,7 @@ impl StringRef {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5795,7 +5795,7 @@ impl StringRef {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5817,7 +5817,7 @@ impl StringRef {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a53a4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -5993,13 +5993,13 @@ impl HeapObjectRef {
             );
         }
         {
-            let mut v_1 = rt::room!(MapRef);
+            rt::local!(v_1, MapRef);
             MapRef::ctor(
-                &raw mut v_1,
+                v_1,
                 HeapObjectData::map(ObjectData::AsHeapObject(ObjectRef::data(this as *const ObjectRef))),
                 true,
             );
-            v_1
+            *v_1
         }
     }
 }
@@ -6466,13 +6466,13 @@ impl SharedFunctionInfoRef {
             SharedFunctionInfo::HasBreakInfo(Self::object(this).op_arrow().op_arrow(), JSHeapBroker::isolate(broker))
         } else {
             let local_isolate = JSHeapBroker::local_isolate(broker);
-            let mut mutex_guard = rt::room!(MutexGuardIfOffThread_LocalIsolate);
+            rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
             MutexGuardIfOffThread_LocalIsolate::ctor(
-                &raw mut mutex_guard,
+                mutex_guard,
                 LocalIsolate::shared_function_info_access(local_isolate),
                 local_isolate,
             );
-            let _mutex_guard = rt::guard(&raw mut mutex_guard);
+            let _mutex_guard = rt::guard(mutex_guard);
             SharedFunctionInfo::HasBreakInfo(
                 Self::object(this).op_arrow().op_arrow(),
                 LocalIsolate::GetMainThreadIsolateUnsafe(local_isolate),
@@ -7571,7 +7571,7 @@ impl JSObjectRef {
         if result == ConcurrentLookupIterator::kGaveUp {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -8351,15 +8351,15 @@ impl JSFunctionRef {
             JSFunctionData::kInitialMap,
         );
         {
-            let mut v_1 = rt::room!(MapRef);
+            rt::local!(v_1, MapRef);
             MapRef::ctor(
-                &raw mut v_1,
+                v_1,
                 JSFunctionData::initial_map(ObjectData::AsJSFunction(ObjectRef::data(
                     &raw const (*this).base.base.base.base,
                 ))) as *mut ObjectData,
                 true,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -8380,15 +8380,15 @@ impl JSFunctionRef {
             JSFunctionData::kInstancePrototype,
         );
         {
-            let mut v_1 = rt::room!(HeapObjectRef);
+            rt::local!(v_1, HeapObjectRef);
             HeapObjectRef::ctor(
-                &raw mut v_1,
+                v_1,
                 JSFunctionData::instance_prototype(ObjectData::AsJSFunction(ObjectRef::data(
                     &raw const (*this).base.base.base.base,
                 ))),
                 true,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -8409,15 +8409,15 @@ impl JSFunctionRef {
             JSFunctionData::kFeedbackCell,
         );
         {
-            let mut v_1 = rt::room!(FeedbackCellRef);
+            rt::local!(v_1, FeedbackCellRef);
             FeedbackCellRef::ctor(
-                &raw mut v_1,
+                v_1,
                 JSFunctionData::raw_feedback_cell(ObjectData::AsJSFunction(ObjectRef::data(
                     &raw const (*this).base.base.base.base,
                 ))),
                 true,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -8432,15 +8432,15 @@ impl JSFunctionRef {
             );
         }
         {
-            let mut v_1 = rt::room!(ContextRef);
+            rt::local!(v_1, ContextRef);
             ContextRef::ctor(
-                &raw mut v_1,
+                v_1,
                 JSFunctionData::context(ObjectData::AsJSFunction(ObjectRef::data(
                     &raw const (*this).base.base.base.base,
                 ))),
                 true,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -8455,15 +8455,15 @@ impl JSFunctionRef {
             );
         }
         {
-            let mut v_1 = rt::room!(SharedFunctionInfoRef);
+            rt::local!(v_1, SharedFunctionInfoRef);
             SharedFunctionInfoRef::ctor(
-                &raw mut v_1,
+                v_1,
                 JSFunctionData::shared(ObjectData::AsJSFunction(ObjectRef::data(
                     &raw const (*this).base.base.base.base,
                 ))),
                 true,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -8563,9 +8563,9 @@ impl JSObjectRef {
         if !maybe_object_create_map.base.IsWeak() {
             return OptionalMapRef::new();
         }
-        let mut object_create_map = rt::room!(MapRef);
+        rt::local!(object_create_map, MapRef);
         MapRef::ctor(
-            &raw mut object_create_map,
+            object_create_map,
             JSHeapBroker::GetOrCreateData_HeapObject(
                 broker,
                 maybe_object_create_map.base.GetHeapObjectAssumeWeak(),
@@ -8575,7 +8575,7 @@ impl JSObjectRef {
         );
         // A JSGlobalProxy might have navigated concurrently on the main thread and
         // populated PrototypeInfo with a map from a different native context.
-        if !MapRef::BelongsToSameNativeContextAs(&raw const object_create_map, broker, native_context.base) {
+        if !MapRef::BelongsToSameNativeContextAs(object_create_map, broker, native_context.base) {
             return OptionalMapRef::new();
         }
         if MapRef::IsJSGlobalProxyMap(&raw const map_ref) {
@@ -8587,7 +8587,7 @@ impl JSObjectRef {
             }
             CompilationDependencies::DependOnStableMap(JSHeapBroker::dependencies(broker), map_ref);
         }
-        OptionalMapRef::new_MapRef(object_create_map)
+        OptionalMapRef::new_MapRef(*object_create_map)
     }
 
     pub unsafe fn IsArrayOrObjectPrototype(this: *const Self, broker: *mut JSHeapBroker) -> bool {
@@ -10530,243 +10530,243 @@ impl OptionalSymbolRef {
 impl OptionalAllocationSiteRef {
     #[inline]
     pub unsafe fn value(self) -> AllocationSiteRef {
-        let mut v_1 = rt::room!(AllocationSiteRef);
-        AllocationSiteRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, AllocationSiteRef);
+        AllocationSiteRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalArrayBoilerplateDescriptionRef {
     #[inline]
     pub unsafe fn value(self) -> ArrayBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(ArrayBoilerplateDescriptionRef);
-        ArrayBoilerplateDescriptionRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ArrayBoilerplateDescriptionRef);
+        ArrayBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalBytecodeArrayRef {
     #[inline]
     pub unsafe fn value(self) -> BytecodeArrayRef {
-        let mut v_1 = rt::room!(BytecodeArrayRef);
-        BytecodeArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, BytecodeArrayRef);
+        BytecodeArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalCellRef {
     #[inline]
     pub unsafe fn value(self) -> CellRef {
-        let mut v_1 = rt::room!(CellRef);
-        CellRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, CellRef);
+        CellRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalCodeRef {
     #[inline]
     pub unsafe fn value(self) -> CodeRef {
-        let mut v_1 = rt::room!(CodeRef);
-        CodeRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, CodeRef);
+        CodeRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalContextCellRef {
     #[inline]
     pub unsafe fn value(self) -> ContextCellRef {
-        let mut v_1 = rt::room!(ContextCellRef);
-        ContextCellRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ContextCellRef);
+        ContextCellRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalContextRef {
     #[inline]
     pub unsafe fn value(self) -> ContextRef {
-        let mut v_1 = rt::room!(ContextRef);
-        ContextRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ContextRef);
+        ContextRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalDescriptorArrayRef {
     #[inline]
     pub unsafe fn value(self) -> DescriptorArrayRef {
-        let mut v_1 = rt::room!(DescriptorArrayRef);
-        DescriptorArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, DescriptorArrayRef);
+        DescriptorArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalFeedbackCellRef {
     #[inline]
     pub unsafe fn value(self) -> FeedbackCellRef {
-        let mut v_1 = rt::room!(FeedbackCellRef);
-        FeedbackCellRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, FeedbackCellRef);
+        FeedbackCellRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalFeedbackVectorRef {
     #[inline]
     pub unsafe fn value(self) -> FeedbackVectorRef {
-        let mut v_1 = rt::room!(FeedbackVectorRef);
-        FeedbackVectorRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, FeedbackVectorRef);
+        FeedbackVectorRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalFixedArrayBaseRef {
     #[inline]
     pub unsafe fn value(self) -> FixedArrayBaseRef {
-        let mut v_1 = rt::room!(FixedArrayBaseRef);
-        FixedArrayBaseRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, FixedArrayBaseRef);
+        FixedArrayBaseRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalFixedArrayRef {
     #[inline]
     pub unsafe fn value(self) -> FixedArrayRef {
-        let mut v_1 = rt::room!(FixedArrayRef);
-        FixedArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, FixedArrayRef);
+        FixedArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalFunctionTemplateInfoRef {
     #[inline]
     pub unsafe fn value(self) -> FunctionTemplateInfoRef {
-        let mut v_1 = rt::room!(FunctionTemplateInfoRef);
-        FunctionTemplateInfoRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, FunctionTemplateInfoRef);
+        FunctionTemplateInfoRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalHeapNumberRef {
     #[inline]
     pub unsafe fn value(self) -> HeapNumberRef {
-        let mut v_1 = rt::room!(HeapNumberRef);
-        HeapNumberRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, HeapNumberRef);
+        HeapNumberRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalHeapObjectRef {
     #[inline]
     pub unsafe fn value(self) -> HeapObjectRef {
-        let mut v_1 = rt::room!(HeapObjectRef);
-        HeapObjectRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalInternalizedStringRef {
     #[inline]
     pub unsafe fn value(self) -> InternalizedStringRef {
-        let mut v_1 = rt::room!(InternalizedStringRef);
-        InternalizedStringRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, InternalizedStringRef);
+        InternalizedStringRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSArrayRef {
     #[inline]
     pub unsafe fn value(self) -> JSArrayRef {
-        let mut v_1 = rt::room!(JSArrayRef);
-        JSArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSArrayRef);
+        JSArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSFunctionRef {
     #[inline]
     pub unsafe fn value(self) -> JSFunctionRef {
-        let mut v_1 = rt::room!(JSFunctionRef);
-        JSFunctionRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSFunctionRef);
+        JSFunctionRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSGlobalObjectRef {
     #[inline]
     pub unsafe fn value(self) -> JSGlobalObjectRef {
-        let mut v_1 = rt::room!(JSGlobalObjectRef);
-        JSGlobalObjectRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSGlobalObjectRef);
+        JSGlobalObjectRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSGlobalProxyRef {
     #[inline]
     pub unsafe fn value(self) -> JSGlobalProxyRef {
-        let mut v_1 = rt::room!(JSGlobalProxyRef);
-        JSGlobalProxyRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSGlobalProxyRef);
+        JSGlobalProxyRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSObjectRef {
     #[inline]
     pub unsafe fn value(self) -> JSObjectRef {
-        let mut v_1 = rt::room!(JSObjectRef);
-        JSObjectRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSObjectRef);
+        JSObjectRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSReceiverRef {
     #[inline]
     pub unsafe fn value(self) -> JSReceiverRef {
-        let mut v_1 = rt::room!(JSReceiverRef);
-        JSReceiverRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSReceiverRef);
+        JSReceiverRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalJSTypedArrayRef {
     #[inline]
     pub unsafe fn value(self) -> JSTypedArrayRef {
-        let mut v_1 = rt::room!(JSTypedArrayRef);
-        JSTypedArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, JSTypedArrayRef);
+        JSTypedArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalMapRef {
     #[inline]
     pub unsafe fn value(self) -> MapRef {
-        let mut v_1 = rt::room!(MapRef);
-        MapRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, MapRef);
+        MapRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalNameRef {
     #[inline]
     pub unsafe fn value(self) -> NameRef {
-        let mut v_1 = rt::room!(NameRef);
-        NameRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, NameRef);
+        NameRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalNativeContextRef {
     #[inline]
     pub unsafe fn value(self) -> NativeContextRef {
-        let mut v_1 = rt::room!(NativeContextRef);
-        NativeContextRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, NativeContextRef);
+        NativeContextRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalObjectBoilerplateDescriptionRef {
     #[inline]
     pub unsafe fn value(self) -> ObjectBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(ObjectBoilerplateDescriptionRef);
-        ObjectBoilerplateDescriptionRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ObjectBoilerplateDescriptionRef);
+        ObjectBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
@@ -10778,81 +10778,81 @@ impl OptionalObjectRef {
 impl OptionalPropertyCellRef {
     #[inline]
     pub unsafe fn value(self) -> PropertyCellRef {
-        let mut v_1 = rt::room!(PropertyCellRef);
-        PropertyCellRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, PropertyCellRef);
+        PropertyCellRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalRegExpBoilerplateDescriptionRef {
     #[inline]
     pub unsafe fn value(self) -> RegExpBoilerplateDescriptionRef {
-        let mut v_1 = rt::room!(RegExpBoilerplateDescriptionRef);
-        RegExpBoilerplateDescriptionRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, RegExpBoilerplateDescriptionRef);
+        RegExpBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalScopeInfoRef {
     #[inline]
     pub unsafe fn value(self) -> ScopeInfoRef {
-        let mut v_1 = rt::room!(ScopeInfoRef);
-        ScopeInfoRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ScopeInfoRef);
+        ScopeInfoRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalScriptContextTableRef {
     #[inline]
     pub unsafe fn value(self) -> ScriptContextTableRef {
-        let mut v_1 = rt::room!(ScriptContextTableRef);
-        ScriptContextTableRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, ScriptContextTableRef);
+        ScriptContextTableRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalSharedFunctionInfoRef {
     #[inline]
     pub unsafe fn value(self) -> SharedFunctionInfoRef {
-        let mut v_1 = rt::room!(SharedFunctionInfoRef);
-        SharedFunctionInfoRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, SharedFunctionInfoRef);
+        SharedFunctionInfoRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalStringRef {
     #[inline]
     pub unsafe fn value(self) -> StringRef {
-        let mut v_1 = rt::room!(StringRef);
-        StringRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, StringRef);
+        StringRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalSymbolRef {
     #[inline]
     pub unsafe fn value(self) -> SymbolRef {
-        let mut v_1 = rt::room!(SymbolRef);
-        SymbolRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, SymbolRef);
+        SymbolRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalTemplateObjectDescriptionRef {
     #[inline]
     pub unsafe fn value(self) -> TemplateObjectDescriptionRef {
-        let mut v_1 = rt::room!(TemplateObjectDescriptionRef);
-        TemplateObjectDescriptionRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, TemplateObjectDescriptionRef);
+        TemplateObjectDescriptionRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 impl OptionalWeakHomomorphicFixedArrayRef {
     #[inline]
     pub unsafe fn value(self) -> WeakHomomorphicFixedArrayRef {
-        let mut v_1 = rt::room!(WeakHomomorphicFixedArrayRef);
-        WeakHomomorphicFixedArrayRef::ctor(&raw mut v_1, self.data_, false);
-        v_1
+        rt::local!(v_1, WeakHomomorphicFixedArrayRef);
+        WeakHomomorphicFixedArrayRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
@@ -12101,9 +12101,9 @@ impl ZoneCompactSetTraits_MapRef {
 
     #[inline]
     pub unsafe fn PointerToHandle(ptr: *mut ObjectData) -> MapRef {
-        let mut v_1 = rt::room!(MapRef);
-        MapRef::ctor(&raw mut v_1, ptr, true);
-        v_1
+        rt::local!(v_1, MapRef);
+        MapRef::ctor(v_1, ptr, true);
+        *v_1
     }
 }
 

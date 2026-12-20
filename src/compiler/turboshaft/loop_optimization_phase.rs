@@ -12,9 +12,9 @@ use crate::src::zone::zone::Zone;
 
 impl LoopOptimizationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         CopyingPhase_b9cf::Run(data, temp_zone);
     }
 }

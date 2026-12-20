@@ -2672,12 +2672,12 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
                 vector_8f3c::push_back(&raw mut second_page, t_4.live());
             }
         }
-        let mut no_concurrent_sweep_scope = rt::room!(TestPlatform_DisableBackgroundTasksScope);
+        rt::local!(no_concurrent_sweep_scope, TestPlatform_DisableBackgroundTasksScope);
         TestPlatform_DisableBackgroundTasksScope::ctor(
-            &raw mut no_concurrent_sweep_scope,
+            no_concurrent_sweep_scope,
             rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0.get(),
         );
-        let _no_concurrent_sweep_scope = rt::guard(&raw mut no_concurrent_sweep_scope);
+        let _no_concurrent_sweep_scope = rt::guard(no_concurrent_sweep_scope);
         *g_destructor_callcount.p() = 0;
         Heap::CollectGarbage(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
@@ -3729,12 +3729,12 @@ impl SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test {
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(remote_heap.op_arrow()),
             ),
         );
-        let mut no_concurrent_sweep_scope = rt::room!(TestPlatform_DisableBackgroundTasksScope);
+        rt::local!(no_concurrent_sweep_scope, TestPlatform_DisableBackgroundTasksScope);
         TestPlatform_DisableBackgroundTasksScope::ctor(
-            &raw mut no_concurrent_sweep_scope,
+            no_concurrent_sweep_scope,
             rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0.get(),
         );
-        let _no_concurrent_sweep_scope = rt::guard(&raw mut no_concurrent_sweep_scope);
+        let _no_concurrent_sweep_scope = rt::guard(no_concurrent_sweep_scope);
         Heap::CollectGarbage(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             GCConfig {
@@ -3903,12 +3903,12 @@ impl SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test {
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(remote_heap.op_arrow()),
             ),
         );
-        let mut no_concurrent_sweep_scope = rt::room!(TestPlatform_DisableBackgroundTasksScope);
+        rt::local!(no_concurrent_sweep_scope, TestPlatform_DisableBackgroundTasksScope);
         TestPlatform_DisableBackgroundTasksScope::ctor(
-            &raw mut no_concurrent_sweep_scope,
+            no_concurrent_sweep_scope,
             rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0.get(),
         );
-        let _no_concurrent_sweep_scope = rt::guard(&raw mut no_concurrent_sweep_scope);
+        let _no_concurrent_sweep_scope = rt::guard(no_concurrent_sweep_scope);
         Heap::CollectGarbage(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test_TestBody_config,
@@ -4076,38 +4076,38 @@ impl SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test {
         // page at the free-space.
         TestWithHeap::PreciseGC(&raw mut (*this).base.base);
         // Allocate the layout.
-        let mut a1 = rt::room!(BasicPersistent_GCed_256_StrongPersistentPolicy);
+        rt::local!(a1, BasicPersistent_GCed_256_StrongPersistentPolicy);
         BasicPersistent_GCed_256_StrongPersistentPolicy::ctor(
-            &raw mut a1,
+            a1,
             MakeGarbageCollected_GCed_256(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_028f3.p() }),
         );
-        let _a1 = rt::guard(&raw mut a1);
+        let _a1 = rt::guard(a1);
         MakeGarbageCollected_GCed_240(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        let mut a2 = rt::room!(BasicPersistent_GCed_256_StrongPersistentPolicy);
+        rt::local!(a2, BasicPersistent_GCed_256_StrongPersistentPolicy);
         BasicPersistent_GCed_256_StrongPersistentPolicy::ctor(
-            &raw mut a2,
+            a2,
             MakeGarbageCollected_GCed_256(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94768.p() }),
         );
-        let _a2 = rt::guard(&raw mut a2);
+        let _a2 = rt::guard(a2);
         let free_space_start: *const u8 = {
             let mut t_1 = rt::room!(ObjectView_0);
             ObjectView_0::ctor(
                 &raw mut t_1,
                 HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicPersistent_GCed_256_StrongPersistentPolicy::Get(&raw const a2) as *mut rt::c_void,
+                    BasicPersistent_GCed_256_StrongPersistentPolicy::Get(a2) as *mut rt::c_void,
                 ),
             );
             ObjectView_0::End(&raw mut t_1)
         };
         // Start the GC without sweeping.
-        let mut no_concurrent_sweep_scope = rt::room!(TestPlatform_DisableBackgroundTasksScope);
+        rt::local!(no_concurrent_sweep_scope, TestPlatform_DisableBackgroundTasksScope);
         TestPlatform_DisableBackgroundTasksScope::ctor(
-            &raw mut no_concurrent_sweep_scope,
+            no_concurrent_sweep_scope,
             rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0.get(),
         );
-        let _no_concurrent_sweep_scope = rt::guard(&raw mut no_concurrent_sweep_scope);
+        let _no_concurrent_sweep_scope = rt::guard(no_concurrent_sweep_scope);
         Heap::CollectGarbage(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test_TestBody_config,

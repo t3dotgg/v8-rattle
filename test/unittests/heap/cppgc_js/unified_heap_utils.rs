@@ -49,9 +49,9 @@ impl WrapperHelper {
         class_name: *const i8,
     ) -> Local_Object {
         let isolate = Isolate::GetCurrent();
-        let mut scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut scope, isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(scope, isolate);
+        let _scope = rt::guard(scope);
         let function_t = FunctionTemplate::New(
             isolate,
             None,
@@ -96,7 +96,7 @@ impl WrapperHelper {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"i::JS_API_OBJECT_TYPE == js_obj->map()->instance_type()");
-        EscapableHandleScope::Escape_Object(&raw mut scope, instance)
+        EscapableHandleScope::Escape_Object(scope, instance)
     }
 
     // static
@@ -330,14 +330,14 @@ impl WithUnifiedHeap_89ff {
 impl UnifiedHeapTest {
     #[inline]
     pub unsafe fn CollectGarbageWithEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kMayContainHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
@@ -348,14 +348,14 @@ impl UnifiedHeapTest {
 impl WithUnifiedHeap_2329 {
     #[inline]
     pub unsafe fn CollectGarbageWithoutEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             WithHeapInternals_bd92::heap(this as *const WithHeapInternals_bd92),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kNoHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         WithHeapInternals_bd92::InvokeMajorGC(this as *mut WithHeapInternals_bd92);
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
@@ -366,14 +366,14 @@ impl WithUnifiedHeap_2329 {
 impl UnifiedHeapTest {
     #[inline]
     pub unsafe fn CollectGarbageWithoutEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kNoHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
@@ -382,14 +382,14 @@ impl UnifiedHeapTest {
 
     #[inline]
     pub unsafe fn CollectYoungGarbageWithEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kMayContainHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
@@ -398,14 +398,14 @@ impl UnifiedHeapTest {
 
     #[inline]
     pub unsafe fn CollectYoungGarbageWithoutEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kNoHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));

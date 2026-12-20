@@ -57,7 +57,7 @@ impl MapInference {
     pub unsafe fn HaveMaps(this: *const Self) -> bool { !(*this).maps_.is_empty() }
 
     pub unsafe fn AllOfInstanceTypesAreJSReceiver(this: *const Self) -> bool {
-        rt::large_temp!(t_1, __Cr_function_fn_ada66);
+        rt::temp!(t_1, __Cr_function_fn_ada66);
         __Cr_function_fn_ada66::ctor_fn_void(t_1.p(), Some(IsJSReceiver_InstanceType));
         Self::AllOfInstanceTypesUnsafe(this, t_1.live())
     }
@@ -65,7 +65,7 @@ impl MapInference {
     pub unsafe fn AllOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
         rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ada66);
+            rt::temp!(t_1, __Cr_function_fn_ada66);
             __Cr_function_fn_ada66::__Cr_ctor_Lambda_void_Lambda_647_6e3d1(
                 t_1.p(),
                 MapInference_AllOfInstanceTypesAre_Lambda { type_ },
@@ -90,7 +90,7 @@ impl MapInference {
     pub unsafe fn AnyOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
         rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ada66);
+            rt::temp!(t_1, __Cr_function_fn_ada66);
             __Cr_function_fn_ada66::__Cr_ctor_Lambda_void_Lambda_647_05d12(
                 t_1.p(),
                 MapInference_AnyOfInstanceTypesAre_Lambda { type_ },

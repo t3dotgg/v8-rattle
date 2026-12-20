@@ -160,13 +160,13 @@ pub unsafe fn Loop(alloc_handle: *mut AllocationHandle, iterations: usize, depth
 pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
     // Keep the long-lived tree in a Persistent to allow for concurrent GC to
     // immediately find it.
-    let mut long_lived_tree = rt::room!(BasicPersistent_TreeNode_StrongPersistentPolicy);
+    rt::local!(long_lived_tree, BasicPersistent_TreeNode_StrongPersistentPolicy);
     BasicPersistent_TreeNode_StrongPersistentPolicy::ctor(
-        &raw mut long_lived_tree,
+        long_lived_tree,
         CreateTree(alloc_handle, max_depth),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_55df0.p() }),
     );
-    let _long_lived_tree = rt::guard(&raw mut long_lived_tree);
+    let _long_lived_tree = rt::guard(long_lived_tree);
     let kMinDepth: usize = 4;
     let max_iterations = 16i32.wrapping_shl(max_depth as u32) as usize;
     let mut depth = kMinDepth;
@@ -187,7 +187,7 @@ pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
                 ),
                 c"check: ".as_ptr(),
             ),
-            TreeNode::Check(BasicPersistent_TreeNode_StrongPersistentPolicy::op_arrow(&raw const long_lived_tree)),
+            TreeNode::Check(BasicPersistent_TreeNode_StrongPersistentPolicy::op_arrow(long_lived_tree)),
         ),
         c"\n".as_ptr(),
     );

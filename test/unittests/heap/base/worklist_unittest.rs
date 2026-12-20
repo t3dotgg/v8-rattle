@@ -1467,10 +1467,10 @@ pub static WorkListTest_CreateEmpty_Test_VTABLE: rt::Const<(rt::VTable<WorkListT
 
 impl WorkListTest_CreateEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1512,7 +1512,7 @@ impl WorkListTest_CreateEmpty_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1642,10 +1642,10 @@ pub static WorkListTest_LocalPushPop_Test_VTABLE: rt::Const<(rt::VTable<WorkList
 
 impl WorkListTest_LocalPushPop_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut dummy = rt::room!(SomeObject);
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
@@ -1851,18 +1851,18 @@ pub static WorkListTest_LocalPushStaysPrivate_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_LocalPushStaysPrivate_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         let mut dummy = rt::room!(SomeObject);
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1903,7 +1903,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1931,7 +1931,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2090,7 +2090,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2206,10 +2206,10 @@ pub static WorkListTest_LocalClear_Test_VTABLE: rt::Const<(rt::VTable<WorkListTe
 
 impl WorkListTest_LocalClear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
@@ -2585,10 +2585,10 @@ pub static WorkListTest_GlobalUpdateNull_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_GlobalUpdateNull_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
@@ -2598,12 +2598,12 @@ impl WorkListTest_GlobalUpdateNull_Test {
         Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
         Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
         Worklist_SomeObject_ptr_64::base_Update_Lambda_Lambda_153_f0fa5(
-            &raw mut worklist,
+            worklist,
             WorkListTest_GlobalUpdateNull_Test_TestBody_Lambda { _empty: 0 },
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2644,7 +2644,7 @@ impl WorkListTest_GlobalUpdateNull_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2771,10 +2771,10 @@ pub static WorkListTest_GlobalUpdate_Test_VTABLE: rt::Const<(rt::VTable<WorkList
 
 impl WorkListTest_GlobalUpdate_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         objectA = &raw mut objectA as *mut SomeObject;
@@ -2791,7 +2791,7 @@ impl WorkListTest_GlobalUpdate_Test {
         Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, objectA);
         Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
         Worklist_SomeObject_ptr_64::base_Update_Lambda_Lambda_153_27c15(
-            &raw mut worklist,
+            worklist,
             WorkListTest_GlobalUpdate_Test_TestBody_Lambda { objectA, objectC },
         );
         for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
@@ -2978,12 +2978,12 @@ pub static WorkListTest_FlushToGlobalPushSegment_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_FlushToGlobalPushSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local0 = rt::guard(&raw mut worklist_local0);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut object: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
@@ -2997,7 +2997,7 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3153,12 +3153,12 @@ pub static WorkListTest_FlushToGlobalPopSegment_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_FlushToGlobalPopSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local0 = rt::guard(&raw mut worklist_local0);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut object: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
@@ -3174,7 +3174,7 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3329,10 +3329,10 @@ pub static WorkListTest_Clear_Test_VTABLE: rt::Const<(rt::VTable<WorkListTest_Cl
 
 impl WorkListTest_Clear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
@@ -3345,7 +3345,7 @@ impl WorkListTest_Clear_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3365,10 +3365,10 @@ impl WorkListTest_Clear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64::Clear(&raw mut worklist);
+        Worklist_SomeObject_ptr_64::Clear(worklist);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3409,7 +3409,7 @@ impl WorkListTest_Clear_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3526,12 +3526,12 @@ pub static WorkListTest_SingleSegmentSteal_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_SingleSegmentSteal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         let mut dummy = rt::room!(SomeObject);
         for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
@@ -3545,7 +3545,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3676,7 +3676,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3717,7 +3717,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3834,14 +3834,14 @@ pub static WorkListTest_MultipleSegmentsStolen_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_MultipleSegmentsStolen_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist);
-        let _worklist = rt::guard(&raw mut worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        rt::local!(worklist, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist);
+        let _worklist = rt::guard(worklist);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
-        let mut worklist_local3 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist);
+        let mut worklist_local3 = Worklist_SomeObject_ptr_64_Local::new(worklist);
         let _worklist_local3 = rt::guard(&raw mut worklist_local3);
         let mut dummy1 = rt::room!(SomeObject);
         let mut dummy2 = rt::room!(SomeObject);
@@ -3860,7 +3860,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 c"2U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &2,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3969,7 +3969,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist),
+                &Worklist_SomeObject_ptr_64::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4308,7 +4308,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(&raw const worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -4439,10 +4439,10 @@ pub static WorkListTest_MergeGlobalPool_Test_VTABLE: rt::Const<
 
 impl WorkListTest_MergeGlobalPool_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut worklist1 = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist1);
-        let _worklist1 = rt::guard(&raw mut worklist1);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist1);
+        rt::local!(worklist1, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist1);
+        let _worklist1 = rt::guard(worklist1);
+        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist1);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut dummy = rt::room!(SomeObject);
         for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
@@ -4451,10 +4451,10 @@ impl WorkListTest_MergeGlobalPool_Test {
         // One more push/pop to publish the full segment.
         Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local1);
         // Merging global pool into a new Worklist.
-        let mut worklist2 = rt::room!(Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(&raw mut worklist2);
-        let _worklist2 = rt::guard(&raw mut worklist2);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(&raw mut worklist2);
+        rt::local!(worklist2, Worklist_SomeObject_ptr_64);
+        Worklist_SomeObject_ptr_64::ctor(worklist2);
+        let _worklist2 = rt::guard(worklist2);
+        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist2);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4463,7 +4463,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 c"0U".as_ptr(),
                 c"worklist2.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist2),
+                &Worklist_SomeObject_ptr_64::Size(worklist2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4483,7 +4483,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64::Merge(&raw mut worklist2, &raw mut worklist1);
+        Worklist_SomeObject_ptr_64::Merge(worklist2, worklist1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -4491,7 +4491,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 c"1U".as_ptr(),
                 c"worklist2.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(&raw const worklist2),
+                &Worklist_SomeObject_ptr_64::Size(worklist2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4513,9 +4513,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(
-                    &raw const worklist2,
-                )),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist2)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4659,9 +4657,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(
-                    &raw const worklist1,
-                )),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist1)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -4697,9 +4693,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(
-                    &raw const worklist2,
-                )),
+                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist2)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);

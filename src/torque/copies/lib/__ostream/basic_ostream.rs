@@ -11,13 +11,6 @@
 use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__ostream::put_character_sequence::__Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b;
 use crate::lib::string_view::string_view;
-use crate::src::torque::copies::lib::ios::ios_TYPE_INFO;
-
-pub static ostream_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<1>>> = rt::Const::new(rt::TypeInfo::with_bases(
-    c"NSt4__Cr13basic_ostreamIcNS_11char_traitsIcEEEE",
-    0,
-    [rt::BaseInfo::virtual_at(ios_TYPE_INFO.p() as *const rt::TypeInfo, -24, true)],
-));
 
 pub unsafe fn op_shl_i8_char_traits_i8(__os: *mut ostream, __sv: string_view) -> *mut ostream {
     __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b(

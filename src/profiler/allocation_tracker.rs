@@ -292,14 +292,14 @@ impl AllocationTracker {
         Heap::CreateFillerObjectAt(heap, addr, size, ClearFreedMemoryMode::new(false), optional_AllocationType::new());
         let isolate = Isolate::FromHeap(heap);
         let mut length: i32 = 0;
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-        while !JavaScriptStackFrameIterator::done(&raw const it) && length < Self::kMaxAllocationTraceLength {
-            let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, isolate);
+        while !JavaScriptStackFrameIterator::done(it) && length < Self::kMaxAllocationTraceLength {
+            let frame = JavaScriptStackFrameIterator::frame(it);
             // During deoptimization, some closures on the stack may not have been
             // materialized yet. Skip them.
             if !IsJSFunction(JavaScriptFrame::unchecked_function(frame)) {
-                JavaScriptStackFrameIterator::Advance(&raw mut it);
+                JavaScriptStackFrameIterator::Advance(it);
                 continue;
             }
             let shared = JSFunction::shared(JavaScriptFrame::function(frame).op_arrow());
@@ -315,7 +315,7 @@ impl AllocationTracker {
                 length = v_1.wrapping_add(1);
                 v_1
             } as isize) = Self::AddFunctionInfo(this, shared, id, isolate, &raw const no_gc);
-            JavaScriptStackFrameIterator::Advance(&raw mut it);
+            JavaScriptStackFrameIterator::Advance(it);
         }
         if length == 0 {
             let index = Self::functionInfoIndexForVMState(this, Isolate::current_vm_state(isolate));

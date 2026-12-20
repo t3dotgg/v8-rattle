@@ -399,9 +399,9 @@ impl WeightedSelector_Generator {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_fcf10,
     ) -> usize {
-        let mut weights = rt::room!(vector_f64);
-        vector_f64::ctor_f64_ref(&raw mut weights, vector_Generator_ptr::size(candidates), &0.0);
-        let _weights = rt::guard(&raw mut weights);
+        rt::local!(weights, vector_f64);
+        vector_f64::ctor_f64_ref(weights, vector_Generator_ptr::size(candidates), &0.0);
+        let _weights = rt::guard(weights);
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
         while i < vector_Generator_ptr::size(candidates) {
@@ -412,7 +412,7 @@ impl WeightedSelector_Generator {
                 if !__Cr_function_fn_fcf10::call(eligible, *vector_Generator_ptr::op_index_const(candidates, i)) {
                     break 'next;
                 }
-                *vector_f64::op_index(&raw mut weights, i) = *vector_f64::op_index(&raw mut (*this).weights_, i);
+                *vector_f64::op_index(weights, i) = *vector_f64::op_index(&raw mut (*this).weights_, i);
                 total += *vector_f64::op_index(&raw mut (*this).weights_, i);
             }
             i = i.wrapping_add(1);
@@ -420,7 +420,7 @@ impl WeightedSelector_Generator {
         if total <= 0.0 {
             return Selector_Generator::kNoChoice;
         }
-        Random::Weighted(rng, &raw const weights)
+        Random::Weighted(rng, weights)
     }
 }
 
@@ -432,9 +432,9 @@ impl WeightedSelector_Mutator {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_46bab,
     ) -> usize {
-        let mut weights = rt::room!(vector_f64);
-        vector_f64::ctor_f64_ref(&raw mut weights, vector_Mutator_ptr::size(candidates), &0.0);
-        let _weights = rt::guard(&raw mut weights);
+        rt::local!(weights, vector_f64);
+        vector_f64::ctor_f64_ref(weights, vector_Mutator_ptr::size(candidates), &0.0);
+        let _weights = rt::guard(weights);
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
         while i < vector_Mutator_ptr::size(candidates) {
@@ -445,7 +445,7 @@ impl WeightedSelector_Mutator {
                 if !__Cr_function_fn_46bab::call(eligible, *vector_Mutator_ptr::op_index_const(candidates, i)) {
                     break 'next;
                 }
-                *vector_f64::op_index(&raw mut weights, i) = *vector_f64::op_index(&raw mut (*this).weights_, i);
+                *vector_f64::op_index(weights, i) = *vector_f64::op_index(&raw mut (*this).weights_, i);
                 total += *vector_f64::op_index(&raw mut (*this).weights_, i);
             }
             i = i.wrapping_add(1);
@@ -453,7 +453,7 @@ impl WeightedSelector_Mutator {
         if total <= 0.0 {
             return Selector_Mutator::kNoChoice;
         }
-        Random::Weighted(rng, &raw const weights)
+        Random::Weighted(rng, weights)
     }
 }
 
@@ -525,13 +525,13 @@ impl WeightedSelector_Mutator {
 impl WeightedSelector_Generator {
     #[inline]
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) {
-        let mut weights = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut weights);
-        let _weights = rt::guard(&raw mut weights);
+        rt::local!(weights, JsonObject);
+        JsonObject::ctor(weights);
+        let _weights = rt::guard(weights);
         let mut i: usize = 0;
         while i < vector_Generator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
-                &raw mut weights,
+                weights,
                 string::to_string_view(Component::name(*vector_Generator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
@@ -548,7 +548,7 @@ impl WeightedSelector_Generator {
                 ret,
                 string_view { __data_: c"weights".as_ptr(), __size_: 7 },
                 string::to_string_view({
-                    JsonObject::ToString(t_1.p(), &raw const weights);
+                    JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
             )
@@ -560,13 +560,13 @@ impl WeightedSelector_Generator {
 impl WeightedSelector_Mutator {
     #[inline]
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) {
-        let mut weights = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut weights);
-        let _weights = rt::guard(&raw mut weights);
+        rt::local!(weights, JsonObject);
+        JsonObject::ctor(weights);
+        let _weights = rt::guard(weights);
         let mut i: usize = 0;
         while i < vector_Mutator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
-                &raw mut weights,
+                weights,
                 string::to_string_view(Component::name(*vector_Mutator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
@@ -583,7 +583,7 @@ impl WeightedSelector_Mutator {
                 ret,
                 string_view { __data_: c"weights".as_ptr(), __size_: 7 },
                 string::to_string_view({
-                    JsonObject::ToString(t_1.p(), &raw const weights);
+                    JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
             )

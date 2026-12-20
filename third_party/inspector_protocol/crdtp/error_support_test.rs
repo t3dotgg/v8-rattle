@@ -68,12 +68,12 @@ impl ErrorSupportTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut errors = rt::room!(ErrorSupport);
-        ErrorSupport::ctor(&raw mut errors);
-        let _errors = rt::guard(&raw mut errors);
+        rt::local!(errors, ErrorSupport);
+        ErrorSupport::ctor(errors);
+        let _errors = rt::guard(errors);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ErrorSupport::Errors(&raw const errors).empty()),
+                assertion_result: AssertionResult::new_bool_0(ErrorSupport::Errors(errors).empty()),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -203,39 +203,39 @@ impl ErrorSupportTest_Nesting_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut errors = rt::room!(ErrorSupport);
-        ErrorSupport::ctor(&raw mut errors);
-        let _errors = rt::guard(&raw mut errors);
+        rt::local!(errors, ErrorSupport);
+        ErrorSupport::ctor(errors);
+        let _errors = rt::guard(errors);
         // Enter field foo, inter element at index 42, enter field bar, and encounter
         // an error there ("something wrong").
-        ErrorSupport::Push(&raw mut errors);
-        ErrorSupport::SetName(&raw mut errors, c"foo".as_ptr());
-        ErrorSupport::Push(&raw mut errors);
-        ErrorSupport::SetIndex(&raw mut errors, 42);
-        ErrorSupport::Push(&raw mut errors);
-        ErrorSupport::SetName(&raw mut errors, c"bar_sibling".as_ptr());
-        ErrorSupport::SetName(&raw mut errors, c"bar".as_ptr());
-        ErrorSupport::AddError(&raw mut errors, c"something wrong".as_ptr());
-        ErrorSupport::Pop(&raw mut errors);
-        ErrorSupport::Pop(&raw mut errors);
+        ErrorSupport::Push(errors);
+        ErrorSupport::SetName(errors, c"foo".as_ptr());
+        ErrorSupport::Push(errors);
+        ErrorSupport::SetIndex(errors, 42);
+        ErrorSupport::Push(errors);
+        ErrorSupport::SetName(errors, c"bar_sibling".as_ptr());
+        ErrorSupport::SetName(errors, c"bar".as_ptr());
+        ErrorSupport::AddError(errors, c"something wrong".as_ptr());
+        ErrorSupport::Pop(errors);
+        ErrorSupport::Pop(errors);
         // The common case is actually that we'll enter some field, set the name
         // or index, and leave without ever producing an error.
-        ErrorSupport::Push(&raw mut errors);
-        ErrorSupport::SetName(&raw mut errors, c"no_error_here".as_ptr());
-        ErrorSupport::Pop(&raw mut errors);
-        ErrorSupport::Push(&raw mut errors);
-        ErrorSupport::SetName(&raw mut errors, c"bang".as_ptr());
-        ErrorSupport::AddError(&raw mut errors, c"one last error".as_ptr());
-        ErrorSupport::Pop(&raw mut errors);
-        ErrorSupport::Pop(&raw mut errors);
-        let mut out = rt::room!(string);
+        ErrorSupport::Push(errors);
+        ErrorSupport::SetName(errors, c"no_error_here".as_ptr());
+        ErrorSupport::Pop(errors);
+        ErrorSupport::Push(errors);
+        ErrorSupport::SetName(errors, c"bang".as_ptr());
+        ErrorSupport::AddError(errors, c"one last error".as_ptr());
+        ErrorSupport::Pop(errors);
+        ErrorSupport::Pop(errors);
+        rt::local!(out, string);
         string::ctor___wrap_iter_const_u8_ptr_0(
-            &raw mut out,
-            ErrorSupport::Errors(&raw const errors).begin(),
-            ErrorSupport::Errors(&raw const errors).end(),
+            out,
+            ErrorSupport::Errors(errors).begin(),
+            ErrorSupport::Errors(errors).end(),
             rt::zeroed!(allocator_i8),
         );
-        let _out = rt::guard(&raw mut out);
+        let _out = rt::guard(out);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_bf0b1(
@@ -243,7 +243,7 @@ impl ErrorSupportTest_Nesting_Test {
                 c"\"foo.42.bar: something wrong; foo.bang: one last error\"".as_ptr(),
                 c"out".as_ptr(),
                 c"foo.42.bar: something wrong; foo.bang: one last error".as_ptr() as *const [i8; 54],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

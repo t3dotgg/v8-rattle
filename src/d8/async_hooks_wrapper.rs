@@ -287,9 +287,9 @@ impl AsyncHooks {
 
     pub unsafe fn CreateHook(this: *mut Self, info: *const FunctionCallbackInfo_Value) -> Local_Object {
         let v8_isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, v8_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, v8_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         if Isolate::IsExecutionTerminating(v8_isolate) {
             return Local_Object::new();
         }
@@ -303,9 +303,9 @@ impl AsyncHooks {
         let mut wrap = make_shared_AsyncHooksWrap_Isolate_ptr_ref_0(v8_isolate);
         let _wrap = rt::guard(&raw mut wrap);
         let fn_obj: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_isolate);
+        let _try_catch = rt::guard(try_catch);
         let init_maybe_func = Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const fn_obj),
             currentContext,
@@ -321,7 +321,7 @@ impl AsyncHooks {
         {
             AsyncHooksWrap::set_init_function(wrap.op_arrow(), init_func.As_Function());
         } else {
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         }
         let before_maybe_func = Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const fn_obj),
@@ -338,7 +338,7 @@ impl AsyncHooks {
         {
             AsyncHooksWrap::set_before_function(wrap.op_arrow(), before_func.As_Function());
         } else {
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         }
         let after_maybe_func = Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const fn_obj),
@@ -355,7 +355,7 @@ impl AsyncHooks {
         {
             AsyncHooksWrap::set_after_function(wrap.op_arrow(), after_func.As_Function());
         } else {
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         }
         let promiseResolve_maybe_func = Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const fn_obj),
@@ -372,7 +372,7 @@ impl AsyncHooks {
         {
             AsyncHooksWrap::set_promiseResolve_function(wrap.op_arrow(), promiseResolve_func.As_Function());
         } else {
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         }
         let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&PersistentBase_ObjectTemplate::Get(
@@ -393,7 +393,7 @@ impl AsyncHooks {
             Local_Data::new_Value(Utils::ToLocal_DirectHandle_Object(managed)),
         );
         vector_shared_ptr_AsyncHooksWrap::push_back(&raw mut (*this).async_wraps_, &raw mut wrap);
-        EscapableHandleScope::Escape_Object(&raw mut handle_scope, obj)
+        EscapableHandleScope::Escape_Object(handle_scope, obj)
     }
 
     pub unsafe fn ShellPromiseHook(type_: PromiseHookType, promise: Local_Promise, parent: Local_Value) {
@@ -411,10 +411,10 @@ impl AsyncHooks {
             exception = direct_handle_Object(crate::src::execution::isolate::Isolate::exception(i_isolate), i_isolate);
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
-            TryCatch::SetVerbose(&raw mut try_catch, true);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_isolate);
+            let _try_catch = rt::guard(try_catch);
+            TryCatch::SetVerbose(try_catch, true);
             let currentContext = Isolate::GetCurrentContext(v8_isolate);
             if type_ == promise_hook_type::kInit {
                 (*hooks).current_async_id = (*hooks).current_async_id + 1.0;
@@ -491,14 +491,14 @@ impl AsyncHooks {
                         );
                         let _wrap = rt::guard(&raw mut wrap);
                         Self::PromiseHookDispatch(type_, promise, parent, wrap.op_deref(), hooks);
-                        if TryCatch::HasCaught(&raw const try_catch) {
+                        if TryCatch::HasCaught(try_catch) {
                             break;
                         }
                     }
                     i = i.wrapping_add(1);
                 }
-                if TryCatch::HasCaught(&raw const try_catch) {
-                    Shell::ReportException(v8_isolate, &raw const try_catch);
+                if TryCatch::HasCaught(try_catch) {
+                    Shell::ReportException(v8_isolate, try_catch);
                 }
             }
         }

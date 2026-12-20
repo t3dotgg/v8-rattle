@@ -8,7 +8,7 @@ use crate::include::cppgc::heap::{Heap_MarkingType, Heap_SweepingType, heap_mark
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
-use crate::include::cppgc::visitor::{Visitor, Visitor_Key};
+use crate::include::cppgc::visitor::{Visitor, Visitor_Key, Visitor_TYPE_INFO};
 use crate::include::v8_traced_handle::{
     TracedReferenceBase, TracedReference_Object, TracedReference_ObjectTemplate, TracedReference_PrimitiveArray,
 };
@@ -94,6 +94,9 @@ impl CppHeap {
     pub unsafe fn new() -> Self { Self { vptr: &raw const CppHeap_VTABLE.0.0.slots as *const rt::Table } }
 }
 
+pub static JSVisitor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v89JSVisitorE", Visitor_TYPE_INFO.p()));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSVisitor {
@@ -137,7 +140,7 @@ pub struct JSVisitor_vtable {
 
 pub static JSVisitor_VTABLE: rt::Const<(rt::VTable<JSVisitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: JSVisitor_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: JSVisitor_vtable {
         destroy: JSVisitor::dtor,
         delete: |p0| unsafe {

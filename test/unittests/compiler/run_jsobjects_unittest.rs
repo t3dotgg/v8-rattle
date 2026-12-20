@@ -76,20 +76,20 @@ impl RunJSObjectsTest_ArgumentsMapped_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function(a) { return arguments; })".as_ptr(),
             0,
         );
         let arguments = DirectHandle_JSAny::new_JSAny(Cast_JSAny_Object_Handle(
             FunctionTester::Call_Handle_Object_f92c(
-                &raw mut T,
-                FunctionTester::NewNumber(&raw mut T, 19.0),
-                FunctionTester::NewNumber(&raw mut T, 23.0),
-                FunctionTester::NewNumber(&raw mut T, 42.0),
-                FunctionTester::NewNumber(&raw mut T, 65.0),
+                T,
+                FunctionTester::NewNumber(T, 19.0),
+                FunctionTester::NewNumber(T, 23.0),
+                FunctionTester::NewNumber(T, 42.0),
+                FunctionTester::NewNumber(T, 65.0),
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
@@ -107,12 +107,12 @@ impl RunJSObjectsTest_ArgumentsMapped_Test {
             c"Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(Isolate::factory(
-            T.isolate,
+            (*T).isolate,
         )
             as *mut FactoryBase_Factory));
         let length = DirectHandle_Object::new_Object(
             Object::GetProperty_Isolate_ptr(
-                T.isolate,
+                (*T).isolate,
                 arguments,
                 DirectHandle_Name::new_String__DirectHandle_String_(l),
             )
@@ -218,20 +218,20 @@ impl RunJSObjectsTest_ArgumentsUnmapped_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function(a) { 'use strict'; return arguments; })".as_ptr(),
             0,
         );
         let arguments = DirectHandle_JSAny::new_JSAny(Cast_JSAny_Object_Handle(
             FunctionTester::Call_Handle_Object_f92c(
-                &raw mut T,
-                FunctionTester::NewNumber(&raw mut T, 19.0),
-                FunctionTester::NewNumber(&raw mut T, 23.0),
-                FunctionTester::NewNumber(&raw mut T, 42.0),
-                FunctionTester::NewNumber(&raw mut T, 65.0),
+                T,
+                FunctionTester::NewNumber(T, 19.0),
+                FunctionTester::NewNumber(T, 23.0),
+                FunctionTester::NewNumber(T, 42.0),
+                FunctionTester::NewNumber(T, 65.0),
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
@@ -249,12 +249,12 @@ impl RunJSObjectsTest_ArgumentsUnmapped_Test {
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(Isolate::factory(
-            T.isolate,
+            (*T).isolate,
         )
             as *mut FactoryBase_Factory));
         let length = DirectHandle_Object::new_Object(
             Object::GetProperty_Isolate_ptr(
-                T.isolate,
+                (*T).isolate,
                 arguments,
                 DirectHandle_Name::new_String__DirectHandle_String_(l),
             )
@@ -360,20 +360,20 @@ impl RunJSObjectsTest_ArgumentsRest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function(a, ...args) { return args; })".as_ptr(),
             0,
         );
         let arguments = DirectHandle_JSAny::new_JSAny(Cast_JSAny_Object_Handle(
             FunctionTester::Call_Handle_Object_f92c(
-                &raw mut T,
-                FunctionTester::NewNumber(&raw mut T, 19.0),
-                FunctionTester::NewNumber(&raw mut T, 23.0),
-                FunctionTester::NewNumber(&raw mut T, 42.0),
-                FunctionTester::NewNumber(&raw mut T, 65.0),
+                T,
+                FunctionTester::NewNumber(T, 19.0),
+                FunctionTester::NewNumber(T, 23.0),
+                FunctionTester::NewNumber(T, 42.0),
+                FunctionTester::NewNumber(T, 65.0),
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
@@ -391,12 +391,12 @@ impl RunJSObjectsTest_ArgumentsRest_Test {
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(Isolate::factory(
-            T.isolate,
+            (*T).isolate,
         )
             as *mut FactoryBase_Factory));
         let length = DirectHandle_Object::new_Object(
             Object::GetProperty_Isolate_ptr(
-                T.isolate,
+                (*T).isolate,
                 arguments,
                 DirectHandle_Name::new_String__DirectHandle_String_(l),
             )

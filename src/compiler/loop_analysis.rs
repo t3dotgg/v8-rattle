@@ -757,7 +757,7 @@ impl LoopFinder {
             &mut TFGraph::NodeCount(graph),
             &mut TFGraph::zone(graph),
         );
-        rt::large!(finder, LoopFinderImpl);
+        rt::local!(finder, LoopFinderImpl);
         LoopFinderImpl::ctor(finder, graph, loop_tree, tick_counter, zone);
         let _finder = rt::guard(finder);
         LoopFinderImpl::Run(finder);

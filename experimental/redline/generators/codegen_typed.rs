@@ -547,12 +547,12 @@ impl CodeGen {
                         return id as *mut Expression;
                     }
                 }
-                rt::large!(nested, GenContext);
+                rt::local!(nested, GenContext);
                 GenContext::Nested(nested, (*this).ctx_, true, true, false, false);
                 let _nested = rt::guard(nested);
-                let mut params = rt::room!(vector_Expression_ptr);
+                rt::local!(params, vector_Expression_ptr);
                 Self::Parameters(
-                    &raw mut params,
+                    params,
                     this,
                     nested,
                     (*spec_).min,
@@ -560,7 +560,7 @@ impl CodeGen {
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
-                let _params = rt::guard(&raw mut params);
+                let _params = rt::guard(params);
                 let mut inner = Self::new(nested);
                 let callback = ArrowExpr(
                     t,
@@ -568,7 +568,7 @@ impl CodeGen {
                     Self::Expression(&raw mut inner, 2),
                     false,
                 );
-                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, &raw mut params);
+                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, params);
                 return callback as *mut Expression;
             }
             arg_kind::kOptions => {
@@ -576,32 +576,32 @@ impl CodeGen {
                 if bag.is_null() {
                     return Self::ObjectLiteral(this, depth);
                 }
-                let mut chosen = rt::room!(vector_bool);
-                vector_bool::ctor_bool_ref(&raw mut chosen, vector_OptionKey::size(&raw const (*bag).keys), &false);
-                let _chosen = rt::guard(&raw mut chosen);
+                rt::local!(chosen, vector_bool);
+                vector_bool::ctor_bool_ref(chosen, vector_OptionKey::size(&raw const (*bag).keys), &false);
+                let _chosen = rt::guard(chosen);
                 let mut count: i32 = 0;
                 let mut i: usize = 0;
-                while i < vector_bool::size(&raw const chosen) {
+                while i < vector_bool::size(chosen) {
                     if (*vector_OptionKey::op_index(&raw const (*bag).keys, i)).required
                         || Random::Chance(r, Tunable::call(kArgumentOptionKeyChance.p()))
                     {
-                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut chosen, i), true);
+                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(chosen, i), true);
                         count = count.wrapping_add(1);
                     }
                     i = i.wrapping_add(1);
                 }
-                while count < (*bag).min_keys && count < vector_bool::size(&raw const chosen) as i32 {
-                    let mut i = Random::Index(r, vector_bool::size(&raw const chosen));
-                    if !vector_bool::op_index(&raw mut chosen, i).to_bool() {
-                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut chosen, i), true);
+                while count < (*bag).min_keys && count < vector_bool::size(chosen) as i32 {
+                    let mut i = Random::Index(r, vector_bool::size(chosen));
+                    if !vector_bool::op_index(chosen, i).to_bool() {
+                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(chosen, i), true);
                         count = count.wrapping_add(1);
                     }
                 }
                 let mut properties = vector_Node_ptr::new();
                 let _properties = rt::guard(&raw mut properties);
                 let mut i: usize = 0;
-                while i < vector_bool::size(&raw const chosen) {
-                    if vector_bool::op_index(&raw mut chosen, i).to_bool() {
+                while i < vector_bool::size(chosen) {
+                    if vector_bool::op_index(chosen, i).to_bool() {
                         vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
                             &raw mut properties,
                             &mut (Prop(
@@ -800,13 +800,13 @@ impl CodeGen {
                 };
             }
         }
-        let mut constructors = rt::room!(vector_const_BuiltinGlobal_ptr);
-        Environment::ConstructorsOf(&raw mut constructors, Self::env(this), type_);
-        let _constructors = rt::guard(&raw mut constructors);
-        if vector_const_BuiltinGlobal_ptr::empty(&raw const constructors) {
+        rt::local!(constructors, vector_const_BuiltinGlobal_ptr);
+        Environment::ConstructorsOf(constructors, Self::env(this), type_);
+        let _constructors = rt::guard(constructors);
+        if vector_const_BuiltinGlobal_ptr::empty(constructors) {
             return std::ptr::null_mut::<Expression>();
         }
-        let g: *const BuiltinGlobal = *Random::Pick_const_BuiltinGlobal_ptr(r, &raw mut constructors);
+        let g: *const BuiltinGlobal = *Random::Pick_const_BuiltinGlobal_ptr(r, constructors);
         if (*g).params.empty() {
             let f = BuiltinFunction {
                 name: (*g).name,

@@ -43,9 +43,9 @@ impl WasmModuleSourceMap {
             return;
         }
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_isolate);
+        let _try_catch = rt::guard(try_catch);
         let context = Context::New(
             v8_isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),

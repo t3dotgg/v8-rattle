@@ -290,12 +290,12 @@ impl SamplingHeapProfiler {
         let mut node: *mut SamplingHeapProfiler_AllocationNode = &raw mut (*this).profile_root_;
         let mut stack = vector_Tagged_SharedFunctionInfo::new();
         let _stack = rt::guard(&raw mut stack);
-        let mut frame_it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut frame_it, (*this).isolate_);
+        rt::local!(frame_it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(frame_it, (*this).isolate_);
         let mut frames_captured: i32 = 0;
         let mut found_arguments_marker_frames: bool = false;
-        while !JavaScriptStackFrameIterator::done(&raw const frame_it) && frames_captured < (*this).stack_depth_ {
-            let frame = JavaScriptStackFrameIterator::frame(&raw const frame_it);
+        while !JavaScriptStackFrameIterator::done(frame_it) && frames_captured < (*this).stack_depth_ {
+            let frame = JavaScriptStackFrameIterator::frame(frame_it);
             // If we are materializing objects during deoptimization, inlined
             // closures may not yet be materialized, and this includes the
             // closure on the stack. Skip over any such frames (they'll be
@@ -311,7 +311,7 @@ impl SamplingHeapProfiler {
             } else {
                 found_arguments_marker_frames = true;
             }
-            JavaScriptStackFrameIterator::Advance(&raw mut frame_it);
+            JavaScriptStackFrameIterator::Advance(frame_it);
         }
         if frames_captured == 0 {
             let mut name: *const i8 = std::ptr::null::<i8>();
@@ -451,9 +451,9 @@ impl SamplingHeapProfiler {
         }
         // Entries are keyed by (size, interval). Scale each with its own interval,
         // then merge by size for the public per-size Allocation output.
-        let mut per_size = rt::room!(map_usize_u32);
-        map_usize_u32::ctor(&raw mut per_size);
-        let _per_size = rt::guard(&raw mut per_size);
+        rt::local!(per_size, map_usize_u32);
+        map_usize_u32::ctor(per_size);
+        let _per_size = rt::guard(per_size);
         let range_1: *mut map_pair_usize_usize_u32 = &raw mut (*node).allocations_;
         let mut begin_1 = map_pair_usize_usize_u32::begin(range_1);
         let end_1 = map_pair_usize_usize_u32::end(range_1);
@@ -465,12 +465,12 @@ impl SamplingHeapProfiler {
             let size: *const usize = get_0_usize_usize(parts_2);
             let interval: *const usize = get_1_usize_usize(parts_2);
             let v_1 = Self::ScaleSample(this, *size, *count, *interval).count;
-            let p_2 = map_usize_u32::op_index(&raw mut per_size, size);
+            let p_2 = map_usize_u32::op_index(per_size, size);
             *p_2 = (*p_2).wrapping_add(v_1);
             __map_iterator_fc60::op_inc(&raw mut begin_1);
         }
-        let mut begin_2 = map_usize_u32::begin(&raw mut per_size);
-        let end_2 = map_usize_u32::end(&raw mut per_size);
+        let mut begin_2 = map_usize_u32::begin(per_size);
+        let end_2 = map_usize_u32::end(per_size);
         while op_ne___map_iterator_d489_ref(begin_2, end_2) {
             let parts_3: *const pair_const_usize_u32 = __map_iterator_d489::op_deref(&raw const begin_2);
             let size: *const usize = get_0_const_usize_u32(parts_3);
@@ -530,15 +530,15 @@ impl SamplingHeapProfiler {
         }
         // To resolve positions to line/column numbers, we will need to look up
         // scripts. Build a map to allow fast mapping from script id to script.
-        let mut scripts = rt::room!(map_i32_Handle_Script);
-        map_i32_Handle_Script::ctor(&raw mut scripts);
-        let _scripts = rt::guard(&raw mut scripts);
+        rt::local!(scripts, map_i32_Handle_Script);
+        map_i32_Handle_Script::ctor(scripts);
+        let _scripts = rt::guard(scripts);
         {
-            rt::large!(iterator, Script_Iterator_);
+            rt::local!(iterator, Script_Iterator_);
             Script_Iterator_::ctor(iterator, (*this).isolate_);
             let mut script = Script_Iterator_::Next(iterator);
             while !script.base.is_null() {
-                *map_i32_Handle_Script::op_index(&raw mut scripts, &mut Script::id(script.op_arrow())) =
+                *map_i32_Handle_Script::op_index(scripts, &mut Script::id(script.op_arrow())) =
                     handle_Script(script, (*this).isolate_);
                 script = Script_Iterator_::Next(iterator);
             }
@@ -547,7 +547,7 @@ impl SamplingHeapProfiler {
             rt::operator_new(size_of::<AllocationProfile>()) as *mut AllocationProfile,
             AllocationProfile::new(),
         );
-        Self::TranslateAllocationNode(this, profile, &raw mut (*this).profile_root_, &raw const scripts);
+        Self::TranslateAllocationNode(this, profile, &raw mut (*this).profile_root_, scripts);
         {
             rt::temp!(t_2, vector_Sample);
             Self::BuildSamples(t_2.p(), this);

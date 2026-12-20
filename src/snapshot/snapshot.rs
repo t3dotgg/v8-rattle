@@ -203,7 +203,7 @@ impl Snapshot {
     }
 
     pub unsafe fn VersionIsValid(data: *const StartupData) -> bool {
-        rt::large!(version, [i8; 64]);
+        rt::local!(version, [i8; 64]);
         rt::memset_inline(version as *mut rt::c_void, 0i32, SnapshotImpl::kVersionStringLength as usize);
         let _cmp = CmpLTImpl_u32_u32(
             SnapshotImpl::kVersionStringOffset + SnapshotImpl::kVersionStringLength,
@@ -230,20 +230,20 @@ impl Snapshot {
         let startup_data = SnapshotImpl::ExtractStartupData(blob);
         let read_only_data = SnapshotImpl::ExtractReadOnlyData(blob);
         let shared_heap_data = SnapshotImpl::ExtractSharedHeapData(blob);
-        let mut startup_snapshot_data = rt::room!(SnapshotData);
-        MaybeDecompress(&raw mut startup_snapshot_data, isolate, startup_data);
-        let _startup_snapshot_data = rt::guard(&raw mut startup_snapshot_data);
-        let mut read_only_snapshot_data = rt::room!(SnapshotData);
-        MaybeDecompress(&raw mut read_only_snapshot_data, isolate, read_only_data);
-        let _read_only_snapshot_data = rt::guard(&raw mut read_only_snapshot_data);
-        let mut shared_heap_snapshot_data = rt::room!(SnapshotData);
-        MaybeDecompress(&raw mut shared_heap_snapshot_data, isolate, shared_heap_data);
-        let _shared_heap_snapshot_data = rt::guard(&raw mut shared_heap_snapshot_data);
+        rt::local!(startup_snapshot_data, SnapshotData);
+        MaybeDecompress(startup_snapshot_data, isolate, startup_data);
+        let _startup_snapshot_data = rt::guard(startup_snapshot_data);
+        rt::local!(read_only_snapshot_data, SnapshotData);
+        MaybeDecompress(read_only_snapshot_data, isolate, read_only_data);
+        let _read_only_snapshot_data = rt::guard(read_only_snapshot_data);
+        rt::local!(shared_heap_snapshot_data, SnapshotData);
+        MaybeDecompress(shared_heap_snapshot_data, isolate, shared_heap_data);
+        let _shared_heap_snapshot_data = rt::guard(shared_heap_snapshot_data);
         Isolate::InitWithSnapshot(
             isolate,
-            &raw mut startup_snapshot_data,
-            &raw mut read_only_snapshot_data,
-            &raw mut shared_heap_snapshot_data,
+            startup_snapshot_data,
+            read_only_snapshot_data,
+            shared_heap_snapshot_data,
             Self::ExtractRehashability(blob),
         )
     }
@@ -260,12 +260,12 @@ impl Snapshot {
         let blob = Isolate::snapshot_blob(isolate);
         let can_rehash = Self::ExtractRehashability(blob);
         let context_data = SnapshotImpl::ExtractContextData(blob, context_index as u32);
-        let mut snapshot_data = rt::room!(SnapshotData);
-        MaybeDecompress(&raw mut snapshot_data, isolate, context_data);
-        let _snapshot_data = rt::guard(&raw mut snapshot_data);
+        rt::local!(snapshot_data, SnapshotData);
+        MaybeDecompress(snapshot_data, isolate, context_data);
+        let _snapshot_data = rt::guard(snapshot_data);
         ContextDeserializer::DeserializeContext(
             isolate,
-            &raw const snapshot_data,
+            snapshot_data,
             context_index,
             can_rehash,
             global_proxy,
@@ -280,10 +280,10 @@ impl Snapshot {
             let mut sfis_to_clear = vector_Handle_SharedFunctionInfo::new();
             let _sfis_to_clear = rt::guard(&raw mut sfis_to_clear);
             {
-                let mut it = rt::room!(HeapObjectIterator);
-                HeapObjectIterator::ctor(&raw mut it, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
-                let _it = rt::guard(&raw mut it);
-                let mut o = HeapObjectIterator::Next(&raw mut it);
+                rt::local!(it, HeapObjectIterator);
+                HeapObjectIterator::ctor(it, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
+                let _it = rt::guard(it);
+                let mut o = HeapObjectIterator::Next(it);
                 while !o.is_null() {
                     'next: {
                         if clear_recompilable_data && IsSharedFunctionInfo_Tagged_HeapObject(o) {
@@ -325,7 +325,7 @@ impl Snapshot {
                             }
                         }
                     }
-                    o = HeapObjectIterator::Next(&raw mut it);
+                    o = HeapObjectIterator::Next(it);
                 }
             }
             // Clear the cached js-to-wasm wrappers.
@@ -349,10 +349,10 @@ impl Snapshot {
         }
         // Clear JSFunctions.
         {
-            let mut it = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut it, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
-            let _it_2 = rt::guard(&raw mut it);
-            let mut o = HeapObjectIterator::Next(&raw mut it);
+            rt::local!(it, HeapObjectIterator);
+            HeapObjectIterator::ctor(it, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
+            let _it_2 = rt::guard(it);
+            let mut o = HeapObjectIterator::Next(it);
             while !o.is_null() {
                 'next: {
                     if !IsJSFunction_Tagged_HeapObject(o) {
@@ -393,7 +393,7 @@ impl Snapshot {
                         );
                     }
                 }
-                o = HeapObjectIterator::Next(&raw mut it);
+                o = HeapObjectIterator::Next(it);
             }
         }
         // PendingOptimizeTable also contains BytecodeArray, we need to clear the
@@ -413,10 +413,10 @@ impl Snapshot {
             // wrapper. A tiered-up wrapper would have to be replaced with a generic
             // wrapper which isn't supported. For asm.js there also isn't any support
             // for the generic wrapper at all.
-            let mut it = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut it, Isolate::heap(isolate), HeapObjectIterator::kFilterUnreachable);
-            let _it_3 = rt::guard(&raw mut it);
-            let mut o = HeapObjectIterator::Next(&raw mut it);
+            rt::local!(it, HeapObjectIterator);
+            HeapObjectIterator::ctor(it, Isolate::heap(isolate), HeapObjectIterator::kFilterUnreachable);
+            let _it_3 = rt::guard(it);
+            let mut o = HeapObjectIterator::Next(it);
             while !o.is_null() {
                 if IsJSFunction_Tagged_HeapObject(o) {
                     let fun = Cast_JSFunction_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug());
@@ -427,7 +427,7 @@ impl Snapshot {
                         rt::fatal!(V8_Fatal, c"Exported WebAssembly functions are not supported in snapshots");
                     }
                 }
-                o = HeapObjectIterator::Next(&raw mut it);
+                o = HeapObjectIterator::Next(it);
             }
         }
     }
@@ -445,27 +445,27 @@ impl Snapshot {
         {
             let safepoint_kind: SafepointKind =
                 if Isolate::has_shared_space(isolate) { safepoint_kind::kGlobal } else { safepoint_kind::kIsolate };
-            let mut safepoint_scope = rt::room!(SafepointScope);
-            SafepointScope::ctor(&raw mut safepoint_scope, isolate, safepoint_kind);
-            let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+            rt::local!(safepoint_scope, SafepointScope);
+            SafepointScope::ctor(safepoint_scope, isolate, safepoint_kind);
+            let _safepoint_scope = rt::guard(safepoint_scope);
             let no_gc = DisallowGarbageCollection::new();
             let flags = Flags_SerializerFlag_u32::new(
                 (Self::kAllowUnknownExternalReferencesForTesting as i32
                     | Self::kAllowActiveIsolateForTesting as i32
                     | Self::kReconstructReadOnlyAndSharedObjectCachesForTesting as i32) as u32,
             );
-            let mut contexts = rt::room!(vector_Tagged_Context);
+            rt::local!(contexts, vector_Tagged_Context);
             vector_Tagged_Context::ctor(
-                &raw mut contexts,
+                contexts,
                 initializer_list_Tagged_Context {
                     __begin_: &[default_context.op_deref()] as *const [Tagged_Context; 1] as *const Tagged_Context,
                     __size_: 1,
                 },
             );
-            let _contexts = rt::guard(&raw mut contexts);
-            let mut callbacks = rt::room!(vector_SerializeEmbedderFieldsCallback);
+            let _contexts = rt::guard(contexts);
+            rt::local!(callbacks, vector_SerializeEmbedderFieldsCallback);
             vector_SerializeEmbedderFieldsCallback::ctor(
-                &raw mut callbacks,
+                callbacks,
                 initializer_list_SerializeEmbedderFieldsCallback {
                     __begin_: &[SerializeEmbedderFieldsCallback::new(
                         SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -476,15 +476,8 @@ impl Snapshot {
                     __size_: 1,
                 },
             );
-            let _callbacks = rt::guard(&raw mut callbacks);
-            serialized_data = Self::Create(
-                isolate,
-                &raw mut contexts,
-                &raw const callbacks,
-                &raw const safepoint_scope,
-                &raw const no_gc,
-                flags,
-            );
+            let _callbacks = rt::guard(callbacks);
+            serialized_data = Self::Create(isolate, contexts, callbacks, safepoint_scope, &raw const no_gc, flags);
             unique_ptr_const_i8_array::reset_const_i8_ptr_0(&raw mut auto_delete_serialized_data, serialized_data.data);
         }
         // The shared heap is verified on Heap teardown, which performs a global
@@ -590,13 +583,13 @@ impl Snapshot {
         let mut ro_ms: f64 = 0.0;
         let mut startup_ms: f64 = 0.0;
         let mut shared_heap_ms: f64 = 0.0;
-        let mut context_ms = rt::room!(vector_f64);
-        vector_f64::ctor_f64_ref(&raw mut context_ms, num_contexts as usize, &0.0);
-        let _context_ms = rt::guard(&raw mut context_ms);
+        rt::local!(context_ms, vector_f64);
+        vector_f64::ctor_f64_ref(context_ms, num_contexts as usize, &0.0);
+        let _context_ms = rt::guard(context_ms);
         if profile {
             ElapsedTimer::Start(&raw mut timer);
         }
-        rt::large!(read_only_serializer, ReadOnlySerializer);
+        rt::local!(read_only_serializer, ReadOnlySerializer);
         ReadOnlySerializer::ctor(read_only_serializer, isolate, flags);
         let _read_only_serializer = rt::guard(read_only_serializer);
         ReadOnlySerializer::Serialize(read_only_serializer);
@@ -605,13 +598,13 @@ impl Snapshot {
         }
         // TODO(v8:6593): generalize rehashing, and remove this flag.
         let mut can_be_rehashed = RootsSerializer::can_be_rehashed(read_only_serializer as *const RootsSerializer);
-        rt::large!(shared_heap_serializer, SharedHeapSerializer);
+        rt::local!(shared_heap_serializer, SharedHeapSerializer);
         SharedHeapSerializer::ctor(shared_heap_serializer, isolate, flags);
         let _shared_heap_serializer = rt::guard(shared_heap_serializer);
         if profile {
             ElapsedTimer::Restart(&raw mut timer);
         }
-        rt::large!(startup_serializer, StartupSerializer);
+        rt::local!(startup_serializer, StartupSerializer);
         StartupSerializer::ctor(startup_serializer, isolate, flags, shared_heap_serializer);
         let _startup_serializer = rt::guard(startup_serializer);
         StartupSerializer::SerializeStrongReferences(startup_serializer, no_gc);
@@ -628,7 +621,7 @@ impl Snapshot {
             if profile {
                 ElapsedTimer::Restart(&raw mut timer);
             }
-            rt::large!(context_serializer, ContextSerializer);
+            rt::local!(context_serializer, ContextSerializer);
             ContextSerializer::ctor(
                 context_serializer,
                 isolate,
@@ -643,7 +636,7 @@ impl Snapshot {
             SnapshotData::ctor(p_2, context_serializer as *const Serializer);
             vector_SnapshotData_ptr::push_back(&raw mut context_snapshots, &mut { p_2 });
             if profile {
-                *vector_f64::op_index(&raw mut context_ms, i as usize) =
+                *vector_f64::op_index(context_ms, i as usize) =
                     TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             }
             if (*v8_flags.p()).serialization_statistics.to_bool() {
@@ -698,36 +691,36 @@ impl Snapshot {
         if profile {
             ElapsedTimer::Restart(&raw mut timer);
         }
-        let mut read_only_snapshot = rt::room!(SnapshotData);
-        SnapshotData::ctor(&raw mut read_only_snapshot, read_only_serializer as *const Serializer);
-        let _read_only_snapshot = rt::guard(&raw mut read_only_snapshot);
+        rt::local!(read_only_snapshot, SnapshotData);
+        SnapshotData::ctor(read_only_snapshot, read_only_serializer as *const Serializer);
+        let _read_only_snapshot = rt::guard(read_only_snapshot);
         if profile {
             ro_ms += TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             ElapsedTimer::Restart(&raw mut timer);
         }
-        let mut shared_heap_snapshot = rt::room!(SnapshotData);
-        SnapshotData::ctor(&raw mut shared_heap_snapshot, shared_heap_serializer as *const Serializer);
-        let _shared_heap_snapshot = rt::guard(&raw mut shared_heap_snapshot);
+        rt::local!(shared_heap_snapshot, SnapshotData);
+        SnapshotData::ctor(shared_heap_snapshot, shared_heap_serializer as *const Serializer);
+        let _shared_heap_snapshot = rt::guard(shared_heap_snapshot);
         if profile {
             shared_heap_ms += TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             ElapsedTimer::Restart(&raw mut timer);
         }
-        let mut startup_snapshot = rt::room!(SnapshotData);
-        SnapshotData::ctor(&raw mut startup_snapshot, startup_serializer as *const Serializer);
-        let _startup_snapshot = rt::guard(&raw mut startup_snapshot);
+        rt::local!(startup_snapshot, SnapshotData);
+        SnapshotData::ctor(startup_snapshot, startup_serializer as *const Serializer);
+        let _startup_snapshot = rt::guard(startup_snapshot);
         if profile {
             startup_ms += TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             PrintF(
                 c"[Serializing read-only space (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::RawData(&raw const read_only_snapshot).length(), ro_ms),
+                rt::va!(SnapshotData::RawData(read_only_snapshot).length(), ro_ms),
             );
             PrintF(
                 c"[Serializing isolate (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::RawData(&raw const startup_snapshot).length(), startup_ms),
+                rt::va!(SnapshotData::RawData(startup_snapshot).length(), startup_ms),
             );
             PrintF(
                 c"[Serializing shared heap (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::RawData(&raw const shared_heap_snapshot).length(), shared_heap_ms),
+                rt::va!(SnapshotData::RawData(shared_heap_snapshot).length(), shared_heap_ms),
             );
             for i in 0..num_contexts {
                 PrintF(
@@ -739,15 +732,15 @@ impl Snapshot {
                             i as usize
                         ))
                         .length(),
-                        *vector_f64::op_index(&raw mut context_ms, i as usize)
+                        *vector_f64::op_index(context_ms, i as usize)
                     ),
                 );
             }
         }
         let result = SnapshotImpl::CreateSnapshotBlob(
-            &raw const startup_snapshot,
-            &raw const read_only_snapshot,
-            &raw const shared_heap_snapshot,
+            startup_snapshot,
+            read_only_snapshot,
+            shared_heap_snapshot,
             &raw const context_snapshots,
             can_be_rehashed,
         );
@@ -1030,7 +1023,7 @@ impl SnapshotImpl {
 
     pub unsafe fn CheckVersion(data: *const StartupData) {
         if !Snapshot::VersionIsValid(data) {
-            rt::large!(version, [i8; 64]);
+            rt::local!(version, [i8; 64]);
             rt::memset_inline(version as *mut rt::c_void, 0i32, Self::kVersionStringLength as usize);
             let _cmp =
                 CmpLTImpl_u32_u32(Self::kVersionStringOffset + Self::kVersionStringLength, (*data).raw_size as u32);
@@ -1051,12 +1044,12 @@ pub unsafe fn RunExtraCode(
     utf8_source: *const i8,
     name: *const i8,
 ) -> bool {
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let mut source_string = Local_String_::new();
     if !MaybeLocal_String_::ToLocal_String_(
         &String_::NewFromUtf8(isolate, utf8_source, new_string_type::kNormal, -1),
@@ -1066,9 +1059,9 @@ pub unsafe fn RunExtraCode(
     }
     let resource_name =
         MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(resource_name),
         0,
         0,
@@ -1082,7 +1075,7 @@ pub unsafe fn RunExtraCode(
     );
     let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         source_string,
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -1102,7 +1095,7 @@ pub unsafe fn RunExtraCode(
     if crate::include::v8_script::Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context).IsEmpty() {
         return false;
     }
-    rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+    rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     true
 }
 
@@ -1151,17 +1144,17 @@ pub unsafe fn CreateSnapshotDataBlobInternal(
         ArrayBuffer_Allocator::NewDefaultAllocator(),
     );
     let _array_buffer_allocator = rt::guard(&raw mut array_buffer_allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = array_buffer_allocator.get();
-    let mut creator = rt::room!(SnapshotCreator);
-    SnapshotCreator::ctor(&raw mut creator, create_params);
-    let _creator = rt::guard(&raw mut creator);
+    rt::local!(creator, SnapshotCreator);
+    SnapshotCreator::ctor(creator, create_params);
+    let _creator = rt::guard(creator);
     CreateSnapshotDataBlobInternal_SnapshotCreator_ref(
         function_code_handling,
         embedded_source,
-        &raw mut creator,
+        creator,
         serializer_flags,
     )
 }
@@ -1184,15 +1177,15 @@ pub unsafe fn WarmUpSnapshotDataBlobInternal(cold_snapshot_blob: StartupData, wa
         ArrayBuffer_Allocator::NewDefaultAllocator(),
     );
     let _allocator = rt::guard(&raw mut allocator);
-    rt::large!(params, Isolate_CreateParams);
+    rt::local!(params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(params);
     let _params = rt::guard(params);
     (*params).snapshot_blob = &raw const cold_snapshot_blob;
     (*params).array_buffer_allocator = allocator.get();
-    let mut snapshot_creator = rt::room!(SnapshotCreator);
-    SnapshotCreator::ctor(&raw mut snapshot_creator, params);
-    let _snapshot_creator = rt::guard(&raw mut snapshot_creator);
-    let isolate = SnapshotCreator::GetIsolate(&raw mut snapshot_creator);
+    rt::local!(snapshot_creator, SnapshotCreator);
+    SnapshotCreator::ctor(snapshot_creator, params);
+    let _snapshot_creator = rt::guard(snapshot_creator);
+    let isolate = SnapshotCreator::GetIsolate(snapshot_creator);
     {
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
         let context = Context::New(
@@ -1226,14 +1219,14 @@ pub unsafe fn WarmUpSnapshotDataBlobInternal(cold_snapshot_blob: StartupData, wa
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         SnapshotCreator::SetDefaultContext(
-            &raw mut snapshot_creator,
+            snapshot_creator,
             context,
             SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             SerializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
     }
-    SnapshotCreator::CreateBlob(&raw mut snapshot_creator, snapshot_creator_function_code_handling::kKeep)
+    SnapshotCreator::CreateBlob(snapshot_creator, snapshot_creator_function_code_handling::kKeep)
 }
 
 impl SnapshotCreatorImpl {
@@ -1600,14 +1593,14 @@ impl SnapshotCreatorImpl {
             // Note that we need to run a garbage collection without stack at this
             // point, so that all dead objects are reclaimed. This is required to avoid
             // conservative stack scanning and guarantee deterministic behaviour.
-            let mut stack_scope = rt::room!(EmbedderStackStateScope);
+            rt::local!(stack_scope, EmbedderStackStateScope);
             EmbedderStackStateScope::ctor(
-                &raw mut stack_scope,
+                stack_scope,
                 Isolate::heap((*this).isolate_),
                 embedder_stack_state_origin::kExplicitInvocation,
                 embedder_stack_state::kNoHeapPointers,
             );
-            let _stack_scope = rt::guard(&raw mut stack_scope);
+            let _stack_scope = rt::guard(stack_scope);
             Heap::CollectAllAvailableGarbage(
                 Isolate::heap((*this).isolate_),
                 garbage_collection_reason::kSnapshotCreator,
@@ -1626,9 +1619,9 @@ impl SnapshotCreatorImpl {
         } else {
             safepoint_kind::kIsolate
         };
-        let mut safepoint_scope = rt::room!(SafepointScope);
-        SafepointScope::ctor(&raw mut safepoint_scope, (*this).isolate_, safepoint_kind);
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        rt::local!(safepoint_scope, SafepointScope);
+        SafepointScope::ctor(safepoint_scope, (*this).isolate_, safepoint_kind);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         let no_gc_from_here_on = DisallowGarbageCollection::new();
         // RO space is usually writable when serializing a snapshot s.t. preceding
         // heap initialization can also extend RO space. There are notable exceptions
@@ -1638,7 +1631,7 @@ impl SnapshotCreatorImpl {
             // serialization. Objects can be promoted if a) they are themselves
             // immutable-after-deserialization and b) all objects in the transitive
             // object graph also satisfy condition a).
-            ReadOnlyPromotion::Promote((*this).isolate_, &raw const safepoint_scope, &raw const no_gc_from_here_on);
+            ReadOnlyPromotion::Promote((*this).isolate_, safepoint_scope, &raw const no_gc_from_here_on);
             // When creating the snapshot from scratch, we are responsible for sealing
             // the RO heap here. Note we cannot delegate the responsibility e.g. to
             // Isolate::Init since it should still be possible to allocate into RO
@@ -1671,10 +1664,10 @@ impl SnapshotCreatorImpl {
             }
         }
         // Check that values referenced by global/eternal handles are accounted for.
-        let mut handle_checker = rt::room!(SerializedHandleChecker);
-        SerializedHandleChecker::ctor(&raw mut handle_checker, (*this).isolate_, &raw mut raw_contexts);
-        let _handle_checker = rt::guard(&raw mut handle_checker);
-        if !SerializedHandleChecker::CheckGlobalAndEternalHandles(&raw mut handle_checker) {
+        rt::local!(handle_checker, SerializedHandleChecker);
+        SerializedHandleChecker::ctor(handle_checker, (*this).isolate_, &raw mut raw_contexts);
+        let _handle_checker = rt::guard(handle_checker);
+        if !SerializedHandleChecker::CheckGlobalAndEternalHandles(handle_checker) {
             rt::fatal!(V8_Fatal, c"CheckGlobalAndEternalHandles failed");
         }
         // Create a vector with all embedder fields serializers.
@@ -1692,7 +1685,7 @@ impl SnapshotCreatorImpl {
             (*this).isolate_,
             &raw mut raw_contexts,
             &raw const raw_callbacks,
-            &raw const safepoint_scope,
+            safepoint_scope,
             &raw const no_gc_from_here_on,
             serializer_flags,
         )

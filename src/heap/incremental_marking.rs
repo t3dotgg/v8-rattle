@@ -36,7 +36,7 @@ use crate::src::execution::vm_state::VMState_1;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::traced_handles::TracedHandles;
-use crate::src::heap::allocation_observer::AllocationObserver;
+use crate::src::heap::allocation_observer::{AllocationObserver, AllocationObserver_TYPE_INFO};
 use crate::src::heap::base::incremental_marking_schedule::{
     IncrementalMarkingSchedule, IncrementalMarkingSchedule_StepInfo,
 };
@@ -234,9 +234,9 @@ impl IncrementalMarking {
             // Reasons are only reported for major GCs
             Histogram::AddSample(Counters::incremental_marking_reason(counters), gc_reason);
         }
-        let mut incremental_marking_scope = rt::room!(NestedTimedHistogramScope);
+        rt::local!(incremental_marking_scope, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut incremental_marking_scope,
+            incremental_marking_scope,
             if is_major {
                 Counters::gc_incremental_marking_start(counters)
             } else {
@@ -244,7 +244,7 @@ impl IncrementalMarking {
             },
             std::ptr::null_mut::<Isolate>(),
         );
-        let _incremental_marking_scope = rt::guard(&raw mut incremental_marking_scope);
+        let _incremental_marking_scope = rt::guard(incremental_marking_scope);
         let scope_id: GCTracer_Scope_ScopeId =
             if is_major { GCTracer_Scope::MC_INCREMENTAL_START } else { GCTracer_Scope::MINOR_MS_INCREMENTAL_START };
         optional_usize::emplace_usize_0(
@@ -268,31 +268,28 @@ impl IncrementalMarking {
 
     pub unsafe fn MarkRoots(this: *mut Self) {
         if Self::IsMajorMarking(this) {
-            let mut root_visitor = rt::room!(RootMarkingVisitor);
-            RootMarkingVisitor::ctor(&raw mut root_visitor, Heap::mark_compact_collector((*this).heap_));
-            let _root_visitor = rt::guard(&raw mut root_visitor);
+            rt::local!(root_visitor, RootMarkingVisitor);
+            RootMarkingVisitor::ctor(root_visitor, Heap::mark_compact_collector((*this).heap_));
+            let _root_visitor = rt::guard(root_visitor);
             Heap::IterateRoots(
                 (*this).heap_,
-                &raw mut root_visitor as *mut RootVisitor,
+                root_visitor as *mut RootVisitor,
                 EnumSet_SkipRoot { bits_: 692 },
                 heap_iterate_roots_mode::kMainIsolate,
             );
         } else {
-            let mut root_visitor = rt::room!(YoungGenerationRootMarkingVisitor);
-            YoungGenerationRootMarkingVisitor::ctor(
-                &raw mut root_visitor,
-                Heap::minor_mark_sweep_collector((*this).heap_),
-            );
-            let _root_visitor_2 = rt::guard(&raw mut root_visitor);
+            rt::local!(root_visitor, YoungGenerationRootMarkingVisitor);
+            YoungGenerationRootMarkingVisitor::ctor(root_visitor, Heap::minor_mark_sweep_collector((*this).heap_));
+            let _root_visitor_2 = rt::guard(root_visitor);
             Heap::IterateRoots(
                 (*this).heap_,
-                &raw mut root_visitor as *mut RootVisitor,
+                root_visitor as *mut RootVisitor,
                 EnumSet_SkipRoot { bits_: 703 },
                 heap_iterate_roots_mode::kMainIsolate,
             );
             GlobalHandles::IterateYoungStrongAndDependentRoots(
                 Isolate::global_handles(Self::isolate(this)),
-                &raw mut root_visitor as *mut RootVisitor,
+                root_visitor as *mut RootVisitor,
             );
         }
     }
@@ -410,9 +407,9 @@ impl IncrementalMarking {
         (*this).marking_mode_ = marking_mode::kMinorMarking;
         Heap::SetIsMinorMarkingFlag((*this).heap_, true);
         {
-            let mut pause_sweeping_scope = rt::room!(Sweeper_PauseMajorSweepingScope);
-            Sweeper_PauseMajorSweepingScope::ctor(&raw mut pause_sweeping_scope, Heap::sweeper((*this).heap_));
-            let _pause_sweeping_scope = rt::guard(&raw mut pause_sweeping_scope);
+            rt::local!(pause_sweeping_scope, Sweeper_PauseMajorSweepingScope);
+            Sweeper_PauseMajorSweepingScope::ctor(pause_sweeping_scope, Heap::sweeper((*this).heap_));
+            let _pause_sweeping_scope = rt::guard(pause_sweeping_scope);
             MarkingBarrier::ActivateYoung(Self::heap(this));
         }
         {
@@ -874,13 +871,13 @@ impl IncrementalMarking {
         mut marked_bytes_limit: usize,
         step_origin: StepOrigin,
     ) {
-        let mut incremental_marking_scope = rt::room!(NestedTimedHistogramScope);
+        rt::local!(incremental_marking_scope, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut incremental_marking_scope,
+            incremental_marking_scope,
             Counters::gc_incremental_marking(Isolate::counters(Self::isolate(this))),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _incremental_marking_scope = rt::guard(&raw mut incremental_marking_scope);
+        let _incremental_marking_scope = rt::guard(incremental_marking_scope);
         let _gc_tracer_scope5 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
             GCTracer_Scope::MC_INCREMENTAL,
@@ -1081,6 +1078,11 @@ impl IncrementalMarking {
     pub unsafe fn black_allocation(this: *mut Self) -> bool { (*this).black_allocation_ }
 }
 
+pub static Observer_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal18IncrementalMarking8ObserverE",
+    AllocationObserver_TYPE_INFO.p(),
+));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarking_Observer {
@@ -1100,7 +1102,7 @@ pub struct IncrementalMarking_Observer_vtable {
 pub static IncrementalMarking_Observer_VTABLE: rt::Const<(rt::VTable<IncrementalMarking_Observer_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: Observer_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: IncrementalMarking_Observer_vtable {
             destroy: IncrementalMarking_Observer::dtor,
             delete: |p0| unsafe {

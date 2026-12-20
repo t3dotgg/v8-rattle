@@ -243,13 +243,13 @@ impl CFunctionBuilderWithFunction_13b1 {
             CFunctionBuilderWithFunction_13b1_Build_1_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_13b1_Build_1_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -260,13 +260,13 @@ impl CFunctionBuilderWithFunction_13b1 {
             CFunctionBuilderWithFunction_13b1_Build_0_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_13b1_Build_0_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 }
@@ -279,13 +279,13 @@ impl CFunctionBuilderWithFunction_9f96 {
             CFunctionBuilderWithFunction_9f96_Build_1_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_9f96_Build_1_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -296,13 +296,13 @@ impl CFunctionBuilderWithFunction_9f96 {
             CFunctionBuilderWithFunction_9f96_Build_0_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_9f96_Build_0_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 }
@@ -315,13 +315,13 @@ impl CFunctionBuilderWithFunction_8bb3 {
             CFunctionBuilderWithFunction_8bb3_Build_1_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_8bb3_Build_1_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -332,13 +332,13 @@ impl CFunctionBuilderWithFunction_8bb3 {
             CFunctionBuilderWithFunction_8bb3_Build_0_instance_guard.end();
         }
         {
-            let mut v_1 = rt::room!(CFunction);
+            rt::local!(v_1, CFunction);
             CFunction::ctor(
-                &raw mut v_1,
+                v_1,
                 (*this).fn_,
                 CFunctionBuilderWithFunction_8bb3_Build_0_instance.p() as *const CFunctionInfo,
             );
-            v_1
+            *v_1
         }
     }
 }

@@ -127,17 +127,14 @@ impl SchedulerTest {
     #[inline]
     pub unsafe fn ComputeAndVerifySchedule(this: *mut Self, expected: usize) -> *mut Schedule {
         if (*v8_flags.p()).trace_turbo.to_bool() {
-            let mut table = rt::room!(SourcePositionTable);
-            SourcePositionTable::ctor(&raw mut table, Self::graph(this));
-            let mut table2 = rt::room!(NodeOriginTable);
-            NodeOriginTable::ctor_TFGraph_ptr(&raw mut table2, Self::graph(this));
+            rt::local!(table, SourcePositionTable);
+            SourcePositionTable::ctor(table, Self::graph(this));
+            rt::local!(table2, NodeOriginTable);
+            NodeOriginTable::ctor_TFGraph_ptr(table2, Self::graph(this));
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_GraphAsJSON_0(
-                    t_1.live(),
-                    &AsJSON_TFGraph_ref(Self::graph(this), &raw mut table, &raw mut table2),
-                )
+                op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(Self::graph(this), table, table2))
             };
         }
         let schedule = Scheduler::ComputeSchedule(
@@ -149,7 +146,7 @@ impl SchedulerTest {
         );
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Schedule_0(t_2.live(), schedule) as *mut ostream,

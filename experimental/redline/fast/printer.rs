@@ -1676,15 +1676,15 @@ impl Printer {
             Self::Emit_string_view(this, (*n).raw);
             return;
         }
-        let mut text = rt::room!(string);
-        NumberToJs(&raw mut text, (*n).value);
-        let _text = rt::guard(&raw mut text);
-        if *string::op_index(&raw mut text, 0) as u8 == b'-' && allow_parens {
+        rt::local!(text, string);
+        NumberToJs(text, (*n).value);
+        let _text = rt::guard(text);
+        if *string::op_index(text, 0) as u8 == b'-' && allow_parens {
             Self::Emit(this, b'(' as i8);
-            Self::Emit_string_view(this, string::to_string_view(&raw const text));
+            Self::Emit_string_view(this, string::to_string_view(text));
             Self::Emit(this, b')' as i8);
         } else {
-            Self::Emit_string_view(this, string::to_string_view(&raw const text));
+            Self::Emit_string_view(this, string::to_string_view(text));
         }
     }
 }
@@ -1787,7 +1787,7 @@ pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
         );
         return;
     }
-    rt::large!(buffer, [i8; 100]);
+    rt::local!(buffer, [i8; 100]);
     let text = DoubleToStringView(value, Vector_i8::new_i8_ptr(buffer as *mut i8, size_of::<[i8; 100]>()));
     string::ctor_string_view_0(ret, text, rt::zeroed!(allocator_i8));
 }
@@ -1802,13 +1802,13 @@ pub unsafe fn Print_vector_NodeSpan_ptr(
     options: *const PrintOptions,
     spans: *mut vector_NodeSpan,
 ) {
-    let mut printer = rt::room!(Printer);
-    Printer::ctor(&raw mut printer, options, spans);
-    let _printer = rt::guard(&raw mut printer);
+    rt::local!(printer, Printer);
+    Printer::ctor(printer, options, spans);
+    let _printer = rt::guard(printer);
     if !node.is_null() {
-        Printer::PrintNode(&raw mut printer, node);
+        Printer::PrintNode(printer, node);
     }
-    Printer::Finish(ret, &raw mut printer);
+    Printer::Finish(ret, printer);
 }
 
 #[repr(C)]

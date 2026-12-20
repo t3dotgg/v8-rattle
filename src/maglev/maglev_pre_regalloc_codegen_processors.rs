@@ -38856,12 +38856,12 @@ impl LiveRangeAndNextUseProcessor {
         let predecessor_id = BasicBlock::predecessor_id(ProcessingState::block(state));
         let target = UnconditionalControlNode::target(&raw const (*node).base.base.base.base);
         let use_ = NodeBase::id(&raw const (*node).base.base.base.base.base.base);
-        let mut loop_used_nodes = rt::room!(LiveRangeAndNextUseProcessor_LoopUsedNodes);
+        rt::local!(loop_used_nodes, LiveRangeAndNextUseProcessor_LoopUsedNodes);
         LiveRangeAndNextUseProcessor_LoopUsedNodes::ctor(
-            &raw mut loop_used_nodes,
+            loop_used_nodes,
             vector_LoopUsedNodes::back(&raw mut (*this).loop_used_nodes_),
         );
-        let _loop_used_nodes = rt::guard(&raw mut loop_used_nodes);
+        let _loop_used_nodes = rt::guard(loop_used_nodes);
         vector_LoopUsedNodes::pop_back(&raw mut (*this).loop_used_nodes_);
         let outer_loop_used_nodes = Self::GetCurrentLoopUsedNodes(this);
         if BasicBlock::has_phi(target) {
@@ -38875,28 +38875,28 @@ impl LiveRangeAndNextUseProcessor {
                 ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
             }
         }
-        if !map_ValueNode_ptr_NodeUse::empty(&raw const loop_used_nodes.used_nodes) {
+        if !map_ValueNode_ptr_NodeUse::empty(&raw const (*loop_used_nodes).used_nodes) {
             // Try to avoid unnecessary reloads or spills across the back-edge based
             // on use positions and calls inside the loop.
             let loop_info: *mut RegallocBlockInfo_RegallocLoopInfo = &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(
                 &raw_hash_set_1ad9::emplace_u32_Zone_ptr_0(
                     &raw mut (*(*this).regalloc_block_info_).loop_info_.base.base,
-                    &mut BasicBlock::id(loop_used_nodes.header),
+                    &mut BasicBlock::id((*loop_used_nodes).header),
                     &mut MaglevCompilationInfo::zone((*this).compilation_info_),
                 )
                 .first,
             ))
             .second;
-            let mut begin_2 = map_ValueNode_ptr_NodeUse::begin(&raw mut loop_used_nodes.used_nodes);
-            let end_2 = map_ValueNode_ptr_NodeUse::end(&raw mut loop_used_nodes.used_nodes);
+            let mut begin_2 = map_ValueNode_ptr_NodeUse::begin(&raw mut (*loop_used_nodes).used_nodes);
+            let end_2 = map_ValueNode_ptr_NodeUse::end(&raw mut (*loop_used_nodes).used_nodes);
             while op_ne___map_iterator_4502_ref(begin_2, end_2) {
                 let p = *__map_iterator_4502::op_deref(&raw const begin_2);
                 // If the node is used before the first call and after the last call,
                 // keep it in a register across the back-edge.
                 if p.second.first_register_use != kInvalidNodeId
-                    && (loop_used_nodes.first_call == kInvalidNodeId
-                        || (p.second.first_register_use <= loop_used_nodes.first_call
-                            && p.second.last_register_use > loop_used_nodes.last_call))
+                    && ((*loop_used_nodes).first_call == kInvalidNodeId
+                        || (p.second.first_register_use <= (*loop_used_nodes).first_call
+                            && p.second.last_register_use > (*loop_used_nodes).last_call))
                 {
                     ZoneList_ValueNode_ptr::Add(
                         &raw mut (*loop_info).reload_hints_,
@@ -38907,9 +38907,9 @@ impl LiveRangeAndNextUseProcessor {
                 // If the node is not used, or used after the first call and before the
                 // last call, keep it spilled across the back-edge.
                 if p.second.first_register_use == kInvalidNodeId
-                    || (loop_used_nodes.first_call != kInvalidNodeId
-                        && p.second.first_register_use > loop_used_nodes.first_call
-                        && p.second.last_register_use <= loop_used_nodes.last_call)
+                    || ((*loop_used_nodes).first_call != kInvalidNodeId
+                        && p.second.first_register_use > (*loop_used_nodes).first_call
+                        && p.second.last_register_use <= (*loop_used_nodes).last_call)
                 {
                     ZoneList_ValueNode_ptr::Add(
                         &raw mut (*loop_info).spill_hints_,
@@ -38925,11 +38925,11 @@ impl LiveRangeAndNextUseProcessor {
             // loop, allow nodes to be "moved" between lifetime extensions.
             let used_node_inputs = Zone::AllocateVector_ce6c(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
-                map_ValueNode_ptr_NodeUse::size(&raw const loop_used_nodes.used_nodes),
+                map_ValueNode_ptr_NodeUse::size(&raw const (*loop_used_nodes).used_nodes),
             );
             let mut i: i32 = 0;
-            let mut begin_3 = map_ValueNode_ptr_NodeUse::begin(&raw mut loop_used_nodes.used_nodes);
-            let end_3 = map_ValueNode_ptr_NodeUse::end(&raw mut loop_used_nodes.used_nodes);
+            let mut begin_3 = map_ValueNode_ptr_NodeUse::begin(&raw mut (*loop_used_nodes).used_nodes);
+            let end_3 = map_ValueNode_ptr_NodeUse::end(&raw mut (*loop_used_nodes).used_nodes);
             while op_ne___map_iterator_4502_ref(begin_3, end_3) {
                 let parts: *mut pair_const_ValueNode_ptr_NodeUse = __map_iterator_4502::op_deref(&raw const begin_3);
                 let used_node: *const *mut ValueNode = get_0_const_ValueNode_ptr_NodeUse(parts);

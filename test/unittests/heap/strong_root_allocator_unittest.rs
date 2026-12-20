@@ -93,12 +93,12 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let mut allocator =
@@ -127,12 +127,12 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
             PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -173,12 +173,12 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
         }
         StrongRootAllocator_usize::deallocate(&raw mut allocator, allocated, 10);
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -316,12 +316,12 @@ impl StrongRootAllocatorTest_StructNotRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let mut allocator = internal_StrongRootAllocator_Wrapped_5b13c::new_Heap(TestWithHeapInternals::heap(
@@ -353,12 +353,12 @@ impl StrongRootAllocatorTest_StructNotRetained_Test {
             PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -506,20 +506,20 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         {
             let allocator =
                 StrongRootAllocator_usize::new_Heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-            let mut v = rt::room!(vector_usize_StrongRootAllocator_usize);
-            vector_usize_StrongRootAllocator_usize::ctor(&raw mut v, 10, allocator);
-            let _v = rt::guard(&raw mut v);
+            rt::local!(v, vector_usize_StrongRootAllocator_usize);
+            vector_usize_StrongRootAllocator_usize::ctor(v, 10, allocator);
+            let _v = rt::guard(v);
             {
                 let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -531,7 +531,7 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
                     allocation_type::kOld,
                     AllocationHint::new(),
                 ));
-                *vector_usize_StrongRootAllocator_usize::op_index(&raw mut v, 7) =
+                *vector_usize_StrongRootAllocator_usize::op_index(v, 7) =
                     HeapObject::ptr(&raw const (*h.op_arrow().op_arrow().op_arrow()).base.base.base);
                 let l = Utils::FixedArrayToLocal(h);
                 PersistentBase_FixedArray::Reset_FixedArray(
@@ -544,12 +544,12 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
                 PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
             }
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             }
             {
@@ -590,12 +590,12 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
             }
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -734,20 +734,20 @@ impl StrongRootAllocatorTest_VectorOfStructNotRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let allocator = internal_StrongRootAllocator_Wrapped_5e260::new_Heap(TestWithHeapInternals::heap(
             this as *const TestWithHeapInternals,
         ));
-        let mut v = rt::room!(vector_Wrapped_574a);
-        vector_Wrapped_574a::ctor(&raw mut v, 10, allocator);
-        let _v = rt::guard(&raw mut v);
+        rt::local!(v, vector_Wrapped_574a);
+        vector_Wrapped_574a::ctor(v, 10, allocator);
+        let _v = rt::guard(v);
         {
             let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -759,7 +759,7 @@ impl StrongRootAllocatorTest_VectorOfStructNotRetained_Test {
                 allocation_type::kOld,
                 AllocationHint::new(),
             ));
-            (*vector_Wrapped_574a::op_index(&raw mut v, 7)).content =
+            (*vector_Wrapped_574a::op_index(v, 7)).content =
                 HeapObject::ptr(&raw const (*h.op_arrow().op_arrow().op_arrow()).base.base.base);
             let l = Utils::FixedArrayToLocal(h);
             PersistentBase_FixedArray::Reset_FixedArray(
@@ -772,12 +772,12 @@ impl StrongRootAllocatorTest_VectorOfStructNotRetained_Test {
             PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -921,19 +921,19 @@ impl StrongRootAllocatorTest_ListNotRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let allocator =
             StrongRootAllocator_usize::new_Heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let mut list = rt::room!(list_usize_StrongRootAllocator_usize);
-        list_usize_StrongRootAllocator_usize::ctor(&raw mut list, &raw const allocator);
-        let _list = rt::guard(&raw mut list);
+        rt::local!(list, list_usize_StrongRootAllocator_usize);
+        list_usize_StrongRootAllocator_usize::ctor(list, &raw const allocator);
+        let _list = rt::guard(list);
         {
             let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -946,7 +946,7 @@ impl StrongRootAllocatorTest_ListNotRetained_Test {
                 AllocationHint::new(),
             ));
             list_usize_StrongRootAllocator_usize::push_back(
-                &raw mut list,
+                list,
                 &mut HeapObject::ptr(&raw const (*h.op_arrow().op_arrow().op_arrow()).base.base.base),
             );
             let l = Utils::FixedArrayToLocal(h);
@@ -960,12 +960,12 @@ impl StrongRootAllocatorTest_ListNotRetained_Test {
             PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -1102,19 +1102,19 @@ impl StrongRootAllocatorTest_SetNotRetained_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let allocator =
             StrongRootAllocator_usize::new_Heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let mut s = rt::room!(set_usize_less_usize_85da);
-        set_usize_less_usize_85da::ctor(&raw mut s, &raw const allocator);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, set_usize_less_usize_85da);
+        set_usize_less_usize_85da::ctor(s, &raw const allocator);
+        let _s = rt::guard(s);
         {
             let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1127,7 +1127,7 @@ impl StrongRootAllocatorTest_SetNotRetained_Test {
                 AllocationHint::new(),
             ));
             set_usize_less_usize_85da::insert(
-                &raw mut s,
+                s,
                 &mut HeapObject::ptr(&raw const (*h.op_arrow().op_arrow().op_arrow()).base.base.base),
             );
             let l = Utils::FixedArrayToLocal(h);
@@ -1141,12 +1141,12 @@ impl StrongRootAllocatorTest_SetNotRetained_Test {
             PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -1283,12 +1283,12 @@ impl StrongRootAllocatorTest_LocalVector_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         {
@@ -1296,24 +1296,24 @@ impl StrongRootAllocatorTest_LocalVector_Test {
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             )));
             // LocalVector uses the StrongRootAllocator for its backing store.
-            let mut v = rt::room!(LocalVector_FixedArray);
+            rt::local!(v, LocalVector_FixedArray);
             LocalVector_FixedArray::ctor(
-                &raw mut v,
+                v,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 10,
             );
-            let _v = rt::guard(&raw mut v);
+            let _v = rt::guard(v);
             {
-                let mut inner_scope = rt::room!(EscapableHandleScope);
+                rt::local!(inner_scope, EscapableHandleScope);
                 EscapableHandleScope::ctor(
-                    &raw mut inner_scope,
+                    inner_scope,
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ),
                 );
-                let _inner_scope = rt::guard(&raw mut inner_scope);
+                let _inner_scope = rt::guard(inner_scope);
                 let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                     WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
                         as *mut FactoryBase_Factory,
@@ -1330,16 +1330,15 @@ impl StrongRootAllocatorTest_LocalVector_Test {
                     &raw const l,
                 );
                 PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
-                *LocalVector_FixedArray::op_index(&raw mut v, 7) =
-                    EscapableHandleScope::Escape_FixedArray(&raw mut inner_scope, l);
+                *LocalVector_FixedArray::op_index(v, 7) = EscapableHandleScope::Escape_FixedArray(inner_scope, l);
             }
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             }
             {
@@ -1380,12 +1379,12 @@ impl StrongRootAllocatorTest_LocalVector_Test {
             }
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {

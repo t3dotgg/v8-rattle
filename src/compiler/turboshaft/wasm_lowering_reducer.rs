@@ -95,7 +95,7 @@ use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCustomMap, WasmCustomMapWrapper, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_subtyping::{IsHeapSubtypeOf, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr};
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -884,7 +884,7 @@ impl WasmLoweringReducer_8b4a {
         is_shared: SharedFlag,
         is_nullable: bool,
     ) -> V_Object {
-        rt::large!(end_label, Label_Object);
+        rt::local!(end_label, Label_Object);
         Label_Object::ctor_ef07(
             end_label,
             Self::Asm(this),
@@ -892,19 +892,19 @@ impl WasmLoweringReducer_8b4a {
             SourceLocation::CurrentIfDebug(),
         );
         let _end_label = rt::guard(end_label);
-        rt::large!(null_label, Label);
+        rt::local!(null_label, Label);
         Label::ctor_dd16(null_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _null_label = rt::guard(null_label);
-        rt::large!(smi_label, Label);
+        rt::local!(smi_label, Label);
         Label::ctor_dd16(smi_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _smi_label = rt::guard(smi_label);
-        rt::large!(int_to_smi_label, Label);
+        rt::local!(int_to_smi_label, Label);
         Label::ctor_dd16(int_to_smi_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _int_to_smi_label = rt::guard(int_to_smi_label);
-        rt::large!(heap_number_label, Label);
+        rt::local!(heap_number_label, Label);
         Label::ctor_dd16(heap_number_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _heap_number_label = rt::guard(heap_number_label);
-        rt::large!(custom_map_wrapper_label, Label);
+        rt::local!(custom_map_wrapper_label, Label);
         Label::ctor_dd16(
             custom_map_wrapper_label,
             Self::Asm(this),
@@ -1135,7 +1135,7 @@ impl WasmLoweringReducer_3ac1 {
         is_shared: SharedFlag,
         is_nullable: bool,
     ) -> V_Object {
-        rt::large!(end_label, Label_Object);
+        rt::local!(end_label, Label_Object);
         Label_Object::ctor_7c47(
             end_label,
             Self::Asm(this),
@@ -1143,19 +1143,19 @@ impl WasmLoweringReducer_3ac1 {
             SourceLocation::CurrentIfDebug(),
         );
         let _end_label = rt::guard(end_label);
-        rt::large!(null_label, Label);
+        rt::local!(null_label, Label);
         Label::ctor_5bb9(null_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _null_label = rt::guard(null_label);
-        rt::large!(smi_label, Label);
+        rt::local!(smi_label, Label);
         Label::ctor_5bb9(smi_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _smi_label = rt::guard(smi_label);
-        rt::large!(int_to_smi_label, Label);
+        rt::local!(int_to_smi_label, Label);
         Label::ctor_5bb9(int_to_smi_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _int_to_smi_label = rt::guard(int_to_smi_label);
-        rt::large!(heap_number_label, Label);
+        rt::local!(heap_number_label, Label);
         Label::ctor_5bb9(heap_number_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _heap_number_label = rt::guard(heap_number_label);
-        rt::large!(custom_map_wrapper_label, Label);
+        rt::local!(custom_map_wrapper_label, Label);
         Label::ctor_5bb9(
             custom_map_wrapper_label,
             Self::Asm(this),
@@ -2047,7 +2047,7 @@ impl WasmLoweringReducer_3ac1 {
 impl WasmLoweringReducer_8b4a {
     #[inline]
     pub unsafe fn ReduceExternConvertAny(this: *mut Self, object: V_Object, is_nullable: bool) -> V_Object {
-        rt::large!(end, Label_Object);
+        rt::local!(end, Label_Object);
         Label_Object::ctor_ef07(end, Self::Asm(this), LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         if is_nullable {
@@ -2208,7 +2208,7 @@ impl WasmLoweringReducer_8b4a {
 impl WasmLoweringReducer_3ac1 {
     #[inline]
     pub unsafe fn ReduceExternConvertAny(this: *mut Self, object: V_Object, is_nullable: bool) -> V_Object {
-        rt::large!(end, Label_Object);
+        rt::local!(end, Label_Object);
         Label_Object::ctor_7c47(end, Self::Asm(this), LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         if is_nullable {
@@ -4510,7 +4510,7 @@ impl WasmLoweringReducer_8b4a {
             func_refs,
             function_index as i32,
         );
-        rt::large!(done, Label_WasmFuncRef);
+        rt::local!(done, Label_WasmFuncRef);
         Label_WasmFuncRef::ctor_1c3a(
             done,
             Self::Asm(this),
@@ -4666,7 +4666,7 @@ impl WasmLoweringReducer_3ac1 {
             func_refs,
             function_index as i32,
         );
-        rt::large!(done, Label_WasmFuncRef);
+        rt::local!(done, Label_WasmFuncRef);
         Label_WasmFuncRef::ctor_3d60(
             done,
             Self::Asm(this),
@@ -4932,7 +4932,7 @@ impl WasmLoweringReducer_3ac1 {
 impl WasmLoweringReducer_8b4a {
     #[inline]
     pub unsafe fn ReduceStringAsWtf16(this: *mut Self, string: V_String_) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_b7a8(
             done,
             Self::Asm(this),
@@ -4990,7 +4990,7 @@ impl WasmLoweringReducer_8b4a {
 impl WasmLoweringReducer_3ac1 {
     #[inline]
     pub unsafe fn ReduceStringAsWtf16(this: *mut Self, string: V_String_) -> V_String_ {
-        rt::large!(done, Label_String_);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_6fbe(
             done,
             Self::Asm(this),
@@ -5192,10 +5192,10 @@ impl WasmLoweringReducer_3ac1 {
 impl WasmLoweringReducer_8b4a {
     #[inline]
     pub unsafe fn ReduceStringPrepareForGetCodeUnit(this: *mut Self, original_string: V_Object) -> OpIndex {
-        rt::large!(dispatch, LoopLabel_Object_Word32_Word32);
+        rt::local!(dispatch, LoopLabel_Object_Word32_Word32);
         LoopLabel_Object_Word32_Word32::ctor_9a8c(dispatch, Self::Asm(this), SourceLocation::CurrentIfDebug());
         let _dispatch = rt::guard(dispatch);
-        rt::large!(direct_string, Label_Object_Word32_Word32);
+        rt::local!(direct_string, Label_Object_Word32_Word32);
         Label_Object_Word32_Word32::ctor_c468(
             direct_string,
             Self::Asm(this),
@@ -5213,7 +5213,7 @@ impl WasmLoweringReducer_8b4a {
         // i.e. it is 0 for one-byte strings, 1 for two-byte strings,
         // kCharWidthBailoutSentinel for uncached external strings (for which
         // "string"/"offset" are invalid and unusable).
-        rt::large!(done, Label_Object_Word64_Word32);
+        rt::local!(done, Label_Object_Word64_Word32);
         Label_Object_Word64_Word32::ctor_1138(
             done,
             Self::Asm(this),
@@ -5245,10 +5245,10 @@ impl WasmLoweringReducer_8b4a {
         let offset: *mut V_Word32 = get_3_bool_V_Object_053e(&raw mut parts);
         while *run_loop_672 {
             {
-                rt::large!(thin_string, Label);
+                rt::local!(thin_string, Label);
                 Label::ctor_dd16(thin_string, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _thin_string = rt::guard(thin_string);
-                rt::large!(cons_string, Label);
+                rt::local!(cons_string, Label);
                 Label::ctor_dd16(cons_string, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _cons_string = rt::guard(cons_string);
                 AssemblerOpInterface_8e3a::ControlFlowHelper_GotoIf_Label_Object_Word32_Word32(
@@ -5422,7 +5422,7 @@ impl WasmLoweringReducer_8b4a {
                     ConstOrV_Word32_u32::new(3),
                 )),
             );
-            rt::large!(external, Label);
+            rt::local!(external, Label);
             Label::ctor_dd16(external, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _external = rt::guard(external);
             let string_representation = AssemblerOpInterface_8e3a::Word32BitwiseAnd(
@@ -5543,10 +5543,10 @@ impl WasmLoweringReducer_8b4a {
 impl WasmLoweringReducer_3ac1 {
     #[inline]
     pub unsafe fn ReduceStringPrepareForGetCodeUnit(this: *mut Self, original_string: V_Object) -> OpIndex {
-        rt::large!(dispatch, LoopLabel_Object_Word32_Word32);
+        rt::local!(dispatch, LoopLabel_Object_Word32_Word32);
         LoopLabel_Object_Word32_Word32::ctor_b009(dispatch, Self::Asm(this), SourceLocation::CurrentIfDebug());
         let _dispatch = rt::guard(dispatch);
-        rt::large!(direct_string, Label_Object_Word32_Word32);
+        rt::local!(direct_string, Label_Object_Word32_Word32);
         Label_Object_Word32_Word32::ctor_859f(
             direct_string,
             Self::Asm(this),
@@ -5564,7 +5564,7 @@ impl WasmLoweringReducer_3ac1 {
         // i.e. it is 0 for one-byte strings, 1 for two-byte strings,
         // kCharWidthBailoutSentinel for uncached external strings (for which
         // "string"/"offset" are invalid and unusable).
-        rt::large!(done, Label_Object_Word64_Word32);
+        rt::local!(done, Label_Object_Word64_Word32);
         Label_Object_Word64_Word32::ctor_84b4(
             done,
             Self::Asm(this),
@@ -5668,10 +5668,10 @@ impl WasmLoweringReducer_3ac1 {
         let offset: *mut V_Word32 = get_3_bool_V_Object_053e(&raw mut parts);
         while *run_loop_672 {
             {
-                rt::large!(thin_string, Label);
+                rt::local!(thin_string, Label);
                 Label::ctor_5bb9(thin_string, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _thin_string = rt::guard(thin_string);
-                rt::large!(cons_string, Label);
+                rt::local!(cons_string, Label);
                 Label::ctor_5bb9(cons_string, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _cons_string = rt::guard(cons_string);
                 AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Object_Word32_Word32(
@@ -6376,7 +6376,7 @@ impl WasmLoweringReducer_3ac1 {
                     ConstOrV_Word32_u32::new(3),
                 )),
             );
-            rt::large!(external, Label);
+            rt::local!(external, Label);
             Label::ctor_5bb9(external, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
             let _external = rt::guard(external);
             let string_representation = AssemblerOpInterface_3260::Word32BitwiseAnd(
@@ -7078,7 +7078,7 @@ impl WasmLoweringReducer_8b4a {
             (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&config.from.base.is_shared()),
         );
         let mut result = V_Word32::new();
-        rt::large!(end_label, Label_Word32);
+        rt::local!(end_label, Label_Word32);
         Label_Word32::ctor_b15a(
             end_label,
             Self::Asm(this),
@@ -7281,7 +7281,7 @@ impl WasmLoweringReducer_3ac1 {
             (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&config.from.base.is_shared()),
         );
         let mut result = V_Word32::new();
-        rt::large!(end_label, Label_Word32);
+        rt::local!(end_label, Label_Word32);
         Label_Word32::ctor_b79a(
             end_label,
             Self::Asm(this),
@@ -7946,7 +7946,7 @@ impl WasmLoweringReducer_8b4a {
         let shared_base = SharedFlag::base_new_bool_ref_758fd(
             (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&config.from.base.is_shared()),
         );
-        rt::large!(end_label, Label);
+        rt::local!(end_label, Label);
         Label::ctor_dd16(end_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end_label = rt::guard(end_label);
         let to_kind: GenericKind = config.to.base.generic_kind();
@@ -8095,7 +8095,7 @@ impl WasmLoweringReducer_8b4a {
             }
             if to_kind == generic_kind::kStruct {
                 Self::TrapOnSharedWasmObjectsIfUnshared(this, V_HeapObject::Cast_Object(object), config, frame_state);
-                rt::large!(fallthrough, Label);
+                rt::local!(fallthrough, Label);
                 Label::ctor_dd16(fallthrough, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _fallthrough = rt::guard(fallthrough);
                 AssemblerOpInterface_8e3a::ControlFlowHelper_GotoIf_Label(
@@ -8191,7 +8191,7 @@ impl WasmLoweringReducer_3ac1 {
         let shared_base = SharedFlag::base_new_bool_ref_758fd(
             (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&config.from.base.is_shared()),
         );
-        rt::large!(end_label, Label);
+        rt::local!(end_label, Label);
         Label::ctor_5bb9(end_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end_label = rt::guard(end_label);
         let to_kind: GenericKind = config.to.base.generic_kind();
@@ -8637,7 +8637,7 @@ impl WasmLoweringReducer_3ac1 {
             }
             if to_kind == generic_kind::kStruct {
                 Self::TrapOnSharedWasmObjectsIfUnshared(this, V_HeapObject::Cast_Object(object), config, frame_state);
-                rt::large!(fallthrough, Label);
+                rt::local!(fallthrough, Label);
                 Label::ctor_5bb9(fallthrough, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _fallthrough = rt::guard(fallthrough);
                 AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label(
@@ -8986,7 +8986,7 @@ impl WasmLoweringReducer_8b4a {
         frame_state: OptionalV_EagerFrameState,
         config: WasmTypeCheckConfig,
     ) -> V_Object {
-        rt::large!(end_label, Label);
+        rt::local!(end_label, Label);
         Label::ctor_dd16(end_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end_label = rt::guard(end_label);
         // TODO(jkummerow): Consider using a trapping map load instead of the null
@@ -9020,7 +9020,7 @@ impl WasmLoweringReducer_3ac1 {
         frame_state: OptionalV_EagerFrameState,
         config: WasmTypeCheckConfig,
     ) -> V_Object {
-        rt::large!(end_label, Label);
+        rt::local!(end_label, Label);
         Label::ctor_5bb9(end_label, Self::Asm(this), LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end_label = rt::guard(end_label);
         // TODO(jkummerow): Consider using a trapping map load instead of the null
@@ -9381,7 +9381,7 @@ impl WasmLoweringReducer_8b4a {
         rtt: OptionalV_Map,
         config: WasmTypeCheckConfig,
     ) -> V_Word32 {
-        rt::large!(end_label, Label_Word32);
+        rt::local!(end_label, Label_Word32);
         Label_Word32::ctor_b15a(
             end_label,
             Self::Asm(this),
@@ -9417,7 +9417,7 @@ impl WasmLoweringReducer_3ac1 {
         rtt: OptionalV_Map,
         config: WasmTypeCheckConfig,
     ) -> V_Word32 {
-        rt::large!(end_label, Label_Word32);
+        rt::local!(end_label, Label_Word32);
         Label_Word32::ctor_b79a(
             end_label,
             Self::Asm(this),

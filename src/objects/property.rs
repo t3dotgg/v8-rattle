@@ -157,14 +157,14 @@ impl Descriptor {
             in_object,
         );
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             Self::internal_ctor_DirectHandle_Name_MaybeObjectDirectHandle_ref_P_dbf9d(
-                &raw mut v_1,
+                v_1,
                 key,
                 wrapped_field_type,
                 details,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -175,10 +175,10 @@ impl Descriptor {
     ) -> Self {
         let mut t_2 = rt::room!(MaybeObjectDirectHandle);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = MaybeObjectDirectHandle::new_DirectHandle_Object(value);
             Self::internal_ctor_DirectHandle_Name_MaybeObjectDirectHandle_ref_P_4fb0f(
-                &raw mut v_1,
+                v_1,
                 key,
                 &raw const t_2,
                 property_kind::kData,
@@ -189,7 +189,7 @@ impl Descriptor {
                 0,
                 false,
             );
-            v_1
+            *v_1
         }
     }
 
@@ -200,10 +200,10 @@ impl Descriptor {
     ) -> Self {
         let mut t_2 = rt::room!(MaybeObjectDirectHandle);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = MaybeObjectDirectHandle::new_DirectHandle_Object(foreign);
             Self::internal_ctor_DirectHandle_Name_MaybeObjectDirectHandle_ref_P_4fb0f(
-                &raw mut v_1,
+                v_1,
                 key,
                 &raw const t_2,
                 property_kind::kAccessor,
@@ -214,7 +214,7 @@ impl Descriptor {
                 0,
                 false,
             );
-            v_1
+            *v_1
         }
     }
 }

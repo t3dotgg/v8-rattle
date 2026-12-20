@@ -1377,7 +1377,7 @@ impl BackingStoreTest_RacyGrowWasmMemoryInPlace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumThreads: i32 = 10;
         let kMaxPages: i32 = 1024;
-        rt::large!(threads, [*mut GrowerThread; 10]);
+        rt::local!(threads, [*mut GrowerThread; 10]);
         let mut backing_store = __Cr_shared_ptr_BackingStore_908c5::new_BackingStore_f7ca(
             &mut rt::scoped(BackingStore::AllocateWasmMemory(
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),

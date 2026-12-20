@@ -201,19 +201,17 @@ pub unsafe fn SanitizeUnicodeName(out: *mut StringBuilder, utf8_src: *const u8, 
         return;
     }
     let utf8_data = Vector_const_u8::new_u8_ptr(utf8_src, length);
-    let mut decoder = rt::room!(Utf8Decoder);
-    Utf8Decoder::ctor(&raw mut decoder, utf8_data);
-    let mut utf16 = rt::room!(__Cr_vector_u16_afb8d);
-    __Cr_vector_u16_afb8d::ctor(&raw mut utf16, decoder.base.utf16_length() as usize);
-    let _utf16 = rt::guard(&raw mut utf16);
+    rt::local!(decoder, Utf8Decoder);
+    Utf8Decoder::ctor(decoder, utf8_data);
+    rt::local!(utf16, __Cr_vector_u16_afb8d);
+    __Cr_vector_u16_afb8d::ctor(utf16, (*decoder).base.utf16_length() as usize);
+    let _utf16 = rt::guard(utf16);
     Utf8DecoderBase_Utf8Decoder::Decode_u16(
-        &raw mut decoder.base,
-        __Cr_vector_u16_afb8d::data(&raw mut utf16),
+        decoder as *mut Utf8DecoderBase_Utf8Decoder,
+        __Cr_vector_u16_afb8d::data(utf16),
         utf8_data,
     );
-    for c in
-        rt::values(__Cr_vector_u16_afb8d::begin(&raw mut utf16).__i_, __Cr_vector_u16_afb8d::end(&raw mut utf16).__i_)
-    {
+    for c in rt::values(__Cr_vector_u16_afb8d::begin(utf16).__i_, __Cr_vector_u16_afb8d::end(utf16).__i_) {
         if c < 32 || c >= 127 {
             op_shl(out, b'_' as i8);
         } else {
@@ -228,7 +226,7 @@ impl NamesProvider {
         let mod_length = (*import).module_name.length() as usize;
         let field_start: *const u8 = (*this).wire_bytes_.begin().offset((*import).field_name.offset() as isize);
         let field_length = (*import).field_name.length() as usize;
-        rt::large!(buffer, StringBuilder);
+        rt::local!(buffer, StringBuilder);
         StringBuilder::ctor(buffer);
         let _buffer = rt::guard(buffer);
         op_shl(buffer, b'$' as i8);
@@ -259,7 +257,7 @@ impl NamesProvider {
         if length == 0 {
             return;
         }
-        rt::large!(buffer, StringBuilder);
+        rt::local!(buffer, StringBuilder);
         StringBuilder::ctor(buffer);
         let _buffer = rt::guard(buffer);
         op_shl(buffer, b'$' as i8);

@@ -215,6 +215,9 @@ impl CancelableTaskManager {
     pub const kInvalidTaskId: usize = 0;
 }
 
+pub static Cancelable_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal10CancelableE"));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cancelable_vtable {
@@ -233,7 +236,7 @@ pub struct Cancelable {
 
 pub static Cancelable_VTABLE: rt::Const<(rt::VTable<Cancelable_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: Cancelable_TYPE_INFO.p(),
     slots: Cancelable_vtable {
         destroy: Cancelable::dtor,
         delete: |p0| unsafe {

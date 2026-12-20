@@ -302,7 +302,7 @@ impl BackgroundThread {
     pub unsafe fn Run(this: *mut Self) {
         rt::check!(LocalHeap::TryGetCurrent().is_null(), V8_Fatal, c"(LocalHeap::TryGetCurrent()) == nullptr");
         {
-            rt::large!(lh, LocalHeap);
+            rt::local!(lh, LocalHeap);
             LocalHeap::ctor(
                 lh,
                 (*this).heap_,
@@ -536,7 +536,7 @@ impl BackgroundThreadForGCEpilogue {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(lh, LocalHeap);
+        rt::local!(lh, LocalHeap);
         LocalHeap::ctor(
             lh,
             (*this).heap_,
@@ -623,36 +623,34 @@ impl LocalHeapTest_GCEpilogue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let lh = Heap::main_thread_local_heap(heap);
-        let mut epilogue = rt::room!(array_GCEpilogue_3);
-        array_GCEpilogue_3::ctor(&raw mut epilogue);
-        let _epilogue = rt::guard(&raw mut epilogue);
+        rt::local!(epilogue, array_GCEpilogue_3);
+        array_GCEpilogue_3::ctor(epilogue);
+        let _epilogue = rt::guard(epilogue);
         LocalHeap::AddGCEpilogueCallback(
             lh,
             Some(GCEpilogue::Callback),
-            array_GCEpilogue_3::op_index(&raw mut epilogue, 0) as *mut rt::c_void,
+            array_GCEpilogue_3::op_index(epilogue, 0) as *mut rt::c_void,
             GCCallbacksInSafepoint::kAll,
         );
-        let mut thread1 = make_unique_d9a7(heap, true, array_GCEpilogue_3::op_index(&raw mut epilogue, 1));
+        let mut thread1 = make_unique_d9a7(heap, true, array_GCEpilogue_3::op_index(epilogue, 1));
         let _thread1 = rt::guard(&raw mut thread1);
-        let mut thread2 = make_unique_d9a7(heap, false, array_GCEpilogue_3::op_index(&raw mut epilogue, 2));
+        let mut thread2 = make_unique_d9a7(heap, false, array_GCEpilogue_3::op_index(epilogue, 2));
         let _thread2 = rt::guard(&raw mut thread2);
         rt::check!(Thread::Start(thread1.op_arrow() as *mut Thread), V8_Fatal, c"thread1->Start()");
         rt::check!(Thread::Start(thread2.op_arrow() as *mut Thread), V8_Fatal, c"thread2->Start()");
-        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(&raw mut epilogue, 1));
-        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(&raw mut epilogue, 2));
+        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(epilogue, 1));
+        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(epilogue, 2));
         InvokeAtomicMajorGC(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(&raw mut epilogue, 1));
-        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(&raw mut epilogue, 2));
+        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(epilogue, 1));
+        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(epilogue, 2));
         Thread::Join(thread1.op_arrow() as *mut Thread);
         Thread::Join(thread2.op_arrow() as *mut Thread);
         LocalHeap::RemoveGCEpilogueCallback(
             lh,
             Some(GCEpilogue::Callback),
-            array_GCEpilogue_3::op_index(&raw mut epilogue, 0) as *mut rt::c_void,
+            array_GCEpilogue_3::op_index(epilogue, 0) as *mut rt::c_void,
         );
-        for e in
-            rt::each(array_GCEpilogue_3::begin(&raw mut epilogue).__i_, array_GCEpilogue_3::end(&raw mut epilogue).__i_)
-        {
+        for e in rt::each(array_GCEpilogue_3::begin(epilogue).__i_, array_GCEpilogue_3::end(epilogue).__i_) {
             rt::check!(GCEpilogue::WasInvoked(e), V8_Fatal, c"e.WasInvoked()");
         }
     }
@@ -819,9 +817,9 @@ impl LocalHeapTest_RootsProvider_Test {
         )));
         let _global_handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let lh = Heap::main_thread_local_heap(Isolate::heap(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));

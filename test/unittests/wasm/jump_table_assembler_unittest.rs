@@ -100,10 +100,10 @@ pub unsafe fn AllocateJumpTableThunk(
 }
 
 pub unsafe fn CompileJumpTableThunk(isolate: *mut Isolate, thunk: usize, jump_target: usize) {
-    let mut write_scope = rt::room!(RwxMemoryWriteScopeForTesting);
-    RwxMemoryWriteScopeForTesting::ctor(&raw mut write_scope);
-    let _write_scope = rt::guard(&raw mut write_scope);
-    rt::large!(masm, MacroAssembler);
+    rt::local!(write_scope, RwxMemoryWriteScopeForTesting);
+    RwxMemoryWriteScopeForTesting::ctor(write_scope);
+    let _write_scope = rt::guard(write_scope);
+    rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_Assemb(
         masm,
         variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(isolate)),
@@ -131,7 +131,7 @@ pub unsafe fn CompileJumpTableThunk(isolate: *mut Isolate, thunk: usize, jump_ta
     Assembler::testl_Operand_Immediate(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, scratch, 0);
             *v_1
         },
@@ -270,7 +270,7 @@ impl JumpTablePatcher {
             CompileJumpTableThunk((*this).isolate_, thunk, slot_address);
         }
         // Then, repeatedly patch the jump table to jump to one of the two thunks.
-        rt::large!(jump_table_pair, WritableJumpTablePair);
+        rt::local!(jump_table_pair, WritableJumpTablePair);
         WritableJumpTablePair::ForTesting(
             jump_table_pair,
             (*this).slot_start_,
@@ -350,7 +350,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
         let _buffer = rt::guard(&raw mut buffer);
         let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
         let thunk_slot_buffer: *mut u8 = TestingAssemblerBuffer::start(this_1).offset(kBufferSlotStartOffset as isize);
-        rt::large!(used_thunk_slots, bitset_16383);
+        rt::local!(used_thunk_slots, bitset_16383);
         bitset_16383::ctor(used_thunk_slots);
         TestingAssemblerBuffer::MakeWritableAndExecutable(buffer.op_arrow());
         // Iterate through jump-table slots to hammer at different alignments within
@@ -368,7 +368,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 {
                     let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                     let jump_table_address = TestingAssemblerBuffer::start(this_3) as usize;
-                    rt::large!(jump_table_pair, WritableJumpTablePair);
+                    rt::local!(jump_table_pair, WritableJumpTablePair);
                     let this_4 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                     WritableJumpTablePair::ForTesting(
                         jump_table_pair,
@@ -398,22 +398,22 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                         &raw mut thunk_buffers,
                     );
                     {
-                        let mut write_scope = rt::room!(RwxMemoryWriteScopeForTesting);
-                        RwxMemoryWriteScopeForTesting::ctor(&raw mut write_scope);
-                        let _write_scope = rt::guard(&raw mut write_scope);
+                        rt::local!(write_scope, RwxMemoryWriteScopeForTesting);
+                        RwxMemoryWriteScopeForTesting::ctor(write_scope);
+                        let _write_scope = rt::guard(write_scope);
                         ZapCode(thunk, kThunkBufferSize);
                     }
                     vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut patcher_thunks, &raw const thunk);
                 }
                 // Start multiple runner threads that execute the jump table slot
                 // concurrently.
-                let mut runners = rt::room!(list_JumpTableRunner);
-                list_JumpTableRunner::ctor(&raw mut runners);
-                let _runners = rt::guard(&raw mut runners);
+                rt::local!(runners, list_JumpTableRunner);
+                list_JumpTableRunner::ctor(runners);
+                let _runners = rt::guard(runners);
                 let mut runner: i32 = 0;
                 while runner < kNumberOfRunnerThreads {
                     list_JumpTableRunner::emplace_back_Isolate_ptr_usize_i32_ref(
-                        &raw mut runners,
+                        runners,
                         &mut v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         &mut slot_start.wrapping_add(slot_offset as usize),
                         &raw mut runner,
@@ -422,16 +422,16 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 }
                 // Start multiple patcher thread that concurrently generate code and insert
                 // jumps to that into the jump table slot.
-                let mut patchers = rt::room!(list_JumpTablePatcher);
-                list_JumpTablePatcher::ctor(&raw mut patchers);
-                let _patchers = rt::guard(&raw mut patchers);
+                rt::local!(patchers, list_JumpTablePatcher);
+                list_JumpTablePatcher::ctor(patchers);
+                let _patchers = rt::guard(patchers);
                 // Only one patcher should modify the jump table at a time.
-                let mut jump_table_mutex = rt::room!(Mutex);
-                Mutex::ctor(&raw mut jump_table_mutex);
-                let _jump_table_mutex = rt::guard(&raw mut jump_table_mutex);
+                rt::local!(jump_table_mutex, Mutex);
+                Mutex::ctor(jump_table_mutex);
+                let _jump_table_mutex = rt::guard(jump_table_mutex);
                 for i in 0..kNumberOfPatcherThreads {
                     list_JumpTablePatcher::emplace_back_Isolate_ptr_7b2c(
-                        &raw mut patchers,
+                        patchers,
                         &mut v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         &raw mut slot_start,
                         &raw mut slot,
@@ -440,34 +440,34 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                             &raw mut patcher_thunks,
                             2i32.wrapping_mul(i).wrapping_add(1) as usize,
                         ),
-                        &mut &raw mut jump_table_mutex,
+                        &mut { jump_table_mutex },
                     );
                 }
                 rt::store_volatile(global_stop_bit.p(), 0i32);
-                let mut begin_1 = list_JumpTableRunner::begin(&raw mut runners);
-                let end_1 = list_JumpTableRunner::end(&raw mut runners);
+                let mut begin_1 = list_JumpTableRunner::begin(runners);
+                let end_1 = list_JumpTableRunner::end(runners);
                 while op_ne___list_iterator_JumpTableRunner_void_ptr_ref(begin_1, end_1) {
                     let mut runner: *mut JumpTableRunner = begin_1.op_deref();
                     rt::check!(Thread::Start(runner as *mut Thread), V8_Fatal, c"runner.Start()");
                     __list_iterator_JumpTableRunner_void_ptr::op_inc(&raw mut begin_1);
                 }
-                let mut begin_2 = list_JumpTablePatcher::begin(&raw mut patchers);
-                let end_2 = list_JumpTablePatcher::end(&raw mut patchers);
+                let mut begin_2 = list_JumpTablePatcher::begin(patchers);
+                let end_2 = list_JumpTablePatcher::end(patchers);
                 while op_ne___list_iterator_JumpTablePatcher_void_ptr_ref(begin_2, end_2) {
                     let patcher: *mut JumpTablePatcher = begin_2.op_deref();
                     rt::check!(Thread::Start(patcher as *mut Thread), V8_Fatal, c"patcher.Start()");
                     __list_iterator_JumpTablePatcher_void_ptr::op_inc(&raw mut begin_2);
                 }
-                let mut begin_3 = list_JumpTablePatcher::begin(&raw mut patchers);
-                let end_3 = list_JumpTablePatcher::end(&raw mut patchers);
+                let mut begin_3 = list_JumpTablePatcher::begin(patchers);
+                let end_3 = list_JumpTablePatcher::end(patchers);
                 while op_ne___list_iterator_JumpTablePatcher_void_ptr_ref(begin_3, end_3) {
                     let patcher: *mut JumpTablePatcher = begin_3.op_deref();
                     Thread::Join(patcher as *mut Thread);
                     __list_iterator_JumpTablePatcher_void_ptr::op_inc(&raw mut begin_3);
                 }
                 rt::store_volatile(global_stop_bit.p(), -1i32);
-                let mut begin_4 = list_JumpTableRunner::begin(&raw mut runners);
-                let end_4 = list_JumpTableRunner::end(&raw mut runners);
+                let mut begin_4 = list_JumpTableRunner::begin(runners);
+                let end_4 = list_JumpTableRunner::end(runners);
                 while op_ne___list_iterator_JumpTableRunner_void_ptr_ref(begin_4, end_4) {
                     let mut runner: *mut JumpTableRunner = begin_4.op_deref();
                     Thread::Join(runner as *mut Thread);

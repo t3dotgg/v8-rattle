@@ -82,17 +82,17 @@ pub unsafe fn JoinAlgorithm_0c6e(
         if result_size > 0 {
             let kMaxSize: usize = usize::MAX;
             if result_size > kMaxSize {
-                let mut death_message = rt::room!(string);
+                rt::local!(death_message, string);
                 string::ctor_0(
-                    &raw mut death_message,
+                    death_message,
                     c"Check result_size <= kMaxSize failed: ".as_ptr(),
                     rt::zeroed!(allocator_i8),
                 );
-                let _death_message = rt::guard(&raw mut death_message);
+                let _death_message = rt::guard(death_message);
                 {
                     rt::temp!(t_3, string);
                     string::ctor_0(t_3.p(), c"size_t overflow".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::op_add_assign_string_ref(&raw mut death_message, t_3.live())
+                    string::op_add_assign_string_ref(death_message, t_3.live())
                 };
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
@@ -101,7 +101,7 @@ pub unsafe fn JoinAlgorithm_0c6e(
                     &mut log_severity::kFatal,
                     &raw const absl_raw_log_internal_filename,
                     &mut 252,
-                    &raw mut death_message,
+                    death_message,
                 );
                 rt::trap();
             }
@@ -141,17 +141,17 @@ pub unsafe fn JoinAlgorithm___wrap_iter_string_ptr_void(
         if result_size > 0 {
             let kMaxSize: usize = usize::MAX;
             if result_size > kMaxSize {
-                let mut death_message = rt::room!(string);
+                rt::local!(death_message, string);
                 string::ctor_0(
-                    &raw mut death_message,
+                    death_message,
                     c"Check result_size <= kMaxSize failed: ".as_ptr(),
                     rt::zeroed!(allocator_i8),
                 );
-                let _death_message = rt::guard(&raw mut death_message);
+                let _death_message = rt::guard(death_message);
                 {
                     rt::temp!(t_3, string);
                     string::ctor_0(t_3.p(), c"size_t overflow".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::op_add_assign_string_ref(&raw mut death_message, t_3.live())
+                    string::op_add_assign_string_ref(death_message, t_3.live())
                 };
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
@@ -160,7 +160,7 @@ pub unsafe fn JoinAlgorithm___wrap_iter_string_ptr_void(
                     &mut log_severity::kFatal,
                     &raw const absl_raw_log_internal_filename,
                     &mut 252,
-                    &raw mut death_message,
+                    death_message,
                 );
                 rt::trap();
             }

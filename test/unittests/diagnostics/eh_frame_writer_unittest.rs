@@ -141,12 +141,12 @@ impl EhFrameWriterTest_Alignment_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::AdvanceLocation(&raw mut writer, 42i32.wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()));
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::AdvanceLocation(writer, 42i32.wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()));
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -321,11 +321,11 @@ impl EhFrameWriterTest_FDEHeader_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::Finish(&raw mut writer, EhFrameWriterTest_FDEHeader_Test_TestBody_kProcedureSize);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::Finish(writer, EhFrameWriterTest_FDEHeader_Test_TestBody_kProcedureSize);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         let cie_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
         EhFrameIterator::Skip(&raw mut iterator, cie_size);
         let fde_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
@@ -540,12 +540,12 @@ impl EhFrameWriterTest_SetOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::SetBaseAddressOffset(&raw mut writer, EhFrameWriterTest_SetOffset_Test_TestBody_kOffset as i32);
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::SetBaseAddressOffset(writer, EhFrameWriterTest_SetOffset_Test_TestBody_kOffset as i32);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -704,19 +704,16 @@ impl EhFrameWriterTest_IncreaseOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::SetBaseAddressOffset(
-            &raw mut writer,
-            EhFrameWriterTest_IncreaseOffset_Test_TestBody_kFirstOffset as i32,
-        );
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::SetBaseAddressOffset(writer, EhFrameWriterTest_IncreaseOffset_Test_TestBody_kFirstOffset as i32);
         EhFrameWriter::IncreaseBaseAddressOffset(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_IncreaseOffset_Test_TestBody_kSecondOffset as i32,
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -933,12 +930,12 @@ impl EhFrameWriterTest_SetRegister_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::SetBaseAddressRegister(&raw mut writer, test_register);
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::SetBaseAddressRegister(writer, test_register);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1093,16 +1090,16 @@ impl EhFrameWriterTest_SetRegisterAndOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::SetBaseAddressRegisterAndOffset(
-            &raw mut writer,
+            writer,
             test_register,
             EhFrameWriterTest_SetRegisterAndOffset_Test_TestBody_kOffset as i32,
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1288,16 +1285,16 @@ impl EhFrameWriterTest_PcOffsetEncoding6bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding6bit_Test_TestBody_kOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1427,21 +1424,21 @@ impl EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_TestBody_kFirstOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_TestBody_kSecondOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1601,16 +1598,16 @@ impl EhFrameWriterTest_PcOffsetEncoding8bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding8bit_Test_TestBody_kOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1770,26 +1767,26 @@ impl EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_TestBody_kFirstOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_TestBody_kSecondOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_TestBody_kThirdOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2060,16 +2057,16 @@ impl EhFrameWriterTest_PcOffsetEncoding16bit_Test {
                 return;
             }
         }
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding16bit_Test_TestBody_kOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2229,21 +2226,21 @@ impl EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_TestBody_kFirstOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_TestBody_kSecondOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2459,16 +2456,16 @@ impl EhFrameWriterTest_PcOffsetEncoding32bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding32bit_Test_TestBody_kOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2628,21 +2625,21 @@ impl EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kFirstOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
         );
         EhFrameWriter::AdvanceLocation(
-            &raw mut writer,
+            writer,
             EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kSecondOffset
                 .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2839,16 +2836,16 @@ impl EhFrameWriterTest_SaveRegisterUnsignedOffset_Test {
                 if *EhFrameConstants_kDataAlignmentFactor.p() > 0 { 12344 } else { -12344 };
             EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_TestBody_kOffset_guard.end();
         }
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterSavedToStack_Register(
-            &raw mut writer,
+            writer,
             test_register,
             *EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_TestBody_kOffset.p(),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3048,16 +3045,16 @@ impl EhFrameWriterTest_SaveRegisterSignedOffset_Test {
                 return;
             }
         }
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterSavedToStack_Register(
-            &raw mut writer,
+            writer,
             test_register,
             *EhFrameWriterTest_SaveRegisterSignedOffset_Test_TestBody_kOffset.p(),
         );
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3247,12 +3244,12 @@ impl EhFrameWriterTest_RegisterNotModified_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::RecordRegisterNotModified_Register(&raw mut writer, test_register);
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::RecordRegisterNotModified_Register(writer, test_register);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3408,12 +3405,12 @@ impl EhFrameWriterTest_RegisterFollowsInitialRule_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::RecordRegisterFollowsInitialRule_Register(&raw mut writer, test_register);
-        EhFrameWriter::Finish(&raw mut writer, 100);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::RecordRegisterFollowsInitialRule_Register(writer, test_register);
+        EhFrameWriter::Finish(writer, 100);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3540,11 +3537,11 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut writer = rt::room!(EhFrameWriter);
-        EhFrameWriter::ctor(&raw mut writer, TestWithZone::zone(this as *mut TestWithZone));
-        EhFrameWriter::Initialize(&raw mut writer);
-        EhFrameWriter::Finish(&raw mut writer, EhFrameWriterTest_EhFrameHdrLayout_Test_TestBody_kCodeSize);
-        let mut iterator = EhFrameWriterTest::MakeIterator(&raw mut writer);
+        rt::local!(writer, EhFrameWriter);
+        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::Initialize(writer);
+        EhFrameWriter::Finish(writer, EhFrameWriterTest_EhFrameHdrLayout_Test_TestBody_kCodeSize);
+        let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         let encoded_cie_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
         EhFrameIterator::Skip(&raw mut iterator, encoded_cie_size);
         let cie_size: i32 = encoded_cie_size.wrapping_add(kInt32Size);

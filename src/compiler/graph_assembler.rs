@@ -92,7 +92,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     ZoneVector_Node_ptr_ptr, ZoneVector_Reducer_ptr, internal_ZoneVector_Node_ptr_45226,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2761,9 +2761,9 @@ impl ArrayBufferViewAccessBuilder {
             element_size: &raw mut element_size,
         };
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), a, length_tracking_bit);
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
                 JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -2874,9 +2874,9 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
             &UseInfo::Word(),
         );
         let byte_length: TNode_UintPtrT = {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -2966,9 +2966,9 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_700 {
             &UseInfo::Word(),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -3092,9 +3092,9 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
             &UseInfo::Word(),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -3193,9 +3193,9 @@ pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
 impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_UintPtrT {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-        rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_b8c24);
+        rt::temp!(t_3, __Cr_function_fn_b8c24);
         JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
         JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -3222,9 +3222,9 @@ pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
 impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_UintPtrT {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-        rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_b8c24);
+        rt::temp!(t_3, __Cr_function_fn_b8c24);
         JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
         JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -3315,9 +3315,9 @@ impl ArrayBufferViewAccessBuilder {
             RoundDownToElementSize: &raw mut RoundDownToElementSize,
         };
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), a, length_tracking_bit);
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
                 JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -3399,9 +3399,9 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_800 {
             &UseInfo::Word(),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -3529,9 +3529,9 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_837 {
             &UseInfo::Word(),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -3650,9 +3650,9 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860 {
             &UseInfo::Word(),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-            rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_b8c24);
+            rt::temp!(t_3, __Cr_function_fn_b8c24);
             JSGraphAssembler::MachineSelectIf_UintPtrT(
                 t_1.p(),
                 (*this).a,
@@ -3746,9 +3746,9 @@ pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
 impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_UintPtrT {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-        rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_b8c24);
+        rt::temp!(t_3, __Cr_function_fn_b8c24);
         JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
         JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -3775,9 +3775,9 @@ pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
 impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_UintPtrT {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_b8c24);
-        rt::large_temp!(t_3, __Cr_function_fn_b8c24);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_UintPtrT_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_b8c24);
+        rt::temp!(t_3, __Cr_function_fn_b8c24);
         JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
         JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Value(JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Else(
             JSGraphAssembler_IfBuilder1_UintPtrT_Word32T::Then(t_1.live(), {
@@ -3850,9 +3850,9 @@ impl ArrayBufferViewAccessBuilder {
         };
         // Dispatch depending on rab/gsab and length tracking.
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Word32T_Word32T);
-            rt::large_temp!(t_2, __Cr_function_fn_cec7b);
-            rt::large_temp!(t_3, __Cr_function_fn_cec7b);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Word32T_Word32T);
+            rt::temp!(t_2, __Cr_function_fn_cec7b);
+            rt::temp!(t_3, __Cr_function_fn_cec7b);
             JSGraphAssembler::MachineSelectIf_Word32T(t_1.p(), a, backed_by_rab_bit);
             JSGraphAssembler_IfBuilder1_Word32T_Word32T::Value(JSGraphAssembler_IfBuilder1_Word32T_Word32T::Else(
                 JSGraphAssembler_IfBuilder1_Word32T_Word32T::Then(t_1.live(), {
@@ -3973,9 +3973,9 @@ pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_9
 impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_958 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_Word32T {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Word32T_Word32T);
-        rt::large_temp!(t_2, __Cr_function_fn_cec7b);
-        rt::large_temp!(t_3, __Cr_function_fn_cec7b);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Word32T_Word32T);
+        rt::temp!(t_2, __Cr_function_fn_cec7b);
+        rt::temp!(t_3, __Cr_function_fn_cec7b);
         JSGraphAssembler::MachineSelectIf_Word32T(t_1.p(), (*this).a, *(*this).length_tracking_bit);
         JSGraphAssembler_IfBuilder1_Word32T_Word32T::Value(JSGraphAssembler_IfBuilder1_Word32T_Word32T::Else(
             JSGraphAssembler_IfBuilder1_Word32T_Word32T::Then(t_1.live(), {
@@ -4025,16 +4025,16 @@ impl JSGraphAssembler {
         elements_kinds_candidates: *mut set_ElementsKind,
         context: TNode_Context,
     ) -> TNode_Number {
-        let mut builder = rt::room!(ArrayBufferViewAccessBuilder);
+        rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
             rt::temp!(t_1, set_ElementsKind);
             set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(&raw mut builder, this, instance_type, t_1.live());
+            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_type, t_1.live());
         }
-        let _builder = rt::guard(&raw mut builder);
+        let _builder = rt::guard(builder);
         Self::ExitMachineGraph_Number_UintPtrT(
             this,
-            ArrayBufferViewAccessBuilder::BuildByteLength(&raw mut builder, array_buffer_view, context),
+            ArrayBufferViewAccessBuilder::BuildByteLength(builder, array_buffer_view, context),
             MachineType::PointerRepresentation(),
             (*TypeCache::Get()).kJSArrayBufferByteLengthType,
         )
@@ -4074,17 +4074,17 @@ impl JSGraphAssembler {
         elements_kinds_candidates: *mut set_ElementsKind,
         context: TNode_Context,
     ) -> TNode_Number {
-        let mut builder = rt::room!(ArrayBufferViewAccessBuilder);
+        rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
             rt::temp!(t_1, set_ElementsKind);
             set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(&raw mut builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
+            ArrayBufferViewAccessBuilder::ctor(builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
         }
-        let _builder = rt::guard(&raw mut builder);
+        let _builder = rt::guard(builder);
         Self::ExitMachineGraph_Number_UintPtrT(
             this,
             ArrayBufferViewAccessBuilder::BuildLength(
-                &raw mut builder,
+                builder,
                 TNode_JSArrayBufferView::new_JSTypedArray(typed_array),
                 context,
             ),
@@ -4099,15 +4099,15 @@ impl JSGraphAssembler {
         elements_kinds_candidates: *mut set_ElementsKind,
         feedback: *const FeedbackSource,
     ) {
-        let mut builder = rt::room!(ArrayBufferViewAccessBuilder);
+        rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
             rt::temp!(t_1, set_ElementsKind);
             set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(&raw mut builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
+            ArrayBufferViewAccessBuilder::ctor(builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
         }
-        let _builder = rt::guard(&raw mut builder);
+        let _builder = rt::guard(builder);
         let detached_check = ArrayBufferViewAccessBuilder::BuildDetachedOrOutOfBoundsCheck(
-            &raw mut builder,
+            builder,
             TNode_JSArrayBufferView::new_JSTypedArray(typed_array),
         );
         let is_not_detached = Self::ExitMachineGraph_Boolean_BoolT(
@@ -4197,7 +4197,7 @@ impl JSGraphAssembler {
         mut frame_state: optional_FrameState,
         mut properties: Flags_Property_u8,
     ) -> TNode_Object {
-        rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+        rt::temp!(t_1, __Cr_function_fn_64ad2);
         __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_0852a(
             t_1.p(),
             JSGraphAssembler_JSCallRuntime1_Lambda {
@@ -4275,7 +4275,7 @@ impl JSGraphAssembler {
         mut context: TNode_Context,
         mut frame_state: FrameState,
     ) -> TNode_Object {
-        rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+        rt::temp!(t_1, __Cr_function_fn_64ad2);
         __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_8c1e7(
             t_1.p(),
             JSGraphAssembler_JSCallRuntime2_Lambda {
@@ -6052,7 +6052,7 @@ impl GraphAssembler {
         let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count_ as i32;
         let var_count = GraphAssemblerDynamicLabel::Count(label);
-        rt::large!(var_array, SmallVector_Node_ptr_4);
+        rt::local!(var_array, SmallVector_Node_ptr_4);
         SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(var_array, vars);
         let _var_array = rt::guard(var_array);
         let is_loop_exit: bool = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
@@ -8528,7 +8528,7 @@ impl GraphAssembler {
         vars: *mut SmallVector_Node_ptr_4,
     ) {
         {
-            rt::large_temp!(t_1, SmallVector_Node_ptr_4);
+            rt::temp!(t_1, SmallVector_Node_ptr_4);
             SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_1.p(), vars);
             Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
         }
@@ -8650,7 +8650,7 @@ impl GraphAssembler {
         (*this).control_ =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch);
         {
-            rt::large_temp!(t_1, SmallVector_Node_ptr_4);
+            rt::temp!(t_1, SmallVector_Node_ptr_4);
             SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_1.p(), vars);
             Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
         }
@@ -8896,7 +8896,7 @@ impl GraphAssembler {
         let hint: BranchHint =
             if GraphAssemblerDynamicLabel::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
         {
-            rt::large_temp!(t_1, SmallVector_Node_ptr_4);
+            rt::temp!(t_1, SmallVector_Node_ptr_4);
             SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_1.p(), vars);
             Self::GotoIf_SmallVector_Node_ptr_4_BranchHint(this, condition, label, hint, t_1.live());
         }
@@ -9133,7 +9133,7 @@ impl JSGraphAssembler {
         mark_loop_exits: bool,
     ) {
         {
-            rt::large_temp!(t_1, __Cr_optional_function_fn_e5b47);
+            rt::temp!(t_1, __Cr_optional_function_fn_e5b47);
             __Cr_optional_function_fn_e5b47::ctor(t_1.p(), node_changed_callback);
             GraphAssembler::ctor(
                 this as *mut GraphAssembler,
@@ -9730,19 +9730,19 @@ impl JSGraphAssembler_IfBuilder0_Boolean {
             if (*this).negate_cond_ {
                 swap_void(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
             }
-            rt::large!(if_true, GraphAssemblerLabel_0);
+            rt::local!(if_true, GraphAssemblerLabel_0);
             if (*this).hint_ == branch_hint::kFalse {
                 GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
             } else {
                 GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
             }
-            rt::large!(if_false, GraphAssemblerLabel_0);
+            rt::local!(if_false, GraphAssemblerLabel_0);
             if (*this).hint_ == branch_hint::kTrue {
                 GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
             } else {
                 GraphAssembler::MakeLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
             }
-            rt::large!(merge, GraphAssemblerLabel_0);
+            rt::local!(merge, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(merge, (*this).gasm_ as *mut GraphAssembler);
             if (*this).hint_ != branch_hint::kNone {
                 GraphAssembler::BranchWithHint(
@@ -10311,13 +10311,13 @@ impl JSGraphAssembler_IfBuilder1_Boolean_Word32T {
         if (*this).negate_cond_ {
             swap_TNode_Boolean(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10357,13 +10357,13 @@ impl JSGraphAssembler_IfBuilder1_Object_Boolean {
         if (*this).negate_cond_ {
             swap_TNode_Object(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10412,13 +10412,13 @@ impl JSGraphAssembler_IfBuilder1_Object_Word32T {
         if (*this).negate_cond_ {
             swap_TNode_Object(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10458,13 +10458,13 @@ impl JSGraphAssembler_IfBuilder1_String__Boolean {
         if (*this).negate_cond_ {
             swap_TNode_String_(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10513,13 +10513,13 @@ impl JSGraphAssembler_IfBuilder1_UintPtrT_Word32T {
         if (*this).negate_cond_ {
             swap_TNode_UintPtrT(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10559,13 +10559,13 @@ impl JSGraphAssembler_IfBuilder1_Number_Boolean {
         if (*this).negate_cond_ {
             swap_TNode_Number(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10614,13 +10614,13 @@ impl JSGraphAssembler_IfBuilder1_Number_Word32T {
         if (*this).negate_cond_ {
             swap_TNode_Number(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {
@@ -10660,13 +10660,13 @@ impl JSGraphAssembler_IfBuilder1_Word32T_Word32T {
         if (*this).negate_cond_ {
             swap_TNode_Word32T(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
         }
-        rt::large!(if_true, GraphAssemblerLabel_0);
+        rt::local!(if_true, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kFalse {
             GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         } else {
             GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
         }
-        rt::large!(if_false, GraphAssemblerLabel_0);
+        rt::local!(if_false, GraphAssemblerLabel_0);
         if (*this).hint_ == branch_hint::kTrue {
             GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
         } else {

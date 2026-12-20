@@ -124,31 +124,31 @@ impl SimplifiedOperatorReducerTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut javascript = rt::room!(JSOperatorBuilder);
+        rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
-            &raw mut javascript,
+            javascript,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut javascript,
+            javascript,
             Self::simplified(this),
-            &raw mut machine,
+            machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -159,16 +159,16 @@ impl SimplifiedOperatorReducerTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(SimplifiedOperatorReducer);
+        rt::local!(reducer, SimplifiedOperatorReducer);
         SimplifiedOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
             branch_semantics::kJS,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        SimplifiedOperatorReducer::Reduce(&raw mut reducer, node)
+        let _reducer = rt::guard(reducer);
+        SimplifiedOperatorReducer::Reduce(reducer, node)
     }
 
     #[inline]
@@ -2116,11 +2116,11 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_194 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_194, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_194,
+                            gtest_trace_194,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             194,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -2138,17 +2138,17 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_194 = rt::guard(&raw mut gtest_trace_194);
+                    let _gtest_trace_194 = rt::guard(gtest_trace_194);
                     while !mode_done {
                         for n in rt::values_in(kFloat64Values.p()) {
                             let mut n_done: bool = false;
                             while !n_done {
                                 {
-                                    let mut gtest_trace_195 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_195, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_195,
+                                            gtest_trace_195,
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             195,
@@ -2167,7 +2167,7 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_195 = rt::guard(&raw mut gtest_trace_195);
+                                    let _gtest_trace_195 = rt::guard(gtest_trace_195);
                                     while !n_done {
                                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                                             this as *mut SimplifiedOperatorReducerTest,
@@ -2364,11 +2364,11 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithChangeTaggedToFloat6
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_207 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_207, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_207,
+                            gtest_trace_207,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             207,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -2386,7 +2386,7 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithChangeTaggedToFloat6
                             ),
                         );
                     }
-                    let _gtest_trace_207 = rt::guard(&raw mut gtest_trace_207);
+                    let _gtest_trace_207 = rt::guard(gtest_trace_207);
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -2561,11 +2561,11 @@ impl SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_220 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_220, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_220,
+                            gtest_trace_220,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             220,
                             Message::op_shl_i32(
@@ -2583,7 +2583,7 @@ impl SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_220 = rt::guard(&raw mut gtest_trace_220);
+                    let _gtest_trace_220 = rt::guard(gtest_trace_220);
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -2795,11 +2795,11 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithChangeFloat64ToTagge
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_236 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_236, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_236,
+                            gtest_trace_236,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             236,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -2817,7 +2817,7 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithChangeFloat64ToTagge
                             ),
                         );
                     }
-                    let _gtest_trace_236 = rt::guard(&raw mut gtest_trace_236);
+                    let _gtest_trace_236 = rt::guard(gtest_trace_236);
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -3415,11 +3415,11 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_268 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_268, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_268,
+                            gtest_trace_268,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             268,
                             Message::op_shl_f64(
@@ -3437,7 +3437,7 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_268 = rt::guard(&raw mut gtest_trace_268);
+                    let _gtest_trace_268 = rt::guard(gtest_trace_268);
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -3646,11 +3646,11 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithNaNConstant_Test {
             let mut nan_done: bool = false;
             while !nan_done {
                 {
-                    let mut gtest_trace_278 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_278, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_278,
+                            gtest_trace_278,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             278,
                             Message::op_shl_f64(
@@ -3668,7 +3668,7 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithNaNConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_278 = rt::guard(&raw mut gtest_trace_278);
+                    let _gtest_trace_278 = rt::guard(gtest_trace_278);
                     while !nan_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -3878,11 +3878,11 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_293 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_293, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_293,
+                            gtest_trace_293,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             293,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -3900,7 +3900,7 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_
                             ),
                         );
                     }
-                    let _gtest_trace_293 = rt::guard(&raw mut gtest_trace_293);
+                    let _gtest_trace_293 = rt::guard(gtest_trace_293);
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -4302,11 +4302,11 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_319 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_319, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_319,
+                            gtest_trace_319,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             319,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -4324,7 +4324,7 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged
                             ),
                         );
                     }
-                    let _gtest_trace_319 = rt::guard(&raw mut gtest_trace_319);
+                    let _gtest_trace_319 = rt::guard(gtest_trace_319);
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -4728,11 +4728,11 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord3WithChangeFloat64ToTagge
             let mut mode_done: bool = false;
             while !mode_done {
                 {
-                    let mut gtest_trace_344 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_344, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_344,
+                            gtest_trace_344,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             344,
                             Message::op_shl_CheckForMinusZeroMode(
@@ -4750,7 +4750,7 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord3WithChangeFloat64ToTagge
                             ),
                         );
                     }
-                    let _gtest_trace_344 = rt::guard(&raw mut gtest_trace_344);
+                    let _gtest_trace_344 = rt::guard(gtest_trace_344);
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -4965,11 +4965,11 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord32WithConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_354 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_354, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_354,
+                            gtest_trace_354,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             354,
                             Message::op_shl_f64(
@@ -4987,7 +4987,7 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_354 = rt::guard(&raw mut gtest_trace_354);
+                    let _gtest_trace_354 = rt::guard(gtest_trace_354);
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -5194,11 +5194,11 @@ impl SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_368 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_368, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_368,
+                            gtest_trace_368,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             368,
                             Message::op_shl_i32(
@@ -5216,7 +5216,7 @@ impl SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_368 = rt::guard(&raw mut gtest_trace_368);
+                    let _gtest_trace_368 = rt::guard(gtest_trace_368);
                     while !n_done {
                         let r = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -5633,11 +5633,11 @@ impl SimplifiedOperatorReducerTest_CheckHeapObjectWithHeapConstant_Test {
             let mut object_done: bool = false;
             while !object_done {
                 {
-                    let mut gtest_trace_398 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_398, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_398,
+                            gtest_trace_398,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             398,
                             Message::op_shl_Handle_HeapObject(
@@ -5655,7 +5655,7 @@ impl SimplifiedOperatorReducerTest_CheckHeapObjectWithHeapConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_398 = rt::guard(&raw mut gtest_trace_398);
+                    let _gtest_trace_398 = rt::guard(gtest_trace_398);
                     while !object_done {
                         let value = GraphTest::HeapConstantNoHole(this as *mut GraphTest, &raw const object);
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
@@ -6619,11 +6619,11 @@ impl SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_460 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_460, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_460,
+                            gtest_trace_460,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             460,
                             Message::op_shl_f64(
@@ -6641,7 +6641,7 @@ impl SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_460 = rt::guard(&raw mut gtest_trace_460);
+                    let _gtest_trace_460 = rt::guard(gtest_trace_460);
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -7245,11 +7245,11 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithHeapConstant_Test {
             let mut o_done: bool = false;
             while !o_done {
                 {
-                    let mut gtest_trace_494 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_494, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_494,
+                            gtest_trace_494,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             494,
                             Message::op_shl_Handle_HeapObject(
@@ -7267,7 +7267,7 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithHeapConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_494 = rt::guard(&raw mut gtest_trace_494);
+                    let _gtest_trace_494 = rt::guard(gtest_trace_494);
                     while !o_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -7466,11 +7466,11 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithNumberConstant_Test {
             let mut n_done: bool = false;
             while !n_done {
                 {
-                    let mut gtest_trace_503 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_503, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_503,
+                            gtest_trace_503,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             503,
                             Message::op_shl_f64(
@@ -7488,7 +7488,7 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithNumberConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_503 = rt::guard(&raw mut gtest_trace_503);
+                    let _gtest_trace_503 = rt::guard(gtest_trace_503);
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::Reduce(
                             this as *mut SimplifiedOperatorReducerTest,
@@ -7690,11 +7690,11 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
             let mut a_done: bool = false;
             while !a_done {
                 {
-                    let mut gtest_trace_519 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_519, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_519,
+                            gtest_trace_519,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             519,
                             Message::op_shl_i32(
@@ -7712,17 +7712,17 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_519 = rt::guard(&raw mut gtest_trace_519);
+                    let _gtest_trace_519 = rt::guard(gtest_trace_519);
                     while !a_done {
                         for b in rt::values_in(kInt32Values.p()) {
                             let mut b_done: bool = false;
                             while !b_done {
                                 {
-                                    let mut gtest_trace_520 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_520, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_520,
+                                            gtest_trace_520,
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             520,
@@ -7741,7 +7741,7 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_520 = rt::guard(&raw mut gtest_trace_520);
+                                    let _gtest_trace_520 = rt::guard(gtest_trace_520);
                                     while !b_done {
                                         let add1 = TFGraph::NewNode_Node_ptr_7d0a(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -8088,11 +8088,11 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstantsNoCh
             let mut a_done: bool = false;
             while !a_done {
                 {
-                    let mut gtest_trace_550 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_550, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_550,
+                            gtest_trace_550,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             550,
                             Message::op_shl_i32(
@@ -8110,17 +8110,17 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstantsNoCh
                             ),
                         );
                     }
-                    let _gtest_trace_550 = rt::guard(&raw mut gtest_trace_550);
+                    let _gtest_trace_550 = rt::guard(gtest_trace_550);
                     while !a_done {
                         for b in rt::values_in(kInt32Values.p()) {
                             let mut b_done: bool = false;
                             while !b_done {
                                 {
-                                    let mut gtest_trace_551 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_551, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_551,
+                                            gtest_trace_551,
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             551,
@@ -8139,7 +8139,7 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstantsNoCh
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_551 = rt::guard(&raw mut gtest_trace_551);
+                                    let _gtest_trace_551 = rt::guard(gtest_trace_551);
                                     while !b_done {
                                         let add1 = TFGraph::NewNode_Node_ptr_7d0a(
                                             GraphTest::graph(this as *mut GraphTest),

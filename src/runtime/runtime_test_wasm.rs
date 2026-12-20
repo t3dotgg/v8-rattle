@@ -313,13 +313,13 @@ pub unsafe fn WasmStackSize(isolate: *mut Isolate) -> i32 {
     // --trace-wasm.
     let mut n: i32 = 0;
     {
-        let mut it = rt::room!(DebuggableStackFrameIterator);
-        DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-        while !DebuggableStackFrameIterator::done(&raw const it) {
-            if DebuggableStackFrameIterator::is_wasm(&raw const it) {
+        rt::local!(it, DebuggableStackFrameIterator);
+        DebuggableStackFrameIterator::ctor(it, isolate);
+        while !DebuggableStackFrameIterator::done(it) {
+            if DebuggableStackFrameIterator::is_wasm(it) {
                 n = n.wrapping_add(1);
             }
-            DebuggableStackFrameIterator::Advance(&raw mut it);
+            DebuggableStackFrameIterator::Advance(it);
         }
     }
     n
@@ -436,12 +436,12 @@ pub unsafe fn Runtime_WasmTraceEnter(args_length: i32, args_object: *mut usize, 
 pub unsafe fn __RT_impl_Runtime_WasmTraceEnter(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
     PrintIndentation(WasmStackSize(isolate));
     // Find the caller wasm frame.
-    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
-    let mut it = rt::room!(DebuggableStackFrameIterator);
-    DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+    rt::local!(it, DebuggableStackFrameIterator);
+    DebuggableStackFrameIterator::ctor(it, isolate);
+    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     // Find the function name.
     let func_index = WasmFrame::GetInnermostFunctionIndex(frame);
     let module = WasmTrustedInstanceData::module(
@@ -480,12 +480,12 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceExit(args: RuntimeArguments, isolate: *
     PrintIndentation(WasmStackSize(isolate));
     PrintF(c"}".as_ptr(), rt::va!());
     // Find the caller wasm frame.
-    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
-    let mut it = rt::room!(DebuggableStackFrameIterator);
-    DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+    rt::local!(it, DebuggableStackFrameIterator);
+    DebuggableStackFrameIterator::ctor(it, isolate);
+    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let func_index = WasmFrame::GetInnermostFunctionIndex(frame);
     let module = WasmTrustedInstanceData::module(
         ((**(frame as *const *const WasmFrame_vtable)).trusted_instance_data)(frame).op_arrow(),
@@ -649,9 +649,9 @@ pub unsafe fn __RT_impl_Runtime_GenerateWasmCompilationHints(
         let num_imported_functions = (*module).num_imported_functions as i32;
         let num_total_functions = vector_WasmFunction::size(&raw const (*module).functions) as i32;
         for i in num_imported_functions..num_total_functions {
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             let code = NativeModule::GetCode(native_module, i as u32);
             if !code.is_null() {
                 if !WasmCode::is_liftoff(code) {
@@ -731,10 +731,10 @@ pub unsafe fn __RT_impl_Runtime_GenerateWasmCompilationHints(
         }
     }
     if (*v8_flags.p()).wasm_generate_compilation_hints.to_bool() {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"wasm::EmitCompilationHintsToBuffer".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"wasm::EmitCompilationHintsToBuffer".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
         EmitCompilationHintsToBuffer(&raw mut buffer, native_module);
         WriteCompilationHintsToFile(&raw mut buffer, native_module);
     }
@@ -980,12 +980,12 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceGlobal(args: RuntimeArguments, isolate:
     let info_addr =
         Cast_Smi_Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
     let info = info_addr.base.ptr() as *mut GlobalTracingInfo;
-    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
-    let mut it = rt::room!(DebuggableStackFrameIterator);
-    DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+    rt::local!(it, DebuggableStackFrameIterator);
+    DebuggableStackFrameIterator::ctor(it, isolate);
+    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let module = WasmTrustedInstanceData::module(
         ((**(frame as *const *const WasmFrame_vtable)).trusted_instance_data)(frame).op_arrow(),
     );
@@ -1021,7 +1021,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceGlobal(args: RuntimeArguments, isolate:
     if (*traces).should_store_trace {
         GlobalTrace::push_back(&raw mut (*traces).global_trace, &raw const trace_entry);
     } else {
-        rt::large!(ss, ostringstream);
+        rt::local!(ss, ostringstream);
         ostringstream::ctor(ss);
         let _ss = rt::guard(ss);
         PrintGlobalTraceString(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
@@ -1054,14 +1054,14 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceMemory(args: RuntimeArguments, isolate:
         Cast_Smi_Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
     let info = info_addr.base.ptr() as *mut MemoryTracingInfo;
     // Find the caller wasm frame.
-    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
-    let mut it = rt::room!(DebuggableStackFrameIterator);
-    DebuggableStackFrameIterator::ctor(&raw mut it, isolate);
-    rt::check!(!DebuggableStackFrameIterator::done(&raw const it), V8_Fatal, c"!it.done()");
-    rt::check!(DebuggableStackFrameIterator::is_wasm(&raw const it), V8_Fatal, c"it.is_wasm()");
-    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+    rt::local!(it, DebuggableStackFrameIterator);
+    DebuggableStackFrameIterator::ctor(it, isolate);
+    rt::check!(!DebuggableStackFrameIterator::done(it), V8_Fatal, c"!it.done()");
+    rt::check!(DebuggableStackFrameIterator::is_wasm(it), V8_Fatal, c"it.is_wasm()");
+    let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let tier = WasmCode::tier(WasmFrame::wasm_code(frame));
     let mem_rep = (*info).mem_rep;
     let address: usize = (BackingStore::buffer_start(CppGCManaged_BackingStore_Ptr::op_arrow(
@@ -1093,7 +1093,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceMemory(args: RuntimeArguments, isolate:
     if (*traces).should_store_trace {
         MemoryTrace::push_back(&raw mut (*traces).memory_trace, &raw const trace_entry);
     } else {
-        rt::large!(ss, ostringstream);
+        rt::local!(ss, ostringstream);
         ostringstream::ctor(ss);
         let _ss = rt::guard(ss);
         PrintMemoryTraceString(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
@@ -1198,16 +1198,16 @@ pub unsafe fn CreateWasmObject(isolate: *mut Isolate, module_bytes: Vector_const
         return CrashUnlessFuzzing(isolate);
     }
     // Create and compile the wasm module.
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"CreateWasmObject".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
-    let mut bytes = rt::room!(UniqueArray_const_u8);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"CreateWasmObject".as_ptr());
+    let _thrower = rt::guard(thrower);
+    rt::local!(bytes, UniqueArray_const_u8);
     {
         rt::temp!(t_1, UniqueArray_u8);
         UniqueCopyOf_Vector_const_u8(t_1.p(), module_bytes);
-        UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+        UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
     }
-    let _bytes = rt::guard(&raw mut bytes);
+    let _bytes = rt::guard(bytes);
     let engine = GetWasmEngine();
     let maybe_module_object: MaybeDirectHandle_WasmModuleObject = {
         rt::temp!(t_2, CompileTimeImports);
@@ -1220,16 +1220,16 @@ pub unsafe fn CreateWasmObject(isolate: *mut Isolate, module_bytes: Vector_const
                 CompileTimeImports::ctor(t_2.p());
                 t_2.live()
             },
-            &raw mut thrower,
+            thrower,
             {
-                UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                 t_3.live()
             },
             string_view::__Cr_new_41bb1(),
             MaybeDirectHandle_Map::new(),
         )
     };
-    rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+    rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
     let mut module_object = DirectHandle_WasmModuleObject::new();
     if !maybe_module_object.ToHandle_WasmModuleObject(&raw mut module_object) {
         return Tagged_Object::new_TaggedImpl_1_usize(
@@ -1240,12 +1240,12 @@ pub unsafe fn CreateWasmObject(isolate: *mut Isolate, module_bytes: Vector_const
     let maybe_instance = WasmEngine::SyncInstantiate(
         engine,
         isolate,
-        &raw mut thrower,
+        thrower,
         module_object,
         MaybeDirectHandle_JSReceiver::new_JSReceiver(Handle_JSReceiver::null()),
         MaybeDirectHandle_Map::new(),
     );
-    rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+    rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
     let mut instance = DirectHandle_WasmInstanceObject::new();
     if !maybe_instance.ToHandle_WasmInstanceObject(&raw mut instance) {
         return Tagged_Object::new_TaggedImpl_1_usize(
@@ -1256,7 +1256,7 @@ pub unsafe fn CreateWasmObject(isolate: *mut Isolate, module_bytes: Vector_const
         crate::src::wasm::wasm_objects::WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
     let _native_module = rt::guard(&raw mut native_module);
     let module = NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-    rt::large!(value, WasmValue);
+    rt::local!(value, WasmValue);
     WasmValue::ctor_isize(value, 0x7AADF00DBAADF00D);
     let type_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
     let map = Cast_Map_Object_Tagged(
@@ -1451,9 +1451,9 @@ pub unsafe fn __RT_impl_Runtime_IsWasmDebugFunction(args: RuntimeArguments, isol
     {
         return CrashUnlessFuzzing(isolate);
     }
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     let code = NativeModule::GetCode(native_module, func_index);
     Tagged_Object::new_TaggedImpl_1_usize(
         Heap::ToBoolean(
@@ -1490,9 +1490,9 @@ pub unsafe fn __RT_impl_Runtime_IsLiftoffFunction(args: RuntimeArguments, isolat
     {
         return CrashUnlessFuzzing(isolate);
     }
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     let code = NativeModule::GetCode(native_module, func_index);
     Tagged_Object::new_TaggedImpl_1_usize(
         Heap::ToBoolean(Isolate::heap(isolate), !code.is_null() && WasmCode::is_liftoff(code)).base.base,
@@ -1524,9 +1524,9 @@ pub unsafe fn __RT_impl_Runtime_IsTurboFanFunction(args: RuntimeArguments, isola
     {
         return CrashUnlessFuzzing(isolate);
     }
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     let code = NativeModule::GetCode(native_module, func_index);
     Tagged_Object::new_TaggedImpl_1_usize(
         Heap::ToBoolean(Isolate::heap(isolate), !code.is_null() && WasmCode::is_turbofan(code)).base.base,
@@ -1831,11 +1831,11 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(
         return CrashUnlessFuzzing(isolate);
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut temporary_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut temporary_zone, Isolate::allocator(isolate), c"WasmGenerateRandomModule".as_ptr());
-    let _temporary_zone = rt::guard(&raw mut temporary_zone);
+    rt::local!(temporary_zone, Zone);
+    Zone::ctor(temporary_zone, Isolate::allocator(isolate), c"WasmGenerateRandomModule".as_ptr());
+    let _temporary_zone = rt::guard(temporary_zone);
     let kMaxInputBytes: usize = 512;
-    let mut input_bytes = ZoneVector_u8::new(&raw mut temporary_zone);
+    let mut input_bytes = ZoneVector_u8::new(temporary_zone);
     let add_input_bytes = __RT_impl_Runtime_WasmGenerateRandomModule_Lambda { input_bytes: &raw mut input_bytes };
     if args.length() == 0 {
         // If we are called without any arguments, use the RNG from the isolate to
@@ -1907,7 +1907,7 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(
     let kNoSimdOptions = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 2 } };
     let options: WasmModuleGenerationOptions = if CheckHardwareSupportsSimd() { kAllOptions } else { kNoSimdOptions };
     let module_bytes: Vector_const_u8 = GenerateRandomWasmModule(
-        &raw mut temporary_zone,
+        temporary_zone,
         options,
         VectorOf_ZoneVector_u8_ref(&raw mut input_bytes).to_Vector_const_u8_u8(),
         std::ptr::null_mut::<vector_ExportData>(),
@@ -1919,9 +1919,9 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(
     if module_bytes.size() > (*v8_flags.p()).wasm_max_module_size.to_usize() {
         return CrashUnlessFuzzing(isolate);
     }
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"WasmGenerateRandomModule".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"WasmGenerateRandomModule".as_ptr());
+    let _thrower = rt::guard(thrower);
     let maybe_module_object: MaybeDirectHandle_WasmModuleObject = {
         rt::temp!(t_1, CompileTimeImports);
         rt::temp!(t_3, UniqueArray_u8);
@@ -1934,7 +1934,7 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(
                 CompileTimeImports::ctor(t_1.p());
                 t_1.live()
             },
-            &raw mut thrower,
+            thrower,
             {
                 UniqueArray_const_u8::ctor_u8(t_2.p(), {
                     UniqueCopyOf_Vector_const_u8(t_3.p(), module_bytes);
@@ -1946,10 +1946,10 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(
             MaybeDirectHandle_Map::new(),
         )
     };
-    if ErrorThrower::error(&raw const thrower) {
+    if ErrorThrower::error(thrower) {
         V8_Fatal(
             c"wasm::GenerateRandomWasmModule produced a module which did not compile: %s".as_ptr(),
-            rt::va!(ErrorThrower::error_msg(&raw mut thrower)),
+            rt::va!(ErrorThrower::error_msg(thrower)),
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(maybe_module_object.ToHandleChecked().op_deref().base.base)

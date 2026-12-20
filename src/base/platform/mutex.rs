@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/base/platform/mutex.cc, src/base/platform/mutex.h
+// From src/base/platform/mutex.cc, src/base/platform/mutex.h, src/base/platform/mutex.rs
 
 use crate::imports::{absl_lock, absl_unlock, try_lock};
 use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
@@ -54,15 +54,34 @@ impl Mutex {
 
     pub unsafe fn dtor(this: *mut Self) {}
 
-    pub unsafe fn Lock(this: *mut Self) { absl_lock(&raw mut (*this).native_handle_); }
+    pub unsafe fn Lock(this: *mut Self) {
+        let mutex = &raw mut (*this).native_handle_;
+        if !take(mutex.cast()) {
+            absl_lock(mutex);
+        }
+    }
 
-    pub unsafe fn Unlock(this: *mut Self) { absl_unlock(&raw mut (*this).native_handle_); }
+    pub unsafe fn Unlock(this: *mut Self) {
+        let mutex = &raw mut (*this).native_handle_;
+        let word = rt::atomic_load(mutex.cast::<isize>(), rt::RELAXED);
+        // A writer has it, nobody writes events, and either nobody waits or somebody was woken already.
+        if (word ^ (WRITER | DESIG)) & (EVENT | WRITER | WAIT | DESIG) < (WAIT | DESIG)
+            && rt::atomic_compare_and_swap(
+                mutex.cast::<isize>(),
+                word,
+                word & !(WR_WAIT | WRITER),
+                rt::RELEASE,
+                rt::RELAXED,
+            ) == word
+        {
+            return;
+        }
+        absl_unlock(mutex);
+    }
 
     pub unsafe fn TryLock(this: *mut Self) -> bool {
-        if !try_lock(&raw mut (*this).native_handle_) {
-            return false;
-        }
-        true
+        let mutex = &raw mut (*this).native_handle_;
+        take(mutex.cast()) || try_lock(mutex)
     }
 }
 
@@ -157,4 +176,24 @@ impl MutexGuardIf {
             optional_MutexGuard::emplace_Mutex_ptr_ref_0(&raw mut (*this).mutex_, &raw mut mutex);
         }
     }
+}
+
+/// The bits of absl's word, by its names for them (kMuReader ..). The higher ones are the list of those who wait.
+const READER: isize = 1;
+
+const DESIG: isize = 2;
+
+const WAIT: isize = 4;
+
+const WRITER: isize = 8;
+
+const EVENT: isize = 0x10;
+
+const WR_WAIT: isize = 0x20;
+
+#[inline(always)]
+unsafe fn take(mutex: *mut isize) -> bool {
+    let word = rt::atomic_load(mutex, rt::RELAXED);
+    word & (WRITER | READER | EVENT) == 0
+        && rt::atomic_compare_and_swap(mutex, word, word | WRITER, rt::ACQUIRE, rt::RELAXED) == word
 }

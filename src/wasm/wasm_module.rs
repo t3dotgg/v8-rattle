@@ -1009,15 +1009,15 @@ pub unsafe fn GetCustomSections(
     let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
     let _native_module = rt::guard(&raw mut native_module);
     let wire_bytes = NativeModule::wire_bytes(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-    let mut custom_sections = rt::room!(vector_CustomSectionOffset);
-    DecodeCustomSections(&raw mut custom_sections, wire_bytes);
-    let _custom_sections = rt::guard(&raw mut custom_sections);
+    rt::local!(custom_sections, vector_CustomSectionOffset);
+    DecodeCustomSections(custom_sections, wire_bytes);
+    let _custom_sections = rt::guard(custom_sections);
     let mut matching_sections = DirectHandleVector_Object::new_Isolate(isolate);
     let _matching_sections = rt::guard(&raw mut matching_sections);
     // Gather matching sections.
     for section in rt::each(
-        vector_CustomSectionOffset::begin(&raw mut custom_sections).__i_,
-        vector_CustomSectionOffset::end(&raw mut custom_sections).__i_,
+        vector_CustomSectionOffset::begin(custom_sections).__i_,
+        vector_CustomSectionOffset::end(custom_sections).__i_,
     ) {
         let section_name = WasmModuleObject::ExtractUtf8StringFromModuleBytes(
             isolate,

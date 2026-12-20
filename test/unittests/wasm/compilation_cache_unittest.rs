@@ -211,7 +211,7 @@ impl StreamTester {
 pub unsafe fn GetValidModuleBytes(zone: *mut Zone, n: u8) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v());
@@ -227,9 +227,9 @@ pub unsafe fn GetValidModuleBytes(zone: *mut Zone, n: u8) -> ZoneBuffer {
 }
 
 pub unsafe fn SyncCompile(bytes: Vector_const_u8) -> CppGCManaged_NativeModule_Ptr {
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, WasmExecutionTestBase::current_i_isolate(), c"Test".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, WasmExecutionTestBase::current_i_isolate(), c"Test".as_ptr());
+    let _thrower = rt::guard(thrower);
     let enabled_features = WasmEnabledFeatures::FromIsolate(WasmExecutionTestBase::current_i_isolate());
     let module: DirectHandle_WasmModuleObject = {
         rt::temp!(t_1, CompileTimeImports);
@@ -243,7 +243,7 @@ pub unsafe fn SyncCompile(bytes: Vector_const_u8) -> CppGCManaged_NativeModule_P
                 CompileTimeImports::ctor(t_1.p());
                 t_1.live()
             },
-            &raw mut thrower,
+            thrower,
             {
                 UniqueArray_const_u8::ctor_u8(t_2.p(), {
                     UniqueCopyOf_Vector_const_u8(t_3.p(), bytes);
@@ -341,14 +341,14 @@ impl CompilationCacheTest_TestAsyncCache_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         WasmExecutionTestBase::InitIsolateOnce();
         let _internal_scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"CompilationCacheTester".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let bufferA = GetValidModuleBytes(&raw mut zone, 0);
-        let bufferB = GetValidModuleBytes(&raw mut zone, 1);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"CompilationCacheTester".as_ptr());
+        let _zone = rt::guard(zone);
+        let bufferA = GetValidModuleBytes(zone, 0);
+        let bufferB = GetValidModuleBytes(zone, 1);
         let mut pending = atomic_i32::new_i32(3);
         let mut resolverA1 = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverA1 = rt::guard(&raw mut resolverA1);
@@ -554,35 +554,26 @@ impl CompilationCacheTest_TestStreamingCache_Test {
         let _resolverA2 = rt::guard(&raw mut resolverA2);
         let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverB = rt::guard(&raw mut resolverB);
-        let mut testerA1 = rt::room!(StreamTester);
-        StreamTester::ctor(
-            &raw mut testerA1,
-            __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverA1),
-        );
-        let _testerA1 = rt::guard(&raw mut testerA1);
-        let mut testerA2 = rt::room!(StreamTester);
-        StreamTester::ctor(
-            &raw mut testerA2,
-            __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverA2),
-        );
-        let _testerA2 = rt::guard(&raw mut testerA2);
-        let mut testerB = rt::room!(StreamTester);
-        StreamTester::ctor(
-            &raw mut testerB,
-            __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverB),
-        );
-        let _testerB = rt::guard(&raw mut testerB);
+        rt::local!(testerA1, StreamTester);
+        StreamTester::ctor(testerA1, __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverA1));
+        let _testerA1 = rt::guard(testerA1);
+        rt::local!(testerA2, StreamTester);
+        StreamTester::ctor(testerA2, __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverA2));
+        let _testerA2 = rt::guard(testerA2);
+        rt::local!(testerB, StreamTester);
+        StreamTester::ctor(testerB, __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolverB));
+        let _testerB = rt::guard(testerB);
         // Start receiving kPrefix bytes.
-        StreamTester::OnBytesReceived(&raw mut testerA1, kPrefix.p() as *const u8, kPrefixSize);
-        StreamTester::OnBytesReceived(&raw mut testerA2, kPrefix.p() as *const u8, kPrefixSize);
-        StreamTester::OnBytesReceived(&raw mut testerB, kPrefix.p() as *const u8, kPrefixSize);
+        StreamTester::OnBytesReceived(testerA1, kPrefix.p() as *const u8, kPrefixSize);
+        StreamTester::OnBytesReceived(testerA2, kPrefix.p() as *const u8, kPrefixSize);
+        StreamTester::OnBytesReceived(testerB, kPrefix.p() as *const u8, kPrefixSize);
         // Receive function bytes and start streaming compilation.
-        StreamTester::OnBytesReceived(&raw mut testerA1, kFunctionA.p() as *const u8, kFunctionSize);
-        StreamTester::FinishStream(&raw mut testerA1);
-        StreamTester::OnBytesReceived(&raw mut testerA2, kFunctionA.p() as *const u8, kFunctionSize);
-        StreamTester::FinishStream(&raw mut testerA2);
-        StreamTester::OnBytesReceived(&raw mut testerB, kFunctionB.p() as *const u8, kFunctionSize);
-        StreamTester::FinishStream(&raw mut testerB);
+        StreamTester::OnBytesReceived(testerA1, kFunctionA.p() as *const u8, kFunctionSize);
+        StreamTester::FinishStream(testerA1);
+        StreamTester::OnBytesReceived(testerA2, kFunctionA.p() as *const u8, kFunctionSize);
+        StreamTester::FinishStream(testerA2);
+        StreamTester::OnBytesReceived(testerB, kFunctionB.p() as *const u8, kFunctionSize);
+        StreamTester::FinishStream(testerB);
         while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(
                 V8::GetCurrentPlatform(),
@@ -700,13 +691,10 @@ impl CompilationCacheTest_TestStreamingAndSyncCache_Test {
         let mut pending = atomic_i32::new_i32(1);
         let mut resolver = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolver = rt::guard(&raw mut resolver);
-        let mut tester = rt::room!(StreamTester);
-        StreamTester::ctor(
-            &raw mut tester,
-            __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolver),
-        );
-        let _tester = rt::guard(&raw mut tester);
-        StreamTester::OnBytesReceived(&raw mut tester, kPrefix.p() as *const u8, kPrefixSize);
+        rt::local!(tester, StreamTester);
+        StreamTester::ctor(tester, __Cr_shared_ptr_TestResolver_08547::new_shared_ptr_TestResolver_ref(resolver));
+        let _tester = rt::guard(tester);
+        StreamTester::OnBytesReceived(tester, kPrefix.p() as *const u8, kPrefixSize);
         // Compile the same module synchronously to make sure we don't deadlock
         // waiting for streaming compilation to finish.
         let mut full_bytes = rt::room!(UniqueArray_u8);
@@ -727,8 +715,8 @@ impl CompilationCacheTest_TestStreamingAndSyncCache_Test {
         let _native_module_sync = rt::guard(&raw mut native_module_sync);
         // Streaming compilation should just discard its native module now and use the
         // one inserted in the cache by sync compilation.
-        StreamTester::OnBytesReceived(&raw mut tester, kFunctionA.p() as *const u8, kFunctionSize);
-        StreamTester::FinishStream(&raw mut tester);
+        StreamTester::OnBytesReceived(tester, kFunctionA.p() as *const u8, kFunctionSize);
+        StreamTester::FinishStream(tester);
         while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(
                 V8::GetCurrentPlatform(),
@@ -799,13 +787,13 @@ impl CompilationCacheTest_TestStreamingAndSyncCache_Test {
 pub unsafe fn TestModuleSharingBetweenIsolates() {
     let mut modules = vector_shared_ptr_NativeModule::new();
     let _modules = rt::guard(&raw mut modules);
-    let mut mutex = rt::room!(Mutex);
-    Mutex::ctor(&raw mut mutex);
-    let _mutex = rt::guard(&raw mut mutex);
-    let register_module = TestModuleSharingBetweenIsolates_Lambda { mutex: &raw mut mutex, modules: &raw mut modules };
-    rt::large!(thread1, TestModuleSharingBetweenIsolates_ShareModuleThread);
+    rt::local!(mutex, Mutex);
+    Mutex::ctor(mutex);
+    let _mutex = rt::guard(mutex);
+    let register_module = TestModuleSharingBetweenIsolates_Lambda { mutex, modules: &raw mut modules };
+    rt::local!(thread1, TestModuleSharingBetweenIsolates_ShareModuleThread);
     {
-        rt::large_temp!(t_1, __Cr_function_fn_32a6d);
+        rt::temp!(t_1, __Cr_function_fn_32a6d);
         TestModuleSharingBetweenIsolates_ShareModuleThread::ctor(thread1, c"ShareModuleThread1".as_ptr(), {
             __Cr_function_fn_32a6d::ctor_Lambda_void(t_1.p(), register_module);
             t_1.live()
@@ -815,9 +803,9 @@ pub unsafe fn TestModuleSharingBetweenIsolates() {
     rt::check!(Thread::Start(thread1 as *mut Thread), V8_Fatal, c"thread1.Start()");
     Thread::Join(thread1 as *mut Thread);
     // Start a second thread which should get the cached module.
-    rt::large!(thread2, TestModuleSharingBetweenIsolates_ShareModuleThread);
+    rt::local!(thread2, TestModuleSharingBetweenIsolates_ShareModuleThread);
     {
-        rt::large_temp!(t_2, __Cr_function_fn_32a6d);
+        rt::temp!(t_2, __Cr_function_fn_32a6d);
         TestModuleSharingBetweenIsolates_ShareModuleThread::ctor(thread2, c"ShareModuleThread2".as_ptr(), {
             __Cr_function_fn_32a6d::ctor_Lambda_void(t_2.p(), register_module);
             t_2.live()
@@ -895,7 +883,7 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(isolate_create_params, Isolate_CreateParams);
+        rt::local!(isolate_create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(isolate_create_params);
         let _isolate_create_params = rt::guard(isolate_create_params);
         let ab_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -928,9 +916,9 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
                 kFunctionA.p() as *const rt::c_void,
                 kFunctionSize,
             );
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, c"Test".as_ptr());
+            let _thrower = rt::guard(thrower);
             let mut native_module: CppGCManaged_NativeModule_Ptr = {
                 rt::temp!(t_1, CompileTimeImports);
                 rt::temp!(t_2, UniqueArray_const_u8);
@@ -943,7 +931,7 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
                             CompileTimeImports::ctor(t_1.p());
                             t_1.live()
                         },
-                        &raw mut thrower,
+                        thrower,
                         {
                             UniqueArray_const_u8::ctor_u8(t_2.p(), &raw mut full_bytes);
                             t_2.live()
@@ -963,9 +951,9 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
                 CppGCManaged_NativeModule_Ptr::internal_as_shared_ptr_35bd6(&raw mut native_module),
             );
             // Check that we can access the code (see https://crbug.com/1280451).
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             let code_start: *mut u8 = WasmCode::instructions(NativeModule::GetCode(
                 CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module),
                 0,
@@ -1045,9 +1033,9 @@ impl CompilationCacheUninitializedTest_TwoIsolatesShareNativeModule_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_lazy_compilation = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _no_lazy_compilation = rt::guard(&raw mut no_lazy_compilation);
+        rt::local!(no_lazy_compilation, FlagScope_bool);
+        FlagScope_bool::ctor(no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _no_lazy_compilation = rt::guard(no_lazy_compilation);
         TestModuleSharingBetweenIsolates();
     }
 }
@@ -1151,12 +1139,12 @@ impl CompilationCacheUninitializedTest_TwoIsolatesShareNativeModuleWithPku_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_lazy_compilation = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _no_lazy_compilation = rt::guard(&raw mut no_lazy_compilation);
-        let mut enable_pku = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_pku, &raw mut (*v8_flags.p()).memory_protection_keys, true);
-        let _enable_pku = rt::guard(&raw mut enable_pku);
+        rt::local!(no_lazy_compilation, FlagScope_bool);
+        FlagScope_bool::ctor(no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _no_lazy_compilation = rt::guard(no_lazy_compilation);
+        rt::local!(enable_pku, FlagScope_bool);
+        FlagScope_bool::ctor(enable_pku, &raw mut (*v8_flags.p()).memory_protection_keys, true);
+        let _enable_pku = rt::guard(enable_pku);
         TestModuleSharingBetweenIsolates();
     }
 }

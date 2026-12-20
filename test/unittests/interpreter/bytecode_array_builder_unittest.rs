@@ -165,41 +165,38 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut script_context_cells = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut script_context_cells, &raw mut (*v8_flags.p()).script_context_cells, true);
-        let _script_context_cells = rt::guard(&raw mut script_context_cells);
-        let mut function_context_cells = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut function_context_cells, &raw mut (*v8_flags.p()).function_context_cells, true);
-        let _function_context_cells = rt::guard(&raw mut function_context_cells);
-        let mut feedback_spec = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut feedback_spec,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(script_context_cells, FlagScope_bool);
+        FlagScope_bool::ctor(script_context_cells, &raw mut (*v8_flags.p()).script_context_cells, true);
+        let _script_context_cells = rt::guard(script_context_cells);
+        rt::local!(function_context_cells, FlagScope_bool);
+        FlagScope_bool::ctor(function_context_cells, &raw mut (*v8_flags.p()).function_context_cells, true);
+        let _function_context_cells = rt::guard(function_context_cells);
+        rt::local!(feedback_spec, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             1,
             131,
-            &raw mut feedback_spec,
+            feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
         let factory = Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
-        rt::large!(scope, DeclarationScope);
+        let _ast_factory = rt::guard(ast_factory);
+        rt::local!(scope, DeclarationScope);
         DeclarationScope::ctor(
             scope,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &raw mut ast_factory,
+            ast_factory,
             repl_mode::kNo,
         );
         let scope_info =
@@ -264,7 +261,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                                             ),
                                             reg,
                                         ),
-                                        AstValueFactory::GetOneByteString(&raw mut ast_factory, c"A constant".as_ptr()),
+                                        AstValueFactory::GetOneByteString(ast_factory, c"A constant".as_ptr()),
                                     ),
                                     reg,
                                 )),
@@ -298,24 +295,20 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // Emit register-register transfer.
         BytecodeArrayBuilder::MoveRegister(builder, reg, other);
         BytecodeArrayBuilder::MoveRegister(builder, reg, wide);
-        let load_global_slot = FeedbackVectorSpec::AddLoadGlobalICSlot(&raw mut feedback_spec, typeof_mode::kNotInside);
-        let load_global_typeof_slot =
-            FeedbackVectorSpec::AddLoadGlobalICSlot(&raw mut feedback_spec, typeof_mode::kInside);
-        let sloppy_store_global_slot =
-            FeedbackVectorSpec::AddStoreGlobalICSlot(&raw mut feedback_spec, language_mode::kSloppy);
-        let load_slot = FeedbackVectorSpec::AddLoadICSlot(&raw mut feedback_spec);
-        let call_slot = FeedbackVectorSpec::AddCallICSlot(&raw mut feedback_spec);
-        let keyed_load_slot = FeedbackVectorSpec::AddKeyedLoadICSlot(&raw mut feedback_spec);
-        let sloppy_store_slot = FeedbackVectorSpec::AddStoreICSlot(&raw mut feedback_spec, language_mode::kSloppy);
-        let strict_store_slot = FeedbackVectorSpec::AddStoreICSlot(&raw mut feedback_spec, language_mode::kStrict);
-        let sloppy_keyed_store_slot =
-            FeedbackVectorSpec::AddKeyedStoreICSlot(&raw mut feedback_spec, language_mode::kSloppy);
-        let strict_keyed_store_slot =
-            FeedbackVectorSpec::AddKeyedStoreICSlot(&raw mut feedback_spec, language_mode::kStrict);
-        let define_named_own_slot = FeedbackVectorSpec::AddDefineNamedOwnICSlot(&raw mut feedback_spec);
-        let store_array_element_slot = FeedbackVectorSpec::AddStoreInArrayLiteralICSlot(&raw mut feedback_spec);
+        let load_global_slot = FeedbackVectorSpec::AddLoadGlobalICSlot(feedback_spec, typeof_mode::kNotInside);
+        let load_global_typeof_slot = FeedbackVectorSpec::AddLoadGlobalICSlot(feedback_spec, typeof_mode::kInside);
+        let sloppy_store_global_slot = FeedbackVectorSpec::AddStoreGlobalICSlot(feedback_spec, language_mode::kSloppy);
+        let load_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
+        let call_slot = FeedbackVectorSpec::AddCallICSlot(feedback_spec);
+        let keyed_load_slot = FeedbackVectorSpec::AddKeyedLoadICSlot(feedback_spec);
+        let sloppy_store_slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kSloppy);
+        let strict_store_slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kStrict);
+        let sloppy_keyed_store_slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kSloppy);
+        let strict_keyed_store_slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kStrict);
+        let define_named_own_slot = FeedbackVectorSpec::AddDefineNamedOwnICSlot(feedback_spec);
+        let store_array_element_slot = FeedbackVectorSpec::AddStoreInArrayLiteralICSlot(feedback_spec);
         // Emit global load / store operations.
-        let name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"var_name".as_ptr());
+        let name = AstValueFactory::GetOneByteString(ast_factory, c"var_name".as_ptr());
         BytecodeArrayBuilder::StoreGlobal(
             BytecodeArrayBuilder::LoadGlobal(
                 BytecodeArrayBuilder::LoadGlobal(builder, name, load_global_slot.ToInt(), typeof_mode::kNotInside),
@@ -403,12 +396,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             0,
         );
         // Emit context operations.
-        rt::large!(fun_scope, DeclarationScope);
+        rt::local!(fun_scope, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             FUNCTION_SCOPE,
-            &raw mut ast_factory,
+            ast_factory,
             scope_info,
         );
         let mut fun_var1 = Variable::new(
@@ -504,12 +497,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         ScopeInfo::set_parameter_count(scope_info2.op_arrow().op_arrow(), 0);
         ScopeInfo::set_position_info_start(scope_info2.op_arrow().op_arrow(), 0);
         ScopeInfo::set_position_info_end(scope_info2.op_arrow().op_arrow(), 0);
-        rt::large!(fun_scope2, DeclarationScope);
+        rt::local!(fun_scope2, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope2,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             FUNCTION_SCOPE,
-            &raw mut ast_factory,
+            ast_factory,
             scope_info2,
         );
         DeclarationScope::SetHasNonSimpleParameters(fun_scope2);
@@ -552,12 +545,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         ScopeInfo::set_parameter_count(scope_info3.op_arrow().op_arrow(), 0);
         ScopeInfo::set_position_info_start(scope_info3.op_arrow().op_arrow(), 0);
         ScopeInfo::set_position_info_end(scope_info3.op_arrow().op_arrow(), 0);
-        rt::large!(fun_scope3, DeclarationScope);
+        rt::local!(fun_scope3, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope3,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             FUNCTION_SCOPE,
-            &raw mut ast_factory,
+            ast_factory,
             scope_info3,
         );
         {
@@ -598,12 +591,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         }
         let flags4: ScopeInfo_Flags = ScopeInfo_Flags::new().with_is_hoisted_in_context(false);
         ScopeInfo::set_flags(scope_info3.op_arrow().op_arrow(), flags4, kRelaxedStore);
-        rt::large!(fun_scope4, DeclarationScope);
+        rt::local!(fun_scope4, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope4,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             FUNCTION_SCOPE,
-            &raw mut ast_factory,
+            ast_factory,
             scope_info3,
         );
         {
@@ -797,7 +790,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // Emit literal creation operations.
         BytecodeArrayBuilder::CreateRegExpLiteral(
             builder,
-            AstValueFactory::GetOneByteString(&raw mut ast_factory, c"a".as_ptr()),
+            AstValueFactory::GetOneByteString(ast_factory, c"a".as_ptr()),
             0,
             0,
         );
@@ -1113,7 +1106,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         let mut after_loop = BytecodeLabel::new();
         BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpLoop(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfForInDone(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfJSReceiver(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefinedOrNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Jump(BytecodeArrayBuilder::Bind_BytecodeLoopHeader_ptr(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_loop), &raw mut loop_header), &raw mut after_jump1), &raw mut after_jump1), &raw mut after_jump2), &raw mut after_jump2), &raw mut after_jump3), &raw mut after_jump3), &raw mut after_jump4), &raw mut after_jump4), &raw mut after_jump5), &raw mut after_jump5), &raw mut after_jump6), &raw mut after_jump6), &raw mut after_jump7), &raw mut after_jump7), &raw mut after_jump8, reg, reg), &raw mut after_jump8), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump9), &raw mut after_jump9), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump10), &raw mut after_jump10), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump11), &raw mut after_jump11), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump12), &raw mut after_jump12), &raw mut loop_header, 0, 0, 0), &raw mut after_loop);
         let mut end: [BytecodeLabel; 12] = {
-            rt::large!(v_9, [BytecodeLabel; 12]);
+            rt::local!(v_9, [BytecodeLabel; 12]);
             rt::construct_array(v_9 as *mut BytecodeLabel, 12usize, |e_10| *e_10 = BytecodeLabel::new());
             *v_9
         };
@@ -1163,7 +1156,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                         ),
                         &raw mut end[9],
                     ),
-                    AstValueFactory::prototype_string(&raw const ast_factory),
+                    AstValueFactory::prototype_string(ast_factory),
                 ),
                 &raw mut end[10],
             ),
@@ -1208,7 +1201,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             BytecodeArrayBuilder::LoadLiteral(builder, 2.5321 + i as f64);
         }
         BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::FromInt(20000000));
-        let wide_name = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"var_wide_name".as_ptr());
+        let wide_name = AstValueFactory::GetOneByteString(ast_factory, c"var_wide_name".as_ptr());
         BytecodeArrayBuilder::DefineKeyedOwnPropertyInLiteral(
             builder,
             reg,
@@ -1266,7 +1259,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     BytecodeArrayBuilder::CreateArrayLiteral(
                         BytecodeArrayBuilder::CreateRegExpLiteral(
                             builder,
-                            AstValueFactory::GetOneByteString(&raw mut ast_factory, c"wide_literal".as_ptr()),
+                            AstValueFactory::GetOneByteString(ast_factory, c"wide_literal".as_ptr()),
                             0,
                             0,
                         ),
@@ -1364,7 +1357,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         BytecodeArrayBuilder::Return(builder);
         // Generate BytecodeArray.
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let the_array = DirectHandle_BytecodeArray::new_BytecodeArray(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -1377,14 +1370,14 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == builder.total_register_count() * kSystemPointerSize");
         // Build scorecard of bytecodes encountered in the BytecodeArray.
-        let mut scorecard = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut scorecard, (Bytecodes::ToByte(bytecode::kLast) as i32).wrapping_add(1) as usize);
-        let _scorecard = rt::guard(&raw mut scorecard);
+        rt::local!(scorecard, vector_i32);
+        vector_i32::ctor(scorecard, (Bytecodes::ToByte(bytecode::kLast) as i32).wrapping_add(1) as usize);
+        let _scorecard = rt::guard(scorecard);
         let mut final_bytecode: Bytecode = bytecode::kLdaZero;
         let mut i: i32 = 0;
         while i < BytecodeArray::length(the_array.op_arrow().op_arrow().op_arrow()) {
             let mut code = BytecodeArray::get(the_array.op_arrow().op_arrow().op_arrow(), i);
-            let p_11 = vector_i32::op_index(&raw mut scorecard, code as usize);
+            let p_11 = vector_i32::op_index(scorecard, code as usize);
             *p_11 = (*p_11).wrapping_add(1);
             final_bytecode = Bytecodes::FromByte(code);
             let mut operand_scale: OperandScale = operand_scale::kSingle;
@@ -1393,23 +1386,20 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 operand_scale = Bytecodes::PrefixBytecodeToOperandScale(final_bytecode);
                 prefix_offset = 1;
                 code = BytecodeArray::get(the_array.op_arrow().op_arrow().op_arrow(), i.wrapping_add(1));
-                let p_12 = vector_i32::op_index(&raw mut scorecard, code as usize);
+                let p_12 = vector_i32::op_index(scorecard, code as usize);
                 *p_12 = (*p_12).wrapping_add(1);
                 final_bytecode = Bytecodes::FromByte(code);
             }
             i = i.wrapping_add(prefix_offset.wrapping_add(Bytecodes::Size(final_bytecode, operand_scale)));
         }
         // Insert entry for illegal bytecode as this is never willingly emitted.
-        *vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize) = 1;
+        *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize) = 1;
         // This bytecode is too inconvenient to test manually.
-        *vector_i32::op_index(
-            &raw mut scorecard,
-            Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize,
-        ) = 1;
+        *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize) =
+            1;
         let _cmp = CmpEQImpl_Bytecode_Bytecode(final_bytecode, bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"final_bytecode == Bytecode::kReturn");
-        let _cmp =
-            CmpEQImpl_i32_i32(*vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(final_bytecode) as usize), 1);
+        let _cmp = CmpEQImpl_i32_i32(*vector_i32::op_index(scorecard, Bytecodes::ToByte(final_bytecode) as usize), 1);
         rt::check!(_cmp, V8_Fatal, c"scorecard[Bytecodes::ToByte(final_bytecode)] == 1");
         if !Bytecodes::IsDebugBreak(bytecode::kWide) {
             {
@@ -1418,7 +1408,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kWide) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kWide) as usize),
                     &1,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1447,7 +1437,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExtraWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kExtraWide) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExtraWide) as usize),
                     &1,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1476,7 +1466,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreakWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreakWide) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreakWide) as usize),
                     &1,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1505,10 +1495,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreakExtraWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kDebugBreakExtraWide) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreakExtraWide) as usize),
                     &1,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1537,7 +1524,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak0) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak0) as usize),
                     &1,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1566,7 +1553,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak1) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak1) as usize),
                     &1,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1595,7 +1582,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak2) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak2) as usize),
                     &1,
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1624,7 +1611,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak3)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak3) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak3) as usize),
                     &1,
                 );
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -1653,7 +1640,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak4)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak4) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak4) as usize),
                     &1,
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -1682,7 +1669,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak5)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak5) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak5) as usize),
                     &1,
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1711,7 +1698,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak6)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugBreak6) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak6) as usize),
                     &1,
                 );
                 let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -1740,7 +1727,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdar)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdar) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdar) as usize),
                     &1,
                 );
                 let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -1769,7 +1756,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaZero)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaZero) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaZero) as usize),
                     &1,
                 );
                 let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -1798,7 +1785,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -1827,7 +1814,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaUndefined) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaUndefined) as usize),
                     &1,
                 );
                 let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -1856,7 +1843,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaNull) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaNull) as usize),
                     &1,
                 );
                 let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -1885,7 +1872,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTheHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaTheHole) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTheHole) as usize),
                     &1,
                 );
                 let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -1914,7 +1901,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaTdzHole) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTdzHole) as usize),
                     &1,
                 );
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -1943,7 +1930,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaTrue) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTrue) as usize),
                     &1,
                 );
                 let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -1972,7 +1959,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaFalse) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaFalse) as usize),
                     &1,
                 );
                 let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -2001,7 +1988,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaConstant) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -2030,10 +2017,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaContextSlotNoCell) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaContextSlotNoCell) as usize),
                     &1,
                 );
                 let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -2062,7 +2046,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaContextSlot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -2091,10 +2075,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaImmutableContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaImmutableContextSlot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaImmutableContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -2123,10 +2104,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaCurrentContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaCurrentContextSlotNoCell) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaCurrentContextSlotNoCell) as usize),
                     &1,
                 );
                 let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -2155,10 +2133,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaCurrentContextSlot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaCurrentContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -2188,7 +2163,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaImmutableCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kLdaImmutableCurrentContextSlot) as usize,
                     ),
                     &1,
@@ -2219,7 +2194,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar) as usize),
                     &1,
                 );
                 let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -2248,7 +2223,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMov)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kMov) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMov) as usize),
                     &1,
                 );
                 let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -2277,7 +2252,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kPushContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kPushContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kPushContext) as usize),
                     &1,
                 );
                 let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -2306,7 +2281,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kPopContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kPopContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kPopContext) as usize),
                     &1,
                 );
                 let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -2335,7 +2310,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestReferenceEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestReferenceEqual) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestReferenceEqual) as usize),
                     &1,
                 );
                 let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -2364,7 +2339,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestUndetectable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestUndetectable) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestUndetectable) as usize),
                     &1,
                 );
                 let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -2393,7 +2368,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestNull) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestNull) as usize),
                     &1,
                 );
                 let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -2422,7 +2397,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestUndefined) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestUndefined) as usize),
                     &1,
                 );
                 let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -2451,7 +2426,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestTypeOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestTypeOf) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestTypeOf) as usize),
                     &1,
                 );
                 let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -2480,7 +2455,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaGlobal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaGlobal) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaGlobal) as usize),
                     &1,
                 );
                 let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -2509,10 +2484,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaGlobalInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaGlobalInsideTypeof) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaGlobalInsideTypeof) as usize),
                     &1,
                 );
                 let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -2541,7 +2513,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaGlobal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStaGlobal) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaGlobal) as usize),
                     &1,
                 );
                 let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -2570,10 +2542,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kStaContextSlotNoCell) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaContextSlotNoCell) as usize),
                     &1,
                 );
                 let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -2602,10 +2571,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaCurrentContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kStaCurrentContextSlotNoCell) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaCurrentContextSlotNoCell) as usize),
                     &1,
                 );
                 let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -2634,7 +2600,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStaContextSlot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -2663,10 +2629,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kStaCurrentContextSlot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaCurrentContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -2695,7 +2658,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaLookupSlot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -2724,10 +2687,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupContextSlotNoCell) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupContextSlotNoCell) as usize),
                     &1,
                 );
                 let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -2756,10 +2716,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupContextSlot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupContextSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -2788,10 +2745,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupGlobalSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupGlobalSlot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupGlobalSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -2820,10 +2774,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupSlotInsideTypeof) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupSlotInsideTypeof) as usize),
                     &1,
                 );
                 let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -2853,7 +2804,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotNoCellInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kLdaLookupContextSlotNoCellInsideTypeof) as usize,
                     ),
                     &1,
@@ -2885,7 +2836,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kLdaLookupContextSlotInsideTypeof) as usize,
                     ),
                     &1,
@@ -2917,7 +2868,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupGlobalSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kLdaLookupGlobalSlotInsideTypeof) as usize,
                     ),
                     &1,
@@ -2948,7 +2899,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaLookupSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStaLookupSlot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaLookupSlot) as usize),
                     &1,
                 );
                 let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -2977,7 +2928,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetNamedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kGetNamedProperty) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetNamedProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
@@ -3006,10 +2957,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetNamedPropertyFromSuper)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kGetNamedPropertyFromSuper) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetNamedPropertyFromSuper) as usize),
                     &1,
                 );
                 let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
@@ -3038,7 +2986,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kGetKeyedProperty) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetKeyedProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
@@ -3067,10 +3015,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetEnumeratedKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kGetEnumeratedKeyedProperty) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetEnumeratedKeyedProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
@@ -3099,7 +3044,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetPrivateField)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kGetPrivateField) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetPrivateField) as usize),
                     &1,
                 );
                 let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
@@ -3128,7 +3073,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaModuleVariable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLdaModuleVariable) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaModuleVariable) as usize),
                     &1,
                 );
                 let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
@@ -3157,7 +3102,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaModuleVariable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStaModuleVariable) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaModuleVariable) as usize),
                     &1,
                 );
                 let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
@@ -3186,7 +3131,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetNamedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSetNamedProperty) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetNamedProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
@@ -3215,10 +3160,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineNamedOwnProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kDefineNamedOwnProperty) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDefineNamedOwnProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
@@ -3248,7 +3190,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineNamedOwnPropertyInLiteral)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kDefineNamedOwnPropertyInLiteral) as usize,
                     ),
                     &1,
@@ -3279,7 +3221,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSetKeyedProperty) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetKeyedProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
@@ -3308,10 +3250,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineKeyedOwnProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kDefineKeyedOwnProperty) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDefineKeyedOwnProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
@@ -3340,7 +3279,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaInArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStaInArrayLiteral) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaInArrayLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
@@ -3370,7 +3309,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineKeyedOwnPropertyInLiteral)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kDefineKeyedOwnPropertyInLiteral) as usize,
                     ),
                     &1,
@@ -3401,10 +3340,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPrototypeProperties)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kSetPrototypeProperties) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPrototypeProperties) as usize),
                     &1,
                 );
                 let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
@@ -3433,7 +3369,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPrivateField)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSetPrivateField) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPrivateField) as usize),
                     &1,
                 );
                 let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
@@ -3462,7 +3398,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAdd)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kAdd) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAdd) as usize),
                     &1,
                 );
                 let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
@@ -3491,7 +3427,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSub)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSub) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSub) as usize),
                     &1,
                 );
                 let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
@@ -3520,7 +3456,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMul)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kMul) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMul) as usize),
                     &1,
                 );
                 let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
@@ -3549,7 +3485,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDiv)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDiv) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDiv) as usize),
                     &1,
                 );
                 let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
@@ -3578,7 +3514,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMod)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kMod) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMod) as usize),
                     &1,
                 );
                 let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
@@ -3607,7 +3543,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExp)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kExp) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExp) as usize),
                     &1,
                 );
                 let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
@@ -3636,7 +3572,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseOr)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseOr) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseOr) as usize),
                     &1,
                 );
                 let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
@@ -3665,7 +3601,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseXor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseXor) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseXor) as usize),
                     &1,
                 );
                 let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
@@ -3694,7 +3630,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseAnd)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseAnd) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseAnd) as usize),
                     &1,
                 );
                 let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
@@ -3723,7 +3659,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftLeft)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kShiftLeft) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftLeft) as usize),
                     &1,
                 );
                 let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
@@ -3752,7 +3688,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRight)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kShiftRight) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRight) as usize),
                     &1,
                 );
                 let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
@@ -3781,7 +3717,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightLogical)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kShiftRightLogical) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightLogical) as usize),
                     &1,
                 );
                 let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
@@ -3811,7 +3747,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAdd_StringConstant_Internalize)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kAdd_StringConstant_Internalize) as usize,
                     ),
                     &1,
@@ -3842,7 +3778,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAddSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kAddSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAddSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
@@ -3871,7 +3807,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSubSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSubSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSubSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
@@ -3900,7 +3836,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMulSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kMulSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMulSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
@@ -3929,7 +3865,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDivSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDivSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDivSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
@@ -3958,7 +3894,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kModSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kModSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kModSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
@@ -3987,7 +3923,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExpSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kExpSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExpSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
@@ -4016,7 +3952,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseOrSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseOrSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseOrSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
@@ -4045,7 +3981,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseXorSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseXorSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseXorSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
@@ -4074,7 +4010,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseAndSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseAndSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseAndSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
@@ -4103,7 +4039,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftLeftSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kShiftLeftSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftLeftSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
@@ -4132,7 +4068,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kShiftRightSmi) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
@@ -4161,10 +4097,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightLogicalSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kShiftRightLogicalSmi) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightLogicalSmi) as usize),
                     &1,
                 );
                 let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
@@ -4193,7 +4126,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kInc)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kInc) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kInc) as usize),
                     &1,
                 );
                 let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
@@ -4222,7 +4155,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDec)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDec) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDec) as usize),
                     &1,
                 );
                 let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
@@ -4251,7 +4184,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kNegate)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kNegate) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kNegate) as usize),
                     &1,
                 );
                 let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
@@ -4280,7 +4213,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kBitwiseNot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseNot) as usize),
                     &1,
                 );
                 let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
@@ -4309,10 +4242,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToBooleanLogicalNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kToBooleanLogicalNot) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToBooleanLogicalNot) as usize),
                     &1,
                 );
                 let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
@@ -4341,7 +4271,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLogicalNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kLogicalNot) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLogicalNot) as usize),
                     &1,
                 );
                 let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
@@ -4370,7 +4300,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTypeOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTypeOf) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTypeOf) as usize),
                     &1,
                 );
                 let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
@@ -4399,10 +4329,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDeletePropertyStrict)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kDeletePropertyStrict) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDeletePropertyStrict) as usize),
                     &1,
                 );
                 let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
@@ -4431,10 +4358,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDeletePropertySloppy)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kDeletePropertySloppy) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDeletePropertySloppy) as usize),
                     &1,
                 );
                 let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
@@ -4463,10 +4387,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetSuperConstructor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kGetSuperConstructor) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetSuperConstructor) as usize),
                     &1,
                 );
                 let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
@@ -4496,7 +4417,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kFindNonDefaultConstructorOrConstruct)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize,
                     ),
                     &1,
@@ -4527,7 +4448,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallAnyReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallAnyReceiver) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallAnyReceiver) as usize),
                     &1,
                 );
                 let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
@@ -4556,7 +4477,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallProperty) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty) as usize),
                     &1,
                 );
                 let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
@@ -4585,7 +4506,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallProperty0) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty0) as usize),
                     &1,
                 );
                 let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
@@ -4614,7 +4535,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallProperty1) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty1) as usize),
                     &1,
                 );
                 let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
@@ -4643,7 +4564,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallProperty2) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty2) as usize),
                     &1,
                 );
                 let _gtest_ar_109 = rt::guard(&raw mut gtest_ar);
@@ -4672,10 +4593,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCallUndefinedReceiver) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver) as usize),
                     &1,
                 );
                 let _gtest_ar_110 = rt::guard(&raw mut gtest_ar);
@@ -4704,10 +4622,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCallUndefinedReceiver0) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver0) as usize),
                     &1,
                 );
                 let _gtest_ar_111 = rt::guard(&raw mut gtest_ar);
@@ -4736,10 +4651,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCallUndefinedReceiver1) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver1) as usize),
                     &1,
                 );
                 let _gtest_ar_112 = rt::guard(&raw mut gtest_ar);
@@ -4768,10 +4680,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCallUndefinedReceiver2) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver2) as usize),
                     &1,
                 );
                 let _gtest_ar_113 = rt::guard(&raw mut gtest_ar);
@@ -4800,7 +4709,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallWithSpread)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallWithSpread) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallWithSpread) as usize),
                     &1,
                 );
                 let _gtest_ar_114 = rt::guard(&raw mut gtest_ar);
@@ -4829,7 +4738,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallRuntime)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallRuntime) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallRuntime) as usize),
                     &1,
                 );
                 let _gtest_ar_115 = rt::guard(&raw mut gtest_ar);
@@ -4858,7 +4767,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallRuntimeForPair)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallRuntimeForPair) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallRuntimeForPair) as usize),
                     &1,
                 );
                 let _gtest_ar_116 = rt::guard(&raw mut gtest_ar);
@@ -4887,7 +4796,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallJSRuntime)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCallJSRuntime) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallJSRuntime) as usize),
                     &1,
                 );
                 let _gtest_ar_117 = rt::guard(&raw mut gtest_ar);
@@ -4916,7 +4825,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kInvokeIntrinsic)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kInvokeIntrinsic) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kInvokeIntrinsic) as usize),
                     &1,
                 );
                 let _gtest_ar_118 = rt::guard(&raw mut gtest_ar);
@@ -4945,7 +4854,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstruct)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kConstruct) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstruct) as usize),
                     &1,
                 );
                 let _gtest_ar_119 = rt::guard(&raw mut gtest_ar);
@@ -4974,10 +4883,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstructWithSpread)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kConstructWithSpread) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstructWithSpread) as usize),
                     &1,
                 );
                 let _gtest_ar_120 = rt::guard(&raw mut gtest_ar);
@@ -5006,10 +4912,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstructForwardAllArgs)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kConstructForwardAllArgs) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstructForwardAllArgs) as usize),
                     &1,
                 );
                 let _gtest_ar_121 = rt::guard(&raw mut gtest_ar);
@@ -5038,7 +4941,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestEqual) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestEqual) as usize),
                     &1,
                 );
                 let _gtest_ar_122 = rt::guard(&raw mut gtest_ar);
@@ -5067,7 +4970,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestEqualStrict)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestEqualStrict) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestEqualStrict) as usize),
                     &1,
                 );
                 let _gtest_ar_123 = rt::guard(&raw mut gtest_ar);
@@ -5096,7 +4999,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestLessThan)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestLessThan) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestLessThan) as usize),
                     &1,
                 );
                 let _gtest_ar_124 = rt::guard(&raw mut gtest_ar);
@@ -5125,7 +5028,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestGreaterThan)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestGreaterThan) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestGreaterThan) as usize),
                     &1,
                 );
                 let _gtest_ar_125 = rt::guard(&raw mut gtest_ar);
@@ -5154,10 +5057,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestLessThanOrEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kTestLessThanOrEqual) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestLessThanOrEqual) as usize),
                     &1,
                 );
                 let _gtest_ar_126 = rt::guard(&raw mut gtest_ar);
@@ -5186,10 +5086,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestGreaterThanOrEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kTestGreaterThanOrEqual) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestGreaterThanOrEqual) as usize),
                     &1,
                 );
                 let _gtest_ar_127 = rt::guard(&raw mut gtest_ar);
@@ -5218,7 +5115,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestInstanceOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestInstanceOf) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestInstanceOf) as usize),
                     &1,
                 );
                 let _gtest_ar_128 = rt::guard(&raw mut gtest_ar);
@@ -5247,7 +5144,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestIn)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kTestIn) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestIn) as usize),
                     &1,
                 );
                 let _gtest_ar_129 = rt::guard(&raw mut gtest_ar);
@@ -5276,7 +5173,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToName)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToName) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToName) as usize),
                     &1,
                 );
                 let _gtest_ar_130 = rt::guard(&raw mut gtest_ar);
@@ -5305,7 +5202,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToNumber)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToNumber) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToNumber) as usize),
                     &1,
                 );
                 let _gtest_ar_131 = rt::guard(&raw mut gtest_ar);
@@ -5334,7 +5231,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToNumeric)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToNumeric) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToNumeric) as usize),
                     &1,
                 );
                 let _gtest_ar_132 = rt::guard(&raw mut gtest_ar);
@@ -5363,7 +5260,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToObject) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToObject) as usize),
                     &1,
                 );
                 let _gtest_ar_133 = rt::guard(&raw mut gtest_ar);
@@ -5392,7 +5289,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToString)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToString) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToString) as usize),
                     &1,
                 );
                 let _gtest_ar_134 = rt::guard(&raw mut gtest_ar);
@@ -5421,7 +5318,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToBoolean)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kToBoolean) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToBoolean) as usize),
                     &1,
                 );
                 let _gtest_ar_135 = rt::guard(&raw mut gtest_ar);
@@ -5450,10 +5347,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateRegExpLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateRegExpLiteral) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateRegExpLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_136 = rt::guard(&raw mut gtest_ar);
@@ -5482,7 +5376,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateArrayLiteral) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateArrayLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_137 = rt::guard(&raw mut gtest_ar);
@@ -5511,10 +5405,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateArrayFromIterable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateArrayFromIterable) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateArrayFromIterable) as usize),
                     &1,
                 );
                 let _gtest_ar_138 = rt::guard(&raw mut gtest_ar);
@@ -5543,10 +5434,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEmptyArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateEmptyArrayLiteral) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEmptyArrayLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_139 = rt::guard(&raw mut gtest_ar);
@@ -5575,10 +5463,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateObjectLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateObjectLiteral) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateObjectLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_140 = rt::guard(&raw mut gtest_ar);
@@ -5607,10 +5492,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEmptyObjectLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateEmptyObjectLiteral) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEmptyObjectLiteral) as usize),
                     &1,
                 );
                 let _gtest_ar_141 = rt::guard(&raw mut gtest_ar);
@@ -5639,7 +5521,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCloneObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCloneObject) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCloneObject) as usize),
                     &1,
                 );
                 let _gtest_ar_142 = rt::guard(&raw mut gtest_ar);
@@ -5668,7 +5550,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetTemplateObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kGetTemplateObject) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetTemplateObject) as usize),
                     &1,
                 );
                 let _gtest_ar_143 = rt::guard(&raw mut gtest_ar);
@@ -5697,7 +5579,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateClosure)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateClosure) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateClosure) as usize),
                     &1,
                 );
                 let _gtest_ar_144 = rt::guard(&raw mut gtest_ar);
@@ -5726,7 +5608,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateBlockContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateBlockContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateBlockContext) as usize),
                     &1,
                 );
                 let _gtest_ar_145 = rt::guard(&raw mut gtest_ar);
@@ -5755,7 +5637,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateCatchContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateCatchContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateCatchContext) as usize),
                     &1,
                 );
                 let _gtest_ar_146 = rt::guard(&raw mut gtest_ar);
@@ -5784,10 +5666,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateFunctionContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateFunctionContext) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateFunctionContext) as usize),
                     &1,
                 );
                 let _gtest_ar_147 = rt::guard(&raw mut gtest_ar);
@@ -5817,7 +5696,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateFunctionContextWithCells)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kCreateFunctionContextWithCells) as usize,
                     ),
                     &1,
@@ -5848,7 +5727,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEvalContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateEvalContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEvalContext) as usize),
                     &1,
                 );
                 let _gtest_ar_149 = rt::guard(&raw mut gtest_ar);
@@ -5877,7 +5756,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateWithContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kCreateWithContext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateWithContext) as usize),
                     &1,
                 );
                 let _gtest_ar_150 = rt::guard(&raw mut gtest_ar);
@@ -5906,10 +5785,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateMappedArguments)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateMappedArguments) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateMappedArguments) as usize),
                     &1,
                 );
                 let _gtest_ar_151 = rt::guard(&raw mut gtest_ar);
@@ -5938,10 +5814,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateUnmappedArguments)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateUnmappedArguments) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateUnmappedArguments) as usize),
                     &1,
                 );
                 let _gtest_ar_152 = rt::guard(&raw mut gtest_ar);
@@ -5970,10 +5843,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateRestParameter)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateRestParameter) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateRestParameter) as usize),
                     &1,
                 );
                 let _gtest_ar_153 = rt::guard(&raw mut gtest_ar);
@@ -6002,7 +5872,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpLoop)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpLoop) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpLoop) as usize),
                     &1,
                 );
                 let _gtest_ar_154 = rt::guard(&raw mut gtest_ar);
@@ -6031,7 +5901,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJump)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJump) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJump) as usize),
                     &1,
                 );
                 let _gtest_ar_155 = rt::guard(&raw mut gtest_ar);
@@ -6060,7 +5930,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpConstant) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_156 = rt::guard(&raw mut gtest_ar);
@@ -6089,7 +5959,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfNullConstant) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNullConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_157 = rt::guard(&raw mut gtest_ar);
@@ -6118,10 +5988,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfNotNullConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotNullConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_158 = rt::guard(&raw mut gtest_ar);
@@ -6150,10 +6017,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfUndefinedConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefinedConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_159 = rt::guard(&raw mut gtest_ar);
@@ -6182,10 +6046,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotUndefinedConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfNotUndefinedConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotUndefinedConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_160 = rt::guard(&raw mut gtest_ar);
@@ -6215,7 +6076,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedOrNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kJumpIfUndefinedOrNullConstant) as usize,
                     ),
                     &1,
@@ -6246,7 +6107,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfTrueConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrueConstant) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrueConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_162 = rt::guard(&raw mut gtest_ar);
@@ -6275,10 +6136,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfFalseConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfFalseConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfFalseConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_163 = rt::guard(&raw mut gtest_ar);
@@ -6307,10 +6165,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfJSReceiverConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfJSReceiverConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfJSReceiverConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_164 = rt::guard(&raw mut gtest_ar);
@@ -6339,10 +6194,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfForInDoneConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfForInDoneConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfForInDoneConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_165 = rt::guard(&raw mut gtest_ar);
@@ -6371,10 +6223,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanTrueConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrueConstant) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrueConstant) as usize),
                     &1,
                 );
                 let _gtest_ar_166 = rt::guard(&raw mut gtest_ar);
@@ -6404,7 +6253,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanFalseConstant)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kJumpIfToBooleanFalseConstant) as usize,
                     ),
                     &1,
@@ -6435,10 +6284,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrue) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrue) as usize),
                     &1,
                 );
                 let _gtest_ar_168 = rt::guard(&raw mut gtest_ar);
@@ -6467,10 +6313,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfToBooleanFalse) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanFalse) as usize),
                     &1,
                 );
                 let _gtest_ar_169 = rt::guard(&raw mut gtest_ar);
@@ -6499,7 +6342,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrue) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrue) as usize),
                     &1,
                 );
                 let _gtest_ar_170 = rt::guard(&raw mut gtest_ar);
@@ -6528,7 +6371,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfFalse) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfFalse) as usize),
                     &1,
                 );
                 let _gtest_ar_171 = rt::guard(&raw mut gtest_ar);
@@ -6557,7 +6400,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfNull) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNull) as usize),
                     &1,
                 );
                 let _gtest_ar_172 = rt::guard(&raw mut gtest_ar);
@@ -6586,7 +6429,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotNull) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotNull) as usize),
                     &1,
                 );
                 let _gtest_ar_173 = rt::guard(&raw mut gtest_ar);
@@ -6615,7 +6458,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefined) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefined) as usize),
                     &1,
                 );
                 let _gtest_ar_174 = rt::guard(&raw mut gtest_ar);
@@ -6644,7 +6487,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotUndefined) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotUndefined) as usize),
                     &1,
                 );
                 let _gtest_ar_175 = rt::guard(&raw mut gtest_ar);
@@ -6673,10 +6516,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedOrNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfUndefinedOrNull) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefinedOrNull) as usize),
                     &1,
                 );
                 let _gtest_ar_176 = rt::guard(&raw mut gtest_ar);
@@ -6705,7 +6545,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfJSReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfJSReceiver) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfJSReceiver) as usize),
                     &1,
                 );
                 let _gtest_ar_177 = rt::guard(&raw mut gtest_ar);
@@ -6734,7 +6574,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfForInDone)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kJumpIfForInDone) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfForInDone) as usize),
                     &1,
                 );
                 let _gtest_ar_178 = rt::guard(&raw mut gtest_ar);
@@ -6763,10 +6603,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSwitchOnSmiNoFeedback)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kSwitchOnSmiNoFeedback) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSwitchOnSmiNoFeedback) as usize),
                     &1,
                 );
                 let _gtest_ar_179 = rt::guard(&raw mut gtest_ar);
@@ -6795,7 +6632,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInEnumerate)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kForInEnumerate) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInEnumerate) as usize),
                     &1,
                 );
                 let _gtest_ar_180 = rt::guard(&raw mut gtest_ar);
@@ -6824,7 +6661,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInPrepare)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kForInPrepare) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInPrepare) as usize),
                     &1,
                 );
                 let _gtest_ar_181 = rt::guard(&raw mut gtest_ar);
@@ -6853,7 +6690,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInNext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kForInNext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInNext) as usize),
                     &1,
                 );
                 let _gtest_ar_182 = rt::guard(&raw mut gtest_ar);
@@ -6882,7 +6719,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInStep)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kForInStep) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInStep) as usize),
                     &1,
                 );
                 let _gtest_ar_183 = rt::guard(&raw mut gtest_ar);
@@ -6911,7 +6748,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForOfNext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kForOfNext) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForOfNext) as usize),
                     &1,
                 );
                 let _gtest_ar_184 = rt::guard(&raw mut gtest_ar);
@@ -6940,7 +6777,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPendingMessage)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSetPendingMessage) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPendingMessage) as usize),
                     &1,
                 );
                 let _gtest_ar_185 = rt::guard(&raw mut gtest_ar);
@@ -6969,7 +6806,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrow)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kThrow) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kThrow) as usize),
                     &1,
                 );
                 let _gtest_ar_186 = rt::guard(&raw mut gtest_ar);
@@ -6998,7 +6835,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kReThrow)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kReThrow) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kReThrow) as usize),
                     &1,
                 );
                 let _gtest_ar_187 = rt::guard(&raw mut gtest_ar);
@@ -7027,7 +6864,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kReturn)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kReturn) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kReturn) as usize),
                     &1,
                 );
                 let _gtest_ar_188 = rt::guard(&raw mut gtest_ar);
@@ -7057,7 +6894,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowReferenceErrorIfTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kThrowReferenceErrorIfTdzHole) as usize,
                     ),
                     &1,
@@ -7089,7 +6926,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowSuperNotCalledIfTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kThrowSuperNotCalledIfTdzHole) as usize,
                     ),
                     &1,
@@ -7121,7 +6958,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowSuperAlreadyCalledIfNotTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
                     vector_i32::op_index(
-                        &raw mut scorecard,
+                        scorecard,
                         Bytecodes::ToByte(bytecode::kThrowSuperAlreadyCalledIfNotTdzHole) as usize,
                     ),
                     &1,
@@ -7152,10 +6989,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowIfNotSuperConstructor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kThrowIfNotSuperConstructor) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kThrowIfNotSuperConstructor) as usize),
                     &1,
                 );
                 let _gtest_ar_192 = rt::guard(&raw mut gtest_ar);
@@ -7184,10 +7018,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSwitchOnGeneratorState)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
-                        &raw mut scorecard,
-                        Bytecodes::ToByte(bytecode::kSwitchOnGeneratorState) as usize,
-                    ),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSwitchOnGeneratorState) as usize),
                     &1,
                 );
                 let _gtest_ar_193 = rt::guard(&raw mut gtest_ar);
@@ -7216,7 +7047,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSuspendGenerator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kSuspendGenerator) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSuspendGenerator) as usize),
                     &1,
                 );
                 let _gtest_ar_194 = rt::guard(&raw mut gtest_ar);
@@ -7245,7 +7076,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kResumeGenerator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kResumeGenerator) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kResumeGenerator) as usize),
                     &1,
                 );
                 let _gtest_ar_195 = rt::guard(&raw mut gtest_ar);
@@ -7274,7 +7105,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetIterator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kGetIterator) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetIterator) as usize),
                     &1,
                 );
                 let _gtest_ar_196 = rt::guard(&raw mut gtest_ar);
@@ -7303,7 +7134,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kArrayDestructure)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kArrayDestructure) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kArrayDestructure) as usize),
                     &1,
                 );
                 let _gtest_ar_197 = rt::guard(&raw mut gtest_ar);
@@ -7332,7 +7163,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugger)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kDebugger) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugger) as usize),
                     &1,
                 );
                 let _gtest_ar_198 = rt::guard(&raw mut gtest_ar);
@@ -7361,7 +7192,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kIncBlockCounter)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kIncBlockCounter) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIncBlockCounter) as usize),
                     &1,
                 );
                 let _gtest_ar_199 = rt::guard(&raw mut gtest_ar);
@@ -7390,7 +7221,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAbort)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kAbort) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAbort) as usize),
                     &1,
                 );
                 let _gtest_ar_200 = rt::guard(&raw mut gtest_ar);
@@ -7419,7 +7250,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar15)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar15) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar15) as usize),
                     &1,
                 );
                 let _gtest_ar_201 = rt::guard(&raw mut gtest_ar);
@@ -7448,7 +7279,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar14)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar14) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar14) as usize),
                     &1,
                 );
                 let _gtest_ar_202 = rt::guard(&raw mut gtest_ar);
@@ -7477,7 +7308,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar13)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar13) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar13) as usize),
                     &1,
                 );
                 let _gtest_ar_203 = rt::guard(&raw mut gtest_ar);
@@ -7506,7 +7337,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar12)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar12) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar12) as usize),
                     &1,
                 );
                 let _gtest_ar_204 = rt::guard(&raw mut gtest_ar);
@@ -7535,7 +7366,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar11)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar11) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar11) as usize),
                     &1,
                 );
                 let _gtest_ar_205 = rt::guard(&raw mut gtest_ar);
@@ -7564,7 +7395,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar10)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar10) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar10) as usize),
                     &1,
                 );
                 let _gtest_ar_206 = rt::guard(&raw mut gtest_ar);
@@ -7593,7 +7424,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar9)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar9) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar9) as usize),
                     &1,
                 );
                 let _gtest_ar_207 = rt::guard(&raw mut gtest_ar);
@@ -7622,7 +7453,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar8)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar8) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar8) as usize),
                     &1,
                 );
                 let _gtest_ar_208 = rt::guard(&raw mut gtest_ar);
@@ -7651,7 +7482,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar7)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar7) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar7) as usize),
                     &1,
                 );
                 let _gtest_ar_209 = rt::guard(&raw mut gtest_ar);
@@ -7680,7 +7511,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar6)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar6) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar6) as usize),
                     &1,
                 );
                 let _gtest_ar_210 = rt::guard(&raw mut gtest_ar);
@@ -7709,7 +7540,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar5)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar5) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar5) as usize),
                     &1,
                 );
                 let _gtest_ar_211 = rt::guard(&raw mut gtest_ar);
@@ -7738,7 +7569,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar4)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar4) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar4) as usize),
                     &1,
                 );
                 let _gtest_ar_212 = rt::guard(&raw mut gtest_ar);
@@ -7767,7 +7598,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar3)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar3) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar3) as usize),
                     &1,
                 );
                 let _gtest_ar_213 = rt::guard(&raw mut gtest_ar);
@@ -7796,7 +7627,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar2) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar2) as usize),
                     &1,
                 );
                 let _gtest_ar_214 = rt::guard(&raw mut gtest_ar);
@@ -7825,7 +7656,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar1) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar1) as usize),
                     &1,
                 );
                 let _gtest_ar_215 = rt::guard(&raw mut gtest_ar);
@@ -7854,7 +7685,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kStar0) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar0) as usize),
                     &1,
                 );
                 let _gtest_ar_216 = rt::guard(&raw mut gtest_ar);
@@ -7883,7 +7714,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kIllegal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(&raw mut scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize),
+                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize),
                     &1,
                 );
                 let _gtest_ar_217 = rt::guard(&raw mut gtest_ar);
@@ -8006,7 +7837,7 @@ impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for locals in 0..5i32 {
             for temps in 0..3i32 {
-                rt::large!(builder, BytecodeArrayBuilder);
+                rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8247,7 +8078,7 @@ impl BytecodeArrayBuilderTest_Parameters_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8359,7 +8190,7 @@ impl BytecodeArrayBuilderTest_Constants_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8369,19 +8200,19 @@ impl BytecodeArrayBuilderTest_Constants_Test {
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut ast_factory = rt::room!(AstValueFactory);
+        rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
-            &raw mut ast_factory,
+            ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
             HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _ast_factory = rt::guard(&raw mut ast_factory);
+        let _ast_factory = rt::guard(ast_factory);
         let heap_num_1: f64 = 3.14;
         let heap_num_2: f64 = 5.2;
         let nan: f64 = f64::NAN;
-        let string = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"foo".as_ptr());
-        let string_copy = AstValueFactory::GetOneByteString(&raw mut ast_factory, c"foo".as_ptr());
+        let string = AstValueFactory::GetOneByteString(ast_factory, c"foo".as_ptr());
+        let string_copy = AstValueFactory::GetOneByteString(ast_factory, c"foo".as_ptr());
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral(
             BytecodeArrayBuilder::LoadLiteral(
                 BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
@@ -8408,7 +8239,7 @@ impl BytecodeArrayBuilderTest_Constants_Test {
             nan,
         ));
         AstValueFactory::Internalize_Isolate(
-            &raw mut ast_factory,
+            ast_factory,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let array = DirectHandle_BytecodeArray::new_BytecodeArray(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
@@ -8544,7 +8375,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8586,67 +8417,60 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, array, 0);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, array, 0);
+        let _iterator = rt::guard(iterator);
         // Ignore JumpIfNull operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp =
-            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(&raw const iterator), bytecode::kJump);
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJump);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJump");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 22);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 22);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 22");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kJumpIfTrue,
-        );
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp =
+            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfTrue);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrue");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 17);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 17);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 17");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kJumpIfFalse,
-        );
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp =
+            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfFalse);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalse");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 12);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 12);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 12");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanTrue,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrue");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 7);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 7);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 7");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanFalse,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalse");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 2);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 2);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 2");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore JumpIfNull operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kJumpConstant,
-        );
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp =
+            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpConstant);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
-                &raw const iterator,
+                iterator,
                 0,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             )
@@ -8658,17 +8482,17 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             V8_Fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance)"
         );
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfTrueConstant,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrueConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
-                &raw const iterator,
+                iterator,
                 0,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             )
@@ -8680,17 +8504,17 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             V8_Fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 5)"
         );
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfFalseConstant,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalseConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
-                &raw const iterator,
+                iterator,
                 0,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             )
@@ -8702,17 +8526,17 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             V8_Fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 10)"
         );
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanTrueConstant,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrueConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
-                &raw const iterator,
+                iterator,
                 0,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             )
@@ -8724,17 +8548,17 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             V8_Fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 15)"
         );
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanFalseConstant,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalseConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
-                &raw const iterator,
+                iterator,
                 0,
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             )
@@ -8746,7 +8570,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             V8_Fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 20)"
         );
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
     }
 }
 
@@ -8847,7 +8671,7 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -8902,75 +8726,60 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, array, 0);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, array, 0);
+        let _iterator = rt::guard(iterator);
         // Ignore the JumpIfNull to the end
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         // Ignore the JumpIfNull to after the first JumpLoop
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kJumpLoop,
-        );
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0), 0);
+        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 0);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 0");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         for i in 0..42u32 {
             // Ignore the JumpIfNull to after the JumpLoop
-            BytecodeArrayIterator::Advance(&raw mut iterator);
-            let _cmp = CmpEQImpl_Bytecode_Bytecode(
-                BytecodeArrayIterator::current_bytecode(&raw const iterator),
-                bytecode::kJumpLoop,
-            );
+            BytecodeArrayIterator::Advance(iterator);
+            let _cmp =
+                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
             let _cmp = CmpEQImpl_OperandScale_OperandScale(
-                BytecodeArrayIterator::current_operand_scale(&raw const iterator),
+                BytecodeArrayIterator::current_operand_scale(iterator),
                 operand_scale::kSingle,
             );
             rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
             let _cmp = CmpEQImpl_i32_i32(Bytecodes::NumberOfOperands(bytecode::kJumpLoop), 3);
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3");
             let _cmp = CmpEQImpl_u32_u32(
-                BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0),
+                BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
                 i.wrapping_mul(6).wrapping_add(6),
             );
             rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == i * 6 + 6");
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         // Check padding to force wide backwards jumps.
         for _ in 0..256i32 {
-            let _cmp = CmpEQImpl_Bytecode_Bytecode(
-                BytecodeArrayIterator::current_bytecode(&raw const iterator),
-                bytecode::kDebugger,
-            );
+            let _cmp =
+                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kJumpLoop,
-        );
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
         let _cmp = CmpEQImpl_OperandScale_OperandScale(
-            BytecodeArrayIterator::current_operand_scale(&raw const iterator),
+            BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kDouble,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
-        let _cmp = CmpEQImpl_u32_i32(
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const iterator, 0),
-            42 * 6 + 1 + 256 + 4,
-        );
+        let _cmp =
+            CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 42 * 6 + 1 + 256 + 4);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 42 * 6 + 1 + 256 + 4");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kReturn,
-        );
+        BytecodeArrayIterator::Advance(iterator);
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        rt::check!(BytecodeArrayIterator::done(&raw const iterator), V8_Fatal, c"iterator.done()");
+        BytecodeArrayIterator::Advance(iterator);
+        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
     }
 }
 
@@ -9069,7 +8878,7 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -9100,29 +8909,26 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, array, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kLdaSmi,
-        );
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, array, 0);
+        let _iterator = rt::guard(iterator);
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kSwitchOnSmiNoFeedback,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
         let _cmp = CmpEQImpl_OperandScale_OperandScale(
-            BytecodeArrayIterator::current_operand_scale(&raw const iterator),
+            BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kSingle,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
         let mut i: i32 = 0;
-        let switch_end: i32 = BytecodeArrayIterator::current_offset(&raw const iterator)
-            .wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const iterator));
-        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+        let switch_end: i32 = BytecodeArrayIterator::current_offset(iterator)
+            .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
+        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
         let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
         while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -9136,22 +8942,17 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
         }
         let _cmp = CmpEQImpl_i32_i32(i, small_jump_table_size);
         rt::check!(_cmp, V8_Fatal, c"i == small_jump_table_size");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         for _ in 0..small_jump_table_size {
-            let _cmp = CmpEQImpl_Bytecode_Bytecode(
-                BytecodeArrayIterator::current_bytecode(&raw const iterator),
-                bytecode::kDebugger,
-            );
+            let _cmp =
+                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kReturn,
-        );
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        rt::check!(BytecodeArrayIterator::done(&raw const iterator), V8_Fatal, c"iterator.done()");
+        BytecodeArrayIterator::Advance(iterator);
+        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
     }
 }
 
@@ -9250,7 +9051,7 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -9281,29 +9082,26 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, array, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kLdaSmi,
-        );
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, array, 0);
+        let _iterator = rt::guard(iterator);
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
+            BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kSwitchOnSmiNoFeedback,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
         let _cmp = CmpEQImpl_OperandScale_OperandScale(
-            BytecodeArrayIterator::current_operand_scale(&raw const iterator),
+            BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kDouble,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
         let mut i: i32 = 0;
-        let switch_end: i32 = BytecodeArrayIterator::current_offset(&raw const iterator)
-            .wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const iterator));
-        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+        let switch_end: i32 = BytecodeArrayIterator::current_offset(iterator)
+            .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
+        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
         let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
         while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -9317,22 +9115,17 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
         }
         let _cmp = CmpEQImpl_i32_i32(i, large_jump_table_size);
         rt::check!(_cmp, V8_Fatal, c"i == large_jump_table_size");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
+        BytecodeArrayIterator::Advance(iterator);
         for _ in 0..large_jump_table_size {
-            let _cmp = CmpEQImpl_Bytecode_Bytecode(
-                BytecodeArrayIterator::current_bytecode(&raw const iterator),
-                bytecode::kDebugger,
-            );
+            let _cmp =
+                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            BytecodeArrayIterator::current_bytecode(&raw const iterator),
-            bytecode::kReturn,
-        );
+        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(&raw mut iterator);
-        rt::check!(BytecodeArrayIterator::done(&raw const iterator), V8_Fatal, c"iterator.done()");
+        BytecodeArrayIterator::Advance(iterator);
+        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
     }
 }
 

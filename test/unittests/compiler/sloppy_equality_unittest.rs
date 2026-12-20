@@ -349,13 +349,13 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let mut f = TestSloppyEqualityFactory::new(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone));
         // TODO(nicohartmann@, v8:5660): Collect more precise feedback for some useful
         // cases.
-        rt::large!(cases, [TestCase; 19]);
+        rt::local!(cases, [TestCase; 19]);
         TestCase::ctor(
             cases as *mut TestCase,
             c"3".as_ptr(),
@@ -476,7 +476,7 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
         );
         let _cases = rt::guard(cases);
         for c in rt::each_in(cases) {
-            rt::large!(src, ostringstream);
+            rt::local!(src, ostringstream);
             ostringstream::ctor(src);
             let _src = rt::guard(src);
             op_shl_char_traits_i8_i8_ptr(

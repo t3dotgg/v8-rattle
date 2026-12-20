@@ -20013,9 +20013,9 @@ impl FactoryBase_Factory {
         this: *mut Self,
         string: Vector_const_u8,
     ) -> Handle_InternalizedString {
-        let mut key = rt::room!(OneByteStringKey);
-        OneByteStringKey::ctor(&raw mut key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
-        Self::InternalizeStringWithKey_OneByteStringKey(this, &raw mut key)
+        rt::local!(key, OneByteStringKey);
+        OneByteStringKey::ctor(key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
+        Self::InternalizeStringWithKey_OneByteStringKey(this, key)
     }
 }
 
@@ -20024,9 +20024,9 @@ impl FactoryBase_LocalFactory {
         this: *mut Self,
         string: Vector_const_u8,
     ) -> Handle_InternalizedString {
-        let mut key = rt::room!(OneByteStringKey);
-        OneByteStringKey::ctor(&raw mut key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
-        Self::InternalizeStringWithKey_OneByteStringKey(this, &raw mut key)
+        rt::local!(key, OneByteStringKey);
+        OneByteStringKey::ctor(key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
+        Self::InternalizeStringWithKey_OneByteStringKey(this, key)
     }
 }
 
@@ -20035,9 +20035,9 @@ impl FactoryBase_Factory {
         this: *mut Self,
         string: Vector_const_u16,
     ) -> Handle_InternalizedString {
-        let mut key = rt::room!(TwoByteStringKey);
-        TwoByteStringKey::ctor(&raw mut key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
-        Self::InternalizeStringWithKey_TwoByteStringKey(this, &raw mut key)
+        rt::local!(key, TwoByteStringKey);
+        TwoByteStringKey::ctor(key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
+        Self::InternalizeStringWithKey_TwoByteStringKey(this, key)
     }
 }
 
@@ -20046,9 +20046,9 @@ impl FactoryBase_LocalFactory {
         this: *mut Self,
         string: Vector_const_u16,
     ) -> Handle_InternalizedString {
-        let mut key = rt::room!(TwoByteStringKey);
-        TwoByteStringKey::ctor(&raw mut key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
-        Self::InternalizeStringWithKey_TwoByteStringKey(this, &raw mut key)
+        rt::local!(key, TwoByteStringKey);
+        TwoByteStringKey::ctor(key, string, HashSeed::new_ReadOnlyRoots(Self::read_only_roots(this)));
+        Self::InternalizeStringWithKey_TwoByteStringKey(this, key)
     }
 }
 
@@ -20763,26 +20763,26 @@ impl FactoryBase_LocalFactory {
                     Self::NewRawOneByteString(this, length, allocation, AllocationHint::new()).ToHandleChecked(),
                 );
                 let no_gc = DisallowGarbageCollection::new();
-                let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, Self::isolate(this));
-                let _access_guard = rt::guard(&raw mut access_guard);
+                rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, Self::isolate(this));
+                let _access_guard = rt::guard(access_guard);
                 let dest = SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                     result.op_arrow().op_arrow().op_arrow(),
                     no_gc,
-                    &raw const access_guard,
+                    access_guard,
                 );
                 // Copy left part.
                 let src = String_::GetDirectStringChars_u8(
                     left.op_arrow().op_arrow().op_arrow(),
                     &raw const no_gc,
-                    &raw const access_guard,
+                    access_guard,
                 );
                 CopyChars_u8_u8(dest, src, left_length as usize);
                 // Copy right part.
                 let src = String_::GetDirectStringChars_u8(
                     right.op_arrow().op_arrow().op_arrow(),
                     &raw const no_gc,
-                    &raw const access_guard,
+                    access_guard,
                 );
                 CopyChars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
                 return MaybeDirectHandle_String_::new_SeqOneByteString_DirectHandle_SeqOneByteString(result);
@@ -20791,27 +20791,27 @@ impl FactoryBase_LocalFactory {
                 Self::NewRawTwoByteString(this, length, allocation, AllocationHint::new()).ToHandleChecked(),
             );
             let no_gc = DisallowGarbageCollection::new();
-            let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, Self::isolate(this));
-            let _access_guard_2 = rt::guard(&raw mut access_guard);
+            rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, Self::isolate(this));
+            let _access_guard_2 = rt::guard(access_guard);
             let sink = SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 result.op_arrow().op_arrow().op_arrow(),
                 no_gc,
-                &raw const access_guard,
+                access_guard,
             );
             String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
                 left.op_deref(),
                 sink,
                 0,
                 String_::length(left.op_arrow().op_arrow().op_arrow()),
-                &raw const access_guard,
+                access_guard,
             );
             String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
                 right.op_deref(),
                 sink.offset(String_::length(left.op_arrow().op_arrow().op_arrow()) as isize),
                 0,
                 String_::length(right.op_arrow().op_arrow().op_arrow()),
-                &raw const access_guard,
+                access_guard,
             );
             return MaybeDirectHandle_String_::new_SeqTwoByteString(result);
         }
@@ -20886,54 +20886,46 @@ impl FactoryBase_LocalFactory {
                 let result: Handle_SeqOneByteString =
                     Self::NewRawOneByteString(this, length, allocation, AllocationHint::new()).ToHandleChecked();
                 let no_gc = DisallowGarbageCollection::new();
-                let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, Self::isolate(this));
-                let _access_guard = rt::guard(&raw mut access_guard);
+                rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, Self::isolate(this));
+                let _access_guard = rt::guard(access_guard);
                 let dest = SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                     result.op_arrow().op_arrow(),
                     no_gc,
-                    &raw const access_guard,
+                    access_guard,
                 );
                 // Copy left part.
-                let src = String_::GetDirectStringChars_u8(
-                    left.op_arrow().op_arrow(),
-                    &raw const no_gc,
-                    &raw const access_guard,
-                );
+                let src = String_::GetDirectStringChars_u8(left.op_arrow().op_arrow(), &raw const no_gc, access_guard);
                 CopyChars_u8_u8(dest, src, left_length as usize);
                 // Copy right part.
-                let src = String_::GetDirectStringChars_u8(
-                    right.op_arrow().op_arrow(),
-                    &raw const no_gc,
-                    &raw const access_guard,
-                );
+                let src = String_::GetDirectStringChars_u8(right.op_arrow().op_arrow(), &raw const no_gc, access_guard);
                 CopyChars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
                 return MaybeHandle_String_::new_SeqOneByteString(result);
             }
             let result: Handle_SeqTwoByteString =
                 Self::NewRawTwoByteString(this, length, allocation, AllocationHint::new()).ToHandleChecked();
             let no_gc = DisallowGarbageCollection::new();
-            let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, Self::isolate(this));
-            let _access_guard_2 = rt::guard(&raw mut access_guard);
+            rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, Self::isolate(this));
+            let _access_guard_2 = rt::guard(access_guard);
             let sink = SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 result.op_arrow().op_arrow(),
                 no_gc,
-                &raw const access_guard,
+                access_guard,
             );
             String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
                 left.op_deref(),
                 sink,
                 0,
                 String_::length(left.op_arrow().op_arrow()),
-                &raw const access_guard,
+                access_guard,
             );
             String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
                 right.op_deref(),
                 sink.offset(String_::length(left.op_arrow().op_arrow()) as isize),
                 0,
                 String_::length(right.op_arrow().op_arrow()),
-                &raw const access_guard,
+                access_guard,
             );
             return MaybeHandle_String_::new_SeqTwoByteString(result);
         }
@@ -21274,7 +21266,7 @@ impl FactoryBase_Factory {
         } else if isnan_f64(value) {
             result = Handle_String_::new_InternalizedString(Self::NaN_string(this));
         } else {
-            rt::large!(arr, [i8; 32]);
+            rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = DoubleToStringView(value, buffer);
             result = StringViewToString_Factory(this, string, mode);
@@ -21308,7 +21300,7 @@ impl FactoryBase_LocalFactory {
         } else if isnan_f64(value) {
             result = Handle_String_::new_InternalizedString(Self::NaN_string(this));
         } else {
-            rt::large!(arr, [i8; 32]);
+            rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = DoubleToStringView(value, buffer);
             result = StringViewToString_LocalFactory(this, string, mode);
@@ -21349,7 +21341,7 @@ impl FactoryBase_Factory {
         }
         let mut result = Handle_String_::new();
         {
-            rt::large!(arr, [i8; 32]);
+            rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = IntToStringView(number.value(), buffer);
             result = StringViewToString_Factory(this, string, mode);
@@ -21394,7 +21386,7 @@ impl FactoryBase_LocalFactory {
         // main thread Factory does (since it's a mutable root).
         let mut result = Handle_String_::new();
         {
-            rt::large!(arr, [i8; 32]);
+            rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = IntToStringView(number.value(), buffer);
             result = StringViewToString_LocalFactory(this, string, mode);

@@ -1563,7 +1563,7 @@ impl ArrayTest_IterateWithGC_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        rt::large!(test_cases, [ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase; 21]);
+        rt::local!(test_cases, [ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase; 21]);
         {
             rt::temp!(t_1, [string; 3]);
             rt::temp!(t_4, [string; 3]);
@@ -2032,48 +2032,44 @@ impl ArrayTest_IterateWithGC_Test_TestBody_Lambda {
             new_string_type::kNormal,
         );
         rt::check!(!allocated_str.base.base.IsEmpty(), V8_Fatal, c"!allocated_str.IsEmpty()");
-        let mut val_str = rt::room!(string);
-        string::ctor(&raw mut val_str);
-        let _val_str = rt::guard(&raw mut val_str);
+        rt::local!(val_str, string);
+        string::ctor(val_str);
+        let _val_str = rt::guard(val_str);
         if Value::IsUndefined(Local_Value::op_arrow(&raw const element)) {
-            string::op_assign_i8_ptr(&raw mut val_str, c"undefined".as_ptr());
+            string::op_assign_i8_ptr(val_str, c"undefined".as_ptr());
         } else if Value::IsNumber(Local_Value::op_arrow(&raw const element)) {
             let val = Number::Value(Local_Number::op_arrow(&element.As_Number()));
             if val == rt::f64_to_isize(val) as f64 {
                 {
                     rt::temp!(t_1, string);
                     to_string_isize(t_1.p(), rt::f64_to_isize(val));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut val_str, t_1.live())
+                    string::__Cr_op_assign_string_ref_7549b(val_str, t_1.live())
                 };
             } else {
                 {
                     rt::temp!(t_2, string);
                     to_string_f64(t_2.p(), val);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut val_str, t_2.live())
+                    string::__Cr_op_assign_string_ref_7549b(val_str, t_2.live())
                 };
                 // Strip trailing zeroes for clean comparison with "1.5", "2.5", "3.5"
                 string::erase_usize(
-                    &raw mut val_str,
-                    string::find_last_not_of(&raw const val_str, b'0' as i8, usize::MAX).wrapping_add(1),
+                    val_str,
+                    string::find_last_not_of(val_str, b'0' as i8, usize::MAX).wrapping_add(1),
                     usize::MAX,
                 );
-                if *string::back(&raw mut val_str) as u8 == b'.' {
-                    string::pop_back(&raw mut val_str);
+                if *string::back(val_str) as u8 == b'.' {
+                    string::pop_back(val_str);
                 }
             }
         } else if Value::IsString(Local_Value::op_arrow(&raw const element)) {
-            let mut utf8 = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut utf8, (*d).isolate, Local_Value::new_String_(element.As_String_()));
-            let _utf8 = rt::guard(&raw mut utf8);
-            string::op_assign_i8_ptr(&raw mut val_str, String__Utf8Value::op_deref(&raw mut utf8));
+            rt::local!(utf8, String__Utf8Value);
+            String__Utf8Value::ctor(utf8, (*d).isolate, Local_Value::new_String_(element.As_String_()));
+            let _utf8 = rt::guard(utf8);
+            string::op_assign_i8_ptr(val_str, String__Utf8Value::op_deref(utf8));
         } else {
-            string::op_assign_i8_ptr(&raw mut val_str, c"unknown".as_ptr());
+            string::op_assign_i8_ptr(val_str, c"unknown".as_ptr());
         }
-        vector_pair_u32_string::emplace_back_u32_ref_string_ref(
-            &raw mut (*d).visited,
-            &raw mut index,
-            &raw mut val_str,
-        );
+        vector_pair_u32_string::emplace_back_u32_ref_string_ref(&raw mut (*d).visited, &raw mut index, val_str);
         array_callback_result::kContinue
     }
 }

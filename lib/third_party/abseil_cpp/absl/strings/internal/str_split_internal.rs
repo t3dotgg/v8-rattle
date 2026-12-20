@@ -192,16 +192,16 @@ impl Splitter_ByChar_AllowEmpty_string_view {
     // loop.
     #[inline]
     pub unsafe fn begin(this: *const Self) -> SplitIterator_77b5 {
-        let mut v_1 = rt::room!(SplitIterator_77b5);
-        SplitIterator_77b5::ctor(&raw mut v_1, SplitIterator_77b5::kInitState, this);
-        v_1
+        rt::local!(v_1, SplitIterator_77b5);
+        SplitIterator_77b5::ctor(v_1, SplitIterator_77b5::kInitState, this);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> SplitIterator_77b5 {
-        let mut v_1 = rt::room!(SplitIterator_77b5);
-        SplitIterator_77b5::ctor(&raw mut v_1, SplitIterator_77b5::kEndState, this);
-        v_1
+        rt::local!(v_1, SplitIterator_77b5);
+        SplitIterator_77b5::ctor(v_1, SplitIterator_77b5::kEndState, this);
+        *v_1
     }
 
     #[inline]
@@ -243,7 +243,7 @@ impl Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_vie
     ) {
         *ret = vector_string_view::new();
         let _v = rt::guard(ret);
-        rt::large!(ar, array_raw_view_16);
+        rt::local!(ar, array_raw_view_16);
         let mut it = Splitter_ByChar_AllowEmpty_string_view::begin(splitter);
         while !SplitIterator_77b5::at_end(&raw const it) {
             let mut index: usize = 0;

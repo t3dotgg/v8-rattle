@@ -141,7 +141,7 @@ impl WasmMemoryMapDescriptor {
         let target: *mut u8 =
             (BackingStore::buffer_start(CppGCManaged_BackingStore_Ptr::op_arrow(&raw mut backing_store)) as *mut u8)
                 .add(offset);
-        rt::large!(stat_for_size, stat);
+        rt::local!(stat_for_size, stat);
         if fstat(Self::file_descriptor(this), stat_for_size) == -1 {
             // Could not determine file size.
             return 0;

@@ -1261,7 +1261,7 @@ impl array_LifetimePosition_32 {
     pub unsafe fn new() -> Self {
         Self {
             __elems_: {
-                rt::large!(v_1, [LifetimePosition; 32]);
+                rt::local!(v_1, [LifetimePosition; 32]);
                 rt::construct_array(v_1 as *mut LifetimePosition, 32usize, |e_2| *e_2 = LifetimePosition::new());
                 *v_1
             },

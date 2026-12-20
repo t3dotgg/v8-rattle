@@ -67,30 +67,30 @@ impl regex_traits_i8 {
         __l: __wrap_iter_const_i8_ptr,
         p3: i8,
     ) {
-        let mut s = rt::room!(string);
-        string::ctor___wrap_iter_const_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
+        rt::local!(s, string);
+        string::ctor___wrap_iter_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
         string::ctor(ret);
         let ___r = rt::guard(ret);
-        if !string::empty(&raw const s) {
+        if !string::empty(s) {
             {
                 rt::temp!(t_1, string);
-                __get_collation_name(t_1.p(), string::c_str(&raw const s));
+                __get_collation_name(t_1.p(), string::c_str(s));
                 string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
             };
-            if string::empty(ret) && string::size(&raw const s) <= 2 {
+            if string::empty(ret) && string::size(s) <= 2 {
                 {
                     rt::temp!(t_2, string);
                     collate_i8::transform(
                         t_2.p(),
                         (*this).__col_,
-                        string::data(&raw mut s),
-                        string::data(&raw mut s).add(string::size(&raw const s)),
+                        string::data(s),
+                        string::data(s).add(string::size(s)),
                     );
                     string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
                 };
                 if string::size(ret) == 1 || string::size(ret) == 12 {
-                    string::__Cr_op_assign_string_ref_d0e05(ret, &raw const s);
+                    string::__Cr_op_assign_string_ref_d0e05(ret, s);
                 } else {
                     string::clear(ret);
                 }
@@ -106,15 +106,11 @@ impl regex_traits_i8 {
         __icase: bool,
         p4: i8,
     ) -> u16 {
-        let mut s = rt::room!(string);
-        string::ctor___wrap_iter_const_i8_ptr_0(&raw mut s, __f, __l, rt::zeroed!(allocator_i8));
-        let ___s = rt::guard(&raw mut s);
-        ctype_i8::tolower_i8_ptr(
-            (*this).__ct_,
-            string::op_index(&raw mut s, 0),
-            string::op_index(&raw mut s, 0).add(string::size(&raw const s)),
-        );
-        __get_classname(string::c_str(&raw const s), __icase)
+        rt::local!(s, string);
+        string::ctor___wrap_iter_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator_i8));
+        let ___s = rt::guard(s);
+        ctype_i8::tolower_i8_ptr((*this).__ct_, string::op_index(s, 0), string::op_index(s, 0).add(string::size(s)));
+        __get_classname(string::c_str(s), __icase)
     }
 }
 
@@ -933,9 +929,9 @@ impl regex {
     ) -> __wrap_iter_const_i8_ptr {
         if !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) && *__first.__Cr_op_deref_const_ec9da() as u8 != b']' {
             let mut temp = next___wrap_iter_const_i8_ptr_0(__first, 1);
-            let mut start_range = rt::room!(string);
-            string::ctor(&raw mut start_range);
-            let ___start_range = rt::guard(&raw mut start_range);
+            rt::local!(start_range, string);
+            string::ctor(start_range);
+            let ___start_range = rt::guard(start_range);
             if !op_eq___wrap_iter_const_i8_ptr_ref(temp, __last) && *__first.__Cr_op_deref_const_ec9da() as u8 == b'[' {
                 if *temp.__Cr_op_deref_const_ec9da() as u8 == b'=' {
                     return Self::__parse_equivalence_class___wrap_iter_const_i8_ptr(
@@ -956,19 +952,19 @@ impl regex {
                         this,
                         *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp),
                         __last,
-                        &raw mut start_range,
+                        start_range,
                     );
                 }
             }
             let grammar = __get_grammar((*this).__flags_);
-            if string::empty(&raw const start_range) {
+            if string::empty(start_range) {
                 if (grammar == 512 || grammar == 64) && *__first.__Cr_op_deref_const_ec9da() == 92 {
                     if grammar == 512 {
                         __first = Self::__parse_class_escape___wrap_iter_const_i8_ptr(
                             this,
                             *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first),
                             __last,
-                            &raw mut start_range,
+                            start_range,
                             __ml,
                         );
                     } else {
@@ -976,11 +972,11 @@ impl regex {
                             this,
                             *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first),
                             __last,
-                            &raw mut start_range,
+                            start_range,
                         );
                     }
                 } else {
-                    string::op_assign(&raw mut start_range, *__first.__Cr_op_deref_const_ec9da());
+                    string::op_assign(start_range, *__first.__Cr_op_deref_const_ec9da());
                     __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first);
                 }
             }
@@ -993,9 +989,9 @@ impl regex {
                     && *temp.__Cr_op_deref_const_ec9da() as u8 != b']'
                 {
                     // parse a range
-                    let mut end_range = rt::room!(string);
-                    string::ctor(&raw mut end_range);
-                    let ___end_range = rt::guard(&raw mut end_range);
+                    rt::local!(end_range, string);
+                    string::ctor(end_range);
+                    let ___end_range = rt::guard(end_range);
                     __first = temp;
                     __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp);
                     if !op_eq___wrap_iter_const_i8_ptr_ref(temp, __last)
@@ -1006,7 +1002,7 @@ impl regex {
                             this,
                             *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp),
                             __last,
-                            &raw mut end_range,
+                            end_range,
                         );
                     } else if (grammar == 512 || grammar == 64) && *__first.__Cr_op_deref_const_ec9da() == 92 {
                         if grammar == 512 {
@@ -1014,7 +1010,7 @@ impl regex {
                                 this,
                                 *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first),
                                 __last,
-                                &raw mut end_range,
+                                end_range,
                                 __ml,
                             );
                         } else {
@@ -1022,47 +1018,41 @@ impl regex {
                                 this,
                                 *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first),
                                 __last,
-                                &raw mut end_range,
+                                end_range,
                             );
                         }
                     } else {
-                        string::op_assign(&raw mut end_range, *__first.__Cr_op_deref_const_ec9da());
+                        string::op_assign(end_range, *__first.__Cr_op_deref_const_ec9da());
                         __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first);
                     }
                     {
                         rt::temp!(t_1, string);
                         rt::temp!(t_2, string);
-                        string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut start_range);
+                        string::__Cr_ctor_string_ref_c350e(t_1.p(), start_range);
                         __bracket_expression_i8_regex_traits_i8::__add_range(__ml, t_1.live(), {
-                            string::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut end_range);
+                            string::__Cr_ctor_string_ref_c350e(t_2.p(), end_range);
                             t_2.live()
                         });
                     }
-                } else if !string::empty(&raw const start_range) {
-                    if string::size(&raw const start_range) == 1 {
-                        __bracket_expression_i8_regex_traits_i8::__add_char(
-                            __ml,
-                            *string::op_index(&raw mut start_range, 0),
-                        );
+                } else if !string::empty(start_range) {
+                    if string::size(start_range) == 1 {
+                        __bracket_expression_i8_regex_traits_i8::__add_char(__ml, *string::op_index(start_range, 0));
                     } else {
                         __bracket_expression_i8_regex_traits_i8::__add_digraph(
                             __ml,
-                            *string::op_index(&raw mut start_range, 0),
-                            *string::op_index(&raw mut start_range, 1),
+                            *string::op_index(start_range, 0),
+                            *string::op_index(start_range, 1),
                         );
                     }
                 }
-            } else if !string::empty(&raw const start_range) {
-                if string::size(&raw const start_range) == 1 {
-                    __bracket_expression_i8_regex_traits_i8::__add_char(
-                        __ml,
-                        *string::op_index(&raw mut start_range, 0),
-                    );
+            } else if !string::empty(start_range) {
+                if string::size(start_range) == 1 {
+                    __bracket_expression_i8_regex_traits_i8::__add_char(__ml, *string::op_index(start_range, 0));
                 } else {
                     __bracket_expression_i8_regex_traits_i8::__add_digraph(
                         __ml,
-                        *string::op_index(&raw mut start_range, 0),
-                        *string::op_index(&raw mut start_range, 1),
+                        *string::op_index(start_range, 0),
+                        *string::op_index(start_range, 1),
                     );
                 }
             }
@@ -1506,17 +1496,17 @@ impl regex {
                         if !op_eq___wrap_iter_const_i8_ptr_ref(*p_1, __last) {
                             match *temp_2.__Cr_op_deref_const_ec9da() as u8 {
                                 b'=' => {
-                                    let mut exp = rt::room!(Self);
-                                    Self::ctor(&raw mut exp);
-                                    let ___exp = rt::guard(&raw mut exp);
-                                    exp.__flags_ = (*this).__flags_;
+                                    rt::local!(exp, Self);
+                                    Self::ctor(exp);
+                                    let ___exp = rt::guard(exp);
+                                    (*exp).__flags_ = (*this).__flags_;
                                     temp_2 = Self::__parse___wrap_iter_const_i8_ptr(
-                                        &raw mut exp,
+                                        exp,
                                         *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp_2),
                                         __last,
                                     );
-                                    let mexp = exp.__marked_count_;
-                                    Self::__push_lookahead(this, &raw const exp, false, (*this).__marked_count_);
+                                    let mexp = (*exp).__marked_count_;
+                                    Self::__push_lookahead(this, exp, false, (*this).__marked_count_);
                                     (*this).__marked_count_ = (*this).__marked_count_.wrapping_add(mexp);
                                     if op_eq___wrap_iter_const_i8_ptr_ref(temp_2, __last)
                                         || *temp_2.__Cr_op_deref_const_ec9da() as u8 != b')'
@@ -1526,17 +1516,17 @@ impl regex {
                                     __first = *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp_2);
                                 }
                                 b'!' => {
-                                    let mut exp_2 = rt::room!(Self);
-                                    Self::ctor(&raw mut exp_2);
-                                    let ___exp_2 = rt::guard(&raw mut exp_2);
-                                    exp_2.__flags_ = (*this).__flags_;
+                                    rt::local!(exp_2, Self);
+                                    Self::ctor(exp_2);
+                                    let ___exp_2 = rt::guard(exp_2);
+                                    (*exp_2).__flags_ = (*this).__flags_;
                                     temp_2 = Self::__parse___wrap_iter_const_i8_ptr(
-                                        &raw mut exp_2,
+                                        exp_2,
                                         *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp_2),
                                         __last,
                                     );
-                                    let mexp_2 = exp_2.__marked_count_;
-                                    Self::__push_lookahead(this, &raw const exp_2, true, (*this).__marked_count_);
+                                    let mexp_2 = (*exp_2).__marked_count_;
+                                    Self::__push_lookahead(this, exp_2, true, (*this).__marked_count_);
                                     (*this).__marked_count_ = (*this).__marked_count_.wrapping_add(mexp_2);
                                     if op_eq___wrap_iter_const_i8_ptr_ref(temp_2, __last)
                                         || *temp_2.__Cr_op_deref_const_ec9da() as u8 != b')'

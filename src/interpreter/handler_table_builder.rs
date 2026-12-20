@@ -35,8 +35,8 @@ impl HandlerTableBuilder {
                 HandlerTable::LengthForRange(effective_size),
                 allocation_type::kTrusted,
             ));
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, table_byte_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.op_deref());
         let mut table_index: u32 = 0;
         let mut i: usize = 0;
         while i < internal_ZoneVector_Entry_a7731::size(&raw const (*this).entries_) {
@@ -47,10 +47,10 @@ impl HandlerTableBuilder {
                     break 'next;
                 }
                 let pred = (*entry).catch_prediction_;
-                HandlerTable::SetRangeStart(&raw mut table, table_index, (*entry).offset_start);
-                HandlerTable::SetRangeEnd(&raw mut table, table_index, (*entry).offset_end);
-                HandlerTable::SetRangeHandler(&raw mut table, table_index, (*entry).offset_target, pred);
-                HandlerTable::SetRangeData(&raw mut table, table_index, (*entry).context.index());
+                HandlerTable::SetRangeStart(table, table_index, (*entry).offset_start);
+                HandlerTable::SetRangeEnd(table, table_index, (*entry).offset_end);
+                HandlerTable::SetRangeHandler(table, table_index, (*entry).offset_target, pred);
+                HandlerTable::SetRangeData(table, table_index, (*entry).context.index());
                 table_index = table_index.wrapping_add(1);
             }
             i = i.wrapping_add(1);
@@ -77,8 +77,8 @@ impl HandlerTableBuilder {
                 HandlerTable::LengthForRange(effective_size),
                 allocation_type::kTrusted,
             ));
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, table_byte_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.op_deref());
         let mut table_index: u32 = 0;
         let mut i: usize = 0;
         while i < internal_ZoneVector_Entry_a7731::size(&raw const (*this).entries_) {
@@ -89,10 +89,10 @@ impl HandlerTableBuilder {
                     break 'next;
                 }
                 let pred = (*entry).catch_prediction_;
-                HandlerTable::SetRangeStart(&raw mut table, table_index, (*entry).offset_start);
-                HandlerTable::SetRangeEnd(&raw mut table, table_index, (*entry).offset_end);
-                HandlerTable::SetRangeHandler(&raw mut table, table_index, (*entry).offset_target, pred);
-                HandlerTable::SetRangeData(&raw mut table, table_index, (*entry).context.index());
+                HandlerTable::SetRangeStart(table, table_index, (*entry).offset_start);
+                HandlerTable::SetRangeEnd(table, table_index, (*entry).offset_end);
+                HandlerTable::SetRangeHandler(table, table_index, (*entry).offset_target, pred);
+                HandlerTable::SetRangeData(table, table_index, (*entry).context.index());
                 table_index = table_index.wrapping_add(1);
             }
             i = i.wrapping_add(1);

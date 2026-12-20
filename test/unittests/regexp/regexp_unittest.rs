@@ -671,9 +671,9 @@ pub unsafe fn CreateRegExpData(isolate: *mut Isolate, source: DirectHandle_Strin
 pub unsafe fn CheckParse(input: *const i8) -> bool {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CheckParse".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"CheckParse".as_ptr());
+    let _zone = rt::guard(zone);
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         input,
@@ -681,15 +681,15 @@ pub unsafe fn CheckParse(input: *const i8) -> bool {
     ));
     let mut result = CompileData::new();
     let flags = Flags::new();
-    Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, str_, flags, &raw mut result)
+    Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result)
 }
 
 pub unsafe fn CheckParseEq(input: *const i8, expected: *const i8, unicode: bool) {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CheckParseEq".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"CheckParseEq".as_ptr());
+    let _zone = rt::guard(zone);
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         input,
@@ -701,7 +701,7 @@ pub unsafe fn CheckParseEq(input: *const i8, expected: *const i8, unicode: bool)
         Flags::op_or_assign(&raw mut flags, flag::kUnicode);
     }
     rt::check!(
-        Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, str_, flags, &raw mut result),
+        Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result),
         V8_Fatal,
         c"regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, flags, &result)"
     );
@@ -713,9 +713,9 @@ pub unsafe fn CheckParseEq(input: *const i8, expected: *const i8, unicode: bool)
 pub unsafe fn CheckSimple(input: *const i8) -> bool {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CheckSimple".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"CheckSimple".as_ptr());
+    let _zone = rt::guard(zone);
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         input,
@@ -723,7 +723,7 @@ pub unsafe fn CheckSimple(input: *const i8) -> bool {
     ));
     let mut result = CompileData::new();
     rt::check!(
-        Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, str_, Flags::new(), &raw mut result),
+        Parser::ParseRegExpFromHeapString(isolate, zone, str_, Flags::new(), &raw mut result),
         V8_Fatal,
         c"regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, {}, &result)"
     );
@@ -743,9 +743,9 @@ pub struct MinMaxPair {
 pub unsafe fn CheckMinMaxMatch(input: *const i8) -> MinMaxPair {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CheckMinMaxMatch".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"CheckMinMaxMatch".as_ptr());
+    let _zone = rt::guard(zone);
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         input,
@@ -753,7 +753,7 @@ pub unsafe fn CheckMinMaxMatch(input: *const i8) -> MinMaxPair {
     ));
     let mut result = CompileData::new();
     rt::check!(
-        Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, str_, Flags::new(), &raw mut result),
+        Parser::ParseRegExpFromHeapString(isolate, zone, str_, Flags::new(), &raw mut result),
         V8_Fatal,
         c"regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, {}, &result)"
     );
@@ -1471,9 +1471,9 @@ impl RegExpTest_ParserRegression_Test {
 pub unsafe fn ExpectError(input: *const i8, expected: *const i8, unicode: bool) {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate;
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"ExpectError".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"ExpectError".as_ptr());
+    let _zone = rt::guard(zone);
     let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         input,
@@ -1485,7 +1485,7 @@ pub unsafe fn ExpectError(input: *const i8, expected: *const i8, unicode: bool) 
         Flags::op_or_assign(&raw mut flags, flag::kUnicode);
     }
     rt::check!(
-        !Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, str_, flags, &raw mut result),
+        !Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result),
         V8_Fatal,
         c"!regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, flags, &result)"
     );
@@ -1557,7 +1557,7 @@ impl RegExpTest_Errors_Test {
         // Check that we don't allow more than kMaxCapture captures
         let kMaxCaptures: i32 = 1 << 16;
         let kTooManyCaptures: *const i8 = c"Too many captures".as_ptr();
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         let mut i: i32 = 0;
@@ -1649,15 +1649,15 @@ pub unsafe fn NotWord(c: u32) -> bool { !IsRegExpWord(c) }
 pub unsafe fn NotLineTerminator(c: u32) -> bool { !IsLineTerminator(c) }
 
 pub unsafe fn TestCharacterClassEscapes(c: StandardCharacterSet, pred: Option<unsafe fn(u32) -> bool>) {
-    let mut zone = rt::room!(Zone);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         Isolate::allocator(crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate),
         c"TestCharacterClassEscapes".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
-    let ranges = Zone::New_d63c(&raw mut zone, &mut 2, &mut &raw mut zone);
-    CharacterRange::AddClassEscape(c, ranges, false, &raw mut zone);
+    let _zone = rt::guard(zone);
+    let ranges = Zone::New_d63c(zone, &mut 2, &mut { zone });
+    CharacterRange::AddClassEscape(c, ranges, false, zone);
     for i in 0..(1i32 << 16) as u32 {
         let mut in_class: bool = false;
         let mut j: i32 = 0;
@@ -1845,14 +1845,14 @@ pub unsafe fn Compile(
 
 pub unsafe fn Execute(input: *const i8, multiline: bool, unicode: bool, is_one_byte: bool, dot_output: bool) {
     let _scope = rt::scoped(HandleScope::new(crate::include::v8_isolate::Isolate::GetCurrent()));
-    let mut zone = rt::room!(Zone);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         Isolate::allocator(crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate),
         c"Execute".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
-    let node = Compile(input, multiline, unicode, is_one_byte, &raw mut zone);
+    let _zone = rt::guard(zone);
+    let node = Compile(input, multiline, unicode, is_one_byte, zone);
 }
 
 #[repr(C)]
@@ -2007,22 +2007,22 @@ impl RegExpTest_MacroAssemblerNativeSuccess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             4,
         );
@@ -2168,22 +2168,22 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             4,
         );
@@ -2385,22 +2385,22 @@ impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::UC16,
             4,
         );
@@ -2628,22 +2628,22 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             0,
         );
@@ -2804,22 +2804,22 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             4,
         );
@@ -3064,22 +3064,22 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             4,
         );
@@ -3239,22 +3239,22 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::UC16,
             4,
         );
@@ -3421,22 +3421,22 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             0,
         );
@@ -3617,22 +3617,22 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             4,
         );
@@ -3794,22 +3794,22 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             6,
         );
@@ -3905,7 +3905,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         ));
         let seq_input = Cast_SeqOneByteString_20ca(input, SourceLocation::CurrentIfDebug());
         let start_adr = SeqOneByteString::GetCharsAddress(seq_input.op_arrow().op_arrow().op_arrow());
-        rt::large!(output, [i32; 6]);
+        rt::local!(output, [i32; 6]);
         let result = Execute_Tagged_JSRegExp(
             regexp.op_deref(),
             input.op_deref(),
@@ -4037,22 +4037,22 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             0,
         );
@@ -4198,22 +4198,22 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut initializer = rt::room!(ContextInitializer);
-        ContextInitializer::ctor(&raw mut initializer);
-        let _initializer = rt::guard(&raw mut initializer);
+        rt::local!(initializer, ContextInitializer);
+        ContextInitializer::ctor(initializer);
+        let _initializer = rt::guard(initializer);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RegExpMacroAssemblerX64);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
             2,
         );
@@ -4369,18 +4369,18 @@ impl RegExpTest_MacroAssembler_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, BytecodeGenerator);
+        let _zone = rt::guard(zone);
+        rt::local!(m, BytecodeGenerator);
         BytecodeGenerator::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _m = rt::guard(m);
@@ -4453,7 +4453,7 @@ impl RegExpTest_MacroAssembler_Test {
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::large!(captures, [i32; 5]);
+        rt::local!(captures, [i32; 5]);
         rt::memset_inline(captures as *mut rt::c_void, 0i32, size_of::<[i32; 5]>());
         let f1_16 = DirectHandle_String_::new_String_(
             Factory::NewStringFromTwoByte(
@@ -4587,7 +4587,7 @@ pub static RegExpTest_MacroAssembler_Test_TestBody_str2: rt::Const<[u16; 6]> =
     rt::Const::new([b'b' as u16, b'a' as u16, b'r' as u16, b'f' as u16, b'o' as u16, b'o' as u16]);
 
 pub unsafe fn CanonicalizeNonUnicodeForTest(c: i32) -> i32 {
-    rt::large!(upper, UnicodeString);
+    rt::local!(upper, UnicodeString);
     ctor_i32(upper, c);
     let _upper = rt::guard(upper);
     toUpper(upper, getRoot());
@@ -4642,30 +4642,27 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut canonical = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut canonical, 0x10000);
-        let _canonical = rt::guard(&raw mut canonical);
-        let mut classes = rt::room!(vector_vector_i32);
-        vector_vector_i32::ctor(&raw mut classes, 0x10000);
-        let _classes = rt::guard(&raw mut classes);
+        rt::local!(canonical, vector_i32);
+        vector_i32::ctor(canonical, 0x10000);
+        let _canonical = rt::guard(canonical);
+        rt::local!(classes, vector_vector_i32);
+        vector_vector_i32::ctor(classes, 0x10000);
+        let _classes = rt::guard(classes);
         let mut c: i32 = 0;
         while c <= 0xffff {
-            *vector_i32::op_index(&raw mut canonical, c as usize) = CanonicalizeNonUnicodeForTest(c);
+            *vector_i32::op_index(canonical, c as usize) = CanonicalizeNonUnicodeForTest(c);
             vector_i32::__Cr_push_back_i32_ref_d2721(
-                vector_vector_i32::op_index(
-                    &raw mut classes,
-                    *vector_i32::op_index(&raw mut canonical, c as usize) as usize,
-                ),
+                vector_vector_i32::op_index(classes, *vector_i32::op_index(canonical, c as usize) as usize),
                 &raw const c,
             );
             c = c.wrapping_add(1);
         }
-        let mut canonical_to_key = rt::room!(vector_i32);
-        vector_i32::ctor_i32_ref(&raw mut canonical_to_key, 0x10000, &-1);
-        let _canonical_to_key = rt::guard(&raw mut canonical_to_key);
-        let mut key_to_canonical = rt::room!(vector_i32);
-        vector_i32::ctor_i32_ref(&raw mut key_to_canonical, 0x10000, &-1);
-        let _key_to_canonical = rt::guard(&raw mut key_to_canonical);
+        rt::local!(canonical_to_key, vector_i32);
+        vector_i32::ctor_i32_ref(canonical_to_key, 0x10000, &-1);
+        let _canonical_to_key = rt::guard(canonical_to_key);
+        rt::local!(key_to_canonical, vector_i32);
+        vector_i32::ctor_i32_ref(key_to_canonical, 0x10000, &-1);
+        let _key_to_canonical = rt::guard(key_to_canonical);
         let mut c: i32 = 0;
         while c <= 0xffff {
             {
@@ -4720,19 +4717,14 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                         return;
                     }
                 }
-                if *vector_i32::op_index(
-                    &raw mut canonical_to_key,
-                    *vector_i32::op_index(&raw mut canonical, c as usize) as usize,
-                ) == -1
+                if *vector_i32::op_index(canonical_to_key, *vector_i32::op_index(canonical, c as usize) as usize) == -1
                 {
-                    *vector_i32::op_index(
-                        &raw mut canonical_to_key,
-                        *vector_i32::op_index(&raw mut canonical, c as usize) as usize,
-                    ) = key;
+                    *vector_i32::op_index(canonical_to_key, *vector_i32::op_index(canonical, c as usize) as usize) =
+                        key;
                 }
-                if *vector_i32::op_index(&raw mut key_to_canonical, key as usize) == -1 {
-                    *vector_i32::op_index(&raw mut key_to_canonical, key as usize) =
-                        *vector_i32::op_index(&raw mut canonical, c as usize);
+                if *vector_i32::op_index(key_to_canonical, key as usize) == -1 {
+                    *vector_i32::op_index(key_to_canonical, key as usize) =
+                        *vector_i32::op_index(canonical, c as usize);
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -4740,10 +4732,7 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                         &raw mut gtest_ar,
                         c"canonical_to_key[canonical[c]]".as_ptr(),
                         c"key".as_ptr(),
-                        vector_i32::op_index(
-                            &raw mut canonical_to_key,
-                            *vector_i32::op_index(&raw mut canonical, c as usize) as usize,
-                        ),
+                        vector_i32::op_index(canonical_to_key, *vector_i32::op_index(canonical, c as usize) as usize),
                         &raw const key,
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4771,8 +4760,8 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                         &raw mut gtest_ar,
                         c"key_to_canonical[key]".as_ptr(),
                         c"canonical[c]".as_ptr(),
-                        vector_i32::op_index(&raw mut key_to_canonical, key as usize),
-                        vector_i32::op_index(&raw mut canonical, c as usize),
+                        vector_i32::op_index(key_to_canonical, key as usize),
+                        vector_i32::op_index(canonical, c as usize),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4793,17 +4782,15 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                         return;
                     }
                 }
-                rt::large!(expected, UnicodeSet);
+                rt::local!(expected, UnicodeSet);
                 icu_78_ctor_cbc22(expected);
                 let _expected = rt::guard(expected);
-                let range_1: *mut vector_i32 = vector_vector_i32::op_index(
-                    &raw mut classes,
-                    *vector_i32::op_index(&raw mut canonical, c as usize) as usize,
-                );
+                let range_1: *mut vector_i32 =
+                    vector_vector_i32::op_index(classes, *vector_i32::op_index(canonical, c as usize) as usize);
                 for member in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                     add(expected, member);
                 }
-                rt::large!(actual, UnicodeSet);
+                rt::local!(actual, UnicodeSet);
                 ctor_i32_i32(actual, c, c);
                 let _actual = rt::guard(actual);
                 CaseFolding::CloseOver(actual, case_folding_mode::kNonUnicode);
@@ -4945,13 +4932,13 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(expected, UnicodeSet);
+        rt::local!(expected, UnicodeSet);
         icu_78_ctor_cbc22(expected);
         let _expected = rt::guard(expected);
         let mut c: i32 = 0;
         while c <= 0xffff {
             {
-                rt::large!(closure, UnicodeSet);
+                rt::local!(closure, UnicodeSet);
                 ctor_i32_i32(closure, c, c);
                 let _closure = rt::guard(closure);
                 closeOver(closure, USET_SIMPLE_CASE_INSENSITIVE as i32);
@@ -4989,7 +4976,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                     }
                 }
                 // Non-unicode closure must never yield supplementary code points.
-                rt::large!(non_unicode, UnicodeSet);
+                rt::local!(non_unicode, UnicodeSet);
                 ctor_i32_i32(non_unicode, c, c);
                 let _non_unicode = rt::guard(non_unicode);
                 CaseFolding::CloseOver(non_unicode, case_folding_mode::kNonUnicode);
@@ -5217,11 +5204,11 @@ impl RegExpTest_CaseClosureMixedSets_Test {
             *(&raw mut t_1 as *mut CaseFolding_Mode).add(1) = case_folding_mode::kUnicode;
             let range_1 = initializer_list_Mode { __begin_: &raw mut t_1 as *const CaseFolding_Mode, __size_: 2 };
             for mode in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(actual, UnicodeSet);
+                rt::local!(actual, UnicodeSet);
                 icu_78_ctor_cbc22(actual);
                 let _actual = rt::guard(actual);
                 add(add(add(add_i32(actual, b'a' as i32, b'c' as i32), b'k' as i32), 0x017f), 0x00df);
-                rt::large!(expected, UnicodeSet);
+                rt::local!(expected, UnicodeSet);
                 icu_78_ctor_UnicodeSet_ref_8a0f8(expected, actual);
                 let _expected = rt::guard(expected);
                 add(add_i32(expected, b'A' as i32, b'C' as i32), b'K' as i32);
@@ -5365,17 +5352,17 @@ impl RegExpTest_CaseClosureMixedSets_Test {
 }
 
 pub unsafe fn TestRangeCaseIndependence(isolate: *mut Isolate, input: CharacterRange, expected: Vector_CharacterRange) {
-    let mut zone = rt::room!(Zone);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         Isolate::allocator(crate::include::v8_isolate::Isolate::GetCurrent() as *mut Isolate),
         c"TestRangeCaseIndependence".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
+    let _zone = rt::guard(zone);
     let mut count: i32 = expected.length();
-    let list = Zone::New_d2c2(&raw mut zone, &raw mut count, &mut &raw mut zone);
-    ZoneList_CharacterRange::Add(list, &raw const input, &raw mut zone);
-    CharacterRange::AddCaseEquivalents(isolate, &raw mut zone, list, false);
+    let list = Zone::New_d2c2(zone, &raw mut count, &mut { zone });
+    ZoneList_CharacterRange::Add(list, &raw const input, zone);
+    CharacterRange::AddCaseEquivalents(isolate, zone, list, false);
     ZoneList_CharacterRange::Remove(list, 0);
     let _cmp = CmpEQImpl_i32_i32(count, ZoneList_CharacterRange::length(list));
     rt::check!(_cmp, V8_Fatal, c"count == list->length()");
@@ -5581,16 +5568,16 @@ impl RegExpTest_UnicodeRangeSplitter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        let base = Zone::New_d63c(&raw mut zone, &mut 1, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(base, &CharacterRange::Everything(), &raw mut zone);
-        rt::large!(splitter, UnicodeRangeSplitter);
+        let _zone = rt::guard(zone);
+        let base = Zone::New_d63c(zone, &mut 1, &mut { zone });
+        ZoneList_CharacterRange::Add(base, &CharacterRange::Everything(), zone);
+        rt::local!(splitter, UnicodeRangeSplitter);
         UnicodeRangeSplitter::ctor(splitter, base);
         let _splitter = rt::guard(splitter);
         // BMP
@@ -5786,18 +5773,18 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        let list = Zone::New_d63c(&raw mut zone, &mut 4, &mut &raw mut zone);
+        let _zone = rt::guard(zone);
+        let list = Zone::New_d63c(zone, &mut 4, &mut { zone });
         let mut set = CharacterSet::new_ZoneList_CharacterRange_ptr(list);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(50, 60), &raw mut zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(50, 60), zone);
         CharacterSet::Canonicalize(&raw mut set);
         let _cmp = CmpEQImpl_i32_i32(3, ZoneList_CharacterRange::length(list));
         rt::check!(_cmp, V8_Fatal, c"3 == list->length()");
@@ -5814,9 +5801,9 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
         let _cmp = CmpEQImpl_i32_u32(60, (*ZoneList_CharacterRange::at(list, 2)).to());
         rt::check!(_cmp, V8_Fatal, c"60 == list->at(2).to()");
         ZoneList_CharacterRange::Rewind(list, 0);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(50, 60), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), &raw mut zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(50, 60), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), zone);
         CharacterSet::Canonicalize(&raw mut set);
         let _cmp = CmpEQImpl_i32_i32(3, ZoneList_CharacterRange::length(list));
         rt::check!(_cmp, V8_Fatal, c"3 == list->length()");
@@ -5833,11 +5820,11 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
         let _cmp = CmpEQImpl_i32_u32(60, (*ZoneList_CharacterRange::at(list, 2)).to());
         rt::check!(_cmp, V8_Fatal, c"60 == list->at(2).to()");
         ZoneList_CharacterRange::Rewind(list, 0);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(25, 25), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(100, 100), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(1, 1), &raw mut zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(30, 40), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 20), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(25, 25), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(100, 100), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(1, 1), zone);
         CharacterSet::Canonicalize(&raw mut set);
         let _cmp = CmpEQImpl_i32_i32(5, ZoneList_CharacterRange::length(list));
         rt::check!(_cmp, V8_Fatal, c"5 == list->length()");
@@ -5862,9 +5849,9 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
         let _cmp = CmpEQImpl_i32_u32(100, (*ZoneList_CharacterRange::at(list, 4)).to());
         rt::check!(_cmp, V8_Fatal, c"100 == list->at(4).to()");
         ZoneList_CharacterRange::Rewind(list, 0);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 19), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(21, 30), &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(20, 20), &raw mut zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(10, 19), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(21, 30), zone);
+        ZoneList_CharacterRange::Add(list, &CharacterRange::Range(20, 20), zone);
         CharacterSet::Canonicalize(&raw mut set);
         let _cmp = CmpEQImpl_i32_i32(1, ZoneList_CharacterRange::length(list));
         rt::check!(_cmp, V8_Fatal, c"1 == list->length()");
@@ -5970,47 +5957,35 @@ impl RegExpTest_CharacterRangeMerge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        let mut l1 = ZoneList_CharacterRange::new(4, &raw mut zone);
-        let mut l2 = ZoneList_CharacterRange::new(4, &raw mut zone);
+        let _zone = rt::guard(zone);
+        let mut l1 = ZoneList_CharacterRange::new(4, zone);
+        let mut l2 = ZoneList_CharacterRange::new(4, zone);
         let mut offset: i32 = 0;
         for i in 0..5i32 {
-            ZoneList_CharacterRange::Add(
-                &raw mut l1,
-                &CharacterRange::Singleton(offset.wrapping_add(2) as u32),
-                &raw mut zone,
-            );
-            ZoneList_CharacterRange::Add(
-                &raw mut l2,
-                &CharacterRange::Singleton(offset.wrapping_add(i) as u32),
-                &raw mut zone,
-            );
+            ZoneList_CharacterRange::Add(&raw mut l1, &CharacterRange::Singleton(offset.wrapping_add(2) as u32), zone);
+            ZoneList_CharacterRange::Add(&raw mut l2, &CharacterRange::Singleton(offset.wrapping_add(i) as u32), zone);
             offset = offset.wrapping_add(6);
         }
         for i in 0..7i32 {
             ZoneList_CharacterRange::Add(
                 &raw mut l1,
                 &CharacterRange::Range(offset.wrapping_add(2) as u32, offset.wrapping_add(4) as u32),
-                &raw mut zone,
+                zone,
             );
-            ZoneList_CharacterRange::Add(
-                &raw mut l2,
-                &CharacterRange::Singleton(offset.wrapping_add(i) as u32),
-                &raw mut zone,
-            );
+            ZoneList_CharacterRange::Add(&raw mut l2, &CharacterRange::Singleton(offset.wrapping_add(i) as u32), zone);
             offset = offset.wrapping_add(8);
         }
         for i in 0..9i32 {
             ZoneList_CharacterRange::Add(
                 &raw mut l1,
                 &CharacterRange::Range(offset.wrapping_add(6) as u32, offset.wrapping_add(15) as u32),
-                &raw mut zone,
+                zone,
             );
             ZoneList_CharacterRange::Add(
                 &raw mut l2,
@@ -6018,60 +5993,56 @@ impl RegExpTest_CharacterRangeMerge_Test {
                     offset.wrapping_add(2i32.wrapping_mul(i)) as u32,
                     offset.wrapping_add(2i32.wrapping_mul(i)).wrapping_add(3) as u32,
                 ),
-                &raw mut zone,
+                zone,
             );
             offset = offset.wrapping_add(22);
         }
         ZoneList_CharacterRange::Add(
             &raw mut l1,
             &CharacterRange::Range(offset.wrapping_add(6) as u32, offset.wrapping_add(15) as u32),
-            &raw mut zone,
+            zone,
         );
         ZoneList_CharacterRange::Add(
             &raw mut l2,
             &CharacterRange::Range(offset.wrapping_add(6) as u32, offset.wrapping_add(15) as u32),
-            &raw mut zone,
+            zone,
         );
         offset = offset.wrapping_add(22);
         ZoneList_CharacterRange::Add(
             &raw mut l1,
             &CharacterRange::Range(offset.wrapping_add(6) as u32, offset.wrapping_add(15) as u32),
-            &raw mut zone,
+            zone,
         );
         ZoneList_CharacterRange::Add(
             &raw mut l2,
             &CharacterRange::Range(offset.wrapping_add(4) as u32, offset.wrapping_add(17) as u32),
-            &raw mut zone,
+            zone,
         );
         offset = offset.wrapping_add(22);
         ZoneList_CharacterRange::Add(
             &raw mut l1,
             &CharacterRange::Range(offset as u32, offset.wrapping_add(21) as u32),
-            &raw mut zone,
+            zone,
         );
         ZoneList_CharacterRange::Add(
             &raw mut l1,
             &CharacterRange::Range(offset.wrapping_add(31) as u32, offset.wrapping_add(52) as u32),
-            &raw mut zone,
+            zone,
         );
         for _ in 0..6i32 {
             ZoneList_CharacterRange::Add(
                 &raw mut l2,
                 &CharacterRange::Range(offset.wrapping_add(2) as u32, offset.wrapping_add(5) as u32),
-                &raw mut zone,
+                zone,
             );
-            ZoneList_CharacterRange::Add(
-                &raw mut l2,
-                &CharacterRange::Singleton(offset.wrapping_add(8) as u32),
-                &raw mut zone,
-            );
+            ZoneList_CharacterRange::Add(&raw mut l2, &CharacterRange::Singleton(offset.wrapping_add(8) as u32), zone);
             offset = offset.wrapping_add(9);
         }
         rt::check!(CharacterRange::IsCanonical(&raw const l1), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l1)");
         rt::check!(CharacterRange::IsCanonical(&raw const l2), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l2)");
-        let first_only = ZoneList_CharacterRange::new(4, &raw mut zone);
-        let second_only = ZoneList_CharacterRange::new(4, &raw mut zone);
-        let both = ZoneList_CharacterRange::new(4, &raw mut zone);
+        let first_only = ZoneList_CharacterRange::new(4, zone);
+        let second_only = ZoneList_CharacterRange::new(4, zone);
+        let both = ZoneList_CharacterRange::new(4, zone);
     }
 }
 
@@ -6265,20 +6236,20 @@ impl RegExpTest_AssertionMergingToNode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let CountAllNodes = RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda { _empty: 0 };
-        let g1 = Compile(c"\\b".as_ptr(), false, false, true, &raw mut zone);
-        let g2 = Compile(c"\\b\\b".as_ptr(), false, false, true, &raw mut zone);
-        let g3 = Compile(c"\\b(?:\\b)".as_ptr(), false, false, true, &raw mut zone);
-        let g4 = Compile(c"\\b(?i:\\b)".as_ptr(), false, false, true, &raw mut zone);
-        let g5 = Compile(c"\\b(\\b)".as_ptr(), false, false, true, &raw mut zone);
-        let g6 = Compile(c"\\b(?=\\b)".as_ptr(), false, false, true, &raw mut zone);
+        let g1 = Compile(c"\\b".as_ptr(), false, false, true, zone);
+        let g2 = Compile(c"\\b\\b".as_ptr(), false, false, true, zone);
+        let g3 = Compile(c"\\b(?:\\b)".as_ptr(), false, false, true, zone);
+        let g4 = Compile(c"\\b(?i:\\b)".as_ptr(), false, false, true, zone);
+        let g5 = Compile(c"\\b(\\b)".as_ptr(), false, false, true, zone);
+        let g6 = Compile(c"\\b(?=\\b)".as_ptr(), false, false, true, zone);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_Node_ptr_mutrtcvoid(
@@ -6636,38 +6607,38 @@ pub struct RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda {
 impl RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, root: *mut Node) -> i32 {
-        let mut visited = rt::room!(set_Node_ptr);
-        set_Node_ptr::ctor(&raw mut visited);
-        let _visited = rt::guard(&raw mut visited);
-        let mut worklist = rt::room!(vector_Node_ptr);
+        rt::local!(visited, set_Node_ptr);
+        set_Node_ptr::ctor(visited);
+        let _visited = rt::guard(visited);
+        rt::local!(worklist, vector_Node_ptr);
         vector_Node_ptr::ctor(
-            &raw mut worklist,
+            worklist,
             initializer_list_Node_ptr { __begin_: &[root] as *const [*mut Node; 1] as *const *mut Node, __size_: 1 },
         );
-        let _worklist = rt::guard(&raw mut worklist);
-        while !vector_Node_ptr::empty(&raw const worklist) {
-            let curr = *vector_Node_ptr::back(&raw mut worklist);
-            vector_Node_ptr::pop_back(&raw mut worklist);
-            if curr.is_null() || set_Node_ptr::count(&raw const visited, &raw const curr) != 0 {
+        let _worklist = rt::guard(worklist);
+        while !vector_Node_ptr::empty(worklist) {
+            let curr = *vector_Node_ptr::back(worklist);
+            vector_Node_ptr::pop_back(worklist);
+            if curr.is_null() || set_Node_ptr::count(visited, &raw const curr) != 0 {
                 continue;
             }
-            set_Node_ptr::insert(&raw mut visited, &raw const curr);
+            set_Node_ptr::insert(visited, &raw const curr);
             let choice: *mut ChoiceNode = ((**(curr as *const *const Node_vtable)).AsChoiceNode)(curr);
             if !choice.is_null() {
                 let range_1: *mut ZoneList_GuardedAlternative = ChoiceNode::alternatives(choice);
                 for alt in
                     rt::each(ZoneList_GuardedAlternative::begin(range_1), ZoneList_GuardedAlternative::end(range_1))
                 {
-                    vector_Node_ptr::push_back(&raw mut worklist, &mut (*alt).node());
+                    vector_Node_ptr::push_back(worklist, &mut (*alt).node());
                 }
             } else if !((**(curr as *const *const Node_vtable)).AsSeqNode)(curr).is_null() {
                 vector_Node_ptr::push_back(
-                    &raw mut worklist,
+                    worklist,
                     &mut SeqNode::on_success(((**(curr as *const *const Node_vtable)).AsSeqNode)(curr)),
                 );
             }
         }
-        set_Node_ptr::size(&raw const visited) as i32
+        set_Node_ptr::size(visited) as i32
     }
 }
 
@@ -7052,10 +7023,10 @@ impl RegExpTestWithContext_UncachedExternalString_Test {
         let result =
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"external.substring(1).match(re)[1]".as_ptr());
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), result);
-        let _utf8 = rt::guard(&raw mut utf8);
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"z".as_ptr(), String__Utf8Value::op_deref(&raw mut utf8)));
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), result);
+        let _utf8 = rt::guard(utf8);
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"z".as_ptr(), String__Utf8Value::op_deref(utf8)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"z\", *utf8)");
     }
 }
@@ -7209,30 +7180,30 @@ impl RegExpTest_PeepholeNoChange_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -7406,30 +7377,30 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -7592,30 +7563,30 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -7779,30 +7750,30 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -7977,30 +7948,30 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -8194,30 +8165,30 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -8416,30 +8387,30 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -8728,30 +8699,30 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(orig, BytecodeGenerator);
+        rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _orig = rt::guard(orig);
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -9057,22 +9028,22 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         )));
-        rt::large!(opt, BytecodeGenerator);
+        rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             RegExpMacroAssembler::LATIN1,
         );
         let _opt = rt::guard(opt);
@@ -9243,9 +9214,9 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).regexp_tier_up, false);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).regexp_tier_up, false);
+        let _f = rt::guard(f);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let re = Utils::OpenDirectHandle_RegExp_ptr(
             Local_RegExp::op_deref(
@@ -9561,28 +9532,24 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
+        let _zone = rt::guard(zone);
         // Create an EndNode to serve as the successor.
-        let mut accept = Zone::New_EndNode_Action_Flags_Zone_ptr(
-            &raw mut zone,
-            &mut EndNode::ACCEPT,
-            &mut Flags::new(),
-            &mut &raw mut zone,
-        );
+        let mut accept =
+            Zone::New_EndNode_Action_Flags_Zone_ptr(zone, &mut EndNode::ACCEPT, &mut Flags::new(), &mut { zone });
         let check_determines_perfectly = RegExpTest_QuickCheckDeterminesPerfectly_Test_TestBody_Lambda {
-            zone: &raw mut zone,
+            zone,
             accept: &raw mut accept,
             this_: this,
         };
         // 1. Singleton range 'a' (always perfect)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 1, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 1, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9627,9 +9594,9 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         }
         // 2. Disjoint ranges containing 'a' and 'A' (perfect, differing in 1 bit:
         // 0x20)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 2, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'A' as u32), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 2, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), zone);
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'A' as u32), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9674,11 +9641,11 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         }
         // 3. Disjoint ranges 'a', 'A', 'b', 'B' (not perfect, zero bits = 3 (0x20,
         // 0x02, 0x01), combinations = 8, total = 4)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 4, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'A' as u32), &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'b' as u32), &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'B' as u32), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 4, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'a' as u32), zone);
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'A' as u32), zone);
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'b' as u32), zone);
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Singleton(b'B' as u32), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9724,9 +9691,9 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // 4. Non-canonical ranges that overlap but can be canonicalized into a
         // perfect check. E.g., 'a' and 'a' (redundant), or overlapping ranges like
         // [0, 2] and [1, 3] which canonicalize to [0, 3] (perfect, zero bits = 2)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 2, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0, 2), &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(1, 3), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 2, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0, 2), zone);
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(1, 3), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9771,8 +9738,8 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         }
         // 5. Perfect single range [\x60-\x63] (diff = 3, contiguous block of trailing
         // 1s, starts at boundary)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 1, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x60, 0x63), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 1, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x60, 0x63), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9817,8 +9784,8 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         }
         // 6. Imperfect single range [\x61-\x62] (diff = 3, starts at incorrect
         // boundary, e.g. not aligned with block of 4)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 1, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x61, 0x62), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 1, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x61, 0x62), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9863,8 +9830,8 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         }
         // 7. Imperfect single range [\x60-\x62] (diff = 2, non-contiguous block of
         // trailing 1s, i.e. bit 0 is fixed)
-        let ranges = Zone::New_d63c(&raw mut zone, &mut 1, &mut &raw mut zone);
-        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x60, 0x62), &raw mut zone);
+        let ranges = Zone::New_d63c(zone, &mut 1, &mut { zone });
+        ZoneList_CharacterRange::Add(ranges, &CharacterRange::Range(0x60, 0x62), zone);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9974,7 +9941,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, ranges: *mut ZoneList_CharacterRange, is_one_byte: bool) -> bool {
         let node =
             TextNode::CreateForCharacterRanges((*this).zone, ranges, false, *(*this).accept as *mut Node, Flags::new());
-        rt::large!(compiler, Compiler);
+        rt::local!(compiler, Compiler);
         Compiler::ctor(
             compiler,
             v8_TestWithIsolate::i_isolate((*this).this_ as *const v8_TestWithIsolate),
@@ -9983,10 +9950,10 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test_TestBody_Lambda {
             Flags::new(),
             is_one_byte,
         );
-        let mut details = rt::room!(QuickCheckDetails);
-        QuickCheckDetails::ctor(&raw mut details, 1);
-        TextNode::GetQuickCheckDetails(node, &raw mut details, compiler, 0, false, Node::kRecursionBudget);
-        (*QuickCheckDetails::positions(&raw mut details, 0)).determines_perfectly
+        rt::local!(details, QuickCheckDetails);
+        QuickCheckDetails::ctor(details, 1);
+        TextNode::GetQuickCheckDetails(node, details, compiler, 0, false, Node::kRecursionBudget);
+        (*QuickCheckDetails::positions(details, 0)).determines_perfectly
     }
 }
 
@@ -10451,20 +10418,20 @@ impl InterruptTest {
     pub unsafe fn IterateStack(isolate: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let i_isolate = isolate as *mut Isolate;
-        let mut state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut state);
-        let _state = rt::guard(&raw mut state);
-        state.pc = std::ptr::null_mut::<rt::c_void>();
-        state.fp = &raw mut state as *mut rt::c_void;
-        state.sp = &raw mut state as *mut rt::c_void;
-        rt::large!(it, StackFrameIteratorForProfilerForTesting);
+        rt::local!(state, RegisterState);
+        RegisterState::ctor(state);
+        let _state = rt::guard(state);
+        (*state).pc = std::ptr::null_mut::<rt::c_void>();
+        (*state).fp = state as *mut rt::c_void;
+        (*state).sp = state as *mut rt::c_void;
+        rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(
             it,
             i_isolate,
-            state.pc as usize,
-            state.fp as usize,
-            state.sp as usize,
-            state.lr as usize,
+            (*state).pc as usize,
+            (*state).fp as usize,
+            (*state).sp as usize,
+            (*state).lr as usize,
             Isolate::js_entry_sp(i_isolate),
         );
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
@@ -10554,9 +10521,9 @@ impl InterruptTest {
             V8_Fatal,
             c"!ran_to_completion_.load()"
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
         crate::include::v8_isolate::Isolate::RequestInterrupt(
             (*this).isolate_,
             Some(Self::SignalSemaphore),
@@ -10571,7 +10538,7 @@ impl InterruptTest {
             PersistentBase_String_::Get(&raw const (*this).subject_string_handle_.base, (*this).isolate_),
         );
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-        rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+        rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         rt::check!(
             __atomic_base_bool_0::load(&raw const (*this).ran_test_body_.base, memory_order_seq_cst),
             V8_Fatal,
@@ -10718,10 +10685,10 @@ impl RegExpTestWithContext_InterruptAndInvokeMajorGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Move all movable objects on GC.
-        let mut compact_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut compact_flag, &raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        let _compact_flag = rt::guard(&raw mut compact_flag);
-        rt::large!(test, InterruptTest);
+        rt::local!(compact_flag, FlagScope_bool);
+        FlagScope_bool::ctor(compact_flag, &raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
+        let _compact_flag = rt::guard(compact_flag);
+        rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -10832,7 +10799,7 @@ impl RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, InterruptTest);
+        rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -10943,7 +10910,7 @@ impl RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, InterruptTest);
+        rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -11052,10 +11019,10 @@ impl RegExpTestWithContext_InterruptAndIterateStack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tier_up_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut tier_up_flag, &raw mut (*v8_flags.p()).regexp_tier_up, false);
-        let _tier_up_flag = rt::guard(&raw mut tier_up_flag);
-        rt::large!(test, InterruptTest);
+        rt::local!(tier_up_flag, FlagScope_bool);
+        FlagScope_bool::ctor(tier_up_flag, &raw mut (*v8_flags.p()).regexp_tier_up, false);
+        let _tier_up_flag = rt::guard(tier_up_flag);
+        rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -11165,7 +11132,7 @@ impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Tes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, InterruptTest);
+        rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),

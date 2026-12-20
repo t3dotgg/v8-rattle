@@ -83,12 +83,12 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let isolate = FuzzerSupport::GetIsolate(support);
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, FuzzerSupport::GetContext(support));
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let i_isolate = isolate as *mut Isolate;
     let factory = Isolate::factory(i_isolate);
     if size > 2147483647 {
@@ -109,11 +109,11 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     );
     let mut state = UnoptimizedCompileState::new();
     let _state = rt::guard(&raw mut state);
-    rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+    rt::local!(reusable_state, ReusableUnoptimizedCompileState);
     ReusableUnoptimizedCompileState::ctor(reusable_state, i_isolate);
     let _reusable_state = rt::guard(reusable_state);
     let flags = UnoptimizedCompileFlags::ForScriptCompile(i_isolate, script.op_deref());
-    rt::large!(info, ParseInfo);
+    rt::local!(info, ParseInfo);
     ParseInfo::ctor(info, i_isolate, flags, &raw mut state, reusable_state);
     let _info = rt::guard(info);
     if !ParseProgram(info, DirectHandle_Script::new_Script(script), i_isolate, ReportStatisticsMode::new(true)) {

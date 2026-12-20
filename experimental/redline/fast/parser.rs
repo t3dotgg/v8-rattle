@@ -297,7 +297,7 @@ impl Parser {
         let mut tree = make_unique_Tree_0();
         let _tree = rt::guard(&raw mut tree);
         Tree::SetSource(tree.op_arrow(), source);
-        rt::large!(parser, Self);
+        rt::local!(parser, Self);
         Self::ctor(parser, tree.get(), Tree::source(tree.op_arrow()), options);
         let _parser = rt::guard(parser);
         let program = Self::ParseProgram(parser);
@@ -318,7 +318,7 @@ impl Parser {
         error: *mut ParseError,
     ) -> *mut Expression {
         let interned = Tree::Intern(tree, source);
-        rt::large!(parser, Self);
+        rt::local!(parser, Self);
         Self::ctor(parser, tree, interned, options);
         let _parser = rt::guard(parser);
         Self::Advance(parser);
@@ -439,21 +439,21 @@ impl Parser {
             return false;
         }
         let token: *const Token = Self::cur(this);
-        let mut message = rt::room!(string);
-        string::ctor(&raw mut message);
-        let _message = rt::guard(&raw mut message);
+        rt::local!(message, string);
+        string::ctor(message);
+        let _message = rt::guard(message);
         match (*token).type_ {
             tok::kEOF => {
-                string::op_assign_i8_ptr(&raw mut message, c"Unexpected end of input".as_ptr());
+                string::op_assign_i8_ptr(message, c"Unexpected end of input".as_ptr());
             }
             tok::kNumber | tok::kBigInt => {
-                string::op_assign_i8_ptr(&raw mut message, c"Unexpected number".as_ptr());
+                string::op_assign_i8_ptr(message, c"Unexpected number".as_ptr());
             }
             tok::kString => {
-                string::op_assign_i8_ptr(&raw mut message, c"Unexpected string".as_ptr());
+                string::op_assign_i8_ptr(message, c"Unexpected string".as_ptr());
             }
             tok::kTemplateHead | tok::kNoSubstitutionTemplate | tok::kTemplateMiddle | tok::kTemplateTail => {
-                string::op_assign_i8_ptr(&raw mut message, c"Unexpected template string".as_ptr());
+                string::op_assign_i8_ptr(message, c"Unexpected template string".as_ptr());
             }
             tok::kName => {
                 {
@@ -475,11 +475,11 @@ impl Parser {
                             c"'".as_ptr(),
                         );
                     }
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut message, t_1.live())
+                    string::__Cr_op_assign_string_ref_7549b(message, t_1.live())
                 };
             }
             tok::kIllegal => {
-                string::op_assign_i8_ptr(&raw mut message, c"Invalid or unexpected token".as_ptr());
+                string::op_assign_i8_ptr(message, c"Invalid or unexpected token".as_ptr());
             }
             _ => {
                 {
@@ -509,11 +509,11 @@ impl Parser {
                         },
                         c"'".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut message, t_3.live())
+                    string::__Cr_op_assign_string_ref_7549b(message, t_3.live())
                 };
             }
         }
-        Self::Fail(this, &raw const message, (*token).start)
+        Self::Fail(this, message, (*token).start)
     }
 
     pub unsafe fn IsReservedWordInContext(this: *const Self, name: string_view) -> bool {
@@ -551,13 +551,13 @@ impl Parser {
         if (*this).function_state_.strict {
             return true;
         }
-        let mut next = rt::room!(Token);
-        Self::PeekNext(&raw mut next, this);
-        let _next = rt::guard(&raw mut next);
-        if next.type_ == tok::kLeftBracket || next.type_ == tok::kLeftBrace {
+        rt::local!(next, Token);
+        Self::PeekNext(next, this);
+        let _next = rt::guard(next);
+        if (*next).type_ == tok::kLeftBracket || (*next).type_ == tok::kLeftBrace {
             return true;
         }
-        if next.type_ == tok::kName {
+        if (*next).type_ == tok::kName {
             // `let` followed by an identifier (on any line) is a declaration; `let`
             // followed by a keyword such as `in` or `instanceof` is an identifier.
             return true;
@@ -568,26 +568,26 @@ impl Parser {
     pub unsafe fn IsUsingDeclarationStart(this: *mut Self) -> bool {
         // Current token is the name `using`; a declaration if followed on the
         // same line by a binding identifier that is not `in`/`of`.
-        let mut next = rt::room!(Token);
-        Self::PeekNext(&raw mut next, this);
-        let _next = rt::guard(&raw mut next);
-        if next.newline_before {
+        rt::local!(next, Token);
+        Self::PeekNext(next, this);
+        let _next = rt::guard(next);
+        if (*next).newline_before {
             return false;
         }
-        if next.type_ != tok::kName {
+        if (*next).type_ != tok::kName {
             return false;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const next.value, c"of".as_ptr()) && !next.has_escape {
+        if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*next).value, c"of".as_ptr()) && !(*next).has_escape {
             // `for (using of x)` iterates with the identifier `using`, but V8 (and
             // the spec) accept `using of = 1` as a declaration of `of` in C-style
             // for loops and plain statements, and `for (using of of x)` declares `of`.
-            let mut next2 = rt::room!(Token);
-            Self::PeekNext2(&raw mut next2, this);
-            let _next2 = rt::guard(&raw mut next2);
-            return next2.type_ == tok::kAssign
-                || (next2.type_ == tok::kName
-                    && !next2.has_escape
-                    && op_eq_i8_char_traits_i8_allocator_i8(&raw const next2.value, c"of".as_ptr()));
+            rt::local!(next2, Token);
+            Self::PeekNext2(next2, this);
+            let _next2 = rt::guard(next2);
+            return (*next2).type_ == tok::kAssign
+                || ((*next2).type_ == tok::kName
+                    && !(*next2).has_escape
+                    && op_eq_i8_char_traits_i8_allocator_i8(&raw const (*next2).value, c"of".as_ptr()));
         }
         true
     }
@@ -662,9 +662,9 @@ impl Parser {
     // "use strict" directive is found (and switches the parser to strict mode).
     pub unsafe fn ParseDirectivePrologue(this: *mut Self, body: *mut vector_Statement_ptr, strict: *mut bool) -> bool {
         while Self::Check(this, tok::kString) {
-            let mut string_token = rt::room!(Token);
-            Token::ctor_Token_ref(&raw mut string_token, Self::cur(this));
-            let _string_token = rt::guard(&raw mut string_token);
+            rt::local!(string_token, Token);
+            Token::ctor_Token_ref(string_token, Self::cur(this));
+            let _string_token = rt::guard(string_token);
             let start = Self::start_pos(this);
             let statement = Self::ParseStatementListItem(this);
             if statement.is_null() {
@@ -676,13 +676,15 @@ impl Parser {
                 return true;
             }
             let literal = Node::As_StringLiteral((*expression_statement).expression as *mut Node);
-            if literal.is_null() || (*literal).base.base.start != start || (*literal).base.base.end != string_token.end
+            if literal.is_null()
+                || (*literal).base.base.start != start
+                || (*literal).base.base.end != (*string_token).end
             {
                 return true;
             }
             (*expression_statement).is_directive = true;
             (*expression_statement).directive =
-                Self::Slice(this, string_token.start.wrapping_add(1), string_token.end.wrapping_sub(1));
+                Self::Slice(this, (*string_token).start.wrapping_add(1), (*string_token).end.wrapping_sub(1));
             if op_eq_i8_char_traits_i8_1(
                 (*expression_statement).directive,
                 string_view { __data_: c"use strict".as_ptr(), __size_: 10 },
@@ -795,10 +797,10 @@ impl Parser {
                 Self::ParseClassDeclaration(this)
             }
             tok::kImport => {
-                let mut next = rt::room!(Token);
-                Self::PeekNext(&raw mut next, this);
-                let _next = rt::guard(&raw mut next);
-                if next.type_ == tok::kLeftParen || next.type_ == tok::kPeriod {
+                rt::local!(next, Token);
+                Self::PeekNext(next, this);
+                let _next = rt::guard(next);
+                if (*next).type_ == tok::kLeftParen || (*next).type_ == tok::kPeriod {
                     return Self::ParseExpressionOrLabeledStatement(this);
                 }
                 {
@@ -851,10 +853,10 @@ impl Parser {
                     }
                 }
                 if op_eq_i8_char_traits_i8_allocator_i8(name, c"async".as_ptr()) {
-                    let mut next = rt::room!(Token);
-                    Self::PeekNext(&raw mut next, this);
-                    let _next_2 = rt::guard(&raw mut next);
-                    if next.type_ == tok::kFunction && !next.newline_before {
+                    rt::local!(next, Token);
+                    Self::PeekNext(next, this);
+                    let _next_2 = rt::guard(next);
+                    if (*next).type_ == tok::kFunction && !(*next).newline_before {
                         if single_statement {
                             {
                                 rt::temp!(t_10, string);
@@ -881,18 +883,18 @@ impl Parser {
                     && !single_statement
                     && (*this).function_state_.is_async
                 {
-                    let mut next = rt::room!(Token);
-                    Self::PeekNext(&raw mut next, this);
-                    let _next_3 = rt::guard(&raw mut next);
-                    if next.type_ == tok::kName
-                        && !next.has_escape
-                        && op_eq_i8_char_traits_i8_allocator_i8(&raw const next.value, c"using".as_ptr())
-                        && !next.newline_before
+                    rt::local!(next, Token);
+                    Self::PeekNext(next, this);
+                    let _next_3 = rt::guard(next);
+                    if (*next).type_ == tok::kName
+                        && !(*next).has_escape
+                        && op_eq_i8_char_traits_i8_allocator_i8(&raw const (*next).value, c"using".as_ptr())
+                        && !(*next).newline_before
                     {
-                        let mut next2 = rt::room!(Token);
-                        Self::PeekNext2(&raw mut next2, this);
-                        let _next2 = rt::guard(&raw mut next2);
-                        if next2.type_ == tok::kName && !next2.newline_before {
+                        rt::local!(next2, Token);
+                        Self::PeekNext2(next2, this);
+                        let _next2 = rt::guard(next2);
+                        if (*next2).type_ == tok::kName && !(*next2).newline_before {
                             Self::Advance(this);
                             return Self::ParseVariableStatement(this, variable_kind::kAwaitUsing, start);
                         }
@@ -1035,18 +1037,18 @@ impl Parser {
         } else if Self::CheckName(this, string_view { __data_: c"await".as_ptr(), __size_: 5 })
             && (*this).function_state_.is_async
         {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            if next.type_ == tok::kName
-                && !next.has_escape
-                && op_eq_i8_char_traits_i8_allocator_i8(&raw const next.value, c"using".as_ptr())
-                && !next.newline_before
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            if (*next).type_ == tok::kName
+                && !(*next).has_escape
+                && op_eq_i8_char_traits_i8_allocator_i8(&raw const (*next).value, c"using".as_ptr())
+                && !(*next).newline_before
             {
-                let mut next2 = rt::room!(Token);
-                Self::PeekNext2(&raw mut next2, this);
-                let _next2 = rt::guard(&raw mut next2);
-                if next2.type_ == tok::kName && !next2.newline_before {
+                rt::local!(next2, Token);
+                Self::PeekNext2(next2, this);
+                let _next2 = rt::guard(next2);
+                if (*next2).type_ == tok::kName && !(*next2).newline_before {
                     Self::Advance(this);
                     is_declaration = true;
                     kind = variable_kind::kAwaitUsing;
@@ -1397,10 +1399,10 @@ impl Parser {
     pub unsafe fn ParseExpressionOrLabeledStatement(this: *mut Self) -> *mut Statement {
         let start = Self::start_pos(this);
         if Self::Check(this, tok::kName) && Self::IsIdentifierToken(this) {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            if next.type_ == tok::kColon {
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            if (*next).type_ == tok::kColon {
                 let statement = Self::New_LabeledStatement(this, start);
                 (*statement).label = Self::ParseBindingIdentifier(this);
                 if (*statement).label.is_null() {
@@ -1687,10 +1689,10 @@ impl Parser {
         let start = Self::start_pos(this);
         let mut is_static: bool = false;
         if Self::CheckName(this, string_view { __data_: c"static".as_ptr(), __size_: 6 }) {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            if next.type_ == tok::kLeftBrace {
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            if (*next).type_ == tok::kLeftBrace {
                 // static { ... }
                 Self::Advance(this);
                 let block = Self::New_StaticBlock(this, start);
@@ -1725,10 +1727,10 @@ impl Parser {
                 Self::Advance(this);
                 return Self::Finish_StaticBlock(this, block) as *mut Node;
             }
-            let mut is_modifier: bool = !(next.type_ == tok::kLeftParen
-                || next.type_ == tok::kAssign
-                || next.type_ == tok::kSemicolon
-                || next.type_ == tok::kRightBrace);
+            let mut is_modifier: bool = !((*next).type_ == tok::kLeftParen
+                || (*next).type_ == tok::kAssign
+                || (*next).type_ == tok::kSemicolon
+                || (*next).type_ == tok::kRightBrace);
             if is_modifier {
                 is_static = true;
                 Self::Advance(this);
@@ -1742,20 +1744,20 @@ impl Parser {
             || Self::CheckName(this, string_view { __data_: c"set".as_ptr(), __size_: 3 })
             || Self::CheckName(this, string_view { __data_: c"async".as_ptr(), __size_: 5 })
         {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next_2 = rt::guard(&raw mut next);
-            let mut is_modifier: bool = !(next.type_ == tok::kLeftParen
-                || next.type_ == tok::kAssign
-                || next.type_ == tok::kSemicolon
-                || next.type_ == tok::kRightBrace
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next_2 = rt::guard(next);
+            let mut is_modifier: bool = !((*next).type_ == tok::kLeftParen
+                || (*next).type_ == tok::kAssign
+                || (*next).type_ == tok::kSemicolon
+                || (*next).type_ == tok::kRightBrace
                 || (op_eq_i8_char_traits_i8_allocator_i8(&raw const (*Self::cur(this)).value, c"async".as_ptr())
-                    && next.newline_before));
+                    && (*next).newline_before));
             // `get`/`set` must be followed by a property name; `get\n*m() {}` is a
             // field named `get` (ASI) followed by a generator method.
             if is_modifier
                 && !op_eq_i8_char_traits_i8_allocator_i8(&raw const (*Self::cur(this)).value, c"async".as_ptr())
-                && !Self::TokenCanStartPropertyName(next.type_)
+                && !Self::TokenCanStartPropertyName((*next).type_)
             {
                 is_modifier = false;
             }
@@ -1784,14 +1786,14 @@ impl Parser {
             && !is_generator
             && Self::CheckName(this, string_view { __data_: c"accessor".as_ptr(), __size_: 8 })
         {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next_3 = rt::guard(&raw mut next);
-            let mut is_modifier: bool = !(next.type_ == tok::kLeftParen
-                || next.type_ == tok::kAssign
-                || next.type_ == tok::kSemicolon
-                || next.type_ == tok::kRightBrace
-                || next.newline_before);
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next_3 = rt::guard(next);
+            let mut is_modifier: bool = !((*next).type_ == tok::kLeftParen
+                || (*next).type_ == tok::kAssign
+                || (*next).type_ == tok::kSemicolon
+                || (*next).type_ == tok::kRightBrace
+                || (*next).newline_before);
             if is_modifier {
                 is_auto_accessor = true;
                 Self::Advance(this);
@@ -1983,10 +1985,10 @@ impl Parser {
             && Self::IsIdentifierToken(this)
             && !Self::CheckName(this, string_view { __data_: c"async".as_ptr(), __size_: 5 })
         {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            if next.type_ == tok::kArrow && !next.newline_before {
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            if (*next).type_ == tok::kArrow && !(*next).newline_before {
                 let param = Self::ParseBindingIdentifier(this);
                 if param.is_null() {
                     return std::ptr::null_mut::<Expression>();
@@ -2013,10 +2015,10 @@ impl Parser {
             // async x => ... (async function/arrow with parens are handled by the
             // primary expression parser), or `async => ...` with async as the
             // parameter name.
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next_2 = rt::guard(&raw mut next);
-            if next.type_ == tok::kArrow && !next.newline_before {
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next_2 = rt::guard(next);
+            if (*next).type_ == tok::kArrow && !(*next).newline_before {
                 let param = Self::ParseBindingIdentifier(this);
                 if param.is_null() {
                     return std::ptr::null_mut::<Expression>();
@@ -2038,11 +2040,11 @@ impl Parser {
                     Self::ParseArrowFromParams(this, t_4.live(), start, false)
                 };
             }
-            if next.type_ == tok::kName && !next.newline_before {
-                let mut next2 = rt::room!(Token);
-                Self::PeekNext2(&raw mut next2, this);
-                let _next2 = rt::guard(&raw mut next2);
-                if next2.type_ == tok::kArrow && !next2.newline_before {
+            if (*next).type_ == tok::kName && !(*next).newline_before {
+                rt::local!(next2, Token);
+                Self::PeekNext2(next2, this);
+                let _next2 = rt::guard(next2);
+                if (*next2).type_ == tok::kArrow && !(*next2).newline_before {
                     Self::Advance(this);
                     vector_FunctionState::push_back(
                         &raw mut (*this).function_stack_,
@@ -2178,10 +2180,10 @@ impl Parser {
         let mut left = std::ptr::null_mut::<Expression>();
         if Self::Check(this, tok::kPrivateName) {
             // `#x in obj`
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            if next.type_ != tok::kIn || no_in {
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            if (*next).type_ != tok::kIn || no_in {
                 Self::FailUnexpected(this);
                 return std::ptr::null_mut::<Expression>();
             }
@@ -2786,10 +2788,10 @@ impl Parser {
             }
             tok::kName => {
                 if Self::CheckName(this, string_view { __data_: c"async".as_ptr(), __size_: 5 }) {
-                    let mut next = rt::room!(Token);
-                    Self::PeekNext(&raw mut next, this);
-                    let _next = rt::guard(&raw mut next);
-                    if next.type_ == tok::kFunction && !next.newline_before {
+                    rt::local!(next, Token);
+                    Self::PeekNext(next, this);
+                    let _next = rt::guard(next);
+                    if (*next).type_ == tok::kFunction && !(*next).newline_before {
                         Self::Advance(this);
                         return Self::ParseFunctionExpression(this, start, true);
                     }
@@ -3150,16 +3152,16 @@ impl Parser {
             || Self::CheckName(this, string_view { __data_: c"set".as_ptr(), __size_: 3 })
             || Self::CheckName(this, string_view { __data_: c"async".as_ptr(), __size_: 5 })
         {
-            let mut next = rt::room!(Token);
-            Self::PeekNext(&raw mut next, this);
-            let _next = rt::guard(&raw mut next);
-            let is_modifier: bool = !(next.type_ == tok::kComma
-                || next.type_ == tok::kColon
-                || next.type_ == tok::kLeftParen
-                || next.type_ == tok::kRightBrace
-                || next.type_ == tok::kAssign
+            rt::local!(next, Token);
+            Self::PeekNext(next, this);
+            let _next = rt::guard(next);
+            let is_modifier: bool = !((*next).type_ == tok::kComma
+                || (*next).type_ == tok::kColon
+                || (*next).type_ == tok::kLeftParen
+                || (*next).type_ == tok::kRightBrace
+                || (*next).type_ == tok::kAssign
                 || (op_eq_i8_char_traits_i8_allocator_i8(&raw const (*Self::cur(this)).value, c"async".as_ptr())
-                    && next.newline_before));
+                    && (*next).newline_before));
             if is_modifier {
                 if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*Self::cur(this)).value, c"get".as_ptr()) {
                     (*property).property_kind = property_kind::kGet;
@@ -3247,13 +3249,13 @@ impl Parser {
         let mut literal = Self::New_TemplateLiteral(this, Self::start_pos(this));
         let add_quasi =
             Parser_ParseTemplateLiteral_Lambda { this_: this, tagged: &raw mut tagged, literal: &raw mut literal };
-        let mut token = rt::room!(Token);
-        Token::ctor_Token_ref(&raw mut token, Self::cur(this));
-        let _token = rt::guard(&raw mut token);
-        if !Parser_ParseTemplateLiteral_Lambda::call(&raw const add_quasi, &raw const token) {
+        rt::local!(token, Token);
+        Token::ctor_Token_ref(token, Self::cur(this));
+        let _token = rt::guard(token);
+        if !Parser_ParseTemplateLiteral_Lambda::call(&raw const add_quasi, token) {
             return std::ptr::null_mut::<Expression>();
         }
-        if token.type_ == tok::kNoSubstitutionTemplate {
+        if (*token).type_ == tok::kNoSubstitutionTemplate {
             Self::Advance(this);
             return Self::Finish_TemplateLiteral(this, literal) as *mut Expression;
         }
@@ -3286,12 +3288,12 @@ impl Parser {
                 };
                 return std::ptr::null_mut::<Expression>();
             }
-            Token::fast_op_assign_Token_ref_55e5a(&raw mut token, Self::cur(this));
-            if !Parser_ParseTemplateLiteral_Lambda::call(&raw const add_quasi, &raw const token) {
+            Token::fast_op_assign_Token_ref_55e5a(token, Self::cur(this));
+            if !Parser_ParseTemplateLiteral_Lambda::call(&raw const add_quasi, token) {
                 return std::ptr::null_mut::<Expression>();
             }
             Self::Advance(this);
-            if token.type_ == tok::kTemplateTail {
+            if (*token).type_ == tok::kTemplateTail {
                 break;
             }
         }

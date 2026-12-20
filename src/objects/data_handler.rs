@@ -14,7 +14,7 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_field::{
     TaggedMember_MaybeObject, TaggedMember_Union_Smi_Cell, TaggedMember_Union_Smi_Code,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl DataHandler {
     // static

@@ -13,7 +13,7 @@ use crate::src::common::simd128::Simd128;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::utils::boxed_float::{Float32, Float64};
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -2850,7 +2850,7 @@ impl AggregateOfImpl_aa58 {
     #[inline]
     pub unsafe fn Init(ret: *mut tuple_8723, this: *mut Self, mut prng: BitGenRef) {
         {
-            rt::large!(seed, optional_36eb);
+            rt::local!(seed, optional_36eb);
             DomainBase_b87e::MaybeGetRandomSeed(seed, this as *mut DomainBase_b87e, prng);
             let _seed = rt::guard(seed);
             if optional_36eb::to_bool(seed) {
@@ -5017,7 +5017,7 @@ impl AggregateOfImpl_aa58 {
             }
         }
         {
-            rt::large!(seed, optional_36eb);
+            rt::local!(seed, optional_36eb);
             DomainBase_b87e::MaybeGetRandomSeed(seed, this as *mut DomainBase_b87e, prng);
             let _seed = rt::guard(seed);
             if optional_36eb::to_bool(seed) {
@@ -6785,7 +6785,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda {
         Is_11: integral_constant_usize_10,
         Is_12: integral_constant_usize_11,
     ) {
-        rt::large!(results, tuple_9442);
+        rt::local!(results, tuple_9442);
         tuple_9442::ctor_aaa5(results);
         let _results = rt::guard(results);
         let mut status = rt::room!(Status);
@@ -6803,7 +6803,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda {
             return;
         }
         {
-            rt::large_temp!(t_1, tuple_8723);
+            rt::temp!(t_1, tuple_8723);
             tuple_8723::ctor_da39(
                 t_1.p(),
                 *optional_ElementOfImplCorpusType::__Cr_op_deref_ce6f9(get_0_1ebd(results)),
@@ -6839,7 +6839,7 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda {
         Is_8: integral_constant_usize_7,
         Is_9: integral_constant_usize_8,
     ) {
-        rt::large!(results, tuple_166c);
+        rt::local!(results, tuple_166c);
         tuple_166c::ctor_b391(results);
         let _results = rt::guard(results);
         let mut status = rt::room!(Status);
@@ -9859,7 +9859,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant_usize_4) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_4_4324(&raw mut (*(*this).this_).inner_),
@@ -9886,7 +9886,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant_usize_5) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_5_2025(&raw mut (*(*this).this_).inner_),
@@ -9913,7 +9913,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant_usize_6) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_6_c9fc(&raw mut (*(*this).this_).inner_),
@@ -9940,7 +9940,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant_usize_7) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_7_82d1(&raw mut (*(*this).this_).inner_),
@@ -9967,7 +9967,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant_usize_8) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_8_05a3(&raw mut (*(*this).this_).inner_),
@@ -9994,7 +9994,7 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant_usize_9) -> bool {
-        rt::large!(res, StatusOr_array_u8_16);
+        rt::local!(res, StatusOr_array_u8_16);
         AggregateOfImpl_array_u8_16_0_89f1::InitWithTraversalCtx(
             res,
             get_9_2c22(&raw mut (*(*this).this_).inner_),
@@ -17144,7 +17144,7 @@ impl AggregateOfImpl_aa58_GetValue_Lambda {
     ) -> tuple_WasmOpcode_913c {
         let mut t_10 = rt::room!(array_Simd128_4);
         {
-            rt::large!(v_1, tuple_WasmOpcode_913c);
+            rt::local!(v_1, tuple_WasmOpcode_913c);
             tuple_WasmOpcode_913c::ctor_WasmOpcode_2c9d(
                 v_1,
                 ElementOfImpl_WasmOpcode::GetValue(
@@ -19841,7 +19841,7 @@ impl AggregateOfImpl_aa58_FromValue_Lambda_call_70b4_Lambda {
                         && optional_values_12.base.base.base.base.base.has_value()))))))))))
         {
             {
-                rt::large_temp!(t_1, tuple_8723);
+                rt::temp!(t_1, tuple_8723);
                 tuple_8723::ctor_da39(
                     t_1.p(),
                     *optional_ElementOfImplCorpusType::__Cr_op_deref_ce6f9(&raw mut optional_values),

@@ -176,14 +176,14 @@ impl IncrementalMarkingJob_Task {
             );
             (*(*this).job_).scheduled_time_ = TimeTicks::new();
         }
-        let mut scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut scope,
+            scope,
             heap,
             embedder_stack_state_origin::kImplicitThroughTask,
             (*this).stack_state_,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         let incremental_marking = Heap::incremental_marking(heap);
         if IncrementalMarking::IsStopped(incremental_marking) {
             let mut parts = Heap::IncrementalMarkingLimitReached(heap);

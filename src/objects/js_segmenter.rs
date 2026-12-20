@@ -94,14 +94,14 @@ impl JSSegmenter {
         service: *const i8,
     ) -> MaybeDirectHandle_JSSegmenter {
         // 4. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSSegmenter::new_JSSegmenter(DirectHandle_JSSegmenter::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle_JSReceiver::new();
         if !GetOptionsObject(isolate, input_options, service).To_JSReceiver(&raw mut options) {
@@ -118,12 +118,12 @@ impl JSSegmenter {
         let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
         // 11. Let r be ResolveLocale(%Segmenter%.[[AvailableLocales]],
         // requestedLocales, opt, %Segmenter%.[[RelevantExtensionKeys]]).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -185,7 +185,7 @@ impl JSSegmenter {
             return MaybeDirectHandle_JSSegmenter::new();
         }
         let granularity_enum = Maybe_Granularity::FromJust(&raw const maybe_granularity);
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut status: UErrorCode = U_ZERO_ERROR;

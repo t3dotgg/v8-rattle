@@ -195,9 +195,9 @@ impl MaglevCompilationInfo {
                 ))
                 .0,
             );
-            let mut compilation = rt::room!(MaglevCompilationHandleScope);
-            MaglevCompilationHandleScope::ctor(&raw mut compilation, isolate, this);
-            let _compilation = rt::guard(&raw mut compilation);
+            rt::local!(compilation, MaglevCompilationHandleScope);
+            MaglevCompilationHandleScope::ctor(compilation, isolate, this);
+            let _compilation = rt::guard(compilation);
             let deps = Zone::New_c049(Self::zone(this), &mut Self::broker(this), &mut Self::zone(this));
             JSHeapBroker::AttachCompilationInfo_MaglevCompilationInfo(Self::broker(this), this);
             // Heap broker initialization may already use IsPendingAllocation.

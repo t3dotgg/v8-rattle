@@ -52,7 +52,7 @@ impl ObjectDeserializer {
         data: *const SerializedCodeData,
         source: DirectHandle_String_,
     ) -> MaybeDirectHandle_SharedFunctionInfo {
-        rt::large!(d, Self);
+        rt::local!(d, Self);
         Self::ctor(d, isolate, data);
         let _d = rt::guard(d);
         Deserializer_Isolate::AddAttachedObject(
@@ -141,7 +141,7 @@ impl OffThreadObjectDeserializer {
         data: *const SerializedCodeData,
         deserialized_scripts: *mut vector_Handle_Script,
     ) -> MaybeDirectHandle_SharedFunctionInfo {
-        rt::large!(d, Self);
+        rt::local!(d, Self);
         Self::ctor(d, isolate, data);
         let _d = rt::guard(d);
         // Attach the empty string as the source.
@@ -165,12 +165,12 @@ impl OffThreadObjectDeserializer {
         this: *mut Self,
         deserialized_scripts: *mut vector_Handle_Script,
     ) -> MaybeDirectHandle_HeapObject {
-        let mut scope = rt::room!(LocalHandleScope);
+        rt::local!(scope, LocalHandleScope);
         LocalHandleScope::ctor_LocalIsolate_ptr(
-            &raw mut scope,
+            scope,
             Deserializer_LocalIsolate::isolate(this as *const Deserializer_LocalIsolate),
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         let mut result = DirectHandle_HeapObject::new();
         result = Deserializer_LocalIsolate::DeserializeUntrustedSection(this as *mut Deserializer_LocalIsolate);
         Deserializer_LocalIsolate::DeserializeTrustedSection(this as *mut Deserializer_LocalIsolate);
@@ -187,8 +187,7 @@ impl OffThreadObjectDeserializer {
         Deserializer_LocalIsolate::Rehash(this as *mut Deserializer_LocalIsolate);
         Self::CommitPostProcessedObjects(this, deserialized_scripts);
         MaybeDirectHandle_HeapObject::new_HeapObject(LocalHandleScope::CloseAndEscape_HeapObject_DirectHandle(
-            &raw mut scope,
-            result,
+            scope, result,
         ))
     }
 

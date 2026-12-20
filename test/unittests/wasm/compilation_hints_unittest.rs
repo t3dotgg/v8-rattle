@@ -215,7 +215,7 @@ impl WasmCompilationHintsBuilder {
     #[inline]
     pub unsafe fn CheckResult(this: *mut Self, function_index: u32, expected: i32, arg0: i32, arg1: i32) {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         CWasmArgumentsPacker::Push_i32(packer, arg0);
@@ -249,9 +249,9 @@ impl WasmCompilationHintsBuilder {
         sig: *const CanonicalSig,
         packer: *mut CWasmArgumentsPacker,
     ) {
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         let wasm_call_target = WasmTrustedInstanceData::GetCallTarget(
             (*this).trusted_instance_data_.op_arrow().op_arrow().op_arrow(),
             function_index,
@@ -443,19 +443,19 @@ pub static WasmCompilationHintsUnittest_RecoverCompilationHints_Test_VTABLE: rt:
 
 impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut compilation_hints_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut compilation_hints_scope, &raw mut (*v8_flags.p()).wasm_compilation_hints, true);
-        let _compilation_hints_scope = rt::guard(&raw mut compilation_hints_scope);
-        let mut wasm_generate_compilation_hints_scope = rt::room!(FlagScope_bool);
+        rt::local!(compilation_hints_scope, FlagScope_bool);
+        FlagScope_bool::ctor(compilation_hints_scope, &raw mut (*v8_flags.p()).wasm_compilation_hints, true);
+        let _compilation_hints_scope = rt::guard(compilation_hints_scope);
+        rt::local!(wasm_generate_compilation_hints_scope, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut wasm_generate_compilation_hints_scope,
+            wasm_generate_compilation_hints_scope,
             &raw mut (*v8_flags.p()).wasm_generate_compilation_hints,
             true,
         );
-        let _wasm_generate_compilation_hints_scope = rt::guard(&raw mut wasm_generate_compilation_hints_scope);
-        let mut wasm_tiering_budget_scope = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut wasm_tiering_budget_scope, &raw mut (*v8_flags.p()).wasm_tiering_budget, 5);
-        let _wasm_tiering_budget_scope = rt::guard(&raw mut wasm_tiering_budget_scope);
+        let _wasm_generate_compilation_hints_scope = rt::guard(wasm_generate_compilation_hints_scope);
+        rt::local!(wasm_tiering_budget_scope, FlagScope_i32);
+        FlagScope_i32::ctor(wasm_tiering_budget_scope, &raw mut (*v8_flags.p()).wasm_tiering_budget, 5);
+        let _wasm_tiering_budget_scope = rt::guard(wasm_tiering_budget_scope);
         Context::Enter(Local_Context::op_arrow(&Context::New(
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
                 as *mut crate::include::v8_isolate::Isolate,
@@ -467,7 +467,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         )));
-        rt::large!(builder, WasmCompilationHintsBuilder);
+        rt::local!(builder, WasmCompilationHintsBuilder);
         WasmCompilationHintsBuilder::ctor(
             builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -580,21 +580,21 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
             ),
         );
         // Now compile the new module emitted in {buffer}.
-        let mut thrower = rt::room!(ErrorThrower);
+        rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
-            &raw mut thrower,
+            thrower,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             c"test wasm compilation hints".as_ptr(),
         );
-        let _thrower = rt::guard(&raw mut thrower);
+        let _thrower = rt::guard(thrower);
         let maybe_instance = CompileAndInstantiateForTesting(
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-            &raw mut thrower,
+            thrower,
             VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ErrorThrower::error(&raw const thrower)),
+                assertion_result: AssertionResult::new_bool_0(ErrorThrower::error(thrower)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);

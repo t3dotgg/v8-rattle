@@ -249,31 +249,31 @@ impl MachineOperatorReducerTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut javascript = rt::room!(JSOperatorBuilder);
+        rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
-            &raw mut javascript,
+            javascript,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut javascript,
+            javascript,
             std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
             &raw mut (*(*this).data_.op_arrow()).machine_,
         );
         let _jsgraph = rt::guard(jsgraph);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*(*this).data_.op_arrow()).graph_reducer_ as *mut AdvancedReducer_Editor,
             jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        MachineOperatorReducer::Reduce(&raw mut reducer, node)
+        let _reducer = rt::guard(reducer);
+        MachineOperatorReducer::Reduce(reducer, node)
     }
 
     #[inline]
@@ -286,7 +286,7 @@ impl MachineOperatorReducerTest {
         let mag = SignedDivisionByConstant_u32(bit_cast_u32_i32(&raw const divisor));
         let multiplier = bit_cast_i32_u32(&raw const mag.multiplier);
         let shift = bit_cast_i32_u32(&raw const mag.shift);
-        let mut quotient_matcher = rt::room!(Matcher_Node_ptr);
+        rt::local!(quotient_matcher, Matcher_Node_ptr);
         {
             rt::temp!(t_2, Matcher_i32);
             rt::temp!(t_1, Matcher_Node_ptr);
@@ -294,20 +294,20 @@ impl MachineOperatorReducerTest {
                 Matcher_i32::ctor(t_2.p(), multiplier);
                 t_2.live()
             });
-            IsInt32MulHigh(&raw mut quotient_matcher, dividend_matcher, t_1.live());
+            IsInt32MulHigh(quotient_matcher, dividend_matcher, t_1.live());
         }
-        let _quotient_matcher = rt::guard(&raw mut quotient_matcher);
+        let _quotient_matcher = rt::guard(quotient_matcher);
         if divisor > 0 && multiplier < 0 {
             {
                 rt::temp!(t_3, Matcher_Node_ptr);
-                IsInt32Add(t_3.p(), &raw const quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_3.live())
+                IsInt32Add(t_3.p(), quotient_matcher, dividend_matcher);
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live())
             };
         } else if divisor < 0 && multiplier > 0 {
             {
                 rt::temp!(t_4, Matcher_Node_ptr);
-                IsInt32Sub(t_4.p(), &raw const quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_4.live())
+                IsInt32Sub(t_4.p(), quotient_matcher, dividend_matcher);
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live())
             };
         }
         if shift != 0 {
@@ -315,14 +315,14 @@ impl MachineOperatorReducerTest {
                 rt::temp!(t_7, Matcher_i32);
                 rt::temp!(t_6, Matcher_Node_ptr);
                 rt::temp!(t_5, Matcher_Node_ptr);
-                IsWord32Sar(t_5.p(), &raw const quotient_matcher, {
+                IsWord32Sar(t_5.p(), quotient_matcher, {
                     IsInt32Constant(t_6.p(), {
                         Matcher_i32::ctor(t_7.p(), shift);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_5.live())
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live())
             };
         }
         {
@@ -336,7 +336,7 @@ impl MachineOperatorReducerTest {
                 });
                 t_9.live()
             });
-            IsInt32Add(ret, &raw const quotient_matcher, t_8.live());
+            IsInt32Add(ret, quotient_matcher, t_8.live());
         }
     }
 
@@ -350,7 +350,7 @@ impl MachineOperatorReducerTest {
         let mag = SignedDivisionByConstant_usize(bit_cast_usize_isize(&raw const divisor));
         let multiplier = bit_cast_isize_usize(&raw const mag.multiplier);
         let shift = bit_cast_i32_u32(&raw const mag.shift) as isize;
-        let mut quotient_matcher = rt::room!(Matcher_Node_ptr);
+        rt::local!(quotient_matcher, Matcher_Node_ptr);
         {
             rt::temp!(t_2, Matcher_isize);
             rt::temp!(t_1, Matcher_Node_ptr);
@@ -358,20 +358,20 @@ impl MachineOperatorReducerTest {
                 Matcher_isize::ctor(t_2.p(), multiplier);
                 t_2.live()
             });
-            IsInt64MulHigh(&raw mut quotient_matcher, dividend_matcher, t_1.live());
+            IsInt64MulHigh(quotient_matcher, dividend_matcher, t_1.live());
         }
-        let _quotient_matcher = rt::guard(&raw mut quotient_matcher);
+        let _quotient_matcher = rt::guard(quotient_matcher);
         if divisor > 0 && multiplier < 0 {
             {
                 rt::temp!(t_3, Matcher_Node_ptr);
-                IsInt64Add(t_3.p(), &raw const quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_3.live())
+                IsInt64Add(t_3.p(), quotient_matcher, dividend_matcher);
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live())
             };
         } else if divisor < 0 && multiplier > 0 {
             {
                 rt::temp!(t_4, Matcher_Node_ptr);
-                IsInt64Sub(t_4.p(), &raw const quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_4.live())
+                IsInt64Sub(t_4.p(), quotient_matcher, dividend_matcher);
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live())
             };
         }
         if shift != 0 {
@@ -379,14 +379,14 @@ impl MachineOperatorReducerTest {
                 rt::temp!(t_7, Matcher_isize);
                 rt::temp!(t_6, Matcher_Node_ptr);
                 rt::temp!(t_5, Matcher_Node_ptr);
-                IsWord64Sar(t_5.p(), &raw const quotient_matcher, {
+                IsWord64Sar(t_5.p(), quotient_matcher, {
                     IsInt64Constant(t_6.p(), {
                         Matcher_isize::ctor(t_7.p(), shift);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                Matcher_Node_ptr::op_assign(&raw mut quotient_matcher, t_5.live())
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live())
             };
         }
         {
@@ -400,7 +400,7 @@ impl MachineOperatorReducerTest {
                 });
                 t_9.live()
             });
-            IsInt64Add(ret, &raw const quotient_matcher, t_8.live());
+            IsInt64Add(ret, quotient_matcher, t_8.live());
         }
     }
 
@@ -1098,11 +1098,11 @@ impl MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_394 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_394, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_394,
+                            gtest_trace_394,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             394,
                             Message::op_shl_f32(
@@ -1120,7 +1120,7 @@ impl MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_394 = rt::guard(&raw mut gtest_trace_394);
+                    let _gtest_trace_394 = rt::guard(gtest_trace_394);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -1508,11 +1508,11 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_418 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_418, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_418,
+                            gtest_trace_418,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             418,
                             Message::op_shl_i32(
@@ -1530,7 +1530,7 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_418 = rt::guard(&raw mut gtest_trace_418);
+                    let _gtest_trace_418 = rt::guard(gtest_trace_418);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -1914,11 +1914,11 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_440 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_440, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_440,
+                            gtest_trace_440,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             440,
                             Message::op_shl_i32(
@@ -1936,7 +1936,7 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_440 = rt::guard(&raw mut gtest_trace_440);
+                    let _gtest_trace_440 = rt::guard(gtest_trace_440);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -2320,11 +2320,11 @@ impl MachineOperatorReducerTest_ChangeFloat64ToUint32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_464 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_464, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_464,
+                            gtest_trace_464,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             464,
                             Message::op_shl_u32(
@@ -2342,7 +2342,7 @@ impl MachineOperatorReducerTest_ChangeFloat64ToUint32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_464 = rt::guard(&raw mut gtest_trace_464);
+                    let _gtest_trace_464 = rt::guard(gtest_trace_464);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -2542,11 +2542,11 @@ impl MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_479 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_479, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_479,
+                            gtest_trace_479,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             479,
                             Message::op_shl_i32(
@@ -2564,7 +2564,7 @@ impl MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_479 = rt::guard(&raw mut gtest_trace_479);
+                    let _gtest_trace_479 = rt::guard(gtest_trace_479);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -2768,11 +2768,11 @@ impl MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_493 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_493, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_493,
+                            gtest_trace_493,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             493,
                             Message::op_shl_i32(
@@ -2790,7 +2790,7 @@ impl MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_493 = rt::guard(&raw mut gtest_trace_493);
+                    let _gtest_trace_493 = rt::guard(gtest_trace_493);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -3174,11 +3174,11 @@ impl MachineOperatorReducerTest_ChangeInt64ToFloat64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_515 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_515, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_515,
+                            gtest_trace_515,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             515,
                             Message::op_shl_i32(
@@ -3196,7 +3196,7 @@ impl MachineOperatorReducerTest_ChangeInt64ToFloat64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_515 = rt::guard(&raw mut gtest_trace_515);
+                    let _gtest_trace_515 = rt::guard(gtest_trace_515);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -3400,11 +3400,11 @@ impl MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_528 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_528, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_528,
+                            gtest_trace_528,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             528,
                             Message::op_shl_u32(
@@ -3422,7 +3422,7 @@ impl MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_528 = rt::guard(&raw mut gtest_trace_528);
+                    let _gtest_trace_528 = rt::guard(gtest_trace_528);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -3626,11 +3626,11 @@ impl MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_543 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_543, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_543,
+                            gtest_trace_543,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             543,
                             Message::op_shl_u32(
@@ -3648,7 +3648,7 @@ impl MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_543 = rt::guard(&raw mut gtest_trace_543);
+                    let _gtest_trace_543 = rt::guard(gtest_trace_543);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -4041,11 +4041,11 @@ impl MachineOperatorReducerTest_TruncateFloat64ToFloat32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_571 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_571, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_571,
+                            gtest_trace_571,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             571,
                             Message::op_shl_f64(
@@ -4063,7 +4063,7 @@ impl MachineOperatorReducerTest_TruncateFloat64ToFloat32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_571 = rt::guard(&raw mut gtest_trace_571);
+                    let _gtest_trace_571 = rt::guard(gtest_trace_571);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -4451,11 +4451,11 @@ impl MachineOperatorReducerTest_TruncateFloat64ToWord32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_595 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_595, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_595,
+                            gtest_trace_595,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             595,
                             Message::op_shl_f64(
@@ -4473,7 +4473,7 @@ impl MachineOperatorReducerTest_TruncateFloat64ToWord32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_595 = rt::guard(&raw mut gtest_trace_595);
+                    let _gtest_trace_595 = rt::guard(gtest_trace_595);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -4857,11 +4857,11 @@ impl MachineOperatorReducerTest_TruncateInt64ToInt32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_619 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_619, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_619,
+                            gtest_trace_619,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             619,
                             Message::op_shl_isize(
@@ -4879,7 +4879,7 @@ impl MachineOperatorReducerTest_TruncateInt64ToInt32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_619 = rt::guard(&raw mut gtest_trace_619);
+                    let _gtest_trace_619 = rt::guard(gtest_trace_619);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -5620,11 +5620,11 @@ impl MachineOperatorReducerTest_RoundFloat64ToInt32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_675 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_675, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_675,
+                            gtest_trace_675,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             675,
                             Message::op_shl_f64(
@@ -5642,7 +5642,7 @@ impl MachineOperatorReducerTest_RoundFloat64ToInt32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_675 = rt::guard(&raw mut gtest_trace_675);
+                    let _gtest_trace_675 = rt::guard(gtest_trace_675);
                     while !x_done {
                         let reduction = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -5846,11 +5846,11 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                 let l = l_i;
                 while !l_done {
                     {
-                        let mut gtest_trace_689 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_689, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_689,
+                                gtest_trace_689,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 689,
                                 Message::op_shl_i32(
@@ -5868,7 +5868,7 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_689 = rt::guard(&raw mut gtest_trace_689);
+                        let _gtest_trace_689 = rt::guard(gtest_trace_689);
                         while !l_done {
                             let mut k_i: i32 = 1;
                             while k_i <= l {
@@ -5877,15 +5877,15 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                                     let k = k_i;
                                     while !k_done {
                                         {
-                                            let mut gtest_trace_690 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_690, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_690, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 690, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
+                                                ScopedTrace::ctor_Message(gtest_trace_690, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 690, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"k".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), k));
                                             }
-                                            let _gtest_trace_690 = rt::guard(&raw mut gtest_trace_690);
+                                            let _gtest_trace_690 = rt::guard(gtest_trace_690);
                                             while !k_done {
                                                 // (x << L) & (-1 << K) => x << L
                                                 let r1 = MachineOperatorReducerTest::Reduce(
@@ -6185,11 +6185,11 @@ impl MachineOperatorReducerTest_Word32AndWithWord32AndWithConstant_Test {
             let mut k_done: bool = false;
             while !k_done {
                 {
-                    let mut gtest_trace_711 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_711, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_711,
+                            gtest_trace_711,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             711,
                             Message::op_shl_i32(
@@ -6207,18 +6207,18 @@ impl MachineOperatorReducerTest_Word32AndWithWord32AndWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_711 = rt::guard(&raw mut gtest_trace_711);
+                    let _gtest_trace_711 = rt::guard(gtest_trace_711);
                     while !k_done {
                         let p0 = GraphTest::Parameter(this as *mut GraphTest, 0);
                         for l in rt::values_in(kInt32Values.p()) {
                             let mut l_done: bool = false;
                             while !l_done {
                                 {
-                                    let mut gtest_trace_713 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_713, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_713,
+                                            gtest_trace_713,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             713,
@@ -6237,7 +6237,7 @@ impl MachineOperatorReducerTest_Word32AndWithWord32AndWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_713 = rt::guard(&raw mut gtest_trace_713);
+                                    let _gtest_trace_713 = rt::guard(gtest_trace_713);
                                     while !l_done {
                                         'next: {
                                             if k == 0 || k == -1 || l == 0 || l == -1 {
@@ -6561,11 +6561,11 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                 let l = l_i;
                 while !l_done {
                     {
-                        let mut gtest_trace_746 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_746, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_746,
+                                gtest_trace_746,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 746,
                                 Message::op_shl_i32(
@@ -6583,17 +6583,17 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_746 = rt::guard(&raw mut gtest_trace_746);
+                        let _gtest_trace_746 = rt::guard(gtest_trace_746);
                         while !l_done {
                             for k in rt::values_in(kInt32Values.p()) {
                                 let mut k_done: bool = false;
                                 while !k_done {
                                     {
-                                        let mut gtest_trace_747 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_747, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_747,
+                                                gtest_trace_747,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 747,
@@ -6612,7 +6612,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_747 = rt::guard(&raw mut gtest_trace_747);
+                                        let _gtest_trace_747 = rt::guard(gtest_trace_747);
                                         while !k_done {
                                             'next: {
                                                 if Shl(k, l) == 0 {
@@ -7062,11 +7062,11 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                 let l = l_i;
                 while !l_done {
                     {
-                        let mut gtest_trace_784 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_784, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_784,
+                                gtest_trace_784,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 784,
                                 Message::op_shl_i32(
@@ -7084,17 +7084,17 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_784 = rt::guard(&raw mut gtest_trace_784);
+                        let _gtest_trace_784 = rt::guard(gtest_trace_784);
                         while !l_done {
                             for k in rt::values_in(kInt32Values.p()) {
                                 let mut k_done: bool = false;
                                 while !k_done {
                                     {
-                                        let mut gtest_trace_785 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_785, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_785,
+                                                gtest_trace_785,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 785,
@@ -7113,7 +7113,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_785 = rt::guard(&raw mut gtest_trace_785);
+                                        let _gtest_trace_785 = rt::guard(gtest_trace_785);
                                         while !k_done {
                                             'next: {
                                                 if Shl(k, l) == 0 {
@@ -7421,11 +7421,11 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                 let l = l_i;
                 while !l_done {
                     {
-                        let mut gtest_trace_813 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_813, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_813,
+                                gtest_trace_813,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 813,
                                 Message::op_shl_i32(
@@ -7443,17 +7443,17 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                                 ),
                             );
                         }
-                        let _gtest_trace_813 = rt::guard(&raw mut gtest_trace_813);
+                        let _gtest_trace_813 = rt::guard(gtest_trace_813);
                         while !l_done {
                             for k in rt::values_in(kInt32Values.p()) {
                                 let mut k_done: bool = false;
                                 while !k_done {
                                     {
-                                        let mut gtest_trace_814 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_814, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_814,
+                                                gtest_trace_814,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 814,
@@ -7472,7 +7472,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_814 = rt::guard(&raw mut gtest_trace_814);
+                                        let _gtest_trace_814 = rt::guard(gtest_trace_814);
                                         while !k_done {
                                             'next: {
                                                 if Shl(k, l) == 0 {
@@ -7858,11 +7858,11 @@ impl MachineOperatorReducerTest_Word32AndWithComparisonAndConstantOne_Test {
             let mut cbop_done: bool = false;
             while !cbop_done {
                 {
-                    let mut gtest_trace_848 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_848, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_848,
+                            gtest_trace_848,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             848,
                             Message::op_shl_ComparisonBinaryOperator(
@@ -7880,7 +7880,7 @@ impl MachineOperatorReducerTest_Word32AndWithComparisonAndConstantOne_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_848 = rt::guard(&raw mut gtest_trace_848);
+                    let _gtest_trace_848 = rt::guard(gtest_trace_848);
                     while !cbop_done {
                         let cmp = TFGraph::NewNode_Node_ptr_Node_ptr(
                             GraphTest::graph(this as *mut GraphTest),
@@ -8922,11 +8922,11 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
             let mut m_done: bool = false;
             while !m_done {
                 {
-                    let mut gtest_trace_952 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_952, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_952,
+                            gtest_trace_952,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             952,
                             Message::op_shl_i32(
@@ -8944,18 +8944,18 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_952 = rt::guard(&raw mut gtest_trace_952);
+                    let _gtest_trace_952 = rt::guard(gtest_trace_952);
                     while !m_done {
                         for at_2 in rt::each_in(kUint32Values.p()) {
                             let rhs = *at_2 as i32;
                             let mut rhs_done: bool = false;
                             while !rhs_done {
                                 {
-                                    let mut gtest_trace_953 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_953, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_953,
+                                            gtest_trace_953,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             953,
@@ -8974,7 +8974,7 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_953 = rt::guard(&raw mut gtest_trace_953);
+                                    let _gtest_trace_953 = rt::guard(gtest_trace_953);
                                     while !rhs_done {
                                         // To get better coverage of interesting cases, run this test twice:
                                         // once with the mask from kUint32Values, and once with its inverse.
@@ -10616,11 +10616,11 @@ impl MachineOperatorReducerTest_ReduceToWord32RorWithConstant_Test {
                 let k = k_i;
                 while !k_done {
                     {
-                        let mut gtest_trace_1093 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1093, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1093,
+                                gtest_trace_1093,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1093,
                                 Message::op_shl_i32(
@@ -10638,7 +10638,7 @@ impl MachineOperatorReducerTest_ReduceToWord32RorWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1093 = rt::guard(&raw mut gtest_trace_1093);
+                        let _gtest_trace_1093 = rt::guard(gtest_trace_1093);
                         while !k_done {
                             let shl = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -11165,11 +11165,11 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_1129 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1129, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1129,
+                            gtest_trace_1129,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1129,
                             Message::op_shl_i32(
@@ -11187,7 +11187,7 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1129 = rt::guard(&raw mut gtest_trace_1129);
+                    let _gtest_trace_1129 = rt::guard(gtest_trace_1129);
                     while !x_done {
                         let mut y_i: i32 = 0;
                         while y_i <= 31 {
@@ -11196,11 +11196,11 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                                 let y = y_i;
                                 while !y_done {
                                     {
-                                        let mut gtest_trace_1130 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_1130, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_1130,
+                                                gtest_trace_1130,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 1130,
@@ -11219,7 +11219,7 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_1130 = rt::guard(&raw mut gtest_trace_1130);
+                                        let _gtest_trace_1130 = rt::guard(gtest_trace_1130);
                                         while !y_done {
                                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                 GraphTest::graph(this as *mut GraphTest),
@@ -11409,11 +11409,11 @@ impl MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test {
             let mut cbop_done: bool = false;
             while !cbop_done {
                 {
-                    let mut gtest_trace_1150 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1150, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1150,
+                            gtest_trace_1150,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1150,
                             Message::op_shl_ComparisonBinaryOperator(
@@ -11431,7 +11431,7 @@ impl MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1150 = rt::guard(&raw mut gtest_trace_1150);
+                    let _gtest_trace_1150 = rt::guard(gtest_trace_1150);
                     while !cbop_done {
                         let cmp = TFGraph::NewNode_Node_ptr_Node_ptr(
                             GraphTest::graph(this as *mut GraphTest),
@@ -11958,11 +11958,11 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1195 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1195, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1195,
+                                gtest_trace_1195,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1195,
                                 Message::op_shl_i32(
@@ -11980,7 +11980,7 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1195 = rt::guard(&raw mut gtest_trace_1195);
+                        let _gtest_trace_1195 = rt::guard(gtest_trace_1195);
                         while !shift_done {
                             let mask = SubWithWraparound_i32(ShlWithWraparound_i32(1, shift), 1) as u32;
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -12351,11 +12351,11 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Sar_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1222 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1222, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1222,
+                                gtest_trace_1222,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1222,
                                 Message::op_shl_i32(
@@ -12373,7 +12373,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Sar_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1222 = rt::guard(&raw mut gtest_trace_1222);
+                        let _gtest_trace_1222 = rt::guard(gtest_trace_1222);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -12579,11 +12579,11 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
             let mut k_done: bool = false;
             while !k_done {
                 {
-                    let mut gtest_trace_1238 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1238, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1238,
+                            gtest_trace_1238,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1238,
                             Message::op_shl_i32(
@@ -12601,7 +12601,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_1238 = rt::guard(&raw mut gtest_trace_1238);
+                    let _gtest_trace_1238 = rt::guard(gtest_trace_1238);
                     while !k_done {
                         let mut l_i: i32 = 1;
                         while l_i <= 31 {
@@ -12610,11 +12610,11 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                                 let l = l_i;
                                 while !l_done {
                                     {
-                                        let mut gtest_trace_1239 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_1239, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_1239,
+                                                gtest_trace_1239,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 1239,
@@ -12633,7 +12633,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_1239 = rt::guard(&raw mut gtest_trace_1239);
+                                        let _gtest_trace_1239 = rt::guard(gtest_trace_1239);
                                         while !l_done {
                                             'next: {
                                                 if Shl(k, l) == 0 {
@@ -12879,11 +12879,11 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Shr_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1260 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1260, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1260,
+                                gtest_trace_1260,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1260,
                                 Message::op_shl_i32(
@@ -12901,7 +12901,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Shr_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1260 = rt::guard(&raw mut gtest_trace_1260);
+                        let _gtest_trace_1260 = rt::guard(gtest_trace_1260);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -13110,11 +13110,11 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1274 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1274, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1274,
+                                gtest_trace_1274,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1274,
                                 Message::op_shl_i32(
@@ -13132,7 +13132,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1274 = rt::guard(&raw mut gtest_trace_1274);
+                        let _gtest_trace_1274 = rt::guard(gtest_trace_1274);
                         while !x_done {
                             let mut y_i: i32 = 0;
                             while y_i <= 31 {
@@ -13141,15 +13141,15 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                     let y = y_i;
                                     while !y_done {
                                         {
-                                            let mut gtest_trace_1275 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_1275, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_1275, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1275, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
+                                                ScopedTrace::ctor_Message(gtest_trace_1275, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1275, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"y".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), y));
                                             }
-                                            let _gtest_trace_1275 = rt::guard(&raw mut gtest_trace_1275);
+                                            let _gtest_trace_1275 = rt::guard(gtest_trace_1275);
                                             while !y_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -13615,11 +13615,11 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Sar_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1310 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1310, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1310,
+                                gtest_trace_1310,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1310,
                                 Message::op_shl_isize(
@@ -13637,7 +13637,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Sar_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1310 = rt::guard(&raw mut gtest_trace_1310);
+                        let _gtest_trace_1310 = rt::guard(gtest_trace_1310);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -13843,11 +13843,11 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
             let mut k_done: bool = false;
             while !k_done {
                 {
-                    let mut gtest_trace_1325 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1325, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1325,
+                            gtest_trace_1325,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1325,
                             Message::op_shl_isize(
@@ -13865,7 +13865,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_1325 = rt::guard(&raw mut gtest_trace_1325);
+                    let _gtest_trace_1325 = rt::guard(gtest_trace_1325);
                     while !k_done {
                         let mut l_i: isize = 1;
                         while l_i <= 63 {
@@ -13874,11 +13874,11 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                                 let l = l_i;
                                 while !l_done {
                                     {
-                                        let mut gtest_trace_1326 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_1326, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_1326,
+                                                gtest_trace_1326,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 1326,
@@ -13897,7 +13897,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_1326 = rt::guard(&raw mut gtest_trace_1326);
+                                        let _gtest_trace_1326 = rt::guard(gtest_trace_1326);
                                         while !l_done {
                                             'next: {
                                                 if Shl_isize(k, l) == 0 {
@@ -14146,11 +14146,11 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Shr_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1347 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1347, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1347,
+                                gtest_trace_1347,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1347,
                                 Message::op_shl_isize(
@@ -14168,7 +14168,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Shr_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1347 = rt::guard(&raw mut gtest_trace_1347);
+                        let _gtest_trace_1347 = rt::guard(gtest_trace_1347);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -14377,11 +14377,11 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_1361 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1361, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1361,
+                                gtest_trace_1361,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1361,
                                 Message::op_shl_isize(
@@ -14399,7 +14399,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1361 = rt::guard(&raw mut gtest_trace_1361);
+                        let _gtest_trace_1361 = rt::guard(gtest_trace_1361);
                         while !x_done {
                             let mut y_i: isize = 0;
                             while y_i <= 63 {
@@ -14408,15 +14408,15 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                     let y = y_i;
                                     while !y_done {
                                         {
-                                            let mut gtest_trace_1362 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_1362, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_1362, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1362, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
+                                                ScopedTrace::ctor_Message(gtest_trace_1362, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1362, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"y".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), y));
                                             }
-                                            let _gtest_trace_1362 = rt::guard(&raw mut gtest_trace_1362);
+                                            let _gtest_trace_1362 = rt::guard(gtest_trace_1362);
                                             while !y_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -14704,11 +14704,11 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
             let mut mask_done: bool = false;
             while !mask_done {
                 {
-                    let mut gtest_trace_1390 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1390, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1390,
+                            gtest_trace_1390,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1390,
                             Message::op_shl_u32(
@@ -14726,17 +14726,17 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_1390 = rt::guard(&raw mut gtest_trace_1390);
+                    let _gtest_trace_1390 = rt::guard(gtest_trace_1390);
                     while !mask_done {
                         for rhs in rt::values_in(kUint32Values.p()) {
                             let mut rhs_done: bool = false;
                             while !rhs_done {
                                 {
-                                    let mut gtest_trace_1391 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1391, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1391,
+                                            gtest_trace_1391,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1391,
@@ -14755,7 +14755,7 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1391 = rt::guard(&raw mut gtest_trace_1391);
+                                    let _gtest_trace_1391 = rt::guard(gtest_trace_1391);
                                     while !rhs_done {
                                         let p0 = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut shift_bits_i: u32 = 1;
@@ -14765,15 +14765,15 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                                 let shift_bits = shift_bits_i;
                                                 while !shift_bits_done {
                                                     {
-                                                        let mut gtest_trace_1393 = rt::room!(ScopedTrace);
+                                                        rt::local!(gtest_trace_1393, ScopedTrace);
                                                         {
                                                             rt::temp!(t_3, Message);
-                                                            ScopedTrace::ctor_Message(&raw mut gtest_trace_1393, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1393, Message::op_shl_u32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2({
+                                                            ScopedTrace::ctor_Message(gtest_trace_1393, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1393, Message::op_shl_u32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
                                                             }, c"shift_bits".as_ptr() as *const [i8; 11]), c" = ".as_ptr() as *const [i8; 4]), shift_bits));
                                                         }
-                                                        let _gtest_trace_1393 = rt::guard(&raw mut gtest_trace_1393);
+                                                        let _gtest_trace_1393 = rt::guard(gtest_trace_1393);
                                                         while !shift_bits_done {
                                                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                                 GraphTest::graph(this as *mut GraphTest),
@@ -15058,11 +15058,11 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
             let mut k1_done: bool = false;
             while !k1_done {
                 {
-                    let mut gtest_trace_1427 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1427, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1427,
+                            gtest_trace_1427,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1427,
                             Message::op_shl_i32(
@@ -15080,17 +15080,17 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1427 = rt::guard(&raw mut gtest_trace_1427);
+                    let _gtest_trace_1427 = rt::guard(gtest_trace_1427);
                     while !k1_done {
                         for k2 in rt::values_in(kInt32Values.p()) {
                             let mut k2_done: bool = false;
                             while !k2_done {
                                 {
-                                    let mut gtest_trace_1428 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1428, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1428,
+                                            gtest_trace_1428,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1428,
@@ -15109,7 +15109,7 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1428 = rt::guard(&raw mut gtest_trace_1428);
+                                    let _gtest_trace_1428 = rt::guard(gtest_trace_1428);
                                     while !k2_done {
                                         let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -15268,11 +15268,11 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
             let mut mask_done: bool = false;
             while !mask_done {
                 {
-                    let mut gtest_trace_1445 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1445, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1445,
+                            gtest_trace_1445,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1445,
                             Message::op_shl_usize(
@@ -15290,17 +15290,17 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_1445 = rt::guard(&raw mut gtest_trace_1445);
+                    let _gtest_trace_1445 = rt::guard(gtest_trace_1445);
                     while !mask_done {
                         for rhs in rt::values_in(kUint64Values.p()) {
                             let mut rhs_done: bool = false;
                             while !rhs_done {
                                 {
-                                    let mut gtest_trace_1446 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1446, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1446,
+                                            gtest_trace_1446,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1446,
@@ -15319,7 +15319,7 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1446 = rt::guard(&raw mut gtest_trace_1446);
+                                    let _gtest_trace_1446 = rt::guard(gtest_trace_1446);
                                     while !rhs_done {
                                         let p0 = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut shift_bits_i: usize = 1;
@@ -15329,15 +15329,15 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                                 let shift_bits = shift_bits_i;
                                                 while !shift_bits_done {
                                                     {
-                                                        let mut gtest_trace_1448 = rt::room!(ScopedTrace);
+                                                        rt::local!(gtest_trace_1448, ScopedTrace);
                                                         {
                                                             rt::temp!(t_3, Message);
-                                                            ScopedTrace::ctor_Message(&raw mut gtest_trace_1448, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1448, Message::op_shl_usize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2({
+                                                            ScopedTrace::ctor_Message(gtest_trace_1448, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1448, Message::op_shl_usize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
                                                             }, c"shift_bits".as_ptr() as *const [i8; 11]), c" = ".as_ptr() as *const [i8; 4]), shift_bits));
                                                         }
-                                                        let _gtest_trace_1448 = rt::guard(&raw mut gtest_trace_1448);
+                                                        let _gtest_trace_1448 = rt::guard(gtest_trace_1448);
                                                         while !shift_bits_done {
                                                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                                 GraphTest::graph(this as *mut GraphTest),
@@ -15622,11 +15622,11 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
             let mut k1_done: bool = false;
             while !k1_done {
                 {
-                    let mut gtest_trace_1482 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1482, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1482,
+                            gtest_trace_1482,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1482,
                             Message::op_shl_isize(
@@ -15644,17 +15644,17 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1482 = rt::guard(&raw mut gtest_trace_1482);
+                    let _gtest_trace_1482 = rt::guard(gtest_trace_1482);
                     while !k1_done {
                         for k2 in rt::values_in(kInt64Values.p()) {
                             let mut k2_done: bool = false;
                             while !k2_done {
                                 {
-                                    let mut gtest_trace_1483 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1483, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1483,
+                                            gtest_trace_1483,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1483,
@@ -15673,7 +15673,7 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1483 = rt::guard(&raw mut gtest_trace_1483);
+                                    let _gtest_trace_1483 = rt::guard(gtest_trace_1483);
                                     while !k2_done {
                                         let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -15834,11 +15834,11 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
             let mut mask_done: bool = false;
             while !mask_done {
                 {
-                    let mut gtest_trace_1500 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1500, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1500,
+                            gtest_trace_1500,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1500,
                             Message::op_shl_u32(
@@ -15856,7 +15856,7 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1500 = rt::guard(&raw mut gtest_trace_1500);
+                    let _gtest_trace_1500 = rt::guard(gtest_trace_1500);
                     while !mask_done {
                         let mut shift_bits_i: u32 = 1;
                         while shift_bits_i <= 31 {
@@ -15865,11 +15865,11 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                                 let shift_bits = shift_bits_i;
                                 while !shift_bits_done {
                                     {
-                                        let mut gtest_trace_1501 = rt::room!(ScopedTrace);
+                                        rt::local!(gtest_trace_1501, ScopedTrace);
                                         {
                                             rt::temp!(t_2, Message);
                                             ScopedTrace::ctor_Message(
-                                                &raw mut gtest_trace_1501,
+                                                gtest_trace_1501,
                                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 1501,
@@ -15888,7 +15888,7 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                                                 ),
                                             );
                                         }
-                                        let _gtest_trace_1501 = rt::guard(&raw mut gtest_trace_1501);
+                                        let _gtest_trace_1501 = rt::guard(gtest_trace_1501);
                                         while !shift_bits_done {
                                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                 GraphTest::graph(this as *mut GraphTest),
@@ -16148,11 +16148,11 @@ impl MachineOperatorReducerTest_Int32SubWithConstant_Test {
             let mut k_done: bool = false;
             while !k_done {
                 {
-                    let mut gtest_trace_1533 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1533, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1533,
+                            gtest_trace_1533,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1533,
                             Message::op_shl_i32(
@@ -16170,7 +16170,7 @@ impl MachineOperatorReducerTest_Int32SubWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1533 = rt::guard(&raw mut gtest_trace_1533);
+                    let _gtest_trace_1533 = rt::guard(gtest_trace_1533);
                     while !k_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -16949,11 +16949,11 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1590 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1590, ScopedTrace);
                         {
                             rt::temp!(t_67, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1590,
+                                gtest_trace_1590,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1590,
                                 Message::op_shl_i32(
@@ -16971,7 +16971,7 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1590 = rt::guard(&raw mut gtest_trace_1590);
+                        let _gtest_trace_1590 = rt::guard(gtest_trace_1590);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -17119,11 +17119,11 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1602 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1602, ScopedTrace);
                         {
                             rt::temp!(t_88, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1602,
+                                gtest_trace_1602,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1602,
                                 Message::op_shl_i32(
@@ -17141,7 +17141,7 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1602 = rt::guard(&raw mut gtest_trace_1602);
+                        let _gtest_trace_1602 = rt::guard(gtest_trace_1602);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -17302,11 +17302,11 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
             let mut divisor_done: bool = false;
             while !divisor_done {
                 {
-                    let mut gtest_trace_1617 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1617, ScopedTrace);
                     {
                         rt::temp!(t_112, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1617,
+                            gtest_trace_1617,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1617,
                             Message::op_shl_i32(
@@ -17324,7 +17324,7 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1617 = rt::guard(&raw mut gtest_trace_1617);
+                    let _gtest_trace_1617 = rt::guard(gtest_trace_1617);
                     while !divisor_done {
                         'next: {
                             if divisor < 0 {
@@ -18154,11 +18154,11 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1675 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1675, ScopedTrace);
                         {
                             rt::temp!(t_67, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1675,
+                                gtest_trace_1675,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1675,
                                 Message::op_shl_isize(
@@ -18176,7 +18176,7 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1675 = rt::guard(&raw mut gtest_trace_1675);
+                        let _gtest_trace_1675 = rt::guard(gtest_trace_1675);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -18324,11 +18324,11 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1687 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1687, ScopedTrace);
                         {
                             rt::temp!(t_88, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1687,
+                                gtest_trace_1687,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1687,
                                 Message::op_shl_isize(
@@ -18346,7 +18346,7 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1687 = rt::guard(&raw mut gtest_trace_1687);
+                        let _gtest_trace_1687 = rt::guard(gtest_trace_1687);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -18507,11 +18507,11 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
             let mut divisor_done: bool = false;
             while !divisor_done {
                 {
-                    let mut gtest_trace_1702 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1702, ScopedTrace);
                     {
                         rt::temp!(t_112, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1702,
+                            gtest_trace_1702,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1702,
                             Message::op_shl_isize(
@@ -18529,7 +18529,7 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1702 = rt::guard(&raw mut gtest_trace_1702);
+                    let _gtest_trace_1702 = rt::guard(gtest_trace_1702);
                     while !divisor_done {
                         'next: {
                             if divisor < 0 {
@@ -19292,11 +19292,11 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_1756 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1756, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1756,
+                            gtest_trace_1756,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1756,
                             Message::op_shl_u32(
@@ -19314,17 +19314,17 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1756 = rt::guard(&raw mut gtest_trace_1756);
+                    let _gtest_trace_1756 = rt::guard(gtest_trace_1756);
                     while !dividend_done {
                         for divisor in rt::values_in(kUint32Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_1757 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1757, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1757,
+                                            gtest_trace_1757,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1757,
@@ -19343,7 +19343,7 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1757 = rt::guard(&raw mut gtest_trace_1757);
+                                    let _gtest_trace_1757 = rt::guard(gtest_trace_1757);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -19435,11 +19435,11 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1767 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1767, ScopedTrace);
                         {
                             rt::temp!(t_41, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1767,
+                                gtest_trace_1767,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1767,
                                 Message::op_shl_u32(
@@ -19457,7 +19457,7 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1767 = rt::guard(&raw mut gtest_trace_1767);
+                        let _gtest_trace_1767 = rt::guard(gtest_trace_1767);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -19907,11 +19907,11 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_1797 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1797, ScopedTrace);
                     {
                         rt::temp!(t_28, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1797,
+                            gtest_trace_1797,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1797,
                             Message::op_shl_usize(
@@ -19929,17 +19929,17 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1797 = rt::guard(&raw mut gtest_trace_1797);
+                    let _gtest_trace_1797 = rt::guard(gtest_trace_1797);
                     while !dividend_done {
                         for divisor in rt::values_in(kUint64Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_1798 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1798, ScopedTrace);
                                     {
                                         rt::temp!(t_29, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1798,
+                                            gtest_trace_1798,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1798,
@@ -19958,7 +19958,7 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1798 = rt::guard(&raw mut gtest_trace_1798);
+                                    let _gtest_trace_1798 = rt::guard(gtest_trace_1798);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -20050,11 +20050,11 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1808 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1808, ScopedTrace);
                         {
                             rt::temp!(t_41, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1808,
+                                gtest_trace_1808,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1808,
                                 Message::op_shl_usize(
@@ -20072,7 +20072,7 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1808 = rt::guard(&raw mut gtest_trace_1808);
+                        let _gtest_trace_1808 = rt::guard(gtest_trace_1808);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -20839,11 +20839,11 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_1857 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1857, ScopedTrace);
                     {
                         rt::temp!(t_41, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1857,
+                            gtest_trace_1857,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1857,
                             Message::op_shl_i32(
@@ -20861,17 +20861,17 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1857 = rt::guard(&raw mut gtest_trace_1857);
+                    let _gtest_trace_1857 = rt::guard(gtest_trace_1857);
                     while !dividend_done {
                         for divisor in rt::values_in(kInt32Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_1858 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1858, ScopedTrace);
                                     {
                                         rt::temp!(t_42, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1858,
+                                            gtest_trace_1858,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1858,
@@ -20890,7 +20890,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1858 = rt::guard(&raw mut gtest_trace_1858);
+                                    let _gtest_trace_1858 = rt::guard(gtest_trace_1858);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -20975,11 +20975,11 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1867 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1867, ScopedTrace);
                         {
                             rt::temp!(t_53, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1867,
+                                gtest_trace_1867,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1867,
                                 Message::op_shl_i32(
@@ -20997,7 +20997,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1867 = rt::guard(&raw mut gtest_trace_1867);
+                        let _gtest_trace_1867 = rt::guard(gtest_trace_1867);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -21258,11 +21258,11 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1886 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1886, ScopedTrace);
                         {
                             rt::temp!(t_93, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1886,
+                                gtest_trace_1886,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1886,
                                 Message::op_shl_i32(
@@ -21280,7 +21280,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1886 = rt::guard(&raw mut gtest_trace_1886);
+                        let _gtest_trace_1886 = rt::guard(gtest_trace_1886);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -21538,11 +21538,11 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
             let mut divisor_done: bool = false;
             while !divisor_done {
                 {
-                    let mut gtest_trace_1905 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1905, ScopedTrace);
                     {
                         rt::temp!(t_133, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1905,
+                            gtest_trace_1905,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1905,
                             Message::op_shl_i32(
@@ -21560,7 +21560,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1905 = rt::guard(&raw mut gtest_trace_1905);
+                    let _gtest_trace_1905 = rt::guard(gtest_trace_1905);
                     while !divisor_done {
                         'next: {
                             if divisor == 0 || IsPowerOfTwo_u32(Abs_i32(divisor)) {
@@ -22131,11 +22131,11 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_1942 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1942, ScopedTrace);
                     {
                         rt::temp!(t_41, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1942,
+                            gtest_trace_1942,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1942,
                             Message::op_shl_isize(
@@ -22153,17 +22153,17 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1942 = rt::guard(&raw mut gtest_trace_1942);
+                    let _gtest_trace_1942 = rt::guard(gtest_trace_1942);
                     while !dividend_done {
                         for divisor in rt::values_in(kInt64Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_1943 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1943, ScopedTrace);
                                     {
                                         rt::temp!(t_42, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1943,
+                                            gtest_trace_1943,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             1943,
@@ -22182,7 +22182,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1943 = rt::guard(&raw mut gtest_trace_1943);
+                                    let _gtest_trace_1943 = rt::guard(gtest_trace_1943);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -22267,11 +22267,11 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1952 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1952, ScopedTrace);
                         {
                             rt::temp!(t_53, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1952,
+                                gtest_trace_1952,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1952,
                                 Message::op_shl_isize(
@@ -22289,7 +22289,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1952 = rt::guard(&raw mut gtest_trace_1952);
+                        let _gtest_trace_1952 = rt::guard(gtest_trace_1952);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -22550,11 +22550,11 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_1971 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_1971, ScopedTrace);
                         {
                             rt::temp!(t_93, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_1971,
+                                gtest_trace_1971,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 1971,
                                 Message::op_shl_isize(
@@ -22572,7 +22572,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_1971 = rt::guard(&raw mut gtest_trace_1971);
+                        let _gtest_trace_1971 = rt::guard(gtest_trace_1971);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -22830,11 +22830,11 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
             let mut divisor_done: bool = false;
             while !divisor_done {
                 {
-                    let mut gtest_trace_1990 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1990, ScopedTrace);
                     {
                         rt::temp!(t_133, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1990,
+                            gtest_trace_1990,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             1990,
                             Message::op_shl_isize(
@@ -22852,7 +22852,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1990 = rt::guard(&raw mut gtest_trace_1990);
+                    let _gtest_trace_1990 = rt::guard(gtest_trace_1990);
                     while !divisor_done {
                         'next: {
                             if divisor == 0 || IsPowerOfTwo_usize(Abs_isize(divisor)) {
@@ -23526,11 +23526,11 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_2032 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2032, ScopedTrace);
                     {
                         rt::temp!(t_31, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2032,
+                            gtest_trace_2032,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2032,
                             Message::op_shl_u32(
@@ -23548,17 +23548,17 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2032 = rt::guard(&raw mut gtest_trace_2032);
+                    let _gtest_trace_2032 = rt::guard(gtest_trace_2032);
                     while !dividend_done {
                         for divisor in rt::values_in(kUint32Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_2033 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2033, ScopedTrace);
                                     {
                                         rt::temp!(t_32, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2033,
+                                            gtest_trace_2033,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2033,
@@ -23577,7 +23577,7 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2033 = rt::guard(&raw mut gtest_trace_2033);
+                                    let _gtest_trace_2033 = rt::guard(gtest_trace_2033);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -23669,11 +23669,11 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_2043 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2043, ScopedTrace);
                         {
                             rt::temp!(t_44, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2043,
+                                gtest_trace_2043,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2043,
                                 Message::op_shl_u32(
@@ -23691,7 +23691,7 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2043 = rt::guard(&raw mut gtest_trace_2043);
+                        let _gtest_trace_2043 = rt::guard(gtest_trace_2043);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -24155,11 +24155,11 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
             let mut dividend_done: bool = false;
             while !dividend_done {
                 {
-                    let mut gtest_trace_2074 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2074, ScopedTrace);
                     {
                         rt::temp!(t_31, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2074,
+                            gtest_trace_2074,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2074,
                             Message::op_shl_usize(
@@ -24177,17 +24177,17 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2074 = rt::guard(&raw mut gtest_trace_2074);
+                    let _gtest_trace_2074 = rt::guard(gtest_trace_2074);
                     while !dividend_done {
                         for divisor in rt::values_in(kUint64Values.p()) {
                             let mut divisor_done: bool = false;
                             while !divisor_done {
                                 {
-                                    let mut gtest_trace_2075 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2075, ScopedTrace);
                                     {
                                         rt::temp!(t_32, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2075,
+                                            gtest_trace_2075,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2075,
@@ -24206,7 +24206,7 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2075 = rt::guard(&raw mut gtest_trace_2075);
+                                    let _gtest_trace_2075 = rt::guard(gtest_trace_2075);
                                     while !divisor_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -24298,11 +24298,11 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_2085 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2085, ScopedTrace);
                         {
                             rt::temp!(t_44, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2085,
+                                gtest_trace_2085,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2085,
                                 Message::op_shl_usize(
@@ -24320,7 +24320,7 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2085 = rt::guard(&raw mut gtest_trace_2085);
+                        let _gtest_trace_2085 = rt::guard(gtest_trace_2085);
                         while !shift_done {
                             let r = MachineOperatorReducerTest::Reduce(
                                 this as *mut MachineOperatorReducerTest,
@@ -26705,11 +26705,11 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2232 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2232, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2232,
+                            gtest_trace_2232,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2232,
                             Message::op_shl_i32(
@@ -26727,18 +26727,18 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2232 = rt::guard(&raw mut gtest_trace_2232);
+                    let _gtest_trace_2232 = rt::guard(gtest_trace_2232);
                     while !x_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         for y in rt::values_in(kInt32Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_2234 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2234, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2234,
+                                            gtest_trace_2234,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2234,
@@ -26757,7 +26757,7 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2234 = rt::guard(&raw mut gtest_trace_2234);
+                                    let _gtest_trace_2234 = rt::guard(gtest_trace_2234);
                                     while !y_done {
                                         let mut z: i32 = 0;
                                         let add = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -27294,11 +27294,11 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2276 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2276, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2276,
+                            gtest_trace_2276,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2276,
                             Message::op_shl_i32(
@@ -27316,18 +27316,18 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2276 = rt::guard(&raw mut gtest_trace_2276);
+                    let _gtest_trace_2276 = rt::guard(gtest_trace_2276);
                     while !x_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         for y in rt::values_in(kInt32Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_2278 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2278, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2278,
+                                            gtest_trace_2278,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2278,
@@ -27346,7 +27346,7 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2278 = rt::guard(&raw mut gtest_trace_2278);
+                                    let _gtest_trace_2278 = rt::guard(gtest_trace_2278);
                                     while !y_done {
                                         let mut z: i32 = 0;
                                         let add = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -29101,11 +29101,11 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2405 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2405, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2405,
+                            gtest_trace_2405,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2405,
                             Message::op_shl_i32(
@@ -29123,18 +29123,18 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2405 = rt::guard(&raw mut gtest_trace_2405);
+                    let _gtest_trace_2405 = rt::guard(gtest_trace_2405);
                     while !x_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         for y in rt::values_in(kInt32Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_2407 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2407, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2407,
+                                            gtest_trace_2407,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2407,
@@ -29153,7 +29153,7 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2407 = rt::guard(&raw mut gtest_trace_2407);
+                                    let _gtest_trace_2407 = rt::guard(gtest_trace_2407);
                                     while !y_done {
                                         let mut z: i32 = 0;
                                         let mul = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -30527,11 +30527,11 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2503 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2503, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2503,
+                            gtest_trace_2503,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2503,
                             Message::op_shl_isize(
@@ -30549,17 +30549,17 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2503 = rt::guard(&raw mut gtest_trace_2503);
+                    let _gtest_trace_2503 = rt::guard(gtest_trace_2503);
                     while !x_done {
                         for y in rt::values_in(kInt64Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_2504 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2504, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2504,
+                                            gtest_trace_2504,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2504,
@@ -30578,7 +30578,7 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2504 = rt::guard(&raw mut gtest_trace_2504);
+                                    let _gtest_trace_2504 = rt::guard(gtest_trace_2504);
                                     while !y_done {
                                         let mul = TFGraph::NewNode_Node_ptr_Node_ptr(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -30762,11 +30762,11 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2521 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2521, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2521,
+                            gtest_trace_2521,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2521,
                             Message::op_shl_i32(
@@ -30784,7 +30784,7 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2521 = rt::guard(&raw mut gtest_trace_2521);
+                    let _gtest_trace_2521 = rt::guard(gtest_trace_2521);
                     while !x_done {
                         let word32_or = TFGraph::NewNode_Node_ptr_Node_ptr(
                             GraphTest::graph(this as *mut GraphTest),
@@ -31005,11 +31005,11 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                 let shift0 = shift0_i;
                 while !shift0_done {
                     {
-                        let mut gtest_trace_2539 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2539, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2539,
+                                gtest_trace_2539,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2539,
                                 Message::op_shl_i32(
@@ -31027,7 +31027,7 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2539 = rt::guard(&raw mut gtest_trace_2539);
+                        let _gtest_trace_2539 = rt::guard(gtest_trace_2539);
                         while !shift0_done {
                             let mut shift1_i: i32 = 1;
                             while shift1_i <= 3 {
@@ -31036,15 +31036,15 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                                     let shift1 = shift1_i;
                                     while !shift1_done {
                                         {
-                                            let mut gtest_trace_2540 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2540, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2540, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2540, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
+                                                ScopedTrace::ctor_Message(gtest_trace_2540, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2540, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
                                             }
-                                            let _gtest_trace_2540 = rt::guard(&raw mut gtest_trace_2540);
+                                            let _gtest_trace_2540 = rt::guard(gtest_trace_2540);
                                             while !shift1_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -31289,11 +31289,11 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_2564 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2564, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2564,
+                                gtest_trace_2564,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2564,
                                 Message::op_shl_u32(
@@ -31311,7 +31311,7 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2564 = rt::guard(&raw mut gtest_trace_2564);
+                        let _gtest_trace_2564 = rt::guard(gtest_trace_2564);
                         while !shift_done {
                             let limit = kMaxInt.wrapping_shr(shift).wrapping_sub(1) as u32;
                             let node = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -31521,11 +31521,11 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                 let shift0 = shift0_i;
                 while !shift0_done {
                     {
-                        let mut gtest_trace_2582 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2582, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2582,
+                                gtest_trace_2582,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2582,
                                 Message::op_shl_i32(
@@ -31543,7 +31543,7 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2582 = rt::guard(&raw mut gtest_trace_2582);
+                        let _gtest_trace_2582 = rt::guard(gtest_trace_2582);
                         while !shift0_done {
                             let mut shift1_i: i32 = 1;
                             while shift1_i <= 3 {
@@ -31552,15 +31552,15 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                                     let shift1 = shift1_i;
                                     while !shift1_done {
                                         {
-                                            let mut gtest_trace_2583 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2583, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2583, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2583, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
+                                                ScopedTrace::ctor_Message(gtest_trace_2583, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2583, Message::op_shl_i32(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
                                             }
-                                            let _gtest_trace_2583 = rt::guard(&raw mut gtest_trace_2583);
+                                            let _gtest_trace_2583 = rt::guard(gtest_trace_2583);
                                             while !shift1_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -31808,11 +31808,11 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                 let shift0 = shift0_i;
                 while !shift0_done {
                     {
-                        let mut gtest_trace_2608 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2608, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2608,
+                                gtest_trace_2608,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2608,
                                 Message::op_shl_isize(
@@ -31830,7 +31830,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2608 = rt::guard(&raw mut gtest_trace_2608);
+                        let _gtest_trace_2608 = rt::guard(gtest_trace_2608);
                         while !shift0_done {
                             let mut shift1_i: isize = 1;
                             while shift1_i <= 3 {
@@ -31839,15 +31839,15 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                                     let shift1 = shift1_i;
                                     while !shift1_done {
                                         {
-                                            let mut gtest_trace_2609 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2609, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2609, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2609, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
+                                                ScopedTrace::ctor_Message(gtest_trace_2609, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2609, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
                                             }
-                                            let _gtest_trace_2609 = rt::guard(&raw mut gtest_trace_2609);
+                                            let _gtest_trace_2609 = rt::guard(gtest_trace_2609);
                                             while !shift1_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -32094,11 +32094,11 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_2630 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2630, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2630,
+                                gtest_trace_2630,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2630,
                                 Message::op_shl_isize(
@@ -32116,7 +32116,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2630 = rt::guard(&raw mut gtest_trace_2630);
+                        let _gtest_trace_2630 = rt::guard(gtest_trace_2630);
                         while !shift_done {
                             let mut rhs_i: isize = 1;
                             while rhs_i <= 3 {
@@ -32125,15 +32125,15 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                                     let rhs = rhs_i;
                                     while !rhs_done {
                                         {
-                                            let mut gtest_trace_2631 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2631, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2631, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2631, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
+                                                ScopedTrace::ctor_Message(gtest_trace_2631, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2631, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"rhs".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), rhs));
                                             }
-                                            let _gtest_trace_2631 = rt::guard(&raw mut gtest_trace_2631);
+                                            let _gtest_trace_2631 = rt::guard(gtest_trace_2631);
                                             while !rhs_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -32356,11 +32356,11 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
             let mut k1_done: bool = false;
             while !k1_done {
                 {
-                    let mut gtest_trace_2651 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2651, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2651,
+                            gtest_trace_2651,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2651,
                             Message::op_shl_usize(
@@ -32378,17 +32378,17 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2651 = rt::guard(&raw mut gtest_trace_2651);
+                    let _gtest_trace_2651 = rt::guard(gtest_trace_2651);
                     while !k1_done {
                         for k2 in rt::values_in(kUint64Values.p()) {
                             let mut k2_done: bool = false;
                             while !k2_done {
                                 {
-                                    let mut gtest_trace_2652 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2652, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2652,
+                                            gtest_trace_2652,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2652,
@@ -32407,7 +32407,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2652 = rt::guard(&raw mut gtest_trace_2652);
+                                    let _gtest_trace_2652 = rt::guard(gtest_trace_2652);
                                     while !k2_done {
                                         let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -32569,11 +32569,11 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
             let mut k1_done: bool = false;
             while !k1_done {
                 {
-                    let mut gtest_trace_2668 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2668, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2668,
+                            gtest_trace_2668,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2668,
                             Message::op_shl_usize(
@@ -32591,17 +32591,17 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                             ),
                         );
                     }
-                    let _gtest_trace_2668 = rt::guard(&raw mut gtest_trace_2668);
+                    let _gtest_trace_2668 = rt::guard(gtest_trace_2668);
                     while !k1_done {
                         for k2 in rt::values_in(kUint64Values.p()) {
                             let mut k2_done: bool = false;
                             while !k2_done {
                                 {
-                                    let mut gtest_trace_2669 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2669, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2669,
+                                            gtest_trace_2669,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2669,
@@ -32620,7 +32620,7 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2669 = rt::guard(&raw mut gtest_trace_2669);
+                                    let _gtest_trace_2669 = rt::guard(gtest_trace_2669);
                                     while !k2_done {
                                         let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                             GraphTest::graph(this as *mut GraphTest),
@@ -32835,11 +32835,11 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                 let shift0 = shift0_i;
                 while !shift0_done {
                     {
-                        let mut gtest_trace_2695 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2695, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2695,
+                                gtest_trace_2695,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2695,
                                 Message::op_shl_isize(
@@ -32857,7 +32857,7 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2695 = rt::guard(&raw mut gtest_trace_2695);
+                        let _gtest_trace_2695 = rt::guard(gtest_trace_2695);
                         while !shift0_done {
                             let mut shift1_i: isize = 1;
                             while shift1_i <= 3 {
@@ -32866,15 +32866,15 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                                     let shift1 = shift1_i;
                                     while !shift1_done {
                                         {
-                                            let mut gtest_trace_2696 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2696, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2696, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2696, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
+                                                ScopedTrace::ctor_Message(gtest_trace_2696, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2696, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
                                             }
-                                            let _gtest_trace_2696 = rt::guard(&raw mut gtest_trace_2696);
+                                            let _gtest_trace_2696 = rt::guard(gtest_trace_2696);
                                             while !shift1_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -33120,11 +33120,11 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                 let shift = shift_i;
                 while !shift_done {
                     {
-                        let mut gtest_trace_2717 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2717, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2717,
+                                gtest_trace_2717,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2717,
                                 Message::op_shl_isize(
@@ -33142,7 +33142,7 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2717 = rt::guard(&raw mut gtest_trace_2717);
+                        let _gtest_trace_2717 = rt::guard(gtest_trace_2717);
                         while !shift_done {
                             let mut rhs_i: isize = 1;
                             while rhs_i <= 3 {
@@ -33151,15 +33151,15 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                                     let rhs = rhs_i;
                                     while !rhs_done {
                                         {
-                                            let mut gtest_trace_2718 = rt::room!(ScopedTrace);
+                                            rt::local!(gtest_trace_2718, ScopedTrace);
                                             {
                                                 rt::temp!(t_2, Message);
-                                                ScopedTrace::ctor_Message(&raw mut gtest_trace_2718, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2718, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
+                                                ScopedTrace::ctor_Message(gtest_trace_2718, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2718, Message::op_shl_isize(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
                                                 }, c"rhs".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), rhs));
                                             }
-                                            let _gtest_trace_2718 = rt::guard(&raw mut gtest_trace_2718);
+                                            let _gtest_trace_2718 = rt::guard(gtest_trace_2718);
                                             while !rhs_done {
                                                 let node = TFGraph::NewNode_Node_ptr_Node_ptr(
                                                     GraphTest::graph(this as *mut GraphTest),
@@ -34542,11 +34542,11 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                 let exponent = exponent_i;
                 while !exponent_done {
                     {
-                        let mut gtest_trace_2807 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_2807, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_2807,
+                                gtest_trace_2807,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 2807,
                                 Message::op_shl_usize(
@@ -34564,7 +34564,7 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_2807 = rt::guard(&raw mut gtest_trace_2807);
+                        let _gtest_trace_2807 = rt::guard(gtest_trace_2807);
                         while !exponent_done {
                             'next: {
                                 let divisor =
@@ -34772,11 +34772,11 @@ impl MachineOperatorReducerTest_Float64AcosWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2824 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2824, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2824,
+                            gtest_trace_2824,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2824,
                             Message::op_shl_f64(
@@ -34794,7 +34794,7 @@ impl MachineOperatorReducerTest_Float64AcosWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2824 = rt::guard(&raw mut gtest_trace_2824);
+                    let _gtest_trace_2824 = rt::guard(gtest_trace_2824);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -34997,11 +34997,11 @@ impl MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2838 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2838, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2838,
+                            gtest_trace_2838,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2838,
                             Message::op_shl_f64(
@@ -35019,7 +35019,7 @@ impl MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2838 = rt::guard(&raw mut gtest_trace_2838);
+                    let _gtest_trace_2838 = rt::guard(gtest_trace_2838);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -35222,11 +35222,11 @@ impl MachineOperatorReducerTest_Float64AsinWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2852 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2852, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2852,
+                            gtest_trace_2852,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2852,
                             Message::op_shl_f64(
@@ -35244,7 +35244,7 @@ impl MachineOperatorReducerTest_Float64AsinWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2852 = rt::guard(&raw mut gtest_trace_2852);
+                    let _gtest_trace_2852 = rt::guard(gtest_trace_2852);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -35447,11 +35447,11 @@ impl MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2866 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2866, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2866,
+                            gtest_trace_2866,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2866,
                             Message::op_shl_f64(
@@ -35469,7 +35469,7 @@ impl MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2866 = rt::guard(&raw mut gtest_trace_2866);
+                    let _gtest_trace_2866 = rt::guard(gtest_trace_2866);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -35672,11 +35672,11 @@ impl MachineOperatorReducerTest_Float64AtanWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2880 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2880, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2880,
+                            gtest_trace_2880,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2880,
                             Message::op_shl_f64(
@@ -35694,7 +35694,7 @@ impl MachineOperatorReducerTest_Float64AtanWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2880 = rt::guard(&raw mut gtest_trace_2880);
+                    let _gtest_trace_2880 = rt::guard(gtest_trace_2880);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -35897,11 +35897,11 @@ impl MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2894 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2894, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2894,
+                            gtest_trace_2894,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2894,
                             Message::op_shl_f64(
@@ -35919,7 +35919,7 @@ impl MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2894 = rt::guard(&raw mut gtest_trace_2894);
+                    let _gtest_trace_2894 = rt::guard(gtest_trace_2894);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -36122,11 +36122,11 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
             let mut y_done: bool = false;
             while !y_done {
                 {
-                    let mut gtest_trace_2908 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2908, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2908,
+                            gtest_trace_2908,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2908,
                             Message::op_shl_f64(
@@ -36144,17 +36144,17 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2908 = rt::guard(&raw mut gtest_trace_2908);
+                    let _gtest_trace_2908 = rt::guard(gtest_trace_2908);
                     while !y_done {
                         for x in rt::values_in(kFloat64Values.p()) {
                             let mut x_done: bool = false;
                             while !x_done {
                                 {
-                                    let mut gtest_trace_2909 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_2909, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_2909,
+                                            gtest_trace_2909,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             2909,
@@ -36173,7 +36173,7 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_2909 = rt::guard(&raw mut gtest_trace_2909);
+                                    let _gtest_trace_2909 = rt::guard(gtest_trace_2909);
                                     while !x_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -36643,11 +36643,11 @@ impl MachineOperatorReducerTest_Float64CosWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2942 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2942, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2942,
+                            gtest_trace_2942,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2942,
                             Message::op_shl_f64(
@@ -36665,7 +36665,7 @@ impl MachineOperatorReducerTest_Float64CosWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2942 = rt::guard(&raw mut gtest_trace_2942);
+                    let _gtest_trace_2942 = rt::guard(gtest_trace_2942);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -36868,11 +36868,11 @@ impl MachineOperatorReducerTest_Float64CoshWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2955 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2955, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2955,
+                            gtest_trace_2955,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2955,
                             Message::op_shl_f64(
@@ -36890,7 +36890,7 @@ impl MachineOperatorReducerTest_Float64CoshWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2955 = rt::guard(&raw mut gtest_trace_2955);
+                    let _gtest_trace_2955 = rt::guard(gtest_trace_2955);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -37093,11 +37093,11 @@ impl MachineOperatorReducerTest_Float64ExpWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2969 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2969, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2969,
+                            gtest_trace_2969,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2969,
                             Message::op_shl_f64(
@@ -37115,7 +37115,7 @@ impl MachineOperatorReducerTest_Float64ExpWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2969 = rt::guard(&raw mut gtest_trace_2969);
+                    let _gtest_trace_2969 = rt::guard(gtest_trace_2969);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -37318,11 +37318,11 @@ impl MachineOperatorReducerTest_Float64LogWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2982 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2982, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2982,
+                            gtest_trace_2982,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2982,
                             Message::op_shl_f64(
@@ -37340,7 +37340,7 @@ impl MachineOperatorReducerTest_Float64LogWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2982 = rt::guard(&raw mut gtest_trace_2982);
+                    let _gtest_trace_2982 = rt::guard(gtest_trace_2982);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -37543,11 +37543,11 @@ impl MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_2995 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2995, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_2995,
+                            gtest_trace_2995,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             2995,
                             Message::op_shl_f64(
@@ -37565,7 +37565,7 @@ impl MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_2995 = rt::guard(&raw mut gtest_trace_2995);
+                    let _gtest_trace_2995 = rt::guard(gtest_trace_2995);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -37768,11 +37768,11 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3009 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3009, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3009,
+                            gtest_trace_3009,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3009,
                             Message::op_shl_f64(
@@ -37790,17 +37790,17 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3009 = rt::guard(&raw mut gtest_trace_3009);
+                    let _gtest_trace_3009 = rt::guard(gtest_trace_3009);
                     while !x_done {
                         for y in rt::values_in(kFloat64Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3010 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3010, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3010,
+                                            gtest_trace_3010,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3010,
@@ -37819,7 +37819,7 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3010 = rt::guard(&raw mut gtest_trace_3010);
+                                    let _gtest_trace_3010 = rt::guard(gtest_trace_3010);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -38281,11 +38281,11 @@ impl MachineOperatorReducerTest_Float64SinWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3040 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3040, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3040,
+                            gtest_trace_3040,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3040,
                             Message::op_shl_f64(
@@ -38303,7 +38303,7 @@ impl MachineOperatorReducerTest_Float64SinWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3040 = rt::guard(&raw mut gtest_trace_3040);
+                    let _gtest_trace_3040 = rt::guard(gtest_trace_3040);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -38506,11 +38506,11 @@ impl MachineOperatorReducerTest_Float64SinhWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3053 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3053, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3053,
+                            gtest_trace_3053,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3053,
                             Message::op_shl_f64(
@@ -38528,7 +38528,7 @@ impl MachineOperatorReducerTest_Float64SinhWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3053 = rt::guard(&raw mut gtest_trace_3053);
+                    let _gtest_trace_3053 = rt::guard(gtest_trace_3053);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -38731,11 +38731,11 @@ impl MachineOperatorReducerTest_Float64TanWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3067 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3067, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3067,
+                            gtest_trace_3067,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3067,
                             Message::op_shl_f64(
@@ -38753,7 +38753,7 @@ impl MachineOperatorReducerTest_Float64TanWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3067 = rt::guard(&raw mut gtest_trace_3067);
+                    let _gtest_trace_3067 = rt::guard(gtest_trace_3067);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -38956,11 +38956,11 @@ impl MachineOperatorReducerTest_Float64TanhWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3080 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3080, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3080,
+                            gtest_trace_3080,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3080,
                             Message::op_shl_f64(
@@ -38978,7 +38978,7 @@ impl MachineOperatorReducerTest_Float64TanhWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3080 = rt::guard(&raw mut gtest_trace_3080);
+                    let _gtest_trace_3080 = rt::guard(gtest_trace_3080);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -39182,11 +39182,11 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3094 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3094, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3094,
+                            gtest_trace_3094,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3094,
                             Message::op_shl_f64(
@@ -39204,17 +39204,17 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3094 = rt::guard(&raw mut gtest_trace_3094);
+                    let _gtest_trace_3094 = rt::guard(gtest_trace_3094);
                     while !x_done {
                         for y in rt::values_in(kUint32Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3095 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3095, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3095,
+                                            gtest_trace_3095,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3095,
@@ -39233,7 +39233,7 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3095 = rt::guard(&raw mut gtest_trace_3095);
+                                    let _gtest_trace_3095 = rt::guard(gtest_trace_3095);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -39429,11 +39429,11 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3115 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3115, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3115,
+                            gtest_trace_3115,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3115,
                             Message::op_shl_f64(
@@ -39451,17 +39451,17 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3115 = rt::guard(&raw mut gtest_trace_3115);
+                    let _gtest_trace_3115 = rt::guard(gtest_trace_3115);
                     while !x_done {
                         for y in rt::values_in(kUint32Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3116 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3116, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3116,
+                                            gtest_trace_3116,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3116,
@@ -39480,7 +39480,7 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3116 = rt::guard(&raw mut gtest_trace_3116);
+                                    let _gtest_trace_3116 = rt::guard(gtest_trace_3116);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -39674,11 +39674,11 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3134 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3134, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3134,
+                            gtest_trace_3134,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3134,
                             Message::op_shl_f64(
@@ -39696,17 +39696,17 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3134 = rt::guard(&raw mut gtest_trace_3134);
+                    let _gtest_trace_3134 = rt::guard(gtest_trace_3134);
                     while !x_done {
                         for y in rt::values_in(kFloat64Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3135 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3135, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3135,
+                                            gtest_trace_3135,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3135,
@@ -39725,7 +39725,7 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3135 = rt::guard(&raw mut gtest_trace_3135);
+                                    let _gtest_trace_3135 = rt::guard(gtest_trace_3135);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -40121,11 +40121,11 @@ impl MachineOperatorReducerTest_Float64EqualWithFloat32Constant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3158 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3158, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3158,
+                            gtest_trace_3158,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3158,
                             Message::op_shl_f32(
@@ -40143,7 +40143,7 @@ impl MachineOperatorReducerTest_Float64EqualWithFloat32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3158 = rt::guard(&raw mut gtest_trace_3158);
+                    let _gtest_trace_3158 = rt::guard(gtest_trace_3158);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -40361,11 +40361,11 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3173 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3173, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3173,
+                            gtest_trace_3173,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3173,
                             Message::op_shl_f64(
@@ -40383,17 +40383,17 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3173 = rt::guard(&raw mut gtest_trace_3173);
+                    let _gtest_trace_3173 = rt::guard(gtest_trace_3173);
                     while !x_done {
                         for y in rt::values_in(kFloat64Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3174 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3174, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3174,
+                                            gtest_trace_3174,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3174,
@@ -40412,7 +40412,7 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3174 = rt::guard(&raw mut gtest_trace_3174);
+                                    let _gtest_trace_3174 = rt::guard(gtest_trace_3174);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -40808,11 +40808,11 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3199 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3199, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3199,
+                            gtest_trace_3199,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3199,
                             Message::op_shl_f32(
@@ -40830,7 +40830,7 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3199 = rt::guard(&raw mut gtest_trace_3199);
+                    let _gtest_trace_3199 = rt::guard(gtest_trace_3199);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -40947,11 +40947,11 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3209 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3209, ScopedTrace);
                     {
                         rt::temp!(t_14, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3209,
+                            gtest_trace_3209,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3209,
                             Message::op_shl_f32(
@@ -40969,7 +40969,7 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3209 = rt::guard(&raw mut gtest_trace_3209);
+                    let _gtest_trace_3209 = rt::guard(gtest_trace_3209);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -41188,11 +41188,11 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3224 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3224, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3224,
+                            gtest_trace_3224,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3224,
                             Message::op_shl_f64(
@@ -41210,17 +41210,17 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3224 = rt::guard(&raw mut gtest_trace_3224);
+                    let _gtest_trace_3224 = rt::guard(gtest_trace_3224);
                     while !x_done {
                         for y in rt::values_in(kFloat64Values.p()) {
                             let mut y_done: bool = false;
                             while !y_done {
                                 {
-                                    let mut gtest_trace_3225 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_3225, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_3225,
+                                            gtest_trace_3225,
                                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             3225,
@@ -41239,7 +41239,7 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_3225 = rt::guard(&raw mut gtest_trace_3225);
+                                    let _gtest_trace_3225 = rt::guard(gtest_trace_3225);
                                     while !y_done {
                                         let r = MachineOperatorReducerTest::Reduce(
                                             this as *mut MachineOperatorReducerTest,
@@ -41636,11 +41636,11 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3251 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3251, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3251,
+                            gtest_trace_3251,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3251,
                             Message::op_shl_f32(
@@ -41658,7 +41658,7 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3251 = rt::guard(&raw mut gtest_trace_3251);
+                    let _gtest_trace_3251 = rt::guard(gtest_trace_3251);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -41775,11 +41775,11 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3262 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3262, ScopedTrace);
                     {
                         rt::temp!(t_14, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3262,
+                            gtest_trace_3262,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3262,
                             Message::op_shl_f32(
@@ -41797,7 +41797,7 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3262 = rt::guard(&raw mut gtest_trace_3262);
+                    let _gtest_trace_3262 = rt::guard(gtest_trace_3262);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -42017,11 +42017,11 @@ impl MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3278 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3278, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3278,
+                            gtest_trace_3278,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3278,
                             Message::op_shl_f64(
@@ -42039,7 +42039,7 @@ impl MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3278 = rt::guard(&raw mut gtest_trace_3278);
+                    let _gtest_trace_3278 = rt::guard(gtest_trace_3278);
                     while !x_done {
                         let r = MachineOperatorReducerTest::Reduce(
                             this as *mut MachineOperatorReducerTest,
@@ -42245,11 +42245,11 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3296 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3296, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3296,
+                            gtest_trace_3296,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3296,
                             Message::op_shl_u32(
@@ -42267,7 +42267,7 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3296 = rt::guard(&raw mut gtest_trace_3296);
+                    let _gtest_trace_3296 = rt::guard(gtest_trace_3296);
                     while !x_done {
                         let node = TFGraph::NewNode_Node_ptr_6ece(
                             GraphTest::graph(this as *mut GraphTest),
@@ -42514,11 +42514,11 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32SarAndWord32Shl_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_3318 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_3318, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_3318,
+                                gtest_trace_3318,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 3318,
                                 Message::op_shl_i32(
@@ -42536,7 +42536,7 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32SarAndWord32Shl_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_3318 = rt::guard(&raw mut gtest_trace_3318);
+                        let _gtest_trace_3318 = rt::guard(gtest_trace_3318);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_6ece(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -42772,11 +42772,11 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32And_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_3343 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3343, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3343,
+                            gtest_trace_3343,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3343,
                             Message::op_shl_u32(
@@ -42794,7 +42794,7 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32And_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3343 = rt::guard(&raw mut gtest_trace_3343);
+                    let _gtest_trace_3343 = rt::guard(gtest_trace_3343);
                     while !x_done {
                         let node = TFGraph::NewNode_Node_ptr_6ece(
                             GraphTest::graph(this as *mut GraphTest),
@@ -43041,11 +43041,11 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32SarAndWord32Shl_Test {
                 let x = x_i;
                 while !x_done {
                     {
-                        let mut gtest_trace_3366 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_3366, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_3366,
+                                gtest_trace_3366,
                                 c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                                 3366,
                                 Message::op_shl_i32(
@@ -43063,7 +43063,7 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32SarAndWord32Shl_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_3366 = rt::guard(&raw mut gtest_trace_3366);
+                        let _gtest_trace_3366 = rt::guard(gtest_trace_3366);
                         while !x_done {
                             let node = TFGraph::NewNode_Node_ptr_6ece(
                                 GraphTest::graph(this as *mut GraphTest),
@@ -43348,11 +43348,11 @@ impl MachineOperatorReducerTest_Select_Test {
             let mut op_done: bool = false;
             while !op_done {
                 {
-                    let mut gtest_trace_3393 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3393, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_3393,
+                            gtest_trace_3393,
                             c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(),
                             3393,
                             Message::op_shl_const_Operator(
@@ -43370,7 +43370,7 @@ impl MachineOperatorReducerTest_Select_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_3393 = rt::guard(&raw mut gtest_trace_3393);
+                    let _gtest_trace_3393 = rt::guard(gtest_trace_3393);
                     while !op_done {
                         let arg0 = GraphTest::Parameter(this as *mut GraphTest, 0);
                         let arg1 = GraphTest::Parameter(this as *mut GraphTest, 1);
@@ -43791,15 +43791,15 @@ impl ReducerTester {
     pub unsafe fn CheckFoldBinop_f64_Node_ptr(this: *mut Self, expect: f64, a: *mut Node, b: *mut Node) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, a, b);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpNEImpl_Node_ptr_Node_ptr(n, reduction.replacement());
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
@@ -43819,15 +43819,15 @@ impl ReducerTester {
     pub unsafe fn CheckFoldBinop_f32_Node_ptr(this: *mut Self, expect: f32, a: *mut Node, b: *mut Node) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, a, b);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpNEImpl_Node_ptr_Node_ptr(n, reduction.replacement());
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
@@ -43852,15 +43852,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, a, b);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpNEImpl_Node_ptr_Node_ptr(n, reduction.replacement());
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
@@ -43885,15 +43885,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, a, b);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpNEImpl_Node_ptr_Node_ptr(n, reduction.replacement());
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
@@ -43915,15 +43915,15 @@ impl ReducerTester {
     pub unsafe fn CheckBinop(this: *mut Self, expect: *mut Node, a: *mut Node, b: *mut Node) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, a, b);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(expect, reduction.replacement());
         rt::check!(_cmp, V8_Fatal, c"expect == reduction.replacement()");
@@ -43941,15 +43941,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, left, right);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(reduction.Changed(), V8_Fatal, c"reduction.Changed()");
         let _cmp = CmpEQImpl_1436((*this).binop, Node::op(reduction.replacement()));
         rt::check!(_cmp, V8_Fatal, c"binop == reduction.replacement()->op()");
@@ -43972,15 +43972,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, left, right);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let r = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let r = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(r.Changed(), V8_Fatal, c"r.Changed()");
         let _cmp = CmpEQImpl_u16_u16(Operator::opcode(op_expect), Operator::opcode(Node::op(r.replacement())));
         rt::check!(_cmp, V8_Fatal, c"op_expect->opcode() == r.replacement()->op()->opcode()");
@@ -44003,15 +44003,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, left, right);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let r = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let r = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(r.Changed(), V8_Fatal, c"r.Changed()");
         let _cmp = CmpEQImpl_u16_u16(Operator::opcode(op_expect), Operator::opcode(Node::op(r.replacement())));
         rt::check!(_cmp, V8_Fatal, c"op_expect->opcode() == r.replacement()->op()->opcode()");
@@ -44040,15 +44040,15 @@ impl ReducerTester {
     ) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
         let n = Self::CreateBinopNode(this, left, right);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let r = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let r = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(r.Changed(), V8_Fatal, c"r.Changed()");
         let _cmp = CmpEQImpl_u16_u16(Operator::opcode(op_expect), Operator::opcode(Node::op(r.replacement())));
         rt::check!(_cmp, V8_Fatal, c"op_expect->opcode() == r.replacement()->op()->opcode()");
@@ -44075,15 +44075,15 @@ impl ReducerTester {
         let k = Self::Constant_i32(this, constant);
         {
             let n = Self::CreateBinopNode(this, k, p);
-            let mut reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut reducer,
+                reducer,
                 &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
                 &raw mut (*this).jsgraph as *mut MachineGraph,
                 MachineOperatorReducer::kPropagateSignallingNan,
             );
-            let _reducer = rt::guard(&raw mut reducer);
-            let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+            let _reducer = rt::guard(reducer);
+            let reduction = MachineOperatorReducer::Reduce(reducer, n);
             rt::check!(
                 !reduction.Changed() || reduction.replacement() == n,
                 V8_Fatal,
@@ -44096,15 +44096,15 @@ impl ReducerTester {
         }
         {
             let n = Self::CreateBinopNode(this, p, k);
-            let mut reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut reducer,
+                reducer,
                 &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
                 &raw mut (*this).jsgraph as *mut MachineGraph,
                 MachineOperatorReducer::kPropagateSignallingNan,
             );
-            let _reducer_2 = rt::guard(&raw mut reducer);
-            let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+            let _reducer_2 = rt::guard(reducer);
+            let reduction = MachineOperatorReducer::Reduce(reducer, n);
             rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
             let _cmp = CmpEQImpl_Node_ptr_Node_ptr(p, Node::InputAt(n, 0));
             rt::check!(_cmp, V8_Fatal, c"p == n->InputAt(0)");
@@ -44125,15 +44125,15 @@ impl ReducerTester {
         let p = Self::Parameter(this, 0);
         let k = Self::Constant_i32(this, constant);
         let n = Self::CreateBinopNode(this, k, p);
-        let mut reducer = rt::room!(MachineOperatorReducer);
+        rt::local!(reducer, MachineOperatorReducer);
         MachineOperatorReducer::ctor(
-            &raw mut reducer,
+            reducer,
             &raw mut (*this).graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph as *mut MachineGraph,
             MachineOperatorReducer::kPropagateSignallingNan,
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, n);
+        let _reducer = rt::guard(reducer);
+        let reduction = MachineOperatorReducer::Reduce(reducer, n);
         rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(k, Node::InputAt(n, 0));
         rt::check!(_cmp, V8_Fatal, c"k == n->InputAt(0)");
@@ -44212,7 +44212,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32And_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44339,7 +44339,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Or_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44467,7 +44467,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Xor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44592,7 +44592,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44713,7 +44713,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Shl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44834,7 +44834,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -44955,7 +44955,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Shr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45076,7 +45076,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Sar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45197,7 +45197,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Sar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45337,7 +45337,7 @@ impl MachineOperatorReducerTesterTest_ReduceJsShifts_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45452,7 +45452,7 @@ impl MachineOperatorReducerTesterTest_Word32Equal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45582,7 +45582,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45705,7 +45705,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt64Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45827,7 +45827,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -45948,7 +45948,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt64Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46079,7 +46079,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46241,7 +46241,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Div_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46379,7 +46379,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46515,7 +46515,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mod_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46642,7 +46642,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46779,7 +46779,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32LessThan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -46902,7 +46902,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32LessThanOrEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -47026,7 +47026,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32LessThan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -47153,7 +47153,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32LessThanOrEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -47279,7 +47279,7 @@ impl MachineOperatorReducerTesterTest_ReduceLoadStore_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -47299,15 +47299,15 @@ impl MachineOperatorReducerTesterTest_ReduceLoadStore_Test {
             TFGraph::start(&raw const (*R).graph),
         );
         {
-            let mut reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut reducer,
+                reducer,
                 &raw mut (*R).graph_reducer as *mut AdvancedReducer_Editor,
                 &raw mut (*R).jsgraph as *mut MachineGraph,
                 MachineOperatorReducer::kPropagateSignallingNan,
             );
-            let _reducer = rt::guard(&raw mut reducer);
-            let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, load);
+            let _reducer = rt::guard(reducer);
+            let reduction = MachineOperatorReducer::Reduce(reducer, load);
             rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
         }
         {
@@ -47323,15 +47323,15 @@ impl MachineOperatorReducerTesterTest_ReduceLoadStore_Test {
                 load,
                 TFGraph::start(&raw const (*R).graph),
             );
-            let mut reducer = rt::room!(MachineOperatorReducer);
+            rt::local!(reducer, MachineOperatorReducer);
             MachineOperatorReducer::ctor(
-                &raw mut reducer,
+                reducer,
                 &raw mut (*R).graph_reducer as *mut AdvancedReducer_Editor,
                 &raw mut (*R).jsgraph as *mut MachineGraph,
                 MachineOperatorReducer::kPropagateSignallingNan,
             );
-            let _reducer_2 = rt::guard(&raw mut reducer);
-            let reduction = MachineOperatorReducer::Reduce(&raw mut reducer, store);
+            let _reducer_2 = rt::guard(reducer);
+            let reduction = MachineOperatorReducer::Reduce(reducer, store);
             rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
         }
     }
@@ -47435,7 +47435,7 @@ impl MachineOperatorReducerTesterTest_ReduceFloat32Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
@@ -47559,7 +47559,7 @@ impl MachineOperatorReducerTesterTest_ReduceFloat64Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, ReducerTester);
+        rt::local!(R, ReducerTester);
         ReducerTester::ctor(
             R,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),

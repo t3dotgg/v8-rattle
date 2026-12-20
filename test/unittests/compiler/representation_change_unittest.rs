@@ -313,18 +313,18 @@ impl RepresentationChangeTest {
         use_info: UseInfo,
     ) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut local_zone = rt::room!(Zone);
+        rt::local!(local_zone, Zone);
         Zone::ctor(
-            &raw mut local_zone,
+            local_zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"CheckChange".as_ptr(),
         );
-        let _local_zone = rt::guard(&raw mut local_zone);
-        rt::large!(r, RepresentationChangerTester);
+        let _local_zone = rt::guard(local_zone);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut local_zone,
+            local_zone,
             0,
         );
         let _r = rt::guard(r);
@@ -392,18 +392,18 @@ impl RepresentationChangeTest {
         use_info: UseInfo,
     ) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut local_zone = rt::room!(Zone);
+        rt::local!(local_zone, Zone);
         Zone::ctor(
-            &raw mut local_zone,
+            local_zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"CheckTwoChanges".as_ptr(),
         );
-        let _local_zone = rt::guard(&raw mut local_zone);
-        rt::large!(r, RepresentationChangerTester);
+        let _local_zone = rt::guard(local_zone);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut local_zone,
+            local_zone,
             0,
         );
         let _r = rt::guard(r);
@@ -555,7 +555,7 @@ impl RepresentationChangeTest_BoolToBit_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -694,7 +694,7 @@ impl RepresentationChangeTest_ToTagged_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -858,7 +858,7 @@ impl RepresentationChangeTest_ToFloat64_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1042,7 +1042,7 @@ impl RepresentationChangeTest_ToFloat32_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1213,7 +1213,7 @@ impl RepresentationChangeTest_ToInt32_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1341,7 +1341,7 @@ impl RepresentationChangeTest_ToUint32_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1469,7 +1469,7 @@ impl RepresentationChangeTest_ToInt64_constant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2349,7 +2349,7 @@ impl RepresentationChangeTest_Nops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2525,7 +2525,7 @@ impl RepresentationChangeTest_TypeErrors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RepresentationChangerTester);
+        rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

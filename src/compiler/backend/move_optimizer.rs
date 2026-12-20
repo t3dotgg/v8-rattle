@@ -272,7 +272,7 @@ impl MoveOptimizer {
         // in 99.99% of the cases, hence use inline storage and fast linear search.
         // It is encoded as a `SmallMap` to `Dummy` values, since we don't have an
         // equivalent `SmallSet` type.
-        rt::large!(move_candidates, SmallZoneMap_MoveKey_Dummy_16);
+        rt::local!(move_candidates, SmallZoneMap_MoveKey_Dummy_16);
         SmallZoneMap_MoveKey_Dummy_16::ctor(move_candidates, Self::local_zone(this));
         let _move_candidates = rt::guard(move_candidates);
         // We start with all the moves that don't have conflicting source or
@@ -499,7 +499,7 @@ impl MoveOptimizer {
         // This map is usually small, e.g., for JetStream2 in 99.5% of the cases it
         // has 16 elements or less. Hence use a `SmallMap` with inline storage and
         // fast linear search in the common case.
-        rt::large!(move_map, SmallZoneMap_MoveKey_usize_16);
+        rt::local!(move_map, SmallZoneMap_MoveKey_usize_16);
         SmallZoneMap_MoveKey_usize_16::ctor(move_map, Self::local_zone(this));
         let _move_map = rt::guard(move_map);
         let mut correct_counts: usize = 0;

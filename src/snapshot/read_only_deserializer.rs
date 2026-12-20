@@ -75,7 +75,7 @@ use crate::src::snapshot::read_only_serializer_deserializer::{
 use crate::src::snapshot::snapshot_data::{SerializedData, SnapshotData};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
 use crate::src::utils::utils::PrintF;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -203,15 +203,15 @@ impl ReadOnlyDeserializer {
         if (*v8_flags.p()).profile_deserialization.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
         }
-        let mut histogram_timer = rt::room!(NestedTimedHistogramScope);
+        rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut histogram_timer,
+            histogram_timer,
             Counters::snapshot_deserialize_rospace(Isolate::counters(Deserializer_Isolate::isolate(
                 this as *const Deserializer_Isolate,
             ))),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _histogram_timer = rt::guard(&raw mut histogram_timer);
+        let _histogram_timer = rt::guard(histogram_timer);
         let _scope = rt::scoped(HandleScope::new(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)));
         ReadOnlyHeapImageDeserializer::Deserialize(
             Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
@@ -656,9 +656,9 @@ impl ReadOnlyDeserializer {
         let mut post_processor =
             ObjectPostProcessor::new(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate));
         let _post_processor = rt::guard(&raw mut post_processor);
-        let mut it = rt::room!(ReadOnlyHeapObjectIterator);
+        rt::local!(it, ReadOnlyHeapObjectIterator);
         ReadOnlyHeapObjectIterator::ctor(
-            &raw mut it,
+            it,
             Isolate::read_only_heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
         );
         let mut trusted_pointer_entries = vector_TrustedPointerRegistryEntry::new();
@@ -667,7 +667,7 @@ impl ReadOnlyDeserializer {
             &raw mut trusted_pointer_entries,
             crate::builtin_definitions::COUNT as usize,
         );
-        let mut o = ReadOnlyHeapObjectIterator::Next(&raw mut it);
+        let mut o = ReadOnlyHeapObjectIterator::Next(it);
         while !o.is_null() {
             'next: {
                 if IsInaccessible(o) {
@@ -703,7 +703,7 @@ impl ReadOnlyDeserializer {
                     );
                 }
             }
-            o = ReadOnlyHeapObjectIterator::Next(&raw mut it);
+            o = ReadOnlyHeapObjectIterator::Next(it);
         }
         ObjectPostProcessor::Finalize(&raw mut post_processor);
         ReadOnlyArtifacts::set_trusted_pointer_registry(

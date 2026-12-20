@@ -60,7 +60,7 @@ use crate::src::zone::zone_containers::{
     ZoneUnorderedMap_u32_VirtualObject_ptr, internal_ZoneStack_NodeState_c2dc8, internal_ZoneVector_Node_ptr_45226,
     internal_ZoneVector_Variable_5684c,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1230,16 +1230,10 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
 impl EscapeAnalysis {
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node, reduction: *mut EffectGraphReducer_Reduction) {
         let op = Node::op(node);
-        let mut current = rt::room!(EscapeAnalysisTracker_Scope);
-        EscapeAnalysisTracker_Scope::ctor(
-            &raw mut current,
-            this as *mut EffectGraphReducer,
-            (*this).tracker_,
-            node,
-            reduction,
-        );
-        let _current = rt::guard(&raw mut current);
-        ReduceNode(op, &raw mut current, Self::jsgraph(this));
+        rt::local!(current, EscapeAnalysisTracker_Scope);
+        EscapeAnalysisTracker_Scope::ctor(current, this as *mut EffectGraphReducer, (*this).tracker_, node, reduction);
+        let _current = rt::guard(current);
+        ReduceNode(op, current, Self::jsgraph(this));
     }
 
     pub unsafe fn ctor(
@@ -1249,7 +1243,7 @@ impl EscapeAnalysis {
         mut zone: *mut Zone,
     ) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d6905);
+            rt::temp!(t_1, __Cr_function_fn_d6905);
             EffectGraphReducer::ctor(
                 this as *mut EffectGraphReducer,
                 MachineGraph::graph(jsgraph as *const MachineGraph),

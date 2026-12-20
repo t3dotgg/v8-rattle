@@ -196,9 +196,9 @@ impl CrossThreadPersistentRegion {
 
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut guard = rt::room!(PersistentRegionLock);
-            PersistentRegionLock::ctor(&raw mut guard);
-            let _guard = rt::guard(&raw mut guard);
+            rt::local!(guard, PersistentRegionLock);
+            PersistentRegionLock::ctor(guard);
+            let _guard = rt::guard(guard);
             PersistentRegionBase::ClearAllUsedNodes_CrossThreadPersistentBase(this as *mut PersistentRegionBase);
             vector_c341::clear(&raw mut (*this).base.nodes_);
         }

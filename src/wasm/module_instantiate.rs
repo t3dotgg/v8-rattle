@@ -1470,7 +1470,7 @@ impl InstanceBuilder {
         let import: *const WasmImport =
             vector_WasmImport::op_index(&raw const (*(*this).module_).import_table, index as usize);
         let wire_bytes_start = (*this).wire_bytes_.data() as *const i8;
-        rt::large!(oss, ostringstream);
+        rt::local!(oss, ostringstream);
         ostringstream::ctor(oss);
         let _oss = rt::guard(oss);
         op_shl_char_traits_i8_i8_ptr(
@@ -1499,7 +1499,7 @@ impl InstanceBuilder {
         index: u32,
         module_name: DirectHandle_String_,
     ) {
-        rt::large!(oss, ostringstream);
+        rt::local!(oss, ostringstream);
         ostringstream::ctor(oss);
         let _oss = rt::guard(oss);
         op_shl_char_traits_i8_i8_ptr(
@@ -1610,7 +1610,7 @@ pub unsafe fn InstantiateToInstanceObject(
         isolate,
         DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate)),
     );
-    rt::large!(builder, InstanceBuilder);
+    rt::local!(builder, InstanceBuilder);
     InstanceBuilder::ctor(builder, isolate, context_id, thrower, module_object, imports, maybe_instance_map);
     let _builder = rt::guard(builder);
     let instance_object = InstanceBuilder::Build(builder);
@@ -1688,9 +1688,9 @@ impl InstanceBuilder {
             return MaybeDirectHandle_WasmInstanceObject::new();
         }
         // From here on, we expect the build pipeline to run without exiting to JS.
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, (*this).isolate_);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, (*this).isolate_);
+        let _no_js = rt::guard(no_js);
         // Remember the start of instantiation, if we have a high resolution timer.
         let mut start = TimeTicks::new();
         if TimeTicks::IsHighResolution() {
@@ -1698,7 +1698,7 @@ impl InstanceBuilder {
         }
         // Phase 1: uses a {TrustedPointerPublishingScope} to make the new,
         // partially-initialized instance inaccessible in case of failure.
-        if Self::Build_Phase1(this, &raw const no_js).IsNothing() {
+        if Self::Build_Phase1(this, no_js).IsNothing() {
             return MaybeDirectHandle_WasmInstanceObject::new();
         }
         // Phase 2: assumes that the new instance is already sufficiently
@@ -1750,10 +1750,10 @@ impl InstanceBuilder {
         // their own internal invariants because they're only partially-initialized
         // from becoming accessible to untrusted code.
         // We assume failure for now, and will update to success later.
-        let mut publish_trusted_objects = rt::room!(TrustedPointerPublishingScope);
-        TrustedPointerPublishingScope::ctor(&raw mut publish_trusted_objects, (*this).isolate_, no_js);
-        let _publish_trusted_objects = rt::guard(&raw mut publish_trusted_objects);
-        TrustedPointerPublishingScope::MarkFailure(&raw mut publish_trusted_objects);
+        rt::local!(publish_trusted_objects, TrustedPointerPublishingScope);
+        TrustedPointerPublishingScope::ctor(publish_trusted_objects, (*this).isolate_, no_js);
+        let _publish_trusted_objects = rt::guard(publish_trusted_objects);
+        TrustedPointerPublishingScope::MarkFailure(publish_trusted_objects);
         if FlagValues::trace_wasm_instances.to_bool() {
             PrintF(c"New module instantiation for %p\n".as_ptr(), rt::va!((*this).native_module_.get()));
         }
@@ -2121,7 +2121,7 @@ impl InstanceBuilder {
         if FlagValues::trace_wasm_instances.to_bool() {
             PrintF(c"Successfully built instance for module %p\n".as_ptr(), rt::va!((*this).native_module_.get()));
         }
-        TrustedPointerPublishingScope::MarkSuccess(&raw mut publish_trusted_objects);
+        TrustedPointerPublishingScope::MarkSuccess(publish_trusted_objects);
         Self::Build_Phase1_Infallible(this);
         Just_bool_148(true)
     }
@@ -2710,16 +2710,15 @@ pub unsafe fn CreateFunctionForCompileTimeImport(
     SharedFunctionInfo::set_native(info.op_arrow().op_arrow().op_arrow(), true);
     SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
     let fun: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             info,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
         );
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
-            map,
+            t_1, map,
         )))
     };
     fun
@@ -2871,9 +2870,9 @@ impl InstanceBuilder {
         if (*wasm_func).exact {
             expected_type = expected_type.AsExact(kExact);
         }
-        let mut resolved = rt::room!(ResolvedWasmImport);
+        rt::local!(resolved, ResolvedWasmImport);
         ResolvedWasmImport::ctor(
-            &raw mut resolved,
+            resolved,
             (*this).trusted_data_,
             func_index as i32,
             callable,
@@ -2881,21 +2880,21 @@ impl InstanceBuilder {
             expected_sig,
             preknown_import,
         );
-        if ResolvedWasmImport::well_known_status(&raw const resolved) != well_known_import::kGeneric
+        if ResolvedWasmImport::well_known_status(resolved) != well_known_import::kGeneric
             && (*v8_flags.p()).trace_wasm_inlining.to_bool()
         {
             PrintF(
                 c"[import %d is well-known built-in %s]\n".as_ptr(),
-                rt::va!(import_index, WellKnownImportName(ResolvedWasmImport::well_known_status(&raw const resolved))),
+                rt::va!(import_index, WellKnownImportName(ResolvedWasmImport::well_known_status(resolved))),
             );
         }
         vector_WellKnownImport::__Cr_push_back_WellKnownImport_ref_5d4fd(
             &raw mut (*this).well_known_imports_,
-            &mut ResolvedWasmImport::well_known_status(&raw const resolved),
+            &mut ResolvedWasmImport::well_known_status(resolved),
         );
-        let kind = ResolvedWasmImport::kind(&raw const resolved);
-        callable = ResolvedWasmImport::callable(&raw const resolved);
-        let trusted_function_data = ResolvedWasmImport::trusted_function_data(&raw const resolved);
+        let kind = ResolvedWasmImport::kind(resolved);
+        callable = ResolvedWasmImport::callable(resolved);
+        let trusted_function_data = ResolvedWasmImport::trusted_function_data(resolved);
         let mut imported_entry = ImportedFunctionEntry::new((*this).trusted_data_, func_index as i32);
         match kind {
             import_call_kind::kLinkError => {
@@ -2952,16 +2951,16 @@ impl InstanceBuilder {
                     ),
                     SourceLocation::CurrentIfDebug(),
                 );
-                let mut wrapper_handle = rt::room!(optional_shared_ptr_WasmWrapperHandle);
+                rt::local!(wrapper_handle, optional_shared_ptr_WasmWrapperHandle);
                 WasmDispatchTableForImports::MaybeGetWrapperHandle(
-                    &raw mut wrapper_handle,
+                    wrapper_handle,
                     WasmTrustedInstanceData::dispatch_table_for_imports(instance_data.op_arrow()).op_arrow(),
                     imported_func_index,
                 );
-                let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+                let _wrapper_handle = rt::guard(wrapper_handle);
                 rt::check!(
                     __optional_storage_base_shared_ptr_WasmWrapperHandle::has_value(
-                        &raw const wrapper_handle.base.base.base.base.base
+                        &raw const (*wrapper_handle).base.base.base.base.base
                     ),
                     V8_Fatal,
                     c"wrapper_handle.has_value()"
@@ -2970,7 +2969,7 @@ impl InstanceBuilder {
                     &raw mut imported_entry,
                     import_data,
                     shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_d3a44(
-                        optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_ef360(&raw mut wrapper_handle),
+                        optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_ef360(wrapper_handle),
                     ),
                 );
                 return true;
@@ -3026,12 +3025,7 @@ impl InstanceBuilder {
         let mut wrapper_handle = WasmImportWrapperCache::Get(
             cache,
             (*this).isolate_,
-            &ImportWrapperCacheKey::new(
-                kind,
-                expected_sig,
-                expected_arity,
-                ResolvedWasmImport::suspend(&raw const resolved),
-            ),
+            &ImportWrapperCacheKey::new(kind, expected_sig, expected_arity, ResolvedWasmImport::suspend(resolved)),
         );
         let _wrapper_handle_3 = rt::guard(&raw mut wrapper_handle);
         ImportedFunctionEntry::SetWasmToWrapper(
@@ -3039,7 +3033,7 @@ impl InstanceBuilder {
             (*this).isolate_,
             callable,
             shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_d3a44(&raw mut wrapper_handle),
-            ResolvedWasmImport::suspend(&raw const resolved),
+            ResolvedWasmImport::suspend(resolved),
             expected_sig,
         );
         true
@@ -3324,22 +3318,22 @@ impl InstanceBuilder {
         let mut value = WasmValue::new();
         match (*global).type_.base.kind() {
             kI32 => {
-                rt::large!(t_3, WasmValue);
+                rt::local!(t_3, WasmValue);
                 WasmValue::ctor_i32(t_3, WasmGlobalObject::GetI32(global_object.op_arrow().op_arrow().op_arrow()));
                 value = *t_3;
             }
             kI64 => {
-                rt::large!(t_4, WasmValue);
+                rt::local!(t_4, WasmValue);
                 WasmValue::ctor_isize(t_4, WasmGlobalObject::GetI64(global_object.op_arrow().op_arrow().op_arrow()));
                 value = *t_4;
             }
             kF32 => {
-                rt::large!(t_5, WasmValue);
+                rt::local!(t_5, WasmValue);
                 WasmValue::ctor_f32(t_5, WasmGlobalObject::GetF32(global_object.op_arrow().op_arrow().op_arrow()));
                 value = *t_5;
             }
             kF64 => {
-                rt::large!(t_6, WasmValue);
+                rt::local!(t_6, WasmValue);
                 WasmValue::ctor_f64(t_6, WasmGlobalObject::GetF64(global_object.op_arrow().op_arrow().op_arrow()));
                 value = *t_6;
             }
@@ -3350,7 +3344,7 @@ impl InstanceBuilder {
                 );
             }
             kRef | kRefNull => {
-                rt::large!(t_7, WasmValue);
+                rt::local!(t_7, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_7,
                     WasmGlobalObject::GetRef(global_object.op_arrow().op_arrow().op_arrow()),
@@ -3447,7 +3441,7 @@ impl InstanceBuilder {
                 return false;
             }
             {
-                rt::large!(t_4, WasmValue);
+                rt::local!(t_4, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_4,
                     wasm_value,
@@ -3462,7 +3456,7 @@ impl InstanceBuilder {
             // The Wasm-BigInt proposal currently says that i64 globals may
             // only be initialized with BigInts. See:
             // https://github.com/WebAssembly/JS-BigInt-integration/issues/12
-            rt::large!(wasm_value, WasmValue);
+            rt::local!(wasm_value, WasmValue);
             if kWasmI32.op_eq((*global).type_) {
                 WasmValue::ctor_i32(wasm_value, DoubleToInt32(number_value));
             } else if kWasmF32.op_eq((*global).type_) {
@@ -3475,7 +3469,7 @@ impl InstanceBuilder {
         }
         if kWasmI64.op_eq((*global).type_) && IsBigInt(value.op_deref()) {
             {
-                rt::large!(t_5, WasmValue);
+                rt::local!(t_5, WasmValue);
                 WasmValue::ctor_isize(
                     t_5,
                     BigInt::AsInt64(
@@ -4244,7 +4238,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
     if (*segment).element_type == WasmElemSegment::kFunctionIndexElements {
         let function_index = Decoder::consume_u32v(decoder, c"var_uint32".as_ptr());
         return {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             if function_mode == kStrictFunctionsAndNull {
                 EvaluateConstantExpression(
                     zone,
@@ -4269,7 +4263,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
             if Decoder::lookahead(decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
                 Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
                 return {
-                    rt::large!(t_2, WasmValue);
+                    rt::local!(t_2, WasmValue);
                     if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
@@ -4300,7 +4294,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
             if Decoder::lookahead(decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
                 Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
                 return {
-                    rt::large!(t_3, WasmValue);
+                    rt::local!(t_3, WasmValue);
                     if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
@@ -4336,7 +4330,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
         // We use FullValidationTag so we do not have to create another template
         // instance of WasmFullDecoder, which would cost us >50Kb binary code
         // size.
-        rt::large!(full_decoder, WasmFullDecoder_a2bc);
+        rt::local!(full_decoder, WasmFullDecoder_a2bc);
         WasmFullDecoder_a2bc::ctor_5f61(
             full_decoder,
             zone,
@@ -4391,9 +4385,9 @@ pub unsafe fn InitializeElementSegment(
         vector_WasmElemSegment::op_index(&raw const (*module).elem_segments, segment_index as usize);
     let segment_bytes: Vector_const_u8 =
         NativeModule::wire_bytes(native_module).op_add((*elem_segment).elements_wire_bytes_offset as usize);
-    let mut decoder = rt::room!(Decoder);
-    Decoder::ctor(&raw mut decoder, segment_bytes, 0);
-    let _decoder = rt::guard(&raw mut decoder);
+    rt::local!(decoder, Decoder);
+    Decoder::ctor(decoder, segment_bytes, 0);
+    let _decoder = rt::guard(decoder);
     let result = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         (*elem_segment).element_count,
@@ -4407,7 +4401,7 @@ pub unsafe fn InitializeElementSegment(
         // For very large segments (thousands of functions), the macro
         // FOR_WITH_HANDLE_SCOPE saves another 50ns per function.
         let elem_count = (*elem_segment).element_count as usize;
-        let mut pc = Decoder::pc(&raw const decoder);
+        let mut pc = Decoder::pc(decoder);
         let for_with_handle_isolate = isolate;
         let mut i: usize = 0;
         let mut should_exit: bool = i >= elem_count;
@@ -4427,7 +4421,7 @@ pub unsafe fn InitializeElementSegment(
                     // Not using {consume_u32v} to avoid validation overhead. At this point
                     // we already know that the segment is valid.
                     let mut parts = Decoder::read_u32v_NoValidationTag(
-                        &raw mut decoder,
+                        decoder,
                         pc,
                         Decoder_NoName::new(c"function index".as_ptr()),
                     );
@@ -4452,17 +4446,17 @@ pub unsafe fn InitializeElementSegment(
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
         }
     } else {
-        let mut temp_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut temp_zone, Isolate::allocator(isolate), c"InitializeElementSegment".as_ptr());
-        let _temp_zone = rt::guard(&raw mut temp_zone);
+        rt::local!(temp_zone, Zone);
+        Zone::ctor(temp_zone, Isolate::allocator(isolate), c"InitializeElementSegment".as_ptr());
+        let _temp_zone = rt::guard(temp_zone);
         let mut i: usize = 0;
         while i < (*elem_segment).element_count as usize {
             let value = ConsumeElementSegmentEntry(
-                &raw mut temp_zone,
+                temp_zone,
                 isolate,
                 trusted_instance_data,
                 elem_segment,
-                &raw mut decoder,
+                decoder,
                 kStrictFunctionsAndNull,
             );
             if is_error(value) {
@@ -4545,13 +4539,13 @@ impl InstanceBuilder {
                     );
                     return;
                 }
-                let mut decoder = rt::room!(Decoder);
+                rt::local!(decoder, Decoder);
                 Decoder::ctor(
-                    &raw mut decoder,
+                    decoder,
                     (*this).wire_bytes_.op_add((*elem_segment).elements_wire_bytes_offset as usize),
                     0,
                 );
-                let _decoder = rt::guard(&raw mut decoder);
+                let _decoder = rt::guard(decoder);
                 let is_function_table = IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                     (*vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, table_index as usize))
                         .type_,
@@ -4573,7 +4567,7 @@ impl InstanceBuilder {
                             (*this).isolate_,
                             (*this).trusted_data_,
                             elem_segment,
-                            &raw mut decoder,
+                            decoder,
                             kLazyFunctionsAndNull,
                         );
                         if MaybeMarkError(computed_element, (*this).thrower_) {
@@ -4617,7 +4611,7 @@ impl InstanceBuilder {
                             (*this).isolate_,
                             (*this).trusted_data_,
                             elem_segment,
-                            &raw mut decoder,
+                            decoder,
                             kStrictFunctionsAndNull,
                         );
                         if MaybeMarkError(computed_element, (*this).thrower_) {

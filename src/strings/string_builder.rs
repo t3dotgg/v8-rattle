@@ -851,7 +851,7 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn AppendInt(this: *mut Self, i: i32) {
-        rt::large!(buffer, [i8; 11]);
+        rt::local!(buffer, [i8; 11]);
         let str_ = IntToStringView(i, ArrayVector_i8_11(buffer));
         Self::AppendString(this, str_);
     }
@@ -1064,9 +1064,9 @@ impl FixedArrayBuilder {
 
     // static
     pub unsafe fn Lazy(isolate: *mut Isolate) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, isolate);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, isolate);
+        *v_1
     }
 
     pub unsafe fn HasCapacity(this: *mut Self, elements: u32) -> bool {

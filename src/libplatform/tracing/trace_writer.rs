@@ -69,39 +69,39 @@ impl JSONTraceWriter {
                 ostream::op_shl_isize((*this).stream_, *value.as_int());
             }
             4 => {
-                let mut real = rt::room!(string);
-                string::ctor(&raw mut real);
-                let _real = rt::guard(&raw mut real);
+                rt::local!(real, string);
+                string::ctor(real);
+                let _real = rt::guard(real);
                 let val = *value.as_double();
                 if isfinite_f64(val) {
-                    rt::large!(convert_stream, ostringstream);
+                    rt::local!(convert_stream, ostringstream);
                     ostringstream::ctor(convert_stream);
                     let _convert_stream = rt::guard(convert_stream);
                     ostream::op_shl_f64(convert_stream as *mut ostream, val);
                     {
                         rt::temp!(t_1, string);
                         ostringstream::str__const(t_1.p(), convert_stream);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut real, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(real, t_1.live())
                     };
                     // Ensure that the number has a .0 if there's no decimal or 'e'.  This
                     // makes sure that when we read the JSON back, it's interpreted as a
                     // real rather than an int.
-                    if string::find(&raw const real, b'.' as i8, 0) == usize::MAX
-                        && string::find(&raw const real, b'e' as i8, 0) == usize::MAX
-                        && string::find(&raw const real, b'E' as i8, 0) == usize::MAX
+                    if string::find(real, b'.' as i8, 0) == usize::MAX
+                        && string::find(real, b'e' as i8, 0) == usize::MAX
+                        && string::find(real, b'E' as i8, 0) == usize::MAX
                     {
-                        string::op_add_assign_i8_ptr(&raw mut real, c".0".as_ptr());
+                        string::op_add_assign_i8_ptr(real, c".0".as_ptr());
                     }
                 } else if isnan_f64(val) {
                     // The JSON spec doesn't allow NaN and Infinity (since these are
                     // objects in ECMAScript).  Use strings instead.
-                    string::op_assign_i8_ptr(&raw mut real, c"\"NaN\"".as_ptr());
+                    string::op_assign_i8_ptr(real, c"\"NaN\"".as_ptr());
                 } else if val < 0.0 {
-                    string::op_assign_i8_ptr(&raw mut real, c"\"-Infinity\"".as_ptr());
+                    string::op_assign_i8_ptr(real, c"\"-Infinity\"".as_ptr());
                 } else {
-                    string::op_assign_i8_ptr(&raw mut real, c"\"Infinity\"".as_ptr());
+                    string::op_assign_i8_ptr(real, c"\"Infinity\"".as_ptr());
                 }
-                op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, &raw const real);
+                op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, real);
             }
             5 => {
                 // JSON only supports double and int numbers.
@@ -128,14 +128,11 @@ impl JSONTraceWriter {
     }
 
     pub unsafe fn AppendArgValue(this: *mut Self, value: *mut ConvertableToTraceFormat) {
-        let mut arg_stringified = rt::room!(string);
-        string::ctor(&raw mut arg_stringified);
-        let _arg_stringified = rt::guard(&raw mut arg_stringified);
-        ((**(value as *const *const ConvertableToTraceFormat_vtable)).AppendAsTraceFormat)(
-            value,
-            &raw mut arg_stringified,
-        );
-        op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, &raw const arg_stringified);
+        rt::local!(arg_stringified, string);
+        string::ctor(arg_stringified);
+        let _arg_stringified = rt::guard(arg_stringified);
+        ((**(value as *const *const ConvertableToTraceFormat_vtable)).AppendAsTraceFormat)(value, arg_stringified);
+        op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, arg_stringified);
     }
 
     pub unsafe fn ctor(this: *mut Self, stream: *mut ostream) {

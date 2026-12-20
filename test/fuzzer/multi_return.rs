@@ -206,18 +206,18 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let i_isolate = isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, FuzzerSupport::GetContext(support));
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"LLVMFuzzerTestOneInput".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"LLVMFuzzerTestOneInput".as_ptr());
+    let _zone = rt::guard(zone);
     let mut input = InputProvider::new(data, size);
     // Create randomized descriptor.
     let param_count = InputProvider::NumNonZeroBytes(&raw mut input, 0, kNumTypes);
@@ -228,7 +228,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     if return_count > kV8MaxWasmFunctionReturns {
         return 0;
     }
-    let desc = CreateRandomCallDescriptor(&raw mut zone, return_count, param_count, &raw mut input);
+    let desc = CreateRandomCallDescriptor(zone, return_count, param_count, &raw mut input);
     if (*v8_flags.p()).wasm_fuzzer_gen_test.to_bool() {
         // Print some debugging output which describes the produced signature.
         rt::printf(c"[".as_ptr(), rt::va!());
@@ -273,11 +273,11 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     for i in 0..param_count {
         *inputs.op_index(i) = InputProvider::NextInt32(&raw mut input, 10000);
     }
-    rt::large!(callee, RawMachineAssembler);
+    rt::local!(callee, RawMachineAssembler);
     RawMachineAssembler::ctor(
         callee,
         i_isolate,
-        Zone::New_TFGraph_Zone_ptr(&raw mut zone, &mut &raw mut zone),
+        Zone::New_TFGraph_Zone_ptr(zone, &mut { zone }),
         desc,
         MachineType::PointerRepresentation(),
         InstructionSelector::SupportedMachineOperatorFlags(),
@@ -326,16 +326,16 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         i = i.wrapping_add(1);
     }
     RawMachineAssembler::Return_i32(callee, CallDescriptor::ReturnCount(desc) as i32, returns.get());
-    rt::large!(info, OptimizedCompilationInfo);
+    rt::local!(info, OptimizedCompilationInfo);
     OptimizedCompilationInfo::ctor(
         info,
         string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-        &raw mut zone,
+        zone,
         code_kind::WASM_FUNCTION,
         builtin::NoBuiltinId,
     );
     let _info = rt::guard(info);
-    rt::large!(wasm_result, WasmCompilationResult);
+    rt::local!(wasm_result, WasmCompilationResult);
     Pipeline::GenerateWasmCodeForTesting(
         wasm_result,
         info,
@@ -349,9 +349,9 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     rt::check!(WasmCompilationResult::succeeded(wasm_result), V8_Fatal, c"wasm_result.succeeded()");
     let mut module = AllocateNativeModule(i_isolate, (*wasm_result).code_desc.instr_size as usize);
     let _module = rt::guard(&raw mut module);
-    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
     let wasm_code =
         NativeModule::AddCodeForTesting(module.op_arrow(), wasm_result, CallDescriptor::signature_hash(desc));
     let code_pointer = WasmCodePointerTable::AllocateAndInitializeEntry(
@@ -361,22 +361,22 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     );
     // Generate wrapper.
     let mut expect: i32 = 0;
-    let mut sig_builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(&raw mut zone, 1, 0);
+    let mut sig_builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(zone, 1, 0);
     SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut sig_builder, MachineType::Int32());
     // The wrapper is called from C++ and calls an off-heap WasmCode function.
     // Initialize the root register so runtime calls or traps can access the
     // isolate.
     let wrapper_desc = Linkage::GetSimplifiedCDescriptor(
-        &raw mut zone,
+        zone,
         SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder),
         base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister),
         Flags_Property_u8::new_Property(Operator::kNoThrow),
     );
-    rt::large!(caller, RawMachineAssembler);
+    rt::local!(caller, RawMachineAssembler);
     RawMachineAssembler::ctor(
         caller,
         i_isolate,
-        Zone::New_TFGraph_Zone_ptr(&raw mut zone, &mut &raw mut zone),
+        Zone::New_TFGraph_Zone_ptr(zone, &mut { zone }),
         wrapper_desc,
         MachineType::PointerRepresentation(),
         InstructionSelector::SupportedMachineOperatorFlags(),
@@ -423,11 +423,11 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     }
     RawMachineAssembler::Return(caller, ret_);
     // Call the wrapper.
-    rt::large!(wrapper_info, OptimizedCompilationInfo);
+    rt::local!(wrapper_info, OptimizedCompilationInfo);
     OptimizedCompilationInfo::ctor(
         wrapper_info,
         string_view { __data_: c"wrapper".as_ptr(), __size_: 7 },
-        &raw mut zone,
+        zone,
         code_kind::FOR_TESTING,
         builtin::NoBuiltinId,
     );

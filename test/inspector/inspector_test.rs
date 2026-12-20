@@ -633,9 +633,9 @@ impl UtilsExtension {
                     rt::printf(c" ".as_ptr(), rt::va!());
                 }
                 // Explicitly catch potential exceptions in toString().
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-                let _try_catch = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+                let _try_catch = rt::guard(try_catch);
                 let mut arg = FunctionCallbackInfo_Value::op_index(info, i);
                 let mut str_obj = Local_String_::new();
                 if Value::IsSymbol(Local_Value::op_arrow(&raw const arg)) {
@@ -651,23 +651,23 @@ impl UtilsExtension {
                     ),
                     &raw mut str_obj,
                 ) {
-                    TryCatch::ReThrow(&raw mut try_catch);
+                    TryCatch::ReThrow(try_catch);
                     return;
                 }
-                let mut str_ = rt::room!(String__Utf8Value);
+                rt::local!(str_, String__Utf8Value);
                 String__Utf8Value::ctor(
-                    &raw mut str_,
+                    str_,
                     FunctionCallbackInfo_Value::GetIsolate(info),
                     Local_Value::new_String_(str_obj),
                 );
-                let _str = rt::guard(&raw mut str_);
+                let _str = rt::guard(str_);
                 let n = fwrite(
-                    String__Utf8Value::op_deref(&raw mut str_) as *const rt::c_void,
+                    String__Utf8Value::op_deref(str_) as *const rt::c_void,
                     size_of::<i8>(),
-                    String__Utf8Value::length(&raw const str_),
+                    String__Utf8Value::length(str_),
                     *stdout.p(),
                 );
-                if n != String__Utf8Value::length(&raw const str_) {
+                if n != String__Utf8Value::length(str_) {
                     rt::fatal!(V8_Fatal, c"Error in fwrite\n");
                 }
             }
@@ -698,33 +698,33 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: setlocale get one string argument.");
         }
-        let mut str_ = rt::room!(String__Utf8Value);
+        rt::local!(str_, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut str_,
+            str_,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1),
         );
-        let _str = rt::guard(&raw mut str_);
-        setlocale(1, String__Utf8Value::op_deref(&raw mut str_));
+        let _str = rt::guard(str_);
+        setlocale(1, String__Utf8Value::op_deref(str_));
     }
 
     #[inline]
     pub unsafe fn ReadFile(isolate: *mut Isolate, name: Local_Value, chars: *mut string) -> bool {
-        let mut str_ = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut str_, isolate, name);
-        let _str = rt::guard(&raw mut str_);
+        rt::local!(str_, String__Utf8Value);
+        String__Utf8Value::ctor(str_, isolate, name);
+        let _str = rt::guard(str_);
         let mut exists: bool = false;
-        let mut filename = rt::room!(string);
+        rt::local!(filename, string);
         string::ctor_i8_ptr(
-            &raw mut filename,
-            String__Utf8Value::op_deref(&raw mut str_),
-            String__Utf8Value::length(&raw const str_),
+            filename,
+            String__Utf8Value::op_deref(str_),
+            String__Utf8Value::length(str_),
             rt::zeroed!(allocator_i8),
         );
-        let _filename = rt::guard(&raw mut filename);
+        let _filename = rt::guard(filename);
         {
             rt::temp!(t_1, string);
-            ReadFile(t_1.p(), string::c_str(&raw const filename), &raw mut exists, true);
+            ReadFile(t_1.p(), string::c_str(filename), &raw mut exists, true);
             string::__Cr_op_assign_string_ref_7549b(chars, t_1.live())
         };
         if !exists {
@@ -741,14 +741,14 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: read gets one string argument.");
         }
-        let mut chars = rt::room!(string);
-        string::ctor(&raw mut chars);
-        let _chars = rt::guard(&raw mut chars);
+        rt::local!(chars, string);
+        string::ctor(chars);
+        let _chars = rt::guard(chars);
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        if Self::ReadFile(isolate, FunctionCallbackInfo_Value::op_index(info, 0), &raw mut chars) {
+        if Self::ReadFile(isolate, FunctionCallbackInfo_Value::op_index(info, 0), chars) {
             ReturnValue_Value::Set_String_(
                 &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-                ToV8String_string_ref(isolate, &raw const chars),
+                ToV8String_string_ref(isolate, chars),
             );
         }
     }
@@ -760,17 +760,17 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: load gets one string argument.");
         }
-        let mut chars = rt::room!(string);
-        string::ctor(&raw mut chars);
-        let _chars = rt::guard(&raw mut chars);
+        rt::local!(chars, string);
+        string::ctor(chars);
+        let _chars = rt::guard(chars);
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let context = Isolate::GetCurrentContext(isolate);
         let data = InspectorIsolateData::FromContext(context);
         let context_group_id = InspectorIsolateData::GetContextGroupId(data, context);
-        if Self::ReadFile(isolate, FunctionCallbackInfo_Value::op_index(info, 0), &raw mut chars) {
+        if Self::ReadFile(isolate, FunctionCallbackInfo_Value::op_index(info, 0), chars) {
             {
                 rt::temp!(t_1, ExecuteStringTask);
-                ExecuteStringTask::ctor(t_1.p(), &raw const chars, context_group_id);
+                ExecuteStringTask::ctor(t_1.p(), chars, context_group_id);
                 ExecuteStringTask::Run(t_1.live(), data);
             }
         }
@@ -890,31 +890,31 @@ impl UtilsExtension {
                 c"Internal error: schedulePauseOnNextStatement(context_group_id, 'reason', 'details')."
             );
         }
-        let mut reason = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(reason, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut reason,
+            reason,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
         );
-        let _reason = rt::guard(&raw mut reason);
-        let mut details = rt::room!(__Cr_vector_u16_afb8d);
+        let _reason = rt::guard(reason);
+        rt::local!(details, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut details,
+            details,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 2).As_String_(),
         );
-        let _details = rt::guard(&raw mut details);
+        let _details = rt::guard(details);
         let mut context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_23c53(
                     t_1.p(),
                     UtilsExtension_SchedulePauseOnNextStatement_Lambda {
                         context_group_id: &raw mut context_group_id,
-                        reason: &raw mut reason,
-                        details: &raw mut details,
+                        reason,
+                        details,
                     },
                 );
                 t_1.live()
@@ -960,7 +960,7 @@ impl UtilsExtension {
         let mut context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_2b575(
                     t_1.p(),
@@ -996,7 +996,7 @@ impl UtilsExtension {
         let mut session_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_d3bbd(
                     t_1.p(),
@@ -1055,19 +1055,19 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: SetAdditionalConsoleApi(string).");
         }
-        let mut script = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(script, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut script,
+            script,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 0).As_String_(),
         );
-        let _script = rt::guard(&raw mut script);
+        let _script = rt::guard(script);
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_3ba7c(
                     t_1.p(),
-                    UtilsExtension_SetAdditionalConsoleApi_Lambda { script: &raw mut script },
+                    UtilsExtension_SetAdditionalConsoleApi_Lambda { script },
                 );
                 t_1.live()
             });
@@ -1102,7 +1102,7 @@ impl UtilsExtension {
         }
         let mut context_group_id: i32 = 0;
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_394ef(
                     t_1.p(),
@@ -1139,21 +1139,21 @@ impl UtilsExtension {
         }
         let mut context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
-        let mut name = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(name, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut name,
+            name,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
         );
-        let _name = rt::guard(&raw mut name);
+        let _name = rt::guard(name);
         {
             rt::temp!(t_2, UtilsExtension_CreateContext_Lambda);
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_5a394(t_1.p(), {
                     let v_3 = t_2.p();
                     (*v_3).context_group_id = &raw mut context_group_id;
-                    __Cr_vector_u16_afb8d::ctor_vector_u16_ref(&raw mut (*v_3).name, &raw const name);
+                    __Cr_vector_u16_afb8d::ctor_vector_u16_ref(&raw mut (*v_3).name, name);
                     t_2.live()
                 });
                 t_1.live()
@@ -1222,7 +1222,7 @@ impl UtilsExtension {
         let mut context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_4d8f3(
                     t_1.p(),
@@ -1287,13 +1287,13 @@ impl UtilsExtension {
             FunctionCallbackInfo_Value::op_index(info, 2).As_Function(),
         );
         let _channel = rt::guard(&raw mut channel);
-        let mut state = rt::room!(vector_u8);
+        rt::local!(state, vector_u8);
         ToBytes(
-            &raw mut state,
+            state,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
         );
-        let _state = rt::guard(&raw mut state);
+        let _state = rt::guard(state);
         let context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         let mut is_fully_trusted: bool = true;
@@ -1305,11 +1305,10 @@ impl UtilsExtension {
         }
         let mut embedder_state = V8EmbedderState::new();
         let _embedder_state = rt::guard(&raw mut embedder_state);
-        let mut string_storage = rt::room!(list_vector_u16);
-        list_vector_u16::ctor(&raw mut string_storage);
-        let _string_storage = rt::guard(&raw mut string_storage);
-        let get_string_view =
-            UtilsExtension_ConnectSession_Lambda_429 { string_storage: &raw mut string_storage, info };
+        rt::local!(string_storage, list_vector_u16);
+        list_vector_u16::ctor(string_storage);
+        let _string_storage = rt::guard(string_storage);
+        let get_string_view = UtilsExtension_ConnectSession_Lambda_429 { string_storage, info };
         if FunctionCallbackInfo_Value::Length(info) >= 5
             && Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)))
         {
@@ -1429,14 +1428,14 @@ impl UtilsExtension {
         let mut session_id = optional_i32::__Cr_new_c1160();
         {
             rt::temp!(t_2, UtilsExtension_ConnectSession_Lambda_506);
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_bfc8f(t_1.p(), {
                     *t_2.p() = UtilsExtension_ConnectSession_Lambda_506 {
                         context_group_id,
                         session_id: &raw mut session_id,
                         channel: &raw mut channel,
-                        state: &raw mut state,
+                        state,
                         is_fully_trusted,
                         embedder_state: V8EmbedderState::new_V8EmbedderState_ref(&raw mut embedder_state),
                     };
@@ -1559,7 +1558,7 @@ impl UtilsExtension {
         let mut state = vector_u8::new();
         let _state = rt::guard(&raw mut state);
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
                 function_fn::__Cr_ctor_Lambda_void_Lambda_647_36be0(
                     t_1.p(),
@@ -1653,7 +1652,7 @@ impl UtilsExtension {
         let context_group_id =
             Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
         {
-            rt::large_temp!(t_1, function_fn);
+            rt::temp!(t_1, function_fn);
             RunSimpleAsyncTask(
                 *UtilsExtension_backend_runner_.p(),
                 {
@@ -2302,28 +2301,24 @@ impl InspectorExtension {
         }
         let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
         let data = InspectorIsolateData::FromContext(context);
-        let mut reason = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(reason, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut reason,
+            reason,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 0).As_String_(),
         );
-        let _reason = rt::guard(&raw mut reason);
-        let reason_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut reason),
-            __Cr_vector_u16_afb8d::size(&raw const reason),
-        );
-        let mut details = rt::room!(__Cr_vector_u16_afb8d);
+        let _reason = rt::guard(reason);
+        let reason_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(reason), __Cr_vector_u16_afb8d::size(reason));
+        rt::local!(details, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut details,
+            details,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
         );
-        let _details = rt::guard(&raw mut details);
-        let details_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut details),
-            __Cr_vector_u16_afb8d::size(&raw const details),
-        );
+        let _details = rt::guard(details);
+        let details_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(details), __Cr_vector_u16_afb8d::size(details));
         InspectorIsolateData::BreakProgram(
             data,
             InspectorIsolateData::GetContextGroupId(data, context),
@@ -2361,28 +2356,24 @@ impl InspectorExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: callWithScheduledBreak('reason', 'details').");
         }
-        let mut reason = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(reason, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut reason,
+            reason,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
         );
-        let _reason = rt::guard(&raw mut reason);
-        let reason_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut reason),
-            __Cr_vector_u16_afb8d::size(&raw const reason),
-        );
-        let mut details = rt::room!(__Cr_vector_u16_afb8d);
+        let _reason = rt::guard(reason);
+        let reason_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(reason), __Cr_vector_u16_afb8d::size(reason));
+        rt::local!(details, __Cr_vector_u16_afb8d);
         ToVector(
-            &raw mut details,
+            details,
             FunctionCallbackInfo_Value::GetIsolate(info),
             FunctionCallbackInfo_Value::op_index(info, 2).As_String_(),
         );
-        let _details = rt::guard(&raw mut details);
-        let details_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut details),
-            __Cr_vector_u16_afb8d::size(&raw const details),
-        );
+        let _details = rt::guard(details);
+        let details_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(details), __Cr_vector_u16_afb8d::size(details));
         let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
         let data = InspectorIsolateData::FromContext(context);
         let context_group_id = InspectorIsolateData::GetContextGroupId(data, context);
@@ -2493,13 +2484,11 @@ impl InspectorExtension {
         let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let context = Isolate::GetCurrentContext(isolate);
         let data = InspectorIsolateData::FromContext(context);
-        let mut description = rt::room!(__Cr_vector_u16_afb8d);
-        ToVector(&raw mut description, isolate, FunctionCallbackInfo_Value::op_index(info, 0).As_String_());
-        let _description = rt::guard(&raw mut description);
-        let description_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut description),
-            __Cr_vector_u16_afb8d::size(&raw const description),
-        );
+        rt::local!(description, __Cr_vector_u16_afb8d);
+        ToVector(description, isolate, FunctionCallbackInfo_Value::op_index(info, 0).As_String_());
+        let _description = rt::guard(description);
+        let description_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(description), __Cr_vector_u16_afb8d::size(description));
         let id = InspectorIsolateData::StoreCurrentStackTrace(data, &raw const description_view);
         let buffer = ArrayBuffer::New_usize(
             isolate,
@@ -2575,13 +2564,11 @@ impl InspectorExtension {
         if with_empty_stack {
             Context::Exit(Local_Context::op_arrow(&raw const context));
         }
-        let mut task_name = rt::room!(__Cr_vector_u16_afb8d);
-        ToVector(&raw mut task_name, isolate, FunctionCallbackInfo_Value::op_index(info, 1).As_String_());
-        let _task_name = rt::guard(&raw mut task_name);
-        let task_name_view = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut task_name),
-            __Cr_vector_u16_afb8d::size(&raw const task_name),
-        );
+        rt::local!(task_name, __Cr_vector_u16_afb8d);
+        ToVector(task_name, isolate, FunctionCallbackInfo_Value::op_index(info, 1).As_String_());
+        let _task_name = rt::guard(task_name);
+        let task_name_view =
+            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(task_name), __Cr_vector_u16_afb8d::size(task_name));
         RunAsyncTask(
             InspectorIsolateData::task_runner(data),
             &raw const task_name_view,
@@ -2754,7 +2741,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         V8::EnableWebAssemblyTrapHandler(true);
     }
     DisableEmbeddedBlobRefcounting();
-    rt::large!(ready_semaphore, Semaphore);
+    rt::local!(ready_semaphore, Semaphore);
     Semaphore::ctor(ready_semaphore, 0);
     let _ready_semaphore = rt::guard(ready_semaphore);
     let mut startup_data = StartupData { data: std::ptr::null::<i8>(), raw_size: 0 };
@@ -2802,7 +2789,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 ConsoleExtension::new(),
             ),
         );
-        rt::large!(frontend_runner, TaskRunner);
+        rt::local!(frontend_runner, TaskRunner);
         TaskRunner::ctor(
             frontend_runner,
             &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::new_vector_unique_ptr_SetupGlobalTask_ref(
@@ -2818,7 +2805,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         Semaphore::Wait(ready_semaphore);
         let mut frontend_context_group_id: i32 = 0;
         {
-            rt::large_temp!(t_5, function_fn);
+            rt::temp!(t_5, function_fn);
             function_fn::__Cr_ctor_Lambda_void_Lambda_647_34267(
                 t_5.p(),
                 InspectorTestMain_Lambda { frontend_context_group_id: &raw mut frontend_context_group_id },
@@ -2849,7 +2836,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
             ),
         );
         vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_InspectorExtension_ptr_InspectorExtension_ptr_ref_1084_0714d(&raw mut backend_extensions, &mut rt::new_at(rt::operator_new(size_of::<InspectorExtension>()) as *mut InspectorExtension, InspectorExtension::new()));
-        rt::large!(backend_runner, TaskRunner);
+        rt::local!(backend_runner, TaskRunner);
         TaskRunner::ctor(
             backend_runner,
             &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::new_vector_unique_ptr_SetupGlobalTask_ref(
@@ -2866,7 +2853,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         UtilsExtension::set_backend_task_runner(backend_runner);
         {
             let mut t_11 = rt::room!([*mut TaskRunner; 2]);
-            rt::large_temp!(t_10, SmallVector_TaskRunner_ptr_2);
+            rt::temp!(t_10, SmallVector_TaskRunner_ptr_2);
             SmallVector_TaskRunner_ptr_2::ctor_initializer_list_TaskRunner_ptr(
                 t_10.p(),
                 initializer_list_TaskRunner_ptr {
@@ -2888,9 +2875,9 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                     break 'next;
                 }
                 let mut exists: bool = false;
-                let mut chars = rt::room!(string);
-                ReadFile(&raw mut chars, *argv.offset(i as isize), &raw mut exists, true);
-                let _chars = rt::guard(&raw mut chars);
+                rt::local!(chars, string);
+                ReadFile(chars, *argv.offset(i as isize), &raw mut exists, true);
+                let _chars = rt::guard(chars);
                 if !exists {
                     V8_Fatal(
                         c"Internal error: script file doesn't exists: %s\n".as_ptr(),
@@ -2899,9 +2886,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 }
                 TaskRunner::Append(
                     frontend_runner,
-                    unique_ptr_Task::new_a0ba(
-                        &mut rt::scoped(make_unique_2650(&raw mut chars, frontend_context_group_id)).0,
-                    ),
+                    unique_ptr_Task::new_a0ba(&mut rt::scoped(make_unique_2650(chars, frontend_context_group_id)).0),
                 );
             }
             i = i.wrapping_add(1);

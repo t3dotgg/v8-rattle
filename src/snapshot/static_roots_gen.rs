@@ -12073,13 +12073,13 @@ impl StaticRootsTableGen {
 
     pub unsafe fn write_text(isolate: *mut Isolate, file: *const i8) {
         rt::check!(!file.is_null(), V8_Fatal, c"file");
-        rt::large!(out, ofstream);
+        rt::local!(out, ofstream);
         ofstream::ctor_i8_ptr(out, file, ios_base::binary);
         let _out = rt::guard(out);
-        let mut gen_ = rt::room!(StaticRootsTableGenImpl);
-        StaticRootsTableGenImpl::ctor(&raw mut gen_, isolate);
-        let _gen = rt::guard(&raw mut gen_);
-        let range_1: *const map_u32_list_RootIndex = StaticRootsTableGenImpl::sorted_roots(&raw mut gen_);
+        rt::local!(gen_, StaticRootsTableGenImpl);
+        StaticRootsTableGenImpl::ctor(gen_, isolate);
+        let _gen = rt::guard(gen_);
+        let range_1: *const map_u32_list_RootIndex = StaticRootsTableGenImpl::sorted_roots(gen_);
         let mut begin_1 = map_u32_list_RootIndex::begin(range_1);
         let end_1 = map_u32_list_RootIndex::end(range_1);
         while op_ne___map_const_iterator_fd23_ref(begin_1, end_1) {
@@ -12105,7 +12105,7 @@ impl StaticRootsTableGen {
                             ),
                             c" = k".as_ptr(),
                         ),
-                        StaticRootsTableGenImpl::camel_name(&raw mut gen_, root),
+                        StaticRootsTableGenImpl::camel_name(gen_, root),
                     ),
                     c"\n".as_ptr(),
                 );

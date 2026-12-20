@@ -131,12 +131,12 @@ pub unsafe fn MakeDefaultArguments(
 
 pub unsafe fn CompileAndRunWasmModule(isolate: *mut Isolate, module_start: *const u8, module_end: *const u8) -> i32 {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"CompileAndRunWasmModule".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"CompileAndRunWasmModule".as_ptr());
+    let _thrower = rt::guard(thrower);
     let instance = CompileAndInstantiateForTesting(
         isolate,
-        &raw mut thrower,
+        thrower,
         VectorOf_const_u8(module_start, rt::ptr_diff(module_end, module_start) as usize),
     );
     if instance.is_null() {

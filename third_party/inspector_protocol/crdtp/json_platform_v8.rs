@@ -20,7 +20,7 @@ pub unsafe fn StrToD(str_: *const i8, result: *mut f64) -> bool {
 
 // Prints |value| in a format suitable for JSON.
 pub unsafe fn DToStr(ret: *mut string, value: f64) {
-    rt::large!(buffer, array_i8_100);
+    rt::local!(buffer, array_i8_100);
     string::ctor_string_view_0(
         ret,
         DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),

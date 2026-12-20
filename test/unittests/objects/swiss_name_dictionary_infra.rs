@@ -1020,7 +1020,7 @@ impl TestSequence_CSATestRunner {
     ) {
         for capacity in rt::values(vector_u32::begin_const(capacities).__i_, vector_u32::end_const(capacities).__i_) {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::large!(s, Self);
+            rt::local!(s, Self);
             Self::ctor(s, isolate, capacity);
             let _s = rt::guard(s);
             __Cr_function_fn_e37d6::call(manipulate_sequence, s);
@@ -1037,10 +1037,10 @@ impl TestSequence_RuntimeTestRunner {
     ) {
         for capacity in rt::values(vector_u32::begin_const(capacities).__i_, vector_u32::end_const(capacities).__i_) {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut s = rt::room!(Self);
-            Self::ctor(&raw mut s, isolate, capacity);
-            let _s = rt::guard(&raw mut s);
-            __Cr_function_fn_b5f4b::call(manipulate_sequence, &raw mut s);
+            rt::local!(s, Self);
+            Self::ctor(s, isolate, capacity);
+            let _s = rt::guard(s);
+            __Cr_function_fn_b5f4b::call(manipulate_sequence, s);
         }
     }
 }

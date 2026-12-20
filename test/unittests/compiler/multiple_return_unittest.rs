@@ -222,23 +222,23 @@ impl MultipleReturnTest {
                         c"\n==== type = %s, parameter_count = %d, count = %d ====\n\n\n".as_ptr(),
                         rt::va!(MachineReprToString(type_.representation()), param_count, count),
                     );
-                    let mut allocator = rt::room!(AccountingAllocator);
-                    AccountingAllocator::ctor(&raw mut allocator);
-                    let _allocator = rt::guard(&raw mut allocator);
-                    let mut zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _zone = rt::guard(&raw mut zone);
-                    let desc = CreateCallDescriptor(&raw mut zone, count, param_count, type_);
+                    rt::local!(allocator, AccountingAllocator);
+                    AccountingAllocator::ctor(allocator);
+                    let _allocator = rt::guard(allocator);
+                    rt::local!(zone, Zone);
+                    Zone::ctor(zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _zone = rt::guard(zone);
+                    let desc = CreateCallDescriptor(zone, count, param_count, type_);
                     let _handles =
                         rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                    let mut main_zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut main_zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _main_zone = rt::guard(&raw mut main_zone);
-                    rt::large!(m, RawMachineAssembler);
+                    rt::local!(main_zone, Zone);
+                    Zone::ctor(main_zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _main_zone = rt::guard(main_zone);
+                    rt::local!(m, RawMachineAssembler);
                     RawMachineAssembler::ctor(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        Zone::New_TFGraph_Zone_ptr(&raw mut main_zone, &mut &raw mut main_zone),
+                        Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
                         desc,
                         MachineType::PointerRepresentation(),
                         InstructionSelector::SupportedMachineOperatorFlags(),
@@ -264,16 +264,16 @@ impl MultipleReturnTest {
                         }
                     }
                     RawMachineAssembler::Return_i32(m, count, returns.get());
-                    rt::large!(info, OptimizedCompilationInfo);
+                    rt::local!(info, OptimizedCompilationInfo);
                     OptimizedCompilationInfo::ctor(
                         info,
                         string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-                        &raw mut main_zone,
+                        main_zone,
                         code_kind::WASM_FUNCTION,
                         builtin::NoBuiltinId,
                     );
                     let _info = rt::guard(info);
-                    rt::large!(wasm_result, WasmCompilationResult);
+                    rt::local!(wasm_result, WasmCompilationResult);
                     Pipeline::GenerateWasmCodeForTesting(
                         wasm_result,
                         info,
@@ -310,9 +310,9 @@ impl MultipleReturnTest {
                         (*wasm_result).code_desc.instr_size as usize,
                     );
                     let _module = rt::guard(&raw mut module);
-                    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-                    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-                    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+                    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+                    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+                    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
                     let wasm_code = NativeModule::AddCodeForTesting(
                         module.op_arrow(),
                         wasm_result,
@@ -323,18 +323,18 @@ impl MultipleReturnTest {
                         WasmCode::instruction_start(wasm_code),
                         WasmCode::signature_hash(wasm_code),
                     );
-                    let mut caller_zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut caller_zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _caller_zone = rt::guard(&raw mut caller_zone);
-                    rt::large!(mt, RawMachineAssemblerTester_i32);
+                    rt::local!(caller_zone, Zone);
+                    Zone::ctor(caller_zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _caller_zone = rt::guard(caller_zone);
+                    rt::local!(mt, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
                         mt,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        &raw mut caller_zone,
+                        caller_zone,
                     );
                     let _mt = rt::guard(mt);
                     let input_count: i32 = 2i32.wrapping_add(param_count);
-                    rt::large!(call_inputs, [*mut Node; 1002]);
+                    rt::local!(call_inputs, [*mut Node; 1002]);
                     (*call_inputs)[0] = RawMachineAssembler::IntPtrConstant(
                         &raw mut (*mt).base_RawMachineAssembler,
                         code_pointer.value() as isize,
@@ -409,23 +409,23 @@ impl MultipleReturnTest {
                         c"\n==== type = %s, parameter_count = %d, count = %d ====\n\n\n".as_ptr(),
                         rt::va!(MachineReprToString(type_.representation()), param_count, count),
                     );
-                    let mut allocator = rt::room!(AccountingAllocator);
-                    AccountingAllocator::ctor(&raw mut allocator);
-                    let _allocator = rt::guard(&raw mut allocator);
-                    let mut zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _zone = rt::guard(&raw mut zone);
-                    let desc = CreateCallDescriptor(&raw mut zone, count, param_count, type_);
+                    rt::local!(allocator, AccountingAllocator);
+                    AccountingAllocator::ctor(allocator);
+                    let _allocator = rt::guard(allocator);
+                    rt::local!(zone, Zone);
+                    Zone::ctor(zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _zone = rt::guard(zone);
+                    let desc = CreateCallDescriptor(zone, count, param_count, type_);
                     let _handles =
                         rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                    let mut main_zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut main_zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _main_zone = rt::guard(&raw mut main_zone);
-                    rt::large!(m, RawMachineAssembler);
+                    rt::local!(main_zone, Zone);
+                    Zone::ctor(main_zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _main_zone = rt::guard(main_zone);
+                    rt::local!(m, RawMachineAssembler);
                     RawMachineAssembler::ctor(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        Zone::New_TFGraph_Zone_ptr(&raw mut main_zone, &mut &raw mut main_zone),
+                        Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
                         desc,
                         MachineType::PointerRepresentation(),
                         InstructionSelector::SupportedMachineOperatorFlags(),
@@ -451,16 +451,16 @@ impl MultipleReturnTest {
                         }
                     }
                     RawMachineAssembler::Return_i32(m, count, returns.get());
-                    rt::large!(info, OptimizedCompilationInfo);
+                    rt::local!(info, OptimizedCompilationInfo);
                     OptimizedCompilationInfo::ctor(
                         info,
                         string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-                        &raw mut main_zone,
+                        main_zone,
                         code_kind::WASM_FUNCTION,
                         builtin::NoBuiltinId,
                     );
                     let _info = rt::guard(info);
-                    rt::large!(wasm_result, WasmCompilationResult);
+                    rt::local!(wasm_result, WasmCompilationResult);
                     Pipeline::GenerateWasmCodeForTesting(
                         wasm_result,
                         info,
@@ -497,9 +497,9 @@ impl MultipleReturnTest {
                         (*wasm_result).code_desc.instr_size as usize,
                     );
                     let _module = rt::guard(&raw mut module);
-                    let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-                    WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-                    let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+                    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+                    WasmCodeRefScope::ctor(wasm_code_ref_scope);
+                    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
                     let wasm_code = NativeModule::AddCodeForTesting(
                         module.op_arrow(),
                         wasm_result,
@@ -510,18 +510,18 @@ impl MultipleReturnTest {
                         WasmCode::instruction_start(wasm_code),
                         WasmCode::signature_hash(wasm_code),
                     );
-                    let mut caller_zone = rt::room!(Zone);
-                    Zone::ctor(&raw mut caller_zone, &raw mut allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _caller_zone = rt::guard(&raw mut caller_zone);
-                    rt::large!(mt, RawMachineAssemblerTester_i32);
+                    rt::local!(caller_zone, Zone);
+                    Zone::ctor(caller_zone, allocator, c"TestReturnMultipleValues".as_ptr());
+                    let _caller_zone = rt::guard(caller_zone);
+                    rt::local!(mt, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
                         mt,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        &raw mut caller_zone,
+                        caller_zone,
                     );
                     let _mt = rt::guard(mt);
                     let input_count: i32 = 2i32.wrapping_add(param_count);
-                    rt::large!(call_inputs, [*mut Node; 11]);
+                    rt::local!(call_inputs, [*mut Node; 11]);
                     (*call_inputs)[0] = RawMachineAssembler::IntPtrConstant(
                         &raw mut (*mt).base_RawMachineAssembler,
                         code_pointer.value() as isize,
@@ -587,26 +587,26 @@ impl MultipleReturnTest {
     pub unsafe fn ReturnLastValue(this: *mut Self, type_: MachineType) {
         let slot_counts: [i32; 4] = [1, 2, 3, 600];
         for slot_count in rt::values_in(&raw const slot_counts) {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"ReturnLastValue".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"ReturnLastValue".as_ptr());
+            let _zone = rt::guard(zone);
             // The wasm-linkage provides 2 return registers at the moment, on all
             // platforms.
             let return_count: i32 = 2i32.wrapping_add(slot_count);
-            let desc = CreateCallDescriptor(&raw mut zone, return_count, 0, type_);
+            let desc = CreateCallDescriptor(zone, return_count, 0, type_);
             let _handles =
                 rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-            let mut main_zone = rt::room!(Zone);
-            Zone::ctor(&raw mut main_zone, &raw mut allocator, c"ReturnLastValue".as_ptr());
-            let _main_zone = rt::guard(&raw mut main_zone);
-            rt::large!(m, RawMachineAssembler);
+            rt::local!(main_zone, Zone);
+            Zone::ctor(main_zone, allocator, c"ReturnLastValue".as_ptr());
+            let _main_zone = rt::guard(main_zone);
+            rt::local!(m, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                Zone::New_TFGraph_Zone_ptr(&raw mut main_zone, &mut &raw mut main_zone),
+                Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
                 desc,
                 MachineType::PointerRepresentation(),
                 InstructionSelector::SupportedMachineOperatorFlags(),
@@ -622,16 +622,16 @@ impl MultipleReturnTest {
                 *returns.op_index(i as usize) = MakeConstant(m, type_, i);
             }
             RawMachineAssembler::Return_i32(m, return_count, returns.get());
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-                &raw mut main_zone,
+                main_zone,
                 code_kind::WASM_FUNCTION,
                 builtin::NoBuiltinId,
             );
             let _info = rt::guard(info);
-            rt::large!(wasm_result, WasmCompilationResult);
+            rt::local!(wasm_result, WasmCompilationResult);
             Pipeline::GenerateWasmCodeForTesting(
                 wasm_result,
                 info,
@@ -648,9 +648,9 @@ impl MultipleReturnTest {
                 (*wasm_result).code_desc.instr_size as usize,
             );
             let _module = rt::guard(&raw mut module);
-            let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-            let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+            rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(wasm_code_ref_scope);
+            let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
             let wasm_code =
                 NativeModule::AddCodeForTesting(module.op_arrow(), wasm_result, CallDescriptor::signature_hash(desc));
             let code_pointer = WasmCodePointerTable::AllocateAndInitializeEntry(
@@ -660,14 +660,14 @@ impl MultipleReturnTest {
             );
             // Generate caller.
             let expect: i32 = return_count.wrapping_sub(1);
-            let mut caller_zone = rt::room!(Zone);
-            Zone::ctor(&raw mut caller_zone, &raw mut allocator, c"ReturnLastValue".as_ptr());
-            let _caller_zone = rt::guard(&raw mut caller_zone);
-            rt::large!(mt, RawMachineAssemblerTester_i32);
+            rt::local!(caller_zone, Zone);
+            Zone::ctor(caller_zone, allocator, c"ReturnLastValue".as_ptr());
+            let _caller_zone = rt::guard(caller_zone);
+            rt::local!(mt, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 mt,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                &raw mut caller_zone,
+                caller_zone,
             );
             let _mt = rt::guard(mt);
             let mut inputs: [*mut Node; 2] = [
@@ -712,27 +712,27 @@ impl MultipleReturnTest {
         let mut unused_stack_slots: i32 = 0;
         while unused_stack_slots <= 2 {
             {
-                let mut allocator = rt::room!(AccountingAllocator);
-                AccountingAllocator::ctor(&raw mut allocator);
-                let _allocator = rt::guard(&raw mut allocator);
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, &raw mut allocator, c"ReturnSumOfReturns".as_ptr());
-                let _zone = rt::guard(&raw mut zone);
+                rt::local!(allocator, AccountingAllocator);
+                AccountingAllocator::ctor(allocator);
+                let _allocator = rt::guard(allocator);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, allocator, c"ReturnSumOfReturns".as_ptr());
+                let _zone = rt::guard(zone);
                 // Let {unused_stack_slots + 1} returns be on the stack.
                 // The wasm-linkage provides 2 return registers at the moment, on all
                 // platforms.
                 let return_count: i32 = 2i32.wrapping_add(unused_stack_slots).wrapping_add(1);
-                let desc = CreateCallDescriptor(&raw mut zone, return_count, 0, type_);
+                let desc = CreateCallDescriptor(zone, return_count, 0, type_);
                 let _handles =
                     rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                let mut main_zone = rt::room!(Zone);
-                Zone::ctor(&raw mut main_zone, &raw mut allocator, c"ReturnSumOfReturns".as_ptr());
-                let _main_zone = rt::guard(&raw mut main_zone);
-                rt::large!(m, RawMachineAssembler);
+                rt::local!(main_zone, Zone);
+                Zone::ctor(main_zone, allocator, c"ReturnSumOfReturns".as_ptr());
+                let _main_zone = rt::guard(main_zone);
+                rt::local!(m, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    Zone::New_TFGraph_Zone_ptr(&raw mut main_zone, &mut &raw mut main_zone),
+                    Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
                     desc,
                     MachineType::PointerRepresentation(),
                     InstructionSelector::SupportedMachineOperatorFlags(),
@@ -748,16 +748,16 @@ impl MultipleReturnTest {
                     *returns.op_index(i as usize) = MakeConstant(m, type_, i);
                 }
                 RawMachineAssembler::Return_i32(m, return_count, returns.get());
-                rt::large!(info, OptimizedCompilationInfo);
+                rt::local!(info, OptimizedCompilationInfo);
                 OptimizedCompilationInfo::ctor(
                     info,
                     string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-                    &raw mut main_zone,
+                    main_zone,
                     code_kind::WASM_FUNCTION,
                     builtin::NoBuiltinId,
                 );
                 let _info = rt::guard(info);
-                rt::large!(wasm_result, WasmCompilationResult);
+                rt::local!(wasm_result, WasmCompilationResult);
                 Pipeline::GenerateWasmCodeForTesting(
                     wasm_result,
                     info,
@@ -774,9 +774,9 @@ impl MultipleReturnTest {
                     (*wasm_result).code_desc.instr_size as usize,
                 );
                 let _module = rt::guard(&raw mut module);
-                let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-                WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-                let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+                rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+                WasmCodeRefScope::ctor(wasm_code_ref_scope);
+                let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
                 let wasm_code = NativeModule::AddCodeForTesting(
                     module.op_arrow(),
                     wasm_result,
@@ -788,14 +788,14 @@ impl MultipleReturnTest {
                     WasmCode::signature_hash(wasm_code),
                 );
                 // Generate caller.
-                let mut caller_zone = rt::room!(Zone);
-                Zone::ctor(&raw mut caller_zone, &raw mut allocator, c"ReturnSumOfReturns".as_ptr());
-                let _caller_zone = rt::guard(&raw mut caller_zone);
-                rt::large!(mt, RawMachineAssemblerTester_i32);
+                rt::local!(caller_zone, Zone);
+                Zone::ctor(caller_zone, allocator, c"ReturnSumOfReturns".as_ptr());
+                let _caller_zone = rt::guard(caller_zone);
+                rt::local!(mt, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     mt,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    &raw mut caller_zone,
+                    caller_zone,
                 );
                 let _mt = rt::guard(mt);
                 let mut call_inputs: [*mut Node; 2] = [

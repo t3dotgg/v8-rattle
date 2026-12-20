@@ -162,15 +162,15 @@ pub unsafe fn RunVariableTests(
 ) {
     for i in 0..test_cases.size() {
         let test_case: *const TestCase = test_cases.op_index(i);
-        rt::large!(buffer, array_i8_512);
+        rt::local!(buffer, array_i8_512);
         SNPrintF(
             span_i8::new_i8_512(buffer),
             source_format.__Cr_data_const_6cc5d(),
             rt::va!((*test_case).code.__Cr_data_const_6cc5d()),
         );
         PrintF(c"#%zu: %s\n".as_ptr(), rt::va!(i, array_i8_512::data(buffer)));
-        let mut tester = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut tester, isolate, array_i8_512::data(buffer), 0);
+        rt::local!(tester, FunctionTester);
+        FunctionTester::ctor(tester, isolate, array_i8_512::data(buffer), 0);
         // Check function with non-falsey parameter.
         if !op_eq_i8_char_traits_i8_1((*test_case).expected_truthy, *kThrows.p()) {
             let expected_result = Utils::OpenDirectHandle_Data_ptr(
@@ -181,16 +181,16 @@ pub unsafe fn RunVariableTests(
                 false,
             );
             FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-                &raw mut tester,
+                tester,
                 expected_result,
-                DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut tester, 123.0)),
-                DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut tester, c"result".as_ptr())),
+                DirectHandle_Object::new_Object(FunctionTester::NewNumber(tester, 123.0)),
+                DirectHandle_Object::new_String_(FunctionTester::NewString(tester, c"result".as_ptr())),
             );
         } else {
             FunctionTester::CheckThrows_DirectHandle_Object(
-                &raw mut tester,
-                DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut tester, 123.0)),
-                DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut tester, c"result".as_ptr())),
+                tester,
+                DirectHandle_Object::new_Object(FunctionTester::NewNumber(tester, 123.0)),
+                DirectHandle_Object::new_String_(FunctionTester::NewString(tester, c"result".as_ptr())),
             );
         }
         // Check function with falsey parameter.
@@ -203,16 +203,16 @@ pub unsafe fn RunVariableTests(
                 false,
             );
             FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-                &raw mut tester,
+                tester,
                 expected_result,
-                DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut tester, 0.0)),
-                DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut tester, c"result".as_ptr())),
+                DirectHandle_Object::new_Object(FunctionTester::NewNumber(tester, 0.0)),
+                DirectHandle_Object::new_String_(FunctionTester::NewString(tester, c"result".as_ptr())),
             );
         } else {
             FunctionTester::CheckThrows_DirectHandle_Object(
-                &raw mut tester,
-                DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut tester, 0.0)),
-                DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut tester, c"result".as_ptr())),
+                tester,
+                DirectHandle_Object::new_Object(FunctionTester::NewNumber(tester, 0.0)),
+                DirectHandle_Object::new_String_(FunctionTester::NewString(tester, c"result".as_ptr())),
             );
         }
     }
@@ -692,19 +692,19 @@ impl RunVariablesTest_SelfReferenceVariable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function self() { return self; })".as_ptr(),
             0,
         );
-        FunctionTester::CheckCall(&raw mut T, DirectHandle_Object::new_JSFunction(T.function));
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_JSFunction((*T).function));
         CompileRun(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             c"var self = 'not a function'".as_ptr(),
         );
-        FunctionTester::CheckCall(&raw mut T, DirectHandle_Object::new_JSFunction(T.function));
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_JSFunction((*T).function));
     }
 }
 

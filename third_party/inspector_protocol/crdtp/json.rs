@@ -846,38 +846,36 @@ impl JSONEncoder_string {
             }
             return;
         }
-        let mut str_value = rt::room!(string);
-        DToStr(&raw mut str_value, value);
-        let _str_value = rt::guard(&raw mut str_value);
+        rt::local!(str_value, string);
+        DToStr(str_value, value);
+        let _str_value = rt::guard(str_value);
         // The following is somewhat paranoid, but also taken from json_writer.cc
         // in Chromium:
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
-        if string::find_first_of(&raw const str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            string::append(&raw mut str_value, c".0".as_ptr());
+        if string::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
+            string::append(str_value, c".0".as_ptr());
         }
         // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *string::op_index(&raw mut str_value, 0) as u8 == b'.' {
+        if *string::op_index(str_value, 0) as u8 == b'.' {
             Self::Emit(this, b'0' as i8);
-            Self::Emit_string_ref(this, &raw const str_value);
-        } else if *string::op_index(&raw mut str_value, 0) as u8 == b'-'
-            && *string::op_index(&raw mut str_value, 1) as u8 == b'.'
-        {
+            Self::Emit_string_ref(this, str_value);
+        } else if *string::op_index(str_value, 0) as u8 == b'-' && *string::op_index(str_value, 1) as u8 == b'.' {
             Self::Emit_3(this, c"-0".as_ptr() as *const [i8; 3]);
             // Skip the '-' from the original string and emit the rest.
             string::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
                 __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end((*this).out_)),
-                string::begin(&raw mut str_value).__Cr_op_add_isize_const_25494(1),
-                string::end(&raw mut str_value),
+                string::begin(str_value).__Cr_op_add_isize_const_25494(1),
+                string::end(str_value),
             );
         } else {
-            Self::Emit_string_ref(this, &raw const str_value);
+            Self::Emit_string_ref(this, str_value);
         }
     }
 }
@@ -905,38 +903,36 @@ impl JSONEncoder_vector_u8 {
             }
             return;
         }
-        let mut str_value = rt::room!(string);
-        DToStr(&raw mut str_value, value);
-        let _str_value = rt::guard(&raw mut str_value);
+        rt::local!(str_value, string);
+        DToStr(str_value, value);
+        let _str_value = rt::guard(str_value);
         // The following is somewhat paranoid, but also taken from json_writer.cc
         // in Chromium:
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
-        if string::find_first_of(&raw const str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            string::append(&raw mut str_value, c".0".as_ptr());
+        if string::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
+            string::append(str_value, c".0".as_ptr());
         }
         // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *string::op_index(&raw mut str_value, 0) as u8 == b'.' {
+        if *string::op_index(str_value, 0) as u8 == b'.' {
             Self::Emit(this, b'0' as i8);
-            Self::Emit_string_ref(this, &raw const str_value);
-        } else if *string::op_index(&raw mut str_value, 0) as u8 == b'-'
-            && *string::op_index(&raw mut str_value, 1) as u8 == b'.'
-        {
+            Self::Emit_string_ref(this, str_value);
+        } else if *string::op_index(str_value, 0) as u8 == b'-' && *string::op_index(str_value, 1) as u8 == b'.' {
             Self::Emit_3(this, c"-0".as_ptr() as *const [i8; 3]);
             // Skip the '-' from the original string and emit the rest.
             vector_u8::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
                 __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end((*this).out_)),
-                string::begin(&raw mut str_value).__Cr_op_add_isize_const_25494(1),
-                string::end(&raw mut str_value),
+                string::begin(str_value).__Cr_op_add_isize_const_25494(1),
+                string::end(str_value),
             );
         } else {
-            Self::Emit_string_ref(this, &raw const str_value);
+            Self::Emit_string_ref(this, str_value);
         }
     }
 }
@@ -1259,28 +1255,28 @@ impl JsonParser_u16 {
 
     #[inline]
     pub unsafe fn CharsToDouble(this: *mut Self, chars: *const u16, length: usize, result: *mut f64) -> bool {
-        let mut buffer = rt::room!(string);
-        string::ctor(&raw mut buffer);
-        let _buffer = rt::guard(&raw mut buffer);
-        string::reserve(&raw mut buffer, length.wrapping_add(1));
+        rt::local!(buffer, string);
+        string::ctor(buffer);
+        let _buffer = rt::guard(buffer);
+        string::reserve(buffer, length.wrapping_add(1));
         for ii in 0..length {
             let is_ascii: bool = (*chars.add(ii) as i32 & !0x7F) == 0;
             if !is_ascii {
                 return false;
             }
-            string::push_back(&raw mut buffer, *chars.add(ii) as i8);
+            string::push_back(buffer, *chars.add(ii) as i8);
         }
-        StrToD(string::c_str(&raw const buffer), result)
+        StrToD(string::c_str(buffer), result)
     }
 }
 
 impl JsonParser_u8 {
     #[inline]
     pub unsafe fn CharsToDouble(this: *mut Self, chars: *const u8, length: usize, result: *mut f64) -> bool {
-        let mut buffer = rt::room!(string);
-        string::ctor_i8_ptr(&raw mut buffer, chars as *const i8, length, rt::zeroed!(allocator_i8));
-        let _buffer = rt::guard(&raw mut buffer);
-        StrToD(string::c_str(&raw const buffer), result)
+        rt::local!(buffer, string);
+        string::ctor_i8_ptr(buffer, chars as *const i8, length, rt::zeroed!(allocator_i8));
+        let _buffer = rt::guard(buffer);
+        StrToD(string::c_str(buffer), result)
     }
 
     #[inline]

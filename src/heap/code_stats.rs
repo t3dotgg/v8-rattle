@@ -57,13 +57,13 @@ impl CodeStatistics {
     // - code and metadata size
     // - by code kind (only in debug mode)
     pub unsafe fn CollectCodeStatistics(space: *mut PagedSpace, isolate: *mut Isolate) {
-        let mut obj_it = rt::room!(PagedSpaceObjectIterator);
-        PagedSpaceObjectIterator::ctor(&raw mut obj_it, Isolate::heap(isolate), space as *const PagedSpaceBase);
-        let _obj_it = rt::guard(&raw mut obj_it);
-        let mut obj = PagedSpaceObjectIterator::Next(&raw mut obj_it);
+        rt::local!(obj_it, PagedSpaceObjectIterator);
+        PagedSpaceObjectIterator::ctor(obj_it, Isolate::heap(isolate), space as *const PagedSpaceBase);
+        let _obj_it = rt::guard(obj_it);
+        let mut obj = PagedSpaceObjectIterator::Next(obj_it);
         while !obj.is_null() {
             Self::RecordCodeAndMetadataStatistics(obj, isolate);
-            obj = PagedSpaceObjectIterator::Next(&raw mut obj_it);
+            obj = PagedSpaceObjectIterator::Next(obj_it);
         }
     }
 
@@ -74,13 +74,13 @@ impl CodeStatistics {
         space: *mut OldLargeObjectSpace,
         isolate: *mut Isolate,
     ) {
-        let mut obj_it = rt::room!(LargeObjectSpaceObjectIterator);
-        LargeObjectSpaceObjectIterator::ctor(&raw mut obj_it, space as *mut LargeObjectSpace);
-        let _obj_it = rt::guard(&raw mut obj_it);
-        let mut obj = LargeObjectSpaceObjectIterator::Next(&raw mut obj_it);
+        rt::local!(obj_it, LargeObjectSpaceObjectIterator);
+        LargeObjectSpaceObjectIterator::ctor(obj_it, space as *mut LargeObjectSpace);
+        let _obj_it = rt::guard(obj_it);
+        let mut obj = LargeObjectSpaceObjectIterator::Next(obj_it);
         while !obj.is_null() {
             Self::RecordCodeAndMetadataStatistics(obj, isolate);
-            obj = LargeObjectSpaceObjectIterator::Next(&raw mut obj_it);
+            obj = LargeObjectSpaceObjectIterator::Next(obj_it);
         }
     }
 }

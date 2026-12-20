@@ -76,7 +76,7 @@ use crate::src::objects::tagged_field::{
 };
 use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootIndex, RootsTable, root_index};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TaggedArrayBase_ArrayList_Object_HeapObject {
     #[inline]

@@ -105,9 +105,9 @@ pub static WasmImportWrapperCacheTest_CacheHit_Test_VTABLE: rt::Const<(
 
 impl WasmImportWrapperCacheTest_CacheHit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cleanup_immediately = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut cleanup_immediately, &raw mut (*v8_flags.p()).stress_wasm_code_gc, true);
-        let _cleanup_immediately = rt::guard(&raw mut cleanup_immediately);
+        rt::local!(cleanup_immediately, FlagScope_bool);
+        FlagScope_bool::ctor(cleanup_immediately, &raw mut (*v8_flags.p()).stress_wasm_code_gc, true);
+        let _cleanup_immediately = rt::guard(cleanup_immediately);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
@@ -253,9 +253,9 @@ impl WasmImportWrapperCacheTest_CacheMissSig_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let kind: ImportCallKind = import_call_kind::kJSFunction;
         let sig1 = TestSignatures::i_i();
         let expected_arity1 = FunctionSig::parameter_count(sig1) as i32;
@@ -387,9 +387,9 @@ impl WasmImportWrapperCacheTest_CacheMissKind_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let kind1: ImportCallKind = import_call_kind::kJSFunction;
         let kind2: ImportCallKind = import_call_kind::kUseCallBuiltin;
         let sig = TestSignatures::i_i();
@@ -519,9 +519,9 @@ impl WasmImportWrapperCacheTest_CacheHitMissSig_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let kind: ImportCallKind = import_call_kind::kJSFunction;
         let sig1 = TestSignatures::i_i();
         let expected_arity1 = FunctionSig::parameter_count(sig1) as i32;

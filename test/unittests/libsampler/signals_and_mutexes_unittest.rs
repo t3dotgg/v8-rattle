@@ -45,7 +45,7 @@ pub unsafe fn HandleProfilerSignal(signal: i32, p2: *mut siginfo_t, p3: *mut rt:
 pub static old_signal_handler: rt::Global<sigaction> = rt::Global::zeroed();
 
 pub unsafe fn InstallSignalHandler() {
-    rt::large!(sa, sigaction);
+    rt::local!(sa, sigaction);
     *(*sa).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(HandleProfilerSignal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*sa).sa_mask);
@@ -106,41 +106,35 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
         // 10us * 10000 = 100ms
         // Keep a set of all currently running threads. This is filled by the threads
         // themselves, because we need to get their pthread id.
-        let mut threads_mutex = rt::room!(Mutex);
-        Mutex::ctor(&raw mut threads_mutex);
-        let _threads_mutex = rt::guard(&raw mut threads_mutex);
-        let mut threads_to_sample = rt::room!(set_usize);
-        set_usize::ctor(&raw mut threads_to_sample);
-        let _threads_to_sample = rt::guard(&raw mut threads_to_sample);
-        let SendSignalToThreads = SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_51 {
-            threads_mutex: &raw mut threads_mutex,
-            threads_to_sample: &raw mut threads_to_sample,
-        };
-        let mut AddThreadToSample = SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_57 {
-            threads_mutex: &raw mut threads_mutex,
-            threads_to_sample: &raw mut threads_to_sample,
-        };
-        let mut RemoveThreadToSample = SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_61 {
-            threads_mutex: &raw mut threads_mutex,
-            threads_to_sample: &raw mut threads_to_sample,
-        };
+        rt::local!(threads_mutex, Mutex);
+        Mutex::ctor(threads_mutex);
+        let _threads_mutex = rt::guard(threads_mutex);
+        rt::local!(threads_to_sample, set_usize);
+        set_usize::ctor(threads_to_sample);
+        let _threads_to_sample = rt::guard(threads_to_sample);
+        let SendSignalToThreads =
+            SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_51 { threads_mutex, threads_to_sample };
+        let mut AddThreadToSample =
+            SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_57 { threads_mutex, threads_to_sample };
+        let mut RemoveThreadToSample =
+            SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_61 { threads_mutex, threads_to_sample };
         // The sampling threads periodically sends a SIGPROF to all running threads.
         // These threads repeatedly lock and unlock a shared mutex, both in shared and
         // exclusive mode. This should not deadlock.
         let mut remaining_samples =
             atomic_usize::new_usize(SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kNumSamples);
-        rt::large!(mutexes, [Mutex; 1024]);
+        rt::local!(mutexes, [Mutex; 1024]);
         rt::construct_array(mutexes as *mut Mutex, 1024usize, |e_1| Mutex::ctor(e_1));
         let _mutexes = rt::guard(mutexes);
         InstallSignalHandler();
         let rng = Isolate::random_number_generator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         // First start the mutex threads, then the sampling thread.
-        let mut threads = rt::room!(vector_unique_ptr_MutexTestThread);
-        vector_unique_ptr_MutexTestThread::ctor(&raw mut threads, 4);
-        let _threads = rt::guard(&raw mut threads);
+        rt::local!(threads, vector_unique_ptr_MutexTestThread);
+        vector_unique_ptr_MutexTestThread::ctor(threads, 4);
+        let _threads = rt::guard(threads);
         for thread in rt::each(
-            vector_unique_ptr_MutexTestThread::begin(&raw mut threads).__i_,
-            vector_unique_ptr_MutexTestThread::end(&raw mut threads).__i_,
+            vector_unique_ptr_MutexTestThread::begin(threads).__i_,
+            vector_unique_ptr_MutexTestThread::end(threads).__i_,
         ) {
             unique_ptr_MutexTestThread::op_assign(
                 thread,
@@ -155,9 +149,9 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
             );
             rt::check!(Thread::Start((*thread).op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
         }
-        rt::large!(sampling_thread, SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread);
+        rt::local!(sampling_thread, SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_d0930);
+            rt::temp!(t_2, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_07e66(t_2.p(), SendSignalToThreads);
             SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread::ctor(
                 sampling_thread,
@@ -171,8 +165,8 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
         // shortly after.
         Thread::Join(sampling_thread as *mut Thread);
         for thread in rt::each(
-            vector_unique_ptr_MutexTestThread::begin(&raw mut threads).__i_,
-            vector_unique_ptr_MutexTestThread::end(&raw mut threads).__i_,
+            vector_unique_ptr_MutexTestThread::begin(threads).__i_,
+            vector_unique_ptr_MutexTestThread::end(threads).__i_,
         ) {
             Thread::Join((*thread).op_arrow() as *mut Thread);
         }

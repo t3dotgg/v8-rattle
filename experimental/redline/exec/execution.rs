@@ -71,10 +71,10 @@ impl Execution {
         if (*this).outcome != outcome::kFailed {
             return false;
         }
-        let mut signature = rt::room!(string);
-        Self::ExceptionSignature(&raw mut signature, this);
-        let _signature = rt::guard(&raw mut signature);
-        if !string::to_string_view(&raw const signature).__Cr_starts_with_i8_ptr_const_e23b3(c"SyntaxError".as_ptr()) {
+        rt::local!(signature, string);
+        Self::ExceptionSignature(signature, this);
+        let _signature = rt::guard(signature);
+        if !string::to_string_view(signature).__Cr_starts_with_i8_ptr_const_e23b3(c"SyntaxError".as_ptr()) {
             return false;
         }
         {

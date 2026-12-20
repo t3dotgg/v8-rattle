@@ -124,7 +124,7 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
     } else {
         rt::f64_to_i32(fraction_digits_number)
     };
-    rt::large!(chars, [i8; 108]);
+    rt::local!(chars, [i8; 108]);
     let buffer = ArrayVector_i8_108(chars);
     let str_ = DoubleToExponentialStringView(value_number, f, buffer);
     let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
@@ -231,7 +231,7 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
             .base,
         );
     }
-    rt::large!(chars, [i8; 123]);
+    rt::local!(chars, [i8; 123]);
     let buffer = ArrayVector_i8_123(chars);
     let str_ = DoubleToFixedStringView(value_number, rt::f64_to_i32(fraction_digits_number), buffer);
     let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
@@ -408,7 +408,7 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
             false,
         );
     }
-    rt::large!(chars, [i8; 108]);
+    rt::local!(chars, [i8; 108]);
     let buffer = ArrayVector_i8_108(chars);
     let str_ = DoubleToPrecisionStringView(value_number, rt::f64_to_i32(precision_number), buffer);
     let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked_string_view(

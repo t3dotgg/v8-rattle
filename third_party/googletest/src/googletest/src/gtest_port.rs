@@ -57,10 +57,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::GetArgvs;
 
 pub unsafe fn ReadProcFileField_usize(filename: *const string, mut field: i32) -> usize {
-    let mut dummy = rt::room!(string);
-    string::ctor(&raw mut dummy);
-    let _dummy = rt::guard(&raw mut dummy);
-    rt::large!(file, ifstream);
+    rt::local!(dummy, string);
+    string::ctor(dummy);
+    let _dummy = rt::guard(dummy);
+    rt::local!(file, ifstream);
     ifstream::ctor(file, string::c_str(filename), ios_base::in_);
     let _file = rt::guard(file);
     while {
@@ -69,7 +69,7 @@ pub unsafe fn ReadProcFileField_usize(filename: *const string, mut field: i32) -
         v_1
     } > 0
     {
-        op_shr_i8_char_traits_i8_allocator_i8(file as *mut istream, &raw mut dummy);
+        op_shr_i8_char_traits_i8_allocator_i8(file as *mut istream, dummy);
     }
     let mut output: usize = 0;
     istream::op_shr_usize_ref(file as *mut istream, &raw mut output);
@@ -78,12 +78,12 @@ pub unsafe fn ReadProcFileField_usize(filename: *const string, mut field: i32) -
 
 // Returns the number of active threads, or 0 when there is an error.
 pub unsafe fn GetThreadCount() -> usize {
-    let mut filename = rt::room!(string);
+    rt::local!(filename, string);
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());
         Message::GetString(
-            &raw mut filename,
+            filename,
             Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(
                 Message::op_shl_i32(
                     Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
@@ -96,8 +96,8 @@ pub unsafe fn GetThreadCount() -> usize {
             ),
         );
     }
-    let _filename = rt::guard(&raw mut filename);
-    ReadProcFileField_usize(&raw const filename, 19)
+    let _filename = rt::guard(filename);
+    ReadProcFileField_usize(filename, 19)
 }
 
 impl RE {
@@ -159,15 +159,15 @@ impl RE {
 pub static kUnknownFile: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"unknown file"));
 
 pub unsafe fn FormatFileLocation(ret: *mut string, file: *const i8, line: i32) {
-    let mut file_name = rt::room!(string);
+    rt::local!(file_name, string);
     string::ctor_0(
-        &raw mut file_name,
+        file_name,
         if file.is_null() { kUnknownFile.p() as *const i8 } else { file },
         rt::zeroed!(allocator_i8),
     );
-    let _file_name = rt::guard(&raw mut file_name);
+    let _file_name = rt::guard(file_name);
     if line < 0 {
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const file_name, c":".as_ptr());
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, file_name, c":".as_ptr());
         return;
     }
     {
@@ -177,11 +177,7 @@ pub unsafe fn FormatFileLocation(ret: *mut string, file: *const i8, line: i32) {
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             t_1.p(),
             {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_2.p(),
-                    &raw const file_name,
-                    c":".as_ptr(),
-                );
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_2.p(), file_name, c":".as_ptr());
                 t_2.live()
             },
             {
@@ -194,20 +190,20 @@ pub unsafe fn FormatFileLocation(ret: *mut string, file: *const i8, line: i32) {
 }
 
 pub unsafe fn FormatCompilerIndependentFileLocation(ret: *mut string, file: *const i8, line: i32) {
-    let mut file_name = rt::room!(string);
+    rt::local!(file_name, string);
     string::ctor_0(
-        &raw mut file_name,
+        file_name,
         if file.is_null() { kUnknownFile.p() as *const i8 } else { file },
         rt::zeroed!(allocator_i8),
     );
-    let _file_name = rt::guard(&raw mut file_name);
+    let _file_name = rt::guard(file_name);
     if line < 0 {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const file_name);
+        string::__Cr_ctor_string_ref_366d5(ret, file_name);
     } else {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), &raw const file_name, c":".as_ptr());
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), file_name, c":".as_ptr());
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
                 StreamableToString_i32(t_2.p(), &raw const line);
                 t_2.live()
@@ -278,18 +274,18 @@ impl CapturedStream {
         string::ctor(&raw mut (*this).filename_);
         // There's no guarantee that a test has write access to the current
         // directory, so we create the temporary file in a temporary directory.
-        let mut name_template = rt::room!(string);
-        string::ctor(&raw mut name_template);
-        let _name_template = rt::guard(&raw mut name_template);
-        string::op_assign_i8_ptr(&raw mut name_template, c"/tmp/".as_ptr());
-        string::append(&raw mut name_template, c"gtest_captured_stream.XXXXXX".as_ptr());
+        rt::local!(name_template, string);
+        string::ctor(name_template);
+        let _name_template = rt::guard(name_template);
+        string::op_assign_i8_ptr(name_template, c"/tmp/".as_ptr());
+        string::append(name_template, c"gtest_captured_stream.XXXXXX".as_ptr());
         // mkstemp() modifies the string bytes in place, and does not go beyond the
         // string's length. This results in well-defined behavior in C++17.
         //
         // The const_cast is needed below C++17. The constraints on std::string
         // implementations in C++11 and above make assumption behind the const_cast
         // fairly safe.
-        let captured_fd = mkstemp(string::data(&raw mut name_template));
+        let captured_fd = mkstemp(string::data(name_template));
         if captured_fd == -1 {
             {
                 rt::temp!(t_1, GTestLog);
@@ -305,13 +301,13 @@ impl CapturedStream {
                             GTestLog::GetStream(t_1.live()),
                             c"Failed to create tmp file ".as_ptr(),
                         ),
-                        &raw const name_template,
+                        name_template,
                     ),
                     c" for test; does the test have access to the /tmp directory?".as_ptr(),
                 )
             };
         }
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).filename_, &raw mut name_template);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).filename_, name_template);
         fflush(std::ptr::null_mut::<_IO_FILE>());
         dup2(captured_fd, (*this).fd_);
         Close(captured_fd);
@@ -490,12 +486,12 @@ pub unsafe fn ClearInjectableArgvs() {
 // given flag.  For example, FlagToEnvVar("foo") will return
 // "GTEST_FOO" in the open-source version.
 pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
-    let mut full_flag = rt::room!(string);
+    rt::local!(full_flag, string);
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());
         Message::GetString(
-            &raw mut full_flag,
+            full_flag,
             Message::op_shl_const_i8(
                 Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
                     t_1.live(),
@@ -505,19 +501,16 @@ pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
             ),
         );
     }
-    let _full_flag = rt::guard(&raw mut full_flag);
-    let mut env_var = rt::room!(Message);
-    Message::ctor(&raw mut env_var);
-    let _env_var = rt::guard(&raw mut env_var);
+    let _full_flag = rt::guard(full_flag);
+    rt::local!(env_var, Message);
+    Message::ctor(env_var);
+    let _env_var = rt::guard(env_var);
     let mut i: usize = 0;
-    while i != string::length(&raw const full_flag) {
-        Message::testing_op_shl_i8_i8_ref_132_fc2ee(
-            &raw mut env_var,
-            ToUpper(*string::op_index_const(&raw const full_flag, i)),
-        );
+    while i != string::length(full_flag) {
+        Message::testing_op_shl_i8_i8_ref_132_fc2ee(env_var, ToUpper(*string::op_index_const(full_flag, i)));
         i = i.wrapping_add(1);
     }
-    Message::GetString(ret, &raw const env_var);
+    Message::GetString(ret, env_var);
 }
 
 // Parses 'str' for a 32-bit signed integer.  If successful, writes
@@ -530,16 +523,16 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
-        let mut msg = rt::room!(Message);
-        Message::ctor(&raw mut msg);
-        let _msg = rt::guard(&raw mut msg);
+        rt::local!(msg, Message);
+        Message::ctor(msg);
+        let _msg = rt::guard(msg);
         Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
             Message::op_shl_const_i8(
                 Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                     Message::testing_op_shl_i8_array_i8_array_ref_132_79478(
                         Message::op_shl_Message(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
-                                &raw mut msg,
+                                msg,
                                 c"WARNING: ".as_ptr() as *const [i8; 10],
                             ),
                             src_text,
@@ -557,7 +550,7 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
             rt::printf(
                 c"%s".as_ptr(),
                 rt::va!(string::c_str({
-                    Message::GetString(t_1.p(), &raw const msg);
+                    Message::GetString(t_1.p(), msg);
                     t_1.live()
                 })),
             )
@@ -568,16 +561,16 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
     // Is the parsed value in the range of an int32_t?
     let result = long_value as i32;
     if long_value == isize::MAX || long_value == (-isize::MAX).wrapping_sub(1) || result as isize != long_value {
-        let mut msg = rt::room!(Message);
-        Message::ctor(&raw mut msg);
-        let _msg_2 = rt::guard(&raw mut msg);
+        rt::local!(msg, Message);
+        Message::ctor(msg);
+        let _msg_2 = rt::guard(msg);
         Message::testing_op_shl_i8_array_i8_array_ref_132_9699c(
             Message::op_shl_const_i8(
                 Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
                     Message::testing_op_shl_i8_array_i8_array_ref_132_79478(
                         Message::op_shl_Message(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
-                                &raw mut msg,
+                                msg,
                                 c"WARNING: ".as_ptr() as *const [i8; 10],
                             ),
                             src_text,
@@ -595,7 +588,7 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
             rt::printf(
                 c"%s".as_ptr(),
                 rt::va!(string::c_str({
-                    Message::GetString(t_2.p(), &raw const msg);
+                    Message::GetString(t_2.p(), msg);
                     t_2.live()
                 })),
             )
@@ -612,10 +605,10 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
 //
 // The value is considered true if and only if it's not "0".
 pub unsafe fn BoolFromGTestEnv(flag: *const i8, default_value: bool) -> bool {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let string_value = GetEnv(string::c_str(&raw const env_var));
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let string_value = GetEnv(string::c_str(env_var));
     if string_value.is_null() { default_value } else { strcmp(string_value, c"0".as_ptr()) != 0 }
 }
 
@@ -623,10 +616,10 @@ pub unsafe fn BoolFromGTestEnv(flag: *const i8, default_value: bool) -> bool {
 // variable corresponding to the given flag; if it isn't set or
 // doesn't represent a valid 32-bit integer, returns default_value.
 pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let string_value = GetEnv(string::c_str(&raw const env_var));
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let string_value = GetEnv(string::c_str(env_var));
     if string_value.is_null() {
         // The environment variable is not set.
         return default_value;
@@ -641,7 +634,7 @@ pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
                     t_1.live(),
                     c"Environment variable ".as_ptr() as *const [i8; 22],
                 ),
-                &raw const env_var,
+                env_var,
             ),
             string_value,
             &raw mut result,
@@ -706,9 +699,9 @@ pub unsafe fn OutputFlagAlsoCheckEnvVar(ret: *mut string) {
 // Reads and returns the string environment variable corresponding to
 // the given flag; if it's not set, returns default_value.
 pub unsafe fn StringFromGTestEnv(flag: *const i8, default_value: *const i8) -> *const i8 {
-    let mut env_var = rt::room!(string);
-    FlagToEnvVar(&raw mut env_var, flag);
-    let _env_var = rt::guard(&raw mut env_var);
-    let value = GetEnv(string::c_str(&raw const env_var));
+    rt::local!(env_var, string);
+    FlagToEnvVar(env_var, flag);
+    let _env_var = rt::guard(env_var);
+    let value = GetEnv(string::c_str(env_var));
     if value.is_null() { default_value } else { value }
 }

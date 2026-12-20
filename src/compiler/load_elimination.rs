@@ -65,7 +65,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_TransitionElementsKindInfo, internal_ZoneMap_Node_ptr_FieldInfo_80d7f,
     internal_ZoneVector_const_AbstractState_ptr_d4c24,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn IsRename(node: *mut Node) -> bool {
     match Node::opcode(node) {
@@ -571,7 +571,7 @@ impl LoadElimination_AbstractMaps {
     }
 
     pub unsafe fn Print(this: *const Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         let mut begin_1 = map_Node_ptr_30b0::begin_const(&raw const (*this).info_for_node_.base);
@@ -1969,16 +1969,16 @@ impl LoadElimination {
         let control = NodeProperties::GetControlInput(node, 0);
         // Allocate zone data structures in a temporary zone with a lifetime limited
         // to this function to avoid blowing up the size of the stage-global zone.
-        let mut temp_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut temp_zone, Zone::allocator(Self::zone(this)), c"Temporary scoped zone".as_ptr());
-        let _temp_zone = rt::guard(&raw mut temp_zone);
-        let mut element_transitions_ = ZoneVector_TransitionElementsKindInfo::new(&raw mut temp_zone);
-        let mut queue = ZoneQueue_Node_ptr::new(&raw mut temp_zone);
+        rt::local!(temp_zone, Zone);
+        Zone::ctor(temp_zone, Zone::allocator(Self::zone(this)), c"Temporary scoped zone".as_ptr());
+        let _temp_zone = rt::guard(temp_zone);
+        let mut element_transitions_ = ZoneVector_TransitionElementsKindInfo::new(temp_zone);
+        let mut queue = ZoneQueue_Node_ptr::new(temp_zone);
         let _queue = rt::guard(&raw mut queue);
-        let mut visited = rt::room!(ZoneSet_Node_ptr);
-        ZoneSet_Node_ptr::ctor(&raw mut visited, &raw mut temp_zone);
-        let _visited = rt::guard(&raw mut visited);
-        set_Node_ptr_085b::insert(&raw mut visited.base, &raw const node);
+        rt::local!(visited, ZoneSet_Node_ptr);
+        ZoneSet_Node_ptr::ctor(visited, temp_zone);
+        let _visited = rt::guard(visited);
+        set_Node_ptr_085b::insert(visited as *mut set_Node_ptr_085b, &raw const node);
         let mut i: i32 = 1;
         while i < Node::InputCount(control) {
             queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_a1875(
@@ -1991,10 +1991,10 @@ impl LoadElimination {
             let current = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut queue.base);
             queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut queue.base);
             if op_eq___tree_const_iterator_Node_ptr_cf3d_ref(
-                set_Node_ptr_085b::find(&raw mut visited.base, &raw const current),
-                set_Node_ptr_085b::end(&raw mut visited.base),
+                set_Node_ptr_085b::find(visited as *mut set_Node_ptr_085b, &raw const current),
+                set_Node_ptr_085b::end(visited as *mut set_Node_ptr_085b),
             ) {
-                set_Node_ptr_085b::insert(&raw mut visited.base, &raw const current);
+                set_Node_ptr_085b::insert(visited as *mut set_Node_ptr_085b, &raw const current);
                 if !Operator::HasProperty(Node::op(current), Operator::kNoWrite) {
                     match Node::opcode(current) {
                         IrOpcode::kEnsureWritableFastElements => {

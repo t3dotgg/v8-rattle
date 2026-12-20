@@ -32,9 +32,9 @@ impl DevToolsSession {
         embedder_state: *mut V8EmbedderState,
     ) -> *mut Self {
         let _channel = rt::guard(&raw mut channel);
-        let mut seal_handle_scope = rt::room!(SealHandleScope);
-        SealHandleScope::ctor(&raw mut seal_handle_scope, isolate);
-        let _seal_handle_scope = rt::guard(&raw mut seal_handle_scope);
+        rt::local!(seal_handle_scope, SealHandleScope);
+        SealHandleScope::ctor(seal_handle_scope, isolate);
+        let _seal_handle_scope = rt::guard(seal_handle_scope);
         let session = MakeGarbageCollected_DevToolsSession_41b3(
             CppHeap::GetAllocationHandle(Isolate::GetCppHeap(isolate)),
             {

@@ -94,6 +94,9 @@ impl String__WriteFlags {
     pub const kReplaceInvalidUtf8: String__WriteFlags_Enum = 2;
 }
 
+pub static ExternalStringResourceBase_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v86String26ExternalStringResourceBaseE"));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ExternalStringResourceBase_vtable {
@@ -121,7 +124,7 @@ pub static String__ExternalStringResourceBase_VTABLE: rt::Const<(
     rt::VTable<String__ExternalStringResourceBase_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ExternalStringResourceBase_TYPE_INFO.p(),
     slots: String__ExternalStringResourceBase_vtable {
         destroy: String__ExternalStringResourceBase::dtor,
         delete: |p0| unsafe {
@@ -256,6 +259,10 @@ impl String__ExternalStringResourceBase {
     pub unsafe fn Unlock(this: *const Self) {}
 }
 
+pub static ExternalStringResource_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v86String22ExternalStringResourceE", ExternalStringResourceBase_TYPE_INFO.p()),
+);
+
 // *
 // An ExternalStringResource is a wrapper around a two-byte string
 // buffer that resides outside V8's heap. Implement an
@@ -290,7 +297,7 @@ pub struct String__ExternalStringResource_vtable {
 pub static String__ExternalStringResource_VTABLE: rt::Const<(rt::VTable<String__ExternalStringResource_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ExternalStringResource_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: String__ExternalStringResource_vtable {
             destroy: String__ExternalStringResource::dtor,
             delete: |p0| unsafe {
@@ -353,6 +360,10 @@ impl String__ExternalStringResource {
     }
 }
 
+pub static ExternalOneByteStringResource_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v86String29ExternalOneByteStringResourceE", ExternalStringResourceBase_TYPE_INFO.p()),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ExternalOneByteStringResource {
@@ -383,7 +394,7 @@ pub static String__ExternalOneByteStringResource_VTABLE: rt::Const<(
     rt::VTable<String__ExternalOneByteStringResource_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ExternalOneByteStringResource_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: String__ExternalOneByteStringResource_vtable {
         destroy: String__ExternalOneByteStringResource::dtor,
         delete: |p0| unsafe {

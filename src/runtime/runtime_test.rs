@@ -571,10 +571,10 @@ pub unsafe fn __RT_impl_Runtime_DeoptimizeNow(args: RuntimeArguments, isolate: *
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut function = DirectHandle_JSFunction::new();
     // Find the JavaScript function on the top of the stack.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    if !JavaScriptStackFrameIterator::done(&raw const it) {
-        let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    if !JavaScriptStackFrameIterator::done(it) {
+        let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
         function = direct_handle_JSFunction(JavaScriptFrame::function(this_1), isolate);
     }
     if function.is_null() {
@@ -584,11 +584,11 @@ pub unsafe fn __RT_impl_Runtime_DeoptimizeNow(args: RuntimeArguments, isolate: *
             V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"!function.is_null()".as_ptr()));
         }
     }
-    if JavaScriptFrame::is_optimized(JavaScriptStackFrameIterator::frame(&raw const it)) {
+    if JavaScriptFrame::is_optimized(JavaScriptStackFrameIterator::frame(it)) {
         Deoptimizer::DeoptimizeFunction(
             function.op_deref(),
             lazy_deoptimize_reason::kTesting,
-            StackFrame::LookupCode(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame),
+            StackFrame::LookupCode(JavaScriptStackFrameIterator::frame(it) as *const StackFrame),
         );
     }
     if JSFunction::HasAttachedOptimizedCode(
@@ -1174,15 +1174,12 @@ pub unsafe fn Runtime_CurrentFrameIsTurbofan(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_CurrentFrameIsTurbofan(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
     Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(
-            Isolate::heap(isolate),
-            JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(&raw const it)),
-        )
-        .base
-        .base,
+        Heap::ToBoolean(Isolate::heap(isolate), JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)))
+            .base
+            .base,
     )
 }
 
@@ -1415,33 +1412,33 @@ pub unsafe fn OffsetOfNextJumpLoop(
     bytecode_array: Handle_BytecodeArray,
     current_offset: i32,
 ) -> BytecodeOffset {
-    let mut it = rt::room!(BytecodeArrayIterator);
-    BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, current_offset);
-    let _it = rt::guard(&raw mut it);
+    rt::local!(it, BytecodeArrayIterator);
+    BytecodeArrayIterator::ctor(it, bytecode_array, current_offset);
+    let _it = rt::guard(it);
     // First, look for a loop that contains the current bytecode offset.
-    while !BytecodeArrayIterator::done(&raw const it) {
+    while !BytecodeArrayIterator::done(it) {
         'next: {
-            if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kJumpLoop {
+            if BytecodeArrayIterator::current_bytecode(it) != bytecode::kJumpLoop {
                 break 'next;
             }
             if !IsInRange_i32_i32(
                 current_offset,
-                BytecodeArrayIterator::GetJumpTargetOffset(&raw const it),
-                BytecodeArrayIterator::current_offset(&raw const it),
+                BytecodeArrayIterator::GetJumpTargetOffset(it),
+                BytecodeArrayIterator::current_offset(it),
             ) {
                 break 'next;
             }
-            return BytecodeOffset::new(BytecodeArrayIterator::current_offset(&raw const it));
+            return BytecodeOffset::new(BytecodeArrayIterator::current_offset(it));
         }
-        BytecodeArrayIterator::Advance(&raw mut it);
+        BytecodeArrayIterator::Advance(it);
     }
     // Fall back to any loop after the current offset.
-    BytecodeArrayIterator::SetOffset(&raw mut it, current_offset);
-    while !BytecodeArrayIterator::done(&raw const it) {
-        if BytecodeArrayIterator::current_bytecode(&raw const it) == bytecode::kJumpLoop {
-            return BytecodeOffset::new(BytecodeArrayIterator::current_offset(&raw const it));
+    BytecodeArrayIterator::SetOffset(it, current_offset);
+    while !BytecodeArrayIterator::done(it) {
+        if BytecodeArrayIterator::current_bytecode(it) == bytecode::kJumpLoop {
+            return BytecodeOffset::new(BytecodeArrayIterator::current_offset(it));
         }
-        BytecodeArrayIterator::Advance(&raw mut it);
+        BytecodeArrayIterator::Advance(it);
     }
     BytecodeOffset::None_()
 }
@@ -1468,18 +1465,18 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
         stack_depth = RuntimeArguments::smi_value_at(&raw const args, 0);
     }
     // Find the JavaScript function on the top of the stack.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    while !JavaScriptStackFrameIterator::done(&raw const it) && {
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    while !JavaScriptStackFrameIterator::done(it) && {
         let v_1 = stack_depth;
         stack_depth = v_1.wrapping_sub(1);
         v_1
     } != 0
     {
-        JavaScriptStackFrameIterator::Advance(&raw mut it);
+        JavaScriptStackFrameIterator::Advance(it);
     }
-    if !JavaScriptStackFrameIterator::done(&raw const it) {
-        if JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(&raw const it)) {
+    if !JavaScriptStackFrameIterator::done(it) {
+        if JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)) {
             if (*v8_flags.p()).trace_osr.to_bool() {
                 let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
                 let _scope = rt::guard(&raw mut scope);
@@ -1493,12 +1490,12 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             );
-        } else if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame) {
-            function = MaglevFrame::GetInnermostFunction(MaglevFrame::cast(JavaScriptStackFrameIterator::frame(
-                &raw const it,
-            ) as *mut StackFrame));
+        } else if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) {
+            function = MaglevFrame::GetInnermostFunction(MaglevFrame::cast(
+                JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
+            ));
         } else {
-            let this_2 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+            let this_2 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
             function = direct_handle_JSFunction(JavaScriptFrame::function(this_2), isolate);
         }
     }
@@ -1560,8 +1557,8 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(&raw const it))
-        && (!StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame)
+    if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it))
+        && (!StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
             || (*v8_flags.p()).osr_from_maglev.to_i32() == 0)
     {
         // Nothing to be done.
@@ -1591,13 +1588,12 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
     let concurrent_osr: bool =
         Isolate::concurrent_recompilation_enabled(isolate) && (*v8_flags.p()).concurrent_osr.to_bool();
     let mut is_maglev: bool = false;
-    if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame) || concurrent_osr
-    {
+    if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) || concurrent_osr {
         let mut osr_offset = BytecodeOffset::None_();
-        if JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(&raw const it)) {
-            let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(JavaScriptStackFrameIterator::frame(
-                &raw const it,
-            ) as *mut StackFrame);
+        if JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
+            let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(
+                JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
+            );
             let bytecode_array = Handle_BytecodeArray::new_Tagged_BytecodeArray_Isolate_ptr(
                 UnoptimizedJSFrame::GetBytecodeArray(frame),
                 isolate,
@@ -1605,7 +1601,7 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
             let current_offset: i32 = ((**(frame as *const *const UnoptimizedJSFrame_vtable)).GetBytecodeOffset)(frame);
             osr_offset = OffsetOfNextJumpLoop(isolate, bytecode_array, current_offset);
         } else {
-            let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(&raw const it) as *mut StackFrame);
+            let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
             let bytecode_array = Handle_BytecodeArray::new_Tagged_BytecodeArray_Isolate_ptr(
                 SharedFunctionInfo::GetBytecodeArray_Isolate(
                     JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
@@ -1641,7 +1637,7 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
             osr_offset,
             if concurrent_osr { concurrency_mode::kConcurrent } else { concurrency_mode::kSynchronous },
             if IsMaglevOsrEnabled()
-                && !StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame)
+                && !StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
             {
                 code_kind::MAGLEV
             } else {
@@ -1675,9 +1671,9 @@ pub unsafe fn Runtime_BaselineOsr(args_length: i32, args_object: *mut usize, iso
 pub unsafe fn __RT_impl_Runtime_BaselineOsr(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Find the JavaScript function on the top of the stack.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
     let function = DirectHandle_JSFunction::new_Tagged_JSFunction(JavaScriptFrame::function(this_1), isolate);
     if function.is_null() {
         if (*v8_flags.p()).fuzzing.to_bool() {
@@ -1691,7 +1687,7 @@ pub unsafe fn __RT_impl_Runtime_BaselineOsr(args: RuntimeArguments, isolate: *mu
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(&raw const it)) {
+    if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
@@ -1923,15 +1919,15 @@ pub unsafe fn __RT_impl_Runtime_GetOptimizationStatus(args: RuntimeArguments, is
     // Additionally, detect activations of this frame on the stack, and report the
     // status of the topmost frame.
     let mut frame: *mut JavaScriptFrame = std::ptr::null_mut::<JavaScriptFrame>();
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    while !JavaScriptStackFrameIterator::done(&raw const it) {
-        let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    while !JavaScriptStackFrameIterator::done(it) {
+        let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
         if JavaScriptFrame::function(this_1).base.base.op_eq_1_usize(function.op_deref().base.base) {
-            frame = JavaScriptStackFrameIterator::frame(&raw const it);
+            frame = JavaScriptStackFrameIterator::frame(it);
             break;
         }
-        JavaScriptStackFrameIterator::Advance(&raw mut it);
+        JavaScriptStackFrameIterator::Advance(it);
     }
     if !frame.is_null() {
         status |= optimization_status::kIsExecuting;
@@ -1963,9 +1959,9 @@ pub unsafe fn __RT_impl_Runtime_GetFunctionForCurrentFrame(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
     Tagged_Object::new_TaggedImpl_1_usize(JavaScriptFrame::function(this_1).base.base)
 }
 
@@ -2057,13 +2053,13 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: RuntimeArguments, isolate: *mut
     }
     // Don't flush functions that are active on the stack.
     {
-        let mut frame_it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut frame_it, isolate);
-        while !JavaScriptStackFrameIterator::done(&raw const frame_it) {
+        rt::local!(frame_it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(frame_it, isolate);
+        while !JavaScriptStackFrameIterator::done(frame_it) {
             {
                 let mut infos = vector_Tagged_SharedFunctionInfo::new();
                 let _infos = rt::guard(&raw mut infos);
-                let this_1 = JavaScriptStackFrameIterator::frame(&raw const frame_it) as *const JavaScriptFrame;
+                let this_1 = JavaScriptStackFrameIterator::frame(frame_it) as *const JavaScriptFrame;
                 ((**(this_1 as *const *const JavaScriptFrame_vtable)).GetFunctions)(this_1, &raw mut infos);
                 let range_1 = Reversed_vector_Tagged_SharedFunctionInfo(&raw mut infos);
                 let mut begin_1: reverse_iterator_a57e = range_1.begin();
@@ -2082,7 +2078,7 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: RuntimeArguments, isolate: *mut
                     reverse_iterator_a57e::op_inc(&raw mut begin_1);
                 }
             }
-            JavaScriptStackFrameIterator::Advance(&raw mut frame_it);
+            JavaScriptStackFrameIterator::Advance(frame_it);
         }
     }
     SharedFunctionInfo::DiscardCompiled(
@@ -2153,11 +2149,11 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo_Value) {
     }
     target = result.As_Function();
     let argc = FunctionCallbackInfo_Value::Length(info);
-    let mut args = rt::room!(LocalVector_Value);
-    LocalVector_Value::ctor(&raw mut args, isolate, argc as usize);
-    let _args = rt::guard(&raw mut args);
+    rt::local!(args, LocalVector_Value);
+    LocalVector_Value::ctor(args, isolate, argc as usize);
+    let _args = rt::guard(args);
     for i in 0..argc {
-        *LocalVector_Value::op_index(&raw mut args, i as usize) = FunctionCallbackInfo_Value::op_index(info, i);
+        *LocalVector_Value::op_index(args, i as usize) = FunctionCallbackInfo_Value::op_index(info, i);
     }
     let mut result = Local_Value::new();
     if !MaybeLocal_Value::ToLocal_Value(
@@ -2166,7 +2162,7 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo_Value) {
             context,
             Local_Value::new_Object(FunctionCallbackInfo_Value::This(info)),
             argc,
-            LocalVector_Value::data(&raw mut args),
+            LocalVector_Value::data(args),
         ),
         &raw mut result,
     ) {
@@ -2378,9 +2374,9 @@ pub unsafe fn FixedArrayLenFromSize(size: i32) -> i32 {
 
 pub unsafe fn FillUpOneNewSpacePage(isolate: *mut Isolate, heap: *mut Heap, space: *mut SemiSpaceNewSpace) {
     Heap::FreeMainThreadLinearAllocationAreas(heap);
-    let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-    PauseAllocationObserversScope::ctor(&raw mut pause_observers, heap);
-    let _pause_observers = rt::guard(&raw mut pause_observers);
+    rt::local!(pause_observers, PauseAllocationObserversScope);
+    PauseAllocationObserversScope::ctor(pause_observers, heap);
+    let _pause_observers = rt::guard(pause_observers);
     while SemiSpaceNewSpace::GetSpaceRemainingOnCurrentPageForTesting(space) > 0 {
         let mut space_remaining = SemiSpaceNewSpace::GetSpaceRemainingOnCurrentPageForTesting(space);
         let length = FixedArrayLenFromSize(space_remaining);
@@ -2499,9 +2495,9 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: RuntimeArguments, isolate
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    let mut filename = rt::room!(string);
-    string::ctor_0(&raw mut filename, c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator_i8));
-    let _filename = rt::guard(&raw mut filename);
+    rt::local!(filename, string);
+    string::ctor_0(filename, c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator_i8));
+    let _filename = rt::guard(filename);
     if args.length() >= 1 {
         let _hs = rt::scoped(HandleScope::new(isolate));
         let filename_as_js_string = DirectHandle_String_::new_String_(RuntimeArguments::at_String_(&raw const args, 0));
@@ -2511,7 +2507,7 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: RuntimeArguments, isolate
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), buffer.get(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut filename, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(filename, t_1.live())
         };
     }
     let heap_profiler = Heap::heap_profiler(Isolate::heap(isolate));
@@ -2521,7 +2517,7 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: RuntimeArguments, isolate
             heap_profiler,
             HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
             {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const filename);
+                string::__Cr_ctor_string_ref_366d5(t_2.p(), filename);
                 t_2.live()
             },
         );
@@ -2625,7 +2621,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: RuntimeArguments, isolat
             RuntimeArguments::op_index(&raw const args, 0),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, prefix, 0);
         let _stream = rt::guard(stream);
         while StringCharacterStream::HasMore(stream) {
@@ -2695,7 +2691,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: RuntimeArguments, isolat
                 // We don't have a prefix and just print a string. In this case we don't
                 // print the full JS object but just the text.
                 let text = Cast_String__Object_Tagged(tagged, SourceLocation::CurrentIfDebug());
-                rt::large!(stream, StringCharacterStream);
+                rt::local!(stream, StringCharacterStream);
                 StringCharacterStream::ctor(stream, text, 0);
                 let _stream_2 = rt::guard(stream);
                 while StringCharacterStream::HasMore(stream) {
@@ -2706,7 +2702,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: RuntimeArguments, isolat
                 fflush(output_stream);
             } else {
                 let maybe_object = Tagged_MaybeObject::new_Object(tagged);
-                rt::large!(fstream, OFStream);
+                rt::local!(fstream, OFStream);
                 OFStream::ctor(fstream, output_stream);
                 let _fstream = rt::guard(fstream);
                 DebugPrintImpl(maybe_object, fstream as *mut ostream);
@@ -2727,7 +2723,7 @@ pub unsafe fn Runtime_DebugPrintPtr(args_length: i32, args_object: *mut usize, i
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintPtr(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::large!(os, StdoutStream);
+    rt::local!(os, StdoutStream);
     StdoutStream::ctor(os);
     let _os = rt::guard(os);
     let maybe_object = Tagged_MaybeObject::new_usize(*RuntimeArguments::address_of_arg_at(&raw const args, 0));
@@ -2784,7 +2780,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintWord(args: RuntimeArguments, isolate: 
             .value()
             == fileno(*stderr.p())
     {
-        rt::large!(os, StderrStream);
+        rt::local!(os, StderrStream);
         StderrStream::ctor(os);
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
@@ -2801,7 +2797,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintWord(args: RuntimeArguments, isolate: 
             Some(endl_i8_char_traits_i8),
         );
     } else {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os_2 = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
@@ -2864,7 +2860,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintFloat(args: RuntimeArguments, isolate:
             .value()
             == fileno(*stderr.p())
     {
-        rt::large!(os, StderrStream);
+        rt::local!(os, StderrStream);
         StderrStream::ctor(os);
         let _os = rt::guard(os);
         let precision = ios_base::precision(rt::virtual_base_const::<StderrStream, ios_base>(os, -3));
@@ -2888,7 +2884,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintFloat(args: RuntimeArguments, isolate:
         ostream::__Cr_op_shl_fn_54236(os as *mut ostream, Some(endl_i8_char_traits_i8));
         ios_base::precision_isize(rt::virtual_base::<StderrStream, ios_base>(os, -3), precision);
     } else {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os_2 = rt::guard(os);
         let precision = ios_base::precision(rt::virtual_base_const::<StdoutStream, ios_base>(os, -3));
@@ -2945,7 +2941,7 @@ pub unsafe fn __RT_impl_Runtime_PrintWithNameForAssert(args: RuntimeArguments, i
     let name =
         Cast_String__Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
     PrintF(c" * ".as_ptr(), rt::va!());
-    rt::large!(stream, StringCharacterStream);
+    rt::local!(stream, StringCharacterStream);
     StringCharacterStream::ctor(stream, name, 0);
     let _stream = rt::guard(stream);
     while StringCharacterStream::HasMore(stream) {
@@ -3014,7 +3010,7 @@ pub unsafe fn __RT_impl_Runtime_GlobalPrint(args: RuntimeArguments, isolate: *mu
     }
     let string =
         Cast_String__Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
-    rt::large!(stream, StringCharacterStream);
+    rt::local!(stream, StringCharacterStream);
     StringCharacterStream::ctor(stream, string, 0);
     let _stream = rt::guard(stream);
     while StringCharacterStream::HasMore(stream) {
@@ -3202,11 +3198,11 @@ pub unsafe fn __RT_impl_Runtime_VerifyGetJSBuiltinState(
 pub unsafe fn StackSize(isolate: *mut Isolate) -> i32 {
     let mut n: i32 = 0;
     {
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-        while !JavaScriptStackFrameIterator::done(&raw const it) {
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, isolate);
+        while !JavaScriptStackFrameIterator::done(it) {
             n = n.wrapping_add(1);
-            JavaScriptStackFrameIterator::Advance(&raw mut it);
+            JavaScriptStackFrameIterator::Advance(it);
         }
     }
     n
@@ -5534,17 +5530,13 @@ pub unsafe fn __RT_impl_Runtime_StringUtf8Value(args: RuntimeArguments, isolate:
     }
     let string = DirectHandle_String_::new_String_(RuntimeArguments::at_String_(&raw const args, 0));
     let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-    let mut value = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(
-        &raw mut value,
-        v8_isolate,
-        Local_Value::new_String_(Utils::ToLocal_DirectHandle_String_(string)),
-    );
-    let _value = rt::guard(&raw mut value);
+    rt::local!(value, String__Utf8Value);
+    String__Utf8Value::ctor(value, v8_isolate, Local_Value::new_String_(Utils::ToLocal_DirectHandle_String_(string)));
+    let _value = rt::guard(value);
     let result = DirectHandle_JSArrayBuffer::new_JSArrayBuffer(
         Factory::NewJSArrayBufferAndBackingStore(
             Isolate::factory(isolate),
-            String__Utf8Value::length(&raw const value),
+            String__Utf8Value::length(value),
             InitializedFlag::new(false),
             allocation_type::kYoung,
         )
@@ -5552,8 +5544,8 @@ pub unsafe fn __RT_impl_Runtime_StringUtf8Value(args: RuntimeArguments, isolate:
     );
     rt::memcpy(
         JSArrayBuffer::backing_store(result.op_arrow().op_arrow().op_arrow()),
-        String__Utf8Value::op_deref(&raw mut value) as *const rt::c_void,
-        String__Utf8Value::length(&raw const value),
+        String__Utf8Value::op_deref(value) as *const rt::c_void,
+        String__Utf8Value::length(value),
     );
     Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base)
 }
@@ -6239,7 +6231,7 @@ pub unsafe fn __RT_impl_Runtime_GetBytecode(args: RuntimeArguments, isolate: *mu
     );
     if (*v8_flags.p()).print_bytecode.to_bool() {
         PrintF(c"%%GetBytecode:\n".as_ptr(), rt::va!());
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         BytecodeArray::Disassemble(bytecode_array.op_arrow().op_arrow().op_arrow(), os as *mut ostream);
@@ -6561,13 +6553,13 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: RuntimeArguments, mut isol
         new_bytecode.op_arrow().op_arrow(),
         Register::new(incoming_reg_index),
     );
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Runtime_InstallBytecode".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    BytecodeVerifier::Verify(IsolateForSandbox::new_Isolate(isolate), new_bytecode, &raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"Runtime_InstallBytecode".as_ptr());
+    let _zone = rt::guard(zone);
+    BytecodeVerifier::Verify(IsolateForSandbox::new_Isolate(isolate), new_bytecode, zone);
     if (*v8_flags.p()).print_bytecode.to_bool() {
         PrintF(c"%%InstallBytecode:\n".as_ptr(), rt::va!());
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         BytecodeArray::Disassemble(new_bytecode.op_arrow().op_arrow(), os as *mut ostream);
@@ -6833,9 +6825,9 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: RuntimeArguments, isolate
         .ToHandleChecked(),
     );
     // Copy the untrusted section out of the sandbox first.
-    let mut cache = rt::room!(vector_u8);
+    rt::local!(cache, vector_u8);
     CodeSerializer::WithUntrustedPayloadForTesting(
-        &raw mut cache,
+        cache,
         VectorOf_vector_u8_ref(
             &raw mut (*CppGCManaged_CodeCacheForTesting_Ptr::op_arrow(&raw mut entry)).header_and_trusted_section,
         )
@@ -6845,27 +6837,23 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: RuntimeArguments, isolate
             JSArrayBuffer::GetByteLength(buffer.op_arrow().op_arrow().op_arrow()),
         ),
     );
-    let _cache = rt::guard(&raw mut cache);
+    let _cache = rt::guard(cache);
     let mut maybe_shared = MaybeDirectHandle_SharedFunctionInfo::new();
     {
-        let mut guarded_cache = rt::room!(GuardedCodeCacheForTesting);
-        GuardedCodeCacheForTesting::ctor(
-            &raw mut guarded_cache,
-            vector_u8::data(&raw mut cache),
-            vector_u8::size(&raw const cache) as i32,
-        );
-        let _guarded_cache = rt::guard(&raw mut guarded_cache);
-        let mut cached_data = rt::room!(AlignedCachedData);
+        rt::local!(guarded_cache, GuardedCodeCacheForTesting);
+        GuardedCodeCacheForTesting::ctor(guarded_cache, vector_u8::data(cache), vector_u8::size(cache) as i32);
+        let _guarded_cache = rt::guard(guarded_cache);
+        rt::local!(cached_data, AlignedCachedData);
         AlignedCachedData::ctor(
-            &raw mut cached_data,
-            GuardedCodeCacheForTesting::data(&raw const guarded_cache),
-            GuardedCodeCacheForTesting::length(&raw const guarded_cache),
+            cached_data,
+            GuardedCodeCacheForTesting::data(guarded_cache),
+            GuardedCodeCacheForTesting::length(guarded_cache),
         );
-        let _cached_data = rt::guard(&raw mut cached_data);
+        let _cached_data = rt::guard(cached_data);
         let script_details = ScriptDetails::new();
         maybe_shared = CodeSerializer::Deserialize(
             isolate,
-            &raw mut cached_data,
+            cached_data,
             source,
             &raw const script_details,
             MaybeDirectHandle_Script::new(),
@@ -6880,14 +6868,14 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: RuntimeArguments, isolate
     // Run it like a script: calling the top-level function directly would skip
     // setting up the script context.
     let function: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             shared,
             DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
     };
     let mut result__ = Handle_Object::new();
     let isolate__ = isolate;
@@ -7082,15 +7070,15 @@ pub unsafe fn __RT_impl_Runtime_WaitUntilBlocked(args: RuntimeArguments, isolate
     }
     let phase_name = DirectHandle_String_::new_String_(RuntimeArguments::at_String_(&raw const args, 0));
     let mut timeout = TimeDelta::FromMilliseconds(RuntimeArguments::smi_value_at(&raw const args, 1) as isize);
-    let mut phase_name_str = rt::room!(string);
-    String_::ToStdString(&raw mut phase_name_str, phase_name.op_arrow().op_arrow().op_arrow());
-    let _phase_name_str = rt::guard(&raw mut phase_name_str);
+    rt::local!(phase_name_str, string);
+    String_::ToStdString(phase_name_str, phase_name.op_arrow().op_arrow().op_arrow());
+    let _phase_name_str = rt::guard(phase_name_str);
     let mut success: bool = false;
     LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_645a0(
         Isolate::main_thread_local_heap(isolate),
         __RT_impl_Runtime_WaitUntilBlocked_Lambda {
             success: &raw mut success,
-            phase_name_str: &raw mut phase_name_str,
+            phase_name_str,
             timeout: &raw mut timeout,
         },
     );

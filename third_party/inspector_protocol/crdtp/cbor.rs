@@ -348,27 +348,23 @@ pub unsafe fn EncodeFromLatin1(latin1: span_const_u8, out: *mut vector_u8) {
                 break 'next;
             }
             // If there's at least one non-ASCII char, convert to UTF8.
-            let mut utf8 = rt::room!(vector_u8);
-            vector_u8::ctor___wrap_iter_const_u8_ptr_0(
-                &raw mut utf8,
-                latin1.begin(),
-                latin1.begin().op_add(ii as isize),
-            );
-            let _utf8 = rt::guard(&raw mut utf8);
+            rt::local!(utf8, vector_u8);
+            vector_u8::ctor___wrap_iter_const_u8_ptr_0(utf8, latin1.begin(), latin1.begin().op_add(ii as isize));
+            let _utf8 = rt::guard(utf8);
             while ii < latin1.size() {
                 if *latin1.op_index(ii) <= 127 {
-                    vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut utf8, latin1.op_index(ii));
+                    vector_u8::__Cr_push_back_u8_ref_b487e(utf8, latin1.op_index(ii));
                 } else {
                     // 0xC0 means it's a UTF8 sequence with 2 bytes.
                     vector_u8::__Cr_push_back_u8_ref_069f1(
-                        &raw mut utf8,
+                        utf8,
                         &mut (((*latin1.op_index(ii) as i32 >> 6) | 0xc0) as u8),
                     );
-                    vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut utf8, &mut ((*latin1.op_index(ii) | 0x80) & 0xbf));
+                    vector_u8::__Cr_push_back_u8_ref_069f1(utf8, &mut ((*latin1.op_index(ii) | 0x80) & 0xbf));
                 }
                 ii = ii.wrapping_add(1);
             }
-            EncodeString8(SpanFrom_vector_u8_void(&raw const utf8), out);
+            EncodeString8(SpanFrom_vector_u8_void(utf8), out);
             return;
         }
         ii = ii.wrapping_add(1);
@@ -1202,26 +1198,26 @@ pub unsafe fn ParseCBOR(bytes: span_const_u8, out: *mut ParserHandler) {
         );
         return;
     }
-    let mut tokenizer = rt::room!(CBORTokenizer);
-    CBORTokenizer::ctor(&raw mut tokenizer, bytes);
-    let _tokenizer = rt::guard(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ERROR_VALUE {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(&raw const tokenizer));
+    rt::local!(tokenizer, CBORTokenizer);
+    CBORTokenizer::ctor(tokenizer, bytes);
+    let _tokenizer = rt::guard(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
+        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
         return;
     }
-    if !ParseValue(0, &raw mut tokenizer, out) {
+    if !ParseValue(0, tokenizer, out) {
         return;
     }
-    if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::DONE {
+    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::DONE {
         return;
     }
-    if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ERROR_VALUE {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(&raw const tokenizer));
+    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
+        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
         return;
     }
     ((**(out as *const *const ParserHandler_vtable)).HandleError)(
         out,
-        Status::new_Error(error::CBOR_TRAILING_JUNK, CBORTokenizer::Status(&raw const tokenizer).pos),
+        Status::new_Error(error::CBOR_TRAILING_JUNK, CBORTokenizer::Status(tokenizer).pos),
     );
 }
 
@@ -1231,21 +1227,21 @@ pub unsafe fn AppendString8EntryToCBORMap(
     cbor: *mut vector_u8,
 ) -> Status {
     let bytes = span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(cbor);
-    let mut tokenizer = rt::room!(CBORTokenizer);
-    CBORTokenizer::ctor(&raw mut tokenizer, bytes);
-    let _tokenizer = rt::guard(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ERROR_VALUE {
-        return CBORTokenizer::Status(&raw const tokenizer);
+    rt::local!(tokenizer, CBORTokenizer);
+    CBORTokenizer::ctor(tokenizer, bytes);
+    let _tokenizer = rt::guard(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
+        return CBORTokenizer::Status(tokenizer);
     }
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::ENVELOPE {
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
         return Status::new_Error(error::CBOR_INVALID_ENVELOPE, 0);
     }
-    let env_header = *CBORTokenizer::GetEnvelopeHeader(&raw const tokenizer);
+    let env_header = *CBORTokenizer::GetEnvelopeHeader(tokenizer);
     let old_size = vector_u8::size(cbor);
     if old_size != env_header.outer_size() {
         return Status::new_Error(error::CBOR_INVALID_ENVELOPE, 0);
     }
-    if *CBORTokenizer::GetEnvelopeContents(&raw const tokenizer).op_index(0) != EncodeIndefiniteLengthMapStart() {
+    if *CBORTokenizer::GetEnvelopeContents(tokenizer).op_index(0) != EncodeIndefiniteLengthMapStart() {
         return Status::new_Error(error::CBOR_MAP_START_EXPECTED, env_header.header_size());
     }
     if *bytes.op_index(bytes.size().wrapping_sub(1)) != EncodeStop() {
@@ -1276,33 +1272,33 @@ pub unsafe fn AppendString8EntryToCBORMap(
 }
 
 pub unsafe fn GetString8ValueFromMap(message: span_const_u8, string8_key: span_const_u8) -> span_const_u8 {
-    let mut tokenizer = rt::room!(CBORTokenizer);
-    CBORTokenizer::ctor(&raw mut tokenizer, message);
-    let _tokenizer = rt::guard(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::ENVELOPE {
+    rt::local!(tokenizer, CBORTokenizer);
+    CBORTokenizer::ctor(tokenizer, message);
+    let _tokenizer = rt::guard(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
         return span_const_u8::new();
     }
-    CBORTokenizer::EnterEnvelope(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::MAP_START {
+    CBORTokenizer::EnterEnvelope(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::MAP_START {
         return span_const_u8::new();
     }
-    CBORTokenizer::Next(&raw mut tokenizer);
+    CBORTokenizer::Next(tokenizer);
     let mut result = span_const_u8::new();
     let mut found_key: bool = false;
     let mut found_value: bool = false;
     let mut is_key: bool = true;
-    while CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::STOP
-        && CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::DONE
-        && CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::ERROR_VALUE
+    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP
+        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::DONE
+        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ERROR_VALUE
     {
-        if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::MAP_START
-            || CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ARRAY_START
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::MAP_START
+            || CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ARRAY_START
         {
             return span_const_u8::new();
         }
         if is_key {
-            if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::STRING8
-                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(&raw const tokenizer), string8_key)
+            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8
+                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(tokenizer), string8_key)
             {
                 if found_key {
                     return span_const_u8::new();
@@ -1310,38 +1306,38 @@ pub unsafe fn GetString8ValueFromMap(message: span_const_u8, string8_key: span_c
                 found_key = true;
             }
         } else if found_key && !found_value {
-            if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::STRING8 {
-                result = CBORTokenizer::GetString8(&raw const tokenizer);
+            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8 {
+                result = CBORTokenizer::GetString8(tokenizer);
             }
             found_value = true;
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         is_key = !is_key;
     }
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::STOP {
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
         return span_const_u8::new();
     }
     result
 }
 
 pub unsafe fn HasKeyInMap(message: span_const_u8, key: span_const_u8) -> bool {
-    let mut tokenizer = rt::room!(CBORTokenizer);
-    CBORTokenizer::ctor(&raw mut tokenizer, message);
-    let _tokenizer = rt::guard(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::ENVELOPE {
+    rt::local!(tokenizer, CBORTokenizer);
+    CBORTokenizer::ctor(tokenizer, message);
+    let _tokenizer = rt::guard(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
         return false;
     }
-    CBORTokenizer::EnterEnvelope(&raw mut tokenizer);
-    if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::MAP_START {
+    CBORTokenizer::EnterEnvelope(tokenizer);
+    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::MAP_START {
         return false;
     }
-    CBORTokenizer::Next(&raw mut tokenizer);
+    CBORTokenizer::Next(tokenizer);
     let mut is_key: bool = true;
     let mut nested_depth: usize = 0;
-    while CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::DONE
-        && CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::ERROR_VALUE
+    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::DONE
+        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ERROR_VALUE
     {
-        if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::STOP {
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STOP {
             if nested_depth == 0 {
                 break;
             }
@@ -1349,28 +1345,28 @@ pub unsafe fn HasKeyInMap(message: span_const_u8, key: span_const_u8) -> bool {
             if nested_depth == 0 {
                 is_key = !is_key;
             }
-            CBORTokenizer::Next(&raw mut tokenizer);
+            CBORTokenizer::Next(tokenizer);
             continue;
         }
-        if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::MAP_START
-            || CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ARRAY_START
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::MAP_START
+            || CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ARRAY_START
         {
             nested_depth = nested_depth.wrapping_add(1);
-            CBORTokenizer::Next(&raw mut tokenizer);
+            CBORTokenizer::Next(tokenizer);
             continue;
         }
         if nested_depth > 0 {
-            CBORTokenizer::Next(&raw mut tokenizer);
+            CBORTokenizer::Next(tokenizer);
             continue;
         }
         if is_key {
-            if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::STRING8
-                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(&raw const tokenizer), key)
+            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8
+                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(tokenizer), key)
             {
                 return true;
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         is_key = !is_key;
     }
     false

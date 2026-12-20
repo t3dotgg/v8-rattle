@@ -1025,9 +1025,9 @@ impl PagedSpaceAllocatorPolicy {
     }
 
     pub unsafe fn TryAllocationFromFreeList(this: *mut Self, size_in_bytes: usize, origin: AllocationOrigin) -> bool {
-        let mut guard = rt::room!(PagedSpaceBase_ConcurrentAllocationMutex);
-        PagedSpaceBase_ConcurrentAllocationMutex::ctor(&raw mut guard, (*this).space_);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
+        PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, (*this).space_);
+        let _guard = rt::guard(guard);
         let mut new_node_size: usize = 0;
         let new_node = FreeList::Allocate(
             (*(*this).space_).base.base.free_list_.op_arrow(),
@@ -1137,6 +1137,9 @@ impl LinearAreaOriginalData {
     }
 }
 
+pub static AllocatorPolicy_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal15AllocatorPolicyE"));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocatorPolicy_vtable {
@@ -1156,7 +1159,7 @@ pub struct AllocatorPolicy {
 
 pub static AllocatorPolicy_VTABLE: rt::Const<(rt::VTable<AllocatorPolicy_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: AllocatorPolicy_TYPE_INFO.p(),
     slots: AllocatorPolicy_vtable {
         destroy: AllocatorPolicy::dtor,
         delete: |p0| unsafe {
@@ -1176,6 +1179,10 @@ impl AllocatorPolicy {
     #[inline]
     pub unsafe fn SupportsExtendingLAB(this: *const Self) -> bool { false }
 }
+
+pub static SemiSpaceNewSpaceAllocatorPolicy_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal32SemiSpaceNewSpaceAllocatorPolicyE", AllocatorPolicy_TYPE_INFO.p()),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1198,7 +1205,7 @@ pub struct SemiSpaceNewSpaceAllocatorPolicy_vtable {
 pub static SemiSpaceNewSpaceAllocatorPolicy_VTABLE: rt::Const<(rt::VTable<SemiSpaceNewSpaceAllocatorPolicy_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: SemiSpaceNewSpaceAllocatorPolicy_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: SemiSpaceNewSpaceAllocatorPolicy_vtable {
             destroy: SemiSpaceNewSpaceAllocatorPolicy::dtor,
             delete: |p0| unsafe {
@@ -1225,6 +1232,10 @@ impl SemiSpaceNewSpaceAllocatorPolicy {
     pub const kLabSizeInGC: i32 = 32 * KB;
 }
 
+pub static PagedSpaceAllocatorPolicy_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal25PagedSpaceAllocatorPolicyE", AllocatorPolicy_TYPE_INFO.p()),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedSpaceAllocatorPolicy {
@@ -1245,7 +1256,7 @@ pub struct PagedSpaceAllocatorPolicy_vtable {
 pub static PagedSpaceAllocatorPolicy_VTABLE: rt::Const<(rt::VTable<PagedSpaceAllocatorPolicy_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: PagedSpaceAllocatorPolicy_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: PagedSpaceAllocatorPolicy_vtable {
             destroy: PagedSpaceAllocatorPolicy::dtor,
             delete: |p0| unsafe {

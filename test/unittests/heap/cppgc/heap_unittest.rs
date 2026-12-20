@@ -940,14 +940,14 @@ impl GCHeapTest_ObjectPayloadSize_Test {
             }
         }
         {
-            let mut no_gc = rt::room!(NoGarbageCollectionScope);
+            rt::local!(no_gc, NoGarbageCollectionScope);
             NoGarbageCollectionScope::ctor(
-                &raw mut no_gc,
+                no_gc,
                 &raw mut (*Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)))
                     .base_HeapBase
                     .base_HeapHandle,
             );
-            let _no_gc = rt::guard(&raw mut no_gc);
+            let _no_gc = rt::guard(no_gc);
             for _ in 0..GCHeapTest_ObjectPayloadSize_Test_TestBody_kNumberOfObjectsPerArena {
                 cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_e3f6e(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -965,7 +965,7 @@ impl GCHeapTest_ObjectPayloadSize_Test {
                     TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 );
             }
-            rt::large!(aligned_object_sizes, [usize; 5]);
+            rt::local!(aligned_object_sizes, [usize; 5]);
             transform_const_usize_ptr_usize_ptr_Lambda(
                 cbegin_usize_array(GCHeapTest_ObjectPayloadSize_Test_TestBody_kObjectSizes.p()),
                 cend_usize_array(GCHeapTest_ObjectPayloadSize_Test_TestBody_kObjectSizes.p()),
@@ -1682,12 +1682,12 @@ impl GCHeapTest_NoGarbageCollectionScope_Test {
         let epoch_before =
             Heap::epoch(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)));
         {
-            let mut scope = rt::room!(NoGarbageCollectionScope);
+            rt::local!(scope, NoGarbageCollectionScope);
             NoGarbageCollectionScope::ctor(
-                &raw mut scope,
+                scope,
                 crate::include::cppgc::heap::Heap::GetHeapHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             GCHeapTest::PreciseGC(this as *mut GCHeapTest);
         }
         let epoch_after_gc =
@@ -1854,14 +1854,14 @@ impl GCHeapTest_IsGarbageCollectionAllowed_Test {
             }
         }
         {
-            let mut disallow_gc = rt::room!(DisallowGarbageCollectionScope);
+            rt::local!(disallow_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(
-                &raw mut disallow_gc,
+                disallow_gc,
                 &raw mut (*Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)))
                     .base_HeapBase
                     .base_HeapHandle,
             );
-            let _disallow_gc = rt::guard(&raw mut disallow_gc);
+            let _disallow_gc = rt::guard(disallow_gc);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -3282,18 +3282,16 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut foo = rt::room!(BasicPersistent_Foo_StrongPersistentPolicy);
+        rt::local!(foo, BasicPersistent_Foo_StrongPersistentPolicy);
         BasicPersistent_Foo_StrongPersistentPolicy::ctor(
-            &raw mut foo,
+            foo,
             MakeGarbageCollected_Foo(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7ce97.p() }),
         );
-        let _foo = rt::guard(&raw mut foo);
+        let _foo = rt::guard(foo);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_Foo_ptr_0(BasicPersistent_Foo_StrongPersistentPolicy::Get(
-                    &raw const foo,
-                )),
+                assertion_result: AssertionResult::new_Foo_ptr_0(BasicPersistent_Foo_StrongPersistentPolicy::Get(foo)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3332,9 +3330,7 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_Foo_ptr_0(BasicPersistent_Foo_StrongPersistentPolicy::Get(
-                    &raw const foo,
-                )),
+                assertion_result: AssertionResult::new_Foo_ptr_0(BasicPersistent_Foo_StrongPersistentPolicy::Get(foo)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3466,13 +3462,13 @@ impl GCHeapTest_TerminateInvokesDestructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut foo = rt::room!(BasicPersistent_Foo_StrongPersistentPolicy);
+        rt::local!(foo, BasicPersistent_Foo_StrongPersistentPolicy);
         BasicPersistent_Foo_StrongPersistentPolicy::ctor(
-            &raw mut foo,
+            foo,
             MakeGarbageCollected_Foo(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b4167.p() }),
         );
-        let _foo = rt::guard(&raw mut foo);
+        let _foo = rt::guard(foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3891,9 +3887,9 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr_Plat
         )
     };
     let _heap = rt::guard(&raw mut heap);
-    let mut cloner = rt::room!(BasicPersistent_a45b);
+    rt::local!(cloner, BasicPersistent_a45b);
     BasicPersistent_a45b::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_7c8e(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
@@ -3901,13 +3897,11 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr_Plat
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cd6ca.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_Persistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(
-                &raw const cloner,
-            )),
+            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3941,9 +3935,7 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr_Plat
     HeapBase::Terminate(Heap::internal_From_Heap_ptr_ec67b(heap.get()) as *mut HeapBase);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(
-                &raw const cloner,
-            )),
+            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(cloner)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4016,9 +4008,9 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr_
         )
     };
     let _heap = rt::guard(&raw mut heap);
-    let mut cloner = rt::room!(BasicPersistent_3db1);
+    rt::local!(cloner, BasicPersistent_3db1);
     BasicPersistent_3db1::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_9816(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
@@ -4026,13 +4018,11 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr_
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bb0dc.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_WeakPersistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_Cloner_WeakPersistent_ptr_0(BasicPersistent_3db1::Get(
-                &raw const cloner,
-            )),
+            assertion_result: AssertionResult::new_Cloner_WeakPersistent_ptr_0(BasicPersistent_3db1::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4066,9 +4056,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr_
     HeapBase::Terminate(Heap::internal_From_Heap_ptr_ec67b(heap.get()) as *mut HeapBase);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_Cloner_WeakPersistent_ptr_0(BasicPersistent_3db1::Get(
-                &raw const cloner,
-            )),
+            assertion_result: AssertionResult::new_Cloner_WeakPersistent_ptr_0(BasicPersistent_3db1::Get(cloner)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4141,9 +4129,9 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
         )
     };
     let _heap = rt::guard(&raw mut heap);
-    let mut cloner = rt::room!(BasicPersistent_446d);
+    rt::local!(cloner, BasicPersistent_446d);
     BasicPersistent_446d::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_ad80(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
@@ -4151,11 +4139,11 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_95a90.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_CrossThreadPersistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(&raw const cloner)),
+            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4189,7 +4177,7 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
     HeapBase::Terminate(Heap::internal_From_Heap_ptr_ec67b(heap.get()) as *mut HeapBase);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(&raw const cloner)),
+            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(cloner)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4262,9 +4250,9 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
         )
     };
     let _heap = rt::guard(&raw mut heap);
-    let mut cloner = rt::room!(BasicPersistent_f589);
+    rt::local!(cloner, BasicPersistent_f589);
     BasicPersistent_f589::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_974b(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
@@ -4272,11 +4260,11 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5fea0.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_WeakCrossThreadPersistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_68fc(BasicPersistent_f589::Get(&raw const cloner)),
+            assertion_result: AssertionResult::new_68fc(BasicPersistent_f589::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4310,7 +4298,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
     HeapBase::Terminate(Heap::internal_From_Heap_ptr_ec67b(heap.get()) as *mut HeapBase);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_68fc(BasicPersistent_f589::Get(&raw const cloner)),
+            assertion_result: AssertionResult::new_68fc(BasicPersistent_f589::Get(cloner)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4648,9 +4636,9 @@ impl GCHeapDeathTest_TerminateProhibitsAllocation_Test {
 
 pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc::heap::Heap) {
     let mut jump: i32 = 0;
-    let mut cloner = rt::room!(BasicPersistent_a45b);
+    rt::local!(cloner, BasicPersistent_a45b);
     BasicPersistent_a45b::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_7c8e(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap),
@@ -4658,13 +4646,11 @@ pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc:
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e8f68.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_Persistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(
-                &raw const cloner,
-            )),
+            assertion_result: AssertionResult::new_Cloner_Persistent_ptr_0(BasicPersistent_a45b::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4759,9 +4745,9 @@ pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc:
 
 pub unsafe fn LargeChainOfNewStates_CrossThreadPersistent(heap: *mut crate::include::cppgc::heap::Heap) {
     let mut jump: i32 = 0;
-    let mut cloner = rt::room!(BasicPersistent_446d);
+    rt::local!(cloner, BasicPersistent_446d);
     BasicPersistent_446d::ctor(
-        &raw mut cloner,
+        cloner,
         MakeGarbageCollected_ad80(
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap),
             crate::include::cppgc::heap::Heap::GetAllocationHandle(heap),
@@ -4769,11 +4755,11 @@ pub unsafe fn LargeChainOfNewStates_CrossThreadPersistent(heap: *mut crate::incl
         ),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f9ec8.p() }),
     );
-    let _cloner = rt::guard(&raw mut cloner);
+    let _cloner = rt::guard(cloner);
     *Cloner_CrossThreadPersistent_destructor_count.p() = 0;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(&raw const cloner)),
+            assertion_result: AssertionResult::new_89cc(BasicPersistent_446d::Get(cloner)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);

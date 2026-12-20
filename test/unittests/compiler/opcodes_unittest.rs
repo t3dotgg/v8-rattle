@@ -2450,11 +2450,11 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_96 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_96, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_96,
+                            gtest_trace_96,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             96,
                             Message::op_shl_Value(
@@ -2472,7 +2472,7 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_96 = rt::guard(&raw mut gtest_trace_96);
+                    let _gtest_trace_96 = rt::guard(gtest_trace_96);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2607,11 +2607,11 @@ impl IrOpcodeTest_IsControlOpcode_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_102 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_102, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_102,
+                            gtest_trace_102,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             102,
                             Message::op_shl_Value(
@@ -2629,7 +2629,7 @@ impl IrOpcodeTest_IsControlOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_102 = rt::guard(&raw mut gtest_trace_102);
+                    let _gtest_trace_102 = rt::guard(gtest_trace_102);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2763,11 +2763,11 @@ impl IrOpcodeTest_IsJsOpcode_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_108 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_108, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_108,
+                            gtest_trace_108,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             108,
                             Message::op_shl_Value(
@@ -2785,7 +2785,7 @@ impl IrOpcodeTest_IsJsOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_108 = rt::guard(&raw mut gtest_trace_108);
+                    let _gtest_trace_108 = rt::guard(gtest_trace_108);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2920,11 +2920,11 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_114 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_114, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_114,
+                            gtest_trace_114,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             114,
                             Message::op_shl_Value(
@@ -2942,7 +2942,7 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_114 = rt::guard(&raw mut gtest_trace_114);
+                    let _gtest_trace_114 = rt::guard(gtest_trace_114);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3077,11 +3077,11 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_120 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_120, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_120,
+                            gtest_trace_120,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             120,
                             Message::op_shl_Value(
@@ -3099,7 +3099,7 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_120 = rt::guard(&raw mut gtest_trace_120);
+                    let _gtest_trace_120 = rt::guard(gtest_trace_120);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3233,11 +3233,11 @@ impl IrOpcodeTest_Mnemonic_Test {
             let mut opcode_done: bool = false;
             while !opcode_done {
                 {
-                    let mut gtest_trace_126 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_126, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_126,
+                            gtest_trace_126,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             126,
                             Message::op_shl_Value(
@@ -3255,7 +3255,7 @@ impl IrOpcodeTest_Mnemonic_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_126 = rt::guard(&raw mut gtest_trace_126);
+                    let _gtest_trace_126 = rt::guard(gtest_trace_126);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);

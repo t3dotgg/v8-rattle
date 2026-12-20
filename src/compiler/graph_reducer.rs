@@ -140,13 +140,13 @@ impl GraphReducer {
                         // all the other reducers for this node, as now there may be more
                         // opportunities for reduction.
                         if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker_, true);
-                            let _unparked = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
+                            let _unparked = rt::guard(unparked);
                             // TODO(neis): Disallow racy handle dereference once we stop
                             // supporting --no-local-heaps --no-concurrent-inlining.
                             {
-                                rt::large_temp!(t_1, StdoutStream);
+                                rt::temp!(t_1, StdoutStream);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(t_1.live(), c"- In-place update of #".as_ptr() as *const [i8; 23]), node), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8))
                             };
@@ -157,13 +157,13 @@ impl GraphReducer {
                     } else {
                         // {node} was replaced by another node.
                         if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
-                            let mut unparked = rt::room!(UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(&raw mut unparked, (*this).broker_, true);
-                            let _unparked_2 = rt::guard(&raw mut unparked);
+                            rt::local!(unparked, UnparkedScopeIfNeeded);
+                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
+                            let _unparked_2 = rt::guard(unparked);
                             // TODO(neis): Disallow racy handle dereference once we stop
                             // supporting --no-local-heaps --no-concurrent-inlining.
                             {
-                                rt::large_temp!(t_2, StdoutStream);
+                                rt::temp!(t_2, StdoutStream);
                                 StdoutStream::ctor(t_2.p());
                                 ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_2.live(), c"- Replacement of #".as_ptr() as *const [i8; 19]), node), c" with #".as_ptr() as *const [i8; 8]), reduction.replacement()), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8))
                             };

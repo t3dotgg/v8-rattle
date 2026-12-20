@@ -124,11 +124,11 @@ impl Prog {
         if ncap < 2 {
             ncap = 2;
         }
-        rt::large!(cap, [*const i8; 10]);
+        rt::local!(cap, [*const i8; 10]);
         for i in 0..ncap {
             *(cap as *mut *const i8).offset(i as isize) = std::ptr::null::<i8>();
         }
-        rt::large!(matchcap, [*const i8; 10]);
+        rt::local!(matchcap, [*const i8; 10]);
         for i in 0..ncap {
             *(matchcap as *mut *const i8).offset(i as isize) = std::ptr::null::<i8>();
         }
@@ -309,19 +309,19 @@ impl Prog {
             .wrapping_add(Self::inst_count(this, kInstEmptyWidth))
             .wrapping_add(Self::inst_count(this, kInstNop))
             .wrapping_add(1);
-        rt::large!(stack_storage, FixedArray_InstCond_64);
+        rt::local!(stack_storage, FixedArray_InstCond_64);
         FixedArray_InstCond_64::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator_InstCond));
         let _stack_storage = rt::guard(stack_storage);
         let stack = FixedArray_InstCond_64::data(stack_storage);
         let size = Self::size(this);
-        rt::large!(nodebyid_storage, FixedArray_i32_128);
+        rt::local!(nodebyid_storage, FixedArray_i32_128);
         FixedArray_i32_128::ctor(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator_i32));
         let _nodebyid_storage = rt::guard(nodebyid_storage);
         let nodebyid = FixedArray_i32_128::data(nodebyid_storage);
         // Originally, nodes was a uint8_t[maxnodes*statesize], but that was
         // unnecessarily optimistic: why allocate a large amount of memory
         // upfront for a large program when it is unlikely to be one-pass?
-        rt::large!(nodes, InlinedVector_u8_2048);
+        rt::local!(nodes, InlinedVector_u8_2048);
         InlinedVector_u8_2048::ctor(nodes);
         let _nodes = rt::guard(nodes);
         let mut tovisit = SparseSet::new(size);
@@ -688,17 +688,17 @@ impl Prog {
                         },
                     ));
                 }
-                let mut idmap = rt::room!(map_i32_i32);
-                map_i32_i32::ctor(&raw mut idmap);
-                let _idmap = rt::guard(&raw mut idmap);
+                rt::local!(idmap, map_i32_i32);
+                map_i32_i32::ctor(idmap);
+                let _idmap = rt::guard(idmap);
                 for i in 0..size {
                     if *nodebyid.offset(i as isize) != -1 {
-                        *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(&raw mut idmap, nodebyid.offset(i as isize)) = i;
+                        *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(idmap, nodebyid.offset(i as isize)) = i;
                     }
                 }
-                let mut dump = rt::room!(string);
-                string::ctor(&raw mut dump);
-                let _dump = rt::guard(&raw mut dump);
+                rt::local!(dump, string);
+                string::ctor(dump);
+                let _dump = rt::guard(dump);
                 let mut it = SparseSet::begin(&raw mut tovisit);
                 while it != SparseSet::end(&raw mut tovisit) {
                     'next: {
@@ -723,7 +723,7 @@ impl Prog {
                                 &raw const id,
                                 &raw const (*node).matchcond,
                             );
-                            string::op_add_assign_string_ref(&raw mut dump, t_24.live())
+                            string::op_add_assign_string_ref(dump, t_24.live())
                         };
                         let mut i: i32 = 0;
                         while i < (*this).bytemap_range_ {
@@ -757,14 +757,14 @@ impl Prog {
                                                 .wrapping_shr(kIndexShift as u32);
                                             &raw const t_29
                                         },
-                                        map_i32_i32::__Cr_op_index_i32_ref_9c362(&raw mut idmap, {
+                                        map_i32_i32::__Cr_op_index_i32_ref_9c362(idmap, {
                                             t_30 = (*(&raw mut (*node).action as *mut u32).offset(i as isize))
                                                 .wrapping_shr(kIndexShift as u32)
                                                 as i32;
                                             &raw mut t_30
                                         }),
                                     );
-                                    string::op_add_assign_string_ref(&raw mut dump, t_26.live())
+                                    string::op_add_assign_string_ref(dump, t_26.live())
                                 };
                             }
                             i = i.wrapping_add(1);
@@ -780,7 +780,7 @@ impl Prog {
                             LogMessage::InternalStream(t_31.live()),
                             c"nodes:\n".as_ptr() as *const [i8; 8],
                         ),
-                        &raw const dump,
+                        dump,
                     ));
                 }
             }

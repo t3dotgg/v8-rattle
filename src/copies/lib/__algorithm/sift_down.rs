@@ -3154,12 +3154,12 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __less, __len:
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = rt::room!(string);
+    rt::local!(top, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut top,
+        top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_0_string_ptr_ref_117_ea08c(__first.offset(__start)),
     );
-    let ___top = rt::guard(&raw mut top);
+    let ___top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         string::__Cr_op_assign_string_ref_7549b(
@@ -3181,12 +3181,11 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __less, __len:
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first.offset(child), &raw const top)
-        {
+        if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first.offset(child), top) {
             break;
         }
     }
-    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), &raw mut top);
+    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
 }
 
 #[inline]
@@ -6269,8 +6268,8 @@ pub unsafe fn __sift_down__RangeAlgPolicy_3019(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = rt::room!(LoopInfo);
-    LoopInfo::ctor(&raw mut top, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr(__first.offset(__start)));
+    rt::local!(top, LoopInfo);
+    LoopInfo::ctor(top, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr(__first.offset(__start)));
     loop {
         // we are not in heap-order, swap the parent with its largest child
         LoopInfo::op_assign(
@@ -6293,11 +6292,11 @@ pub unsafe fn __sift_down__RangeAlgPolicy_3019(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first.offset(child), &raw mut top) {
+        if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first.offset(child), top) {
             break;
         }
     }
-    LoopInfo::op_assign(__first.offset(__start), &raw mut top);
+    LoopInfo::op_assign(__first.offset(__start), top);
 }
 
 #[inline]

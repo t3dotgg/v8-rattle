@@ -328,18 +328,18 @@ impl Semaphore_ProducerConsumer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [i8; 987]);
+        rt::local!(buffer, [i8; 987]);
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, size_of::<[i8; 987]>());
-        rt::large!(free_space, Semaphore);
+        rt::local!(free_space, Semaphore);
         Semaphore::ctor(free_space, kBufferSize as i32);
         let _free_space = rt::guard(free_space);
-        rt::large!(used_space, Semaphore);
+        rt::local!(used_space, Semaphore);
         Semaphore::ctor(used_space, 0);
         let _used_space = rt::guard(used_space);
-        rt::large!(producer_thread, ProducerThread);
+        rt::local!(producer_thread, ProducerThread);
         ProducerThread::ctor(producer_thread, buffer as *mut i8, free_space, used_space);
         let _producer_thread = rt::guard(producer_thread);
-        rt::large!(consumer_thread, ConsumerThread);
+        rt::local!(consumer_thread, ConsumerThread);
         ConsumerThread::ctor(consumer_thread, buffer as *const i8, free_space, used_space);
         let _consumer_thread = rt::guard(consumer_thread);
         rt::check!(Thread::Start(producer_thread as *mut Thread), V8_Fatal, c"producer_thread.Start()");
@@ -442,13 +442,13 @@ impl Semaphore_WaitAndSignal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
-        rt::large!(t1, WaitAndSignalThread);
+        rt::local!(t1, WaitAndSignalThread);
         WaitAndSignalThread::ctor(t1, semaphore);
         let _t1 = rt::guard(t1);
-        rt::large!(t2, WaitAndSignalThread);
+        rt::local!(t2, WaitAndSignalThread);
         WaitAndSignalThread::ctor(t2, semaphore);
         let _t2 = rt::guard(t2);
         rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
@@ -593,7 +593,7 @@ impl Semaphore_WaitFor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         {

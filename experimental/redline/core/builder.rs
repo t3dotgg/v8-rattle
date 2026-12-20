@@ -425,31 +425,31 @@ impl Builder_StatementSlots_Lambda {
 
 impl Builder {
     pub unsafe fn RandomInsertionSlot(this: *mut Self) -> Builder_Slot {
-        let mut slots = rt::room!(__Cr_vector_Slot_60d2d);
-        Self::InsertionSlots(&raw mut slots, this);
-        let _slots = rt::guard(&raw mut slots);
-        if __Cr_vector_Slot_60d2d::empty(&raw const slots) {
+        rt::local!(slots, __Cr_vector_Slot_60d2d);
+        Self::InsertionSlots(slots, this);
+        let _slots = rt::guard(slots);
+        if __Cr_vector_Slot_60d2d::empty(slots) {
             return Builder_Slot {
                 list: &raw mut (*Tree::root((*this).tree_)).body,
                 index: 0,
                 owner: Tree::root((*this).tree_) as *mut Node,
             };
         }
-        *Random::Pick_Slot((*this).rng_, &raw mut slots)
+        *Random::Pick_Slot((*this).rng_, slots)
     }
 
     pub unsafe fn RandomStatementSlot(this: *mut Self) -> Builder_Slot {
-        let mut slots = rt::room!(__Cr_vector_Slot_60d2d);
-        Self::StatementSlots(&raw mut slots, this);
-        let _slots = rt::guard(&raw mut slots);
-        if __Cr_vector_Slot_60d2d::empty(&raw const slots) {
+        rt::local!(slots, __Cr_vector_Slot_60d2d);
+        Self::StatementSlots(slots, this);
+        let _slots = rt::guard(slots);
+        if __Cr_vector_Slot_60d2d::empty(slots) {
             return Builder_Slot {
                 list: std::ptr::null_mut::<vector_Statement_ptr>(),
                 index: 0,
                 owner: std::ptr::null_mut::<Node>(),
             };
         }
-        *Random::Pick_Slot((*this).rng_, &raw mut slots)
+        *Random::Pick_Slot((*this).rng_, slots)
     }
 
     pub unsafe fn SlotOf(this: *mut Self, mut statement: *mut Statement) -> Builder_Slot {
@@ -723,13 +723,13 @@ impl Builder_Collect_Lambda {
 
 impl Builder {
     pub unsafe fn RandomNode(this: *mut Self, pred: *const __Cr_function_fn_9df7b) -> *mut Node {
-        let mut nodes = rt::room!(vector_Node_ptr);
-        Self::Collect(&raw mut nodes, this, pred);
-        let _nodes = rt::guard(&raw mut nodes);
-        if vector_Node_ptr::empty(&raw const nodes) {
+        rt::local!(nodes, vector_Node_ptr);
+        Self::Collect(nodes, this, pred);
+        let _nodes = rt::guard(nodes);
+        if vector_Node_ptr::empty(nodes) {
             return std::ptr::null_mut::<Node>();
         }
-        *Random::Pick_Node_ptr((*this).rng_, &raw mut nodes)
+        *Random::Pick_Node_ptr((*this).rng_, nodes)
     }
 }
 
@@ -1655,13 +1655,10 @@ impl Builder {
         *ret = vector_Variable::new();
         let _result = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_Binding_ptr);
-            ScopeAnalysis::VisibleAt(&raw mut range_1, Self::scopes(this), node, true);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for binding in rt::values(
-                vector_Binding_ptr::begin(&raw mut range_1).__i_,
-                vector_Binding_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_Binding_ptr);
+            ScopeAnalysis::VisibleAt(range_1, Self::scopes(this), node, true);
+            let ___range1 = rt::guard(range_1);
+            for binding in rt::values(vector_Binding_ptr::begin(range_1).__i_, vector_Binding_ptr::end(range_1).__i_) {
                 vector_Variable::__Cr_push_back_Variable_ref_f7de3(ret, &mut Self::ToVariable(this, binding));
             }
         }
@@ -1676,13 +1673,10 @@ impl Builder {
         *ret = vector_Variable::new();
         let _result = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_Binding_ptr);
-            ScopeAnalysis::VisibleIn(&raw mut range_1, analysis, (*slot).owner, position, true);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for binding in rt::values(
-                vector_Binding_ptr::begin(&raw mut range_1).__i_,
-                vector_Binding_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_Binding_ptr);
+            ScopeAnalysis::VisibleIn(range_1, analysis, (*slot).owner, position, true);
+            let ___range1 = rt::guard(range_1);
+            for binding in rt::values(vector_Binding_ptr::begin(range_1).__i_, vector_Binding_ptr::end(range_1).__i_) {
                 vector_Variable::__Cr_push_back_Variable_ref_f7de3(ret, &mut Self::ToVariable(this, binding));
             }
         }
@@ -1982,11 +1976,11 @@ impl Builder {
 
     pub unsafe fn FreshName(this: *mut Self, prefix: string_view) -> string_view {
         Self::EnsureUsedNames(this);
-        let mut key = rt::room!(string);
-        string::ctor_string_view_0(&raw mut key, prefix, rt::zeroed!(allocator_i8));
-        let _key = rt::guard(&raw mut key);
+        rt::local!(key, string);
+        string::ctor_string_view_0(key, prefix, rt::zeroed!(allocator_i8));
+        let _key = rt::guard(key);
         let counter: *mut i32 =
-            unordered_map_string_i32::__Cr_op_index_string_ref_b0cf9(&raw mut (*this).name_counters_, &raw const key);
+            unordered_map_string_i32::__Cr_op_index_string_ref_b0cf9(&raw mut (*this).name_counters_, key);
         loop {
             let mut candidate = rt::room!(string);
             {
@@ -1996,7 +1990,7 @@ impl Builder {
                     *counter = v_2.wrapping_add(1);
                     v_2
                 });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut candidate, &raw const key, t_1.live());
+                op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut candidate, key, t_1.live());
             }
             let _candidate = rt::guard(&raw mut candidate);
             if !raw_hash_set_FlatHashSetPolicy_string_view::contains_string(

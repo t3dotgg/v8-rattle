@@ -85,20 +85,20 @@ impl uniform_int_distribution_isize {
         let dt: usize = 64;
         if rp == 0 {
             return {
-                let mut t_1 = rt::room!(__independent_bits_engine_mt19937_64_usize);
-                __independent_bits_engine_mt19937_64_usize::ctor(&raw mut t_1, __g, dt);
-                __independent_bits_engine_mt19937_64_usize::call(&raw mut t_1) as isize
+                rt::local!(t_1, __independent_bits_engine_mt19937_64_usize);
+                __independent_bits_engine_mt19937_64_usize::ctor(t_1, __g, dt);
+                __independent_bits_engine_mt19937_64_usize::call(t_1) as isize
             };
         }
         let mut w: usize = dt.wrapping_sub(__Cr___countl_zero_usize_usize_26_b0cf0(rp) as usize).wrapping_sub(1);
         if (rp & usize::MAX.wrapping_shr(dt.wrapping_sub(w) as u32)) != 0 {
             w = w.wrapping_add(1);
         }
-        let mut e = rt::room!(__independent_bits_engine_mt19937_64_usize);
-        __independent_bits_engine_mt19937_64_usize::ctor(&raw mut e, __g, w);
+        rt::local!(e, __independent_bits_engine_mt19937_64_usize);
+        __independent_bits_engine_mt19937_64_usize::ctor(e, __g, w);
         let mut u: usize = 0;
         loop {
-            u = __independent_bits_engine_mt19937_64_usize::call(&raw mut e);
+            u = __independent_bits_engine_mt19937_64_usize::call(e);
             if u < rp {
                 break;
             }

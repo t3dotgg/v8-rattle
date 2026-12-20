@@ -106,27 +106,27 @@ pub unsafe fn op_shl_Callable_ref(os: *mut ostream, m: *const Callable) -> *mut 
     );
     if (*Callable::signature(m)).implicit_count != 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"implicit ".as_ptr());
-        let mut implicit_parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(implicit_parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor___wrap_iter_const_Type_ptr_ptr_0(
-            &raw mut implicit_parameter_types,
+            implicit_parameter_types,
             vector_const_Type_ptr::begin_const(&raw const (*Callable::signature(m)).parameter_types.types),
             vector_const_Type_ptr::begin_const(&raw const (*Callable::signature(m)).parameter_types.types)
                 .op_add((*Callable::signature(m)).implicit_count as isize),
         );
-        let _implicit_parameter_types = rt::guard(&raw mut implicit_parameter_types);
+        let _implicit_parameter_types = rt::guard(implicit_parameter_types);
         op_shl_char_traits_i8_i8_ptr(
-            rt::ok!(op_shl_vector_const_Type_ptr_ref(os, &raw const implicit_parameter_types)),
+            rt::ok!(op_shl_vector_const_Type_ptr_ref(os, implicit_parameter_types)),
             c")(".as_ptr(),
         );
-        let mut explicit_parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(explicit_parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor___wrap_iter_const_Type_ptr_ptr_0(
-            &raw mut explicit_parameter_types,
+            explicit_parameter_types,
             vector_const_Type_ptr::begin_const(&raw const (*Callable::signature(m)).parameter_types.types)
                 .op_add((*Callable::signature(m)).implicit_count as isize),
             vector_const_Type_ptr::end_const(&raw const (*Callable::signature(m)).parameter_types.types),
         );
-        let _explicit_parameter_types = rt::guard(&raw mut explicit_parameter_types);
-        rt::ok!(op_shl_vector_const_Type_ptr_ref(os, &raw const explicit_parameter_types));
+        let _explicit_parameter_types = rt::guard(explicit_parameter_types);
+        rt::ok!(op_shl_vector_const_Type_ptr_ref(os, explicit_parameter_types));
     } else {
         rt::ok!(op_shl_ParameterTypes_ref(os, &raw const (*Callable::signature(m)).parameter_types));
     }
@@ -303,14 +303,14 @@ pub unsafe fn FindConstraintViolation(
     let mut i: usize = 0;
     while i < vector_const_Type_ptr::size(types) {
         {
-            let mut violation = rt::room!(optional_string);
+            rt::local!(violation, optional_string);
             rt::ok!(TypeConstraint::IsViolated(
-                &raw mut violation,
+                violation,
                 vector_TypeConstraint::op_index(constraints, i),
                 *vector_const_Type_ptr::op_index_const(types, i)
             ));
-            let _violation = rt::guard(&raw mut violation);
-            if optional_string::__Cr_to_bool_const_cd2ea(&raw const violation) {
+            let _violation = rt::guard(violation);
+            if optional_string::__Cr_to_bool_const_cd2ea(violation) {
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_1, string);
@@ -321,7 +321,7 @@ pub unsafe fn FindConstraintViolation(
                                 op_add_i8_char_traits_i8_allocator_i8(
                                     t_2.p(),
                                     c"Could not instantiate generic, ".as_ptr(),
-                                    optional_string::__Cr_op_deref_83742(&raw mut violation),
+                                    optional_string::__Cr_op_deref_83742(violation),
                                 );
                                 t_2.live()
                             },
@@ -343,9 +343,9 @@ pub unsafe fn ComputeConstraints(
     scope: *mut Scope,
     parameters: *const GenericParameters,
 ) {
-    let mut scope_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
-    ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr_ref(&raw mut scope_scope, scope);
-    let _scope_scope = rt::guard(&raw mut scope_scope);
+    rt::local!(scope_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
+    ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr_ref(scope_scope, scope);
+    let _scope_scope = rt::guard(scope_scope);
     *ret = vector_TypeConstraint::new();
     let _result = rt::guard(ret);
     for parameter in rt::each(GenericParameters::begin(parameters).__i_, GenericParameters::end_const(parameters).__i_)
@@ -377,12 +377,12 @@ impl GenericCallable {
             ))
             .parameters
             .types;
-        let mut generic_scope = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+        rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
         ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-            &raw mut generic_scope,
+            generic_scope,
             Declarable::ParentScope(this as *const Declarable),
         );
-        let _generic_scope = rt::guard(&raw mut generic_scope);
+        let _generic_scope = rt::guard(generic_scope);
         rt::ok!(TypeArgumentInference::ctor(
             ret,
             GenericDeclarable_Callable_ptr_6e9c::generic_parameters(this as *const GenericDeclarable_Callable_ptr_6e9c),
@@ -393,11 +393,11 @@ impl GenericCallable {
         let _inference = rt::guard(ret);
         if !TypeArgumentInference::HasFailed(ret) {
             {
-                let mut violation = rt::room!(optional_string);
+                rt::local!(violation, optional_string);
                 {
                     rt::temp!(t_1, vector_const_Type_ptr);
                     rt::ok!(FindConstraintViolation(
-                        &raw mut violation,
+                        violation,
                         {
                             TypeArgumentInference::GetResult(t_1.p(), ret);
                             t_1.live()
@@ -407,14 +407,14 @@ impl GenericCallable {
                         ))
                     ));
                 }
-                let _violation = rt::guard(&raw mut violation);
-                if optional_string::__Cr_to_bool_const_cd2ea(&raw const violation) {
+                let _violation = rt::guard(violation);
+                if optional_string::__Cr_to_bool_const_cd2ea(violation) {
                     {
                         rt::temp!(t_2, string);
                         TypeArgumentInference::Fail(ret, {
                             string::__Cr_ctor_string_ref_366d5(
                                 t_2.p(),
-                                optional_string::__Cr_op_deref_83742(&raw mut violation),
+                                optional_string::__Cr_op_deref_83742(violation),
                             );
                             t_2.live()
                         });
@@ -453,21 +453,21 @@ impl Namespace {
 impl TypeAlias {
     pub unsafe fn Resolve(this: *const Self) -> *const Type {
         if !(*(this as *mut Self)).type_.to_bool() {
-            let mut scope_activator = rt::room!(ContextualVariable_CurrentScope_Scope_ptr_Scope);
+            rt::local!(scope_activator, ContextualVariable_CurrentScope_Scope_ptr_Scope);
             ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
-                &raw mut scope_activator,
+                scope_activator,
                 Declarable::ParentScope(this as *const Declarable),
             );
-            let _scope_activator = rt::guard(&raw mut scope_activator);
-            let mut position_activator = rt::room!(ContextualVariable_e4cb_Scope);
+            let _scope_activator = rt::guard(scope_activator);
+            rt::local!(position_activator, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-                &raw mut position_activator,
+                position_activator,
                 &mut Declarable::Position(this as *const Declarable),
             );
-            let _position_activator = rt::guard(&raw mut position_activator);
+            let _position_activator = rt::guard(position_activator);
             let decl = *optional_TypeDeclaration_ptr::op_deref(&raw mut (*(this as *mut Self)).delayed_);
             if (*(this as *mut Self)).being_resolved_ {
-                rt::large!(s, stringstream);
+                rt::local!(s, stringstream);
                 stringstream::ctor(s);
                 let _s = rt::guard(s);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1646,7 +1646,7 @@ impl Macro {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 kind,
@@ -2244,7 +2244,7 @@ impl Builtin {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kBuiltin,
@@ -2330,7 +2330,7 @@ impl RuntimeFunction {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kRuntimeFunction,
@@ -2414,7 +2414,7 @@ impl Intrinsic {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            rt::large_temp!(t_3, Signature);
+            rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kIntrinsic,
@@ -2589,15 +2589,15 @@ impl GenericDeclarable_const_Type_ptr_f4d5 {
         specialization: *const Type,
     ) {
         {
-            let mut violation = rt::room!(optional_string);
-            rt::ok!(FindConstraintViolation(&raw mut violation, type_arguments, rt::ok!(Self::Constraints(this))));
-            let _violation = rt::guard(&raw mut violation);
-            if optional_string::__Cr_to_bool_const_cd2ea(&raw const violation) {
+            rt::local!(violation, optional_string);
+            rt::ok!(FindConstraintViolation(violation, type_arguments, rt::ok!(Self::Constraints(this))));
+            let _violation = rt::guard(violation);
+            if optional_string::__Cr_to_bool_const_cd2ea(violation) {
                 {
                     rt::temp!(t_1, MessageBuilder);
                     {
                         MessageBuilder::Throw({
-                            Error_string_ref(t_1.p(), optional_string::__Cr_op_deref_83742(&raw mut violation));
+                            Error_string_ref(t_1.p(), optional_string::__Cr_op_deref_83742(violation));
                             t_1.live()
                         });
                         return rt::nothing();
@@ -2617,15 +2617,15 @@ impl GenericDeclarable_Callable_ptr_6e9c {
         specialization: *mut Callable,
     ) {
         {
-            let mut violation = rt::room!(optional_string);
-            rt::ok!(FindConstraintViolation(&raw mut violation, type_arguments, rt::ok!(Self::Constraints(this))));
-            let _violation = rt::guard(&raw mut violation);
-            if optional_string::__Cr_to_bool_const_cd2ea(&raw const violation) {
+            rt::local!(violation, optional_string);
+            rt::ok!(FindConstraintViolation(violation, type_arguments, rt::ok!(Self::Constraints(this))));
+            let _violation = rt::guard(violation);
+            if optional_string::__Cr_to_bool_const_cd2ea(violation) {
                 {
                     rt::temp!(t_1, MessageBuilder);
                     {
                         MessageBuilder::Throw({
-                            Error_string_ref(t_1.p(), optional_string::__Cr_op_deref_83742(&raw mut violation));
+                            Error_string_ref(t_1.p(), optional_string::__Cr_op_deref_83742(violation));
                             t_1.live()
                         });
                         return rt::nothing();

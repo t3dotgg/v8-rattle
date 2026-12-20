@@ -96,7 +96,7 @@ impl FuzzerSupport {
         V8::InitializePlatform((*this).platform_.get());
         V8::Initialize();
         (*this).allocator_ = ArrayBuffer_Allocator::NewDefaultAllocator();
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = (*this).allocator_;
@@ -168,11 +168,11 @@ impl FuzzerSupport {
 
     pub unsafe fn GetContext(this: *mut Self) -> Local_Context {
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, (*this).isolate_);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, (*this).isolate_);
+        let _handle_scope = rt::guard(handle_scope);
         let context = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-        EscapableHandleScope::Escape_Context(&raw mut handle_scope, context)
+        EscapableHandleScope::Escape_Context(handle_scope, context)
     }
 
     pub unsafe fn PumpMessageLoop(this: *mut Self, behavior: MessageLoopBehavior) -> bool {

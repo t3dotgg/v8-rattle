@@ -1034,7 +1034,7 @@ impl JSDataObjectBuilder {
                     Self::RewindExpectedFinalMapFastPathToIncludeCurrent(this);
                     (*this).property_count_in_expected_final_map_ = 0;
                 }
-                rt::large!(mu, MapUpdater);
+                rt::local!(mu, MapUpdater);
                 MapUpdater::ctor(mu, (*this).isolate_, (*this).map_);
                 let new_map = MapUpdater::ReconfigureToDataField(
                     mu,
@@ -1157,9 +1157,9 @@ impl JSDataObjectBuilder {
     }
 
     pub unsafe fn AddSlowProperty(this: *mut Self, key: DirectHandle_InternalizedString, value: Handle_Object) {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut it,
+            it,
             (*this).isolate_,
             DirectHandle_JSAny::new_JSObject((*this).object_),
             DirectHandle_Name::new_InternalizedString_DirectHandle_InternalizedString(key),
@@ -1167,7 +1167,7 @@ impl JSDataObjectBuilder {
             LookupIterator::OWN,
         );
         JSObject::DefineOwnPropertyIgnoreAttributes_Object_Handle(
-            &raw mut it,
+            it,
             value,
             NONE,
             JSObject::DONT_FORCE_FIELD,

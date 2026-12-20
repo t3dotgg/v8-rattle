@@ -30,24 +30,24 @@ impl Frac64 {
 
     #[inline(always)]
     pub unsafe fn op_add(this: *const Self, mut other: Self) -> Self {
-        let mut v_1 = rt::room!(Self);
+        rt::local!(v_1, Self);
         Self::ctor(
-            &raw mut v_1,
+            v_1,
             (*array_usize_1::op_index_const(&raw const (*this).base.val, 0))
                 .wrapping_add(*array_usize_1::op_index(&raw mut other.base.val, 0)),
         );
-        v_1
+        *v_1
     }
 
     #[inline(always)]
     pub unsafe fn op_sub(this: *const Self, mut other: Self) -> Self {
-        let mut v_1 = rt::room!(Self);
+        rt::local!(v_1, Self);
         Self::ctor(
-            &raw mut v_1,
+            v_1,
             (*array_usize_1::op_index_const(&raw const (*this).base.val, 0))
                 .wrapping_sub(*array_usize_1::op_index(&raw mut other.base.val, 0)),
         );
-        v_1
+        *v_1
     }
 
     #[inline(always)]
@@ -57,11 +57,8 @@ impl Frac64 {
 
     #[inline(always)]
     pub unsafe fn op_shl(this: *const Self, s: usize) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(
-            &raw mut v_1,
-            (*array_usize_1::op_index_const(&raw const (*this).base.val, 0)).wrapping_shl(s as u32),
-        );
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, (*array_usize_1::op_index_const(&raw const (*this).base.val, 0)).wrapping_shl(s as u32));
+        *v_1
     }
 }

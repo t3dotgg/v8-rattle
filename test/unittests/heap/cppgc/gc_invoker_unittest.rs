@@ -612,17 +612,17 @@ impl GCInvokerTest_PrecideGCIsInvokedSynchronously_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut platform = MockPlatform::new(shared_ptr_TaskRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         let _platform = rt::guard(&raw mut platform);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
-        let mut invoker = rt::room!(GCInvoker);
+        rt::local!(invoker, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker,
+            invoker,
             gc as *mut GarbageCollector,
             &raw mut platform as *mut Platform,
             heap_stack_support::kNoConservativeStackScan,
         );
-        let _invoker = rt::guard(&raw mut invoker);
+        let _invoker = rt::guard(invoker);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -646,7 +646,7 @@ impl GCInvokerTest_PrecideGCIsInvokedSynchronously_Test {
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kNoHeapPointers))".as_ptr(),
             )
         };
-        GCInvoker::CollectGarbage(&raw mut invoker, GCConfig::PreciseAtomicConfig());
+        GCInvoker::CollectGarbage(invoker, GCConfig::PreciseAtomicConfig());
     }
 }
 
@@ -750,17 +750,17 @@ impl GCInvokerTest_ConservativeGCIsInvokedSynchronouslyWhenSupported_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut platform = MockPlatform::new(shared_ptr_TaskRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         let _platform = rt::guard(&raw mut platform);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
-        let mut invoker = rt::room!(GCInvoker);
+        rt::local!(invoker, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker,
+            invoker,
             gc as *mut GarbageCollector,
             &raw mut platform as *mut Platform,
             heap_stack_support::kSupportsConservativeStackScan,
         );
-        let _invoker = rt::guard(&raw mut invoker);
+        let _invoker = rt::guard(invoker);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -785,7 +785,7 @@ impl GCInvokerTest_ConservativeGCIsInvokedSynchronouslyWhenSupported_Test {
                     .as_ptr(),
             )
         };
-        GCInvoker::CollectGarbage(&raw mut invoker, GCConfig::ConservativeAtomicConfig());
+        GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
     }
 }
 
@@ -895,20 +895,20 @@ impl GCInvokerTest_ConservativeGCIsScheduledAsPreciseGCViaPlatform_Test {
         let _runner = rt::guard(&raw mut runner);
         let mut platform = MockPlatform::new(shared_ptr_TaskRunner::__Cr_new_shared_ptr_TaskRunner_ref_d9fb6(runner));
         let _platform = rt::guard(&raw mut platform);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
-        let mut invoker = rt::room!(GCInvoker);
+        rt::local!(invoker, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker,
+            invoker,
             gc as *mut GarbageCollector,
             &raw mut platform as *mut Platform,
             heap_stack_support::kNoConservativeStackScan,
         );
-        let _invoker = rt::guard(&raw mut invoker);
+        let _invoker = rt::guard(invoker);
         {
             let mut t_3 = rt::room!(ReturnAction_i32);
-            rt::large_temp!(t_2, testing_OnceAction_fn_5842d);
+            rt::temp!(t_2, testing_OnceAction_fn_5842d);
             internal_TypedExpectation_fn_4ad7a::WillOnce(
                 internal_MockSpec_fn_20649::InternalExpectedAt(
                     &mut MockGarbageCollector::gmock_epoch_WithoutMatchers_ref(
@@ -958,7 +958,7 @@ impl GCInvokerTest_ConservativeGCIsScheduledAsPreciseGCViaPlatform_Test {
                 c"PostNonNestableTaskImpl(::testing::_, ::testing::_)".as_ptr(),
             )
         };
-        GCInvoker::CollectGarbage(&raw mut invoker, GCConfig::ConservativeAtomicConfig());
+        GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
     }
 }
 
@@ -1060,26 +1060,26 @@ impl GCInvokerTest_ConservativeGCIsInvokedAsPreciseGCViaPlatform_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(TestPlatform);
+        rt::local!(platform, TestPlatform);
         TestPlatform::ctor(
-            &raw mut platform,
+            platform,
             __Cr_unique_ptr_TracingController_f7ec3::new_e5bb(std::ptr::null_mut::<rt::c_void>()),
         );
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(gc, MockGarbageCollector);
+        let _platform = rt::guard(platform);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
-        let mut invoker = rt::room!(GCInvoker);
+        rt::local!(invoker, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker,
+            invoker,
             gc as *mut GarbageCollector,
-            &raw mut platform.base.base,
+            &raw mut (*platform).base.base,
             heap_stack_support::kNoConservativeStackScan,
         );
-        let _invoker = rt::guard(&raw mut invoker);
+        let _invoker = rt::guard(invoker);
         {
             let mut t_2 = rt::room!(ReturnAction_i32);
-            rt::large_temp!(t_1, testing_Action_fn_9d0a5);
+            rt::temp!(t_1, testing_Action_fn_9d0a5);
             internal_TypedExpectation_fn_4ad7a::WillRepeatedly(
                 internal_MockSpec_fn_20649::InternalExpectedAt(
                     &mut MockGarbageCollector::gmock_epoch_WithoutMatchers_ref(
@@ -1117,8 +1117,8 @@ impl GCInvokerTest_ConservativeGCIsInvokedAsPreciseGCViaPlatform_Test {
                 c"CollectGarbage".as_ptr(),
             )
         };
-        GCInvoker::CollectGarbage(&raw mut invoker, GCConfig::ConservativeAtomicConfig());
-        TestPlatform::RunAllForegroundTasks(&raw mut platform);
+        GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
+        TestPlatform::RunAllForegroundTasks(platform);
     }
 }
 
@@ -1221,18 +1221,18 @@ impl GCInvokerTest_IncrementalGCIsStarted_Test {
         // conservative stack scanning should not matter.
         let mut platform = MockPlatform::new(shared_ptr_TaskRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         let _platform = rt::guard(&raw mut platform);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
         // Conservative stack scanning supported.
-        let mut invoker_with_support = rt::room!(GCInvoker);
+        rt::local!(invoker_with_support, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker_with_support,
+            invoker_with_support,
             gc as *mut GarbageCollector,
             &raw mut platform as *mut Platform,
             heap_stack_support::kSupportsConservativeStackScan,
         );
-        let _invoker_with_support = rt::guard(&raw mut invoker_with_support);
+        let _invoker_with_support = rt::guard(invoker_with_support);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -1246,19 +1246,16 @@ impl GCInvokerTest_IncrementalGCIsStarted_Test {
             });
             internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_1.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 139, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr())
         };
-        GCInvoker::StartIncrementalGarbageCollection(
-            &raw mut invoker_with_support,
-            GCConfig::ConservativeIncrementalConfig(),
-        );
+        GCInvoker::StartIncrementalGarbageCollection(invoker_with_support, GCConfig::ConservativeIncrementalConfig());
         // Conservative stack scanning *not* supported.
-        let mut invoker_without_support = rt::room!(GCInvoker);
+        rt::local!(invoker_without_support, GCInvoker);
         GCInvoker::ctor(
-            &raw mut invoker_without_support,
+            invoker_without_support,
             gc as *mut GarbageCollector,
             &raw mut platform as *mut Platform,
             heap_stack_support::kNoConservativeStackScan,
         );
-        let _invoker_without_support = rt::guard(&raw mut invoker_without_support);
+        let _invoker_without_support = rt::guard(invoker_without_support);
         {
             rt::temp!(t_7, PolymorphicMatcher_a673);
             rt::temp!(t_6, Matcher_GCConfig);
@@ -1273,7 +1270,7 @@ impl GCInvokerTest_IncrementalGCIsStarted_Test {
             internal_TypedExpectation_fn_a107c::Times(internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_5.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 147, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr()), 0)
         };
         GCInvoker::StartIncrementalGarbageCollection(
-            &raw mut invoker_without_support,
+            invoker_without_support,
             GCConfig::ConservativeIncrementalConfig(),
         );
     }

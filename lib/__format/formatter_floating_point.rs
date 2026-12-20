@@ -1497,7 +1497,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::large!(buffer, __float_buffer_f64);
+    rt::local!(buffer, __float_buffer_f64);
     __float_buffer_f64::ctor(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_f64(
@@ -1641,7 +1641,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::large!(buffer, __float_buffer_f32);
+    rt::local!(buffer, __float_buffer_f32);
     __float_buffer_f32::ctor(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f32_f32(
@@ -1790,7 +1790,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::large!(buffer, __float_buffer_f64);
+    rt::local!(buffer, __float_buffer_f64);
     __float_buffer_f64::ctor(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_rtf80(

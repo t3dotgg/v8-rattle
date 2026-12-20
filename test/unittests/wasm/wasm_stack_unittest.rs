@@ -132,15 +132,15 @@ pub unsafe fn CheckExceptionInfos_3(
     rt::check!(_cmp, V8_Fatal, c"N == stack->GetFrameCount()");
     for frameNr in 0..3i32 {
         let frame = StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack), v8_isolate, frameNr as u32);
-        let mut funName = rt::room!(String__Utf8Value);
+        rt::local!(funName, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut funName,
+            funName,
             v8_isolate,
             Local_Value::new_String_(StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const frame))),
         );
-        let _funName = rt::guard(&raw mut funName);
+        let _funName = rt::guard(funName);
         let exp_ = (*(excInfos as *const ExceptionInfo).offset(frameNr as isize)).func_name;
-        let found_ = String__Utf8Value::op_deref(&raw mut funName) as *const i8;
+        let found_ = String__Utf8Value::op_deref(funName) as *const i8;
         if found_.is_null() || strcmp(exp_, found_) != 0 {
             V8_Fatal(
                 c"Check failed: (%s) != (%s) ('%s' vs '%s').".as_ptr(),
@@ -197,15 +197,15 @@ pub unsafe fn CheckExceptionInfos_5(
     rt::check!(_cmp, V8_Fatal, c"N == stack->GetFrameCount()");
     for frameNr in 0..5i32 {
         let frame = StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack), v8_isolate, frameNr as u32);
-        let mut funName = rt::room!(String__Utf8Value);
+        rt::local!(funName, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut funName,
+            funName,
             v8_isolate,
             Local_Value::new_String_(StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const frame))),
         );
-        let _funName = rt::guard(&raw mut funName);
+        let _funName = rt::guard(funName);
         let exp_ = (*(excInfos as *const ExceptionInfo).offset(frameNr as isize)).func_name;
-        let found_ = String__Utf8Value::op_deref(&raw mut funName) as *const i8;
+        let found_ = String__Utf8Value::op_deref(funName) as *const i8;
         if found_.is_null() || strcmp(exp_, found_) != 0 {
             V8_Fatal(
                 c"Check failed: (%s) != (%s) ('%s' vs '%s').".as_ptr(),
@@ -252,16 +252,16 @@ pub unsafe fn CheckComputeLocation(
     topLocation: *const ExceptionInfo,
     stackFrame: Local_StackFrame,
 ) {
-    let mut loc = rt::room!(MessageLocation);
-    MessageLocation::ctor(&raw mut loc);
+    rt::local!(loc, MessageLocation);
+    MessageLocation::ctor(loc);
     rt::check!(
-        crate::src::execution::isolate::Isolate::ComputeLocationFromSimpleStackTrace(i_isolate, &raw mut loc, exc),
+        crate::src::execution::isolate::Isolate::ComputeLocationFromSimpleStackTrace(i_isolate, loc, exc),
         V8_Fatal,
         c"i_isolate->ComputeLocationFromSimpleStackTrace(&loc, exc)"
     );
     rt::printf(
         c"loc start: %d, end: %d\n".as_ptr(),
-        rt::va!(MessageLocation::start_pos(&raw const loc), MessageLocation::end_pos(&raw const loc)),
+        rt::va!(MessageLocation::start_pos(loc), MessageLocation::end_pos(loc)),
     );
     let message = DirectHandle_JSMessageObject::new_JSMessageObject(
         crate::src::execution::isolate::Isolate::CreateMessage(i_isolate, exc, std::ptr::null_mut::<MessageLocation>()),
@@ -277,12 +277,12 @@ pub unsafe fn CheckComputeLocation(
         ),
     );
     let _cmp = CmpEQImpl_i32_i32(
-        MessageLocation::start_pos(&raw const loc),
+        MessageLocation::start_pos(loc),
         JSMessageObject::GetStartPosition(message.op_arrow().op_arrow().op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"loc.start_pos() == message->GetStartPosition()");
     let _cmp = CmpEQImpl_i32_i32(
-        MessageLocation::end_pos(&raw const loc),
+        MessageLocation::end_pos(loc),
         JSMessageObject::GetEndPosition(message.op_arrow().op_arrow().op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"loc.end_pos() == message->GetEndPosition()");
@@ -321,7 +321,7 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_ExplicitThrowFromJs(execution_tie
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::v_v(), js_function };
     let js_throwing_index: u32 = 0;
-    rt::large!(r, WasmRunner_void);
+    rt::local!(r, WasmRunner_void);
     WasmRunner_void::ctor_ManuallyImportedJSFunction_ptr(r, execution_tier, &mut &raw mut import);
     let _r = rt::guard(r);
     // Add a nop such that we don't always get position 1.
@@ -601,7 +601,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_
 
 pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor_mutrtcvoid_i8_array_ref(
         r,
         execution_tier,
@@ -609,13 +609,13 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecu
         c"main".as_ptr() as *const [i8; 5],
     );
     let _r = rt::guard(r);
-    let mut trap_code = rt::room!(vector_u8);
-    vector_u8::ctor_u8_ref(&raw mut trap_code, 1, &(kExprUnreachable as u8));
-    let _trap_code = rt::guard(&raw mut trap_code);
+    rt::local!(trap_code, vector_u8);
+    vector_u8::ctor_u8_ref(trap_code, 1, &(kExprUnreachable as u8));
+    let _trap_code = rt::guard(trap_code);
     WasmRunnerBase::Build_u8_ptr(
         r as *mut WasmRunnerBase,
-        vector_u8::data(&raw mut trap_code),
-        vector_u8::data(&raw mut trap_code).add(vector_u8::size(&raw const trap_code)),
+        vector_u8::data(trap_code),
+        vector_u8::data(trap_code).add(vector_u8::size(trap_code)),
     );
     let f: *mut WasmFunctionCompiler = WasmRunnerBase::NewFunction_i32(r as *mut WasmRunnerBase, c"call_main".as_ptr());
     WasmFunctionCompiler::Build_initializer_list_const_u8(
@@ -937,7 +937,7 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmError(execution_tier: TestExe
         // Test a position with 1, 2 or 3 bytes needed to represent it.
         let unreachable_pos: i32 = 1i32.wrapping_shl(8i32.wrapping_mul(pos_shift) as u32);
         // Create a WasmRunner with stack checks and traps enabled.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor_mutrtcvoid_i8_array_ref(
             r,
             execution_tier,
@@ -945,14 +945,14 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmError(execution_tier: TestExe
             c"main".as_ptr() as *const [i8; 5],
         );
         let _r = rt::guard(r);
-        let mut trap_code = rt::room!(vector_u8);
-        vector_u8::ctor_u8_ref(&raw mut trap_code, unreachable_pos.wrapping_add(1) as usize, &(kExprNop as u8));
-        let _trap_code = rt::guard(&raw mut trap_code);
-        *vector_u8::op_index(&raw mut trap_code, unreachable_pos as usize) = kExprUnreachable as u8;
+        rt::local!(trap_code, vector_u8);
+        vector_u8::ctor_u8_ref(trap_code, unreachable_pos.wrapping_add(1) as usize, &(kExprNop as u8));
+        let _trap_code = rt::guard(trap_code);
+        *vector_u8::op_index(trap_code, unreachable_pos as usize) = kExprUnreachable as u8;
         WasmRunnerBase::Build_u8_ptr(
             r as *mut WasmRunnerBase,
-            vector_u8::data(&raw mut trap_code),
-            vector_u8::data(&raw mut trap_code).add(vector_u8::size(&raw const trap_code)),
+            vector_u8::data(trap_code),
+            vector_u8::data(trap_code).add(vector_u8::size(trap_code)),
         );
         let wasm_index_1 = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
         let f2: *mut WasmFunctionCompiler =

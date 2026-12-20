@@ -22697,7 +22697,7 @@ impl internal_ZoneVector_SpecialRPOStackFrame_17c42 {
         let ptr: *mut TurboshaftSpecialRPONumberer_SpecialRPOStackFrame = (*this).end_;
         (*this).end_ = ptr.add(1);
         {
-            rt::large_temp!(t_3, SmallVector_Block_ptr_4);
+            rt::temp!(t_3, SmallVector_Block_ptr_4);
             TurboshaftSpecialRPONumberer_SpecialRPOStackFrame::ctor_Block_ptr(ptr, *args, *args_2 as usize, {
                 SmallVector_Block_ptr_4::ctor_SmallVector_Block_ptr_4_ref(t_3.p(), args_3);
                 t_3.live()

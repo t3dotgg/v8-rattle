@@ -154,24 +154,24 @@ impl MaglevGraphBuilderTest_LoopEffectEpochComparison_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
-        let mut non_eager_inlining = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut non_eager_inlining, &raw mut (*v8_flags.p()).maglev_non_eager_inlining, true);
-        let _non_eager_inlining = rt::guard(&raw mut non_eager_inlining);
-        let mut optimistic_loops = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut optimistic_loops, &raw mut (*v8_flags.p()).maglev_optimistic_peeled_loops, true);
-        let _optimistic_loops = rt::guard(&raw mut optimistic_loops);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        rt::local!(non_eager_inlining, FlagScope_bool);
+        FlagScope_bool::ctor(non_eager_inlining, &raw mut (*v8_flags.p()).maglev_non_eager_inlining, true);
+        let _non_eager_inlining = rt::guard(non_eager_inlining);
+        rt::local!(optimistic_loops, FlagScope_bool);
+        FlagScope_bool::ctor(optimistic_loops, &raw mut (*v8_flags.p()).maglev_optimistic_peeled_loops, true);
+        let _optimistic_loops = rt::guard(optimistic_loops);
         {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = false;
             *(&raw mut t_1 as *mut bool).add(1) = true;
             let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for peeling in rt::values(range_1.begin(), range_1.end()) {
-                let mut loop_peeling = rt::room!(FlagScope_bool);
-                FlagScope_bool::ctor(&raw mut loop_peeling, &raw mut (*v8_flags.p()).maglev_loop_peeling, peeling);
-                let _loop_peeling = rt::guard(&raw mut loop_peeling);
+                rt::local!(loop_peeling, FlagScope_bool);
+                FlagScope_bool::ctor(loop_peeling, &raw mut (*v8_flags.p()).maglev_loop_peeling, peeling);
+                let _loop_peeling = rt::guard(loop_peeling);
                 {
                     let mut t_2 = rt::room!([bool; 2]);
                     *(&raw mut t_2 as *mut bool) = false;
@@ -181,16 +181,16 @@ impl MaglevGraphBuilderTest_LoopEffectEpochComparison_Test {
                         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(
                             this as *const TestWithNativeContext,
                         )));
-                        let mut script = rt::room!(string);
-                        string::ctor_0(&raw mut script, c"\n        function f(object, n) {\n          let result = 0;\n          for (let i = 0; i < n; ++i) {\n            result += i;\n      ".as_ptr(), rt::zeroed!(allocator_i8));
-                        let _script = rt::guard(&raw mut script);
+                        rt::local!(script, string);
+                        string::ctor_0(script, c"\n        function f(object, n) {\n          let result = 0;\n          for (let i = 0; i < n; ++i) {\n            result += i;\n      ".as_ptr(), rt::zeroed!(allocator_i8));
+                        let _script = rt::guard(script);
                         if has_effects {
-                            string::op_add_assign_i8_ptr(&raw mut script, c"object.x = i;".as_ptr());
+                            string::op_add_assign_i8_ptr(script, c"object.x = i;".as_ptr());
                         }
-                        string::op_add_assign_i8_ptr(&raw mut script, c"\n          }\n          return result;\n        }\n        %PrepareFunctionForOptimization(f);\n        f({x: 0}, 10);\n        (f)\n      ".as_ptr());
+                        string::op_add_assign_i8_ptr(script, c"\n          }\n          return result;\n        }\n        %PrepareFunctionForOptimization(f);\n        f({x: 0}, 10);\n        (f)\n      ".as_ptr());
                         let function = TestWithNativeContext::RunJS_JSFunction(
                             this as *mut TestWithNativeContext,
-                            string::c_str(&raw const script),
+                            string::c_str(script),
                         );
                         let mut info = MaglevCompilationInfo::New(
                             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -205,20 +205,20 @@ impl MaglevGraphBuilderTest_LoopEffectEpochComparison_Test {
                                 MaglevGraphLabeller::new(),
                             ),
                         );
-                        let mut graph_labeller_scope = rt::room!(MaglevGraphLabellerScope);
+                        rt::local!(graph_labeller_scope, MaglevGraphLabellerScope);
                         MaglevGraphLabellerScope::ctor(
-                            &raw mut graph_labeller_scope,
+                            graph_labeller_scope,
                             MaglevCompilationInfo::graph_labeller(info.op_arrow()),
                         );
-                        let _graph_labeller_scope = rt::guard(&raw mut graph_labeller_scope);
+                        let _graph_labeller_scope = rt::guard(graph_labeller_scope);
                         let graph = Graph::New(info.get());
-                        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+                        rt::local!(persistent_scope, PersistentHandlesScope);
                         PersistentHandlesScope::ctor(
-                            &raw mut persistent_scope,
+                            persistent_scope,
                             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         );
-                        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-                        rt::large!(graph_builder, MaglevGraphBuilder);
+                        let _persistent_scope = rt::guard(persistent_scope);
+                        rt::local!(graph_builder, MaglevGraphBuilder);
                         MaglevGraphBuilder::ctor(
                             graph_builder,
                             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(
@@ -334,7 +334,7 @@ impl MaglevGraphBuilderTest_LoopEffectEpochComparison_Test {
                                 }
                             }
                         }
-                        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
+                        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0
                             as *mut unique_ptr_PersistentHandles;
                     }
                 }
@@ -573,17 +573,15 @@ impl MaglevGraphBuilderTest_TrailingArgumentsRemoval_Test {
             for strict in rt::values(range_1.begin(), range_1.end()) {
                 let _scope =
                     rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-                let mut script = rt::room!(string);
-                string::ctor(&raw mut script);
-                let _script = rt::guard(&raw mut script);
+                rt::local!(script, string);
+                string::ctor(script);
+                let _script = rt::guard(script);
                 if strict {
-                    string::op_add_assign_i8_ptr(&raw mut script, c"'use strict'\n".as_ptr());
+                    string::op_add_assign_i8_ptr(script, c"'use strict'\n".as_ptr());
                 }
-                string::op_add_assign_i8_ptr(&raw mut script, c"\n      function f(a, b) { return a + b; }\n      function g(a, b, c, d) { return f(a, b, c, d); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4);\n      (g)\n    ".as_ptr());
-                let function = TestWithNativeContext::RunJS_JSFunction(
-                    this as *mut TestWithNativeContext,
-                    string::c_str(&raw const script),
-                );
+                string::op_add_assign_i8_ptr(script, c"\n      function f(a, b) { return a + b; }\n      function g(a, b, c, d) { return f(a, b, c, d); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4);\n      (g)\n    ".as_ptr());
+                let function =
+                    TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, string::c_str(script));
                 let _cmp = CmpEQImpl_bool_bool(
                     strict,
                     SharedFunctionInfo::CanOnlyAccessFixedFormalParameters(
@@ -598,13 +596,13 @@ impl MaglevGraphBuilderTest_TrailingArgumentsRemoval_Test {
                 );
                 let _info = rt::guard(&raw mut info);
                 let graph = Graph::New(info.get());
-                let mut persistent_scope = rt::room!(PersistentHandlesScope);
+                rt::local!(persistent_scope, PersistentHandlesScope);
                 PersistentHandlesScope::ctor(
-                    &raw mut persistent_scope,
+                    persistent_scope,
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 );
-                let _persistent_scope = rt::guard(&raw mut persistent_scope);
-                rt::large!(graph_builder, MaglevGraphBuilder);
+                let _persistent_scope = rt::guard(persistent_scope);
+                rt::local!(graph_builder, MaglevGraphBuilder);
                 MaglevGraphBuilder::ctor(
                     graph_builder,
                     Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -632,7 +630,7 @@ impl MaglevGraphBuilderTest_TrailingArgumentsRemoval_Test {
                 let _callee = rt::guard(&raw mut callee);
                 let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"f".as_ptr(), callee.get()));
                 rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"f\", callee.get())");
-                &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
+                &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0
                     as *mut unique_ptr_PersistentHandles;
             }
         }
@@ -738,13 +736,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemoval_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut script = rt::room!(string);
-        string::ctor_0(&raw mut script, c"\n      'use strict'\n      function f(a, b) { return b; }\n      function g(a, b) { return f(a, b); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _script = rt::guard(&raw mut script);
-        let function = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
-            string::c_str(&raw const script),
-        );
+        rt::local!(script, string);
+        string::ctor_0(script, c"\n      'use strict'\n      function f(a, b) { return b; }\n      function g(a, b) { return f(a, b); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _script = rt::guard(script);
+        let function =
+            TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, string::c_str(script));
         let mut info = MaglevCompilationInfo::New(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             function,
@@ -752,13 +748,13 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemoval_Test {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -788,8 +784,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemoval_Test {
             root_index::kOptimizedOut,
         );
         rt::check!(_cmp, V8_Fatal, c"func->arg(0).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -893,13 +888,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         // The 6th parameter (index 5) is unused; all others are used.
-        let mut script = rt::room!(string);
-        string::ctor_0(&raw mut script, c"\n      'use strict'\n      function f(a, b, c, d, e, unused) { return a + b + c + d + e; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _script = rt::guard(&raw mut script);
-        let function = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
-            string::c_str(&raw const script),
-        );
+        rt::local!(script, string);
+        string::ctor_0(script, c"\n      'use strict'\n      function f(a, b, c, d, e, unused) { return a + b + c + d + e; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _script = rt::guard(script);
+        let function =
+            TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, string::c_str(script));
         let mut info = MaglevCompilationInfo::New(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             function,
@@ -907,13 +900,13 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -943,8 +936,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
             root_index::kOptimizedOut,
         );
         rt::check!(_cmp, V8_Fatal, c"func->arg(5).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -1051,13 +1043,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         // `f` has 5 formal parameters; the 5th (index 4) is unused. It is called with
         // 6 arguments, so the call is truncated down to 5 arguments.
-        let mut script = rt::room!(string);
-        string::ctor_0(&raw mut script, c"\n      'use strict'\n      function f(a, b, c, d, unused) { return a + b + c + d; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _script = rt::guard(&raw mut script);
-        let function = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
-            string::c_str(&raw const script),
-        );
+        rt::local!(script, string);
+        string::ctor_0(script, c"\n      'use strict'\n      function f(a, b, c, d, unused) { return a + b + c + d; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _script = rt::guard(script);
+        let function =
+            TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, string::c_str(script));
         let mut info = MaglevCompilationInfo::New(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             function,
@@ -1065,13 +1055,13 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -1101,8 +1091,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
             root_index::kOptimizedOut,
         );
         rt::check!(_cmp, V8_Fatal, c"func->arg(4).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -1210,13 +1199,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
         // `f` has 32 parameters. Only the last one (index 31) is used; all of the
         // first 31 parameters (indices 0..30) are unused, yielding unused-parameter
         // bits of 0x7FFFFFFF. The used parameter at index 31 must NOT be replaced.
-        let mut script = rt::room!(string);
-        string::ctor_0(&raw mut script, c"\n      'use strict'\n      function f(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13,\n                 p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25,\n                 p26, p27, p28, p29, p30, p31) {\n        return p31;\n      }\n      function g() {\n        return f(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,\n                 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31);\n      }\n      %PrepareFunctionForOptimization(g);\n      g();\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _script = rt::guard(&raw mut script);
-        let function = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
-            string::c_str(&raw const script),
-        );
+        rt::local!(script, string);
+        string::ctor_0(script, c"\n      'use strict'\n      function f(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13,\n                 p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25,\n                 p26, p27, p28, p29, p30, p31) {\n        return p31;\n      }\n      function g() {\n        return f(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,\n                 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31);\n      }\n      %PrepareFunctionForOptimization(g);\n      g();\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _script = rt::guard(script);
+        let function =
+            TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, string::c_str(script));
         let mut info = MaglevCompilationInfo::New(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             function,
@@ -1224,13 +1211,13 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -1269,8 +1256,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
             root_index::kOptimizedOut,
         );
         rt::check!(_cmp, V8_Fatal, c"func->arg(30).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -1373,9 +1359,9 @@ impl MaglevGraphBuilderTest_OldInlinedAllocationFoldingAndWriteBarriers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let function = TestWithNativeContext::RunJS_JSFunction(this as *mut TestWithNativeContext, c"\n      function f() { return {}; }\n      %PrepareFunctionForOptimization(f);\n      f();\n      (f)\n    ".as_ptr());
         let mut info = MaglevCompilationInfo::New(
@@ -1390,7 +1376,7 @@ impl MaglevGraphBuilderTest_OldInlinedAllocationFoldingAndWriteBarriers_Test {
             info.get(),
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
         );
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -1780,12 +1766,12 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
-        let mut non_eager_inlining = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut non_eager_inlining, &raw mut (*v8_flags.p()).maglev_non_eager_inlining, false);
-        let _non_eager_inlining = rt::guard(&raw mut non_eager_inlining);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        rt::local!(non_eager_inlining, FlagScope_bool);
+        FlagScope_bool::ctor(non_eager_inlining, &raw mut (*v8_flags.p()).maglev_non_eager_inlining, false);
+        let _non_eager_inlining = rt::guard(non_eager_inlining);
         let BuildGraphFor =
             MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda { this_: this };
         {
@@ -1901,7 +1887,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext)),
         );
         let mut graph = Graph::New(info.get());
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext)),

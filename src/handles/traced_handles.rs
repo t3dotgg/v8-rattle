@@ -1219,14 +1219,16 @@ impl TracedHandles {
         if !Self::SupportsClearingWeakNonLiveWrappers(this) {
             return;
         }
-        let mut job = rt::room!(ComputeWeaknessProcessor);
+        rt::local!(job, ComputeWeaknessProcessor);
         ComputeWeaknessProcessor::ctor(
-            &raw mut job,
+            job,
             Isolate::heap((*this).isolate_),
             &raw mut (*this).young_blocks_,
             (*this).num_young_blocks_,
         );
-        ParallelWeakHandlesProcessor_ComputeWeaknessProcessor::Run(&raw mut job.base);
+        ParallelWeakHandlesProcessor_ComputeWeaknessProcessor::Run(
+            job as *mut ParallelWeakHandlesProcessor_ComputeWeaknessProcessor,
+        );
     }
 }
 
@@ -1390,16 +1392,18 @@ impl TracedHandles {
         HeapBase::EnterDisallowGCScope(cpp_heap as *mut HeapBase);
         HeapBase::EnterNoGCScope(cpp_heap as *mut HeapBase);
         (*this).disable_block_handling_on_free_ = true;
-        let mut job = rt::room!(ClearWeaknessProcessor);
+        rt::local!(job, ClearWeaknessProcessor);
         ClearWeaknessProcessor::ctor(
-            &raw mut job,
+            job,
             &raw mut (*this).young_blocks_,
             (*this).num_young_blocks_,
             heap,
             visitor,
             should_reset_handle,
         );
-        ParallelWeakHandlesProcessor_ClearWeaknessProcessor::Run(&raw mut job.base);
+        ParallelWeakHandlesProcessor_ClearWeaknessProcessor::Run(
+            job as *mut ParallelWeakHandlesProcessor_ClearWeaknessProcessor,
+        );
         (*this).disable_block_handling_on_free_ = false;
         // Post processing on block level.
         let mut it = DoublyThreadedList_e038::begin(&raw const (*this).young_blocks_);
@@ -1444,7 +1448,7 @@ impl TracedHandles {
                 continue;
             }
             TracedNodeBlock::SetReprocessing(block, false);
-            ClearWeaknessProcessor::ProcessBlock_1(&raw mut job, block);
+            ClearWeaknessProcessor::ProcessBlock_1(job, block);
             // The nodes are fully freed and accounted but still reported as locally
             // freed as we reuse the processor.
             let locally_freed = TracedNodeBlock::ConsumeLocallyFreed(block);

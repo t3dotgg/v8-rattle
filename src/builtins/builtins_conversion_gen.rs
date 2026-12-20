@@ -39,17 +39,17 @@ use crate::src::objects::objects::object_conversion;
 
 impl Generate {
     pub unsafe fn ToNumber(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToNumberAssembler);
-        ToNumberAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToNumberAssembler);
+        ToNumberAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumber".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             18,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToNumber);
-        ToNumberAssembler::GenerateToNumberImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToNumber);
+        ToNumberAssembler::GenerateToNumberImpl(assembler);
     }
 }
 
@@ -116,17 +116,17 @@ impl ToNumberAssembler {
 
 impl Generate {
     pub unsafe fn ToBigInt(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToBigIntAssembler);
-        ToBigIntAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToBigIntAssembler);
+        ToBigIntAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToBigInt".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             25,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToBigInt);
-        ToBigIntAssembler::GenerateToBigIntImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToBigInt);
+        ToBigIntAssembler::GenerateToBigIntImpl(assembler);
     }
 }
 
@@ -188,17 +188,17 @@ impl ToBigIntAssembler {
 
 impl Generate {
     pub unsafe fn ToNumber_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToNumber_BaselineAssembler);
-        ToNumber_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToNumber_BaselineAssembler);
+        ToNumber_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumber_Baseline".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             32,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToNumber_Baseline);
-        ToNumber_BaselineAssembler::GenerateToNumber_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToNumber_Baseline);
+        ToNumber_BaselineAssembler::GenerateToNumber_BaselineImpl(assembler);
     }
 }
 
@@ -222,11 +222,11 @@ impl ToNumber_BaselineAssembler {
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, TypeConversion_BaselineDescriptor::kSlot);
         let context = ToNumber_BaselineAssembler_GenerateToNumber_BaselineImpl_Lambda { this_: this };
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
         let result: TNode_Number = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_ab2b6(t_1.p(), context);
             CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number_Number(&mut CodeAssembler::Cast_Numeric(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -234,7 +234,7 @@ impl ToNumber_BaselineAssembler {
                     this as *mut CodeStubAssembler,
                     t_1.live(),
                     input,
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                     object_conversion::kToNumber,
                     code_stub_assembler_big_int_handling::kThrow,
                 ),
@@ -244,7 +244,7 @@ impl ToNumber_BaselineAssembler {
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             feedback_vector,
             slot,
         );
@@ -292,17 +292,17 @@ impl ToNumber_BaselineAssembler_GenerateToNumber_BaselineImpl_Lambda {
 
 impl Generate {
     pub unsafe fn ToNumeric_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToNumeric_BaselineAssembler);
-        ToNumeric_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToNumeric_BaselineAssembler);
+        ToNumeric_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumeric_Baseline".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             46,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToNumeric_Baseline);
-        ToNumeric_BaselineAssembler::GenerateToNumeric_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToNumeric_Baseline);
+        ToNumeric_BaselineAssembler::GenerateToNumeric_BaselineImpl(assembler);
     }
 }
 
@@ -326,17 +326,17 @@ impl ToNumeric_BaselineAssembler {
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, TypeConversion_BaselineDescriptor::kSlot);
         let context = ToNumeric_BaselineAssembler_GenerateToNumeric_BaselineImpl_Lambda { this_: this };
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
         let result: TNode_Numeric = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_5bd83(t_1.p(), context);
             CodeStubAssembler::ToNumberOrNumeric(
                 this as *mut CodeStubAssembler,
                 t_1.live(),
                 input,
-                &raw mut var_type_feedback,
+                var_type_feedback,
                 object_conversion::kToNumeric,
                 code_stub_assembler_big_int_handling::kThrow,
             )
@@ -344,7 +344,7 @@ impl ToNumeric_BaselineAssembler {
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             feedback_vector,
             slot,
         );
@@ -392,17 +392,17 @@ impl ToNumeric_BaselineAssembler_GenerateToNumeric_BaselineImpl_Lambda {
 
 impl Generate {
     pub unsafe fn PlainPrimitiveToNumber(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(PlainPrimitiveToNumberAssembler);
-        PlainPrimitiveToNumberAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, PlainPrimitiveToNumberAssembler);
+        PlainPrimitiveToNumberAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"PlainPrimitiveToNumber".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             60,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::PlainPrimitiveToNumber);
-        PlainPrimitiveToNumberAssembler::GeneratePlainPrimitiveToNumberImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::PlainPrimitiveToNumber);
+        PlainPrimitiveToNumberAssembler::GeneratePlainPrimitiveToNumberImpl(assembler);
     }
 }
 
@@ -450,17 +450,17 @@ impl PlainPrimitiveToNumberAssembler {
 
 impl Generate {
     pub unsafe fn ToNumberConvertBigInt(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToNumberConvertBigIntAssembler);
-        ToNumberConvertBigIntAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToNumberConvertBigIntAssembler);
+        ToNumberConvertBigIntAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumberConvertBigInt".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             67,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToNumberConvertBigInt);
-        ToNumberConvertBigIntAssembler::GenerateToNumberConvertBigIntImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToNumberConvertBigInt);
+        ToNumberConvertBigIntAssembler::GenerateToNumberConvertBigIntImpl(assembler);
     }
 }
 
@@ -527,17 +527,17 @@ impl ToNumberConvertBigIntAssembler {
 
 impl Generate {
     pub unsafe fn ToBigIntConvertNumber(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToBigIntConvertNumberAssembler);
-        ToBigIntConvertNumberAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToBigIntConvertNumberAssembler);
+        ToBigIntConvertNumberAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToBigIntConvertNumber".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             74,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToBigIntConvertNumber);
-        ToBigIntConvertNumberAssembler::GenerateToBigIntConvertNumberImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ToBigIntConvertNumber);
+        ToBigIntConvertNumberAssembler::GenerateToBigIntConvertNumberImpl(assembler);
     }
 }
 
@@ -603,17 +603,20 @@ impl ToBigIntConvertNumberAssembler {
 
 impl Generate {
     pub unsafe fn ToBooleanLazyDeoptContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ToBooleanLazyDeoptContinuationAssembler);
-        ToBooleanLazyDeoptContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ToBooleanLazyDeoptContinuationAssembler);
+        ToBooleanLazyDeoptContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToBooleanLazyDeoptContinuation".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             84,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ToBooleanLazyDeoptContinuation);
-        ToBooleanLazyDeoptContinuationAssembler::GenerateToBooleanLazyDeoptContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ToBooleanLazyDeoptContinuation,
+        );
+        ToBooleanLazyDeoptContinuationAssembler::GenerateToBooleanLazyDeoptContinuationImpl(assembler);
     }
 }
 
@@ -637,32 +640,27 @@ impl ToBooleanLazyDeoptContinuationAssembler {
             SingleParameterOnStackDescriptor::kArgument,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a86cb.p() }),
         );
-        let mut return_true = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_true, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_true,
+            return_true,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_true = rt::guard(&raw mut return_true);
-        let mut return_false = rt::room!(CodeAssemblerLabel);
+        let _return_true = rt::guard(return_true);
+        rt::local!(return_false, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_false,
+            return_false,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_false = rt::guard(&raw mut return_false);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut return_true,
-            &raw mut return_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_true);
+        let _return_false = rt::guard(return_false);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, return_true, return_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_true);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_false);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
@@ -689,17 +687,17 @@ impl ToBooleanLazyDeoptContinuationAssembler {
 
 impl Generate {
     pub unsafe fn MathClz32Continuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MathClz32ContinuationAssembler);
-        MathClz32ContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MathClz32ContinuationAssembler);
+        MathClz32ContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MathClz32Continuation".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             97,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MathClz32Continuation);
-        MathClz32ContinuationAssembler::GenerateMathClz32ContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::MathClz32Continuation);
+        MathClz32ContinuationAssembler::GenerateMathClz32ContinuationImpl(assembler);
     }
 }
 
@@ -750,17 +748,17 @@ impl MathClz32ContinuationAssembler {
 
 impl Generate {
     pub unsafe fn MathRoundContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MathRoundContinuationAssembler);
-        MathRoundContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MathRoundContinuationAssembler);
+        MathRoundContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MathRoundContinuation".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             104,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MathRoundContinuation);
-        MathRoundContinuationAssembler::GenerateMathRoundContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::MathRoundContinuation);
+        MathRoundContinuationAssembler::GenerateMathRoundContinuationImpl(assembler);
     }
 }
 
@@ -814,17 +812,17 @@ impl MathRoundContinuationAssembler {
 
 impl Generate {
     pub unsafe fn MathFloorContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MathFloorContinuationAssembler);
-        MathFloorContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MathFloorContinuationAssembler);
+        MathFloorContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MathFloorContinuation".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             111,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MathFloorContinuation);
-        MathFloorContinuationAssembler::GenerateMathFloorContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::MathFloorContinuation);
+        MathFloorContinuationAssembler::GenerateMathFloorContinuationImpl(assembler);
     }
 }
 
@@ -878,17 +876,17 @@ impl MathFloorContinuationAssembler {
 
 impl Generate {
     pub unsafe fn MathCeilContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MathCeilContinuationAssembler);
-        MathCeilContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MathCeilContinuationAssembler);
+        MathCeilContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MathCeilContinuation".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             118,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MathCeilContinuation);
-        MathCeilContinuationAssembler::GenerateMathCeilContinuationImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::MathCeilContinuation);
+        MathCeilContinuationAssembler::GenerateMathCeilContinuationImpl(assembler);
     }
 }
 
@@ -942,17 +940,17 @@ impl MathCeilContinuationAssembler {
 
 impl Generate {
     pub unsafe fn Typeof(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypeofAssembler);
-        TypeofAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypeofAssembler);
+        TypeofAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Typeof".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             124,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Typeof);
-        TypeofAssembler::GenerateTypeofImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Typeof);
+        TypeofAssembler::GenerateTypeofImpl(assembler);
     }
 }
 
@@ -1005,17 +1003,17 @@ impl TypeofAssembler {
 
 impl Generate {
     pub unsafe fn Typeof_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Typeof_BaselineAssembler);
-        Typeof_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Typeof_BaselineAssembler);
+        Typeof_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Typeof_Baseline".as_ptr(),
             c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
             130,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Typeof_Baseline);
-        Typeof_BaselineAssembler::GenerateTypeof_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Typeof_Baseline);
+        Typeof_BaselineAssembler::GenerateTypeof_BaselineImpl(assembler);
     }
 }
 

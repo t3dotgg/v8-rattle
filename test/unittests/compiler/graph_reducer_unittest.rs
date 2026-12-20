@@ -1151,7 +1151,7 @@ impl AdvancedReducerTest_Replace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(e, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(e, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(e);
         let _e = rt::guard(e);
         let mut r = AdvancedReducerTest_Replace_Test_TestBody_DummyReducer::new(e as *mut AdvancedReducer_Editor);
@@ -1448,7 +1448,7 @@ impl AdvancedReducerTest_Revisit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(e, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(e, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(e);
         let _e = rt::guard(e);
         let mut r = AdvancedReducerTest_Revisit_Test_TestBody_DummyReducer::new(e as *mut AdvancedReducer_Editor);
@@ -1830,20 +1830,20 @@ impl AdvancedReducerTest_ReplaceWithValue_ValueUse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let node = TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
         let start = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Start(&raw mut common, 1),
+            CommonOperatorBuilder::Start(common, 1),
         );
         let zero = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Int32Constant(&raw mut common, 0),
+            CommonOperatorBuilder::Int32Constant(common, 0),
         );
         let use_value = TFGraph::NewNode_Node_ptr_7d0a(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Return(&raw mut common, 1),
+            CommonOperatorBuilder::Return(common, 1),
             zero,
             node,
             start,
@@ -1851,7 +1851,7 @@ impl AdvancedReducerTest_ReplaceWithValue_ValueUse_Test {
         );
         let replacement =
             TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -2076,11 +2076,11 @@ impl AdvancedReducerTest_ReplaceWithValue_EffectUse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let start = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Start(&raw mut common, 1),
+            CommonOperatorBuilder::Start(common, 1),
         );
         let node = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
@@ -2089,18 +2089,18 @@ impl AdvancedReducerTest_ReplaceWithValue_EffectUse_Test {
         );
         let use_control = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Merge(&raw mut common, 1),
+            CommonOperatorBuilder::Merge(common, 1),
             start,
         );
         let use_effect = TFGraph::NewNode_Node_ptr_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::EffectPhi(&raw mut common, 1),
+            CommonOperatorBuilder::EffectPhi(common, 1),
             node,
             use_control,
         );
         let replacement =
             TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -2357,11 +2357,11 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let start = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Start(&raw mut common, 1),
+            CommonOperatorBuilder::Start(common, 1),
         );
         let node = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
@@ -2370,17 +2370,17 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test {
         );
         let success = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::IfSuccess(&raw mut common),
+            CommonOperatorBuilder::IfSuccess(common),
             node,
         );
         let use_control = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Merge(&raw mut common, 1),
+            CommonOperatorBuilder::Merge(common, 1),
             success,
         );
         let replacement =
             TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -2634,11 +2634,11 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let start = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Start(&raw mut common, 1),
+            CommonOperatorBuilder::Start(common, 1),
         );
         let effect = TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
         let dead = TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
@@ -2649,23 +2649,23 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test {
         );
         let success = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::IfSuccess(&raw mut common),
+            CommonOperatorBuilder::IfSuccess(common),
             node,
         );
         let exception = TFGraph::NewNode_Node_ptr_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::IfException(&raw mut common),
+            CommonOperatorBuilder::IfException(common),
             effect,
             node,
         );
         let use_control = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Merge(&raw mut common, 1),
+            CommonOperatorBuilder::Merge(common, 1),
             success,
         );
         let replacement =
             TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -2999,11 +2999,11 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let start = TFGraph::NewNode(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Start(&raw mut common, 1),
+            CommonOperatorBuilder::Start(common, 1),
         );
         let effect = TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
         let dead = TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
@@ -3014,23 +3014,23 @@ impl AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test {
         );
         let success = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::IfSuccess(&raw mut common),
+            CommonOperatorBuilder::IfSuccess(common),
             node,
         );
         let exception = TFGraph::NewNode_Node_ptr_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::IfException(&raw mut common),
+            CommonOperatorBuilder::IfException(common),
             effect,
             node,
         );
         let use_control = TFGraph::NewNode_Node_ptr(
             AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::Merge(&raw mut common, 1),
+            CommonOperatorBuilder::Merge(common, 1),
             success,
         );
         let replacement =
             TFGraph::NewNode(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), kMockOperator.p());
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3373,7 +3373,7 @@ impl GraphReducerTest {
 
     #[inline]
     pub unsafe fn ReduceNode(this: *mut Self, node: *mut Node, r: *mut Reducer) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3395,7 +3395,7 @@ impl GraphReducerTest {
         r1: *mut Reducer,
         r2: *mut Reducer,
     ) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3419,7 +3419,7 @@ impl GraphReducerTest {
         r2: *mut Reducer,
         r3: *mut Reducer,
     ) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3438,7 +3438,7 @@ impl GraphReducerTest {
 
     #[inline]
     pub unsafe fn ReduceGraph(this: *mut Self, r1: *mut Reducer) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3455,7 +3455,7 @@ impl GraphReducerTest {
 
     #[inline]
     pub unsafe fn ReduceGraph_Reducer_ptr_Reducer_ptr(this: *mut Self, r1: *mut Reducer, r2: *mut Reducer) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3478,7 +3478,7 @@ impl GraphReducerTest {
         r2: *mut Reducer,
         r3: *mut Reducer,
     ) {
-        rt::large!(reducer, GraphReducer);
+        rt::local!(reducer, GraphReducer);
         GraphReducer::ctor(
             reducer,
             TestWithZone::zone(this as *mut TestWithZone),
@@ -3546,7 +3546,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, StrictMock_MockReducer);
+        rt::local!(r, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r);
         let _r = rt::guard(r);
         let node0 =
@@ -3565,7 +3565,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             rt::temp!(t_2, Matcher_Node_ptr);
             rt::temp!(t_1, internal_MockSpec_fn_af0de);
             let mut t_5 = rt::room!(ReturnAction_Reduction);
-            rt::large_temp!(t_4, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_4, testing_OnceAction_fn_a9deb);
             MockReducer::gmock_Reduce(t_1.p(), r as *mut MockReducer, {
                 Matcher_Node_ptr::ctor(t_2.p(), node0);
                 t_2.live()
@@ -3595,7 +3595,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             rt::temp!(t_7, Matcher_Node_ptr);
             rt::temp!(t_6, internal_MockSpec_fn_af0de);
             let mut t_10 = rt::room!(ReturnAction_Reduction);
-            rt::large_temp!(t_9, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_9, testing_OnceAction_fn_a9deb);
             MockReducer::gmock_Reduce(t_6.p(), r as *mut MockReducer, {
                 Matcher_Node_ptr::ctor(t_7.p(), node1);
                 t_7.live()
@@ -3829,10 +3829,10 @@ impl GraphReducerTest_ReduceOnceForEveryReducer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r1, StrictMock_MockReducer);
+        rt::local!(r1, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r1);
         let _r1 = rt::guard(r1);
-        rt::large!(r2, StrictMock_MockReducer);
+        rt::local!(r2, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r2);
         let _r2 = rt::guard(r2);
         let node0 =
@@ -3985,13 +3985,13 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
         let _s2 = rt::guard(&raw mut s2);
         let mut s3 = Sequence::new();
         let _s3 = rt::guard(&raw mut s3);
-        rt::large!(r1, StrictMock_MockReducer);
+        rt::local!(r1, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r1);
         let _r1 = rt::guard(r1);
-        rt::large!(r2, StrictMock_MockReducer);
+        rt::local!(r2, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r2);
         let _r2 = rt::guard(r2);
-        rt::large!(r3, StrictMock_MockReducer);
+        rt::local!(r3, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r3);
         let _r3 = rt::guard(r3);
         let node0 =
@@ -4038,7 +4038,7 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
             rt::temp!(t_8, Matcher_Node_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_af0de);
             let mut t_11 = rt::room!(ReturnAction_Reduction);
-            rt::large_temp!(t_10, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_10, testing_OnceAction_fn_a9deb);
             MockReducer::gmock_Reduce(t_7.p(), r3 as *mut MockReducer, {
                 Matcher_Node_ptr::ctor(t_8.p(), node0);
                 t_8.live()
@@ -4218,7 +4218,7 @@ impl GraphReducerTest_ReduceGraphFromEnd1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r1, StrictMock_MockReducer);
+        rt::local!(r1, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r1);
         let _r1 = rt::guard(r1);
         let n = TFGraph::NewNode(GraphReducerTest::graph(this as *mut GraphReducerTest), kOpA0.p() as *const Operator);
@@ -4366,7 +4366,7 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r1, StrictMock_MockReducer);
+        rt::local!(r1, StrictMock_MockReducer);
         StrictMock_MockReducer::ctor(r1);
         let _r1 = rt::guard(r1);
         let n1 = TFGraph::NewNode(GraphReducerTest::graph(this as *mut GraphReducerTest), kOpA0.p() as *const Operator);

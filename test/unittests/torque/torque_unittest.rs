@@ -124,7 +124,7 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 pub static kTestTorquePrelude: rt::Const<*const i8> = rt::Const::new(c"\ntype void;\ntype never;\n\ntype IntegerLiteral constexpr 'IntegerLiteral';\n\nnamespace torque_internal {\n  struct Reference<T: type> {\n    const object: HeapObject;\n    const offset: intptr;\n  }\n  type ConstReference<T : type> extends Reference<T>;\n  type MutableReference<T : type> extends ConstReference<T>;\n\n  type UninitializedHeapObject extends HeapObject;\n  macro DownCastForTorqueClass<T : type extends HeapObject>(o: HeapObject):\n      T labels _CastError {\n    return %RawDownCast<T>(o);\n  }\n  macro IsWithContext<T : type extends HeapObject>(o: HeapObject): bool {\n    return false;\n  }\n}\n\nnamespace torque_internal {\n  intrinsic %SizeOf<T: type>(): constexpr int31;\n  macro TimesSizeOf<T: type>(i: intptr): intptr {\n    return i * %SizeOf<T>();\n  }\n  struct Slice<T: type, Reference: type> {\n    macro AtIndex(index: intptr): Reference {\n      return unsafe::NewReference<T>(\n          this.object, this.offset + TimesSizeOf<T>(index));\n    }\n    const object: HeapObject;\n    const offset: intptr;\n    const length: intptr;\n  }\n  namespace unsafe {\n    macro NewReference<T: type>(object: HeapObject, offset: intptr): &T {\n      return %RawDownCast<&T>(Reference<T>{object: object, offset: offset});\n    }\n    macro NewMutableSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): MutableSlice<T> {\n      return %RawDownCast<MutableSlice<T>>(\n          Slice<T, &T>{object: object, offset: offset, length: length});\n    }\n    macro NewConstSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): ConstSlice<T> {\n      return %RawDownCast<ConstSlice<T>>(\n          Slice<T, const &T>{object: object, offset: offset, length: length});\n    }\n  }\n  intrinsic %IndexedFieldLength<T: type>(o: T, f: constexpr string): intptr;\n  intrinsic %FieldSlice<T: type, TSlice: type>(o: T, f: constexpr string):\n      TSlice;\n}\ntype MutableSlice<T : type> extends torque_internal::Slice<T, &T>;\ntype ConstSlice<T : type> extends torque_internal::Slice<T, const &T>;\n\ntype Tagged generates 'TNode<MaybeObject>' constexpr 'MaybeObject';\ntype StrongTagged extends Tagged\n    generates 'TNode<Object>' constexpr 'Object';\ntype Smi extends StrongTagged generates 'TNode<Smi>' constexpr 'Smi';\ntype WeakHeapObject extends Tagged;\ntype Weak<T : type extends HeapObject> extends WeakHeapObject;\ntype TaggedIndex extends StrongTagged;\ntype TaggedZeroPattern extends TaggedIndex;\n\n@abstract\n@doNotGenerateCppClass\nextern class HeapObject extends StrongTagged {\n  map: Map;\n}\ntype Map extends HeapObject generates 'TNode<Map>';\ntype Object = Smi | HeapObject;\ntype Number = Smi|HeapNumber;\ntype JSReceiver extends HeapObject generates 'TNode<JSReceiver>';\ntype JSObject extends JSReceiver generates 'TNode<JSObject>';\ntype int32 generates 'TNode<Int32T>' constexpr 'int32_t';\ntype uint32 generates 'TNode<Uint32T>' constexpr 'uint32_t';\ntype int31 extends int32\n    generates 'TNode<Int32T>' constexpr 'int31_t';\ntype uint31 extends uint32\n    generates 'TNode<Uint32T>' constexpr 'uint31_t';\ntype int16 extends int31\n    generates 'TNode<Int16T>' constexpr 'int16_t';\ntype uint16 extends uint31\n    generates 'TNode<Uint16T>' constexpr 'uint16_t';\ntype int8 extends int16 generates 'TNode<Int8T>' constexpr 'int8_t';\ntype uint8 extends uint16\n    generates 'TNode<Uint8T>' constexpr 'uint8_t';\ntype int64 generates 'TNode<Int64T>' constexpr 'int64_t';\ntype uint64 generates 'TNode<UInt64T>' constexpr 'uint64_t';\ntype intptr generates 'TNode<IntPtrT>' constexpr 'intptr_t';\ntype uintptr generates 'TNode<UintPtrT>' constexpr 'uintptr_t';\ntype float32 generates 'TNode<Float32T>' constexpr 'float';\ntype float64 generates 'TNode<Float64T>' constexpr 'double';\ntype bool generates 'TNode<BoolT>' constexpr 'bool';\ntype bint generates 'TNode<BInt>' constexpr 'BInt';\ntype string constexpr 'const char*';\ntype RawPtr generates 'TNode<RawPtrT>' constexpr 'void*';\ntype ExternalPointer\n    generates 'TNode<ExternalPointerT>' constexpr 'ExternalPointer_t';\ntype CppHeapPointer\n    generates 'TNode<CppHeapPointerT>' constexpr 'CppHeapPointer_t';\ntype TrustedPointer\n    generates 'TNode<TrustedPointerT>' constexpr 'TrustedPointer_t';\ntype ProtectedPointer extends Tagged;\ntype InstructionStream extends HeapObject generates 'TNode<InstructionStream>';\ntype BuiltinPtr extends Smi generates 'TNode<BuiltinPtr>';\ntype Context extends HeapObject generates 'TNode<Context>';\ntype NativeContext extends Context;\ntype SmiTagged<T : type extends uint31> extends Smi;\ntype String extends HeapObject;\ntype HeapNumber extends HeapObject;\ntype FixedArrayBase extends HeapObject;\ntype Lazy<T: type>;\n\nstruct float64_or_undefined_or_hole {\n  is_undefined: bool;\n  is_hole: bool;\n  value: float64;\n}\n\nextern operator '+' macro IntPtrAdd(intptr, intptr): intptr;\nextern operator '*' macro IntPtrMul(intptr, intptr): intptr;\nextern operator '!' macro Word32BinaryNot(bool): bool;\nextern operator '==' macro Word32Equal(int32, int32): bool;\n\nintrinsic %FromConstexpr<To: type, From: type>(b: From): To;\nmacro Convert<To: type, From: type>(i: From): To;\nextern macro SmiUntag(Smi): intptr;\nConvert<intptr, Smi>(s: Smi): intptr {\n  return SmiUntag(s);\n}\nConvert<intptr, intptr>(i: intptr): intptr {\n  return i;\n}\nConvert<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nintrinsic %RawDownCast<To: type, From: type>(x: From): To;\nintrinsic %RawConstexprCast<To: type, From: type>(f: From): To;\nextern macro SmiConstant(constexpr Smi): Smi;\nextern macro TaggedToSmi(Object): Smi\n    labels CastError;\nextern macro TaggedToHeapObject(Object): HeapObject\n    labels CastError;\nextern macro Float64SilenceNaN(float64): float64;\n\nextern macro IntPtrConstant(constexpr int31): intptr;\nextern macro ConstexprIntegerLiteralToInt32(constexpr IntegerLiteral): constexpr int32;\nextern macro SmiFromInt32(int32): Smi;\n\nmacro FromConstexpr<To: type, From: type>(o: From): To;\nFromConstexpr<Smi, constexpr Smi>(s: constexpr Smi): Smi {\n  return SmiConstant(s);\n}\nFromConstexpr<Smi, constexpr int31>(s: constexpr int31): Smi {\n  return %FromConstexpr<Smi>(s);\n}\nFromConstexpr<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return IntPtrConstant(i);\n}\nFromConstexpr<intptr, constexpr intptr>(i: constexpr intptr): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nFromConstexpr<intptr, constexpr IntegerLiteral>(\n    i: constexpr IntegerLiteral): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nextern macro BoolConstant(constexpr bool): bool;\nFromConstexpr<bool, constexpr bool>(b: constexpr bool): bool {\n  return BoolConstant(b);\n}\nFromConstexpr<int32, constexpr int31>(i: constexpr int31): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr int32>(i: constexpr int32): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): int32 {\n  return FromConstexpr<int32>(ConstexprIntegerLiteralToInt32(i));\n}\nFromConstexpr<Smi, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): Smi {\n  return SmiFromInt32(FromConstexpr<int32>(i));\n}\n\nmacro Cast<A : type extends Object>(implicit context: Context)(o: Object): A\n    labels CastError {\n  return Cast<A>(TaggedToHeapObject(o) otherwise CastError)\n      otherwise CastError;\n}\nmacro Cast<A : type extends HeapObject>(o: HeapObject): A\n    labels CastError;\nCast<Smi>(o: Object): Smi\n    labels CastError {\n  return TaggedToSmi(o) otherwise CastError;\n}\n".as_ptr());
 
 pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut string) {
-    rt::large!(options, TorqueCompilerOptions);
+    rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
     string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
@@ -137,14 +137,14 @@ pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut str
         string::__Cr_op_assign_string_ref_7549b(source, t_1.live())
     };
     {
-        rt::large_temp!(t_2, TorqueCompilerOptions);
+        rt::temp!(t_2, TorqueCompilerOptions);
         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_2.p(), options);
         CompileTorque(ret, source, t_2.live());
     }
 }
 
 pub unsafe fn ExpectSuccessfulCompilation(source: *mut string) {
-    rt::large!(result, TorqueCompilerResult);
+    rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t_1, string);
         string::__Cr_ctor_string_ref_c350e(t_1.p(), source);
@@ -192,7 +192,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
     source: *mut string,
     message_patterns: *mut vector_542c,
 ) {
-    rt::large!(result, TorqueCompilerResult);
+    rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t_1, string);
         string::__Cr_ctor_string_ref_c350e(t_1.p(), source);
@@ -404,12 +404,11 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatche
 
 pub unsafe fn CountPreludeLines() -> i32 {
     if *CountPreludeLines_result.p() == -1 {
-        let mut prelude = rt::room!(string);
-        string::ctor_0(&raw mut prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator_i8));
-        let _prelude = rt::guard(&raw mut prelude);
+        rt::local!(prelude, string);
+        string::ctor_0(prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator_i8));
+        let _prelude = rt::guard(prelude);
         *CountPreludeLines_result.p() =
-            count___wrap_iter_i8_ptr_i8(string::begin(&raw mut prelude), string::end(&raw mut prelude), &(b'\n' as i8))
-                as i32;
+            count___wrap_iter_i8_ptr_i8(string::begin(prelude), string::end(prelude), &(b'\n' as i8)) as i32;
     }
     *CountPreludeLines_result.p()
 }
@@ -3954,13 +3953,13 @@ pub static Torque_OverlappingBitFieldInitializers_Test_VTABLE: rt::Const<(
 
 impl Torque_OverlappingBitFieldInitializers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const source);
+            string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 testing_HasSubstr_i8_array_i8_array_ref_5009_c18ca(
                     t_2.p(),
@@ -4062,15 +4061,15 @@ pub static Torque_BitFieldLogicalAnd_Test_VTABLE: rt::Const<(rt::VTable<Torque_B
 
 impl Torque_BitFieldLogicalAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut prelude = rt::room!(string);
-        string::ctor_0(&raw mut prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _prelude = rt::guard(&raw mut prelude);
-        let mut postlude = rt::room!(string);
-        string::ctor_0(&raw mut postlude, c";}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _postlude = rt::guard(&raw mut postlude);
-        let mut message = rt::room!(string);
-        string::ctor_0(&raw mut message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator_i8));
-        let _message = rt::guard(&raw mut message);
+        rt::local!(prelude, string);
+        string::ctor_0(prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _prelude = rt::guard(prelude);
+        rt::local!(postlude, string);
+        string::ctor_0(postlude, c";}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _postlude = rt::guard(postlude);
+        rt::local!(message, string);
+        string::ctor_0(message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator_i8));
+        let _message = rt::guard(message);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
@@ -4080,15 +4079,15 @@ impl Torque_BitFieldLogicalAnd_Test {
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_2.p(),
-                        &raw const prelude,
+                        prelude,
                         c"s.a && s.b".as_ptr(),
                     );
                     t_2.live()
                 },
-                &raw const postlude,
+                postlude,
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr_string(t_3.p(), &raw const message);
+                HasSubstr_string(t_3.p(), message);
                 t_3.live()
             });
         }
@@ -4101,15 +4100,15 @@ impl Torque_BitFieldLogicalAnd_Test {
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_5.p(),
-                        &raw const prelude,
+                        prelude,
                         c"s.a && !s.b".as_ptr(),
                     );
                     t_5.live()
                 },
-                &raw const postlude,
+                postlude,
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                HasSubstr_string(t_6.p(), &raw const message);
+                HasSubstr_string(t_6.p(), message);
                 t_6.live()
             });
         }
@@ -4122,15 +4121,15 @@ impl Torque_BitFieldLogicalAnd_Test {
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_8.p(),
-                        &raw const prelude,
+                        prelude,
                         c"!s.b && s.c == 34".as_ptr(),
                     );
                     t_8.live()
                 },
-                &raw const postlude,
+                postlude,
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
-                HasSubstr_string(t_9.p(), &raw const message);
+                HasSubstr_string(t_9.p(), message);
                 t_9.live()
             });
         }
@@ -4706,7 +4705,7 @@ impl Torque_BuiltinReturnsNever_Test {
 // against TargetArchitecture, which under the test options resolves to
 // the host build's sizes.
 pub unsafe fn TestConfig(ret: *mut string) {
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     op_shl_char_traits_i8_i8_ptr(
@@ -4770,7 +4769,7 @@ pub unsafe fn TestLayoutJson(
     // What TargetArchitecture::TaggedSize() resolves to under the
     // force_32bit_output=false options every test here compiles with.
     let t = kTaggedSize as usize;
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
@@ -4859,12 +4858,12 @@ pub unsafe fn TestCompileTorqueWithLayout(
     }
     let _path = rt::guard(&raw mut path);
     {
-        rt::large!(out, ofstream);
+        rt::local!(out, ofstream);
         ofstream::ctor_string_ref(out, &raw const path, ios_base::out);
         let _out = rt::guard(out);
         op_shl_i8_char_traits_i8_allocator_i8(out as *mut ostream, layout_json);
     }
-    rt::large!(options, TorqueCompilerOptions);
+    rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
     string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
@@ -4881,7 +4880,7 @@ pub unsafe fn TestCompileTorqueWithLayout(
             c"-positions.json".as_ptr(),
         );
         let _positions_path = rt::guard(&raw mut positions_path);
-        rt::large!(out, ofstream);
+        rt::local!(out, ofstream);
         ofstream::ctor_string_ref(out, &raw const positions_path, ios_base::out);
         let _out_2 = rt::guard(out);
         op_shl_char_traits_i8_i8_ptr(out as *mut ostream, positions);
@@ -4893,7 +4892,7 @@ pub unsafe fn TestCompileTorqueWithLayout(
         string::__Cr_op_assign_string_ref_7549b(source, t_4.live())
     };
     {
-        rt::large_temp!(t_5, TorqueCompilerOptions);
+        rt::temp!(t_5, TorqueCompilerOptions);
         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_5.p(), options);
         CompileTorque(ret, source, t_5.live());
     }
@@ -4904,7 +4903,7 @@ pub unsafe fn ExpectSuccessfulLayoutCompilation(
     layout_json: *const string,
     use_cpp_layouts: bool,
 ) {
-    rt::large!(result, TorqueCompilerResult);
+    rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t_1, string);
         string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
@@ -4954,7 +4953,7 @@ pub unsafe fn ExpectFailingLayoutCompilation(
     use_cpp_layouts: bool,
     expected_substring: *const string,
 ) {
-    rt::large!(result, TorqueCompilerResult);
+    rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t_1, string);
         string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
@@ -5426,9 +5425,9 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
         // this Torque run does not target. While the .tq field blocks exist a
         // mismatch also shows up as a field mismatch; once they are gone this
         // check is all that catches a stale layout JSON.
-        let mut layout_json = rt::room!(string);
-        TestLayoutJson(&raw mut layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
-        let _layout_json = rt::guard(&raw mut layout_json);
+        rt::local!(layout_json, string);
+        TestLayoutJson(layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
+        let _layout_json = rt::guard(layout_json);
         let mut tagged = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -5438,7 +5437,7 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
             });
         }
         let _tagged = rt::guard(&raw mut tagged);
-        let pos = string::find_string_ref(&raw const layout_json, &raw const tagged, 0);
+        let pos = string::find_string_ref(layout_json, &raw const tagged, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -5470,7 +5469,7 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
         {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
-            string::replace_usize_usize_string_ref(&raw mut layout_json, pos, string::size(&raw const tagged), {
+            string::replace_usize_usize_string_ref(layout_json, pos, string::size(&raw const tagged), {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"\"tagged_size\": ".as_ptr(), {
                     to_string_i32(t_6.p(), kTaggedSize * 2);
                     t_6.live()
@@ -5482,7 +5481,7 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
-            ExpectFailingLayoutCompilation(t_7.live(), &raw const layout_json, false, {
+            ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
                 string::ctor_0(t_8.p(), c"does not match this build configuration".as_ptr(), rt::zeroed!(allocator_i8));
                 t_8.live()
             });
@@ -5588,11 +5587,11 @@ pub static TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_VTABLE: rt::
 
 impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut layout_json = rt::room!(string);
-        TestLayoutJson(&raw mut layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
-        let _layout_json = rt::guard(&raw mut layout_json);
-        let start = string::find_i8_ptr_usize_const(&raw const layout_json, c"\"config\": {".as_ptr(), 0);
-        let end = string::find_i8_ptr_usize_const(&raw const layout_json, c"\"classes\"".as_ptr(), 0);
+        rt::local!(layout_json, string);
+        TestLayoutJson(layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
+        let _layout_json = rt::guard(layout_json);
+        let start = string::find_i8_ptr_usize_const(layout_json, c"\"config\": {".as_ptr(), 0);
+        let end = string::find_i8_ptr_usize_const(layout_json, c"\"classes\"".as_ptr(), 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -5649,12 +5648,12 @@ impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
                 return;
             }
         }
-        string::erase_usize(&raw mut layout_json, start, end.wrapping_sub(start));
+        string::erase_usize(layout_json, start, end.wrapping_sub(start));
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
-            ExpectFailingLayoutCompilation(t_7.live(), &raw const layout_json, false, {
+            ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
                 string::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator_i8));
                 t_8.live()
             });
@@ -6479,7 +6478,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Both fields differ; the comparison reports each one instead of
         // stopping at the first.
-        rt::large!(result, TorqueCompilerResult);
+        rt::local!(result, TorqueCompilerResult);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -6746,7 +6745,7 @@ pub static kTestLayoutTailBodyLessClass: rt::Const<*const i8> =
 
 pub unsafe fn TestTailJson(ret: *mut string, length_field: *const i8, no_tail: bool) {
     let t = kTaggedSize as usize;
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
@@ -6785,7 +6784,7 @@ pub static kTestLayoutNamedExtentClass: rt::Const<*const i8> = rt::Const::new(c"
 
 pub unsafe fn TestNamedExtentJson(ret: *mut string) {
     let t = kTaggedSize as usize;
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
@@ -6827,7 +6826,7 @@ pub unsafe fn TestScalarClass(ret: *mut string, field: *const string) {
 
 pub unsafe fn TestScalarJson(ret: *mut string, storage: *const string, size: usize, annotations: *const i8) {
     let t = kTaggedSize as usize;
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
@@ -8384,7 +8383,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The grammar reports the parse failure itself; with the positions
         // JSON the error points at the annotation's C++ header.
-        rt::large!(result, TorqueCompilerResult);
+        rt::local!(result, TorqueCompilerResult);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -8519,12 +8518,12 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                 return;
             }
         }
-        let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_SourceFileMap_ref(
-            &raw mut source_map_scope,
+            source_map_scope,
             optional_SourceFileMap::__Cr_op_deref_57652(&raw mut (*result).source_file_map),
         );
-        let _source_map_scope = rt::guard(&raw mut source_map_scope);
+        let _source_map_scope = rt::guard(source_map_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_cbc10(
@@ -8657,7 +8656,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Without the positions JSON the same error points at the .tq class
         // declaration.
-        rt::large!(result, TorqueCompilerResult);
+        rt::local!(result, TorqueCompilerResult);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -8792,12 +8791,12 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 return;
             }
         }
-        let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_SourceFileMap_ref(
-            &raw mut source_map_scope,
+            source_map_scope,
             optional_SourceFileMap::__Cr_op_deref_57652(&raw mut (*result).source_file_map),
         );
-        let _source_map_scope = rt::guard(&raw mut source_map_scope);
+        let _source_map_scope = rt::guard(source_map_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11659,7 +11658,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
         // TestBase has no Torque declaration. Import its fields into TestScalar,
         // including the bitfield struct used by value_.
         let t = kTaggedSize as usize;
-        rt::large!(json, stringstream);
+        rt::local!(json, stringstream);
         stringstream::ctor(json);
         let _json = rt::guard(json);
         {
@@ -12076,17 +12075,17 @@ pub static TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Te
 
 impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        rt::local!(source, string);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator_i8));
-            TestSmiBitFieldStruct(&raw mut source, t_1.live());
+            TestSmiBitFieldStruct(source, t_1.live());
         }
-        let _source = rt::guard(&raw mut source);
-        let pos = string::find_i8_ptr_usize_const(&raw const source, c"uint31".as_ptr(), 0);
+        let _source = rt::guard(source);
+        let pos = string::find_i8_ptr_usize_const(source, c"uint31".as_ptr(), 0);
         let _cmp = CmpNEImpl_usize_usize(pos, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"pos != std::string::npos");
-        string::replace(&raw mut source, pos, 6, c"uint32".as_ptr());
+        string::replace(source, pos, 6, c"uint32".as_ptr());
         {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
@@ -12094,7 +12093,7 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref(t_2.p(), &raw const source, {
+            op_add_i8_char_traits_i8_allocator_i8_string_ref(t_2.p(), source, {
                 TestScalarClass(t_3.p(), {
                     string::ctor_0(t_4.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
                     t_4.live()

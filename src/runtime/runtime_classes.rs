@@ -1400,9 +1400,9 @@ pub unsafe fn LoadFromSuper(
     if !GetSuperHolder(isolate, home_object_proto, super_mode::kLoad, key).To_JSReceiver(&raw mut holder) {
         return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
     }
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        &raw mut it,
+        it,
         isolate,
         receiver,
         *key,
@@ -1410,7 +1410,7 @@ pub unsafe fn LoadFromSuper(
         LookupIterator::DEFAULT,
     );
     let mut result = DirectHandle_Object::new();
-    if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut result) {
+    if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut result) {
         return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
     }
     MaybeDirectHandle_Object::new_Object_DirectHandle_Object(result)
@@ -1432,17 +1432,15 @@ pub unsafe fn GetHomeObjectPrototype(
         }
         rt::fatal!(V8_Fatal, c"unreachable code");
     }
-    let mut iter = rt::room!(PrototypeIterator);
+    rt::local!(iter, PrototypeIterator);
     PrototypeIterator::ctor_DirectHandle_JSReceiver(
-        &raw mut iter,
+        iter,
         isolate,
         DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(home_object),
         kStartAtPrototype,
         PrototypeIterator::END_AT_NULL,
     );
-    MaybeDirectHandle_Object::new_JSPrototype(PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(
-        &raw const iter,
-    ))
+    MaybeDirectHandle_Object::new_JSPrototype(PrototypeIterator::GetCurrent_JSPrototype_PrototypeIterator_ref(iter))
 }
 
 pub unsafe fn Runtime_LoadFromSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -1463,11 +1461,11 @@ pub unsafe fn __RT_impl_Runtime_LoadFromSuper(args: RuntimeArguments, isolate: *
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_DirectHandle(key, isolate, name);
     let mut result__ = DirectHandle_Object::new();
     let isolate___2 = isolate;
-    if !LoadFromSuper(isolate, receiver, home_object_proto, &raw mut key).To_Object(&raw mut result__) {
+    if !LoadFromSuper(isolate, receiver, home_object_proto, key).To_Object(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
@@ -1494,8 +1492,8 @@ pub unsafe fn __RT_impl_Runtime_LoadKeyedFromSuper(args: RuntimeArguments, isola
         );
     }
     let mut success = false;
-    let mut lookup_key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+    rt::local!(lookup_key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -1503,7 +1501,7 @@ pub unsafe fn __RT_impl_Runtime_LoadKeyedFromSuper(args: RuntimeArguments, isola
     }
     let mut result__ = DirectHandle_Object::new();
     let isolate___2 = isolate;
-    if !LoadFromSuper(isolate, receiver, home_object_proto, &raw mut lookup_key).To_Object(&raw mut result__) {
+    if !LoadFromSuper(isolate, receiver, home_object_proto, lookup_key).To_Object(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
@@ -1523,16 +1521,16 @@ pub unsafe fn StoreToSuper(
     if !GetSuperHolder(isolate, home_object_proto, super_mode::kStore, key).To_JSReceiver(&raw mut holder) {
         return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
     }
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        &raw mut it,
+        it,
         isolate,
         receiver,
         *key,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(holder),
         LookupIterator::DEFAULT,
     );
-    if Object::SetSuperProperty(&raw mut it, value, store_origin, Nothing_ShouldThrow()).IsEmpty() {
+    if Object::SetSuperProperty(it, value, store_origin, Nothing_ShouldThrow()).IsEmpty() {
         return MaybeDirectHandle_Object::new();
     }
     MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
@@ -1557,11 +1555,11 @@ pub unsafe fn __RT_impl_Runtime_StoreToSuper(args: RuntimeArguments, isolate: *m
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_DirectHandle(key, isolate, name);
     let mut result__ = DirectHandle_Object::new();
     let isolate___2 = isolate;
-    if !StoreToSuper(isolate, home_object_proto, receiver, &raw mut key, value, store_origin::kNamed)
+    if !StoreToSuper(isolate, home_object_proto, receiver, key, value, store_origin::kNamed)
         .To_Object(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
@@ -1591,8 +1589,8 @@ pub unsafe fn __RT_impl_Runtime_StoreKeyedToSuper(args: RuntimeArguments, isolat
         );
     }
     let mut success = false;
-    let mut lookup_key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+    rt::local!(lookup_key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -1600,7 +1598,7 @@ pub unsafe fn __RT_impl_Runtime_StoreKeyedToSuper(args: RuntimeArguments, isolat
     }
     let mut result__ = DirectHandle_Object::new();
     let isolate___2 = isolate;
-    if !StoreToSuper(isolate, home_object_proto, receiver, &raw mut lookup_key, value, store_origin::kMaybeKeyed)
+    if !StoreToSuper(isolate, home_object_proto, receiver, lookup_key, value, store_origin::kMaybeKeyed)
         .To_Object(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(

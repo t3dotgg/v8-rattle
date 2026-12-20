@@ -184,13 +184,13 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicLoadTagged_HeapObject(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_1, [Tagged_HeapObject; 16]);
+            rt::local!(v_1, [Tagged_HeapObject; 16]);
             rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
             *v_1
         };
         Self::InitBuffer_HeapObject(this, &raw mut buffer as *mut Tagged_HeapObject, kNumElems as usize, type_);
         for i in 0..kNumElems {
-            rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_HeapObject);
+            rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_HeapObject);
             BufferedRawMachineAssemblerTester_Tagged_HeapObject::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -230,13 +230,13 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicLoadTagged_Object(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_Object; 16] = {
-            rt::large!(v_1, [Tagged_Object; 16]);
+            rt::local!(v_1, [Tagged_Object; 16]);
             rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
             *v_1
         };
         Self::InitBuffer_Object(this, &raw mut buffer as *mut Tagged_Object, kNumElems as usize, type_);
         for i in 0..kNumElems {
-            rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_Object);
+            rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_Object);
             BufferedRawMachineAssemblerTester_Tagged_Object::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -276,13 +276,13 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicLoadTagged_Smi(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_1, [Tagged_Smi; 16]);
+            rt::local!(v_1, [Tagged_Smi; 16]);
             rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
             *v_1
         };
         Self::InitBuffer_Smi(this, &raw mut buffer as *mut Tagged_Smi, kNumElems as usize, type_);
         for i in 0..kNumElems {
-            rt::large!(m, BufferedRawMachineAssemblerTester_Tagged_Smi);
+            rt::local!(m, BufferedRawMachineAssemblerTester_Tagged_Smi);
             BufferedRawMachineAssemblerTester_Tagged_Smi::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -322,12 +322,12 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicStoreTagged_HeapObject(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_1, [Tagged_HeapObject; 16]);
+            rt::local!(v_1, [Tagged_HeapObject; 16]);
             rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
             *v_1
         };
         let mut out_buffer: [Tagged_HeapObject; 16] = {
-            rt::large!(v_3, [Tagged_HeapObject; 16]);
+            rt::local!(v_3, [Tagged_HeapObject; 16]);
             rt::construct_array(v_3 as *mut Tagged_HeapObject, 16usize, |e_4| *e_4 = Tagged_HeapObject::new());
             *v_3
         };
@@ -342,7 +342,7 @@ impl AtomicLoadStoreCodegenTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -433,12 +433,12 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicStoreTagged_Object(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_Object; 16] = {
-            rt::large!(v_1, [Tagged_Object; 16]);
+            rt::local!(v_1, [Tagged_Object; 16]);
             rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
             *v_1
         };
         let mut out_buffer: [Tagged_Object; 16] = {
-            rt::large!(v_3, [Tagged_Object; 16]);
+            rt::local!(v_3, [Tagged_Object; 16]);
             rt::construct_array(v_3 as *mut Tagged_Object, 16usize, |e_4| *e_4 = Tagged_Object::new());
             *v_3
         };
@@ -453,7 +453,7 @@ impl AtomicLoadStoreCodegenTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -544,12 +544,12 @@ impl AtomicLoadStoreCodegenTest {
     pub unsafe fn AtomicStoreTagged_Smi(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder) {
         let kNumElems: i32 = 16;
         let mut in_buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_1, [Tagged_Smi; 16]);
+            rt::local!(v_1, [Tagged_Smi; 16]);
             rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
             *v_1
         };
         let mut out_buffer: [Tagged_Smi; 16] = {
-            rt::large!(v_3, [Tagged_Smi; 16]);
+            rt::local!(v_3, [Tagged_Smi; 16]);
             rt::construct_array(v_3 as *mut Tagged_Smi, 16usize, |e_4| *e_4 = Tagged_Smi::new());
             *v_3
         };
@@ -560,7 +560,7 @@ impl AtomicLoadStoreCodegenTest {
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y: i32 = kNumElems.wrapping_sub(x).wrapping_sub(1);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -697,7 +697,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut buffer = rt::room!([i8; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i8);
+            rt::local!(m, RawMachineAssemblerTester_i8);
             RawMachineAssemblerTester_i8::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -734,7 +734,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u8; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u8);
+            rt::local!(m, RawMachineAssemblerTester_u8);
             RawMachineAssemblerTester_u8::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -771,7 +771,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([i16; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i16);
+            rt::local!(m, RawMachineAssemblerTester_i16);
             RawMachineAssemblerTester_i16::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -808,7 +808,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u16; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u16);
+            rt::local!(m, RawMachineAssemblerTester_u16);
             RawMachineAssemblerTester_u16::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -845,7 +845,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([i32; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -882,7 +882,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u32; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -919,7 +919,7 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([usize; 1]);
-            rt::large!(m, RawMachineAssemblerTester_usize);
+            rt::local!(m, RawMachineAssemblerTester_usize);
             RawMachineAssemblerTester_usize::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1055,7 +1055,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut buffer = rt::room!([i8; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i8);
+            rt::local!(m, RawMachineAssemblerTester_i8);
             RawMachineAssemblerTester_i8::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1092,7 +1092,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u8; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u8);
+            rt::local!(m, RawMachineAssemblerTester_u8);
             RawMachineAssemblerTester_u8::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1129,7 +1129,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([i16; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i16);
+            rt::local!(m, RawMachineAssemblerTester_i16);
             RawMachineAssemblerTester_i16::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1166,7 +1166,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u16; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u16);
+            rt::local!(m, RawMachineAssemblerTester_u16);
             RawMachineAssemblerTester_u16::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1203,7 +1203,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([i32; 1]);
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1240,7 +1240,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([u32; 1]);
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1277,7 +1277,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
         }
         {
             let mut buffer = rt::room!([usize; 1]);
-            rt::large!(m, RawMachineAssemblerTester_usize);
+            rt::local!(m, RawMachineAssemblerTester_usize);
             RawMachineAssemblerTester_usize::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1642,7 +1642,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1696,7 +1696,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([u8; 1]);
             buffer[0] = 255;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1750,7 +1750,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([i16; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1804,7 +1804,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([u16; 1]);
             buffer[0] = 65535;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1858,7 +1858,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([i32; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1912,7 +1912,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([u32; 1]);
             buffer[0] = u32::MAX;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1966,7 +1966,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
         {
             let mut buffer = rt::room!([usize; 1]);
             buffer[0] = usize::MAX;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2119,7 +2119,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2173,7 +2173,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([u8; 1]);
             buffer[0] = 255;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2227,7 +2227,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([i16; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2281,7 +2281,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([u16; 1]);
             buffer[0] = 65535;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2335,7 +2335,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([i32; 1]);
             buffer[0] = -1;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2389,7 +2389,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([u32; 1]);
             buffer[0] = u32::MAX;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2443,7 +2443,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
         {
             let mut buffer = rt::room!([usize; 1]);
             buffer[0] = usize::MAX;
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

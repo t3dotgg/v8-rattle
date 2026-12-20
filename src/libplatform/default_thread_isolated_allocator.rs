@@ -17,7 +17,7 @@ pub unsafe fn KernelHasPkruFix() -> bool {
     // Correct pkru/xstate inconsistency" by Brian Geffon <bgeffon@google.com>).
     // Thus check the kernel version we are running on, and bail out if does not
     // contain the fix.
-    rt::large!(uname_buffer, utsname);
+    rt::local!(uname_buffer, utsname);
     let _cmp = CmpEQImpl_i32_i32(0, uname(uname_buffer));
     rt::check!(_cmp, V8_Fatal, c"0 == uname(&uname_buffer)");
     let mut kernel: i32 = 0;

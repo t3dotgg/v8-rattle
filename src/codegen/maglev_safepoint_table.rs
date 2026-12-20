@@ -128,9 +128,9 @@ impl MaglevSafepointTable {
         code: Tagged_GcSafeCode,
         pc: usize,
     ) -> MaglevSafepointEntry {
-        let mut table = rt::room!(Self);
-        Self::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(&raw mut table, isolate, pc, code);
-        Self::FindEntry(&raw const table, pc)
+        rt::local!(table, Self);
+        Self::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(table, isolate, pc, code);
+        Self::FindEntry(table, pc)
     }
 
     pub unsafe fn Print(this: *const Self, os: *mut ostream) {

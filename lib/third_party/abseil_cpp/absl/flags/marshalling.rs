@@ -230,13 +230,13 @@ pub unsafe fn AbslParseFlag_string(text: string_view, f: *mut optional_string, e
         optional_string::__Cr_op_assign_nullopt_t_4202e(f, nullopt);
         return true;
     }
-    let mut value = rt::room!(string);
-    string::ctor(&raw mut value);
-    let _value = rt::guard(&raw mut value);
-    if !ParseFlag_string(text, &raw mut value, err) {
+    rt::local!(value, string);
+    string::ctor(value);
+    let _value = rt::guard(value);
+    if !ParseFlag_string(text, value, err) {
         return false;
     }
-    optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(f, &raw mut value);
+    optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(f, value);
     true
 }
 

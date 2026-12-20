@@ -22,7 +22,7 @@ pub const kAsmContIndentLen: i32 = 15;
 pub const kAsmContMaxLen: i32 = kAsmMaxLineLen - kAsmContIndentLen;
 
 pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs) -> i32 {
-    rt::large!(buffer, [i8; 4096]);
+    rt::local!(buffer, [i8; 4096]);
     let mut offset: i32 = 0;
     let mut ap = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut ap as *mut rt::VaList, va_);

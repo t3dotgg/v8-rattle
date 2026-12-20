@@ -284,13 +284,13 @@ pub static WasmSubtypingTest_Subtyping_Test_VTABLE: rt::Const<(rt::VTable<WasmSu
 
 impl WasmSubtypingTest_Subtyping_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(module1_, WasmModule);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(module1_, WasmModule);
         WasmModule::ctor(module1_);
         let _module1_ = rt::guard(module1_);
-        rt::large!(module2_, WasmModule);
+        rt::local!(module2_, WasmModule);
         WasmModule::ctor(module2_);
         let _module2_ = rt::guard(module2_);
         let module1 = module1_;
@@ -1237,12 +1237,12 @@ impl WasmSubtypingTest_Subtyping_Test {
             let is_exn: bool = kWasmExnRef.base.op_eq(ref_type) || kWasmNullExnRef.base.op_eq(ref_type);
             let is_waitqueue: bool =
                 kWasmWaitqueueRef.base.op_eq(ref_type) || kWasmNullWaitqueueRef.base.op_eq(ref_type);
-            let mut gtest_trace_335 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_335, ScopedTrace);
             {
                 rt::temp!(t_25, string);
                 rt::temp!(t_24, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_335,
+                    gtest_trace_335,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     335,
                     {
@@ -1254,7 +1254,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     },
                 );
             }
-            let _gtest_trace_335 = rt::guard(&raw mut gtest_trace_335);
+            let _gtest_trace_335 = rt::guard(gtest_trace_335);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(ref_type, kWasmEqRef.base.to_ValueType(), module1), &(!kWasmAnyRef.base.op_eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !kWasmStringRef.base.op_eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
@@ -8267,11 +8267,11 @@ impl WasmSubtypingTest_Subtyping_Test {
         }
         // Reference type vs. itself and anyref.
         for type_ in rt::values_in(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()) {
-            let mut gtest_trace_568 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_568, ScopedTrace);
             {
                 rt::temp!(t_708, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_568,
+                    gtest_trace_568,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     568,
                     {
@@ -8280,7 +8280,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     },
                 );
             }
-            let _gtest_trace_568 = rt::guard(&raw mut gtest_trace_568);
+            let _gtest_trace_568 = rt::guard(gtest_trace_568);
             let inexact_type: ValueType = type_.AsExact(kAnySubtype);
             if kWasmStringViewIter.base.op_eq(type_)
                 || kWasmStringViewWtf8.base.op_eq(type_)
@@ -15967,7 +15967,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut kWasmBottom.base.to_ValueType());
         vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut kWasmTop.base.to_ValueType());
         {
-            rt::large!(t_1532, [ValueType; 14]);
+            rt::local!(t_1532, [ValueType; 14]);
             *(t_1532 as *mut ValueType) = refNullS(0, SharedFlag::base_new_bool_ref_758fd(false));
             *(t_1532 as *mut ValueType).add(1) = refS(0, SharedFlag::base_new_bool_ref_758fd(false));
             *(t_1532 as *mut ValueType).add(2) =
@@ -16004,12 +16004,12 @@ impl WasmSubtypingTest_Subtyping_Test {
             vector_ValueType::begin(&raw mut test_types).__i_,
             vector_ValueType::end(&raw mut test_types).__i_,
         ) {
-            let mut gtest_trace_951 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_951, ScopedTrace);
             {
                 rt::temp!(t_1535, string);
                 rt::temp!(t_1534, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_951,
+                    gtest_trace_951,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     951,
                     {
@@ -16021,7 +16021,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     },
                 );
             }
-            let _gtest_trace_951 = rt::guard(&raw mut gtest_trace_951);
+            let _gtest_trace_951 = rt::guard(gtest_trace_951);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_ValueType_ValueType(
@@ -16188,12 +16188,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 vector_ValueType::begin(&raw mut test_types).__i_,
                 vector_ValueType::end(&raw mut test_types).__i_,
             ) {
-                let mut gtest_trace_963 = rt::room!(ScopedTrace);
+                rt::local!(gtest_trace_963, ScopedTrace);
                 {
                     rt::temp!(t_1555, string);
                     rt::temp!(t_1554, string);
                     ScopedTrace::ctor_string_ref(
-                        &raw mut gtest_trace_963,
+                        gtest_trace_963,
                         c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                         963,
                         {
@@ -16205,7 +16205,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         },
                     );
                 }
-                let _gtest_trace_963 = rt::guard(&raw mut gtest_trace_963);
+                let _gtest_trace_963 = rt::guard(gtest_trace_963);
                 // There may not be any "cycles" in the type hierarchy.
                 if IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type_a, type_b, module1) && !type_a.op_eq(type_b) {
                     {
@@ -16547,12 +16547,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                     vector_ValueType::begin(&raw mut test_types).__i_,
                     vector_ValueType::end(&raw mut test_types).__i_,
                 ) {
-                    let mut gtest_trace_997 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_997, ScopedTrace);
                     {
                         rt::temp!(t_1592, string);
                         rt::temp!(t_1591, string);
                         ScopedTrace::ctor_string_ref(
-                            &raw mut gtest_trace_997,
+                            gtest_trace_997,
                             c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             997,
                             {
@@ -16564,7 +16564,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             },
                         );
                     }
-                    let _gtest_trace_997 = rt::guard(&raw mut gtest_trace_997);
+                    let _gtest_trace_997 = rt::guard(gtest_trace_997);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_ValueType_ValueType(

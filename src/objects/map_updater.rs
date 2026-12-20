@@ -108,7 +108,7 @@ pub unsafe fn PrintGeneralization(
     new_field_type: MaybeDirectHandle_FieldType,
     new_value: MaybeDirectHandle_Object,
 ) {
-    rt::large!(os, OFStream);
+    rt::local!(os, OFStream);
     OFStream::ctor(os, file);
     let _os = rt::guard(os);
     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"[generalizing]".as_ptr());
@@ -310,14 +310,14 @@ impl MapUpdater {
         mut representation: Representation,
         field_type: DirectHandle_FieldType,
     ) -> Handle_Map {
-        let mut mutex_guard = rt::room!(ParkedMutexGuardIf);
+        rt::local!(mutex_guard, ParkedMutexGuardIf);
         ParkedMutexGuardIf::ctor_LocalIsolate_ptr(
-            &raw mut mutex_guard,
+            mutex_guard,
             Isolate::main_thread_local_isolate((*this).isolate_),
             Isolate::map_updater_access((*this).isolate_),
             true,
         );
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        let _mutex_guard = rt::guard(mutex_guard);
         (*this).modified_descriptor_ = descriptor;
         (*this).new_kind_ = property_kind::kData;
         (*this).new_attributes_ = attributes;
@@ -1183,8 +1183,8 @@ impl MapUpdater {
                     &raw mut next_field_type,
                 );
                 let wrapped_type = Map::WrapFieldType(next_field_type);
-                let mut d = rt::room!(Descriptor);
-                Descriptor::ctor(&raw mut d);
+                rt::local!(d, Descriptor);
+                Descriptor::ctor(d);
                 let is_in_object: bool = current_field_index < in_object_field_count;
                 let mut offset_in_words: i32 = 0;
                 if is_in_object {
@@ -1195,7 +1195,7 @@ impl MapUpdater {
                             / kTaggedSize;
                 }
                 if next_kind == property_kind::kData {
-                    d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
+                    *d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
                         key,
                         {
                             let mut v_1 = rt::room!(FieldStorageLocation);
@@ -1212,8 +1212,8 @@ impl MapUpdater {
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
                 current_field_index =
-                    current_field_index.wrapping_add(Descriptor::GetDetails(&raw const d).field_width_in_words());
-                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, &raw mut d);
+                    current_field_index.wrapping_add(Descriptor::GetDetails(d).field_width_in_words());
+                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, d);
             } else {
                 let value =
                     DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Self::GetValue(this, i), (*this).isolate_);
@@ -1241,8 +1241,8 @@ impl MapUpdater {
                     Self::GetOrComputeFieldType(this, i, old_details.location(), next_representation);
                 rt::check!(!(*this).is_transitionable_fast_elements_kind_ || Map::IsMostGeneralFieldType(next_representation, next_field_type.op_deref()), V8_Fatal, c"is_transitionable_fast_elements_kind_ implies Map::IsMostGeneralFieldType(next_representation, *next_field_type)");
                 let wrapped_type = Map::WrapFieldType(next_field_type);
-                let mut d = rt::room!(Descriptor);
-                Descriptor::ctor(&raw mut d);
+                rt::local!(d, Descriptor);
+                Descriptor::ctor(d);
                 let is_in_object: bool = current_field_index < in_object_field_count;
                 let mut offset_in_words: i32 = 0;
                 if is_in_object {
@@ -1253,7 +1253,7 @@ impl MapUpdater {
                             / kTaggedSize;
                 }
                 if next_kind == property_kind::kData {
-                    d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
+                    *d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
                         key,
                         {
                             let mut v_2 = rt::room!(FieldStorageLocation);
@@ -1270,19 +1270,19 @@ impl MapUpdater {
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
                 current_field_index =
-                    current_field_index.wrapping_add(Descriptor::GetDetails(&raw const d).field_width_in_words());
-                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, &raw mut d);
+                    current_field_index.wrapping_add(Descriptor::GetDetails(d).field_width_in_words());
+                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, d);
             } else {
                 let value =
                     DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Self::GetValue(this, i), (*this).isolate_);
-                let mut d = rt::room!(Descriptor);
-                Descriptor::ctor(&raw mut d);
+                rt::local!(d, Descriptor);
+                Descriptor::ctor(d);
                 if next_kind == property_kind::kData {
-                    d = Descriptor::DataConstant(key, value, next_attributes);
+                    *d = Descriptor::DataConstant(key, value, next_attributes);
                 } else {
-                    d = Descriptor::AccessorConstant(key, value, next_attributes);
+                    *d = Descriptor::AccessorConstant(key, value, next_attributes);
                 }
-                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, &raw mut d);
+                DescriptorArray::Set(new_descriptors.op_arrow().op_arrow().op_arrow(), i, d);
             }
             InternalIndex::op_inc(&raw mut begin_3);
         }
@@ -1516,7 +1516,7 @@ pub unsafe fn PrintReconfiguration(
     kind: PropertyKind,
     attributes: PropertyAttributes,
 ) {
-    rt::large!(os, OFStream);
+    rt::local!(os, OFStream);
     OFStream::ctor(os, file);
     let _os = rt::guard(os);
     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"[reconfiguring]".as_ptr());
@@ -1577,7 +1577,7 @@ impl MapUpdater {
             PrintReconfiguration(isolate, map, *stdout.p(), descriptor, kind, attributes);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, isolate, map);
             Self::ReconfigureToDataField(
                 t_1,
@@ -1622,11 +1622,11 @@ impl MapUpdater {
         // Use SmallVector with an index cursor for BFS traversal instead of
         // std::queue (backed by std::deque) to avoid a 4 KiB heap allocation for
         // typical transition trees.
-        rt::large!(backlog, SmallVector_Tagged_Map_64);
+        rt::local!(backlog, SmallVector_Tagged_Map_64);
         SmallVector_Tagged_Map_64::ctor(backlog);
         let _backlog = rt::guard(backlog);
         SmallVector_Tagged_Map_64::push_back(backlog, map.op_deref());
-        rt::large!(sidestep_transition, SmallVector_Tagged_Map_16);
+        rt::local!(sidestep_transition, SmallVector_Tagged_Map_16);
         SmallVector_Tagged_Map_16::ctor(sidestep_transition);
         let _sidestep_transition = rt::guard(sidestep_transition);
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);

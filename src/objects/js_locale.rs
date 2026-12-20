@@ -204,9 +204,9 @@ pub unsafe fn InsertOptionsIntoLocale(
         )((*option_to_bcp47).object_key.adjust(this_1)));
         let mut found: bool = false;
         let mut value_str = string_view::__Cr_new_41bb1();
-        let mut owned = rt::room!(string);
-        string::ctor(&raw mut owned);
-        let _owned = rt::guard(&raw mut owned);
+        rt::local!(owned, string);
+        string::ctor(owned);
+        let _owned = rt::guard(owned);
         if (*option_to_bcp47).is_bool_value {
             if !Maybe_bool::To(
                 &GetBoolOption(isolate, options, name, c"locale".as_ptr(), &raw mut value_bool),
@@ -227,9 +227,9 @@ pub unsafe fn InsertOptionsIntoLocale(
                 {
                     rt::temp!(t_2, string);
                     String_::ToStdString(t_2.p(), output.op_arrow().op_arrow().op_arrow());
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut owned, t_2.live())
+                    string::__Cr_op_assign_string_ref_7549b(owned, t_2.live())
                 };
-                value_str = string::to_string_view(&raw const owned);
+                value_str = string::to_string_view(owned);
             }
         } else {
             if !Maybe_string_view::To(
@@ -276,14 +276,14 @@ pub unsafe fn InsertOptionsIntoLocale(
         setUnicodeLocaleKeyword(
             builder,
             {
-                let mut v_3 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_3, (*option_to_bcp47).key);
-                v_3
+                rt::local!(v_3, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_3, (*option_to_bcp47).key);
+                *v_3
             },
             {
-                let mut v_4 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_4, type_);
-                v_4
+                rt::local!(v_4, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_4, type_);
+                *v_4
             },
         );
     }
@@ -336,9 +336,9 @@ pub unsafe fn UnicodeKeywordValue(
         &raw mut value,
         Managed_Locale_Ptr::op_arrow(&raw mut icu_locale),
         {
-            let mut v_1 = rt::room!(StringPiece);
-            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, key);
-            v_1
+            rt::local!(v_1, StringPiece);
+            icu_78_ctor_i8_ptr_0e3bd(v_1, key);
+            *v_1
         },
         &raw mut status,
     );
@@ -579,27 +579,27 @@ pub unsafe fn IsValidVariants(variants: string_view) -> bool {
     // duplicate or multiple subtags, the length of the variants need to be >=
     // 4+1+4 = 9.
     if variants.length() >= 9 {
-        let mut set = rt::room!(set_string);
-        set_string::__Cr_ctor_82420(&raw mut set);
-        let _set = rt::guard(&raw mut set);
+        rt::local!(set, set_string);
+        set_string::__Cr_ctor_82420(set);
+        let _set = rt::guard(set);
         let mut start: usize = 0;
         let mut i: usize = 0;
         while i <= variants.length() {
             if i == variants.length() || *variants.__Cr_op_index_usize_const_fff00(i) as u8 == b'-' {
-                let mut subtag = rt::room!(string);
+                rt::local!(subtag, string);
                 string::ctor_string_view_0(
-                    &raw mut subtag,
+                    subtag,
                     variants.__Cr_substr_usize_usize_const_620df(start, i.wrapping_sub(start)),
                     rt::zeroed!(allocator_i8),
                 );
-                let _subtag = rt::guard(&raw mut subtag);
+                let _subtag = rt::guard(subtag);
                 transform_813c(
-                    string::begin(&raw mut subtag),
-                    string::end(&raw mut subtag),
-                    string::begin(&raw mut subtag),
+                    string::begin(subtag),
+                    string::end(subtag),
+                    string::begin(subtag),
                     IsValidVariants_Lambda { _empty: 0 },
                 );
-                if !set_string::__Cr_insert_string_ref_b454c(&raw mut set, &raw const subtag).second {
+                if !set_string::__Cr_insert_string_ref_b454c(set, subtag).second {
                     return false;
                 }
                 start = i.wrapping_add(1);
@@ -644,17 +644,17 @@ pub unsafe fn ApplyOptionsToTag(
         );
         return Maybe_bool::new_NullMaybeType(kNullMaybe);
     }
-    let mut bcp47_tag = rt::room!(string);
-    String_::ToStdString(&raw mut bcp47_tag, tag.op_arrow().op_arrow().op_arrow());
-    let _bcp47_tag = rt::guard(&raw mut bcp47_tag);
-    setLanguageTag(builder, StringPiece::new_string_ref(&raw const bcp47_tag));
+    rt::local!(bcp47_tag, string);
+    String_::ToStdString(bcp47_tag, tag.op_arrow().op_arrow().op_arrow());
+    let _bcp47_tag = rt::guard(bcp47_tag);
+    setLanguageTag(builder, StringPiece::new_string_ref(bcp47_tag));
     // 2. If IsStructurallyValidLanguageTag(tag) is false, throw a RangeError
     // exception.
-    if !JSLocale::StartsWithUnicodeLanguageId(string_view::__Cr_new_i8_ptr_1bb49(string::c_str(&raw const bcp47_tag))) {
+    if !JSLocale::StartsWithUnicodeLanguageId(string_view::__Cr_new_i8_ptr_1bb49(string::c_str(bcp47_tag))) {
         return Just_bool_148(false);
     }
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(canonicalized, Locale);
+    rt::local!(canonicalized, Locale);
     build(canonicalized, builder, &raw mut status);
     let _canonicalized = rt::guard(canonicalized);
     canonicalize(canonicalized, &raw mut status);
@@ -679,20 +679,20 @@ pub unsafe fn ApplyOptionsToTag(
     }
     // 4. If language is not undefined, then
     if Maybe_bool::FromJust_const(&raw const maybe_language) {
-        let mut language_stdstr = rt::room!(string);
-        String_::ToStdString(&raw mut language_stdstr, language_str.op_arrow().op_arrow().op_arrow());
-        let _language_stdstr = rt::guard(&raw mut language_stdstr);
-        setLanguage(builder, StringPiece::new_string_ref(&raw const language_stdstr));
+        rt::local!(language_stdstr, string);
+        String_::ToStdString(language_stdstr, language_str.op_arrow().op_arrow().op_arrow());
+        let _language_stdstr = rt::guard(language_stdstr);
+        setLanguage(builder, StringPiece::new_string_ref(language_stdstr));
         {
-            rt::large_temp!(t_1, Locale);
+            rt::temp!(t_1, Locale);
             build(t_1.p(), builder, &raw mut status);
             t_1.live()
         };
         // a. If language does not match the unicode_language_subtag production,
         //    throw a RangeError exception.
         if U_FAILURE(status) != 0
-            || string::empty(&raw const language_stdstr)
-            || IsAlpha(string::to_string_view(&raw const language_stdstr), 4, 4)
+            || string::empty(language_stdstr)
+            || IsAlpha(string::to_string_view(language_stdstr), 4, 4)
         {
             return Just_bool_148(false);
         }
@@ -714,18 +714,18 @@ pub unsafe fn ApplyOptionsToTag(
     }
     // 6. If script is not undefined, then
     if Maybe_bool::FromJust_const(&raw const maybe_script) {
-        let mut script_stdstr = rt::room!(string);
-        String_::ToStdString(&raw mut script_stdstr, script_str.op_arrow().op_arrow().op_arrow());
-        let _script_stdstr = rt::guard(&raw mut script_stdstr);
-        setScript(builder, StringPiece::new_string_ref(&raw const script_stdstr));
+        rt::local!(script_stdstr, string);
+        String_::ToStdString(script_stdstr, script_str.op_arrow().op_arrow().op_arrow());
+        let _script_stdstr = rt::guard(script_stdstr);
+        setScript(builder, StringPiece::new_string_ref(script_stdstr));
         {
-            rt::large_temp!(t_2, Locale);
+            rt::temp!(t_2, Locale);
             build(t_2.p(), builder, &raw mut status);
             t_2.live()
         };
         // a. If script does not match the unicode_script_subtag production, throw
         //    a RangeError exception.
-        if U_FAILURE(status) != 0 || string::empty(&raw const script_stdstr) {
+        if U_FAILURE(status) != 0 || string::empty(script_stdstr) {
             return Just_bool_148(false);
         }
     }
@@ -746,18 +746,18 @@ pub unsafe fn ApplyOptionsToTag(
     }
     // 8. If region is not undefined, then
     if Maybe_bool::FromJust_const(&raw const maybe_region) {
-        let mut region_stdstr = rt::room!(string);
-        String_::ToStdString(&raw mut region_stdstr, region_str.op_arrow().op_arrow().op_arrow());
-        let _region_stdstr = rt::guard(&raw mut region_stdstr);
+        rt::local!(region_stdstr, string);
+        String_::ToStdString(region_stdstr, region_str.op_arrow().op_arrow().op_arrow());
+        let _region_stdstr = rt::guard(region_stdstr);
         // a. If region does not match the region production, throw a RangeError
         // exception.
-        setRegion(builder, StringPiece::new_string_ref(&raw const region_stdstr));
+        setRegion(builder, StringPiece::new_string_ref(region_stdstr));
         {
-            rt::large_temp!(t_3, Locale);
+            rt::temp!(t_3, Locale);
             build(t_3.p(), builder, &raw mut status);
             t_3.live()
         };
-        if U_FAILURE(status) != 0 || string::empty(&raw const region_stdstr) {
+        if U_FAILURE(status) != 0 || string::empty(region_stdstr) {
             return Just_bool_148(false);
         }
     }
@@ -780,22 +780,22 @@ pub unsafe fn ApplyOptionsToTag(
     if Maybe_bool::FromJust_const(&raw const maybe_variants) {
         // a. If variants is the empty String, throw a RangeError exception.
         // b. Let lowerVariants be the ASCII-lowercase of variants.
-        let mut variants_stdstr = rt::room!(string);
-        String_::ToStdString(&raw mut variants_stdstr, variants_str.op_arrow().op_arrow().op_arrow());
-        let _variants_stdstr = rt::guard(&raw mut variants_stdstr);
+        rt::local!(variants_stdstr, string);
+        String_::ToStdString(variants_stdstr, variants_str.op_arrow().op_arrow().op_arrow());
+        let _variants_stdstr = rt::guard(variants_stdstr);
         // e. If variantSubtags contains any duplicate elements, throw a
         // RangeError exception.
         // Check IsValidVariants before builder->setVariant() so overlong variants
         // do not produce a bogus icu::Locale inside LocaleBuilder::build().
-        if !IsValidVariants(string::to_string_view(&raw const variants_stdstr)) {
+        if !IsValidVariants(string::to_string_view(variants_stdstr)) {
             return Just_bool_148(false);
         }
         // c. Let variantSubtags be StringSplitToList(lowerVariants, "-").
         // d. For each element variant of variantSubtags, do
         // i. If variant cannot be matched by the unicode_variant_subtag Unicode
         // locale nonterminal, throw a RangeError exception.
-        setVariant(builder, StringPiece::new_string_ref(&raw const variants_stdstr));
-        rt::large!(built, Locale);
+        setVariant(builder, StringPiece::new_string_ref(variants_stdstr));
+        rt::local!(built, Locale);
         build(built, builder, &raw mut status);
         let _built = rt::guard(built);
         if U_FAILURE(status) != 0 || Locale::isBogus(built) != 0 {
@@ -834,7 +834,7 @@ impl JSLocale {
         locale_str: DirectHandle_String_,
         options: DirectHandle_JSReceiver,
     ) -> MaybeDirectHandle_JSLocale {
-        rt::large!(builder, LocaleBuilder);
+        rt::local!(builder, LocaleBuilder);
         icu_78_ctor_00728(builder);
         let _builder = rt::guard(builder);
         let maybe_apply = ApplyOptionsToTag(isolate, locale_str, options, builder);
@@ -861,7 +861,7 @@ impl JSLocale {
             return MaybeDirectHandle_JSLocale::new();
         }
         let mut status: UErrorCode = U_ZERO_ERROR;
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         build(icu_locale, builder, &raw mut status);
         let _icu_locale = rt::guard(icu_locale);
         canonicalize(icu_locale, &raw mut status);
@@ -934,7 +934,7 @@ impl JSLocale {
         // ICU has limitation on the length of the locale while addLikelySubtags
         // is called. Work around the issue by only perform addLikelySubtags
         // on the base locale and merge the extension if needed.
-        rt::large!(source, Locale);
+        rt::local!(source, Locale);
         icu_78_ctor_Locale_ref_4c688(
             source,
             Managed_Locale_Ptr::op_deref(
@@ -945,7 +945,7 @@ impl JSLocale {
             ),
         );
         let _source = rt::guard(source);
-        rt::large!(result, Locale);
+        rt::local!(result, Locale);
         createFromName(result, getBaseName(source));
         let _result = rt::guard(result);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -955,8 +955,8 @@ impl JSLocale {
             if rt::strlen(getBaseName(source)) != rt::strlen(icu_78_getName_const_1aa0f(source)) {
                 // the source has extensions, get the extensions from the source.
                 {
-                    rt::large_temp!(t_2, LocaleBuilder);
-                    rt::large_temp!(t_1, Locale);
+                    rt::temp!(t_2, LocaleBuilder);
+                    rt::temp!(t_1, Locale);
                     build(
                         t_1.p(),
                         setVariant(
@@ -971,27 +971,27 @@ impl JSLocale {
                                             source,
                                         ),
                                         {
-                                            let mut v_3 = rt::room!(StringPiece);
-                                            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_3, getLanguage(result));
-                                            v_3
+                                            rt::local!(v_3, StringPiece);
+                                            icu_78_ctor_i8_ptr_0e3bd(v_3, getLanguage(result));
+                                            *v_3
                                         },
                                     ),
                                     {
-                                        let mut v_4 = rt::room!(StringPiece);
-                                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_4, getCountry(result));
-                                        v_4
+                                        rt::local!(v_4, StringPiece);
+                                        icu_78_ctor_i8_ptr_0e3bd(v_4, getCountry(result));
+                                        *v_4
                                     },
                                 ),
                                 {
-                                    let mut v_5 = rt::room!(StringPiece);
-                                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_5, getScript(result));
-                                    v_5
+                                    rt::local!(v_5, StringPiece);
+                                    icu_78_ctor_i8_ptr_0e3bd(v_5, getScript(result));
+                                    *v_5
                                 },
                             ),
                             {
-                                let mut v_6 = rt::room!(StringPiece);
-                                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, getVariant(result));
-                                v_6
+                                rt::local!(v_6, StringPiece);
+                                icu_78_ctor_i8_ptr_0e3bd(v_6, getVariant(result));
+                                *v_6
                             },
                         ),
                         &raw mut status,
@@ -1025,7 +1025,7 @@ impl JSLocale {
         // ICU has limitation on the length of the locale while minimizeSubtags
         // is called. Work around the issue by only perform addLikelySubtags
         // on the base locale and merge the extension if needed.
-        rt::large!(source, Locale);
+        rt::local!(source, Locale);
         icu_78_ctor_Locale_ref_4c688(
             source,
             Managed_Locale_Ptr::op_deref(
@@ -1036,7 +1036,7 @@ impl JSLocale {
             ),
         );
         let _source = rt::guard(source);
-        rt::large!(result, Locale);
+        rt::local!(result, Locale);
         createFromName(result, getBaseName(source));
         let _result = rt::guard(result);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -1046,8 +1046,8 @@ impl JSLocale {
             if rt::strlen(getBaseName(source)) != rt::strlen(icu_78_getName_const_1aa0f(source)) {
                 // the source has extensions, get the extensions from the source.
                 {
-                    rt::large_temp!(t_2, LocaleBuilder);
-                    rt::large_temp!(t_1, Locale);
+                    rt::temp!(t_2, LocaleBuilder);
+                    rt::temp!(t_1, Locale);
                     build(
                         t_1.p(),
                         setVariant(
@@ -1062,27 +1062,27 @@ impl JSLocale {
                                             source,
                                         ),
                                         {
-                                            let mut v_3 = rt::room!(StringPiece);
-                                            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_3, getLanguage(result));
-                                            v_3
+                                            rt::local!(v_3, StringPiece);
+                                            icu_78_ctor_i8_ptr_0e3bd(v_3, getLanguage(result));
+                                            *v_3
                                         },
                                     ),
                                     {
-                                        let mut v_4 = rt::room!(StringPiece);
-                                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_4, getCountry(result));
-                                        v_4
+                                        rt::local!(v_4, StringPiece);
+                                        icu_78_ctor_i8_ptr_0e3bd(v_4, getCountry(result));
+                                        *v_4
                                     },
                                 ),
                                 {
-                                    let mut v_5 = rt::room!(StringPiece);
-                                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_5, getScript(result));
-                                    v_5
+                                    rt::local!(v_5, StringPiece);
+                                    icu_78_ctor_i8_ptr_0e3bd(v_5, getScript(result));
+                                    *v_5
                                 },
                             ),
                             {
-                                let mut v_6 = rt::room!(StringPiece);
-                                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, getVariant(result));
-                                v_6
+                                rt::local!(v_6, StringPiece);
+                                icu_78_ctor_i8_ptr_0e3bd(v_6, getVariant(result));
+                                *v_6
                             },
                         ),
                         &raw mut status,
@@ -1129,9 +1129,9 @@ pub unsafe fn GetKeywordValuesFromLocale_Calendar(
         &raw mut ext,
         locale,
         {
-            let mut v_1 = rt::room!(StringPiece);
-            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, unicode_key);
-            v_1
+            rt::local!(v_1, StringPiece);
+            icu_78_ctor_i8_ptr_0e3bd(v_1, unicode_key);
+            *v_1
         },
         &raw mut status,
     );
@@ -1184,8 +1184,8 @@ pub unsafe fn GetKeywordValuesFromLocale_Calendar(
         return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
     }
     {
-        rt::large_temp!(t_2, __Cr_function_fn_2cd9a);
-        rt::large_temp!(t_3, __Cr_function_fn_42813);
+        rt::temp!(t_2, __Cr_function_fn_2cd9a);
+        rt::temp!(t_3, __Cr_function_fn_42813);
         __Cr_function_fn_2cd9a::__Cr_ctor_Lambda_void_Lambda_647_67fb3(
             t_2.p(),
             GetKeywordValuesFromLocale_Calendar_Lambda { unicode_key },
@@ -1219,9 +1219,9 @@ pub unsafe fn GetKeywordValuesFromLocale_Collator(
         &raw mut ext,
         locale,
         {
-            let mut v_1 = rt::room!(StringPiece);
-            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, unicode_key);
-            v_1
+            rt::local!(v_1, StringPiece);
+            icu_78_ctor_i8_ptr_0e3bd(v_1, unicode_key);
+            *v_1
         },
         &raw mut status,
     );
@@ -1274,8 +1274,8 @@ pub unsafe fn GetKeywordValuesFromLocale_Collator(
         return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
     }
     {
-        rt::large_temp!(t_2, __Cr_function_fn_2cd9a);
-        rt::large_temp!(t_3, __Cr_function_fn_42813);
+        rt::temp!(t_2, __Cr_function_fn_2cd9a);
+        rt::temp!(t_3, __Cr_function_fn_42813);
         __Cr_function_fn_2cd9a::__Cr_ctor_Lambda_void_Lambda_647_af6ea(
             t_2.p(),
             GetKeywordValuesFromLocale_Collator_Lambda { unicode_key },
@@ -1328,9 +1328,9 @@ pub unsafe fn CanonicalUnicodeSubdivision(ret: *mut string, icu_locale: *const L
         &raw mut subdivision,
         icu_locale,
         {
-            let mut v_1 = rt::room!(StringPiece);
-            icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, key);
-            v_1
+            rt::local!(v_1, StringPiece);
+            icu_78_ctor_i8_ptr_0e3bd(v_1, key);
+            *v_1
         },
         &raw mut status,
     );
@@ -1417,28 +1417,24 @@ impl RegionPreferenceRecord {
 pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *const Locale) {
     // 1. Let region be GetLocaleRegion(locale).
     let country = getCountry(icu_locale);
-    let mut region = rt::room!(string);
-    string::ctor_0(
-        &raw mut region,
-        if !country.is_null() { country } else { rt::EMPTY.as_ptr() },
-        rt::zeroed!(allocator_i8),
-    );
-    let _region = rt::guard(&raw mut region);
+    rt::local!(region, string);
+    string::ctor_0(region, if !country.is_null() { country } else { rt::EMPTY.as_ptr() }, rt::zeroed!(allocator_i8));
+    let _region = rt::guard(region);
     // 2. If region is undefined, then
-    if string::empty(&raw const region) {
+    if string::empty(region) {
         // a. Set region to CanonicalUnicodeSubdivision(locale, "sd").
         {
             rt::temp!(t_1, string);
             CanonicalUnicodeSubdivision(t_1.p(), icu_locale, c"sd".as_ptr());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut region, t_1.live())
+            string::__Cr_op_assign_string_ref_7549b(region, t_1.live())
         };
         // b. If region is undefined, then
-        if string::empty(&raw const region) {
+        if string::empty(region) {
             // i. Let maximal be the result of the Add Likely Subtags algorithm
             // applied to locale. If an error is signaled, set maximal to locale.
             // ii. Set maximal to CanonicalizeUnicodeLocaleId(maximal).
             let mut status: UErrorCode = U_ZERO_ERROR;
-            rt::large!(maximal, Locale);
+            rt::local!(maximal, Locale);
             icu_78_ctor_Locale_ref_4c688(maximal, icu_locale);
             let _maximal = rt::guard(maximal);
             addLikelySubtags(maximal, &raw mut status);
@@ -1447,24 +1443,21 @@ pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *co
             }
             // iii. Set region to GetLocaleRegion(maximal).
             let max_country = getCountry(maximal);
-            string::op_assign_i8_ptr(
-                &raw mut region,
-                if !max_country.is_null() { max_country } else { rt::EMPTY.as_ptr() },
-            );
+            string::op_assign_i8_ptr(region, if !max_country.is_null() { max_country } else { rt::EMPTY.as_ptr() });
             // iv. If region is undefined, then
-            if string::empty(&raw const region) {
+            if string::empty(region) {
                 // 1. Set region to "001".
-                string::op_assign_i8_ptr(&raw mut region, c"001".as_ptr());
+                string::op_assign_i8_ptr(region, c"001".as_ptr());
             }
         }
     }
     // 3. Let regionOverride be CanonicalUnicodeSubdivision(locale, "rg").
-    let mut region_override = rt::room!(string);
-    CanonicalUnicodeSubdivision(&raw mut region_override, icu_locale, c"rg".as_ptr());
-    let _region_override = rt::guard(&raw mut region_override);
+    rt::local!(region_override, string);
+    CanonicalUnicodeSubdivision(region_override, icu_locale, c"rg".as_ptr());
+    let _region_override = rt::guard(region_override);
     // 4. Return { [[Region]]: region, [[RegionOverride]]: regionOverride }.
-    string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).region, &raw const region);
-    string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).region_override, &raw const region_override);
+    string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).region, region);
+    string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).region_override, region_override);
 }
 
 // Applies RegionPreference(icu_locale) to construct an icu::Locale with the
@@ -1480,27 +1473,27 @@ pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *co
 // - (WeekInfoOfLocale) 1-5. Let preference be RegionPreference(loc.[[Locale]]).
 //   Select lookupRegion based on regionOverride or region.
 pub unsafe fn ApplyRegionPreference(ret: *mut Locale, icu_locale: *const Locale) {
-    let mut pref = rt::room!(RegionPreferenceRecord);
-    RegionPreference(&raw mut pref, icu_locale);
-    let _pref = rt::guard(&raw mut pref);
-    let mut lookup_region = rt::room!(string);
+    rt::local!(pref, RegionPreferenceRecord);
+    RegionPreference(pref, icu_locale);
+    let _pref = rt::guard(pref);
+    rt::local!(lookup_region, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut lookup_region,
-        if !string::empty(&raw const pref.region_override) {
-            &raw mut pref.region_override
+        lookup_region,
+        if !string::empty(&raw const (*pref).region_override) {
+            &raw mut (*pref).region_override
         } else {
-            &raw mut pref.region
+            &raw mut (*pref).region
         },
     );
-    let _lookup_region = rt::guard(&raw mut lookup_region);
+    let _lookup_region = rt::guard(lookup_region);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(res, Locale);
+    rt::local!(res, Locale);
     {
-        rt::large_temp!(t_1, LocaleBuilder);
+        rt::temp!(t_1, LocaleBuilder);
         icu_78_ctor_00728(t_1.p());
         build(
             res,
-            setRegion(setLocale(t_1.live(), icu_locale), StringPiece::new_string_ref(&raw const lookup_region)),
+            setRegion(setLocale(t_1.live(), icu_locale), StringPiece::new_string_ref(lookup_region)),
             &raw mut status,
         );
     }
@@ -1527,7 +1520,7 @@ pub unsafe fn CalendarsForLocale(
 
 impl JSLocale {
     pub unsafe fn GetCalendars(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> MaybeDirectHandle_JSArray {
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
             icu_locale,
             Managed_Locale_Ptr::op_deref(
@@ -1539,7 +1532,7 @@ impl JSLocale {
         );
         let _icu_locale = rt::guard(icu_locale);
         {
-            rt::large_temp!(t_1, Locale);
+            rt::temp!(t_1, Locale);
             ApplyRegionPreference(t_1.p(), icu_locale);
             CalendarsForLocale(isolate, t_1.live(), true, false)
         }
@@ -1548,7 +1541,7 @@ impl JSLocale {
 
 impl Intl {
     pub unsafe fn AvailableCalendars(isolate: *mut Isolate) -> MaybeDirectHandle_JSArray {
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
             icu_locale,
             c"und".as_ptr(),
@@ -1563,7 +1556,7 @@ impl Intl {
 
 impl JSLocale {
     pub unsafe fn GetCollations(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> MaybeDirectHandle_JSArray {
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
             icu_locale,
             Managed_Locale_Ptr::op_deref(
@@ -1588,7 +1581,7 @@ impl JSLocale {
     pub unsafe fn GetHourCycles(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> MaybeDirectHandle_JSArray {
         // Let preferred be loc.[[HourCycle]].
         // Let locale be loc.[[Locale]].
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
             icu_locale,
             Managed_Locale_Ptr::op_deref(
@@ -1613,9 +1606,9 @@ impl JSLocale {
             &raw mut ext,
             icu_locale,
             {
-                let mut v_1 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, c"hc".as_ptr());
-                v_1
+                rt::local!(v_1, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_1, c"hc".as_ptr());
+                *v_1
             },
             &raw mut status,
         );
@@ -1641,7 +1634,7 @@ impl JSLocale {
         }
         status = U_ZERO_ERROR;
         let mut generator: unique_ptr_DateTimePatternGenerator = {
-            rt::large_temp!(t_2, Locale);
+            rt::temp!(t_2, Locale);
             ApplyRegionPreference(t_2.p(), icu_locale);
             unique_ptr_DateTimePatternGenerator::new_f872(icu_78_createInstance_Locale_ref_UErrorCode_ref_b0f42(
                 t_2.live(),
@@ -1723,7 +1716,7 @@ impl JSLocale {
         locale: DirectHandle_JSLocale,
     ) -> MaybeDirectHandle_JSArray {
         // Let locale be loc.[[Locale]].
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
             icu_locale,
             Managed_Locale_Ptr::op_deref(
@@ -1748,9 +1741,9 @@ impl JSLocale {
             &raw mut numbering_system,
             icu_locale,
             {
-                let mut v_1 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, c"nu".as_ptr());
-                v_1
+                rt::local!(v_1, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_1, c"nu".as_ptr());
+                *v_1
             },
             &raw mut status,
         );
@@ -1783,7 +1776,7 @@ impl JSLocale {
 
     pub unsafe fn GetTimeZones(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> MaybeDirectHandle_Object {
         // Let locale be loc.[[Locale]].
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
             icu_locale,
             Managed_Locale_Ptr::op_deref(
@@ -1877,7 +1870,7 @@ impl JSLocale {
         let mut status: UErrorCode = U_ZERO_ERROR;
         let mut calendar: unique_ptr_Calendar = {
             rt::temp!(t_2, Managed_Locale_Ptr);
-            rt::large_temp!(t_1, Locale);
+            rt::temp!(t_1, Locale);
             ApplyRegionPreference(
                 t_1.p(),
                 Managed_Locale_Ptr::op_deref({
@@ -2007,9 +2000,9 @@ impl JSLocale {
 
     pub unsafe fn Variants(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> DirectHandle_Object {
         let factory = Isolate::factory(isolate);
-        let mut variants = rt::room!(string);
+        rt::local!(variants, string);
         string::ctor_0(
-            &raw mut variants,
+            variants,
             getVariant(Managed_Locale_Ptr::op_arrow(
                 &mut rt::scoped(Managed_Locale::ptr(
                     Self::icu_locale(locale.op_arrow().op_arrow().op_arrow()).op_arrow(),
@@ -2018,8 +2011,8 @@ impl JSLocale {
             )),
             rt::zeroed!(allocator_i8),
         );
-        let _variants = rt::guard(&raw mut variants);
-        if string::length(&raw const variants) == 0 {
+        let _variants = rt::guard(variants);
+        if string::length(variants) == 0 {
             return DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
                 factory as *mut FactoryBase_Factory,
             ));
@@ -2027,14 +2020,14 @@ impl JSLocale {
         // icu::Locale::getVariants() return the variants in upper case characters
         // with '_', we need to convert it to lower case and '-' before return.
         transform_728d(
-            string::begin(&raw mut variants),
-            string::end(&raw mut variants),
-            string::begin(&raw mut variants),
+            string::begin(variants),
+            string::end(variants),
+            string::begin(variants),
             JSLocale_Variants_Lambda { _empty: 0 },
         );
         DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             factory as *mut FactoryBase_Factory,
-            string::c_str(&raw const variants),
+            string::c_str(variants),
             allocation_type::kYoung,
         ))
     }
@@ -2075,7 +2068,7 @@ impl JSLocale {
     }
 
     pub unsafe fn BaseName(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> DirectHandle_String_ {
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         createFromName(
             icu_locale,
             getBaseName(Managed_Locale_Ptr::op_arrow(
@@ -2130,9 +2123,9 @@ impl JSLocale {
             &raw mut numeric,
             Managed_Locale_Ptr::op_arrow(&raw mut icu_locale),
             {
-                let mut v_1 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, c"kn".as_ptr());
-                v_1
+                rt::local!(v_1, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_1, c"kn".as_ptr());
+                *v_1
             },
             &raw mut status,
         );
@@ -2158,12 +2151,12 @@ impl JSLocale {
     }
 
     pub unsafe fn ToString_Isolate_ptr(isolate: *mut Isolate, locale: DirectHandle_JSLocale) -> DirectHandle_String_ {
-        let mut locale_str = rt::room!(string);
-        Self::ToString(&raw mut locale_str, locale);
-        let _locale_str = rt::guard(&raw mut locale_str);
+        rt::local!(locale_str, string);
+        Self::ToString(locale_str, locale);
+        let _locale_str = rt::guard(locale_str);
         DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            string::c_str(&raw const locale_str),
+            string::c_str(locale_str),
             allocation_type::kYoung,
         ))
     }

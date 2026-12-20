@@ -29,7 +29,7 @@ impl Deoptimizer {
     pub unsafe fn ZapCode(start: usize, end: usize, it: *mut RelocIterator) {
         let _rwx_write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Patch jump to deopt trampoline".as_ptr()));
         let kExtra: i32 = 32;
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -88,7 +88,7 @@ impl Deoptimizer {
         // We'll overwrite only one instruction of 5-bytes. Give enough
         // space not to try to grow the buffer.
         let kSize: i32 = 32;
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {

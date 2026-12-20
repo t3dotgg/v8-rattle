@@ -110,9 +110,9 @@ impl Sampler_PlatformData {
 
 impl SamplerManager {
     pub unsafe fn AddSampler(this: *mut Self, sampler: *mut Sampler) {
-        let mut atomic_guard = rt::room!(AtomicGuard);
-        AtomicGuard::ctor(&raw mut atomic_guard, &raw mut (*this).samplers_access_counter_, true);
-        let _atomic_guard = rt::guard(&raw mut atomic_guard);
+        rt::local!(atomic_guard, AtomicGuard);
+        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, true);
+        let _atomic_guard = rt::guard(atomic_guard);
         let mut thread_id = Sampler_PlatformData::vm_tid(Sampler::platform_data(sampler));
         let it = unordered_map_i32_vector_Sampler_ptr::find(&raw mut (*this).sampler_map_, &raw const thread_id);
         if op_eq___hash_map_iterator_3260_ref(
@@ -138,9 +138,9 @@ impl SamplerManager {
     }
 
     pub unsafe fn RemoveSampler(this: *mut Self, sampler: *mut Sampler) {
-        let mut atomic_guard = rt::room!(AtomicGuard);
-        AtomicGuard::ctor(&raw mut atomic_guard, &raw mut (*this).samplers_access_counter_, true);
-        let _atomic_guard = rt::guard(&raw mut atomic_guard);
+        rt::local!(atomic_guard, AtomicGuard);
+        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, true);
+        let _atomic_guard = rt::guard(atomic_guard);
         let thread_id = Sampler_PlatformData::vm_tid(Sampler::platform_data(sampler));
         let it = unordered_map_i32_vector_Sampler_ptr::find(&raw mut (*this).sampler_map_, &raw const thread_id);
         let samplers: *mut vector_Sampler_ptr = &raw mut (*it.op_arrow()).second;
@@ -151,11 +151,11 @@ impl SamplerManager {
     }
 
     pub unsafe fn DoSample(this: *mut Self, state: *const RegisterState) {
-        let mut atomic_guard = rt::room!(AtomicGuard);
-        AtomicGuard::ctor(&raw mut atomic_guard, &raw mut (*this).samplers_access_counter_, false);
-        let _atomic_guard = rt::guard(&raw mut atomic_guard);
+        rt::local!(atomic_guard, AtomicGuard);
+        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, false);
+        let _atomic_guard = rt::guard(atomic_guard);
         // TODO(petermarshall): Add stat counters for the bailouts here.
-        if !AtomicGuard::is_success(&raw const atomic_guard) {
+        if !AtomicGuard::is_success(atomic_guard) {
             return;
         }
         let thread_id = OS::GetCurrentThreadId();
@@ -278,7 +278,7 @@ impl SignalHandler {
 
     #[inline]
     pub unsafe fn Install() {
-        rt::large!(sa, sigaction);
+        rt::local!(sa, sigaction);
         *(*sa).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(Self::HandleProfilerSignal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*sa).sa_mask);
@@ -327,11 +327,11 @@ impl SignalHandler {
             memory_order_seq_cst,
         );
         MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(false);
-        let mut state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut state);
-        let _state = rt::guard(&raw mut state);
-        Self::FillRegisterState(context, &raw mut state);
-        SamplerManager::DoSample(SamplerManager::instance(), &raw const state);
+        rt::local!(state, RegisterState);
+        RegisterState::ctor(state);
+        let _state = rt::guard(state);
+        Self::FillRegisterState(context, state);
+        SamplerManager::DoSample(SamplerManager::instance(), state);
         // Decrement pending_signals_ only after SamplerManager::DoSample() completes,
         // and only if this SIGPROF was sent by SendProfilingSignal() (guarded by
         // was_pending in case an external SIGPROF arrives).

@@ -92,7 +92,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 500]);
+        rt::local!(buffer_container, [i8; 500]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -1324,7 +1324,7 @@ impl FixedDtoaTest_FastFixedDtoaGayFixed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 500]);
+        rt::local!(buffer_container, [i8; 500]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut status = false;
         let mut length: i32 = 0;

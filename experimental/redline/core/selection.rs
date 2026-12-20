@@ -686,7 +686,7 @@ impl Selector_const_Program {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_8027d,
     ) -> usize {
-        rt::large_temp!(t_1, __Cr_function_fn_8027d);
+        rt::temp!(t_1, __Cr_function_fn_8027d);
         ((**(this as *const *const Selector_const_Program_vtable)).Pick)(this, candidates, rng, {
             __Cr_function_fn_8027d::__Cr_ctor_Lambda_void_Lambda_647_10501(
                 t_1.p(),
@@ -706,7 +706,7 @@ impl Selector_FakeComponent {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_76416,
     ) -> usize {
-        rt::large_temp!(t_1, __Cr_function_fn_76416);
+        rt::temp!(t_1, __Cr_function_fn_76416);
         AdaptiveSelector_FakeComponent::Pick(this as *mut AdaptiveSelector_FakeComponent, candidates, rng, {
             __Cr_function_fn_76416::__Cr_ctor_Lambda_void_Lambda_647_d503e(
                 t_1.p(),
@@ -726,7 +726,7 @@ impl Selector_Generator {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_fcf10,
     ) -> usize {
-        rt::large_temp!(t_1, __Cr_function_fn_fcf10);
+        rt::temp!(t_1, __Cr_function_fn_fcf10);
         ((**(this as *const *const Selector_Generator_vtable)).Pick)(this, candidates, rng, {
             __Cr_function_fn_fcf10::__Cr_ctor_Lambda_void_Lambda_647_d69d4(
                 t_1.p(),
@@ -746,7 +746,7 @@ impl Selector_Mutator {
         rng: *mut Random,
         eligible: *const __Cr_function_fn_46bab,
     ) -> usize {
-        rt::large_temp!(t_1, __Cr_function_fn_46bab);
+        rt::temp!(t_1, __Cr_function_fn_46bab);
         ((**(this as *const *const Selector_Mutator_vtable)).Pick)(this, candidates, rng, {
             __Cr_function_fn_46bab::__Cr_ctor_Lambda_void_Lambda_647_2f857(
                 t_1.p(),

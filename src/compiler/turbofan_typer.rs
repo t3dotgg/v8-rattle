@@ -3397,7 +3397,7 @@ impl Typer_Visitor {
                 current = Self::Weaken(this, node, current, previous);
             }
             if !Type::Is(&raw const previous, current) {
-                rt::large!(ostream, ostringstream);
+                rt::local!(ostream, ostringstream);
                 ostringstream::ctor(ostream);
                 let _ostream = rt::guard(ostream);
                 Node::Print_ostream_ref(node, ostream as *mut ostream, 1);
@@ -3443,10 +3443,10 @@ impl Typer {
         if !induction_vars.is_null() {
             LoopVariableOptimizer::ChangeToInductionVariablePhis(induction_vars);
         }
-        let mut visitor = rt::room!(Typer_Visitor);
-        Typer_Visitor::ctor(&raw mut visitor, this, induction_vars);
-        let _visitor = rt::guard(&raw mut visitor);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(visitor, Typer_Visitor);
+        Typer_Visitor::ctor(visitor, this, induction_vars);
+        let _visitor = rt::guard(visitor);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             Self::zone(this),
@@ -3457,7 +3457,7 @@ impl Typer {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        GraphReducer::AddReducer(graph_reducer, &raw mut visitor as *mut Reducer);
+        GraphReducer::AddReducer(graph_reducer, visitor as *mut Reducer);
         for root in rt::values(
             internal_ZoneVector_Node_ptr_45226::begin_const(roots),
             internal_ZoneVector_Node_ptr_45226::end_const(roots),
@@ -3476,7 +3476,7 @@ impl Typer {
                 let induction_var = entry.second;
                 if Node::opcode(InductionVariable::phi(induction_var)) == IrOpcode::kInductionVariablePhi {
                     rt::check!(
-                        Typer_Visitor::InductionVariablePhiTypeIsPrefixedPoint(&raw mut visitor, induction_var),
+                        Typer_Visitor::InductionVariablePhiTypeIsPrefixedPoint(visitor, induction_var),
                         V8_Fatal,
                         c"visitor.InductionVariablePhiTypeIsPrefixedPoint(induction_var)"
                     );
@@ -3495,10 +3495,10 @@ impl Typer_Decorator {
             // Other cases will generally require a proper fixpoint iteration with Run.
             let is_typed = NodeProperties::IsTyped(node);
             if is_typed || NodeProperties::AllValueInputsAreTyped(node) {
-                let mut typing = rt::room!(Typer_Visitor);
-                Typer_Visitor::ctor(&raw mut typing, (*this).typer_, std::ptr::null_mut::<LoopVariableOptimizer>());
-                let _typing = rt::guard(&raw mut typing);
-                let mut type_ = Typer_Visitor::TypeNode(&raw mut typing, node);
+                rt::local!(typing, Typer_Visitor);
+                Typer_Visitor::ctor(typing, (*this).typer_, std::ptr::null_mut::<LoopVariableOptimizer>());
+                let _typing = rt::guard(typing);
+                let mut type_ = Typer_Visitor::TypeNode(typing, node);
                 if is_typed {
                     type_ = Type::Intersect(type_, NodeProperties::GetType(node), Typer::zone((*this).typer_));
                 }
@@ -4282,7 +4282,7 @@ impl Typer_Visitor {
         }
         if FlagValues::trace_turbo_loop.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type == InductionVariable::kAddition { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3])
             };

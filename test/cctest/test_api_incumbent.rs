@@ -141,10 +141,10 @@ pub unsafe fn SetupCrossContextTest(
         Context::SetSecurityToken(Local_Context::op_arrow(&raw const context), Local_Value::new_String_(token));
         // Set 'id' property on the Object.prototype in each realm.
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            rt::large!(src, array_i8_30);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(src, array_i8_30);
             SNPrintF(span_i8::new_i8_30(src), c"Object.prototype.id = %d".as_ptr(), rt::va!(i));
             CompileRun(array_i8_30::data(src));
         }
@@ -155,13 +155,13 @@ pub unsafe fn SetupCrossContextTest(
     // a constructor function that also checks the incumbent context.
     for i in 0..n {
         let context = *LocalVector_Context::op_index(ret, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope_2 = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope_2 = rt::guard(context_scope);
         // Add "realmX" properties referencing contextX->global.
         for j in 0..n {
             let another_context = *LocalVector_Context::op_index(ret, j as usize);
-            rt::large!(name, array_i8_30);
+            rt::local!(name, array_i8_30);
             SNPrintF(span_i8::new_i8_30(name), c"realm%d".as_ptr(), rt::va!(j));
             rt::check!(
                 Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
@@ -174,7 +174,7 @@ pub unsafe fn SetupCrossContextTest(
                 c"context->Global() ->Set(context, v8_str(name.data()), another_context->Global()) .FromJust()"
             );
             // Check that 'id' property matches the realm index.
-            rt::large!(src, array_i8_30);
+            rt::local!(src, array_i8_30);
             SNPrintF(span_i8::new_i8_30(src), c"realm%d.id".as_ptr(), rt::va!(j));
             let value = CompileRun(array_i8_30::data(src));
             let _cmp = CmpEQImpl_i32_isize(j, Integer::Value(Local_Integer::op_arrow(&value.As_Integer())));
@@ -195,7 +195,7 @@ pub unsafe fn SetupCrossContextTest(
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
         ));
-        rt::large!(name, array_i8_30);
+        rt::local!(name, array_i8_30);
         SNPrintF(span_i8::new_i8_30(name), c"realm%d.f".as_ptr(), rt::va!(i));
         Function::SetName(Local_Function::op_arrow(&raw const func), v8_str(array_i8_30::data(name)));
         rt::check!(
@@ -220,19 +220,19 @@ pub unsafe fn IncumbentContextTest_Api(with_api_incumbent: bool) {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
-    let mut contexts = rt::room!(LocalVector_Context);
-    SetupCrossContextTest(&raw mut contexts, isolate, &raw mut expected);
-    let _contexts = rt::guard(&raw mut contexts);
-    let n = LocalVector_Context::size(&raw const contexts) as i32;
+    rt::local!(contexts, LocalVector_Context);
+    SetupCrossContextTest(contexts, isolate, &raw mut expected);
+    let _contexts = rt::guard(contexts);
+    let n = LocalVector_Context::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector_Context::op_index(&raw mut contexts, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let context0 = *LocalVector_Context::op_index(&raw mut contexts, 0);
-        let mut context2 = *LocalVector_Context::op_index(&raw mut contexts, 2);
+        let context = *LocalVector_Context::op_index(contexts, i as usize);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        let context0 = *LocalVector_Context::op_index(contexts, 0);
+        let mut context2 = *LocalVector_Context::op_index(contexts, 2);
         let mut incumbent_scope = optional_BackupIncumbentScope::new();
         let _incumbent_scope = rt::guard(&raw mut incumbent_scope);
         if with_api_incumbent {
@@ -329,20 +329,20 @@ pub unsafe fn TestIncumbentContextTest_Basic1() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
-    let mut contexts = rt::room!(LocalVector_Context);
-    SetupCrossContextTest(&raw mut contexts, isolate, &raw mut expected);
-    let _contexts = rt::guard(&raw mut contexts);
-    let n = LocalVector_Context::size(&raw const contexts) as i32;
+    rt::local!(contexts, LocalVector_Context);
+    SetupCrossContextTest(contexts, isolate, &raw mut expected);
+    let _contexts = rt::guard(contexts);
+    let n = LocalVector_Context::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector_Context::op_index(&raw mut contexts, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let context = *LocalVector_Context::op_index(contexts, i as usize);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // context -> context0.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector_Context::op_index(&raw mut contexts, 0);
+        expected.function_context = *LocalVector_Context::op_index(contexts, 0);
         Run(c"realm0.f()".as_ptr());
         Run(c"realm0.f.call(realm0)".as_ptr());
         Run(c"realm0.f.apply(realm0)".as_ptr());
@@ -384,20 +384,20 @@ pub unsafe fn TestIncumbentContextTest_Basic2() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
-    let mut contexts = rt::room!(LocalVector_Context);
-    SetupCrossContextTest(&raw mut contexts, isolate, &raw mut expected);
-    let _contexts = rt::guard(&raw mut contexts);
-    let n = LocalVector_Context::size(&raw const contexts) as i32;
+    rt::local!(contexts, LocalVector_Context);
+    SetupCrossContextTest(contexts, isolate, &raw mut expected);
+    let _contexts = rt::guard(contexts);
+    let n = LocalVector_Context::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector_Context::op_index(&raw mut contexts, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let context = *LocalVector_Context::op_index(contexts, i as usize);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // context -> context -> context0.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector_Context::op_index(&raw mut contexts, 0);
+        expected.function_context = *LocalVector_Context::op_index(contexts, 0);
         Run(c"call0(realm0.f)".as_ptr());
         Run(c"call0_via_call(realm0.f, realm0)".as_ptr());
         Run(c"call_via_apply(realm0.f, [realm0])".as_ptr());
@@ -441,19 +441,19 @@ pub unsafe fn TestIncumbentContextTest_WithBuiltins3() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
-    let mut contexts = rt::room!(LocalVector_Context);
-    SetupCrossContextTest(&raw mut contexts, isolate, &raw mut expected);
-    let _contexts = rt::guard(&raw mut contexts);
-    let n = LocalVector_Context::size(&raw const contexts) as i32;
+    rt::local!(contexts, LocalVector_Context);
+    SetupCrossContextTest(contexts, isolate, &raw mut expected);
+    let _contexts = rt::guard(contexts);
+    let n = LocalVector_Context::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector_Context::op_index(&raw mut contexts, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let context = *LocalVector_Context::op_index(contexts, i as usize);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // context -> context2 -> context1 -> context.
-        expected.incumbent_context = *LocalVector_Context::op_index(&raw mut contexts, 1);
+        expected.incumbent_context = *LocalVector_Context::op_index(contexts, 1);
         expected.function_context = context;
         Run(c"realm2.call1(realm1.call0, f)".as_ptr());
         Run(c"realm2.call1_via_call(realm1.call0, realm1, f)".as_ptr());
@@ -498,20 +498,20 @@ pub unsafe fn TestIncumbentContextTest_WithBuiltins4() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
-    let mut contexts = rt::room!(LocalVector_Context);
-    SetupCrossContextTest(&raw mut contexts, isolate, &raw mut expected);
-    let _contexts = rt::guard(&raw mut contexts);
-    let n = LocalVector_Context::size(&raw const contexts) as i32;
+    rt::local!(contexts, LocalVector_Context);
+    SetupCrossContextTest(contexts, isolate, &raw mut expected);
+    let _contexts = rt::guard(contexts);
+    let n = LocalVector_Context::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector_Context::op_index(&raw mut contexts, i as usize);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let context = *LocalVector_Context::op_index(contexts, i as usize);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // context -> context0 -> context -> context1.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector_Context::op_index(&raw mut contexts, 1);
+        expected.function_context = *LocalVector_Context::op_index(contexts, 1);
         Run(c"realm0.call1(call0, realm1.f)".as_ptr());
         Run(c"realm0.call1_via_call(call0, undefined, realm1.f)".as_ptr());
         Run(c"realm0.call_via_apply(call0, [realm1.f])".as_ptr());

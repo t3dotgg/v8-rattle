@@ -151,14 +151,14 @@ pub unsafe fn ProcessBacktrace(trace: *const *mut rt::c_void, size: usize, handl
         let _trace_symbols = rt::guard(&raw mut trace_symbols);
         if trace_symbols.to_bool() {
             for i in 0..size {
-                let mut trace_symbol = rt::room!(string);
-                string::ctor_0(&raw mut trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator_i8));
-                let _trace_symbol = rt::guard(&raw mut trace_symbol);
-                DemangleSymbols(&raw mut trace_symbol);
+                rt::local!(trace_symbol, string);
+                string::ctor_0(trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator_i8));
+                let _trace_symbol = rt::guard(trace_symbol);
+                DemangleSymbols(trace_symbol);
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"    ".as_ptr());
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(
                     handler,
-                    string::c_str(&raw const trace_symbol),
+                    string::c_str(trace_symbol),
                 );
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"\n".as_ptr());
             }
@@ -274,7 +274,7 @@ pub unsafe fn StackDumpSignalHandler(signal: i32, info: *mut siginfo_t, void_con
     PrintToStderr(c"\n".as_ptr());
     if *dump_stack_in_signal_handler.p() {
         {
-            rt::large_temp!(t_2, StackTrace);
+            rt::temp!(t_2, StackTrace);
             StackTrace::ctor(t_2.p());
             StackTrace::Print(t_2.live());
         }
@@ -417,7 +417,7 @@ pub unsafe fn WarmUpBacktrace() {
     //             base::(anonymous namespace)::StackDumpSignalHandler
     //             at base/process_util_posix.cc:172
     // #22 <signal handler called>
-    rt::large!(stack_trace, StackTrace);
+    rt::local!(stack_trace, StackTrace);
     StackTrace::ctor(stack_trace);
     let _stack_trace = rt::guard(stack_trace);
 }
@@ -426,7 +426,7 @@ pub unsafe fn EnableInProcessStackDumping() -> bool {
     // When running in an application, our code typically expects SIGPIPE
     // to be ignored.  Therefore, when testing that same code, it should run
     // with SIGPIPE ignored as well.
-    rt::large!(sigpipe_action, sigaction);
+    rt::local!(sigpipe_action, sigaction);
     rt::memset_inline(sigpipe_action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     (*sigpipe_action).__sigaction_handler.sa_handler = rt::c_callback(rt::fn_from_address::<Option<unsafe fn(i32)>>(1));
     sigemptyset(&raw mut (*sigpipe_action).sa_mask);
@@ -434,7 +434,7 @@ pub unsafe fn EnableInProcessStackDumping() -> bool {
         rt::sigaction(13i32, sigpipe_action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
     // Avoid hangs during backtrace initialization, see above.
     WarmUpBacktrace();
-    rt::large!(action, sigaction);
+    rt::local!(action, sigaction);
     rt::memset_inline(action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     // Use SA_ONSTACK so that iff an alternate stack has been registered, the
     // handler will run on that stack instead of the default stack. This can be

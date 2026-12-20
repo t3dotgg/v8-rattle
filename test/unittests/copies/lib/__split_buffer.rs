@@ -66420,18 +66420,18 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                         this as *const __split_buffer_pointer_layout_fc01,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_fc01::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FuzzTest_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FuzzTest_ptr_ptr::new(__split_buffer_pointer_layout_fc01::begin(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     )),
@@ -66439,7 +66439,7 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                 );
                 __split_buffer_pointer_layout_fc01::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fc01,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fc01,
                 );
             }
         }
@@ -66482,18 +66482,18 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                         this as *const __split_buffer_pointer_layout_fc01,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_fc01::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FuzzTest_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FuzzTest_ptr_ptr::new(__split_buffer_pointer_layout_fc01::begin(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     )),
@@ -66501,7 +66501,7 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                 );
                 __split_buffer_pointer_layout_fc01::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fc01,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fc01,
                 );
             }
         }
@@ -66546,18 +66546,18 @@ impl __split_buffer_Input_ptr_0606 {
                         this as *const __split_buffer_pointer_layout_cef7,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_cef7::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Input_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Input_ptr_ptr::new(__split_buffer_pointer_layout_cef7::begin(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     )),
@@ -66565,7 +66565,7 @@ impl __split_buffer_Input_ptr_0606 {
                 );
                 __split_buffer_pointer_layout_cef7::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_cef7,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_cef7,
                 );
             }
         }
@@ -66608,18 +66608,18 @@ impl __split_buffer_Input_ptr_0606 {
                         this as *const __split_buffer_pointer_layout_cef7,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_cef7::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Input_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Input_ptr_ptr::new(__split_buffer_pointer_layout_cef7::begin(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     )),
@@ -66627,7 +66627,7 @@ impl __split_buffer_Input_ptr_0606 {
                 );
                 __split_buffer_pointer_layout_cef7::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_cef7,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_cef7,
                 );
             }
         }
@@ -66672,18 +66672,18 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                         this as *const __split_buffer_pointer_layout_2344,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_2344::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_2344,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6f4c(
-                    &raw mut t,
+                    t,
                     move_iterator_State_ptr_ptr_ptr::new(__split_buffer_pointer_layout_2344::begin(
                         this as *mut __split_buffer_pointer_layout_2344,
                     )),
@@ -66691,7 +66691,7 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                 );
                 __split_buffer_pointer_layout_2344::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_2344,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_2344,
                 );
             }
         }
@@ -66734,18 +66734,18 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                         this as *const __split_buffer_pointer_layout_2344,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_2344::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_2344,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6f4c(
-                    &raw mut t,
+                    t,
                     move_iterator_State_ptr_ptr_ptr::new(__split_buffer_pointer_layout_2344::begin(
                         this as *mut __split_buffer_pointer_layout_2344,
                     )),
@@ -66753,7 +66753,7 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                 );
                 __split_buffer_pointer_layout_2344::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_2344,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_2344,
                 );
             }
         }
@@ -66798,18 +66798,18 @@ impl __split_buffer_Thread_ptr_c500 {
                         this as *const __split_buffer_pointer_layout_f858,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_f858::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_f858,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Thread_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Thread_ptr_ptr::new(__split_buffer_pointer_layout_f858::begin(
                         this as *mut __split_buffer_pointer_layout_f858,
                     )),
@@ -66817,7 +66817,7 @@ impl __split_buffer_Thread_ptr_c500 {
                 );
                 __split_buffer_pointer_layout_f858::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_f858,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_f858,
                 );
             }
         }
@@ -66860,18 +66860,18 @@ impl __split_buffer_Thread_ptr_c500 {
                         this as *const __split_buffer_pointer_layout_f858,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_f858::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_f858,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Thread_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Thread_ptr_ptr::new(__split_buffer_pointer_layout_f858::begin(
                         this as *mut __split_buffer_pointer_layout_f858,
                     )),
@@ -66879,7 +66879,7 @@ impl __split_buffer_Thread_ptr_c500 {
                 );
                 __split_buffer_pointer_layout_f858::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_f858,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_f858,
                 );
             }
         }
@@ -66924,18 +66924,18 @@ impl __split_buffer_a5e9 {
                         this as *const __split_buffer_pointer_layout_e188,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_e188::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_e188,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_4b7f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_bool_ptr_ptr::new(__split_buffer_pointer_layout_e188::begin(
                         this as *mut __split_buffer_pointer_layout_e188,
                     )),
@@ -66943,7 +66943,7 @@ impl __split_buffer_a5e9 {
                 );
                 __split_buffer_pointer_layout_e188::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_e188,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_e188,
                 );
             }
         }
@@ -66986,18 +66986,18 @@ impl __split_buffer_a5e9 {
                         this as *const __split_buffer_pointer_layout_e188,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_e188::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_e188,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_4b7f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_bool_ptr_ptr::new(__split_buffer_pointer_layout_e188::begin(
                         this as *mut __split_buffer_pointer_layout_e188,
                     )),
@@ -67005,7 +67005,7 @@ impl __split_buffer_a5e9 {
                 );
                 __split_buffer_pointer_layout_e188::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_e188,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_e188,
                 );
             }
         }
@@ -67050,18 +67050,18 @@ impl __split_buffer_f77b {
                         this as *const __split_buffer_pointer_layout_3187,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_3187::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_3187,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_f0c9(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_i32_ptr_ptr::new(__split_buffer_pointer_layout_3187::begin(
                         this as *mut __split_buffer_pointer_layout_3187,
                     )),
@@ -67069,7 +67069,7 @@ impl __split_buffer_f77b {
                 );
                 __split_buffer_pointer_layout_3187::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_3187,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_3187,
                 );
             }
         }
@@ -67112,18 +67112,18 @@ impl __split_buffer_f77b {
                         this as *const __split_buffer_pointer_layout_3187,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_3187::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_3187,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_f0c9(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_i32_ptr_ptr::new(__split_buffer_pointer_layout_3187::begin(
                         this as *mut __split_buffer_pointer_layout_3187,
                     )),
@@ -67131,7 +67131,7 @@ impl __split_buffer_f77b {
                 );
                 __split_buffer_pointer_layout_3187::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_3187,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_3187,
                 );
             }
         }
@@ -67176,18 +67176,18 @@ impl __split_buffer_5282 {
                         this as *const __split_buffer_pointer_layout_7878,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_7878::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_7878,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_eba5(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Frag_ptr_ptr::new(__split_buffer_pointer_layout_7878::begin(
                         this as *mut __split_buffer_pointer_layout_7878,
                     )),
@@ -67195,7 +67195,7 @@ impl __split_buffer_5282 {
                 );
                 __split_buffer_pointer_layout_7878::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_7878,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_7878,
                 );
             }
         }
@@ -67238,18 +67238,18 @@ impl __split_buffer_5282 {
                         this as *const __split_buffer_pointer_layout_7878,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_7878::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_7878,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_eba5(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Frag_ptr_ptr::new(__split_buffer_pointer_layout_7878::begin(
                         this as *mut __split_buffer_pointer_layout_7878,
                     )),
@@ -67257,7 +67257,7 @@ impl __split_buffer_5282 {
                 );
                 __split_buffer_pointer_layout_7878::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_7878,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_7878,
                 );
             }
         }
@@ -67302,18 +67302,18 @@ impl __split_buffer_9531 {
                         this as *const __split_buffer_pointer_layout_84e0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_84e0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_7af4(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Info_ptr_ptr_ptr::new(__split_buffer_pointer_layout_84e0::begin(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     )),
@@ -67321,7 +67321,7 @@ impl __split_buffer_9531 {
                 );
                 __split_buffer_pointer_layout_84e0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_84e0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_84e0,
                 );
             }
         }
@@ -67364,18 +67364,18 @@ impl __split_buffer_9531 {
                         this as *const __split_buffer_pointer_layout_84e0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_84e0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_7af4(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Info_ptr_ptr_ptr::new(__split_buffer_pointer_layout_84e0::begin(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     )),
@@ -67383,7 +67383,7 @@ impl __split_buffer_9531 {
                 );
                 __split_buffer_pointer_layout_84e0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_84e0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_84e0,
                 );
             }
         }
@@ -67428,18 +67428,18 @@ impl __split_buffer_9ecf {
                         this as *const __split_buffer_pointer_layout_ae44,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_ae44::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_549f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Regexp_ptr_ptr_ptr::new(__split_buffer_pointer_layout_ae44::begin(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     )),
@@ -67447,7 +67447,7 @@ impl __split_buffer_9ecf {
                 );
                 __split_buffer_pointer_layout_ae44::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_ae44,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_ae44,
                 );
             }
         }
@@ -67490,18 +67490,18 @@ impl __split_buffer_9ecf {
                         this as *const __split_buffer_pointer_layout_ae44,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_ae44::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_549f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Regexp_ptr_ptr_ptr::new(__split_buffer_pointer_layout_ae44::begin(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     )),
@@ -67509,7 +67509,7 @@ impl __split_buffer_9ecf {
                 );
                 __split_buffer_pointer_layout_ae44::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_ae44,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_ae44,
                 );
             }
         }
@@ -67557,18 +67557,18 @@ impl __split_buffer_e804 {
                         this as *const __split_buffer_pointer_layout_fbea,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_fbea::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_e79d(
-                    &raw mut t,
+                    t,
                     move_iterator_FrameStateDescriptor_ptr_ptr_ptr::new(__split_buffer_pointer_layout_fbea::begin(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     )),
@@ -67576,7 +67576,7 @@ impl __split_buffer_e804 {
                 );
                 __split_buffer_pointer_layout_fbea::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fbea,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fbea,
                 );
             }
         }
@@ -67622,18 +67622,18 @@ impl __split_buffer_e804 {
                         this as *const __split_buffer_pointer_layout_fbea,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_fbea::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_e79d(
-                    &raw mut t,
+                    t,
                     move_iterator_FrameStateDescriptor_ptr_ptr_ptr::new(__split_buffer_pointer_layout_fbea::begin(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     )),
@@ -67641,7 +67641,7 @@ impl __split_buffer_e804 {
                 );
                 __split_buffer_pointer_layout_fbea::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fbea,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fbea,
                 );
             }
         }
@@ -67686,18 +67686,18 @@ impl __split_buffer_30b5 {
                         this as *const __split_buffer_pointer_layout_c7ef,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_c7ef::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6ad2(
-                    &raw mut t,
+                    t,
                     move_iterator_Instruction_ptr_ptr_ptr::new(__split_buffer_pointer_layout_c7ef::begin(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     )),
@@ -67705,7 +67705,7 @@ impl __split_buffer_30b5 {
                 );
                 __split_buffer_pointer_layout_c7ef::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_c7ef,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_c7ef,
                 );
             }
         }
@@ -67748,18 +67748,18 @@ impl __split_buffer_30b5 {
                         this as *const __split_buffer_pointer_layout_c7ef,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_c7ef::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6ad2(
-                    &raw mut t,
+                    t,
                     move_iterator_Instruction_ptr_ptr_ptr::new(__split_buffer_pointer_layout_c7ef::begin(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     )),
@@ -67767,7 +67767,7 @@ impl __split_buffer_30b5 {
                 );
                 __split_buffer_pointer_layout_c7ef::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_c7ef,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_c7ef,
                 );
             }
         }
@@ -67815,18 +67815,18 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                         this as *const __split_buffer_pointer_layout_b24e,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_b24e::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_39f6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_736d4::new(__split_buffer_pointer_layout_b24e::begin(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     )),
@@ -67834,7 +67834,7 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                 );
                 __split_buffer_pointer_layout_b24e::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_b24e,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_b24e,
                 );
             }
         }
@@ -67880,18 +67880,18 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                         this as *const __split_buffer_pointer_layout_b24e,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_b24e::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_39f6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_736d4::new(__split_buffer_pointer_layout_b24e::begin(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     )),
@@ -67899,7 +67899,7 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                 );
                 __split_buffer_pointer_layout_b24e::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_b24e,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_b24e,
                 );
             }
         }
@@ -67947,18 +67947,18 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                         this as *const __split_buffer_pointer_layout_daee,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_daee::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_daee,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_55b6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_360d7::new(__split_buffer_pointer_layout_daee::begin(
                         this as *mut __split_buffer_pointer_layout_daee,
                     )),
@@ -67966,7 +67966,7 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                 );
                 __split_buffer_pointer_layout_daee::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_daee,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_daee,
                 );
             }
         }
@@ -68012,18 +68012,18 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                         this as *const __split_buffer_pointer_layout_daee,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_daee::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_daee,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_55b6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_360d7::new(__split_buffer_pointer_layout_daee::begin(
                         this as *mut __split_buffer_pointer_layout_daee,
                     )),
@@ -68031,7 +68031,7 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                 );
                 __split_buffer_pointer_layout_daee::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_daee,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_daee,
                 );
             }
         }
@@ -68079,18 +68079,18 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                         this as *const __split_buffer_pointer_layout_a6c0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_a6c0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_78e7(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_80491::new(__split_buffer_pointer_layout_a6c0::begin(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     )),
@@ -68098,7 +68098,7 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                 );
                 __split_buffer_pointer_layout_a6c0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_a6c0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_a6c0,
                 );
             }
         }
@@ -68141,18 +68141,18 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                         this as *const __split_buffer_pointer_layout_a6c0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_a6c0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_78e7(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_80491::new(__split_buffer_pointer_layout_a6c0::begin(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     )),
@@ -68160,7 +68160,7 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                 );
                 __split_buffer_pointer_layout_a6c0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_a6c0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_a6c0,
                 );
             }
         }
@@ -68205,18 +68205,18 @@ impl __split_buffer_0eb8 {
                         this as *const __split_buffer_pointer_layout_0d72,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_0d72::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_8998(
-                    &raw mut t,
+                    t,
                     move_iterator_2a0b::new(__split_buffer_pointer_layout_0d72::begin(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     )),
@@ -68224,7 +68224,7 @@ impl __split_buffer_0eb8 {
                 );
                 __split_buffer_pointer_layout_0d72::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_0d72,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_0d72,
                 );
             }
         }
@@ -68267,18 +68267,18 @@ impl __split_buffer_0eb8 {
                         this as *const __split_buffer_pointer_layout_0d72,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_0d72::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_8998(
-                    &raw mut t,
+                    t,
                     move_iterator_2a0b::new(__split_buffer_pointer_layout_0d72::begin(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     )),
@@ -68286,7 +68286,7 @@ impl __split_buffer_0eb8 {
                 );
                 __split_buffer_pointer_layout_0d72::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_0d72,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_0d72,
                 );
             }
         }
@@ -68331,18 +68331,18 @@ impl __split_buffer_365d {
                         this as *const __split_buffer_pointer_layout_9c7c,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_9c7c::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_b350(
-                    &raw mut t,
+                    t,
                     move_iterator_bfe2::new(__split_buffer_pointer_layout_9c7c::begin(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     )),
@@ -68350,7 +68350,7 @@ impl __split_buffer_365d {
                 );
                 __split_buffer_pointer_layout_9c7c::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_9c7c,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_9c7c,
                 );
             }
         }
@@ -68396,18 +68396,18 @@ impl __split_buffer_365d {
                         this as *const __split_buffer_pointer_layout_9c7c,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_9c7c::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_b350(
-                    &raw mut t,
+                    t,
                     move_iterator_bfe2::new(__split_buffer_pointer_layout_9c7c::begin(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     )),
@@ -68415,7 +68415,7 @@ impl __split_buffer_365d {
                 );
                 __split_buffer_pointer_layout_9c7c::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_9c7c,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_9c7c,
                 );
             }
         }
@@ -68460,18 +68460,18 @@ impl __split_buffer_9bdb {
                         this as *const __split_buffer_pointer_layout_4cc0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_4cc0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_3048(
-                    &raw mut t,
+                    t,
                     move_iterator_ba83::new(__split_buffer_pointer_layout_4cc0::begin(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     )),
@@ -68479,7 +68479,7 @@ impl __split_buffer_9bdb {
                 );
                 __split_buffer_pointer_layout_4cc0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_4cc0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_4cc0,
                 );
             }
         }
@@ -68522,18 +68522,18 @@ impl __split_buffer_9bdb {
                         this as *const __split_buffer_pointer_layout_4cc0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c.wrapping_add(3) / 4,
                     *__split_buffer_pointer_layout_4cc0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_3048(
-                    &raw mut t,
+                    t,
                     move_iterator_ba83::new(__split_buffer_pointer_layout_4cc0::begin(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     )),
@@ -68541,7 +68541,7 @@ impl __split_buffer_9bdb {
                 );
                 __split_buffer_pointer_layout_4cc0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_4cc0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_4cc0,
                 );
             }
         }
@@ -68586,16 +68586,16 @@ impl __split_buffer_Value_cf02 {
                         this as *const __split_buffer_size_layout_1a1e,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_1a1e::__get_allocator(this as *mut __split_buffer_size_layout_1a1e),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Value_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Value_ptr::new(__split_buffer_size_layout_1a1e::begin(
                         this as *mut __split_buffer_size_layout_1a1e,
                     )),
@@ -68603,7 +68603,7 @@ impl __split_buffer_Value_cf02 {
                 );
                 __split_buffer_size_layout_1a1e::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_1a1e,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_1a1e,
                 );
             }
         }
@@ -68646,18 +68646,18 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                         this as *const __split_buffer_pointer_layout_fc01,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_fc01::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FuzzTest_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FuzzTest_ptr_ptr::new(__split_buffer_pointer_layout_fc01::begin(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     )),
@@ -68665,7 +68665,7 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                 );
                 __split_buffer_pointer_layout_fc01::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fc01,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fc01,
                 );
             }
         }
@@ -68706,18 +68706,18 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                         this as *const __split_buffer_pointer_layout_fc01,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_fc01::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FuzzTest_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FuzzTest_ptr_ptr::new(__split_buffer_pointer_layout_fc01::begin(
                         this as *mut __split_buffer_pointer_layout_fc01,
                     )),
@@ -68725,7 +68725,7 @@ impl __split_buffer_FuzzTest_ptr_7525 {
                 );
                 __split_buffer_pointer_layout_fc01::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fc01,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fc01,
                 );
             }
         }
@@ -68768,18 +68768,18 @@ impl __split_buffer_Input_ptr_0606 {
                         this as *const __split_buffer_pointer_layout_cef7,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_cef7::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Input_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Input_ptr_ptr::new(__split_buffer_pointer_layout_cef7::begin(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     )),
@@ -68787,7 +68787,7 @@ impl __split_buffer_Input_ptr_0606 {
                 );
                 __split_buffer_pointer_layout_cef7::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_cef7,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_cef7,
                 );
             }
         }
@@ -68828,18 +68828,18 @@ impl __split_buffer_Input_ptr_0606 {
                         this as *const __split_buffer_pointer_layout_cef7,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_cef7::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Input_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Input_ptr_ptr::new(__split_buffer_pointer_layout_cef7::begin(
                         this as *mut __split_buffer_pointer_layout_cef7,
                     )),
@@ -68847,7 +68847,7 @@ impl __split_buffer_Input_ptr_0606 {
                 );
                 __split_buffer_pointer_layout_cef7::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_cef7,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_cef7,
                 );
             }
         }
@@ -68889,16 +68889,16 @@ impl __split_buffer_i32_263d {
                         this as *const __split_buffer_size_layout_409a,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_409a::__get_allocator(this as *mut __split_buffer_size_layout_409a),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_i32_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_i32_ptr::new(__split_buffer_size_layout_409a::begin(
                         this as *mut __split_buffer_size_layout_409a,
                     )),
@@ -68906,7 +68906,7 @@ impl __split_buffer_i32_263d {
                 );
                 __split_buffer_size_layout_409a::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_409a,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_409a,
                 );
             }
         }
@@ -68949,18 +68949,18 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                         this as *const __split_buffer_pointer_layout_2344,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_2344::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_2344,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6f4c(
-                    &raw mut t,
+                    t,
                     move_iterator_State_ptr_ptr_ptr::new(__split_buffer_pointer_layout_2344::begin(
                         this as *mut __split_buffer_pointer_layout_2344,
                     )),
@@ -68968,7 +68968,7 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                 );
                 __split_buffer_pointer_layout_2344::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_2344,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_2344,
                 );
             }
         }
@@ -69009,18 +69009,18 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                         this as *const __split_buffer_pointer_layout_2344,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_2344::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_2344,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6f4c(
-                    &raw mut t,
+                    t,
                     move_iterator_State_ptr_ptr_ptr::new(__split_buffer_pointer_layout_2344::begin(
                         this as *mut __split_buffer_pointer_layout_2344,
                     )),
@@ -69028,7 +69028,7 @@ impl __split_buffer_State_ptr_ptr_ad53 {
                 );
                 __split_buffer_pointer_layout_2344::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_2344,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_2344,
                 );
             }
         }
@@ -69071,18 +69071,18 @@ impl __split_buffer_Thread_ptr_c500 {
                         this as *const __split_buffer_pointer_layout_f858,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_f858::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_f858,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Thread_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Thread_ptr_ptr::new(__split_buffer_pointer_layout_f858::begin(
                         this as *mut __split_buffer_pointer_layout_f858,
                     )),
@@ -69090,7 +69090,7 @@ impl __split_buffer_Thread_ptr_c500 {
                 );
                 __split_buffer_pointer_layout_f858::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_f858,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_f858,
                 );
             }
         }
@@ -69131,18 +69131,18 @@ impl __split_buffer_Thread_ptr_c500 {
                         this as *const __split_buffer_pointer_layout_f858,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_f858::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_f858,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Thread_ptr_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Thread_ptr_ptr::new(__split_buffer_pointer_layout_f858::begin(
                         this as *mut __split_buffer_pointer_layout_f858,
                     )),
@@ -69150,7 +69150,7 @@ impl __split_buffer_Thread_ptr_c500 {
                 );
                 __split_buffer_pointer_layout_f858::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_f858,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_f858,
                 );
             }
         }
@@ -69193,18 +69193,18 @@ impl __split_buffer_a5e9 {
                         this as *const __split_buffer_pointer_layout_e188,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_e188::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_e188,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_4b7f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_bool_ptr_ptr::new(__split_buffer_pointer_layout_e188::begin(
                         this as *mut __split_buffer_pointer_layout_e188,
                     )),
@@ -69212,7 +69212,7 @@ impl __split_buffer_a5e9 {
                 );
                 __split_buffer_pointer_layout_e188::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_e188,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_e188,
                 );
             }
         }
@@ -69253,18 +69253,18 @@ impl __split_buffer_a5e9 {
                         this as *const __split_buffer_pointer_layout_e188,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_e188::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_e188,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_4b7f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_bool_ptr_ptr::new(__split_buffer_pointer_layout_e188::begin(
                         this as *mut __split_buffer_pointer_layout_e188,
                     )),
@@ -69272,7 +69272,7 @@ impl __split_buffer_a5e9 {
                 );
                 __split_buffer_pointer_layout_e188::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_e188,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_e188,
                 );
             }
         }
@@ -69315,18 +69315,18 @@ impl __split_buffer_f77b {
                         this as *const __split_buffer_pointer_layout_3187,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_3187::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_3187,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_f0c9(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_i32_ptr_ptr::new(__split_buffer_pointer_layout_3187::begin(
                         this as *mut __split_buffer_pointer_layout_3187,
                     )),
@@ -69334,7 +69334,7 @@ impl __split_buffer_f77b {
                 );
                 __split_buffer_pointer_layout_3187::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_3187,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_3187,
                 );
             }
         }
@@ -69375,18 +69375,18 @@ impl __split_buffer_f77b {
                         this as *const __split_buffer_pointer_layout_3187,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_3187::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_3187,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_f0c9(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_i32_ptr_ptr::new(__split_buffer_pointer_layout_3187::begin(
                         this as *mut __split_buffer_pointer_layout_3187,
                     )),
@@ -69394,7 +69394,7 @@ impl __split_buffer_f77b {
                 );
                 __split_buffer_pointer_layout_3187::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_3187,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_3187,
                 );
             }
         }
@@ -69437,18 +69437,18 @@ impl __split_buffer_5282 {
                         this as *const __split_buffer_pointer_layout_7878,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_7878::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_7878,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_eba5(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Frag_ptr_ptr::new(__split_buffer_pointer_layout_7878::begin(
                         this as *mut __split_buffer_pointer_layout_7878,
                     )),
@@ -69456,7 +69456,7 @@ impl __split_buffer_5282 {
                 );
                 __split_buffer_pointer_layout_7878::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_7878,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_7878,
                 );
             }
         }
@@ -69497,18 +69497,18 @@ impl __split_buffer_5282 {
                         this as *const __split_buffer_pointer_layout_7878,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_7878::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_7878,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_eba5(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Frag_ptr_ptr::new(__split_buffer_pointer_layout_7878::begin(
                         this as *mut __split_buffer_pointer_layout_7878,
                     )),
@@ -69516,7 +69516,7 @@ impl __split_buffer_5282 {
                 );
                 __split_buffer_pointer_layout_7878::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_7878,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_7878,
                 );
             }
         }
@@ -69559,18 +69559,18 @@ impl __split_buffer_9531 {
                         this as *const __split_buffer_pointer_layout_84e0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_84e0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_7af4(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Info_ptr_ptr_ptr::new(__split_buffer_pointer_layout_84e0::begin(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     )),
@@ -69578,7 +69578,7 @@ impl __split_buffer_9531 {
                 );
                 __split_buffer_pointer_layout_84e0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_84e0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_84e0,
                 );
             }
         }
@@ -69619,18 +69619,18 @@ impl __split_buffer_9531 {
                         this as *const __split_buffer_pointer_layout_84e0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_84e0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_7af4(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Info_ptr_ptr_ptr::new(__split_buffer_pointer_layout_84e0::begin(
                         this as *mut __split_buffer_pointer_layout_84e0,
                     )),
@@ -69638,7 +69638,7 @@ impl __split_buffer_9531 {
                 );
                 __split_buffer_pointer_layout_84e0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_84e0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_84e0,
                 );
             }
         }
@@ -69681,18 +69681,18 @@ impl __split_buffer_9ecf {
                         this as *const __split_buffer_pointer_layout_ae44,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_ae44::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_549f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Regexp_ptr_ptr_ptr::new(__split_buffer_pointer_layout_ae44::begin(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     )),
@@ -69700,7 +69700,7 @@ impl __split_buffer_9ecf {
                 );
                 __split_buffer_pointer_layout_ae44::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_ae44,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_ae44,
                 );
             }
         }
@@ -69741,18 +69741,18 @@ impl __split_buffer_9ecf {
                         this as *const __split_buffer_pointer_layout_ae44,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_ae44::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_549f(
-                    &raw mut t,
+                    t,
                     move_iterator_WalkState_Regexp_ptr_ptr_ptr::new(__split_buffer_pointer_layout_ae44::begin(
                         this as *mut __split_buffer_pointer_layout_ae44,
                     )),
@@ -69760,7 +69760,7 @@ impl __split_buffer_9ecf {
                 );
                 __split_buffer_pointer_layout_ae44::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_ae44,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_ae44,
                 );
             }
         }
@@ -69802,16 +69802,16 @@ impl __split_buffer_u8_allocator_u8_5b3f {
                         this as *const __split_buffer_size_layout_0a93,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_0a93::__get_allocator(this as *mut __split_buffer_size_layout_0a93),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_u8_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_u8_ptr::new(__split_buffer_size_layout_0a93::begin(
                         this as *mut __split_buffer_size_layout_0a93,
                     )),
@@ -69819,7 +69819,7 @@ impl __split_buffer_u8_allocator_u8_5b3f {
                 );
                 __split_buffer_size_layout_0a93::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_0a93,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_0a93,
                 );
             }
         }
@@ -69859,16 +69859,16 @@ impl __split_buffer_u8_allocator_u8_5b3f {
                         this as *const __split_buffer_size_layout_0a93,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_0a93::__get_allocator(this as *mut __split_buffer_size_layout_0a93),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_u8_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_u8_ptr::new(__split_buffer_size_layout_0a93::begin(
                         this as *mut __split_buffer_size_layout_0a93,
                     )),
@@ -69876,7 +69876,7 @@ impl __split_buffer_u8_allocator_u8_5b3f {
                 );
                 __split_buffer_size_layout_0a93::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_0a93,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_0a93,
                 );
             }
         }
@@ -69918,16 +69918,16 @@ impl __split_buffer_u16_4e0e {
                         this as *const __split_buffer_size_layout_f5d6,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_f5d6::__get_allocator(this as *mut __split_buffer_size_layout_f5d6),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_u16_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_u16_ptr::new(__split_buffer_size_layout_f5d6::begin(
                         this as *mut __split_buffer_size_layout_f5d6,
                     )),
@@ -69935,7 +69935,7 @@ impl __split_buffer_u16_4e0e {
                 );
                 __split_buffer_size_layout_f5d6::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_f5d6,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_f5d6,
                 );
             }
         }
@@ -69975,16 +69975,16 @@ impl __split_buffer_u16_4e0e {
                         this as *const __split_buffer_size_layout_f5d6,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_f5d6::__get_allocator(this as *mut __split_buffer_size_layout_f5d6),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_u16_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_u16_ptr::new(__split_buffer_size_layout_f5d6::begin(
                         this as *mut __split_buffer_size_layout_f5d6,
                     )),
@@ -69992,7 +69992,7 @@ impl __split_buffer_u16_4e0e {
                 );
                 __split_buffer_size_layout_f5d6::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_f5d6,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_f5d6,
                 );
             }
         }
@@ -70034,16 +70034,16 @@ impl __split_buffer_DriverActionSpec_4953 {
                         this as *const __split_buffer_size_layout_1395,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_1395::__get_allocator(this as *mut __split_buffer_size_layout_1395),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_bdf1(
-                    &raw mut t,
+                    t,
                     move_iterator_DriverActionSpec_ptr::new(__split_buffer_size_layout_1395::begin(
                         this as *mut __split_buffer_size_layout_1395,
                     )),
@@ -70051,7 +70051,7 @@ impl __split_buffer_DriverActionSpec_4953 {
                 );
                 __split_buffer_size_layout_1395::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_1395,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_1395,
                 );
             }
         }
@@ -70093,16 +70093,16 @@ impl __split_buffer_EdgeSpec_a423 {
                         this as *const __split_buffer_size_layout_7dc2,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_7dc2::__get_allocator(this as *mut __split_buffer_size_layout_7dc2),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_EdgeSpec_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_EdgeSpec_ptr::new(__split_buffer_size_layout_7dc2::begin(
                         this as *mut __split_buffer_size_layout_7dc2,
                     )),
@@ -70110,7 +70110,7 @@ impl __split_buffer_EdgeSpec_a423 {
                 );
                 __split_buffer_size_layout_7dc2::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_7dc2,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_7dc2,
                 );
             }
         }
@@ -70152,16 +70152,16 @@ impl __split_buffer_SourceModuleSpec_ebf9 {
                         this as *const __split_buffer_size_layout_745d,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_745d::__get_allocator(this as *mut __split_buffer_size_layout_745d),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_95fb(
-                    &raw mut t,
+                    t,
                     move_iterator_SourceModuleSpec_ptr::new(__split_buffer_size_layout_745d::begin(
                         this as *mut __split_buffer_size_layout_745d,
                     )),
@@ -70169,7 +70169,7 @@ impl __split_buffer_SourceModuleSpec_ebf9 {
                 );
                 __split_buffer_size_layout_745d::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_745d,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_745d,
                 );
             }
         }
@@ -70211,16 +70211,16 @@ impl __split_buffer_StmtSpec_df92 {
                         this as *const __split_buffer_size_layout_1bad,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_1bad::__get_allocator(this as *mut __split_buffer_size_layout_1bad),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_StmtSpec_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_StmtSpec_ptr::new(__split_buffer_size_layout_1bad::begin(
                         this as *mut __split_buffer_size_layout_1bad,
                     )),
@@ -70228,7 +70228,7 @@ impl __split_buffer_StmtSpec_df92 {
                 );
                 __split_buffer_size_layout_1bad::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_1bad,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_1bad,
                 );
             }
         }
@@ -70270,16 +70270,16 @@ impl __split_buffer_ec4f {
                         this as *const __split_buffer_size_layout_2d51,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_2d51::__get_allocator(this as *mut __split_buffer_size_layout_2d51),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_bcc6(
-                    &raw mut t,
+                    t,
                     move_iterator_SyntheticModuleKind_ptr::new(__split_buffer_size_layout_2d51::begin(
                         this as *mut __split_buffer_size_layout_2d51,
                     )),
@@ -70287,7 +70287,7 @@ impl __split_buffer_ec4f {
                 );
                 __split_buffer_size_layout_2d51::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_2d51,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_2d51,
                 );
             }
         }
@@ -70333,18 +70333,18 @@ impl __split_buffer_e804 {
                         this as *const __split_buffer_pointer_layout_fbea,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_fbea::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_e79d(
-                    &raw mut t,
+                    t,
                     move_iterator_FrameStateDescriptor_ptr_ptr_ptr::new(__split_buffer_pointer_layout_fbea::begin(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     )),
@@ -70352,7 +70352,7 @@ impl __split_buffer_e804 {
                 );
                 __split_buffer_pointer_layout_fbea::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fbea,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fbea,
                 );
             }
         }
@@ -70396,18 +70396,18 @@ impl __split_buffer_e804 {
                         this as *const __split_buffer_pointer_layout_fbea,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_fbea::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_e79d(
-                    &raw mut t,
+                    t,
                     move_iterator_FrameStateDescriptor_ptr_ptr_ptr::new(__split_buffer_pointer_layout_fbea::begin(
                         this as *mut __split_buffer_pointer_layout_fbea,
                     )),
@@ -70415,7 +70415,7 @@ impl __split_buffer_e804 {
                 );
                 __split_buffer_pointer_layout_fbea::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_fbea,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_fbea,
                 );
             }
         }
@@ -70458,18 +70458,18 @@ impl __split_buffer_30b5 {
                         this as *const __split_buffer_pointer_layout_c7ef,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_c7ef::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6ad2(
-                    &raw mut t,
+                    t,
                     move_iterator_Instruction_ptr_ptr_ptr::new(__split_buffer_pointer_layout_c7ef::begin(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     )),
@@ -70477,7 +70477,7 @@ impl __split_buffer_30b5 {
                 );
                 __split_buffer_pointer_layout_c7ef::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_c7ef,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_c7ef,
                 );
             }
         }
@@ -70518,18 +70518,18 @@ impl __split_buffer_30b5 {
                         this as *const __split_buffer_pointer_layout_c7ef,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_c7ef::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_6ad2(
-                    &raw mut t,
+                    t,
                     move_iterator_Instruction_ptr_ptr_ptr::new(__split_buffer_pointer_layout_c7ef::begin(
                         this as *mut __split_buffer_pointer_layout_c7ef,
                     )),
@@ -70537,7 +70537,7 @@ impl __split_buffer_30b5 {
                 );
                 __split_buffer_pointer_layout_c7ef::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_c7ef,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_c7ef,
                 );
             }
         }
@@ -70583,18 +70583,18 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                         this as *const __split_buffer_pointer_layout_b24e,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_b24e::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_39f6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_736d4::new(__split_buffer_pointer_layout_b24e::begin(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     )),
@@ -70602,7 +70602,7 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                 );
                 __split_buffer_pointer_layout_b24e::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_b24e,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_b24e,
                 );
             }
         }
@@ -70646,18 +70646,18 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                         this as *const __split_buffer_pointer_layout_b24e,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_b24e::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_39f6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_736d4::new(__split_buffer_pointer_layout_b24e::begin(
                         this as *mut __split_buffer_pointer_layout_b24e,
                     )),
@@ -70665,7 +70665,7 @@ impl __split_buffer_SnapshotData_ptr_2d31 {
                 );
                 __split_buffer_pointer_layout_b24e::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_b24e,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_b24e,
                 );
             }
         }
@@ -70711,18 +70711,18 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                         this as *const __split_buffer_pointer_layout_daee,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_daee::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_daee,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_55b6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_360d7::new(__split_buffer_pointer_layout_daee::begin(
                         this as *mut __split_buffer_pointer_layout_daee,
                     )),
@@ -70730,7 +70730,7 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                 );
                 __split_buffer_pointer_layout_daee::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_daee,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_daee,
                 );
             }
         }
@@ -70774,18 +70774,18 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                         this as *const __split_buffer_pointer_layout_daee,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_daee::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_daee,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_55b6(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_360d7::new(__split_buffer_pointer_layout_daee::begin(
                         this as *mut __split_buffer_pointer_layout_daee,
                     )),
@@ -70793,7 +70793,7 @@ impl __split_buffer_SnapshotData_ptr_a65f {
                 );
                 __split_buffer_pointer_layout_daee::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_daee,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_daee,
                 );
             }
         }
@@ -70836,18 +70836,18 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                         this as *const __split_buffer_pointer_layout_a6c0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_a6c0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_78e7(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_80491::new(__split_buffer_pointer_layout_a6c0::begin(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     )),
@@ -70855,7 +70855,7 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                 );
                 __split_buffer_pointer_layout_a6c0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_a6c0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_a6c0,
                 );
             }
         }
@@ -70896,18 +70896,18 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                         this as *const __split_buffer_pointer_layout_a6c0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_a6c0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_78e7(
-                    &raw mut t,
+                    t,
                     __Cr_move_iterator_SnapshotData_ptr_ptr_80491::new(__split_buffer_pointer_layout_a6c0::begin(
                         this as *mut __split_buffer_pointer_layout_a6c0,
                     )),
@@ -70915,7 +70915,7 @@ impl __split_buffer_SnapshotData_ptr_c39b {
                 );
                 __split_buffer_pointer_layout_a6c0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_a6c0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_a6c0,
                 );
             }
         }
@@ -70958,18 +70958,18 @@ impl __split_buffer_0eb8 {
                         this as *const __split_buffer_pointer_layout_0d72,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_0d72::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_8998(
-                    &raw mut t,
+                    t,
                     move_iterator_2a0b::new(__split_buffer_pointer_layout_0d72::begin(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     )),
@@ -70977,7 +70977,7 @@ impl __split_buffer_0eb8 {
                 );
                 __split_buffer_pointer_layout_0d72::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_0d72,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_0d72,
                 );
             }
         }
@@ -71018,18 +71018,18 @@ impl __split_buffer_0eb8 {
                         this as *const __split_buffer_pointer_layout_0d72,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_0d72::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_8998(
-                    &raw mut t,
+                    t,
                     move_iterator_2a0b::new(__split_buffer_pointer_layout_0d72::begin(
                         this as *mut __split_buffer_pointer_layout_0d72,
                     )),
@@ -71037,7 +71037,7 @@ impl __split_buffer_0eb8 {
                 );
                 __split_buffer_pointer_layout_0d72::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_0d72,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_0d72,
                 );
             }
         }
@@ -71080,18 +71080,18 @@ impl __split_buffer_365d {
                         this as *const __split_buffer_pointer_layout_9c7c,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_9c7c::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_b350(
-                    &raw mut t,
+                    t,
                     move_iterator_bfe2::new(__split_buffer_pointer_layout_9c7c::begin(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     )),
@@ -71099,7 +71099,7 @@ impl __split_buffer_365d {
                 );
                 __split_buffer_pointer_layout_9c7c::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_9c7c,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_9c7c,
                 );
             }
         }
@@ -71143,18 +71143,18 @@ impl __split_buffer_365d {
                         this as *const __split_buffer_pointer_layout_9c7c,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_9c7c::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_b350(
-                    &raw mut t,
+                    t,
                     move_iterator_bfe2::new(__split_buffer_pointer_layout_9c7c::begin(
                         this as *mut __split_buffer_pointer_layout_9c7c,
                     )),
@@ -71162,7 +71162,7 @@ impl __split_buffer_365d {
                 );
                 __split_buffer_pointer_layout_9c7c::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_9c7c,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_9c7c,
                 );
             }
         }
@@ -71205,18 +71205,18 @@ impl __split_buffer_9bdb {
                         this as *const __split_buffer_pointer_layout_4cc0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_4cc0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_3048(
-                    &raw mut t,
+                    t,
                     move_iterator_ba83::new(__split_buffer_pointer_layout_4cc0::begin(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     )),
@@ -71224,7 +71224,7 @@ impl __split_buffer_9bdb {
                 );
                 __split_buffer_pointer_layout_4cc0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_4cc0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_4cc0,
                 );
             }
         }
@@ -71265,18 +71265,18 @@ impl __split_buffer_9bdb {
                         this as *const __split_buffer_pointer_layout_4cc0,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_pointer_layout_4cc0::__get_allocator(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     ),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_3048(
-                    &raw mut t,
+                    t,
                     move_iterator_ba83::new(__split_buffer_pointer_layout_4cc0::begin(
                         this as *mut __split_buffer_pointer_layout_4cc0,
                     )),
@@ -71284,7 +71284,7 @@ impl __split_buffer_9bdb {
                 );
                 __split_buffer_pointer_layout_4cc0::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout_4cc0,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_pointer_layout_4cc0,
                 );
             }
         }
@@ -71326,16 +71326,16 @@ impl __split_buffer_FuzzBinopOp_7e6b {
                         this as *const __split_buffer_size_layout_227f,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_227f::__get_allocator(this as *mut __split_buffer_size_layout_227f),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FuzzBinopOp_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FuzzBinopOp_ptr::new(__split_buffer_size_layout_227f::begin(
                         this as *mut __split_buffer_size_layout_227f,
                     )),
@@ -71343,7 +71343,7 @@ impl __split_buffer_FuzzBinopOp_7e6b {
                 );
                 __split_buffer_size_layout_227f::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_227f,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_227f,
                 );
             }
         }
@@ -71385,16 +71385,16 @@ impl __split_buffer_FieldType_db25 {
                         this as *const __split_buffer_size_layout_acc1,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_acc1::__get_allocator(this as *mut __split_buffer_size_layout_acc1),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_FieldType_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_FieldType_ptr::new(__split_buffer_size_layout_acc1::begin(
                         this as *mut __split_buffer_size_layout_acc1,
                     )),
@@ -71402,7 +71402,7 @@ impl __split_buffer_FieldType_db25 {
                 );
                 __split_buffer_size_layout_acc1::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_acc1,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_acc1,
                 );
             }
         }
@@ -71444,16 +71444,16 @@ impl __split_buffer_Module_6210 {
                         this as *const __split_buffer_size_layout_7fc1,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_7fc1::__get_allocator(this as *mut __split_buffer_size_layout_7fc1),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_Module_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_Module_ptr::new(__split_buffer_size_layout_7fc1::begin(
                         this as *mut __split_buffer_size_layout_7fc1,
                     )),
@@ -71461,7 +71461,7 @@ impl __split_buffer_Module_6210 {
                 );
                 __split_buffer_size_layout_7fc1::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_7fc1,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_7fc1,
                 );
             }
         }
@@ -71503,16 +71503,16 @@ impl __split_buffer_RecursionGroup_aaa8 {
                         this as *const __split_buffer_size_layout_79ff,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_79ff::__get_allocator(this as *mut __split_buffer_size_layout_79ff),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_a4d1(
-                    &raw mut t,
+                    t,
                     move_iterator_RecursionGroup_ptr::new(__split_buffer_size_layout_79ff::begin(
                         this as *mut __split_buffer_size_layout_79ff,
                     )),
@@ -71520,7 +71520,7 @@ impl __split_buffer_RecursionGroup_aaa8 {
                 );
                 __split_buffer_size_layout_79ff::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_79ff,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_79ff,
                 );
             }
         }
@@ -71562,16 +71562,16 @@ impl __split_buffer_SubType_0904 {
                         this as *const __split_buffer_size_layout_0fa5,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_0fa5::__get_allocator(this as *mut __split_buffer_size_layout_0fa5),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_SubType_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_SubType_ptr::new(__split_buffer_size_layout_0fa5::begin(
                         this as *mut __split_buffer_size_layout_0fa5,
                     )),
@@ -71579,7 +71579,7 @@ impl __split_buffer_SubType_0904 {
                 );
                 __split_buffer_size_layout_0fa5::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_0fa5,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_0fa5,
                 );
             }
         }
@@ -71621,16 +71621,16 @@ impl __split_buffer_ValType_7f4e {
                         this as *const __split_buffer_size_layout_6751,
                     ))
                     .max(1);
-                let mut t = rt::room!(Self);
+                rt::local!(t, Self);
                 Self::ctor(
-                    &raw mut t,
+                    t,
                     c,
                     c / 4,
                     *__split_buffer_size_layout_6751::__get_allocator(this as *mut __split_buffer_size_layout_6751),
                 );
-                let ___t = rt::guard(&raw mut t);
+                let ___t = rt::guard(t);
                 Self::__construct_at_end_move_iterator_ValType_ptr_0(
-                    &raw mut t,
+                    t,
                     move_iterator_ValType_ptr::new(__split_buffer_size_layout_6751::begin(
                         this as *mut __split_buffer_size_layout_6751,
                     )),
@@ -71638,7 +71638,7 @@ impl __split_buffer_ValType_7f4e {
                 );
                 __split_buffer_size_layout_6751::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_6751,
-                    &raw mut t.base,
+                    t as *mut __split_buffer_size_layout_6751,
                 );
             }
         }

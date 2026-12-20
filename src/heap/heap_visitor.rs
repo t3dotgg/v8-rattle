@@ -275,7 +275,7 @@ use crate::src::objects::tagged_field::TaggedMember_Object;
 use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
 use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases};
 use crate::src::roots::roots::ReadOnlyRoots;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[inline]
 pub unsafe fn ContainsReadOnlyMap_105(p1: Tagged_HeapObject) -> bool { false }

@@ -17,7 +17,7 @@ use crate::include::v8_primitive::{String_, new_string_type};
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::json::value::{Value, arrayValue, nullValue, objectValue};
-use crate::lib::json::writer::StreamWriterBuilder;
+use crate::lib::json::writer::{StreamWriterBuilder, StreamWriter_Factory};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::copies::lib::__optional::optional::optional_ScriptOrigin;
@@ -216,12 +216,12 @@ impl JSONTest {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, (*this).context_);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, (*this).context_);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
     }
 
     #[inline]
@@ -246,10 +246,10 @@ pub unsafe fn ToJsonArray(ret: *mut Value, vec: *const __Cr_vector_Value_e452e) 
     let end_1 = __Cr_vector_Value_e452e::end_const(vec);
     while !op_eq___wrap_iter_const_Value_ptr_ref(begin_1, end_1) {
         {
-            let mut elem = rt::room!(Value);
-            Json_ctor_Value_ref_e9d08(&raw mut elem, begin_1.op_deref());
-            let _elem = rt::guard(&raw mut elem);
-            append_Value_ref(ret, &raw const elem);
+            rt::local!(elem, Value);
+            Json_ctor_Value_ref_e9d08(elem, begin_1.op_deref());
+            let _elem = rt::guard(elem);
+            append_Value_ref(ret, elem);
         }
         __wrap_iter_const_Value_ptr::op_inc(&raw mut begin_1);
     }
@@ -272,16 +272,16 @@ pub unsafe fn ToJsonObject(ret: *mut Value, map: *const map_string_Value) {
 }
 
 pub unsafe fn ToJsonString(ret: *mut string, val: *const Value) {
-    let mut wbuilder = rt::room!(StreamWriterBuilder);
-    Json_ctor_ec907(&raw mut wbuilder);
-    let _wbuilder = rt::guard(&raw mut wbuilder);
-    writeString(ret, &raw const wbuilder.base, val);
+    rt::local!(wbuilder, StreamWriterBuilder);
+    Json_ctor_ec907(wbuilder);
+    let _wbuilder = rt::guard(wbuilder);
+    writeString(ret, wbuilder as *const StreamWriter_Factory, val);
 }
 
 pub unsafe fn JustJsonNullPtr(ret: *mut Domain_Value) {
     *ret = {
         rt::temp!(t_2, Value);
-        rt::large_temp!(t_1, ElementOfImpl_Value);
+        rt::temp!(t_1, ElementOfImpl_Value);
         Just_Value(t_1.p(), {
             ctor_ValueType(t_2.p(), nullValue);
             t_2.live()
@@ -292,8 +292,8 @@ pub unsafe fn JustJsonNullPtr(ret: *mut Domain_Value) {
 
 pub unsafe fn ArbitraryJsonPrimitive_bool(ret: *mut Domain_Value) {
     *ret = {
-        rt::large_temp!(t_2, ArbitraryImpl_bool);
-        rt::large_temp!(t_1, MapImpl_Lambda_ArbitraryImpl_bool);
+        rt::temp!(t_2, ArbitraryImpl_bool);
+        rt::temp!(t_1, MapImpl_Lambda_ArbitraryImpl_bool);
         Map_Lambda_ArbitraryImpl_bool(t_1.p(), ArbitraryJsonPrimitive_bool_Lambda { _empty: 0 }, {
             Arbitrary_bool(t_2.p());
             t_2.live()
@@ -304,8 +304,8 @@ pub unsafe fn ArbitraryJsonPrimitive_bool(ret: *mut Domain_Value) {
 
 pub unsafe fn ArbitraryJsonPrimitive_f64(ret: *mut Domain_Value) {
     *ret = {
-        rt::large_temp!(t_2, ArbitraryImpl_f64);
-        rt::large_temp!(t_1, MapImpl_Lambda_ArbitraryImpl_f64);
+        rt::temp!(t_2, ArbitraryImpl_f64);
+        rt::temp!(t_1, MapImpl_Lambda_ArbitraryImpl_f64);
         Map_Lambda_ArbitraryImpl_f64(t_1.p(), ArbitraryJsonPrimitive_f64_Lambda { _empty: 0 }, {
             Arbitrary_f64(t_2.p());
             t_2.live()
@@ -316,8 +316,8 @@ pub unsafe fn ArbitraryJsonPrimitive_f64(ret: *mut Domain_Value) {
 
 pub unsafe fn ArbitraryJsonPrimitive_string(ret: *mut Domain_Value) {
     *ret = {
-        rt::large_temp!(t_2, ArbitraryImpl_string);
-        rt::large_temp!(t_1, MapImpl_Lambda_ArbitraryImpl_string);
+        rt::temp!(t_2, ArbitraryImpl_string);
+        rt::temp!(t_1, MapImpl_Lambda_ArbitraryImpl_string);
         Map_Lambda_ArbitraryImpl_string(t_1.p(), ArbitraryJsonPrimitive_string_Lambda { _empty: 0 }, {
             Arbitrary_string(t_2.p());
             t_2.live()
@@ -365,7 +365,7 @@ pub unsafe fn LeafJson(ret: *mut Domain_Value) {
         rt::temp!(t_3, Domain_Value);
         rt::temp!(t_4, Domain_Value);
         rt::temp!(t_5, Domain_Value);
-        rt::large_temp!(t_1, OneOfImpl_Domain_Value_566e);
+        rt::temp!(t_1, OneOfImpl_Domain_Value_566e);
         OneOf_Domain_Value_8c65(
             t_1.p(),
             {
@@ -392,28 +392,28 @@ pub unsafe fn LeafJson(ret: *mut Domain_Value) {
 pub unsafe fn ArbitraryJson(ret: *mut Domain_Value) {
     let mut builder = DomainBuilder::new();
     let _builder = rt::guard(&raw mut builder);
-    let mut leaf_domain = rt::room!(Domain_Value);
-    LeafJson(&raw mut leaf_domain);
-    let _leaf_domain = rt::guard(&raw mut leaf_domain);
-    rt::large!(json_array, SequenceContainerOfImpl_vector_Value_Domain_Value);
+    rt::local!(leaf_domain, Domain_Value);
+    LeafJson(leaf_domain);
+    let _leaf_domain = rt::guard(leaf_domain);
+    rt::local!(json_array, SequenceContainerOfImpl_vector_Value_Domain_Value);
     {
         rt::temp!(t_1, Domain_Value);
         DomainBuilder::Get_Value(t_1.p(), &raw mut builder, string_view { __data_: c"json".as_ptr(), __size_: 4 });
         ContainerOf_vector_Value_Domain_Value(json_array, t_1.live());
     }
     let _json_array = rt::guard(json_array);
-    rt::large!(array_domain, MapImpl_fn_fb3d);
+    rt::local!(array_domain, MapImpl_fn_fb3d);
     {
-        rt::large_temp!(t_2, SequenceContainerOfImpl_vector_Value_Domain_Value);
+        rt::temp!(t_2, SequenceContainerOfImpl_vector_Value_Domain_Value);
         Map_fn_87f1(array_domain, Some(ToJsonArray), {
             SequenceContainerOfImpl_vector_Value_Domain_Value::internal_ctor_SequenceContainerOfImpl_vector_Value_Domain_Val_bce2b(t_2.p(), json_array);
             t_2.live()
         });
     }
     let _array_domain = rt::guard(array_domain);
-    rt::large!(json_object, AssociativeContainerOfImpl_map_string_Value_0029);
+    rt::local!(json_object, AssociativeContainerOfImpl_map_string_Value_0029);
     {
-        rt::large_temp!(t_3, ArbitraryImpl_string);
+        rt::temp!(t_3, ArbitraryImpl_string);
         rt::temp!(t_4, Domain_Value);
         Arbitrary_string(t_3.p());
         MapOf_b569(json_object, t_3.live(), {
@@ -422,9 +422,9 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain_Value) {
         });
     }
     let _json_object = rt::guard(json_object);
-    rt::large!(object_domain, MapImpl_fn_9d1d);
+    rt::local!(object_domain, MapImpl_fn_9d1d);
     {
-        rt::large_temp!(t_5, AssociativeContainerOfImpl_map_string_Value_0029);
+        rt::temp!(t_5, AssociativeContainerOfImpl_map_string_Value_0029);
         Map_fn_0f0b(object_domain, Some(ToJsonObject), {
             AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(t_5.p(), json_object);
             t_5.live()
@@ -433,15 +433,15 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain_Value) {
     let _object_domain = rt::guard(object_domain);
     {
         rt::temp!(t_7, Domain_Value);
-        rt::large_temp!(t_8, MapImpl_fn_fb3d);
-        rt::large_temp!(t_9, MapImpl_fn_9d1d);
-        rt::large_temp!(t_6, OneOfImpl_Domain_Value_48b3);
+        rt::temp!(t_8, MapImpl_fn_fb3d);
+        rt::temp!(t_9, MapImpl_fn_9d1d);
+        rt::temp!(t_6, OneOfImpl_Domain_Value_48b3);
         rt::temp!(t_10, Domain_Value);
         DomainBuilder::Set_Value(&raw mut builder, string_view { __data_: c"json".as_ptr(), __size_: 4 }, {
             OneOf_Domain_Value_4686(
                 t_6.p(),
                 {
-                    Domain_Value::ctor(t_7.p(), &raw const leaf_domain);
+                    Domain_Value::ctor(t_7.p(), leaf_domain);
                     t_7.live()
                 },
                 {
@@ -488,7 +488,7 @@ pub unsafe fn start_fuzztest_reg___JSONTest___ParseValidJsonP() {
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_JSONTest_member_0a94);
         rt::temp!(t_7, Domain_Value);
-        rt::large_temp!(t_6, MapImpl_fn_Domain_Value);
+        rt::temp!(t_6, MapImpl_fn_Domain_Value);
         rt::temp!(t_1, Registration_JSONTest_member_1aff);
         *RegistrationToken::op_assign_9f4e(&mut RegistrationToken { _empty: 0 }, {
             Registration_JSONTest_member_0a94::WithDomains_MapImpl_fn_Domain_Value(

@@ -856,19 +856,19 @@ pub unsafe fn MultiplyFFT_Inner(
 ) {
     let omega: i32 = 2i32.wrapping_mul((*params).r);
     let theta = (*params).r;
-    let mut a = rt::room!(FFTContainer);
-    FFTContainer::ctor(&raw mut a, (*params).n, (*params).K, processor);
-    let _a = rt::guard(&raw mut a);
-    FFTContainer::Start_Default(&raw mut a, X, (*params).s, theta, omega);
-    let mut b = rt::room!(FFTContainer);
-    FFTContainer::ctor(&raw mut b, (*params).n, (*params).K, processor);
-    let _b = rt::guard(&raw mut b);
-    FFTContainer::Start_Default(&raw mut b, Y, (*params).s, theta, omega);
-    FFTContainer::PointwiseMultiply(&raw mut a, &raw const b);
+    rt::local!(a, FFTContainer);
+    FFTContainer::ctor(a, (*params).n, (*params).K, processor);
+    let _a = rt::guard(a);
+    FFTContainer::Start_Default(a, X, (*params).s, theta, omega);
+    rt::local!(b, FFTContainer);
+    FFTContainer::ctor(b, (*params).n, (*params).K, processor);
+    let _b = rt::guard(b);
+    FFTContainer::Start_Default(b, Y, (*params).s, theta, omega);
+    FFTContainer::PointwiseMultiply(a, b);
     if ProcessorImpl::should_terminate(processor) {
         return;
     }
-    let c: *mut FFTContainer = &raw mut a;
+    let c: *mut FFTContainer = a;
     FFTContainer::BackwardFFT(c, 0, (*params).n, omega);
     FFTContainer::CounterWeightAndRecombine(c, theta, (*params).m, Z, (*params).s);
 }
@@ -931,16 +931,16 @@ impl ProcessorImpl {
             // Squaring.
             let m = GetParameters(Digits::len(&raw mut X).wrapping_mul(2), &raw mut params);
             let omega = params.r;
-            let mut a = rt::room!(FFTContainer);
-            FFTContainer::ctor(&raw mut a, params.n, params.K, this);
-            let _a = rt::guard(&raw mut a);
-            FFTContainer::Start(&raw mut a, X, params.s, 0, omega);
-            FFTContainer::PointwiseMultiply(&raw mut a, &raw const a);
+            rt::local!(a, FFTContainer);
+            FFTContainer::ctor(a, params.n, params.K, this);
+            let _a = rt::guard(a);
+            FFTContainer::Start(a, X, params.s, 0, omega);
+            FFTContainer::PointwiseMultiply(a, a);
             if Self::should_terminate(this) {
                 return;
             }
-            FFTContainer::BackwardFFT(&raw mut a, 0, params.n, omega);
-            FFTContainer::NormalizeAndRecombine(&raw mut a, omega, m, Z, params.s);
+            FFTContainer::BackwardFFT(a, 0, params.n, omega);
+            FFTContainer::NormalizeAndRecombine(a, omega, m, Z, params.s);
         } else if Digits::len(&raw mut X)
             > Digits::len(&raw mut Y).wrapping_mul(ProcessorImpl_MultiplyFFT_kAsymmetricChunkingThreshold)
         {
@@ -950,35 +950,35 @@ impl ProcessorImpl {
             let omega = params.r;
             // The container {b} only needs to be initialized once, whereas {a} will
             // be reused for each chunk.
-            let mut b = rt::room!(FFTContainer);
-            FFTContainer::ctor(&raw mut b, params.n, params.K, this);
-            let _b = rt::guard(&raw mut b);
-            FFTContainer::Start(&raw mut b, Y, params.s, 0, omega);
-            let mut a = rt::room!(FFTContainer);
-            FFTContainer::ctor(&raw mut a, params.n, params.K, this);
-            let _a_2 = rt::guard(&raw mut a);
+            rt::local!(b, FFTContainer);
+            FFTContainer::ctor(b, params.n, params.K, this);
+            let _b = rt::guard(b);
+            FFTContainer::Start(b, Y, params.s, 0, omega);
+            rt::local!(a, FFTContainer);
+            FFTContainer::ctor(a, params.n, params.K, this);
+            let _a_2 = rt::guard(a);
             // Unroll the first iteration to initialize {Z}.
             let X0 = Digits::new_Digits(X, 0, k);
-            FFTContainer::Start(&raw mut a, X0, params.s, 0, omega);
-            FFTContainer::PointwiseMultiply(&raw mut a, &raw const b);
+            FFTContainer::Start(a, X0, params.s, 0, omega);
+            FFTContainer::PointwiseMultiply(a, b);
             if Self::should_terminate(this) {
                 return;
             }
-            FFTContainer::BackwardFFT(&raw mut a, 0, params.n, omega);
-            FFTContainer::NormalizeAndRecombine(&raw mut a, omega, m, Z, params.s);
+            FFTContainer::BackwardFFT(a, 0, params.n, omega);
+            FFTContainer::NormalizeAndRecombine(a, omega, m, Z, params.s);
             // Then loop for the remaining chunks.
             let mut T = ScratchDigits::new(2u32.wrapping_mul(k), Processor::platform(this as *mut Processor));
             let _T = rt::guard(&raw mut T);
             let mut i = k;
             while i < Digits::len(&raw mut X) {
                 let Xi = Digits::new_Digits(X, i, k);
-                FFTContainer::Start(&raw mut a, Xi, params.s, 0, omega);
-                FFTContainer::PointwiseMultiply(&raw mut a, &raw const b);
+                FFTContainer::Start(a, Xi, params.s, 0, omega);
+                FFTContainer::PointwiseMultiply(a, b);
                 if Self::should_terminate(this) {
                     return;
                 }
-                FFTContainer::BackwardFFT(&raw mut a, 0, params.n, omega);
-                FFTContainer::NormalizeAndRecombine(&raw mut a, omega, m, T.base, params.s);
+                FFTContainer::BackwardFFT(a, 0, params.n, omega);
+                FFTContainer::NormalizeAndRecombine(a, omega, m, T.base, params.s);
                 AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base);
                 i = i.wrapping_add(k);
             }
@@ -986,20 +986,20 @@ impl ProcessorImpl {
             // Similar-ish sized inputs. Handle them in one go.
             let m = GetParameters(Digits::len(&raw mut X).wrapping_add(Digits::len(&raw mut Y)), &raw mut params);
             let omega = params.r;
-            let mut a = rt::room!(FFTContainer);
-            FFTContainer::ctor(&raw mut a, params.n, params.K, this);
-            let _a_3 = rt::guard(&raw mut a);
-            FFTContainer::Start(&raw mut a, X, params.s, 0, omega);
-            let mut b = rt::room!(FFTContainer);
-            FFTContainer::ctor(&raw mut b, params.n, params.K, this);
-            let _b_2 = rt::guard(&raw mut b);
-            FFTContainer::Start(&raw mut b, Y, params.s, 0, omega);
-            FFTContainer::PointwiseMultiply(&raw mut a, &raw const b);
+            rt::local!(a, FFTContainer);
+            FFTContainer::ctor(a, params.n, params.K, this);
+            let _a_3 = rt::guard(a);
+            FFTContainer::Start(a, X, params.s, 0, omega);
+            rt::local!(b, FFTContainer);
+            FFTContainer::ctor(b, params.n, params.K, this);
+            let _b_2 = rt::guard(b);
+            FFTContainer::Start(b, Y, params.s, 0, omega);
+            FFTContainer::PointwiseMultiply(a, b);
             if Self::should_terminate(this) {
                 return;
             }
-            FFTContainer::BackwardFFT(&raw mut a, 0, params.n, omega);
-            FFTContainer::NormalizeAndRecombine(&raw mut a, omega, m, Z, params.s);
+            FFTContainer::BackwardFFT(a, 0, params.n, omega);
+            FFTContainer::NormalizeAndRecombine(a, omega, m, Z, params.s);
         }
     }
 }

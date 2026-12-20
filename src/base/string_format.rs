@@ -215,7 +215,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_53_a5ce(
     parts_3: impl__FormattedStringPart_i8_array_515a8,
     parts_4: FormattedStringPart_u32,
 ) -> array_i8_53 {
-    rt::large!(message, array_i8_53);
+    rt::local!(message, array_i8_53);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -237,7 +237,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_56_e55f(
     parts_2: FormattedStringPart_usize,
     parts_3: impl__FormattedStringPart_i8_array_19ae7,
 ) -> array_i8_56 {
-    rt::large!(message, array_i8_56);
+    rt::local!(message, array_i8_56);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -259,7 +259,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_58_3289(
     parts_2: FormattedStringPart_usize,
     parts_3: impl__FormattedStringPart_i8_array_c6431,
 ) -> array_i8_58 {
-    rt::large!(message, array_i8_58);
+    rt::local!(message, array_i8_58);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -280,7 +280,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_34_f1e4(
     parts: impl__FormattedStringPart_i8_array_a4f1a,
     parts_2: FormattedStringPart_usize,
 ) -> array_i8_34 {
-    rt::large!(message, array_i8_34);
+    rt::local!(message, array_i8_34);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -313,7 +313,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_78_801c(
     parts_3: impl__FormattedStringPart_i8_array_22504,
     parts_4: FormattedStringPart_usize,
 ) -> array_i8_78 {
-    rt::large!(message, array_i8_78);
+    rt::local!(message, array_i8_78);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -349,7 +349,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_110_c17d(
     parts_4: FormattedStringPart_usize,
     parts_5: impl__FormattedStringPart_i8_array_5c014,
 ) -> array_i8_110 {
-    rt::large!(message, array_i8_110);
+    rt::local!(message, array_i8_110);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -370,7 +370,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_38_b37f(
     parts: impl__FormattedStringPart_i8_array_adb19,
     parts_2: FormattedStringPart_u32,
 ) -> array_i8_38 {
-    rt::large!(message, array_i8_38);
+    rt::local!(message, array_i8_38);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -406,7 +406,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_108_e224(
     parts_4: FormattedStringPart_usize,
     parts_5: impl__FormattedStringPart_i8_array_5c014,
 ) -> array_i8_108 {
-    rt::large!(message, array_i8_108);
+    rt::local!(message, array_i8_108);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -442,7 +442,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_93_39e3(
     parts_4: FormattedStringPart_usize,
     parts_5: impl__FormattedStringPart_i8_array_5c014,
 ) -> array_i8_93 {
-    rt::large!(message, array_i8_93);
+    rt::local!(message, array_i8_93);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -464,7 +464,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33(
     parts_2: FormattedStringPart_usize,
     parts_3: impl__FormattedStringPart_i8_array_d0ffb,
 ) -> array_i8_73 {
-    rt::large!(message, array_i8_73);
+    rt::local!(message, array_i8_73);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -1382,7 +1382,7 @@ impl JSONEscaped {
     #[inline]
     pub unsafe fn ctor_Handle_HeapObject(this: *mut Self, value: *const Handle_HeapObject) {
         string::ctor(&raw mut (*this).str_);
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_HeapObject(s as *mut ostream, *value);
@@ -1396,7 +1396,7 @@ impl JSONEscaped {
     #[inline]
     pub unsafe fn ctor_Handle_Map(this: *mut Self, value: *const Handle_Map) {
         string::ctor(&raw mut (*this).str_);
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_Map(s as *mut ostream, *value);
@@ -1410,7 +1410,7 @@ impl JSONEscaped {
     #[inline]
     pub unsafe fn ctor_Tagged_Object(this: *mut Self, value: *const Tagged_Object) {
         string::ctor(&raw mut (*this).str_);
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_Tagged_Object(s as *mut ostream, *value);

@@ -2088,7 +2088,7 @@ pub unsafe fn PrintF32Const(out: *mut StringBuilder, imm: *mut ImmF32Immediate) 
         op_shl_i8_ptr(out, c"]".as_ptr());
         return;
     }
-    rt::large!(buffer, [i8; 100]);
+    rt::local!(buffer, [i8; 100]);
     let str_ = DoubleToStringView((*imm).value as f64, ArrayVector_i8_100(buffer));
     op_shl_i8_ptr(op_shl_string_view(op_shl_i8_ptr(out, c"wasmF32Const(".as_ptr()), str_), c")".as_ptr());
 }
@@ -2116,7 +2116,7 @@ pub unsafe fn PrintF64Const(out: *mut StringBuilder, imm: *mut ImmF64Immediate) 
         op_shl_i8_ptr(out, c"]".as_ptr());
         return;
     }
-    rt::large!(buffer, [i8; 100]);
+    rt::local!(buffer, [i8; 100]);
     let str_ = DoubleToStringView((*imm).value, ArrayVector_i8_100(buffer));
     op_shl_i8_ptr(op_shl_string_view(op_shl_i8_ptr(out, c"wasmF64Const(".as_ptr()), str_), c")".as_ptr());
 }
@@ -2161,15 +2161,15 @@ impl MjsunitFunctionDis {
                 return;
             }
             if *(*this).base.base.pc_ as i32 == kExprI64Const as i32 {
-                let mut imm = rt::room!(ImmI64Immediate);
+                rt::local!(imm, ImmI64Immediate);
                 ImmI64Immediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
                     WasmDecoder_FullValidationTag::validate,
                 );
-                if length == 2u32.wrapping_add(imm.length) {
-                    PrintI64Const(out, &raw mut imm);
+                if length == 2u32.wrapping_add((*imm).length) {
+                    PrintI64Const(out, imm);
                     return;
                 }
             }
@@ -2813,77 +2813,49 @@ impl MjsunitModuleDis {
             MultiLineStringBuilder::NextLine((*this).out_, 0);
         }
         // Support self-referential and mutually-recursive types.
-        let mut needed_at = rt::room!(MjsunitModuleDis_PrintModule_NeededAt);
+        rt::local!(needed_at, MjsunitModuleDis_PrintModule_NeededAt);
         MjsunitModuleDis_PrintModule_NeededAt::ctor(
-            &raw mut needed_at,
+            needed_at,
             vector_TypeDefinition::size(&raw const (*(*this).module_).types),
         );
-        let _needed_at = rt::guard(&raw mut needed_at);
+        let _needed_at = rt::guard(needed_at);
         let mut i: u32 = 0;
         while (i as usize) < vector_TypeDefinition::size(&raw const (*(*this).module_).types) {
             let type_: *const TypeDefinition =
                 vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, i as usize);
             if TypeDefinition::has_descriptor(type_) {
-                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(
-                    &raw mut needed_at,
-                    (*type_).descriptor,
-                    i,
-                );
+                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(needed_at, (*type_).descriptor, i);
             }
             if TypeDefinition::is_descriptor(type_) {
-                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(
-                    &raw mut needed_at,
-                    (*type_).describes,
-                    i,
-                );
+                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(needed_at, (*type_).describes, i);
             }
             if !(*type_).supertype.op_eq(kNoSuperType) {
-                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(
-                    &raw mut needed_at,
-                    (*type_).supertype,
-                    i,
-                );
+                MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(needed_at, (*type_).supertype, i);
             }
             if WasmModule::has_struct((*this).module_, ModuleTypeIndex { base: TypeIndex { index: i } }) {
                 let struct_type = *(*type_).struct_type();
                 let mut fi: u32 = 0;
                 while fi < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
-                    MjsunitModuleDis_PrintModule_NeededAt::Record(
-                        &raw mut needed_at,
-                        StructType::field(struct_type, fi),
-                        i,
-                    );
+                    MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, StructType::field(struct_type, fi), i);
                     fi = fi.wrapping_add(1);
                 }
             } else if WasmModule::has_array((*this).module_, ModuleTypeIndex { base: TypeIndex { index: i } }) {
-                MjsunitModuleDis_PrintModule_NeededAt::Record(
-                    &raw mut needed_at,
-                    (**(*type_).array_type()).element_type(),
-                    i,
-                );
+                MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, (**(*type_).array_type()).element_type(), i);
             } else if WasmModule::has_signature((*this).module_, ModuleTypeIndex { base: TypeIndex { index: i } }) {
                 let sig = (*type_).function_sig;
                 let mut pi: usize = 0;
                 while pi < FunctionSig::parameter_count(sig) {
-                    MjsunitModuleDis_PrintModule_NeededAt::Record(
-                        &raw mut needed_at,
-                        FunctionSig::GetParam(sig, pi),
-                        i,
-                    );
+                    MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, FunctionSig::GetParam(sig, pi), i);
                     pi = pi.wrapping_add(1);
                 }
                 let mut ri: usize = 0;
                 while ri < FunctionSig::return_count(sig) {
-                    MjsunitModuleDis_PrintModule_NeededAt::Record(
-                        &raw mut needed_at,
-                        FunctionSig::GetReturn(sig, ri),
-                        i,
-                    );
+                    MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, FunctionSig::GetReturn(sig, ri), i);
                     ri = ri.wrapping_add(1);
                 }
             } else {
                 MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(
-                    &raw mut needed_at,
+                    needed_at,
                     (**(*type_).cont_type()).contfun_typeindex(),
                     i,
                 );
@@ -2916,7 +2888,7 @@ impl MjsunitModuleDis {
                 i.wrapping_add(1)
             };
             for pre in i..end_index {
-                if MjsunitModuleDis_PrintModule_NeededAt::op_index(&raw mut needed_at, pre) == i {
+                if MjsunitModuleDis_PrintModule_NeededAt::op_index(needed_at, pre) == i {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
                     MjsunitNamesProvider::PrintTypeVariableName(
                         Self::names(this),
@@ -2945,7 +2917,7 @@ impl MjsunitModuleDis {
             let supertype = (*type_).supertype;
             let is_final = (*type_).is_final;
             let is_shared = (*type_).is_shared;
-            if MjsunitModuleDis_PrintModule_NeededAt::op_index(&raw mut needed_at, i) > i {
+            if MjsunitModuleDis_PrintModule_NeededAt::op_index(needed_at, i) > i {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
                 MjsunitNamesProvider::PrintTypeVariableName(
                     Self::names(this),
@@ -3620,7 +3592,7 @@ impl MjsunitModuleDis {
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"[".as_ptr());
                 let mut unused_detected_features = WasmDetectedFeatures::new();
-                rt::large!(decoder, ModuleDecoderImpl);
+                rt::local!(decoder, ModuleDecoderImpl);
                 ModuleDecoderImpl::ctor(
                     decoder,
                     WasmEnabledFeatures::All(),
@@ -3728,7 +3700,7 @@ impl MjsunitModuleDis {
             let func_code: Vector_const_u8 = (*this).wire_bytes_.GetFunctionBytes(func);
             // Locals and body.
             let mut detected = WasmDetectedFeatures::new();
-            rt::large!(d, MjsunitFunctionDis);
+            rt::local!(d, MjsunitFunctionDis);
             MjsunitFunctionDis::ctor(
                 d,
                 &raw mut (*this).zone_,
@@ -4003,7 +3975,7 @@ impl MjsunitModuleDis {
                 let mut sig = rt::room!(FixedSizeSignature_ValueType_1);
                 FixedSizeSignature_ValueType::Returns_ValueType(&raw mut sig, expected);
                 let mut detected = WasmDetectedFeatures::new();
-                rt::large!(d, MjsunitFunctionDis);
+                rt::local!(d, MjsunitFunctionDis);
                 MjsunitFunctionDis::ctor(
                     d,
                     &raw mut (*this).zone_,

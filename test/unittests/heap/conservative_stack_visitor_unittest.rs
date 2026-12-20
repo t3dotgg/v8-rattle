@@ -227,7 +227,7 @@ impl RecordingVisitor {
 
     #[inline]
     pub unsafe fn AllocateCodeObject(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged_InstructionStream {
-        rt::large!(assm, Assembler);
+        rt::local!(assm, Assembler);
         Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
             assm,
             &variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(isolate)),
@@ -253,9 +253,9 @@ impl RecordingVisitor {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(assm, isolate, &raw mut desc);
         let code: Tagged_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            Factory_CodeBuilder::Build(&raw mut t_1).op_deref()
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            Factory_CodeBuilder::Build(t_1).op_deref()
         };
         Code::instruction_stream(code.op_arrow())
     }
@@ -316,24 +316,24 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
             this as *const WithInternalIsolateMixin_091f,
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -656,13 +656,13 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -985,13 +985,13 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -1313,13 +1313,13 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -1652,13 +1652,13 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -1992,13 +1992,13 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,
@@ -2329,13 +2329,13 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
         ));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::MakeHeapIterable(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             complete_sweeping_reason::kTesting,

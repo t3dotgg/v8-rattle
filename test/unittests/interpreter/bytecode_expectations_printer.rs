@@ -93,7 +93,7 @@ impl BytecodeExpectationsPrinter {
         function_name: *const i8,
         function_body: *const string,
     ) {
-        rt::large!(program_stream, ostringstream);
+        rt::local!(program_stream, ostringstream);
         ostringstream::ctor(program_stream);
         let _program_stream = rt::guard(program_stream);
         op_shl_char_traits_i8_i8_ptr(
@@ -128,9 +128,9 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn CompileModule(this: *const Self, program: *const i8) -> Local_Module {
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new(),
             0,
             0,
@@ -144,7 +144,7 @@ impl BytecodeExpectationsPrinter {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             Self::V8StringFromUTF8(this, program),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -675,32 +675,32 @@ impl BytecodeExpectationsPrinter {
             ),
             c"\nbytecodes: [\n".as_ptr(),
         );
-        let mut source_iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_iterator,
+            source_iterator,
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        let mut bytecode_iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut bytecode_iterator, bytecode_array, 0);
-        let _bytecode_iterator = rt::guard(&raw mut bytecode_iterator);
-        while !BytecodeArrayIterator::done(&raw const bytecode_iterator) {
+        rt::local!(bytecode_iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(bytecode_iterator, bytecode_array, 0);
+        let _bytecode_iterator = rt::guard(bytecode_iterator);
+        while !BytecodeArrayIterator::done(bytecode_iterator) {
             op_shl_char_traits_i8_i8_ptr(stream, *BytecodeExpectationsPrinter_kIndent.p());
             Self::PrintSourcePosition(
                 this,
                 stream,
-                &raw mut source_iterator,
-                BytecodeArrayIterator::current_offset(&raw const bytecode_iterator),
+                source_iterator,
+                BytecodeArrayIterator::current_offset(bytecode_iterator),
             );
             Self::PrintBytecode(
                 this,
                 stream,
-                &raw const bytecode_iterator,
+                bytecode_iterator,
                 BytecodeArray::parameter_count(bytecode_array.op_arrow().op_arrow()) as i32,
             );
             op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
-            BytecodeArrayIterator::Advance(&raw mut bytecode_iterator);
+            BytecodeArrayIterator::Advance(bytecode_iterator);
         }
         op_shl_char_traits_i8_i8_ptr(stream, c"]\n".as_ptr());
     }
@@ -729,18 +729,18 @@ impl BytecodeExpectationsPrinter {
 
     pub unsafe fn PrintCodeSnippet(this: *const Self, stream: *mut ostream, body: *const string) {
         op_shl_char_traits_i8_i8_ptr(stream, c"snippet: \"\n".as_ptr());
-        rt::large!(body_stream, stringstream);
+        rt::local!(body_stream, stringstream);
         stringstream::__Cr_ctor_string_ref_u32_e9045(body_stream, body, ios_base::in_ | ios_base::out);
         let _body_stream = rt::guard(body_stream);
-        let mut body_line = rt::room!(string);
-        string::ctor(&raw mut body_line);
-        let _body_line = rt::guard(&raw mut body_line);
+        rt::local!(body_line, string);
+        string::ctor(body_line);
+        let _body_line = rt::guard(body_line);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-            getline_i8_char_traits_i8_allocator_i8(body_stream as *mut istream, &raw mut body_line),
+            getline_i8_char_traits_i8_allocator_i8(body_stream as *mut istream, body_line),
             -3,
         )) {
             op_shl_char_traits_i8_i8_ptr(stream, *BytecodeExpectationsPrinter_kIndent.p());
-            Self::PrintEscapedString(this, stream, &raw const body_line);
+            Self::PrintEscapedString(this, stream, body_line);
             op_shl_char_traits_i8(stream, b'\n' as i8);
         }
         op_shl_char_traits_i8_i8_ptr(stream, c"\"\n".as_ptr());
@@ -748,10 +748,10 @@ impl BytecodeExpectationsPrinter {
 
     pub unsafe fn PrintHandlers(this: *const Self, stream: *mut ostream, bytecode_array: DirectHandle_BytecodeArray) {
         op_shl_char_traits_i8_i8_ptr(stream, c"handlers: [\n".as_ptr());
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode_array.op_deref());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.op_deref());
         let mut i: u32 = 0;
-        let num_entries = HandlerTable::NumberOfRangeEntries(&raw const table);
+        let num_entries = HandlerTable::NumberOfRangeEntries(table);
         while i < num_entries {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(
@@ -760,15 +760,15 @@ impl BytecodeExpectationsPrinter {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_i32(
                                     op_shl_char_traits_i8_i8_ptr(stream, c"  [".as_ptr()),
-                                    HandlerTable::GetRangeStart(&raw const table, i),
+                                    HandlerTable::GetRangeStart(table, i),
                                 ),
                                 c", ".as_ptr(),
                             ),
-                            HandlerTable::GetRangeEnd(&raw const table, i),
+                            HandlerTable::GetRangeEnd(table, i),
                         ),
                         c", ".as_ptr(),
                     ),
-                    HandlerTable::GetRangeHandler(&raw const table, i),
+                    HandlerTable::GetRangeHandler(table, i),
                 ),
                 c"],\n".as_ptr(),
             );
@@ -801,7 +801,7 @@ impl BytecodeExpectationsPrinter {
             string::__Cr_ctor_string_ref_366d5(&raw mut source_code, snippet);
         }
         let _source_code = rt::guard(&raw mut source_code);
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         if !string::empty(&raw const (*this).options_.extra_flags) {

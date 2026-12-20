@@ -757,9 +757,9 @@ impl Zone {
     }
 
     pub unsafe fn Snapshot(this: *const Self) -> ZoneSnapshot {
-        let mut v_1 = rt::room!(ZoneSnapshot);
-        ZoneSnapshot::ctor(&raw mut v_1, this);
-        v_1
+        rt::local!(v_1, ZoneSnapshot);
+        ZoneSnapshot::ctor(v_1, this);
+        *v_1
     }
 
     pub unsafe fn DeleteAll(this: *mut Self) {

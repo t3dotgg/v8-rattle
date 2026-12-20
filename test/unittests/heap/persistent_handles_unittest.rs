@@ -114,9 +114,9 @@ impl PersistentHandlesTest_OrderOfBlocks_Test {
         let mut ph = unique_ptr_PersistentHandles::new_98e8();
         let _ph = rt::guard(&raw mut ph);
         {
-            let mut persistent_scope = rt::room!(PersistentHandlesScope);
-            PersistentHandlesScope::ctor(&raw mut persistent_scope, isolate);
-            let _persistent_scope = rt::guard(&raw mut persistent_scope);
+            rt::local!(persistent_scope, PersistentHandlesScope);
+            PersistentHandlesScope::ctor(persistent_scope, isolate);
+            let _persistent_scope = rt::guard(persistent_scope);
             // fill block
             first_empty = DirectHandle_String_::new_ReadOnly_InternalizedString(
                 direct_handle_ReadOnly_InternalizedString(ReadOnlyRoots::new(heap).empty_string(), isolate),
@@ -134,7 +134,7 @@ impl PersistentHandlesTest_OrderOfBlocks_Test {
             limit = (*data).limit;
             unique_ptr_PersistentHandles::op_assign(
                 &raw mut ph,
-                &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0,
+                &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0,
             );
         }
         let _cmp = CmpEQImpl_usize_ptr_usize_ptr((*ph.op_arrow()).block_next_, next);
@@ -351,9 +351,9 @@ impl PersistentHandlesTest_Iterate_Test {
         let _ph = rt::guard(&raw mut ph);
         let mut verify_handle = Handle_String_::new();
         {
-            let mut persistent_scope = rt::room!(PersistentHandlesScope);
-            PersistentHandlesScope::ctor(&raw mut persistent_scope, isolate);
-            let _persistent_scope = rt::guard(&raw mut persistent_scope);
+            rt::local!(persistent_scope, PersistentHandlesScope);
+            PersistentHandlesScope::ctor(persistent_scope, isolate);
+            let _persistent_scope = rt::guard(persistent_scope);
             verify_handle = Handle_String_::new_ReadOnly_InternalizedString(handle_ReadOnly_InternalizedString(
                 ReadOnlyRoots::new(heap).empty_string(),
                 isolate,
@@ -364,7 +364,7 @@ impl PersistentHandlesTest_Iterate_Test {
             rt::check!(_cmp, V8_Fatal, c"count_handles(isolate) == handles_in_empty_scope + 2");
             unique_ptr_PersistentHandles::op_assign(
                 &raw mut ph,
-                &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0,
+                &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0,
             );
         }
         PersistentHandles::NewHandle_ReadOnly_InternalizedString(
@@ -500,7 +500,7 @@ impl PersistentHandlesThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -510,9 +510,9 @@ impl PersistentHandlesThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         for _ in 0..kNumHandles {
             vector_Handle_HeapNumber::__Cr_push_back_Handle_HeapNumber_ref_9bbeb(
                 &raw mut (*this).handles_,
@@ -624,10 +624,10 @@ impl PersistentHandlesTest_CreatePersistentHandles_Test {
                 &mut PersistentHandles::NewHandle_HeapNumber(ph.op_arrow(), number),
             );
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
-        rt::large!(sema_gc_finished, Semaphore);
+        rt::local!(sema_gc_finished, Semaphore);
         Semaphore::ctor(sema_gc_finished, 0);
         let _sema_gc_finished = rt::guard(sema_gc_finished);
         // pass persistent handles to background thread
@@ -776,7 +776,7 @@ impl PersistentHandlesTest_DereferencePersistentHandle_Test {
             ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
         }
         {
-            rt::large!(local_heap, LocalHeap);
+            rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
                 local_heap,
                 Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
@@ -909,7 +909,7 @@ impl PersistentHandlesTest_DereferencePersistentHandleFailsWhenDisallowed_Test {
             ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
         }
         {
-            rt::large!(local_heap, LocalHeap);
+            rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
                 local_heap,
                 Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
@@ -1025,7 +1025,7 @@ impl PersistentHandlesTest_NewPersistentHandleFailsWhenParked_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
@@ -1139,7 +1139,7 @@ impl PersistentHandlesTest_NewPersistentHandleFailsWhenParkedExplicit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),

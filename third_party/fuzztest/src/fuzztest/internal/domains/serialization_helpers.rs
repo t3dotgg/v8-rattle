@@ -1749,7 +1749,7 @@ impl ParseWithDomainVariant_91c5_Lambda {
             return;
         }
         {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             variant_00fe::ctor_0_942a(
                 t_1.p(),
                 in_place_index_0,
@@ -1777,7 +1777,7 @@ impl ParseWithDomainVariant_91c5_Lambda {
             return;
         }
         {
-            rt::large_temp!(t_1, variant_00fe);
+            rt::temp!(t_1, variant_00fe);
             variant_00fe::ctor_1_28e5(
                 t_1.p(),
                 in_place_index_1,
@@ -7592,7 +7592,7 @@ impl ParseWithDomainTuple_73e0_Lambda {
         I_3: integral_constant_usize_2,
     ) {
         {
-            rt::large_temp!(t_1, optional_364b);
+            rt::temp!(t_1, optional_364b);
             ParseWithDomainTuple_73e0_Lambda_call_6c84_Lambda::call_d335(
                 ret,
                 &ParseWithDomainTuple_73e0_Lambda_call_6c84_Lambda { _empty: 0 },
@@ -8558,7 +8558,7 @@ impl ParseWithDomainTuple_c5f8_Lambda_call_b112_Lambda {
         mut opts_12: optional_bool,
     ) {
         {
-            rt::large_temp!(t_1, tuple_8723);
+            rt::temp!(t_1, tuple_8723);
             if !opts.to_bool()
                 || (!opts_2.to_bool()
                     || (!opts_3.to_bool()
@@ -9016,7 +9016,7 @@ impl ParseWithDomainTuple_73e0_Lambda_call_6c84_Lambda {
         mut opts_3: optional_b333,
     ) {
         {
-            rt::large_temp!(t_1, tuple_d73d);
+            rt::temp!(t_1, tuple_d73d);
             if !optional_364b::to_bool(opts) || (!opts_2.to_bool() || !optional_b333::to_bool(&raw const opts_3)) {
                 *ret = optional_2562::new(nullopt);
             } else {

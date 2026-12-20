@@ -85,9 +85,9 @@ impl BlockPositionNumberer {
         );
         let mut index: usize = 0;
         let mut start = entry;
-        let mut visited = rt::room!(set_RpoNumber);
-        set_RpoNumber::ctor(&raw mut visited);
-        let _visited = rt::guard(&raw mut visited);
+        rt::local!(visited, set_RpoNumber);
+        set_RpoNumber::ctor(visited);
+        let _visited = rt::guard(visited);
         while !start.is_null() {
             // Get blocks from start's successors.
             let mut next = start;
@@ -96,15 +96,15 @@ impl BlockPositionNumberer {
                 let v_1 = index;
                 index = v_1.wrapping_add(1);
                 *IntVector::op_index(ret, v_1) = InstructionBlock::rpo_number(next).ToInt();
-                set_RpoNumber::insert(&raw mut visited, &mut InstructionBlock::rpo_number(next));
-                let result = Self::GetBestSuccessor(this, next, &raw const visited);
+                set_RpoNumber::insert(visited, &mut InstructionBlock::rpo_number(next));
+                let result = Self::GetBestSuccessor(this, next, visited);
                 next = result.first;
             }
             // Find new start from connected blocks.
-            start = Self::GetBestSuccessorFromPlacedBlocks(this, &raw const visited);
+            start = Self::GetBestSuccessorFromPlacedBlocks(this, visited);
         }
         rt::check!(
-            set_RpoNumber::size(&raw const visited) == IntVector::size(ret),
+            set_RpoNumber::size(visited) == IntVector::size(ret),
             V8_Fatal,
             c"visited.size() == block_permutation.size()"
         );

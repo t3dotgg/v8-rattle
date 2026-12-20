@@ -152,84 +152,76 @@ impl Dispatchable {
             (*this).status_ = Status::new_Error(error::MESSAGE_MUST_BE_AN_OBJECT, s.pos);
             return;
         }
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, serialized);
-        let _tokenizer = rt::guard(&raw mut tokenizer);
-        if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ERROR_VALUE {
-            (*this).status_ = CBORTokenizer::Status(&raw const tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, serialized);
+        let _tokenizer = rt::guard(tokenizer);
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
+            (*this).status_ = CBORTokenizer::Status(tokenizer);
             return;
         }
         // Before we enter the envelope, we save the position that we
         // expect to see after we're done parsing the envelope contents.
         // This way we can compare and produce an error if the contents
         // didn't fit exactly into the envelope length.
-        let pos_past_envelope: usize = CBORTokenizer::Status(&raw const tokenizer)
+        let pos_past_envelope: usize = CBORTokenizer::Status(tokenizer)
             .pos
-            .wrapping_add((*CBORTokenizer::GetEnvelopeHeader(&raw const tokenizer)).outer_size());
-        CBORTokenizer::EnterEnvelope(&raw mut tokenizer);
-        if CBORTokenizer::TokenTag(&raw const tokenizer) == cbor_token_tag::ERROR_VALUE {
-            (*this).status_ = CBORTokenizer::Status(&raw const tokenizer);
+            .wrapping_add((*CBORTokenizer::GetEnvelopeHeader(tokenizer)).outer_size());
+        CBORTokenizer::EnterEnvelope(tokenizer);
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
+            (*this).status_ = CBORTokenizer::Status(tokenizer);
             return;
         }
-        if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::MAP_START {
-            (*this).status_ =
-                Status::new_Error(error::MESSAGE_MUST_BE_AN_OBJECT, CBORTokenizer::Status(&raw const tokenizer).pos);
+        if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::MAP_START {
+            (*this).status_ = Status::new_Error(error::MESSAGE_MUST_BE_AN_OBJECT, CBORTokenizer::Status(tokenizer).pos);
             return;
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
-        while CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::STOP {
-            match CBORTokenizer::TokenTag(&raw const tokenizer) {
+        CBORTokenizer::Next(tokenizer);
+        while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
+            match CBORTokenizer::TokenTag(tokenizer) {
                 cbor_token_tag::DONE => {
-                    (*this).status_ = Status::new_Error(
-                        error::CBOR_UNEXPECTED_EOF_IN_MAP,
-                        CBORTokenizer::Status(&raw const tokenizer).pos,
-                    );
+                    (*this).status_ =
+                        Status::new_Error(error::CBOR_UNEXPECTED_EOF_IN_MAP, CBORTokenizer::Status(tokenizer).pos);
                     return;
                 }
                 cbor_token_tag::ERROR_VALUE => {
-                    (*this).status_ = CBORTokenizer::Status(&raw const tokenizer);
+                    (*this).status_ = CBORTokenizer::Status(tokenizer);
                     return;
                 }
                 cbor_token_tag::STRING8 => {
-                    if !Self::MaybeParseProperty(this, &raw mut tokenizer) {
+                    if !Self::MaybeParseProperty(this, tokenizer) {
                         return;
                     }
                 }
                 _ => {
                     // We require the top-level keys to be UTF8 (US-ASCII in practice).
                     (*this).status_ =
-                        Status::new_Error(error::CBOR_INVALID_MAP_KEY, CBORTokenizer::Status(&raw const tokenizer).pos);
+                        Status::new_Error(error::CBOR_INVALID_MAP_KEY, CBORTokenizer::Status(tokenizer).pos);
                     return;
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         if !(*this).has_call_id_ {
-            (*this).status_ = Status::new_Error(
-                error::MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY,
-                CBORTokenizer::Status(&raw const tokenizer).pos,
-            );
+            (*this).status_ =
+                Status::new_Error(error::MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY, CBORTokenizer::Status(tokenizer).pos);
             return;
         }
         if (*this).method_.empty() {
             (*this).status_ = Status::new_Error(
                 error::MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY,
-                CBORTokenizer::Status(&raw const tokenizer).pos,
+                CBORTokenizer::Status(tokenizer).pos,
             );
             return;
         }
         // The contents of the envelope parsed OK, now check that we're at
         // the expected position.
-        if pos_past_envelope != CBORTokenizer::Status(&raw const tokenizer).pos {
-            (*this).status_ = Status::new_Error(
-                error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH,
-                CBORTokenizer::Status(&raw const tokenizer).pos,
-            );
+        if pos_past_envelope != CBORTokenizer::Status(tokenizer).pos {
+            (*this).status_ =
+                Status::new_Error(error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, CBORTokenizer::Status(tokenizer).pos);
             return;
         }
-        if CBORTokenizer::TokenTag(&raw const tokenizer) != cbor_token_tag::DONE {
-            (*this).status_ =
-                Status::new_Error(error::CBOR_TRAILING_JUNK, CBORTokenizer::Status(&raw const tokenizer).pos);
+        if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::DONE {
+            (*this).status_ = Status::new_Error(error::CBOR_TRAILING_JUNK, CBORTokenizer::Status(tokenizer).pos);
         }
     }
 
@@ -357,7 +349,7 @@ impl Dispatchable {
 
     pub unsafe fn DispatchFallThrough(this: *mut Self, associated_data: *const string) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_90cbb);
+            rt::temp!(t_1, __Cr_function_fn_90cbb);
             Self::TakeFallthroughCallback(t_1.p(), this);
             __Cr_function_fn_90cbb::call(
                 t_1.live(),
@@ -896,7 +888,7 @@ impl UberDispatcher {
             }
         }
         {
-            rt::large!(fallthrough, __Cr_function_fn_90cbb);
+            rt::local!(fallthrough, __Cr_function_fn_90cbb);
             Dispatchable::TakeFallthroughCallback(fallthrough, dispatchable);
             let _fallthrough = rt::guard(fallthrough);
             if __Cr_function_fn_90cbb::to_bool(fallthrough) {

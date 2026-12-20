@@ -2976,7 +2976,7 @@ impl StringToBigIntHelper_LocalIsolate {
         }
         let num_digits = FromStringAccumulator::ResultLength(&raw mut (*this).accumulator_);
         let kStackStorageSize: u32 = FromStringAccumulator::kStackParts;
-        rt::large!(stack_storage, [usize; 8]);
+        rt::local!(stack_storage, [usize; 8]);
         let mut sandbox_storage = unique_ptr_usize_array_Deleter::new_Deleter_0(
             std::ptr::null_mut::<rt::c_void>(),
             Platform_Deleter::new(Processor::platform(processor)),
@@ -3142,7 +3142,7 @@ impl StringToBigIntHelper_LocalIsolate {
 
 pub unsafe fn StringToBigInt(isolate: *mut Isolate, mut string: DirectHandle_String_) -> MaybeHandle_BigInt {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-    rt::large!(helper, StringToBigIntHelper_Isolate);
+    rt::local!(helper, StringToBigIntHelper_Isolate);
     StringToBigIntHelper_Isolate::ctor(helper, isolate, string);
     let _helper = rt::guard(helper);
     StringToBigIntHelper_Isolate::GetResult(helper)
@@ -3150,7 +3150,7 @@ pub unsafe fn StringToBigInt(isolate: *mut Isolate, mut string: DirectHandle_Str
 
 pub unsafe fn BigIntLiteral_Isolate(isolate: *mut Isolate, string: *const i8) -> MaybeHandle_BigInt {
     Processor::ResetInterruptCheckBudget(Isolate::bigint_processor(isolate));
-    rt::large!(helper, StringToBigIntHelper_Isolate);
+    rt::local!(helper, StringToBigIntHelper_Isolate);
     StringToBigIntHelper_Isolate::ctor_u8_ptr(helper, isolate, string as *const u8, rt::strlen(string));
     let _helper = rt::guard(helper);
     StringToBigIntHelper_Isolate::GetResult(helper)
@@ -3158,14 +3158,14 @@ pub unsafe fn BigIntLiteral_Isolate(isolate: *mut Isolate, string: *const i8) ->
 
 pub unsafe fn BigIntLiteral_LocalIsolate(isolate: *mut LocalIsolate, string: *const i8) -> MaybeHandle_BigInt {
     Processor::ResetInterruptCheckBudget(LocalIsolate::bigint_processor(isolate));
-    rt::large!(helper, StringToBigIntHelper_LocalIsolate);
+    rt::local!(helper, StringToBigIntHelper_LocalIsolate);
     StringToBigIntHelper_LocalIsolate::ctor(helper, isolate, string as *const u8, rt::strlen(string));
     let _helper = rt::guard(helper);
     StringToBigIntHelper_LocalIsolate::GetResult(helper)
 }
 
 pub unsafe fn BigIntLiteralToDecimal(isolate: *mut LocalIsolate, literal: Vector_const_u8) -> pair_SandboxChars_u32 {
-    rt::large!(helper, StringToBigIntHelper_LocalIsolate);
+    rt::local!(helper, StringToBigIntHelper_LocalIsolate);
     StringToBigIntHelper_LocalIsolate::ctor(helper, isolate, literal.begin(), literal.size());
     let _helper = rt::guard(helper);
     StringToBigIntHelper_LocalIsolate::DecimalString(helper, LocalIsolate::bigint_processor(isolate))
@@ -3190,7 +3190,7 @@ pub unsafe fn DoubleToStringView(v: f64, buffer: Vector_i8) -> string_view {
                 SimpleStringBuilder::AddCharacter(&raw mut builder, b'-' as i8);
             }
             // Only in debug-builds the buffer is null-terminated.
-            rt::large!(decimal_rep, [i8; 17]);
+            rt::local!(decimal_rep, [i8; 17]);
             let length = SignificandToChars(d.significand, decimal_rep as *mut i8) as i32;
             let decimal_point: i32 = length.wrapping_add(d.exponent);
             if length <= decimal_point && decimal_point <= 21 {
@@ -3282,7 +3282,7 @@ pub unsafe fn DoubleToFixedStringView(value: f64, f: i32, buffer: Vector_i8) -> 
     let mut decimal_point: i32 = 0;
     let mut sign: i32 = 0;
     // Add space for the '\0' byte.
-    rt::large!(decimal_rep, [i8; 122]);
+    rt::local!(decimal_rep, [i8; 122]);
     let mut decimal_rep_length: i32 = 0;
     DoubleToAscii(
         value,
@@ -3391,7 +3391,7 @@ pub unsafe fn DoubleToExponentialStringView(mut value: f64, mut f: i32, buffer: 
     // f corresponds to the digits after the point. There is always one digit
     // before the point. The number of requested_digits equals hence f + 1.
     // And we have to add one character for the null-terminator.
-    rt::large!(decimal_rep, [i8; 102]);
+    rt::local!(decimal_rep, [i8; 102]);
     let mut decimal_rep_length: i32 = 0;
     if f == -1 {
         DoubleToAscii(
@@ -3436,7 +3436,7 @@ pub unsafe fn DoubleToPrecisionStringView(mut value: f64, p: i32, buffer: Vector
     let mut decimal_point: i32 = 0;
     let mut sign: i32 = 0;
     // Add one for the terminating null character.
-    rt::large!(decimal_rep, [i8; 101]);
+    rt::local!(decimal_rep, [i8; 101]);
     let mut decimal_rep_length: i32 = 0;
     DoubleToAscii(
         value,
@@ -3630,15 +3630,15 @@ pub unsafe fn TryStringToDouble(
     }
     let mut buffer = make_unique_u16_array_0(max_length_for_conversion as usize);
     let _buffer = rt::guard(&raw mut buffer);
-    let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-    let _access_guard = rt::guard(&raw mut access_guard);
+    rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+    let _access_guard = rt::guard(access_guard);
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
         object.op_deref(),
         buffer.get(),
         0,
         length,
-        &raw const access_guard,
+        access_guard,
     );
     let v = Vector_const_u16::new_u16_ptr(buffer.get(), length as usize);
     optional_f64::new_f64_0(StringToDouble_Vector_const_u16(v, ALLOW_NON_DECIMAL_PREFIX, 0.0))
@@ -3651,30 +3651,30 @@ pub unsafe fn TryStringToInt(isolate: *mut LocalIsolate, object: DirectHandle_St
         return optional_f64::new_nullopt_t(nullopt);
     }
     if String_::IsOneByteRepresentationUnderneath(object.op_deref()) {
-        rt::large!(buffer, [u8; 20]);
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-        let _access_guard = rt::guard(&raw mut access_guard);
+        rt::local!(buffer, [u8; 20]);
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+        let _access_guard = rt::guard(access_guard);
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
             object.op_deref(),
             buffer as *mut u8,
             0,
             length,
-            &raw const access_guard,
+            access_guard,
         );
         let mut helper = NumberParseIntHelper::new_u8_ptr(buffer as *const u8, radix, length as usize);
         optional_f64::new_f64_0(NumberParseIntHelper::GetResult(&raw mut helper))
     } else {
-        rt::large!(buffer, [u16; 20]);
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-        let _access_guard_2 = rt::guard(&raw mut access_guard);
+        rt::local!(buffer, [u16; 20]);
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+        let _access_guard_2 = rt::guard(access_guard);
         String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
             object.op_deref(),
             buffer as *mut u16,
             0,
             length,
-            &raw const access_guard,
+            access_guard,
         );
         let mut helper = NumberParseIntHelper::new_u16_ptr(buffer as *const u16, radix, length as usize);
         optional_f64::new_f64_0(NumberParseIntHelper::GetResult(&raw mut helper))
@@ -3698,7 +3698,7 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
     if length == 0 || length > kBufferSize {
         return false;
     }
-    rt::large!(buffer, [u16; 24]);
+    rt::local!(buffer, [u16; 24]);
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(string, buffer as *mut u16, 0, length, access_guard);
     // If the first char is not a digit or a '-' or we can't match 'NaN' or
     // '(-)Infinity', bailout immediately.
@@ -3746,7 +3746,7 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
         return false;
     }
     // Compute reverse string.
-    rt::large!(reverse_buffer, [i8; 25]);
+    rt::local!(reverse_buffer, [i8; 25]);
     let reverse_vector = Vector_i8::new_i8_ptr(reverse_buffer as *mut i8, size_of::<[i8; 25]>());
     let reverse_string = DoubleToStringView(d, reverse_vector);
     if reverse_string.length() != length as usize {

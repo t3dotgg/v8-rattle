@@ -192,11 +192,10 @@ impl KeyAccumulator {
         is_for_in: bool,
         skip_indices: bool,
     ) -> MaybeHandle_FixedArray {
-        let mut accumulator = rt::room!(FastKeyAccumulator);
-        FastKeyAccumulator::ctor(&raw mut accumulator, isolate, object, mode, filter, is_for_in, skip_indices);
+        rt::local!(accumulator, FastKeyAccumulator);
+        FastKeyAccumulator::ctor(accumulator, isolate, object, mode, filter, is_for_in, skip_indices);
         let mut is_from_enum_cache: bool = false;
-        let maybe_keys =
-            FastKeyAccumulator::GetKeys(&raw mut accumulator, keys_conversion, &raw mut is_from_enum_cache);
+        let maybe_keys = FastKeyAccumulator::GetKeys(accumulator, keys_conversion, &raw mut is_from_enum_cache);
         let mut keys = Handle_FixedArray::new();
         if !maybe_keys.To_FixedArray(&raw mut keys) {
             return MaybeHandle_FixedArray::new_NullMaybeType(kNullMaybe);
@@ -468,21 +467,15 @@ impl KeyAccumulator {
             PrototypeIterator::END_AT_NULL
         };
         {
-            let mut iter = rt::room!(PrototypeIterator);
-            PrototypeIterator::ctor_DirectHandle_JSReceiver(
-                &raw mut iter,
-                (*this).isolate_,
-                object,
-                kStartAtReceiver,
-                end,
-            );
-            while !PrototypeIterator::IsAtEnd(&raw const iter) {
+            rt::local!(iter, PrototypeIterator);
+            PrototypeIterator::ctor_DirectHandle_JSReceiver(iter, (*this).isolate_, object, kStartAtReceiver, end);
+            while !PrototypeIterator::IsAtEnd(iter) {
                 // Start the shadow checks only after the first prototype has added
                 // shadowing keys.
                 if Self::HasShadowingKeys(this) {
                     (*this).skip_shadow_check_ = false;
                 }
-                let current = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(&raw const iter);
+                let current = PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(iter);
                 let mut result = Just_bool_148(false);
                 if IsJSProxy_Tagged_HeapObject(current.op_deref().base) {
                     result = Self::CollectOwnJSProxyKeys(
@@ -509,7 +502,7 @@ impl KeyAccumulator {
                 }
                 // Iterate through proxies but ignore access checks case on API objects for
                 // OWN_ONLY keys handled in CollectOwnKeys.
-                if !PrototypeIterator::AdvanceFollowingProxiesIgnoringAccessChecks(&raw mut iter) {
+                if !PrototypeIterator::AdvanceFollowingProxiesIgnoringAccessChecks(iter) {
                     return Nothing_bool();
                 }
                 if !(*this).last_non_empty_prototype_.is_null()
@@ -602,17 +595,17 @@ impl FastKeyAccumulator {
         let mut last_prototype = Tagged_JSReceiver::new();
         (*this).may_have_elements_ = Self::MayHaveElements(this, (*this).receiver_.op_deref());
         {
-            let mut iter = rt::room!(PrototypeIterator);
+            rt::local!(iter, PrototypeIterator);
             PrototypeIterator::ctor(
-                &raw mut iter,
+                iter,
                 (*this).isolate_,
                 (*this).receiver_.op_deref(),
                 kStartAtPrototype,
                 PrototypeIterator::END_AT_NULL,
             );
-            while !PrototypeIterator::IsAtEnd(&raw const iter) {
+            while !PrototypeIterator::IsAtEnd(iter) {
                 'next: {
-                    let current = PrototypeIterator::GetCurrent_JSReceiver(&raw const iter);
+                    let current = PrototypeIterator::GetCurrent_JSReceiver(iter);
                     if !(*this).may_have_elements_ || (*this).only_own_has_simple_elements_ {
                         if Self::MayHaveElements(this, current) {
                             (*this).may_have_elements_ = true;
@@ -626,7 +619,7 @@ impl FastKeyAccumulator {
                     last_prototype = current;
                     (*this).has_empty_prototype_ = false;
                 }
-                PrototypeIterator::Advance(&raw mut iter);
+                PrototypeIterator::Advance(iter);
             }
         }
         // Check if we should try to create/use prototype info cache.
@@ -1291,7 +1284,7 @@ impl KeyAccumulator {
         interceptor: DirectHandle_InterceptorInfo,
         type_: KeyAccumulator_IndexedOrNamed,
     ) -> Maybe_bool {
-        rt::large!(args, PropertyCallbackArguments);
+        rt::local!(args, PropertyCallbackArguments);
         PropertyCallbackArguments::ctor(args, (*this).isolate_, GetHolderForApi(object.op_deref()));
         let _args = rt::guard(args);
         if !InterceptorInfo::has_enumerator(interceptor.op_arrow().op_arrow().op_arrow()) {
@@ -2433,17 +2426,17 @@ impl KeyAccumulator {
         // 9. If trapResult contains any duplicate entries, throw a TypeError
         // exception. Combine with step 18
         // 18. Let uncheckedResultKeys be a new List which is a copy of trapResult.
-        let mut set_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut set_zone, Isolate::allocator((*this).isolate_), c"CollectOwnJSProxyKeys".as_ptr());
-        let _set_zone = rt::guard(&raw mut set_zone);
+        rt::local!(set_zone, Zone);
+        Zone::ctor(set_zone, Isolate::allocator((*this).isolate_), c"CollectOwnJSProxyKeys".as_ptr());
+        let _set_zone = rt::guard(set_zone);
         let kPresent: i32 = 1;
         let kGone: i32 = 0;
-        let mut unchecked_result_keys = rt::room!(TemplateHashMapImpl_Handle_Name_i32_54ca);
+        rt::local!(unchecked_result_keys, TemplateHashMapImpl_Handle_Name_i32_54ca);
         TemplateHashMapImpl_Handle_Name_i32_54ca::ctor(
-            &raw mut unchecked_result_keys,
+            unchecked_result_keys,
             TemplateHashMapImpl_Handle_Name_i32_54ca::kDefaultHashMapCapacity,
             NameComparator::new((*this).isolate_),
-            ZoneAllocationPolicy::new_Zone_ptr(&raw mut set_zone),
+            ZoneAllocationPolicy::new_Zone_ptr(set_zone),
         );
         let mut unchecked_result_keys_size: i32 = 0;
         let trap_result_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
@@ -2461,7 +2454,7 @@ impl KeyAccumulator {
                 (*this).isolate_,
             );
             let entry = TemplateHashMapImpl_Handle_Name_i32_54ca::LookupOrInsert(
-                &raw mut unchecked_result_keys,
+                unchecked_result_keys,
                 &raw const key,
                 Name::EnsureHash(key.op_arrow().op_arrow()),
             );
@@ -2575,7 +2568,7 @@ impl KeyAccumulator {
             // 19a. If key is not an element of uncheckedResultKeys, throw a
             //      TypeError exception.
             let found = TemplateHashMapImpl_Handle_Name_i32_54ca::Lookup(
-                &raw const unchecked_result_keys,
+                unchecked_result_keys,
                 &raw const key,
                 Name::hash(key.op_arrow().op_arrow()),
             );
@@ -2624,7 +2617,7 @@ impl KeyAccumulator {
             // 21a. If key is not an element of uncheckedResultKeys, throw a
             //      TypeError exception.
             let found = TemplateHashMapImpl_Handle_Name_i32_54ca::Lookup(
-                &raw const unchecked_result_keys,
+                unchecked_result_keys,
                 &raw const key,
                 Name::hash(key.op_arrow().op_arrow()),
             );

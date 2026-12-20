@@ -36,16 +36,13 @@ pub unsafe fn BuildWithTurboshaftAssemblerImpl(
     code_kind: CodeKind,
     bytecode_handler_data: optional_BytecodeHandlerData,
 ) -> DirectHandle_Code {
-    let mut zone_stats = rt::room!(ZoneStats);
-    ZoneStats::ctor(&raw mut zone_stats, Isolate::allocator(isolate));
-    let _zone_stats = rt::guard(&raw mut zone_stats);
-    let mut zone = ZoneWithName_builtin_compilation_zone::new(
-        &raw mut zone_stats,
-        kBuiltinCompilationZoneName.p() as *const i8,
-        false,
-    );
+    rt::local!(zone_stats, ZoneStats);
+    ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
+    let _zone_stats = rt::guard(zone_stats);
+    let mut zone =
+        ZoneWithName_builtin_compilation_zone::new(zone_stats, kBuiltinCompilationZoneName.p() as *const i8, false);
     let _zone = rt::guard(&raw mut zone);
-    rt::large!(info, OptimizedCompilationInfo);
+    rt::local!(info, OptimizedCompilationInfo);
     OptimizedCompilationInfo::ctor(
         info,
         string_view::__Cr_new_i8_ptr_1bb49(name),
@@ -58,10 +55,10 @@ pub unsafe fn BuildWithTurboshaftAssemblerImpl(
         call_descriptor_builder,
         ZoneWithName_builtin_compilation_zone::to_Zone_ptr(&raw mut zone),
     );
-    rt::large!(data, PipelineData);
+    rt::local!(data, PipelineData);
     PipelineData::ctor(
         data,
-        &raw mut zone_stats,
+        zone_stats,
         turboshaft_pipeline_kind::kTSABuiltin,
         isolate,
         info,
@@ -75,7 +72,7 @@ pub unsafe fn BuildWithTurboshaftAssemblerImpl(
         std::ptr::null_mut::<SourcePositionTable>(),
         graph_origin::kPureTurboshaft,
     );
-    let mut temp_zone = ZoneWithName_temp_zone::new(&raw mut zone_stats, kTempZoneName.p() as *const i8, false);
+    let mut temp_zone = ZoneWithName_temp_zone::new(zone_stats, kTempZoneName.p() as *const i8, false);
     let _temp_zone = rt::guard(&raw mut temp_zone);
     rt::known(generator)(
         data,

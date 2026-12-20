@@ -26,7 +26,7 @@ impl CodeStubAssembler {
         let mut first_node = TNode_BoolT::new();
         first_node = first;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a44ef);
+            rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {
                 __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_5305c(
                     t_1.p(),
@@ -52,7 +52,7 @@ impl CodeStubAssembler {
         let mut first_node = TNode_BoolT::new();
         first_node = first;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a44ef);
+            rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {
                 __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_80d6c(
                     t_1.p(),
@@ -72,7 +72,7 @@ impl CodeStubAssembler {
         let mut first_node = TNode_BoolT::new();
         first_node = first;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_a44ef);
+            rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {
                 __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_6cc23(
                     t_1.p(),

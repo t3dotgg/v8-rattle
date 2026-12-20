@@ -133,7 +133,7 @@ impl JsonTraceValue {
         // the BUILTIN(Trace) method. This may (likely) contain UTF8 values so
         // to grab the appropriate buffer data we have to serialize it out. We
         // hold on to the bits until the AppendAsTraceFormat method is called.
-        rt::large!(data, MaybeUtf8);
+        rt::local!(data, MaybeUtf8);
         MaybeUtf8::ctor(data, isolate, object);
         let _data = rt::guard(data);
         string::op_assign_i8_ptr(&raw mut (*this).data_, MaybeUtf8::op_deref(data));
@@ -146,7 +146,7 @@ impl JsonTraceValue {
 }
 
 pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandle_String_) -> *const u8 {
-    rt::large!(category, MaybeUtf8);
+    rt::local!(category, MaybeUtf8);
     MaybeUtf8::ctor(category, isolate, string);
     let _category = rt::guard(category);
     let this_1 = TraceEventHelper::GetTracingController();
@@ -299,7 +299,7 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             false,
         );
     }
-    rt::large!(name, MaybeUtf8);
+    rt::local!(name, MaybeUtf8);
     MaybeUtf8::ctor(name, isolate, name_str);
     let _name = rt::guard(name);
     // We support passing one additional trace event argument with the

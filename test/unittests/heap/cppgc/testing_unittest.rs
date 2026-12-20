@@ -132,13 +132,13 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            let mut weak = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
+            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
             internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
-                &raw mut weak,
+                weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cab92.p() }),
             );
-            let _weak = rt::guard(&raw mut weak);
+            let _weak = rt::guard(weak);
             crate::src::heap::cppgc_internal::heap::Heap::CollectGarbage(
                 crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
                     &raw const (*this).base.base,
@@ -147,7 +147,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(&raw mut weak),
+                    assertion_result: AssertionResult::new_3258(weak),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -186,20 +186,20 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            let mut weak = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
+            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
             internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
-                &raw mut weak,
+                weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9730d.p() }),
             );
-            let _weak_2 = rt::guard(&raw mut weak);
-            let mut override_stack = rt::room!(OverrideEmbedderStackStateScope);
+            let _weak_2 = rt::guard(weak);
+            rt::local!(override_stack, OverrideEmbedderStackStateScope);
             OverrideEmbedderStackStateScope::ctor(
-                &raw mut override_stack,
+                override_stack,
                 Heap::GetHeapHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
                 embedder_stack_state::kMayContainHeapPointers,
             );
-            let _override_stack = rt::guard(&raw mut override_stack);
+            let _override_stack = rt::guard(override_stack);
             crate::src::heap::cppgc_internal::heap::Heap::CollectGarbage(
                 crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
                     &raw const (*this).base.base,
@@ -208,7 +208,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(&raw mut weak),
+                    assertion_result: AssertionResult::new_3258(weak),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -247,20 +247,20 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            let mut weak = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
+            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
             internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
-                &raw mut weak,
+                weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_749ad.p() }),
             );
-            let _weak_3 = rt::guard(&raw mut weak);
-            let mut override_stack = rt::room!(OverrideEmbedderStackStateScope);
+            let _weak_3 = rt::guard(weak);
+            rt::local!(override_stack, OverrideEmbedderStackStateScope);
             OverrideEmbedderStackStateScope::ctor(
-                &raw mut override_stack,
+                override_stack,
                 Heap::GetHeapHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
                 embedder_stack_state::kNoHeapPointers,
             );
-            let _override_stack_2 = rt::guard(&raw mut override_stack);
+            let _override_stack_2 = rt::guard(override_stack);
             crate::src::heap::cppgc_internal::heap::Heap::CollectGarbage(
                 crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
                     &raw const (*this).base.base,
@@ -269,7 +269,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(&raw mut weak),
+                    assertion_result: AssertionResult::new_3258(weak),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -406,14 +406,11 @@ pub static TestingTest_StandaloneTestingHeap_Test_VTABLE: rt::Const<(
 impl TestingTest_StandaloneTestingHeap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Perform garbage collection through the StandaloneTestingHeap API.
-        let mut heap = rt::room!(StandaloneTestingHeap);
-        StandaloneTestingHeap::ctor(
-            &raw mut heap,
-            Heap::GetHeapHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
-        );
-        StandaloneTestingHeap::StartGarbageCollection(&raw mut heap);
-        StandaloneTestingHeap::PerformMarkingStep(&raw mut heap, embedder_stack_state::kNoHeapPointers);
-        StandaloneTestingHeap::FinalizeGarbageCollection(&raw mut heap, embedder_stack_state::kNoHeapPointers);
+        rt::local!(heap, StandaloneTestingHeap);
+        StandaloneTestingHeap::ctor(heap, Heap::GetHeapHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)));
+        StandaloneTestingHeap::StartGarbageCollection(heap);
+        StandaloneTestingHeap::PerformMarkingStep(heap, embedder_stack_state::kNoHeapPointers);
+        StandaloneTestingHeap::FinalizeGarbageCollection(heap, embedder_stack_state::kNoHeapPointers);
     }
 
     #[inline]

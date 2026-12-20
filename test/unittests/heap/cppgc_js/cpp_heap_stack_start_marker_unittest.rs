@@ -545,10 +545,10 @@ impl CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test {
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
         let expected_stack_start = marker.stack_start() as *const rt::c_void;
         IsolateWrapper::set_cpp_heap_for_next_isolate(__Cr_unique_ptr_CppHeap_ec652::new(&raw mut cpp_heap));
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_void_ptr_const_void_ptr(
@@ -681,9 +681,9 @@ impl CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAndIsolate_Test {
         let original_stack_start =
             crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr() as *const rt::c_void;
         {
-            let mut scope = rt::room!(StackStartScope);
-            StackStartScope::ctor(&raw mut scope, rt::frame_address());
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, StackStartScope);
+            StackStartScope::ctor(scope, rt::frame_address());
+            let _scope = rt::guard(scope);
             let scoped_stack_start = crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr()
                 as *const rt::c_void;
             {
@@ -747,10 +747,10 @@ impl CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAndIsolate_Test {
                 }
             }
             IsolateWrapper::set_cpp_heap_for_next_isolate(__Cr_unique_ptr_CppHeap_ec652::new(&raw mut cpp_heap));
-            let mut isolate_wrapper = rt::room!(IsolateWrapper);
-            IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-            let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-            let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+            rt::local!(isolate_wrapper, IsolateWrapper);
+            IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+            let _isolate_wrapper = rt::guard(isolate_wrapper);
+            let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_const_void_ptr_const_void_ptr(

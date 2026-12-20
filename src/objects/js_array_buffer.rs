@@ -110,7 +110,7 @@ use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandb
 use crate::src::sandbox::sandbox::EmptyBackingStoreBuffer;
 use crate::src::utils::allocation::{AllocatePageSize, Malloced};
 use crate::src::utils::utils::RoundUpToPageSize;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl JSArrayBuffer {
     #[inline]
@@ -1287,7 +1287,7 @@ impl JSTypedArray {
             HeapObject::map(&raw const (*typed_array.op_arrow().op_arrow().op_arrow()).base.base.base.base.base),
             isolate,
         );
-        rt::large!(update, MapUpdater);
+        rt::local!(update, MapUpdater);
         MapUpdater::ctor(update, isolate, current_map);
         let new_map = MapUpdater::ChangeInstanceType(update, map_updater_instance_type_change::kTypedArrayDetaching);
         JSObject::MigrateToMap(isolate, DirectHandle_JSObject::new_JSTypedArray(typed_array), new_map, 0);
@@ -1411,9 +1411,9 @@ impl JSArrayBuffer {
     pub unsafe fn GsabByteLength(isolate: *mut Isolate, raw_array_buffer: usize) -> usize {
         // TODO(v8:11111): Cache the last seen length in JSArrayBuffer and use it
         // in bounds checks to minimize the need for calling this function.
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let buffer = Cast_JSArrayBuffer_Object_Tagged(
             Tagged_Object::new_usize(raw_array_buffer),
             SourceLocation::CurrentIfDebug(),
@@ -1610,17 +1610,17 @@ impl JSTypedArray {
         should_throw: Maybe_ShouldThrow,
     ) -> Maybe_bool {
         // 1. If Type(P) is String, then
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, isolate, key);
-        if lookup_key.is_element() || HeapObject::IsSmi_Object(key.op_deref()) || IsString(key.op_deref()) {
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+        if (*lookup_key).is_element() || HeapObject::IsSmi_Object(key.op_deref()) || IsString(key.op_deref()) {
             // 1a. Let numericIndex be ! CanonicalNumericIndexString(P)
             // 1b. If numericIndex is not undefined, then
             let mut is_minus_zero: bool = false;
             if HeapObject::IsSmi_Object(key.op_deref())
-                || CanonicalNumericIndexString(isolate, &raw const lookup_key, &raw mut is_minus_zero)
+                || CanonicalNumericIndexString(isolate, lookup_key, &raw mut is_minus_zero)
             {
                 // IsValidIntegerIndex:
-                let index: usize = lookup_key.index();
+                let index: usize = (*lookup_key).index();
                 let mut out_of_bounds: bool = false;
                 let length = Self::GetLengthOrOutOfBounds(o.op_arrow().op_arrow().op_arrow(), &raw mut out_of_bounds);
                 if JSArrayBufferView::WasDetached(o.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView)
@@ -1655,15 +1655,15 @@ impl JSTypedArray {
                     .op_arrow(),
                 ) {
                     let mut current_value = Handle_Object::new();
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(o),
                         index,
                         LookupIterator::OWN,
                     );
-                    if !Object::GetProperty(&raw mut it, false).To_Object(&raw mut current_value) {
+                    if !Object::GetProperty(it, false).To_Object(&raw mut current_value) {
                         return Nothing_bool();
                     }
                     if PropertyDescriptor::IsAccessorDescriptor(desc)
@@ -1699,7 +1699,7 @@ impl JSTypedArray {
                     }
                     return Just_bool_148(true);
                 }
-                if !lookup_key.is_element() || is_minus_zero {
+                if !(*lookup_key).is_element() || is_minus_zero {
                     if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
@@ -1780,16 +1780,16 @@ impl JSTypedArray {
                         PropertyDescriptor::set_writable(desc, true);
                     }
                     let value = DirectHandle_Object::new_JSAny(PropertyDescriptor::value(desc));
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor(
-                        &raw mut it,
+                        it,
                         isolate,
                         DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(o),
                         index,
                         LookupIterator::OWN,
                     );
                     if JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                        &raw mut it,
+                        it,
                         value,
                         PropertyDescriptor::ToAttributes(desc),
                         JSObject::DONT_FORCE_FIELD,
@@ -1808,7 +1808,7 @@ impl JSTypedArray {
         JSReceiver::OrdinaryDefineOwnProperty(
             isolate,
             DirectHandle_JSObject::new_JSTypedArray(o),
-            &raw const lookup_key,
+            lookup_key,
             desc,
             should_throw,
         )
@@ -1831,9 +1831,9 @@ impl JSTypedArray {
     pub unsafe fn LengthTrackingGsabBackedTypedArrayLength(isolate: *mut Isolate, raw_array: usize) -> usize {
         // TODO(v8:11111): Cache the last seen length in JSArrayBuffer and use it
         // in bounds checks to minimize the need for calling this function.
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let array =
             Cast_JSTypedArray_Object_Tagged(Tagged_Object::new_usize(raw_array), SourceLocation::CurrentIfDebug());
         rt::check!(

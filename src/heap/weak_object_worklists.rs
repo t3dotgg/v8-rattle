@@ -148,7 +148,7 @@ pub struct DispatchHandleAndCode {
 
 impl DispatchHandleAndCode {
     #[inline]
-    pub unsafe fn new() -> Self { Self { dispatch_handle: rt::room!(JSDispatchHandle), code: Tagged_Code::new() } }
+    pub unsafe fn new() -> Self { Self { dispatch_handle: rt::zeroed!(JSDispatchHandle), code: Tagged_Code::new() } }
 }
 
 #[repr(C)]

@@ -96,7 +96,7 @@ impl RunWasmSimdLiftoffTest_S128Local_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -214,7 +214,7 @@ impl RunWasmSimdLiftoffTest_S128Global_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let g0 = TestingModuleBuilder::AddGlobal(
@@ -245,7 +245,7 @@ impl RunWasmSimdLiftoffTest_S128Global_Test {
             *array_i32_4::op_index(&raw mut g0_val, i as usize) = expected;
         }
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_Simd128(v_1, Simd128::new_array_i32_4(g0_val));
             *v_1
         });
@@ -362,7 +362,7 @@ impl RunWasmSimdLiftoffTest_S128Param_Test {
         // Test how SIMD parameters in functions are processed. There is no easy way
         // to specify a SIMD value when initializing a WasmRunner, so we manually
         // add a new function with the right signature, and call it from main.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let sigs = rt::room!(TestSignatures);
@@ -491,7 +491,7 @@ impl RunWasmSimdLiftoffTest_S128Return_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test how functions returning SIMD values are processed.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let sigs = rt::room!(TestSignatures);
@@ -627,7 +627,7 @@ impl RunWasmSimdLiftoffTest_REGRESS_1088273_Test {
         if !CpuFeatures::SupportsSimd128() {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let sigs = rt::room!(TestSignatures);
@@ -774,7 +774,7 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         // Temps to use up registers and force non-adjacent registers for shuffle.
@@ -791,19 +791,19 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             kWasmS128.to_ValueType(),
         );
-        rt::large!(g0_val, array_i8_16);
-        rt::large!(g1_val, array_i8_16);
+        rt::local!(g0_val, array_i8_16);
+        rt::local!(g1_val, array_i8_16);
         for i in 0..16i32 {
             *array_i8_16::op_index(g0_val, i as usize) = i as i8;
             *array_i8_16::op_index(g1_val, i as usize) = i.wrapping_add(16) as i8;
         }
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*g0_val));
             *v_1
         });
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g1, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*g1_val));
             *v_2
         });
@@ -974,7 +974,7 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         let local0 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -982,12 +982,12 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             kWasmS128.to_ValueType(),
         );
-        rt::large!(g0_val, array_i8_16);
+        rt::local!(g0_val, array_i8_16);
         for i in 0..16i32 {
             *array_i8_16::op_index(g0_val, i as usize) = i as i8;
         }
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*g0_val));
             *v_1
         });
@@ -1155,7 +1155,7 @@ impl RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_isize);
+        rt::local!(r, WasmRunner_isize);
         WasmRunner_isize::ctor(r, test_execution_tier::kLiftoff);
         let _r = rt::guard(r);
         // Function that takes in 32 i64 arguments, returns i64. This gets us a large

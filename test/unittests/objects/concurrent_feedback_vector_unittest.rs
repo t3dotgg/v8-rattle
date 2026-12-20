@@ -155,7 +155,7 @@ impl FeedbackVectorExplorationThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let isolate = Heap::isolate((*this).heap_);
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -173,19 +173,14 @@ impl FeedbackVectorExplorationThread {
         let mut found_states = unordered_set_InlineCacheState::new();
         let _found_states = rt::guard(&raw mut found_states);
         for _ in 0..kCycles {
-            let mut nexus = rt::room!(FeedbackNexus);
-            FeedbackNexus::ctor_Handle_FeedbackVector(
-                &raw mut nexus,
-                (*this).feedback_vector_,
-                slot,
-                &raw const nexus_config,
-            );
-            let state = FeedbackNexus::ic_state(&raw const nexus);
+            rt::local!(nexus, FeedbackNexus);
+            FeedbackNexus::ctor_Handle_FeedbackVector(nexus, (*this).feedback_vector_, slot, &raw const nexus_config);
+            let state = FeedbackNexus::ic_state(nexus);
             if state == inline_cache_state::MONOMORPHIC || state == inline_cache_state::POLYMORPHIC {
-                rt::large!(maps, MapHandles);
+                rt::local!(maps, MapHandles);
                 MapHandles::ctor_Isolate(maps, isolate);
                 let _maps = rt::guard(maps);
-                FeedbackNexus::ExtractMaps(&raw const nexus, maps);
+                FeedbackNexus::ExtractMaps(nexus, maps);
                 let mut j: u32 = 0;
                 while (j as usize) < MapHandles::size(maps) {
                     {
@@ -250,14 +245,14 @@ impl FeedbackVectorExplorationThread {
             Semaphore::Wait((*this).vector_ready_);
             rt::fprintf(*stderr.p(), c"Worker beginning to check for uninitialized\n".as_ptr(), rt::va!());
             {
-                let mut nexus = rt::room!(FeedbackNexus);
+                rt::local!(nexus, FeedbackNexus);
                 FeedbackNexus::ctor_Handle_FeedbackVector(
-                    &raw mut nexus,
+                    nexus,
                     (*this).feedback_vector_,
                     slot,
                     &raw const nexus_config,
                 );
-                let state = FeedbackNexus::ic_state(&raw const nexus);
+                let state = FeedbackNexus::ic_state(nexus);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_InlineCacheState_c9ed(
@@ -290,14 +285,14 @@ impl FeedbackVectorExplorationThread {
             Semaphore::Wait((*this).vector_ready_);
             rt::fprintf(*stderr.p(), c"Worker beginning to check for monomorphic\n".as_ptr(), rt::va!());
             {
-                let mut nexus = rt::room!(FeedbackNexus);
+                rt::local!(nexus, FeedbackNexus);
                 FeedbackNexus::ctor_Handle_FeedbackVector(
-                    &raw mut nexus,
+                    nexus,
                     (*this).feedback_vector_,
                     slot,
                     &raw const nexus_config,
                 );
-                let state = FeedbackNexus::ic_state(&raw const nexus);
+                let state = FeedbackNexus::ic_state(nexus);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_InlineCacheState_c9ed(
@@ -325,10 +320,10 @@ impl FeedbackVectorExplorationThread {
                         }
                     }
                 }
-                rt::large!(maps, MapHandles);
+                rt::local!(maps, MapHandles);
                 MapHandles::ctor_Isolate(maps, isolate);
                 let _maps_2 = rt::guard(maps);
-                FeedbackNexus::ExtractMaps(&raw const nexus, maps);
+                FeedbackNexus::ExtractMaps(nexus, maps);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(IsMap_Tagged_HeapObject(
@@ -373,14 +368,14 @@ impl FeedbackVectorExplorationThread {
             Semaphore::Wait((*this).vector_ready_);
             rt::fprintf(*stderr.p(), c"Worker beginning to check for polymorphic\n".as_ptr(), rt::va!());
             {
-                let mut nexus = rt::room!(FeedbackNexus);
+                rt::local!(nexus, FeedbackNexus);
                 FeedbackNexus::ctor_Handle_FeedbackVector(
-                    &raw mut nexus,
+                    nexus,
                     (*this).feedback_vector_,
                     slot,
                     &raw const nexus_config,
                 );
-                let state = FeedbackNexus::ic_state(&raw const nexus);
+                let state = FeedbackNexus::ic_state(nexus);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_InlineCacheState_c9ed(
@@ -408,10 +403,10 @@ impl FeedbackVectorExplorationThread {
                         }
                     }
                 }
-                rt::large!(maps, MapHandles);
+                rt::local!(maps, MapHandles);
                 MapHandles::ctor_Isolate(maps, isolate);
                 let _maps_3 = rt::guard(maps);
-                FeedbackNexus::ExtractMaps(&raw const nexus, maps);
+                FeedbackNexus::ExtractMaps(nexus, maps);
                 let mut i: u32 = 0;
                 while (i as usize) < MapHandles::size(maps) {
                     {
@@ -460,14 +455,14 @@ impl FeedbackVectorExplorationThread {
             Semaphore::Wait((*this).vector_ready_);
             rt::fprintf(*stderr.p(), c"Worker beginning to check for megamorphic\n".as_ptr(), rt::va!());
             {
-                let mut nexus = rt::room!(FeedbackNexus);
+                rt::local!(nexus, FeedbackNexus);
                 FeedbackNexus::ctor_Handle_FeedbackVector(
-                    &raw mut nexus,
+                    nexus,
                     (*this).feedback_vector_,
                     slot,
                     &raw const nexus_config,
                 );
-                let state = FeedbackNexus::ic_state(&raw const nexus);
+                let state = FeedbackNexus::ic_state(nexus);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_InlineCacheState_c9ed(
@@ -653,16 +648,11 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
-        FeedbackNexus::ctor(
-            &raw mut nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            vector,
-            slot,
-        );
+        rt::local!(nexus, FeedbackNexus);
+        FeedbackNexus::ctor(nexus, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), vector, slot);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsLoadICKind(FeedbackNexus::kind(&raw const nexus))),
+                assertion_result: AssertionResult::new_bool_0(IsLoadICKind(FeedbackNexus::kind(nexus))),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -703,7 +693,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 c"InlineCacheState::MONOMORPHIC".as_ptr(),
                 c"nexus.ic_state()".as_ptr(),
                 &inline_cache_state::MONOMORPHIC,
-                &FeedbackNexus::ic_state(&raw const nexus),
+                &FeedbackNexus::ic_state(nexus),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -723,15 +713,15 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 }
             }
         }
-        FeedbackNexus::ConfigureUninitialized(&raw mut nexus);
+        FeedbackNexus::ConfigureUninitialized(nexus);
         // Now the basic environment is set up. Start the worker thread.
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
-        rt::large!(vector_ready, Semaphore);
+        rt::local!(vector_ready, Semaphore);
         Semaphore::ctor(vector_ready, 0);
         let _vector_ready = rt::guard(vector_ready);
-        rt::large!(vector_consumed, Semaphore);
+        rt::local!(vector_consumed, Semaphore);
         Semaphore::ctor(vector_consumed, 0);
         let _vector_consumed = rt::guard(vector_consumed);
         let persistent_vector = Cast_FeedbackVector_5b39(
@@ -805,7 +795,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                     c"InlineCacheState::UNINITIALIZED".as_ptr(),
                     c"nexus.ic_state()".as_ptr(),
                     &inline_cache_state::UNINITIALIZED,
-                    &FeedbackNexus::ic_state(&raw const nexus),
+                    &FeedbackNexus::ic_state(nexus),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -833,7 +823,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 rt::fprintf(*stderr.p(), c"Main thread configuring monomorphic\n".as_ptr(), rt::va!());
             }
             FeedbackNexus::ConfigureMonomorphic(
-                &raw mut nexus,
+                nexus,
                 DirectHandle_Name::new(),
                 DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
                     HeapObject::map(o1.op_arrow().op_arrow().op_arrow()),
@@ -848,7 +838,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                     c"InlineCacheState::MONOMORPHIC".as_ptr(),
                     c"nexus.ic_state()".as_ptr(),
                     &inline_cache_state::MONOMORPHIC,
-                    &FeedbackNexus::ic_state(&raw const nexus),
+                    &FeedbackNexus::ic_state(nexus),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -874,7 +864,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 rt::fprintf(*stderr.p(), c"Main thread configuring polymorphic\n".as_ptr(), rt::va!());
             }
             // Go polymorphic.
-            rt::large!(map_and_handlers, MapsAndHandlers);
+            rt::local!(map_and_handlers, MapsAndHandlers);
             MapsAndHandlers::ctor(map_and_handlers, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
             let _map_and_handlers = rt::guard(map_and_handlers);
             MapsAndHandlers::emplace_back(
@@ -909,7 +899,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 ),
                 dummy_handler,
             );
-            FeedbackNexus::ConfigurePolymorphic(&raw mut nexus, DirectHandle_Name::new(), map_and_handlers);
+            FeedbackNexus::ConfigurePolymorphic(nexus, DirectHandle_Name::new(), map_and_handlers);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_InlineCacheState_c9ed(
@@ -917,7 +907,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                     c"InlineCacheState::POLYMORPHIC".as_ptr(),
                     c"nexus.ic_state()".as_ptr(),
                     &inline_cache_state::POLYMORPHIC,
-                    &FeedbackNexus::ic_state(&raw const nexus),
+                    &FeedbackNexus::ic_state(nexus),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -943,7 +933,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 rt::fprintf(*stderr.p(), c"Main thread configuring megamorphic\n".as_ptr(), rt::va!());
             }
             // Go Megamorphic
-            FeedbackNexus::ConfigureMegamorphic(&raw mut nexus);
+            FeedbackNexus::ConfigureMegamorphic(nexus);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_InlineCacheState_c9ed(
@@ -951,7 +941,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                     c"InlineCacheState::MEGAMORPHIC".as_ptr(),
                     c"nexus.ic_state()".as_ptr(),
                     &inline_cache_state::MEGAMORPHIC,
-                    &FeedbackNexus::ic_state(&raw const nexus),
+                    &FeedbackNexus::ic_state(nexus),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -976,7 +966,7 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
                 CheckedWait(vector_consumed);
                 rt::fprintf(*stderr.p(), c"Main thread finishing\n".as_ptr(), rt::va!());
             }
-            FeedbackNexus::ConfigureUninitialized(&raw mut nexus);
+            FeedbackNexus::ConfigureUninitialized(nexus);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {

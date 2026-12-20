@@ -252,7 +252,7 @@ use crate::src::utils::utils::{PrintF, PrintIsolate, TimedScope};
 use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_3705;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_NormalPage_ptr_31cc;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl MarkCompactCollector {
     #[inline(always)]
@@ -1214,22 +1214,22 @@ impl MarkCompactCollector {
                 Flags_GarbageCollectionFlagValues_u8::new_GarbageCollectionFlagValues(CppHeap::kNoFlags),
             );
         }
-        let mut contexts = rt::room!(vector_usize);
-        MemoryMeasurement::StartProcessing(&raw mut contexts, Heap::memory_measurement((*this).heap_));
-        let _contexts = rt::guard(&raw mut contexts);
+        rt::local!(contexts, vector_usize);
+        MemoryMeasurement::StartProcessing(contexts, Heap::memory_measurement((*this).heap_));
+        let _contexts = rt::guard(contexts);
         if (*v8_flags.p()).stress_per_context_marking_worklist.to_bool() {
-            vector_usize::__Cr_clear_4188d(&raw mut contexts);
+            vector_usize::__Cr_clear_4188d(contexts);
             let _handle_scope = rt::scoped(HandleScope::new(Heap::isolate((*this).heap_)));
             {
-                let mut range_1 = rt::room!(vector_Handle_NativeContext);
-                Heap::FindAllNativeContexts(&raw mut range_1, (*this).heap_);
-                let ___range3 = rt::guard(&raw mut range_1);
+                rt::local!(range_1, vector_Handle_NativeContext);
+                Heap::FindAllNativeContexts(range_1, (*this).heap_);
+                let ___range3 = rt::guard(range_1);
                 for context in rt::values(
-                    vector_Handle_NativeContext::begin(&raw mut range_1).__i_,
-                    vector_Handle_NativeContext::end(&raw mut range_1).__i_,
+                    vector_Handle_NativeContext::begin(range_1).__i_,
+                    vector_Handle_NativeContext::end(range_1).__i_,
                 ) {
                     vector_usize::__Cr_push_back_usize_ref_dc848(
-                        &raw mut contexts,
+                        contexts,
                         &mut HeapObject::ptr(&raw const (*context.op_arrow().op_arrow()).base.base),
                     );
                 }
@@ -1237,7 +1237,7 @@ impl MarkCompactCollector {
         }
         GCTracer::NotifyMarkingStart(Heap::tracer((*this).heap_));
         (*this).code_flush_mode_ = GetCodeFlushMode(Heap::isolate((*this).heap_));
-        MarkingWorklists::CreateContextWorklists(&raw mut (*this).marking_worklists_, &raw const contexts);
+        MarkingWorklists::CreateContextWorklists(&raw mut (*this).marking_worklists_, contexts);
         __Cr_unique_ptr_Local_3566e::op_assign(
             &raw mut (*this).local_marking_worklists_,
             &mut rt::scoped(make_unique_Local_da1e(
@@ -1462,18 +1462,17 @@ impl MarkCompactCollector {
                 fraction * vector_pair_usize_NormalPage_ptr::size(&raw const pages).wrapping_add(1) as f64,
             );
             {
-                let mut range_2 = rt::room!(vector_usize);
+                rt::local!(range_2, vector_usize);
                 RandomNumberGenerator::NextSample(
-                    &raw mut range_2,
+                    range_2,
                     Isolate::fuzzer_rng(Heap::isolate((*this).heap_)),
                     vector_pair_usize_NormalPage_ptr::size(&raw const pages),
                     pages_to_mark_count,
                 );
-                let ___range4 = rt::guard(&raw mut range_2);
-                for i in rt::values(
-                    vector_usize::__Cr_begin_0d1a4(&raw mut range_2).__i_,
-                    vector_usize::__Cr_end_cc3a1(&raw mut range_2).__i_,
-                ) {
+                let ___range4 = rt::guard(range_2);
+                for i in
+                    rt::values(vector_usize::__Cr_begin_0d1a4(range_2).__i_, vector_usize::__Cr_end_cc3a1(range_2).__i_)
+                {
                     candidate_count = candidate_count.wrapping_add(1);
                     total_live_bytes = total_live_bytes
                         .wrapping_add((*vector_pair_usize_NormalPage_ptr::op_index(&raw mut pages, i)).first);
@@ -3474,22 +3473,22 @@ impl EvacuateVisitorBase {
             HeapObject::set_map_word_forwarded(src.op_arrow(), dst, kRelaxedStore);
         } else {
             {
-                let mut writable_allocation = rt::room!(WritableJitAllocation);
+                rt::local!(writable_allocation, WritableJitAllocation);
                 ThreadIsolation::RegisterInstructionStreamAllocation(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     dst_addr,
                     size as usize,
                     false,
                 );
-                let _writable_allocation = rt::guard(&raw mut writable_allocation);
+                let _writable_allocation = rt::guard(writable_allocation);
                 WritableJitAllocation::CopyData(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     0,
                     src_addr as *mut u8,
                     InstructionStream::kHeaderSize as usize,
                 );
                 WritableJitAllocation::CopyCode(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     InstructionStream::kHeaderSize as usize,
                     src_addr.wrapping_add(InstructionStream::kHeaderSize as usize) as *mut u8,
                     size.wrapping_sub(InstructionStream::kHeaderSize) as usize,
@@ -3497,7 +3496,7 @@ impl EvacuateVisitorBase {
                 let istream = TrustedCast_d4f4(dst, SourceLocation::CurrentIfDebug());
                 InstructionStream::Relocate(
                     istream.op_arrow(),
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     dst_addr.wrapping_sub(src_addr) as isize,
                 );
             }
@@ -3512,16 +3511,13 @@ impl EvacuateVisitorBase {
                 dst,
                 size as i32,
             );
-            let mut jit_allocation = rt::room!(WritableJitAllocation);
+            rt::local!(jit_allocation, WritableJitAllocation);
             WritableJitAllocation::ForInstructionStream(
-                &raw mut jit_allocation,
+                jit_allocation,
                 TrustedCast_d4f4(src, SourceLocation::CurrentIfDebug()),
             );
-            let _jit_allocation = rt::guard(&raw mut jit_allocation);
-            WritableJitAllocation::WriteHeaderSlot_MapWord_0(
-                &raw mut jit_allocation,
-                MapWord::FromForwardingAddress(src, dst),
-            );
+            let _jit_allocation = rt::guard(jit_allocation);
+            WritableJitAllocation::WriteHeaderSlot_MapWord_0(jit_allocation, MapWord::FromForwardingAddress(src, dst));
         }
     }
 
@@ -3556,22 +3552,22 @@ impl EvacuateVisitorBase {
             HeapObject::set_map_word_forwarded(src.op_arrow(), dst, kRelaxedStore);
         } else {
             {
-                let mut writable_allocation = rt::room!(WritableJitAllocation);
+                rt::local!(writable_allocation, WritableJitAllocation);
                 ThreadIsolation::RegisterInstructionStreamAllocation(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     dst_addr,
                     size as usize,
                     false,
                 );
-                let _writable_allocation = rt::guard(&raw mut writable_allocation);
+                let _writable_allocation = rt::guard(writable_allocation);
                 WritableJitAllocation::CopyData(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     0,
                     src_addr as *mut u8,
                     InstructionStream::kHeaderSize as usize,
                 );
                 WritableJitAllocation::CopyCode(
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     InstructionStream::kHeaderSize as usize,
                     src_addr.wrapping_add(InstructionStream::kHeaderSize as usize) as *mut u8,
                     size.wrapping_sub(InstructionStream::kHeaderSize) as usize,
@@ -3579,7 +3575,7 @@ impl EvacuateVisitorBase {
                 let istream = TrustedCast_d4f4(dst, SourceLocation::CurrentIfDebug());
                 InstructionStream::Relocate(
                     istream.op_arrow(),
-                    &raw mut writable_allocation,
+                    writable_allocation,
                     dst_addr.wrapping_sub(src_addr) as isize,
                 );
             }
@@ -3594,16 +3590,13 @@ impl EvacuateVisitorBase {
                 dst,
                 size as i32,
             );
-            let mut jit_allocation = rt::room!(WritableJitAllocation);
+            rt::local!(jit_allocation, WritableJitAllocation);
             WritableJitAllocation::ForInstructionStream(
-                &raw mut jit_allocation,
+                jit_allocation,
                 TrustedCast_d4f4(src, SourceLocation::CurrentIfDebug()),
             );
-            let _jit_allocation = rt::guard(&raw mut jit_allocation);
-            WritableJitAllocation::WriteHeaderSlot_MapWord_0(
-                &raw mut jit_allocation,
-                MapWord::FromForwardingAddress(src, dst),
-            );
+            let _jit_allocation = rt::guard(jit_allocation);
+            WritableJitAllocation::WriteHeaderSlot_MapWord_0(jit_allocation, MapWord::FromForwardingAddress(src, dst));
         }
     }
 
@@ -4797,25 +4790,21 @@ impl MarkCompactCollector {
 
     pub unsafe fn ProcessTopOptimizedFrame(this: *mut Self, visitor: *mut ObjectVisitor, isolate: *mut Isolate) {
         {
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(
-                &raw mut it,
-                isolate,
-                Isolate::thread_local_top(isolate),
-            );
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                if StackFrame::is_unoptimized_js(StackFrameIterator::frame(&raw const it)) {
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(it, isolate, Isolate::thread_local_top(isolate));
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                if StackFrame::is_unoptimized_js(StackFrameIterator::frame(it)) {
                     return;
                 }
-                if StackFrame::is_optimized_js(StackFrameIterator::frame(&raw const it)) {
-                    let lookup_result = StackFrame::GcSafeLookupCode(StackFrameIterator::frame(&raw const it));
+                if StackFrame::is_optimized_js(StackFrameIterator::frame(it)) {
+                    let lookup_result = StackFrame::GcSafeLookupCode(StackFrameIterator::frame(it));
                     if !GcSafeCode::has_instruction_stream(lookup_result.op_arrow()) {
                         return;
                     }
                     if !GcSafeCode::CanDeoptAt(
                         lookup_result.op_arrow(),
                         isolate,
-                        StackFrame::maybe_unauthenticated_pc(StackFrameIterator::frame(&raw const it)),
+                        StackFrame::maybe_unauthenticated_pc(StackFrameIterator::frame(it)),
                     ) {
                         let istream = UncheckedCast_InstructionStream_Object(GcSafeCode::raw_instruction_stream(
                             lookup_result.op_arrow(),
@@ -4828,7 +4817,7 @@ impl MarkCompactCollector {
                     }
                     return;
                 }
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
     }
@@ -4852,10 +4841,10 @@ impl MarkCompactCollector {
             & TracingCategoryObserver::ENABLED_BY_TRACING)
             != 0
         {
-            rt::large!(live, stringstream);
+            rt::local!(live, stringstream);
             stringstream::ctor(live);
             let _live = rt::guard(live);
-            rt::large!(dead, stringstream);
+            rt::local!(dead, stringstream);
             stringstream::ctor(dead);
             let _dead = rt::guard(dead);
             ObjectStats::Dump((*(*this).heap_).live_object_stats_.op_arrow(), live);
@@ -4898,12 +4887,12 @@ impl MarkCompactCollector {
         let should_retain_maps: bool =
             !Heap::ShouldReduceMemory((*this).heap_) && (*v8_flags.p()).retain_maps_for_n_gc.to_i32() != 0;
         {
-            let mut range_1 = rt::room!(vector_Tagged_WeakArrayList);
-            Heap::FindAllRetainedMaps(&raw mut range_1, (*this).heap_);
-            let ___range2 = rt::guard(&raw mut range_1);
+            rt::local!(range_1, vector_Tagged_WeakArrayList);
+            Heap::FindAllRetainedMaps(range_1, (*this).heap_);
+            let ___range2 = rt::guard(range_1);
             for retained_maps in rt::values(
-                vector_Tagged_WeakArrayList::begin(&raw mut range_1).__i_,
-                vector_Tagged_WeakArrayList::end(&raw mut range_1).__i_,
+                vector_Tagged_WeakArrayList::begin(range_1).__i_,
+                vector_Tagged_WeakArrayList::end(range_1).__i_,
             ) {
                 let retained_maps_len =
                     *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(retained_maps.op_arrow()));
@@ -4970,16 +4959,16 @@ impl MarkCompactCollector {
             Worklist_Ephemeron_64_Local::Publish(&raw mut (*Self::local_weak_objects(this)).next_ephemerons_local);
         }
         CppHeap::EnterFinalPause(CppHeap::From((*(*this).heap_).cpp_heap_), (*(*this).heap_).embedder_stack_state_);
-        let mut root_visitor = rt::room!(RootMarkingVisitor);
-        RootMarkingVisitor::ctor(&raw mut root_visitor, this);
-        let _root_visitor = rt::guard(&raw mut root_visitor);
+        rt::local!(root_visitor, RootMarkingVisitor);
+        RootMarkingVisitor::ctor(root_visitor, this);
+        let _root_visitor = rt::guard(root_visitor);
         {
             let _gc_tracer_scope13 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::MC_MARK_ROOTS,
                 thread_kind::kMain,
             ));
-            Self::MarkRoots(this, &raw mut root_visitor as *mut RootVisitor);
+            Self::MarkRoots(this, root_visitor as *mut RootVisitor);
         }
         {
             let _gc_tracer_scope14 = rt::scoped(GCTracer_Scope::new(
@@ -5013,7 +5002,7 @@ impl MarkCompactCollector {
                 GCTracer_Scope::MC_MARK_ROOTS,
                 thread_kind::kMain,
             ));
-            Self::MarkRootsFromConservativeStack(this, &raw mut root_visitor as *mut RootVisitor);
+            Self::MarkRootsFromConservativeStack(this, root_visitor as *mut RootVisitor);
         }
         {
             let _gc_tracer_scope18 = rt::scoped(GCTracer_Scope::new(
@@ -5413,8 +5402,8 @@ impl MarkCompactCollector {
                 let start: i32 = chunk.wrapping_mul(chunk_size);
                 let end: i32 = capacity.min(start.wrapping_add(chunk_size));
                 let item: *mut ParallelItem = {
-                    rt::large_temp!(t_2, __Cr_function_fn_06830);
-                    rt::large_temp!(t_1, ParallelItemBuilder);
+                    rt::temp!(t_2, __Cr_function_fn_06830);
+                    rt::temp!(t_1, ParallelItemBuilder);
                     MakeParallelItem(t_1.p(), c"ClearStringTable".as_ptr(), {
                         __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_93aea(
                             t_2.p(),
@@ -5433,8 +5422,8 @@ impl MarkCompactCollector {
             }
         }
         let clear_external_string_table: *mut ParallelItem = {
-            rt::large_temp!(t_4, __Cr_function_fn_06830);
-            rt::large_temp!(t_3, ParallelItemBuilder);
+            rt::temp!(t_4, __Cr_function_fn_06830);
+            rt::temp!(t_3, ParallelItemBuilder);
             MakeParallelItem(t_3.p(), c"ClearExternalStringTable".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_15d87(
                     t_4.p(),
@@ -5445,8 +5434,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_3.live(), &raw const parallel_clearing_job)
         };
         let clear_weak_global_handles: *mut ParallelItem = {
-            rt::large_temp!(t_6, __Cr_function_fn_06830);
-            rt::large_temp!(t_5, ParallelItemBuilder);
+            rt::temp!(t_6, __Cr_function_fn_06830);
+            rt::temp!(t_5, ParallelItemBuilder);
             MakeParallelItem(t_5.p(), c"ClearWeakGlobalHandles".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_1296a(
                     t_6.p(),
@@ -5457,8 +5446,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_5.live(), &raw const parallel_clearing_job)
         };
         let process_old_code_candidates_item: *mut ParallelItem = {
-            rt::large_temp!(t_8, __Cr_function_fn_06830);
-            rt::large_temp!(t_7, ParallelItemBuilder);
+            rt::temp!(t_8, __Cr_function_fn_06830);
+            rt::temp!(t_7, ParallelItemBuilder);
             MakeParallelItem(t_7.p(), c"ProcessOldCodeCandidates".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_941a6(
                     t_8.p(),
@@ -5472,8 +5461,8 @@ impl MarkCompactCollector {
             )
         };
         let mark_dependent_code_for_deopt: *mut ParallelItem = {
-            rt::large_temp!(t_10, __Cr_function_fn_06830);
-            rt::large_temp!(t_9, ParallelItemBuilder);
+            rt::temp!(t_10, __Cr_function_fn_06830);
+            rt::temp!(t_9, ParallelItemBuilder);
             MakeParallelItem(t_9.p(), c"MarkDependentCodeForDeoptimization".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_479eb(
                     t_10.p(),
@@ -5484,8 +5473,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_9.live(), &raw const parallel_clearing_job)
         };
         {
-            rt::large_temp!(t_12, __Cr_function_fn_06830);
-            rt::large_temp!(t_11, ParallelItemBuilder);
+            rt::temp!(t_12, __Cr_function_fn_06830);
+            rt::temp!(t_11, ParallelItemBuilder);
             MakeParallelItem(t_11.p(), c"SweepJSDispatchTable".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_029d6(
                     t_12.p(),
@@ -5501,8 +5490,8 @@ impl MarkCompactCollector {
         // TODO(olivf, 42204201): If we make the bytecode accessible from the dispatch
         // table this could also be implemented during JSDispatchTable::Sweep.
         {
-            rt::large_temp!(t_14, __Cr_function_fn_06830);
-            rt::large_temp!(t_13, ParallelItemBuilder);
+            rt::temp!(t_14, __Cr_function_fn_06830);
+            rt::temp!(t_13, ParallelItemBuilder);
             MakeParallelItem(t_13.p(), c"ClearFlushedJsFunctions".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_1c4c3(
                     t_14.p(),
@@ -5513,8 +5502,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_13.live(), &raw const parallel_clearing_job)
         };
         let process_all_weak_references: *mut ParallelItem = {
-            rt::large_temp!(t_16, __Cr_function_fn_06830);
-            rt::large_temp!(t_15, ParallelItemBuilder);
+            rt::temp!(t_16, __Cr_function_fn_06830);
+            rt::temp!(t_15, ParallelItemBuilder);
             MakeParallelItem(t_15.p(), c"ProcessAllWeakReferences".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_9e625(
                     t_16.p(),
@@ -5525,8 +5514,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_15.live(), &raw const parallel_clearing_job)
         };
         let clear_maps_items: *mut ParallelItem = {
-            rt::large_temp!(t_18, __Cr_function_fn_06830);
-            rt::large_temp!(t_17, ParallelItemBuilder);
+            rt::temp!(t_18, __Cr_function_fn_06830);
+            rt::temp!(t_17, ParallelItemBuilder);
             MakeParallelItem(t_17.p(), c"ClearMaps".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_e6b0d(
                     t_18.p(),
@@ -5537,8 +5526,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_17.live(), &raw const parallel_clearing_job)
         };
         let item: *mut ParallelItem = {
-            rt::large_temp!(t_20, __Cr_function_fn_06830);
-            rt::large_temp!(t_19, ParallelItemBuilder);
+            rt::temp!(t_20, __Cr_function_fn_06830);
+            rt::temp!(t_19, ParallelItemBuilder);
             MakeParallelItem(t_19.p(), c"ClearTrivialWeakRefs".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_698fb(
                     t_20.p(),
@@ -5560,8 +5549,8 @@ impl MarkCompactCollector {
             )
         };
         let item: *mut ParallelItem = {
-            rt::large_temp!(t_22, __Cr_function_fn_06830);
-            rt::large_temp!(t_21, ParallelItemBuilder);
+            rt::temp!(t_22, __Cr_function_fn_06830);
+            rt::temp!(t_21, ParallelItemBuilder);
             MakeParallelItem(t_21.p(), c"ClearTrustedWeakRefs".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_d21f9(
                     t_22.p(),
@@ -5583,8 +5572,8 @@ impl MarkCompactCollector {
             )
         };
         let item: *mut ParallelItem = {
-            rt::large_temp!(t_24, __Cr_function_fn_06830);
-            rt::large_temp!(t_23, ParallelItemBuilder);
+            rt::temp!(t_24, __Cr_function_fn_06830);
+            rt::temp!(t_23, ParallelItemBuilder);
             MakeParallelItem(t_23.p(), c"ClearNonTrivialWeakRefs".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_88bf6(
                     t_24.p(),
@@ -5606,8 +5595,8 @@ impl MarkCompactCollector {
             )
         };
         {
-            rt::large_temp!(t_26, __Cr_function_fn_06830);
-            rt::large_temp!(t_25, ParallelItemBuilder);
+            rt::temp!(t_26, __Cr_function_fn_06830);
+            rt::temp!(t_25, ParallelItemBuilder);
             MakeParallelItem(t_25.p(), c"SweepExternalPointerTable".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_35d86(
                     t_26.p(),
@@ -5625,8 +5614,8 @@ impl MarkCompactCollector {
             )
         };
         {
-            rt::large_temp!(t_28, __Cr_function_fn_06830);
-            rt::large_temp!(t_27, ParallelItemBuilder);
+            rt::temp!(t_28, __Cr_function_fn_06830);
+            rt::temp!(t_27, ParallelItemBuilder);
             MakeParallelItem(t_27.p(), c"SweepTrustedPointerTable".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_fc0ce(
                     t_28.p(),
@@ -5640,8 +5629,8 @@ impl MarkCompactCollector {
             )
         };
         {
-            rt::large_temp!(t_30, __Cr_function_fn_06830);
-            rt::large_temp!(t_29, ParallelItemBuilder);
+            rt::temp!(t_30, __Cr_function_fn_06830);
+            rt::temp!(t_29, ParallelItemBuilder);
             MakeParallelItem(t_29.p(), c"SweepWasmCodePointerTable".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_d2292(
                     t_30.p(),
@@ -5652,8 +5641,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_29.live(), &raw const parallel_clearing_job)
         };
         {
-            rt::large_temp!(t_32, __Cr_function_fn_06830);
-            rt::large_temp!(t_31, ParallelItemBuilder);
+            rt::temp!(t_32, __Cr_function_fn_06830);
+            rt::temp!(t_31, ParallelItemBuilder);
             MakeParallelItem(t_31.p(), c"ClearWeakCollections".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_a675f(
                     t_32.p(),
@@ -5664,8 +5653,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(t_31.live(), &raw const parallel_clearing_job)
         };
         {
-            rt::large_temp!(t_34, __Cr_function_fn_06830);
-            rt::large_temp!(t_33, ParallelItemBuilder);
+            rt::temp!(t_34, __Cr_function_fn_06830);
+            rt::temp!(t_33, ParallelItemBuilder);
             MakeParallelItem(t_33.p(), c"ProcessJSWeakRefs".as_ptr(), {
                 __Cr_function_fn_06830::__Cr_ctor_Lambda_void_Lambda_647_36201(
                     t_34.p(),
@@ -5858,9 +5847,9 @@ impl MarkCompactCollector_ClearNonLiveReferences_Lambda_2911 {
         // out on later if the current safepoint is not safe for deopts.
         // TODO(357636610): Reconsider whether the DisallowDeoptimization
         // scopes are truly needed.
-        let mut allow_deoptimization = rt::room!(AllowDeoptimization);
-        AllowDeoptimization::ctor_Isolate_ptr(&raw mut allow_deoptimization, Heap::isolate((*(*this).this_).heap_));
-        let _allow_deoptimization = rt::guard(&raw mut allow_deoptimization);
+        rt::local!(allow_deoptimization, AllowDeoptimization);
+        AllowDeoptimization::ctor_Isolate_ptr(allow_deoptimization, Heap::isolate((*(*this).this_).heap_));
+        let _allow_deoptimization = rt::guard(allow_deoptimization);
         MarkCompactCollector::MarkDependentCodeForDeoptimization((*this).this_);
     }
 }
@@ -6310,7 +6299,7 @@ impl MarkCompactCollector {
         let start_position = SharedFunctionInfo::StartPosition(shared_info.op_arrow());
         let end_position = SharedFunctionInfo::EndPosition(shared_info.op_arrow());
         {
-            rt::large_temp!(t_1, __Cr_function_fn_667c0);
+            rt::temp!(t_1, __Cr_function_fn_667c0);
             SharedFunctionInfo::DiscardCompiledMetadata(shared_info.op_arrow(), Heap::isolate((*this).heap_), {
                 __Cr_function_fn_667c0::__Cr_ctor_Lambda_void_Lambda_647_40eea(
                     t_1.p(),
@@ -6403,7 +6392,7 @@ impl MarkCompactCollector {
             TrustedCast_UncompiledData_HeapObject_Tagged(compiled_data, SourceLocation::CurrentIfDebug());
         // We allocate the new handle here.
         {
-            rt::large_temp!(t_2, __Cr_function_fn_667c0);
+            rt::temp!(t_2, __Cr_function_fn_667c0);
             UncompiledData::InitAfterBytecodeFlush(
                 uncompiled_data.op_arrow(),
                 Heap::isolate((*this).heap_),
@@ -6621,7 +6610,7 @@ impl MarkCompactCollector {
     pub unsafe fn FlushSFI(this: *mut Self, sfi: Tagged_SharedFunctionInfo, bytecode_already_decompiled: bool) {
         if bytecode_already_decompiled {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_667c0);
+                rt::temp!(t_1, __Cr_function_fn_667c0);
                 SharedFunctionInfo::DiscardCompiledMetadata(sfi.op_arrow(), Heap::isolate((*this).heap_), {
                     __Cr_function_fn_667c0::__Cr_ctor_Lambda_void_Lambda_647_cde99(
                         t_1.p(),
@@ -6665,7 +6654,7 @@ impl MarkCompactCollector {
         ) {
             let mut gc_notify_updated_slot = MarkCompactCollector_ClearFlushedJsFunctions_Lambda { _empty: 0 };
             {
-                rt::large_temp!(t_1, __Cr_optional_function_fn_d5052);
+                rt::temp!(t_1, __Cr_optional_function_fn_d5052);
                 JSFunction::ResetIfCodeFlushed(flushed_js_function.op_arrow(), Heap::isolate((*this).heap_), {
                     __Cr_optional_function_fn_d5052::ctor_Lambda_ref_0(t_1.p(), &raw mut gc_notify_updated_slot);
                     t_1.live()
@@ -7094,7 +7083,7 @@ impl MarkCompactCollector {
                     Cast_ecb3(WeakCell::finalization_registry(weak_cell.op_arrow()), SourceLocation::CurrentIfDebug());
                 if !JSFinalizationRegistry::scheduled_for_cleanup(finalization_registry.op_arrow()) {
                     {
-                        rt::large_temp!(t_1, __Cr_function_fn_667c0);
+                        rt::temp!(t_1, __Cr_function_fn_667c0);
                         Heap::EnqueueDirtyJSFinalizationRegistry(
                             (*this).heap_,
                             finalization_registry,
@@ -9588,17 +9577,17 @@ impl RememberedSetUpdatingItem {
             // When updating pointer in an InstructionStream (in particular, the
             // pointer to relocation info), we need to use WriteProtectedSlots that
             // ensure that the code page is unlocked.
-            let mut jit_page = rt::room!(WritableJitPage);
+            rt::local!(jit_page, WritableJitPage);
             WritableJitPage::ctor(
-                &raw mut jit_page,
+                jit_page,
                 BasePage::area_start((*this).page_ as *const BasePage),
                 BasePage::area_size((*this).page_ as *const BasePage),
             );
-            let _jit_page = rt::guard(&raw mut jit_page);
+            let _jit_page = rt::guard(jit_page);
             RememberedSet_2::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_e946a(
                 (*this).page_,
                 RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287 {
-                    jit_page: &raw mut jit_page,
+                    jit_page,
                     cage_base: &raw const cage_base,
                 },
                 BasicSlotSet_4::KEEP_EMPTY_BUCKETS,
@@ -9743,17 +9732,17 @@ impl RememberedSetUpdatingItem {
         if BasePage::is_executable((*this).page_ as *const BasePage) {
             // When updating the InstructionStream -> Code pointer, we need to use
             // WriteProtectedSlots that ensure that the code page is unlocked.
-            let mut jit_page = rt::room!(WritableJitPage);
+            rt::local!(jit_page, WritableJitPage);
             WritableJitPage::ctor(
-                &raw mut jit_page,
+                jit_page,
                 BasePage::area_start((*this).page_ as *const BasePage),
                 BasePage::area_size((*this).page_ as *const BasePage),
             );
-            let _jit_page = rt::guard(&raw mut jit_page);
+            let _jit_page = rt::guard(jit_page);
             RememberedSet_5::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_f9538(
                 (*this).page_,
                 RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377 {
-                    jit_page: &raw mut jit_page,
+                    jit_page,
                     unused_cage_base: &raw const unused_cage_base,
                 },
                 BasicSlotSet_4::FREE_EMPTY_BUCKETS,
@@ -9819,15 +9808,15 @@ impl RememberedSetUpdatingItem {
         if !BasePage::is_executable((*this).page_ as *const BasePage) {
             return;
         }
-        let mut jit_page = rt::room!(WritableJitPage);
+        rt::local!(jit_page, WritableJitPage);
         ThreadIsolation::LookupWritableJitPage(
-            &raw mut jit_page,
+            jit_page,
             BasePage::area_start((*this).page_ as *const BasePage),
             BasePage::area_size((*this).page_ as *const BasePage),
         );
-        let _jit_page = rt::guard(&raw mut jit_page);
-        Self::UpdateTypedOldToNewPointers(this, &raw mut jit_page);
-        Self::UpdateTypedOldToOldPointers(this, &raw mut jit_page);
+        let _jit_page = rt::guard(jit_page);
+        Self::UpdateTypedOldToNewPointers(this, jit_page);
+        Self::UpdateTypedOldToOldPointers(this, jit_page);
     }
 
     #[inline]
@@ -10408,11 +10397,11 @@ impl MarkCompactCollector_UpdatePointersInClientHeaps_Lambda {
 impl MarkCompactCollector {
     pub unsafe fn UpdatePointersInClientHeap(this: *mut Self, client: *mut Isolate) {
         let cage_base = PtrComprCageBase::new_Isolate_ptr(client);
-        let mut chunk_iterator = rt::room!(MemoryChunkIterator);
-        MemoryChunkIterator::ctor(&raw mut chunk_iterator, Isolate::heap(client));
-        let _chunk_iterator = rt::guard(&raw mut chunk_iterator);
-        while MemoryChunkIterator::HasNext(&raw mut chunk_iterator) {
-            let page = MemoryChunkIterator::Next(&raw mut chunk_iterator);
+        rt::local!(chunk_iterator, MemoryChunkIterator);
+        MemoryChunkIterator::ctor(chunk_iterator, Isolate::heap(client));
+        let _chunk_iterator = rt::guard(chunk_iterator);
+        while MemoryChunkIterator::HasNext(chunk_iterator) {
+            let page = MemoryChunkIterator::Next(chunk_iterator);
             let slot_count =
                 RememberedSet_3::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_3ea18(
                     page,
@@ -10436,19 +10425,16 @@ impl MarkCompactCollector {
             if !BasePage::is_executable(page as *const BasePage) {
                 continue;
             }
-            let mut jit_page = rt::room!(WritableJitPage);
+            rt::local!(jit_page, WritableJitPage);
             ThreadIsolation::LookupWritableJitPage(
-                &raw mut jit_page,
+                jit_page,
                 BasePage::area_start(page as *const BasePage),
                 BasePage::area_size(page as *const BasePage),
             );
-            let _jit_page = rt::guard(&raw mut jit_page);
+            let _jit_page = rt::guard(jit_page);
             let typed_slot_count = RememberedSet_3::internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_94390(
                 page,
-                MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649 {
-                    this_: this,
-                    jit_page: &raw mut jit_page,
-                },
+                MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649 { this_: this, jit_page },
             );
             if typed_slot_count == 0 {
                 MutablePage::ReleaseTypedSlotSet(page, OLD_TO_SHARED);

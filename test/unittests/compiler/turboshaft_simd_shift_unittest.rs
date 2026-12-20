@@ -81,7 +81,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -134,11 +134,11 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i8; 16]>);
+        rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
-        rt::large!(dst, rt::Align16<[i8; 16]>);
+        rt::local!(dst, rt::Align16<[i8; 16]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        rt::large!(expected, rt::Align16<[i8; 16]>);
+        rt::local!(expected, rt::Align16<[i8; 16]>);
         for i in 0..16i32 {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32 >> 7) as i8;
@@ -260,7 +260,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -313,11 +313,11 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i8; 16]>);
+        rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
-        rt::large!(dst, rt::Align16<[i8; 16]>);
+        rt::local!(dst, rt::Align16<[i8; 16]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        rt::large!(expected, rt::Align16<[i8; 16]>);
+        rt::local!(expected, rt::Align16<[i8; 16]>);
         for i in 0..16i32 {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32 >> 3) as i8;
@@ -439,7 +439,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -484,12 +484,12 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i8; 16]>);
+        rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
-        rt::large!(dst, rt::Align16<[i8; 16]>);
+        rt::local!(dst, rt::Align16<[i8; 16]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         {
-            rt::large!(t_1, [i32; 7]);
+            rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 3;
@@ -499,7 +499,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
             *(t_1 as *mut i32).add(6) = 15;
             let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 7 };
             for s in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(expected, rt::Align16<[i8; 16]>);
+                rt::local!(expected, rt::Align16<[i8; 16]>);
                 for i in 0..16i32 {
                     *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                         (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32).wrapping_shr((s % 8) as u32) as i8;
@@ -624,7 +624,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -677,11 +677,11 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i16; 8]>);
+        rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
-        rt::large!(dst, rt::Align16<[i16; 8]>);
+        rt::local!(dst, rt::Align16<[i16; 8]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
-        rt::large!(expected, rt::Align16<[i16; 8]>);
+        rt::local!(expected, rt::Align16<[i16; 8]>);
         for i in 0..8i32 {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32 >> 15) as i16;
@@ -803,7 +803,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -856,11 +856,11 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i16; 8]>);
+        rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
-        rt::large!(dst, rt::Align16<[i16; 8]>);
+        rt::local!(dst, rt::Align16<[i16; 8]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
-        rt::large!(expected, rt::Align16<[i16; 8]>);
+        rt::local!(expected, rt::Align16<[i16; 8]>);
         for i in 0..8i32 {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32 >> 7) as i16;
@@ -982,7 +982,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1027,12 +1027,12 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
             )
             .base,
         );
-        rt::large!(src, rt::Align16<[i16; 8]>);
+        rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
-        rt::large!(dst, rt::Align16<[i16; 8]>);
+        rt::local!(dst, rt::Align16<[i16; 8]>);
         (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
         {
-            rt::large!(t_1, [i32; 7]);
+            rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 7;
@@ -1042,7 +1042,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
             *(t_1 as *mut i32).add(6) = 31;
             let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 7 };
             for s in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(expected, rt::Align16<[i16; 8]>);
+                rt::local!(expected, rt::Align16<[i16; 8]>);
                 for i in 0..8i32 {
                     *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
                         (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32).wrapping_shr((s % 16) as u32)
@@ -1168,7 +1168,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1347,7 +1347,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1526,7 +1526,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1576,7 +1576,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
         let mut dst = rt::room!(rt::Align16<[i32; 4]>);
         dst.0 = [0, 0, 0, 0];
         {
-            rt::large!(t_1, [i32; 7]);
+            rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 16;
@@ -1711,7 +1711,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1890,7 +1890,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2069,7 +2069,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
         if !SimdIsSupported() {
             return;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2119,7 +2119,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
         let mut dst = rt::room!(rt::Align16<[isize; 2]>);
         dst.0 = [0, 0];
         {
-            rt::large!(t_1, [i32; 7]);
+            rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 32;

@@ -95,17 +95,17 @@ impl HandlerBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn LoadIC_StringLength(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LoadIC_StringLengthAssembler);
-        LoadIC_StringLengthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LoadIC_StringLengthAssembler);
+        LoadIC_StringLengthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LoadIC_StringLength".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             46,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LoadIC_StringLength);
-        LoadIC_StringLengthAssembler::GenerateLoadIC_StringLengthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LoadIC_StringLength);
+        LoadIC_StringLengthAssembler::GenerateLoadIC_StringLengthImpl(assembler);
     }
 }
 
@@ -153,17 +153,17 @@ impl LoadIC_StringLengthAssembler {
 
 impl Generate {
     pub unsafe fn LoadIC_StringWrapperLength(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LoadIC_StringWrapperLengthAssembler);
-        LoadIC_StringWrapperLengthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LoadIC_StringWrapperLengthAssembler);
+        LoadIC_StringWrapperLengthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LoadIC_StringWrapperLength".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             51,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LoadIC_StringWrapperLength);
-        LoadIC_StringWrapperLengthAssembler::GenerateLoadIC_StringWrapperLengthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LoadIC_StringWrapperLength);
+        LoadIC_StringWrapperLengthAssembler::GenerateLoadIC_StringWrapperLengthImpl(assembler);
     }
 }
 
@@ -241,20 +241,16 @@ impl HandlerBuiltinsAssembler {
         to_kind: TNode_Int32T,
         case_function: *const __Cr_function_fn_9aa36,
     ) {
-        let mut next = rt::room!(CodeAssemblerLabel);
+        rt::local!(next, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _next = rt::guard(next);
+        rt::local!(if_unknown_type, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut next,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _next = rt::guard(&raw mut next);
-        let mut if_unknown_type = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_unknown_type = rt::guard(&raw mut if_unknown_type);
+        let _if_unknown_type = rt::guard(if_unknown_type);
         let mut combined_elements_kinds: [i32; 12] = [
             ((PACKED_SMI_ELEMENTS as i32) << kBitsPerByte) | HOLEY_SMI_ELEMENTS as i32,
             ((PACKED_SMI_ELEMENTS as i32) << kBitsPerByte) | PACKED_DOUBLE_ELEMENTS as i32,
@@ -269,107 +265,104 @@ impl HandlerBuiltinsAssembler {
             ((HOLEY_DOUBLE_ELEMENTS as i32) << kBitsPerByte) | HOLEY_ELEMENTS as i32,
             ((PACKED_ELEMENTS as i32) << kBitsPerByte) | HOLEY_ELEMENTS as i32,
         ];
-        let mut if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS = rt::guard(&raw mut if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
-        let mut if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
+        rt::local!(if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS =
-            rt::guard(&raw mut if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS);
-        let mut if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS);
+        rt::local!(if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS =
-            rt::guard(&raw mut if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        let mut if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
+        rt::local!(if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS = rt::guard(&raw mut if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS);
-        let mut if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS);
+        rt::local!(if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::guard(&raw mut if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS);
-        let mut if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS);
+        rt::local!(if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS =
-            rt::guard(&raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        let mut if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS = rt::guard(if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
+        rt::local!(if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::guard(&raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS);
-        let mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS = rt::guard(if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS);
+        rt::local!(if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS =
-            rt::guard(&raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        let mut if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+            rt::guard(if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
+        rt::local!(if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS = rt::guard(&raw mut if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS);
-        let mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS = rt::guard(if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS);
+        rt::local!(if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::guard(&raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
-        let mut if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::guard(if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
+        rt::local!(if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
+            if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::guard(&raw mut if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
-        let mut if_PACKED_ELEMENTS_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS = rt::guard(if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
+        rt::local!(if_PACKED_ELEMENTS_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_ELEMENTS_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_ELEMENTS_HOLEY_ELEMENTS = rt::guard(&raw mut if_PACKED_ELEMENTS_HOLEY_ELEMENTS);
+        let _if_PACKED_ELEMENTS_HOLEY_ELEMENTS = rt::guard(if_PACKED_ELEMENTS_HOLEY_ELEMENTS);
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 12] = [
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS,
-            &raw mut if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS,
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
-            &raw mut if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS,
-            &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS,
-            &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
-            &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS,
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS,
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
-            &raw mut if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
-            &raw mut if_PACKED_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
+            if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS,
+            if_PACKED_ELEMENTS_HOLEY_ELEMENTS,
         ];
         let combined_elements_kind = CodeAssembler::Word32Or_TNode_Int32T(
             &raw mut (*this).base.base_CodeAssembler,
@@ -383,53 +376,50 @@ impl HandlerBuiltinsAssembler {
         CodeAssembler::Switch(
             &raw mut (*this).base.base_CodeAssembler,
             combined_elements_kind.to_Node_ptr(),
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut combined_elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 12]>(),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, PACKED_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, HOLEY_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, HOLEY_SMI_ELEMENTS, HOLEY_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(
-            this as *mut CodeStubAssembler,
-            &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS,
-        );
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_ELEMENTS_HOLEY_ELEMENTS);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_ELEMENTS_HOLEY_ELEMENTS);
         __Cr_function_fn_9aa36::call(case_function, PACKED_ELEMENTS, HOLEY_ELEMENTS);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_unknown_type);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
     }
 
     pub unsafe fn Generate_ElementsTransitionAndStore(this: *mut Self, mut store_mode: KeyedAccessStoreMode) {
@@ -476,20 +466,16 @@ impl HandlerBuiltinsAssembler {
             ),
             &raw mut store_mode,
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _miss = rt::guard(miss);
         if FlagValues::trace_elements_transitions.to_bool() {
             // Tracing elements transitions is the job of the runtime.
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut miss);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, miss);
         } else {
             // TODO(v8:8481): Pass from_kind and to_kind in feedback vector slots.
             {
-                rt::large_temp!(t_1, __Cr_function_fn_9aa36);
+                rt::temp!(t_1, __Cr_function_fn_9aa36);
                 Self::DispatchForElementsKindTransition(
                     this,
                     CodeStubAssembler::LoadElementsKind(
@@ -502,7 +488,7 @@ impl HandlerBuiltinsAssembler {
                             t_1.p(),
                             HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
                                 this_: this,
-                                miss: &raw mut miss,
+                                miss,
                                 receiver,
                                 map,
                                 key,
@@ -517,7 +503,7 @@ impl HandlerBuiltinsAssembler {
             }
             CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, value);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut miss);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::TailCallRuntime_TNode_JSObject_e80d(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kElementsTransitionAndStoreIC_Miss,
@@ -572,9 +558,9 @@ impl HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
 
 impl Generate {
     pub unsafe fn ElementsTransitionAndStore_InBounds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ElementsTransitionAndStore_InBoundsAssembler);
-        ElementsTransitionAndStore_InBoundsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ElementsTransitionAndStore_InBoundsAssembler);
+        ElementsTransitionAndStore_InBoundsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ElementsTransitionAndStore_InBounds".as_ptr(),
@@ -582,12 +568,10 @@ impl Generate {
             178,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::ElementsTransitionAndStore_InBounds,
         );
-        ElementsTransitionAndStore_InBoundsAssembler::GenerateElementsTransitionAndStore_InBoundsImpl(
-            &raw mut assembler,
-        );
+        ElementsTransitionAndStore_InBoundsAssembler::GenerateElementsTransitionAndStore_InBoundsImpl(assembler);
     }
 }
 
@@ -623,9 +607,9 @@ impl ElementsTransitionAndStore_InBoundsAssembler {
 
 impl Generate {
     pub unsafe fn ElementsTransitionAndStore_NoTransitionGrowAndHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler);
-        ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler);
+        ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ElementsTransitionAndStore_NoTransitionGrowAndHandleCOW".as_ptr(),
@@ -633,10 +617,10 @@ impl Generate {
             183,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::ElementsTransitionAndStore_NoTransitionGrowAndHandleCOW,
         );
-        ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler::GenerateElementsTransitionAndStore_NoTransitionGrowAndHandleCOWImpl(&raw mut assembler);
+        ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler::GenerateElementsTransitionAndStore_NoTransitionGrowAndHandleCOWImpl(assembler);
     }
 }
 
@@ -672,9 +656,9 @@ impl ElementsTransitionAndStore_NoTransitionGrowAndHandleCOWAssembler {
 
 impl Generate {
     pub unsafe fn ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOB(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler);
-        ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler);
+        ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOB".as_ptr(),
@@ -682,10 +666,10 @@ impl Generate {
             188,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOB,
         );
-        ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBImpl(&raw mut assembler);
+        ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBImpl(assembler);
     }
 }
 
@@ -721,9 +705,9 @@ impl ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOBAssembler {
 
 impl Generate {
     pub unsafe fn ElementsTransitionAndStore_NoTransitionHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ElementsTransitionAndStore_NoTransitionHandleCOWAssembler);
-        ElementsTransitionAndStore_NoTransitionHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ElementsTransitionAndStore_NoTransitionHandleCOWAssembler);
+        ElementsTransitionAndStore_NoTransitionHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ElementsTransitionAndStore_NoTransitionHandleCOW".as_ptr(),
@@ -731,10 +715,10 @@ impl Generate {
             194,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::ElementsTransitionAndStore_NoTransitionHandleCOW,
         );
-        ElementsTransitionAndStore_NoTransitionHandleCOWAssembler::GenerateElementsTransitionAndStore_NoTransitionHandleCOWImpl(&raw mut assembler);
+        ElementsTransitionAndStore_NoTransitionHandleCOWAssembler::GenerateElementsTransitionAndStore_NoTransitionHandleCOWImpl(assembler);
     }
 }
 
@@ -775,20 +759,16 @@ impl HandlerBuiltinsAssembler {
         case_function: *const __Cr_function_fn_6c85d,
         handle_typed_elements_kind: bool,
     ) {
-        let mut next = rt::room!(CodeAssemblerLabel);
+        rt::local!(next, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _next = rt::guard(next);
+        rt::local!(if_unknown_type, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut next,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _next = rt::guard(&raw mut next);
-        let mut if_unknown_type = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_unknown_type = rt::guard(&raw mut if_unknown_type);
+        let _if_unknown_type = rt::guard(if_unknown_type);
         let mut elements_kinds: [i32; 34] = [
             PACKED_SMI_ELEMENTS as i32,
             HOLEY_SMI_ELEMENTS as i32,
@@ -825,531 +805,531 @@ impl HandlerBuiltinsAssembler {
             RAB_GSAB_BIGUINT64_ELEMENTS as i32,
             RAB_GSAB_BIGINT64_ELEMENTS as i32,
         ];
-        let mut if_PACKED_SMI_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_PACKED_SMI_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SMI_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SMI_ELEMENTS = rt::guard(&raw mut if_PACKED_SMI_ELEMENTS);
-        let mut if_HOLEY_SMI_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SMI_ELEMENTS = rt::guard(if_PACKED_SMI_ELEMENTS);
+        rt::local!(if_HOLEY_SMI_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_SMI_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_SMI_ELEMENTS = rt::guard(&raw mut if_HOLEY_SMI_ELEMENTS);
-        let mut if_PACKED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_SMI_ELEMENTS = rt::guard(if_HOLEY_SMI_ELEMENTS);
+        rt::local!(if_PACKED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_ELEMENTS,
+            if_PACKED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_ELEMENTS = rt::guard(&raw mut if_PACKED_ELEMENTS);
-        let mut if_PACKED_NONEXTENSIBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_ELEMENTS = rt::guard(if_PACKED_ELEMENTS);
+        rt::local!(if_PACKED_NONEXTENSIBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_NONEXTENSIBLE_ELEMENTS,
+            if_PACKED_NONEXTENSIBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_NONEXTENSIBLE_ELEMENTS = rt::guard(&raw mut if_PACKED_NONEXTENSIBLE_ELEMENTS);
-        let mut if_PACKED_SEALED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_NONEXTENSIBLE_ELEMENTS = rt::guard(if_PACKED_NONEXTENSIBLE_ELEMENTS);
+        rt::local!(if_PACKED_SEALED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_SEALED_ELEMENTS,
+            if_PACKED_SEALED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_SEALED_ELEMENTS = rt::guard(&raw mut if_PACKED_SEALED_ELEMENTS);
-        let mut if_HOLEY_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_SEALED_ELEMENTS = rt::guard(if_PACKED_SEALED_ELEMENTS);
+        rt::local!(if_HOLEY_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_ELEMENTS,
+            if_HOLEY_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_ELEMENTS = rt::guard(&raw mut if_HOLEY_ELEMENTS);
-        let mut if_HOLEY_NONEXTENSIBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_ELEMENTS = rt::guard(if_HOLEY_ELEMENTS);
+        rt::local!(if_HOLEY_NONEXTENSIBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_NONEXTENSIBLE_ELEMENTS,
+            if_HOLEY_NONEXTENSIBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_NONEXTENSIBLE_ELEMENTS = rt::guard(&raw mut if_HOLEY_NONEXTENSIBLE_ELEMENTS);
-        let mut if_HOLEY_SEALED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_NONEXTENSIBLE_ELEMENTS = rt::guard(if_HOLEY_NONEXTENSIBLE_ELEMENTS);
+        rt::local!(if_HOLEY_SEALED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_SEALED_ELEMENTS,
+            if_HOLEY_SEALED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_SEALED_ELEMENTS = rt::guard(&raw mut if_HOLEY_SEALED_ELEMENTS);
-        let mut if_PACKED_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_SEALED_ELEMENTS = rt::guard(if_HOLEY_SEALED_ELEMENTS);
+        rt::local!(if_PACKED_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_PACKED_DOUBLE_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_PACKED_DOUBLE_ELEMENTS = rt::guard(&raw mut if_PACKED_DOUBLE_ELEMENTS);
-        let mut if_HOLEY_DOUBLE_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_PACKED_DOUBLE_ELEMENTS = rt::guard(if_PACKED_DOUBLE_ELEMENTS);
+        rt::local!(if_HOLEY_DOUBLE_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_HOLEY_DOUBLE_ELEMENTS,
+            if_HOLEY_DOUBLE_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_HOLEY_DOUBLE_ELEMENTS = rt::guard(&raw mut if_HOLEY_DOUBLE_ELEMENTS);
-        let mut if_UINT8_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_HOLEY_DOUBLE_ELEMENTS = rt::guard(if_HOLEY_DOUBLE_ELEMENTS);
+        rt::local!(if_UINT8_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_UINT8_ELEMENTS,
+            if_UINT8_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_UINT8_ELEMENTS = rt::guard(&raw mut if_UINT8_ELEMENTS);
-        let mut if_INT8_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_UINT8_ELEMENTS = rt::guard(if_UINT8_ELEMENTS);
+        rt::local!(if_INT8_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_INT8_ELEMENTS,
+            if_INT8_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_INT8_ELEMENTS = rt::guard(&raw mut if_INT8_ELEMENTS);
-        let mut if_UINT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_INT8_ELEMENTS = rt::guard(if_INT8_ELEMENTS);
+        rt::local!(if_UINT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_UINT16_ELEMENTS,
+            if_UINT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_UINT16_ELEMENTS = rt::guard(&raw mut if_UINT16_ELEMENTS);
-        let mut if_INT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_UINT16_ELEMENTS = rt::guard(if_UINT16_ELEMENTS);
+        rt::local!(if_INT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_INT16_ELEMENTS,
+            if_INT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_INT16_ELEMENTS = rt::guard(&raw mut if_INT16_ELEMENTS);
-        let mut if_UINT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_INT16_ELEMENTS = rt::guard(if_INT16_ELEMENTS);
+        rt::local!(if_UINT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_UINT32_ELEMENTS,
+            if_UINT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_UINT32_ELEMENTS = rt::guard(&raw mut if_UINT32_ELEMENTS);
-        let mut if_INT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_UINT32_ELEMENTS = rt::guard(if_UINT32_ELEMENTS);
+        rt::local!(if_INT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_INT32_ELEMENTS,
+            if_INT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_INT32_ELEMENTS = rt::guard(&raw mut if_INT32_ELEMENTS);
-        let mut if_FLOAT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_INT32_ELEMENTS = rt::guard(if_INT32_ELEMENTS);
+        rt::local!(if_FLOAT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_FLOAT16_ELEMENTS,
+            if_FLOAT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_FLOAT16_ELEMENTS = rt::guard(&raw mut if_FLOAT16_ELEMENTS);
-        let mut if_FLOAT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_FLOAT16_ELEMENTS = rt::guard(if_FLOAT16_ELEMENTS);
+        rt::local!(if_FLOAT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_FLOAT32_ELEMENTS,
+            if_FLOAT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_FLOAT32_ELEMENTS = rt::guard(&raw mut if_FLOAT32_ELEMENTS);
-        let mut if_FLOAT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_FLOAT32_ELEMENTS = rt::guard(if_FLOAT32_ELEMENTS);
+        rt::local!(if_FLOAT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_FLOAT64_ELEMENTS,
+            if_FLOAT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_FLOAT64_ELEMENTS = rt::guard(&raw mut if_FLOAT64_ELEMENTS);
-        let mut if_UINT8_CLAMPED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_FLOAT64_ELEMENTS = rt::guard(if_FLOAT64_ELEMENTS);
+        rt::local!(if_UINT8_CLAMPED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_UINT8_CLAMPED_ELEMENTS,
+            if_UINT8_CLAMPED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_UINT8_CLAMPED_ELEMENTS = rt::guard(&raw mut if_UINT8_CLAMPED_ELEMENTS);
-        let mut if_BIGUINT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_UINT8_CLAMPED_ELEMENTS = rt::guard(if_UINT8_CLAMPED_ELEMENTS);
+        rt::local!(if_BIGUINT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_BIGUINT64_ELEMENTS,
+            if_BIGUINT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_BIGUINT64_ELEMENTS = rt::guard(&raw mut if_BIGUINT64_ELEMENTS);
-        let mut if_BIGINT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_BIGUINT64_ELEMENTS = rt::guard(if_BIGUINT64_ELEMENTS);
+        rt::local!(if_BIGINT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_BIGINT64_ELEMENTS,
+            if_BIGINT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_BIGINT64_ELEMENTS = rt::guard(&raw mut if_BIGINT64_ELEMENTS);
-        let mut if_RAB_GSAB_UINT8_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_BIGINT64_ELEMENTS = rt::guard(if_BIGINT64_ELEMENTS);
+        rt::local!(if_RAB_GSAB_UINT8_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_UINT8_ELEMENTS,
+            if_RAB_GSAB_UINT8_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_UINT8_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_UINT8_ELEMENTS);
-        let mut if_RAB_GSAB_INT8_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_UINT8_ELEMENTS = rt::guard(if_RAB_GSAB_UINT8_ELEMENTS);
+        rt::local!(if_RAB_GSAB_INT8_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_INT8_ELEMENTS,
+            if_RAB_GSAB_INT8_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_INT8_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_INT8_ELEMENTS);
-        let mut if_RAB_GSAB_UINT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_INT8_ELEMENTS = rt::guard(if_RAB_GSAB_INT8_ELEMENTS);
+        rt::local!(if_RAB_GSAB_UINT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_UINT16_ELEMENTS,
+            if_RAB_GSAB_UINT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_UINT16_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_UINT16_ELEMENTS);
-        let mut if_RAB_GSAB_INT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_UINT16_ELEMENTS = rt::guard(if_RAB_GSAB_UINT16_ELEMENTS);
+        rt::local!(if_RAB_GSAB_INT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_INT16_ELEMENTS,
+            if_RAB_GSAB_INT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_INT16_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_INT16_ELEMENTS);
-        let mut if_RAB_GSAB_UINT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_INT16_ELEMENTS = rt::guard(if_RAB_GSAB_INT16_ELEMENTS);
+        rt::local!(if_RAB_GSAB_UINT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_UINT32_ELEMENTS,
+            if_RAB_GSAB_UINT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_UINT32_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_UINT32_ELEMENTS);
-        let mut if_RAB_GSAB_INT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_UINT32_ELEMENTS = rt::guard(if_RAB_GSAB_UINT32_ELEMENTS);
+        rt::local!(if_RAB_GSAB_INT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_INT32_ELEMENTS,
+            if_RAB_GSAB_INT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_INT32_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_INT32_ELEMENTS);
-        let mut if_RAB_GSAB_FLOAT16_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_INT32_ELEMENTS = rt::guard(if_RAB_GSAB_INT32_ELEMENTS);
+        rt::local!(if_RAB_GSAB_FLOAT16_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_FLOAT16_ELEMENTS,
+            if_RAB_GSAB_FLOAT16_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_FLOAT16_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_FLOAT16_ELEMENTS);
-        let mut if_RAB_GSAB_FLOAT32_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_FLOAT16_ELEMENTS = rt::guard(if_RAB_GSAB_FLOAT16_ELEMENTS);
+        rt::local!(if_RAB_GSAB_FLOAT32_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_FLOAT32_ELEMENTS,
+            if_RAB_GSAB_FLOAT32_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_FLOAT32_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_FLOAT32_ELEMENTS);
-        let mut if_RAB_GSAB_FLOAT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_FLOAT32_ELEMENTS = rt::guard(if_RAB_GSAB_FLOAT32_ELEMENTS);
+        rt::local!(if_RAB_GSAB_FLOAT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_FLOAT64_ELEMENTS,
+            if_RAB_GSAB_FLOAT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_FLOAT64_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_FLOAT64_ELEMENTS);
-        let mut if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_FLOAT64_ELEMENTS = rt::guard(if_RAB_GSAB_FLOAT64_ELEMENTS);
+        rt::local!(if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
+            if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
-        let mut if_RAB_GSAB_BIGUINT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS = rt::guard(if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
+        rt::local!(if_RAB_GSAB_BIGUINT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_BIGUINT64_ELEMENTS,
+            if_RAB_GSAB_BIGUINT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_BIGUINT64_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_BIGUINT64_ELEMENTS);
-        let mut if_RAB_GSAB_BIGINT64_ELEMENTS = rt::room!(CodeAssemblerLabel);
+        let _if_RAB_GSAB_BIGUINT64_ELEMENTS = rt::guard(if_RAB_GSAB_BIGUINT64_ELEMENTS);
+        rt::local!(if_RAB_GSAB_BIGINT64_ELEMENTS, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_RAB_GSAB_BIGINT64_ELEMENTS,
+            if_RAB_GSAB_BIGINT64_ELEMENTS,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_RAB_GSAB_BIGINT64_ELEMENTS = rt::guard(&raw mut if_RAB_GSAB_BIGINT64_ELEMENTS);
+        let _if_RAB_GSAB_BIGINT64_ELEMENTS = rt::guard(if_RAB_GSAB_BIGINT64_ELEMENTS);
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 34] = [
-            &raw mut if_PACKED_SMI_ELEMENTS,
-            &raw mut if_HOLEY_SMI_ELEMENTS,
-            &raw mut if_PACKED_ELEMENTS,
-            &raw mut if_PACKED_NONEXTENSIBLE_ELEMENTS,
-            &raw mut if_PACKED_SEALED_ELEMENTS,
-            &raw mut if_HOLEY_ELEMENTS,
-            &raw mut if_HOLEY_NONEXTENSIBLE_ELEMENTS,
-            &raw mut if_HOLEY_SEALED_ELEMENTS,
-            &raw mut if_PACKED_DOUBLE_ELEMENTS,
-            &raw mut if_HOLEY_DOUBLE_ELEMENTS,
-            &raw mut if_UINT8_ELEMENTS,
-            &raw mut if_INT8_ELEMENTS,
-            &raw mut if_UINT16_ELEMENTS,
-            &raw mut if_INT16_ELEMENTS,
-            &raw mut if_UINT32_ELEMENTS,
-            &raw mut if_INT32_ELEMENTS,
-            &raw mut if_FLOAT16_ELEMENTS,
-            &raw mut if_FLOAT32_ELEMENTS,
-            &raw mut if_FLOAT64_ELEMENTS,
-            &raw mut if_UINT8_CLAMPED_ELEMENTS,
-            &raw mut if_BIGUINT64_ELEMENTS,
-            &raw mut if_BIGINT64_ELEMENTS,
-            &raw mut if_RAB_GSAB_UINT8_ELEMENTS,
-            &raw mut if_RAB_GSAB_INT8_ELEMENTS,
-            &raw mut if_RAB_GSAB_UINT16_ELEMENTS,
-            &raw mut if_RAB_GSAB_INT16_ELEMENTS,
-            &raw mut if_RAB_GSAB_UINT32_ELEMENTS,
-            &raw mut if_RAB_GSAB_INT32_ELEMENTS,
-            &raw mut if_RAB_GSAB_FLOAT16_ELEMENTS,
-            &raw mut if_RAB_GSAB_FLOAT32_ELEMENTS,
-            &raw mut if_RAB_GSAB_FLOAT64_ELEMENTS,
-            &raw mut if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
-            &raw mut if_RAB_GSAB_BIGUINT64_ELEMENTS,
-            &raw mut if_RAB_GSAB_BIGINT64_ELEMENTS,
+            if_PACKED_SMI_ELEMENTS,
+            if_HOLEY_SMI_ELEMENTS,
+            if_PACKED_ELEMENTS,
+            if_PACKED_NONEXTENSIBLE_ELEMENTS,
+            if_PACKED_SEALED_ELEMENTS,
+            if_HOLEY_ELEMENTS,
+            if_HOLEY_NONEXTENSIBLE_ELEMENTS,
+            if_HOLEY_SEALED_ELEMENTS,
+            if_PACKED_DOUBLE_ELEMENTS,
+            if_HOLEY_DOUBLE_ELEMENTS,
+            if_UINT8_ELEMENTS,
+            if_INT8_ELEMENTS,
+            if_UINT16_ELEMENTS,
+            if_INT16_ELEMENTS,
+            if_UINT32_ELEMENTS,
+            if_INT32_ELEMENTS,
+            if_FLOAT16_ELEMENTS,
+            if_FLOAT32_ELEMENTS,
+            if_FLOAT64_ELEMENTS,
+            if_UINT8_CLAMPED_ELEMENTS,
+            if_BIGUINT64_ELEMENTS,
+            if_BIGINT64_ELEMENTS,
+            if_RAB_GSAB_UINT8_ELEMENTS,
+            if_RAB_GSAB_INT8_ELEMENTS,
+            if_RAB_GSAB_UINT16_ELEMENTS,
+            if_RAB_GSAB_INT16_ELEMENTS,
+            if_RAB_GSAB_UINT32_ELEMENTS,
+            if_RAB_GSAB_INT32_ELEMENTS,
+            if_RAB_GSAB_FLOAT16_ELEMENTS,
+            if_RAB_GSAB_FLOAT32_ELEMENTS,
+            if_RAB_GSAB_FLOAT64_ELEMENTS,
+            if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
+            if_RAB_GSAB_BIGUINT64_ELEMENTS,
+            if_RAB_GSAB_BIGINT64_ELEMENTS,
         ];
         // TODO(mythria): Do not emit cases for typed elements kind when
         // handle_typed_elements is false to decrease the size of the jump table.
         CodeAssembler::Switch(
             &raw mut (*this).base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 34]>(),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SMI_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_SMI_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, PACKED_SMI_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_SMI_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_SMI_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, HOLEY_SMI_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, PACKED_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_NONEXTENSIBLE_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_NONEXTENSIBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_NONEXTENSIBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, PACKED_NONEXTENSIBLE_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_SEALED_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SEALED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_SEALED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, PACKED_SEALED_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, HOLEY_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_NONEXTENSIBLE_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_NONEXTENSIBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_NONEXTENSIBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, HOLEY_NONEXTENSIBLE_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_SEALED_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SEALED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_SEALED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, HOLEY_SEALED_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_PACKED_DOUBLE_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_DOUBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, PACKED_DOUBLE_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_HOLEY_DOUBLE_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_DOUBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_DOUBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, HOLEY_DOUBLE_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_UINT8_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, UINT8_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_INT8_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, INT8_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_UINT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, UINT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_INT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, INT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_UINT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, UINT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_INT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, INT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_FLOAT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, FLOAT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_FLOAT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, FLOAT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_FLOAT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, FLOAT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_UINT8_CLAMPED_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT8_CLAMPED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT8_CLAMPED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, UINT8_CLAMPED_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_BIGUINT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_BIGUINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(BIGUINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, BIGUINT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_BIGINT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_BIGINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(BIGINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, BIGINT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_UINT8_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT8_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_INT8_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT8_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_UINT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_INT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_UINT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_INT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_FLOAT16_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT16_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_FLOAT32_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT32_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_FLOAT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT8_CLAMPED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_BIGUINT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_BIGUINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_BIGUINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_BIGUINT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_RAB_GSAB_BIGINT64_ELEMENTS);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_BIGINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_BIGINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
             __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_BIGINT64_ELEMENTS);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_unknown_type);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
     }
 
     pub unsafe fn Generate_StoreFastElementIC(this: *mut Self, mut store_mode: KeyedAccessStoreMode) {
@@ -1391,23 +1371,19 @@ impl HandlerBuiltinsAssembler {
             ),
             &raw mut store_mode,
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
-        let mut maybe_converted_value = rt::room!(TypedCodeAssemblerVariable_Object);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _miss = rt::guard(miss);
+        rt::local!(maybe_converted_value, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
-            &raw mut maybe_converted_value,
+            maybe_converted_value,
             value,
             &raw mut (*this).base.base_CodeAssembler,
         );
-        let _maybe_converted_value = rt::guard(&raw mut maybe_converted_value);
+        let _maybe_converted_value = rt::guard(maybe_converted_value);
         // TODO(v8:8481): Pass elements_kind in feedback vector slots.
         {
-            rt::large_temp!(t_1, __Cr_function_fn_6c85d);
+            rt::temp!(t_1, __Cr_function_fn_6c85d);
             Self::DispatchByElementsKind(
                 this,
                 CodeStubAssembler::LoadElementsKind(
@@ -1419,8 +1395,8 @@ impl HandlerBuiltinsAssembler {
                         t_1.p(),
                         HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda {
                             this_: this,
-                            miss: &raw mut miss,
-                            maybe_converted_value: &raw mut maybe_converted_value,
+                            miss,
+                            maybe_converted_value,
                             receiver,
                             key,
                             value,
@@ -1434,12 +1410,12 @@ impl HandlerBuiltinsAssembler {
             );
         }
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, value);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut miss);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::TailCallRuntime_TNode_Object_d5b8(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedStoreIC_Miss,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const maybe_converted_value),
+            TypedCodeAssemblerVariable_Object::value(maybe_converted_value),
             slot,
             vector,
             receiver,
@@ -1480,17 +1456,17 @@ impl HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda {
 
 impl Generate {
     pub unsafe fn StoreFastElementIC_InBounds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StoreFastElementIC_InBoundsAssembler);
-        StoreFastElementIC_InBoundsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StoreFastElementIC_InBoundsAssembler);
+        StoreFastElementIC_InBoundsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StoreFastElementIC_InBounds".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             336,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::StoreFastElementIC_InBounds);
-        StoreFastElementIC_InBoundsAssembler::GenerateStoreFastElementIC_InBoundsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::StoreFastElementIC_InBounds);
+        StoreFastElementIC_InBoundsAssembler::GenerateStoreFastElementIC_InBoundsImpl(assembler);
     }
 }
 
@@ -1526,9 +1502,9 @@ impl StoreFastElementIC_InBoundsAssembler {
 
 impl Generate {
     pub unsafe fn StoreFastElementIC_NoTransitionGrowAndHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler);
-        StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler);
+        StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StoreFastElementIC_NoTransitionGrowAndHandleCOW".as_ptr(),
@@ -1536,10 +1512,10 @@ impl Generate {
             343,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::StoreFastElementIC_NoTransitionGrowAndHandleCOW,
         );
-        StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler::GenerateStoreFastElementIC_NoTransitionGrowAndHandleCOWImpl(&raw mut assembler);
+        StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler::GenerateStoreFastElementIC_NoTransitionGrowAndHandleCOWImpl(assembler);
     }
 }
 
@@ -1575,9 +1551,9 @@ impl StoreFastElementIC_NoTransitionGrowAndHandleCOWAssembler {
 
 impl Generate {
     pub unsafe fn StoreFastElementIC_NoTransitionIgnoreTypedArrayOOB(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler);
-        StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler);
+        StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StoreFastElementIC_NoTransitionIgnoreTypedArrayOOB".as_ptr(),
@@ -1585,10 +1561,10 @@ impl Generate {
             348,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::StoreFastElementIC_NoTransitionIgnoreTypedArrayOOB,
         );
-        StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateStoreFastElementIC_NoTransitionIgnoreTypedArrayOOBImpl(&raw mut assembler);
+        StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateStoreFastElementIC_NoTransitionIgnoreTypedArrayOOBImpl(assembler);
     }
 }
 
@@ -1624,9 +1600,9 @@ impl StoreFastElementIC_NoTransitionIgnoreTypedArrayOOBAssembler {
 
 impl Generate {
     pub unsafe fn StoreFastElementIC_NoTransitionHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StoreFastElementIC_NoTransitionHandleCOWAssembler);
-        StoreFastElementIC_NoTransitionHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StoreFastElementIC_NoTransitionHandleCOWAssembler);
+        StoreFastElementIC_NoTransitionHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StoreFastElementIC_NoTransitionHandleCOW".as_ptr(),
@@ -1634,11 +1610,11 @@ impl Generate {
             352,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::StoreFastElementIC_NoTransitionHandleCOW,
         );
         StoreFastElementIC_NoTransitionHandleCOWAssembler::GenerateStoreFastElementIC_NoTransitionHandleCOWImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -1675,17 +1651,17 @@ impl StoreFastElementIC_NoTransitionHandleCOWAssembler {
 
 impl Generate {
     pub unsafe fn LoadIC_FunctionPrototype(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LoadIC_FunctionPrototypeAssembler);
-        LoadIC_FunctionPrototypeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LoadIC_FunctionPrototypeAssembler);
+        LoadIC_FunctionPrototypeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LoadIC_FunctionPrototype".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             356,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LoadIC_FunctionPrototype);
-        LoadIC_FunctionPrototypeAssembler::GenerateLoadIC_FunctionPrototypeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LoadIC_FunctionPrototype);
+        LoadIC_FunctionPrototypeAssembler::GenerateLoadIC_FunctionPrototypeImpl(assembler);
     }
 }
 
@@ -1727,24 +1703,20 @@ impl LoadIC_FunctionPrototypeAssembler {
             LoadWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a51e6.p() }),
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _miss = rt::guard(miss);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_JSAny(CodeStubAssembler::LoadJSFunctionPrototype(
                 this as *mut CodeStubAssembler,
                 receiver,
-                &raw mut miss,
+                miss,
                 std::ptr::null_mut::<CodeAssemblerLabel>(),
                 std::ptr::null_mut::<TypedCodeAssemblerVariable_JSAny>(),
             )),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut miss);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::TailCallRuntime_TNode_JSFunction_a861(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kLoadIC_Miss,
@@ -1812,17 +1784,17 @@ impl LoadIC_FunctionPrototypeAssembler {
 
 impl Generate {
     pub unsafe fn StoreGlobalIC_Slow(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StoreGlobalIC_SlowAssembler);
-        StoreGlobalIC_SlowAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StoreGlobalIC_SlowAssembler);
+        StoreGlobalIC_SlowAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StoreGlobalIC_Slow".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             370,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StoreGlobalIC_Slow);
-        StoreGlobalIC_SlowAssembler::GenerateStoreGlobalIC_SlowImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StoreGlobalIC_Slow);
+        StoreGlobalIC_SlowAssembler::GenerateStoreGlobalIC_SlowImpl(assembler);
     }
 }
 
@@ -1939,17 +1911,17 @@ impl StoreGlobalIC_SlowAssembler {
 
 impl Generate {
     pub unsafe fn KeyedLoadIC_SloppyArguments(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedLoadIC_SloppyArgumentsAssembler);
-        KeyedLoadIC_SloppyArgumentsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedLoadIC_SloppyArgumentsAssembler);
+        KeyedLoadIC_SloppyArgumentsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedLoadIC_SloppyArguments".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             384,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::KeyedLoadIC_SloppyArguments);
-        KeyedLoadIC_SloppyArgumentsAssembler::GenerateKeyedLoadIC_SloppyArgumentsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::KeyedLoadIC_SloppyArguments);
+        KeyedLoadIC_SloppyArgumentsAssembler::GenerateKeyedLoadIC_SloppyArgumentsImpl(assembler);
     }
 }
 
@@ -1993,21 +1965,17 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
             LoadWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6eda0.p() }),
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _miss = rt::guard(miss);
         let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsLoad(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             receiver,
             key,
-            &raw mut miss,
+            miss,
         ));
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, result);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut miss);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, miss);
         CodeAssembler::Comment(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -2112,22 +2080,18 @@ impl HandlerBuiltinsAssembler {
             StoreWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e9162.p() }),
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _miss = rt::guard(miss);
         TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsStore(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             receiver,
             key,
             value,
-            &raw mut miss,
+            miss,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_JSAny(value));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut miss);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::TailCallRuntime_TNode_JSAny_85ba(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedStoreIC_Miss,
@@ -2143,9 +2107,9 @@ impl HandlerBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn KeyedStoreIC_SloppyArguments_InBounds(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedStoreIC_SloppyArguments_InBoundsAssembler);
-        KeyedStoreIC_SloppyArguments_InBoundsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedStoreIC_SloppyArguments_InBoundsAssembler);
+        KeyedStoreIC_SloppyArguments_InBoundsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedStoreIC_SloppyArguments_InBounds".as_ptr(),
@@ -2153,12 +2117,10 @@ impl Generate {
             423,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::KeyedStoreIC_SloppyArguments_InBounds,
         );
-        KeyedStoreIC_SloppyArguments_InBoundsAssembler::GenerateKeyedStoreIC_SloppyArguments_InBoundsImpl(
-            &raw mut assembler,
-        );
+        KeyedStoreIC_SloppyArguments_InBoundsAssembler::GenerateKeyedStoreIC_SloppyArguments_InBoundsImpl(assembler);
     }
 }
 
@@ -2191,9 +2153,9 @@ impl KeyedStoreIC_SloppyArguments_InBoundsAssembler {
 
 impl Generate {
     pub unsafe fn KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler);
-        KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOW".as_ptr(),
@@ -2201,10 +2163,10 @@ impl Generate {
             428,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOW,
         );
-        KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWImpl(&raw mut assembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWImpl(assembler);
     }
 }
 
@@ -2237,9 +2199,9 @@ impl KeyedStoreIC_SloppyArguments_NoTransitionGrowAndHandleCOWAssembler {
 
 impl Generate {
     pub unsafe fn KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOB(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler);
-        KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOB".as_ptr(),
@@ -2247,10 +2209,10 @@ impl Generate {
             433,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOB,
         );
-        KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBImpl(&raw mut assembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBImpl(assembler);
     }
 }
 
@@ -2283,9 +2245,9 @@ impl KeyedStoreIC_SloppyArguments_NoTransitionIgnoreTypedArrayOOBAssembler {
 
 impl Generate {
     pub unsafe fn KeyedStoreIC_SloppyArguments_NoTransitionHandleCOW(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler);
-        KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedStoreIC_SloppyArguments_NoTransitionHandleCOW".as_ptr(),
@@ -2293,10 +2255,10 @@ impl Generate {
             438,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base,
+            &raw mut (*assembler).base.base,
             builtin::KeyedStoreIC_SloppyArguments_NoTransitionHandleCOW,
         );
-        KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionHandleCOWImpl(&raw mut assembler);
+        KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler::GenerateKeyedStoreIC_SloppyArguments_NoTransitionHandleCOWImpl(assembler);
     }
 }
 
@@ -2329,17 +2291,17 @@ impl KeyedStoreIC_SloppyArguments_NoTransitionHandleCOWAssembler {
 
 impl Generate {
     pub unsafe fn LoadIndexedInterceptorIC(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LoadIndexedInterceptorICAssembler);
-        LoadIndexedInterceptorICAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LoadIndexedInterceptorICAssembler);
+        LoadIndexedInterceptorICAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LoadIndexedInterceptorIC".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             442,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LoadIndexedInterceptorIC);
-        LoadIndexedInterceptorICAssembler::GenerateLoadIndexedInterceptorICImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LoadIndexedInterceptorIC);
+        LoadIndexedInterceptorICAssembler::GenerateLoadIndexedInterceptorICImpl(assembler);
     }
 }
 
@@ -2381,28 +2343,28 @@ impl LoadIndexedInterceptorICAssembler {
             LoadWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_be1cd.p() }),
         );
-        let mut if_keyispositivesmi = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_keyispositivesmi, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_keyispositivesmi,
+            if_keyispositivesmi,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_keyispositivesmi = rt::guard(&raw mut if_keyispositivesmi);
-        let mut if_keyisinvalid = rt::room!(CodeAssemblerLabel);
+        let _if_keyispositivesmi = rt::guard(if_keyispositivesmi);
+        rt::local!(if_keyisinvalid, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_keyisinvalid,
+            if_keyisinvalid,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_keyisinvalid = rt::guard(&raw mut if_keyisinvalid);
+        let _if_keyisinvalid = rt::guard(if_keyisinvalid);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsPositiveSmi(this as *mut CodeStubAssembler, key)),
-            &raw mut if_keyispositivesmi,
-            &raw mut if_keyisinvalid,
+            if_keyispositivesmi,
+            if_keyisinvalid,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_keyispositivesmi);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
         CodeAssembler::TailCallRuntime_TNode_JSObject_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kLoadElementWithInterceptor,
@@ -2410,7 +2372,7 @@ impl LoadIndexedInterceptorICAssembler {
             receiver,
             key,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_keyisinvalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyisinvalid);
         CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedLoadIC_Miss,
@@ -2478,17 +2440,17 @@ impl LoadIndexedInterceptorICAssembler {
 
 impl Generate {
     pub unsafe fn KeyedHasIC_SloppyArguments(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(KeyedHasIC_SloppyArgumentsAssembler);
-        KeyedHasIC_SloppyArgumentsAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, KeyedHasIC_SloppyArgumentsAssembler);
+        KeyedHasIC_SloppyArgumentsAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"KeyedHasIC_SloppyArguments".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             459,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::KeyedHasIC_SloppyArguments);
-        KeyedHasIC_SloppyArgumentsAssembler::GenerateKeyedHasIC_SloppyArgumentsImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::KeyedHasIC_SloppyArguments);
+        KeyedHasIC_SloppyArgumentsAssembler::GenerateKeyedHasIC_SloppyArgumentsImpl(assembler);
     }
 }
 
@@ -2532,21 +2494,17 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
             LoadWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ad4c2.p() }),
         );
-        let mut miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut miss,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _miss = rt::guard(&raw mut miss);
+        rt::local!(miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _miss = rt::guard(miss);
         let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsHas(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             receiver,
             key,
-            &raw mut miss,
+            miss,
         ));
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, result);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut miss);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, miss);
         CodeAssembler::Comment(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -2621,17 +2579,17 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
 
 impl Generate {
     pub unsafe fn HasIndexedInterceptorIC(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(HasIndexedInterceptorICAssembler);
-        HasIndexedInterceptorICAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, HasIndexedInterceptorICAssembler);
+        HasIndexedInterceptorICAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"HasIndexedInterceptorIC".as_ptr(),
             c"../../src/builtins/builtins-handler-gen.cc".as_ptr(),
             479,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::HasIndexedInterceptorIC);
-        HasIndexedInterceptorICAssembler::GenerateHasIndexedInterceptorICImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::HasIndexedInterceptorIC);
+        HasIndexedInterceptorICAssembler::GenerateHasIndexedInterceptorICImpl(assembler);
     }
 }
 
@@ -2673,28 +2631,28 @@ impl HasIndexedInterceptorICAssembler {
             LoadWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bfc9c.p() }),
         );
-        let mut if_keyispositivesmi = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_keyispositivesmi, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_keyispositivesmi,
+            if_keyispositivesmi,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_keyispositivesmi = rt::guard(&raw mut if_keyispositivesmi);
-        let mut if_keyisinvalid = rt::room!(CodeAssemblerLabel);
+        let _if_keyispositivesmi = rt::guard(if_keyispositivesmi);
+        rt::local!(if_keyisinvalid, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_keyisinvalid,
+            if_keyisinvalid,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_keyisinvalid = rt::guard(&raw mut if_keyisinvalid);
+        let _if_keyisinvalid = rt::guard(if_keyisinvalid);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsPositiveSmi(this as *mut CodeStubAssembler, key)),
-            &raw mut if_keyispositivesmi,
-            &raw mut if_keyisinvalid,
+            if_keyispositivesmi,
+            if_keyisinvalid,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_keyispositivesmi);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
         CodeAssembler::TailCallRuntime_TNode_JSObject_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kHasElementWithInterceptor,
@@ -2702,7 +2660,7 @@ impl HasIndexedInterceptorICAssembler {
             receiver,
             key,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_keyisinvalid);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyisinvalid);
         CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedHasIC_Miss,

@@ -81,7 +81,7 @@ pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value:
 }
 
 pub unsafe fn SerializeToString(ret: *mut string, value: *const JsonValue) {
-    rt::large!(result, stringstream);
+    rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
     SerializeToString_stringstream_ref(result, value);

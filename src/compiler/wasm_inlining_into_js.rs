@@ -201,7 +201,7 @@ impl WasmIntoJSInlinerImpl {
             return false;
         }
         // Parse body.
-        rt::large!(stack, SmallVector_Value_4);
+        rt::local!(stack, SmallVector_Value_4);
         SmallVector_Value_4::ctor(stack);
         let _stack = rt::guard(stack);
         while (*this).is_inlineable_ {
@@ -263,7 +263,7 @@ impl WasmIntoJSInlinerImpl {
                 }
                 kExprEnd => {
                     let return_count = SmallVector_Value_4::size(stack) as i32;
-                    rt::large!(buf, SmallVector_Node_ptr_8);
+                    rt::local!(buf, SmallVector_Node_ptr_8);
                     SmallVector_Node_ptr_8::ctor(
                         buf,
                         return_count.wrapping_add(3) as usize,
@@ -597,7 +597,7 @@ impl WasmIntoJSInliner {
         source_position_table: *mut SourcePositionTable,
         inlining_id: i32,
     ) -> bool {
-        rt::large!(inliner, WasmIntoJSInlinerImpl);
+        rt::local!(inliner, WasmIntoJSInlinerImpl);
         WasmIntoJSInlinerImpl::ctor(inliner, zone, module, mcgraph, body, bytes, source_position_table, inlining_id);
         let _inliner = rt::guard(inliner);
         WasmIntoJSInlinerImpl::TryInlining(inliner)

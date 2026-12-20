@@ -24,7 +24,7 @@ impl TraceConfig {
     }
 
     pub unsafe fn IsCategoryGroupEnabled(this: *const Self, category_group: *const i8) -> bool {
-        rt::large!(category_stream, stringstream);
+        rt::local!(category_stream, stringstream);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), category_group, rt::zeroed!(allocator_i8));
@@ -32,15 +32,15 @@ impl TraceConfig {
         }
         let _category_stream = rt::guard(category_stream);
         while ios::good(rt::virtual_base_const::<stringstream, ios>(category_stream, -3)) {
-            let mut category = rt::room!(string);
-            string::ctor(&raw mut category);
-            let _category = rt::guard(&raw mut category);
-            getline_i8_char_traits_i8_allocator_i8_i8(category_stream as *mut istream, &raw mut category, b',' as i8);
+            rt::local!(category, string);
+            string::ctor(category);
+            let _category = rt::guard(category);
+            getline_i8_char_traits_i8_allocator_i8_i8(category_stream as *mut istream, category, b',' as i8);
             for included_category in rt::each(
                 vector_string::__Cr_begin_const_912fb(&raw const (*this).included_categories_).__i_,
                 vector_string::__Cr_end_const_a4519(&raw const (*this).included_categories_).__i_,
             ) {
-                if op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const category, included_category) {
+                if op_eq_i8_char_traits_i8_allocator_i8_string_ref(category, included_category) {
                     return true;
                 }
             }

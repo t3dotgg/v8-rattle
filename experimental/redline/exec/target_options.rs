@@ -23,17 +23,17 @@ use crate::src::copies::lib::sstream::istringstream;
 pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const string) {
     *ret = vector_string::__Cr_new_5aa64();
     let _result = rt::guard(ret);
-    rt::large!(stream, istringstream);
+    rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, text, ios_base::in_);
     let _stream = rt::guard(stream);
-    let mut piece = rt::room!(string);
-    string::ctor(&raw mut piece);
-    let _piece = rt::guard(&raw mut piece);
+    rt::local!(piece, string);
+    string::ctor(piece);
+    let _piece = rt::guard(piece);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-        op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, &raw mut piece),
+        op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, piece),
         -3,
     )) {
-        vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const piece);
+        vector_string::__Cr_push_back_string_ref_ccded(ret, piece);
     }
     _result.forget();
 }
@@ -43,7 +43,7 @@ impl TargetOptions {
     pub unsafe fn DefaultArgs(ret: *mut vector_string) {
         // Keep in sync with v8ProcessArgs() in Fuzzilli's V8CommonProfile.swift.
         {
-            rt::large_temp!(t_1, [string; 12]);
+            rt::temp!(t_1, [string; 12]);
             let a_2 = t_1.p() as *mut string;
             string::ctor_0(a_2, c"--expose-gc".as_ptr(), rt::zeroed!(allocator_i8));
             string::ctor_0(a_2.add(1), c"--expose-externalize-string".as_ptr(), rt::zeroed!(allocator_i8));
@@ -119,7 +119,7 @@ impl TargetOptions {
             };
         }
         {
-            let mut range_1 = rt::room!(vector_string);
+            rt::local!(range_1, vector_string);
             {
                 rt::temp!(t_9, string);
                 rt::temp!(t_8, string);
@@ -127,29 +127,22 @@ impl TargetOptions {
                     string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                     t_9.live()
                 });
-                SplitWhitespace(&raw mut range_1, t_8.live());
+                SplitWhitespace(range_1, t_8.live());
             }
-            let ___range1 = rt::guard(&raw mut range_1);
-            for arg in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-            ) {
+            let ___range1 = rt::guard(range_1);
+            for arg in
+                rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*out).args, arg);
             }
         }
         {
-            let mut range_2 = rt::room!(vector_string);
-            Flags::GetList(
-                &raw mut range_2,
-                flags,
-                string_view { __data_: c"d8-env".as_ptr(), __size_: 6 },
-                b',' as i8,
-            );
-            let ___range1_2 = rt::guard(&raw mut range_2);
-            for entry in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_2).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_2).__i_,
-            ) {
+            rt::local!(range_2, vector_string);
+            Flags::GetList(range_2, flags, string_view { __data_: c"d8-env".as_ptr(), __size_: 6 }, b',' as i8);
+            let ___range1_2 = rt::guard(range_2);
+            for entry in
+                rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
+            {
                 let eq = string::find(entry, b'=' as i8, 0);
                 if eq == usize::MAX {
                     {

@@ -490,9 +490,9 @@ impl PropertyAccessBuilder {
         }
         if (*field_access).machine_type.representation() == machine_representation::kFloat64 {
             if (*this).dependencies().is_null() {
-                let mut storage_access = rt::room!(FieldAccess);
+                rt::local!(storage_access, FieldAccess);
                 FieldAccess::ctor(
-                    &raw mut storage_access,
+                    storage_access,
                     kTaggedBase,
                     (*field_access).offset,
                     MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -511,7 +511,7 @@ impl PropertyAccessBuilder {
                 );
                 *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &raw const storage_access),
+                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), storage_access),
                     storage,
                     *effect,
                     *control,
@@ -562,9 +562,9 @@ impl PropertyAccessBuilder {
                     *control,
                 );
             } else {
-                let mut storage_access = rt::room!(FieldAccess);
+                rt::local!(storage_access, FieldAccess);
                 FieldAccess::ctor(
-                    &raw mut storage_access,
+                    storage_access,
                     kTaggedBase,
                     (*field_access).offset,
                     MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -583,7 +583,7 @@ impl PropertyAccessBuilder {
                 );
                 *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &raw const storage_access),
+                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), storage_access),
                     storage,
                     *effect,
                     *control,
@@ -619,9 +619,9 @@ impl PropertyAccessBuilder {
         }
         let field_representation = Self::ConvertRepresentation(PropertyAccessInfo::field_representation(access_info));
         let storage = Self::ResolveHolder(this, access_info, lookup_start_object);
-        let mut field_access = rt::room!(FieldAccess);
+        rt::local!(field_access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut field_access,
+            field_access,
             kTaggedBase,
             PropertyAccessInfo::field_index(access_info).offset(),
             MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -647,8 +647,8 @@ impl PropertyAccessBuilder {
             if field_map.has_value() {
                 if MapRef::is_stable(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut field_map.op_arrow())) {
                     CompilationDependencies::DependOnStableMap((*this).dependencies(), field_map.value());
-                    field_access.map = field_map;
-                    field_access.type_ = Type::For(field_map.op_deref(), (*this).broker());
+                    (*field_access).map = field_map;
+                    (*field_access).type_ = Type::For(field_map.op_deref(), (*this).broker());
                 }
             }
         }
@@ -656,7 +656,7 @@ impl PropertyAccessBuilder {
             this,
             name,
             storage,
-            &raw mut field_access,
+            field_access,
             PropertyAccessInfo::field_index(access_info).is_inobject(),
             effect,
             control,

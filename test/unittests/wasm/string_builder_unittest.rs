@@ -64,7 +64,7 @@ impl StringBuilder_Simple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         op_shl_i8_ptr(
@@ -207,7 +207,7 @@ impl StringBuilder_DontLeak_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Should be bigger than StringBuilder::kStackSize = 256.
         let kMoreThanStackBufferSize: usize = 300;
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         let on_stack = StringBuilder::start(sb);
@@ -342,7 +342,7 @@ impl StringBuilder_SuperLongStrings_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Should be bigger than StringBuilder::kChunkSize = 1024 * 1024.
         let kMoreThanChunkSize: usize = 2 * 1024 * 1024;
-        rt::large!(sb, StringBuilder);
+        rt::local!(sb, StringBuilder);
         StringBuilder::ctor(sb);
         let _sb = rt::guard(sb);
         let s = StringBuilder::allocate(sb, kMoreThanChunkSize);

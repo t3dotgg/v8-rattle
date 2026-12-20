@@ -127,7 +127,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxCount: usize = 30;
         let mut params: [ValueType; 30] = {
-            rt::large!(v_1, [ValueType; 30]);
+            rt::local!(v_1, [ValueType; 30]);
             rt::construct_array(v_1 as *mut ValueType, 30usize, |e_2| *e_2 = ValueType::new());
             *v_1
         };
@@ -475,7 +475,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         let kReturnRegisters = size_of::<[i8; 2]>() as i32;
         let kReturns: i32 = 3;
         let mut types: [ValueType; 10] = {
-            rt::large!(v_1, [ValueType; 10]);
+            rt::local!(v_1, [ValueType; 10]);
             rt::construct_array(v_1 as *mut ValueType, 10usize, |e_2| *e_2 = ValueType::new());
             *v_1
         };

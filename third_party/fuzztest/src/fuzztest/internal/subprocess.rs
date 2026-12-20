@@ -193,7 +193,7 @@ impl SubProcess {
     // Create file actions, which specify file-related actions to be performed in
     // the child between the fork() and exec() steps.
     pub unsafe fn CreateChildFileActions(this: *mut Self) -> posix_spawn_file_actions_t {
-        rt::large!(actions, posix_spawn_file_actions_t);
+        rt::local!(actions, posix_spawn_file_actions_t);
         let mut err: i32 = posix_spawn_file_actions_init(actions);
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -323,18 +323,18 @@ impl SubProcess {
         let mut actions = Self::CreateChildFileActions(this);
         // Create `argv` and `envp` parameters for exec().
         let argc: usize = command_line.size();
-        let mut argv = rt::room!(vector_i8_ptr);
-        vector_i8_ptr::ctor(&raw mut argv, argc.wrapping_add(1));
-        let _argv = rt::guard(&raw mut argv);
+        rt::local!(argv, vector_i8_ptr);
+        vector_i8_ptr::ctor(argv, argc.wrapping_add(1));
+        let _argv = rt::guard(argv);
         let mut i: i32 = 0;
         while (i as usize) < argc {
-            *vector_i8_ptr::op_index(&raw mut argv, i as usize) = strndup(
+            *vector_i8_ptr::op_index(argv, i as usize) = strndup(
                 string::data_const(command_line.op_index(i as usize)),
                 string::size(command_line.op_index(i as usize)),
             );
             i = i.wrapping_add(1);
         }
-        *vector_i8_ptr::op_index(&raw mut argv, argc) = std::ptr::null_mut::<i8>();
+        *vector_i8_ptr::op_index(argv, argc) = std::ptr::null_mut::<i8>();
         let mut envp = vector_i8_ptr::new();
         let _envp = rt::guard(&raw mut envp);
         if __optional_storage_base_380b::has_value(&raw const (*environment).base.base.base.base.base) {
@@ -388,10 +388,10 @@ impl SubProcess {
         let mut child_pid: i32 = 0;
         let mut err: i32 = posix_spawnp(
             &raw mut child_pid,
-            *vector_i8_ptr::op_index(&raw mut argv, 0),
+            *vector_i8_ptr::op_index(argv, 0),
             &raw const actions,
             std::ptr::null::<posix_spawnattr_t>(),
-            vector_i8_ptr::data(&raw mut argv),
+            vector_i8_ptr::data(argv),
             if __optional_storage_base_380b::has_value(&raw const (*environment).base.base.base.base.base) {
                 vector_i8_ptr::data(&raw mut envp)
             } else {
@@ -414,7 +414,7 @@ impl SubProcess {
             }
         }
         // Free up the used parameters.
-        for p in rt::values(vector_i8_ptr::begin(&raw mut argv).__i_, vector_i8_ptr::end(&raw mut argv).__i_) {
+        for p in rt::values(vector_i8_ptr::begin(argv).__i_, vector_i8_ptr::end(argv).__i_) {
             rt::free(p as *mut rt::c_void);
         }
         for p in rt::values(vector_i8_ptr::begin(&raw mut envp).__i_, vector_i8_ptr::end(&raw mut envp).__i_) {
@@ -465,7 +465,7 @@ impl SubProcess {
         }
         // Loop reading stdout and stderr from the child process.
         let mut fd_remain = fd_count;
-        rt::large!(buf, [i8; 4096]);
+        rt::local!(buf, [i8; 4096]);
         while fd_remain > 0 {
             let ret_ = poll(&raw mut pfd as *mut pollfd, fd_count as usize, -1);
             if ret_ == -1 && !ShouldRetry(*__errno_location()) {
@@ -637,9 +637,9 @@ impl SubProcess {
         Self::ReadChildOutput(this, on_stdout_output, on_stderr_output);
         Self::CloseParentPipes(this);
         {
-            let mut v_1 = rt::room!(TerminationStatus);
-            TerminationStatus::ctor(&raw mut v_1, future_i32::get(&raw mut status));
-            v_1
+            rt::local!(v_1, TerminationStatus);
+            TerminationStatus::ctor(v_1, future_i32::get(&raw mut status));
+            *v_1
         }
     }
 }
@@ -662,26 +662,22 @@ pub unsafe fn RunCommand(
     timeout: Duration,
 ) {
     let wait_until = op_add(Now(), timeout);
-    let mut stdout_str = rt::room!(string);
-    string::ctor(&raw mut stdout_str);
-    let _stdout_str = rt::guard(&raw mut stdout_str);
-    let mut stderr_str = rt::room!(string);
-    string::ctor(&raw mut stderr_str);
-    let _stderr_str = rt::guard(&raw mut stderr_str);
+    rt::local!(stdout_str, string);
+    string::ctor(stdout_str);
+    let _stdout_str = rt::guard(stdout_str);
+    rt::local!(stderr_str, string);
+    string::ctor(stderr_str);
+    let _stderr_str = rt::guard(stderr_str);
     let status = RunCommandWithCallbacks(
         command_line,
-        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_243d6(&mut RunCommand_Lambda_351 {
-            stdout_str: &raw mut stdout_str,
-        }),
-        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_55f48(&mut RunCommand_Lambda_352 {
-            stderr_str: &raw mut stderr_str,
-        }),
+        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_243d6(&mut RunCommand_Lambda_351 { stdout_str }),
+        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_55f48(&mut RunCommand_Lambda_352 { stderr_str }),
         absl_FunctionRef_fn_17741::new_Lambda_void(&mut RunCommand_Lambda_353 { wait_until }),
         environment,
     );
     (*ret).status = status;
-    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stdout_output, &raw mut stdout_str);
-    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stderr_output, &raw mut stderr_str);
+    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stdout_output, stdout_str);
+    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stderr_output, stderr_str);
 }
 
 #[repr(C)]

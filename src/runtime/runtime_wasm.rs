@@ -355,9 +355,9 @@ pub unsafe fn __RT_impl_Runtime_WasmMemoryGrow(
 // instruction at the faulting bytecode position when MessageTemplate::kNone is
 // passed.
 pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTemplate {
-    let mut frame_finder = rt::room!(FrameFinder_WasmFrame);
+    rt::local!(frame_finder, FrameFinder_WasmFrame);
     FrameFinder_WasmFrame::ctor(
-        &raw mut frame_finder,
+        frame_finder,
         isolate,
         std__initializer_list_Type_dbb81 {
             __begin_: &[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK] as *const [StackFrame_Type; 2]
@@ -365,11 +365,11 @@ pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTempl
             __size_: 2,
         },
     );
-    let frame = FrameFinder_WasmFrame::frame(&raw mut frame_finder);
+    let frame = FrameFinder_WasmFrame::frame(frame_finder);
     let pos: i32 = ((**(frame as *const *const WasmFrame_vtable)).position)(frame);
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     let wire_bytes = NativeModule::wire_bytes(WasmCode::native_module(WasmFrame::wasm_code(frame)));
     let mut op = *wire_bytes.at(pos as usize) as WasmOpcode;
     let mut message: MessageTemplate = message_template::kWasmTrapMemOutOfBounds;
@@ -875,10 +875,10 @@ pub unsafe fn __RT_impl_Runtime_WasmLiftoffDeoptFinish(
     // WasmTrustedInstanceData. If it doesn't exist yet, it needs to be allocated
     // (which is also the reason why this wasn't done by the deoptimizer already.)
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             if StackFrame::is_wasm(frame)
                 && WasmCode::is_liftoff({
                     let this_1 = WasmFrame::cast(frame) as *const WasmFrame;
@@ -906,9 +906,9 @@ pub unsafe fn __RT_impl_Runtime_WasmLiftoffDeoptFinish(
                 // for this particular module instantiation.
                 if vector.base.op_eq_1_usize(Smi::zero().base) {
                     if (*v8_flags.p()).trace_deopt_verbose.to_bool() {
-                        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-                        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-                        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+                        rt::local!(code_ref_scope, WasmCodeRefScope);
+                        WasmCodeRefScope::ctor(code_ref_scope);
+                        let _code_ref_scope = rt::guard(code_ref_scope);
                         let module_func_index =
                             NativeModule::num_imported_functions(WasmTrustedInstanceData::native_module(
                                 trusted_instance_data.op_arrow().op_arrow().op_arrow(),
@@ -951,7 +951,7 @@ pub unsafe fn __RT_impl_Runtime_WasmLiftoffDeoptFinish(
                     break;
                 }
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -1104,9 +1104,9 @@ pub unsafe fn __RT_impl_Runtime_TierUpWasmToJSWrapper(
         Tagged_Context::new_NativeContext(WasmImportData::native_context(import_data.op_arrow().op_arrow().op_arrow())),
     );
     let sig = WasmImportData::sig(import_data.op_arrow().op_arrow().op_arrow());
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     // Compile a wrapper for the target callable.
     let mut callable = DirectHandle_JSReceiver::new_Tagged_JSReceiver(
         Cast_JSReceiver_0816(
@@ -1123,9 +1123,9 @@ pub unsafe fn __RT_impl_Runtime_TierUpWasmToJSWrapper(
         SharedFlag::base_new_bool_ref_758fd(false),
         ref_type_kind::kFunction,
     );
-    let mut resolved = rt::room!(ResolvedWasmImport);
+    rt::local!(resolved, ResolvedWasmImport);
     ResolvedWasmImport::ctor(
-        &raw mut resolved,
+        resolved,
         DirectHandle_WasmTrustedInstanceData::new(),
         -1,
         callable,
@@ -1133,8 +1133,8 @@ pub unsafe fn __RT_impl_Runtime_TierUpWasmToJSWrapper(
         sig,
         well_known_import::kUninstantiated,
     );
-    let kind = ResolvedWasmImport::kind(&raw const resolved);
-    callable = ResolvedWasmImport::callable(&raw const resolved);
+    let kind = ResolvedWasmImport::kind(resolved);
+    callable = ResolvedWasmImport::callable(resolved);
     let mut expected_arity =
         Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType) as i32;
     if kind == import_call_kind::kJSFunction {
@@ -1175,16 +1175,16 @@ pub unsafe fn __RT_impl_Runtime_WasmTriggerTierUp(
         // The main code does not allocate, but interrupt handling below could.
         let trusted_data =
             TrustedCast_94da(RuntimeArguments::op_index(&raw const args.base, 0), SourceLocation::CurrentIfDebug());
-        let mut frame_finder = rt::room!(FrameFinder_WasmFrame);
+        rt::local!(frame_finder, FrameFinder_WasmFrame);
         FrameFinder_WasmFrame::ctor(
-            &raw mut frame_finder,
+            frame_finder,
             isolate,
             std__initializer_list_Type_dbb81 {
                 __begin_: &[StackFrame::EXIT] as *const [StackFrame_Type; 1] as *const StackFrame_Type,
                 __size_: 1,
             },
         );
-        let frame = FrameFinder_WasmFrame::frame(&raw mut frame_finder);
+        let frame = FrameFinder_WasmFrame::frame(frame_finder);
         let mut func_index = WasmFrame::GetInnermostFunctionIndex(frame);
         if (*v8_flags.p()).wasm_sync_tier_up.to_bool()
             && !(*v8_flags.p()).wasm_generate_compilation_hints.to_bool()
@@ -1956,9 +1956,9 @@ pub unsafe fn ExecuteWasmDebugBreaks(
         trusted_instance_data.op_arrow().op_arrow().op_arrow(),
     ));
     // Enter the debugger.
-    let mut debug_scope = rt::room!(DebugScope);
-    DebugScope::ctor(&raw mut debug_scope, Isolate::debug(isolate));
-    let _debug_scope = rt::guard(&raw mut debug_scope);
+    rt::local!(debug_scope, DebugScope);
+    DebugScope::ctor(debug_scope, Isolate::debug(isolate));
+    let _debug_scope = rt::guard(debug_scope);
     // Check for instrumentation breakpoints first, but still execute regular
     // breakpoints afterwards.
     let mut paused_on_instrumentation: bool = false;
@@ -2050,9 +2050,9 @@ pub unsafe fn __RT_impl_Runtime_WasmDebugBreak(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut frame_finder = rt::room!(FrameFinder_WasmFrame);
+    rt::local!(frame_finder, FrameFinder_WasmFrame);
     FrameFinder_WasmFrame::ctor(
-        &raw mut frame_finder,
+        frame_finder,
         isolate,
         std__initializer_list_Type_dbb81 {
             __begin_: &[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK] as *const [StackFrame_Type; 2]
@@ -2060,7 +2060,7 @@ pub unsafe fn __RT_impl_Runtime_WasmDebugBreak(
             __size_: 2,
         },
     );
-    let frame = FrameFinder_WasmFrame::frame(&raw mut frame_finder);
+    let frame = FrameFinder_WasmFrame::frame(frame_finder);
     let trusted_data = DirectHandle_WasmTrustedInstanceData::new_Tagged_WasmTrustedInstanceData(
         ((**(frame as *const *const WasmFrame_vtable)).trusted_instance_data)(frame),
         isolate,
@@ -2573,14 +2573,14 @@ pub unsafe fn __RT_impl_Runtime_WasmAllocateSuspender(
 pub unsafe fn GetWasmFrameCount(isolate: *mut Isolate, suspender: Tagged_WasmSuspenderObject) -> i32 {
     let mut count: i32 = 0;
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            let frame = StackFrameIterator::frame(&raw const it);
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            let frame = StackFrameIterator::frame(it);
             if StackFrame::is_wasm(frame) {
                 let wasm_frame = WasmFrame::cast(frame);
                 {
-                    rt::large_temp!(t_1, FrameSummaries);
+                    rt::temp!(t_1, FrameSummaries);
                     count = count.wrapping_add(FrameSummaries::size({
                         WasmFrame::Summarize(t_1.p(), wasm_frame, AllowAllocation::new(true));
                         t_1.live()
@@ -2589,7 +2589,7 @@ pub unsafe fn GetWasmFrameCount(isolate: *mut Isolate, suspender: Tagged_WasmSus
             } else if StackFrame::is_javascript(frame) {
                 break;
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
     count
@@ -3056,16 +3056,11 @@ impl PrototypesSetup {
                             UPDATE_WRITE_BARRIER,
                         );
                         {
-                            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-                            Factory_JSFunctionBuilder::ctor(
-                                &raw mut t_1,
-                                (*this).isolate_,
-                                Self::method_wrapper(this),
-                                context,
-                            );
+                            rt::local!(t_1, Factory_JSFunctionBuilder);
+                            Factory_JSFunctionBuilder::ctor(t_1, (*this).isolate_, Self::method_wrapper(this), context);
                             function = DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
                                 Factory_JSFunctionBuilder::set_map(
-                                    &raw mut t_1,
+                                    t_1,
                                     DirectHandle_Map::new_Map(Isolate::function_with_readonly_prototype_map(
                                         (*this).isolate_,
                                     )),
@@ -3478,11 +3473,11 @@ impl PrototypesSetup {
         SharedFunctionInfo::set_native(sfi.op_arrow().op_arrow().op_arrow(), true);
         SharedFunctionInfo::set_language_mode(sfi.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
         let constructor: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, (*this).isolate_, sfi, context);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, (*this).isolate_, sfi, context);
             DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
                 Factory_JSFunctionBuilder::set_map(
-                    &raw mut t_1,
+                    t_1,
                     DirectHandle_Map::new_Map(Isolate::function_with_readonly_prototype_map((*this).isolate_)),
                 ),
             ))
@@ -4137,16 +4132,16 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypes(
             UniqueArray_u8::op_assign_u8(&raw mut immovable_data, t_1.live())
         };
     }
-    let mut decoder = rt::room!(PrototypesSetup_Arrays);
+    rt::local!(decoder, PrototypesSetup_Arrays);
     PrototypesSetup_Arrays::ctor(
-        &raw mut decoder,
+        decoder,
         isolate,
         Vector_const_u8::new_u8_18446744073709551615(UniqueArray_u8::as_span(&raw const immovable_data)),
         prototypes,
         functions,
     );
-    let _decoder = rt::guard(&raw mut decoder);
-    PrototypesSetup::SetupPrototypes(&raw mut decoder.base, constructors)
+    let _decoder = rt::guard(decoder);
+    PrototypesSetup::SetupPrototypes(decoder as *mut PrototypesSetup, constructors)
 }
 
 pub unsafe fn Runtime_WasmConfigureAllPrototypesOpt(
@@ -4239,9 +4234,9 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypesOpt(
                 segment_source.offset().wrapping_add(data_start) as usize,
                 segment_source.offset().wrapping_add(data_start).wrapping_add(data_length) as usize,
             );
-    let mut decoder = rt::room!(PrototypesSetup_Sections);
+    rt::local!(decoder, PrototypesSetup_Sections);
     PrototypesSetup_Sections::ctor(
-        &raw mut decoder,
+        decoder,
         isolate,
         data,
         prototypes_segment,
@@ -4251,8 +4246,8 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypesOpt(
         functions_start,
         functions_length,
     );
-    let _decoder = rt::guard(&raw mut decoder);
-    PrototypesSetup::SetupPrototypes(&raw mut decoder.base, constructors)
+    let _decoder = rt::guard(decoder);
+    PrototypesSetup::SetupPrototypes(decoder as *mut PrototypesSetup, constructors)
 }
 
 pub unsafe fn Runtime_WasmCastToSpecialPrimitiveArray(
@@ -4369,15 +4364,15 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf8(
         let uncatchable = DirectHandle_Name::new_Symbol(FactoryBase_Factory::wasm_uncatchable_symbol(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(exception),
             uncatchable,
             LookupIterator::OWN,
         );
-        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)) {
+        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)) {
             JSObject::AddProperty_DirectHandle_Name(
                 isolate,
                 exception,
@@ -4443,15 +4438,15 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf8Array(
         let uncatchable = DirectHandle_Name::new_Symbol(FactoryBase_Factory::wasm_uncatchable_symbol(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(exception),
             uncatchable,
             LookupIterator::OWN,
         );
-        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)) {
+        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)) {
             JSObject::AddProperty_DirectHandle_Name(
                 isolate,
                 exception,
@@ -4521,15 +4516,15 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf16(
         let uncatchable = DirectHandle_Name::new_Symbol(FactoryBase_Factory::wasm_uncatchable_symbol(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(exception),
             uncatchable,
             LookupIterator::OWN,
         );
-        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)) {
+        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)) {
             JSObject::AddProperty_DirectHandle_Name(
                 isolate,
                 exception,
@@ -4583,15 +4578,15 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf16Array(
         let uncatchable = DirectHandle_Name::new_Symbol(FactoryBase_Factory::wasm_uncatchable_symbol(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(exception),
             uncatchable,
             LookupIterator::OWN,
         );
-        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)) {
+        if !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)) {
             JSObject::AddProperty_DirectHandle_Name(
                 isolate,
                 exception,
@@ -5340,7 +5335,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringToUtf8Array(
             initializer_list_DirectHandle_Object::new(),
         );
     }
-    rt::large!(initial_value, WasmValue);
+    rt::local!(initial_value, WasmValue);
     WasmValue::ctor(initial_value, 0);
     let rtts = Heap::wasm_canonical_rtts(Isolate::heap(isolate));
     // This function can only get called from Wasm code, so we can safely assume

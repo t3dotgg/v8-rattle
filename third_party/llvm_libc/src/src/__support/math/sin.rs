@@ -28,28 +28,25 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 #[inline]
 pub unsafe fn sin_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *const LargeRangeReduction) -> f64 {
-    let mut u_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut u_f128);
-    let mut sin_u = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut sin_u);
-    let mut cos_u = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut cos_u);
+    rt::local!(u_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor(u_f128);
+    rt::local!(sin_u, DyadicFloat_128);
+    DyadicFloat_128::ctor(sin_u);
+    rt::local!(cos_u, DyadicFloat_128);
+    DyadicFloat_128::ctor(cos_u);
     if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
-        u_f128 = range_reduction_small_f128(x);
+        *u_f128 = range_reduction_small_f128(x);
     } else {
-        u_f128 = LargeRangeReduction::accurate(range_reduction_large);
+        *u_f128 = LargeRangeReduction::accurate(range_reduction_large);
     }
-    sincos_eval_DyadicFloat_128_ref(&raw const u_f128, &raw mut sin_u, &raw mut cos_u);
+    sincos_eval_DyadicFloat_128_ref(u_f128, sin_u, cos_u);
     let get_sin_k = sin_accurate_Lambda { _empty: 0 };
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
     let sin_k_f128 = sin_accurate_Lambda::call(&raw const get_sin_k, k);
     let cos_k_f128 = sin_accurate_Lambda::call(&raw const get_sin_k, k.wrapping_add(64));
     // sin(x) = sin(k * pi/128 + u)
     //        = sin(u) * cos(k*pi/128) + cos(u) * sin(k*pi/128)
-    let r = quick_add_128(
-        quick_mul_128(&raw const sin_k_f128, &raw const cos_u),
-        quick_mul_128(&raw const cos_k_f128, &raw const sin_u),
-    );
+    let r = quick_add_128(quick_mul_128(&raw const sin_k_f128, cos_u), quick_mul_128(&raw const cos_k_f128, sin_u));
     DyadicFloat_128::to_f64_f64_void(&raw const r)
 }
 

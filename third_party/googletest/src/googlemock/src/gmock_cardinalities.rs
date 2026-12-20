@@ -86,7 +86,7 @@ impl BetweenCardinalityImpl {
         let mut this = Self { base: CardinalityInterface::new(), min_: if min >= 0 { min } else { 0 }, max_: 0 };
         this.base.vptr = &raw const BetweenCardinalityImpl_VTABLE.0.0.slots as *const rt::Table;
         this.max_ = if max >= this.min_ { max } else { this.min_ };
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         if min < 0 {
@@ -200,7 +200,7 @@ pub unsafe fn FormatTimes(ret: *mut string, n: i32) {
         string::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator_i8));
         return;
     } else {
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(

@@ -84,9 +84,9 @@ impl FastCApiObject {
         let isolate = Isolate::GetCurrent();
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::GetCurrentContext(isolate);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         Isolate::ThrowError_29(isolate, c"Exception from fast callback".as_ptr() as *const [i8; 29]);
         0
     }
@@ -381,7 +381,7 @@ impl FastCApiObject {
             );
             return 0.0;
         }
-        rt::large!(buffer, [f64; 1024]);
+        rt::local!(buffer, [f64; 1024]);
         let result = TryToCopyAndConvertArrayToCppBuffer_2048_f64(array, buffer as *mut f64, 1024);
         if !result {
             return Self::AddAllSequenceJSArrayHelper((*options).isolate, array);
@@ -4699,14 +4699,14 @@ pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local_Value, policy:
         return true;
     }
     if Value::IsString(Local_Value::op_arrow(&raw const val)) {
-        let mut str_ = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut str_, isolate, val);
-        let _str = rt::guard(&raw mut str_);
-        if strcmp(String__Utf8Value::op_deref(&raw mut str_), c"same-context".as_ptr()) == 0 {
+        rt::local!(str_, String__Utf8Value);
+        String__Utf8Value::ctor(str_, isolate, val);
+        let _str = rt::guard(str_);
+        if strcmp(String__Utf8Value::op_deref(str_), c"same-context".as_ptr()) == 0 {
             *policy = access_policy::kSameContext;
             return true;
         }
-        if strcmp(String__Utf8Value::op_deref(&raw mut str_), c"security-token".as_ptr()) == 0 {
+        if strcmp(String__Utf8Value::op_deref(str_), c"security-token".as_ptr()) == 0 {
             *policy = access_policy::kSecurityToken;
             return true;
         }

@@ -84,7 +84,7 @@ impl ConstantExpressionInterface {
     ) {
         if Self::generate_value(this) {
             {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_i32(t_1, value);
                 (*result).runtime_value = *t_1;
             }
@@ -99,7 +99,7 @@ impl ConstantExpressionInterface {
     ) {
         if Self::generate_value(this) {
             {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_isize(t_1, value);
                 (*result).runtime_value = *t_1;
             }
@@ -114,7 +114,7 @@ impl ConstantExpressionInterface {
     ) {
         if Self::generate_value(this) {
             {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_f32(t_1, value);
                 (*result).runtime_value = *t_1;
             }
@@ -129,7 +129,7 @@ impl ConstantExpressionInterface {
     ) {
         if Self::generate_value(this) {
             {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_f64(t_1, value);
                 (*result).runtime_value = *t_1;
             }
@@ -161,7 +161,7 @@ impl ConstantExpressionInterface {
         }
         match opcode {
             kExprExternConvertAny => {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_1,
                     WasmToJSObject(
@@ -179,7 +179,7 @@ impl ConstantExpressionInterface {
             kExprAnyConvertExtern => {
                 let mut error_message: *const i8 = std::ptr::null::<i8>();
                 {
-                    rt::large!(t_2, WasmValue);
+                    rt::local!(t_2, WasmValue);
                     WasmValue::ctor_DirectHandle_Object(
                         t_2,
                         JSToWasmObject(
@@ -216,7 +216,7 @@ impl ConstantExpressionInterface {
         }
         match opcode {
             kExprI32Add => {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_i32(
                     t_1,
                     AddWithWraparound_i32(
@@ -227,7 +227,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t_1;
             }
             kExprI32Sub => {
-                rt::large!(t_2, WasmValue);
+                rt::local!(t_2, WasmValue);
                 WasmValue::ctor_i32(
                     t_2,
                     SubWithWraparound_i32(
@@ -238,7 +238,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t_2;
             }
             kExprI32Mul => {
-                rt::large!(t_3, WasmValue);
+                rt::local!(t_3, WasmValue);
                 WasmValue::ctor_i32(
                     t_3,
                     MulWithWraparound_i32(
@@ -249,7 +249,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t_3;
             }
             kExprI64Add => {
-                rt::large!(t_4, WasmValue);
+                rt::local!(t_4, WasmValue);
                 WasmValue::ctor_isize(
                     t_4,
                     AddWithWraparound_isize(
@@ -260,7 +260,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t_4;
             }
             kExprI64Sub => {
-                rt::large!(t_5, WasmValue);
+                rt::local!(t_5, WasmValue);
                 WasmValue::ctor_isize(
                     t_5,
                     SubWithWraparound_isize(
@@ -271,7 +271,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t_5;
             }
             kExprI64Mul => {
-                rt::large!(t_6, WasmValue);
+                rt::local!(t_6, WasmValue);
                 WasmValue::ctor_isize(
                     t_6,
                     MulWithWraparound_isize(
@@ -297,7 +297,7 @@ impl ConstantExpressionInterface {
             return;
         }
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_Object(if type_.base.use_wasm_null() {
@@ -358,7 +358,7 @@ impl ConstantExpressionInterface {
             kOnlyInternalFunction,
         );
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(t_1, DirectHandle_Object::new_WasmFuncRef(func_ref), type_);
             (*result).runtime_value = *t_1;
         }
@@ -525,7 +525,7 @@ impl ConstantExpressionInterface {
             i = i.wrapping_add(1);
         }
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(obj),
@@ -567,7 +567,7 @@ impl ConstantExpressionInterface {
             .ToHandleChecked(),
         );
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_String__DirectHandle_String_(string),
@@ -582,42 +582,42 @@ pub unsafe fn DefaultValueForType(type_: ValueType, isolate: *mut Isolate, modul
     match type_.base.kind() {
         kI32 | kI8 | kI16 => {
             return {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_i32(v_1, 0);
                 *v_1
             };
         }
         kI64 => {
             return {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_isize(v_2, 0);
                 *v_2
             };
         }
         kF16 | kF32 => {
             return {
-                rt::large!(v_3, WasmValue);
+                rt::local!(v_3, WasmValue);
                 WasmValue::ctor_f32(v_3, 0.0);
                 *v_3
             };
         }
         kF64 => {
             return {
-                rt::large!(v_4, WasmValue);
+                rt::local!(v_4, WasmValue);
                 WasmValue::ctor_f64(v_4, 0.0);
                 *v_4
             };
         }
         kS128 => {
             return {
-                rt::large!(v_5, WasmValue);
+                rt::local!(v_5, WasmValue);
                 WasmValue::ctor_Simd128(v_5, Simd128::new());
                 *v_5
             };
         }
         kRefNull => {
             return {
-                rt::large!(v_6, WasmValue);
+                rt::local!(v_6, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     v_6,
                     DirectHandle_Object::new_Object(if type_.base.use_wasm_null() {
@@ -739,7 +739,7 @@ impl ConstantExpressionInterface {
             i = i.wrapping_add(1);
         }
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(obj),
@@ -830,7 +830,7 @@ impl ConstantExpressionInterface {
             write_barrier,
         );
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_WasmArray(obj),
@@ -890,7 +890,7 @@ impl ConstantExpressionInterface {
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::new(obj.op_deref().base, (*array_imm).shared));
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_WasmArray(obj),
@@ -977,7 +977,7 @@ impl ConstantExpressionInterface {
                 (*array_imm).shared,
             ));
             {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(t_1, DirectHandle_Object::new_WasmArray(array_value), result_type);
                 (*result).runtime_value = *t_1;
             }
@@ -1021,7 +1021,7 @@ impl ConstantExpressionInterface {
                     (*array_imm).shared,
                 ));
                 {
-                    rt::large!(t_2, WasmValue);
+                    rt::local!(t_2, WasmValue);
                     WasmValue::ctor_DirectHandle_Object(t_2, array_object, result_type);
                     (*result).runtime_value = *t_2;
                 }
@@ -1045,7 +1045,7 @@ impl ConstantExpressionInterface {
         // same as i31.get_s.
         let shifted: isize = raw.wrapping_shl((kSmiTagSize + kSmiShiftSize) as u32) as isize;
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
@@ -1076,7 +1076,7 @@ impl ConstantExpressionInterface {
             allocation_type::kSharedOld,
         );
         {
-            rt::large!(t_1, WasmValue);
+            rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(
                 t_1,
                 DirectHandle_Object::new_9a27(managed),

@@ -1159,6 +1159,9 @@ pub mod slot_type {
     pub const kLast: u8 = kCleared;
 }
 
+pub static TypedSlots_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal10TypedSlotsE"));
+
 // Data structure for maintaining a list of typed slots in a page.
 // Typed slots can only appear in Code objects, so
 // the maximum possible offset is limited by the
@@ -1183,7 +1186,7 @@ pub struct TypedSlots {
 
 pub static TypedSlots_VTABLE: rt::Const<(rt::VTable<TypedSlots_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: TypedSlots_TYPE_INFO.p(),
     slots: TypedSlots_vtable {
         destroy: TypedSlots::dtor,
         delete: |p0| unsafe {
@@ -1236,6 +1239,9 @@ impl TypedSlots {
     pub unsafe fn NextCapacity(capacity: usize) -> usize { Self::kMaxBufferSize.min(capacity.wrapping_mul(2)) }
 }
 
+pub static TypedSlotSet_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal12TypedSlotSetE", TypedSlots_TYPE_INFO.p()));
+
 // A multiset of per-page typed slots that allows concurrent iteration
 // clearing of invalid slots.
 #[repr(C)]
@@ -1259,7 +1265,7 @@ impl rt::Destroy for TypedSlotSet {
 
 pub static TypedSlotSet_VTABLE: rt::Const<(rt::VTable<TypedSlotSet_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: TypedSlotSet_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: TypedSlotSet_vtable {
         destroy: TypedSlotSet::dtor,
         delete: |p0| unsafe {

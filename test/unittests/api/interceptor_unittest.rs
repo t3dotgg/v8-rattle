@@ -124,9 +124,9 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let tmpl = FunctionTemplate::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             None,
@@ -208,7 +208,7 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -395,9 +395,9 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let tmpl = FunctionTemplate::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             None,
@@ -438,7 +438,7 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"Object.prototype.get = 3;obj.x = 4;".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -570,7 +570,7 @@ pub unsafe fn IndexedIterableToListCallback(info: *const PropertyCallbackInfo_Va
     let length = vector_i32::size(&raw const (*data).items);
     let mut index: usize = 0;
     let array: Local_Array = {
-        rt::large_temp!(t_1, __Cr_function_fn_3bd7d);
+        rt::temp!(t_1, __Cr_function_fn_3bd7d);
         __Cr_function_fn_3bd7d::ctor_Lambda_void(
             t_1.p(),
             IndexedIterableToListCallback_Lambda { isolate, data, index: &raw mut index },
@@ -1075,16 +1075,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -1102,7 +1102,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj".as_ptr(),
-            &raw mut data,
+            data,
             true,
         );
     }
@@ -1207,16 +1207,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut disable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut disable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, false);
-        let _disable_flag = rt::guard(&raw mut disable_flag);
+        rt::local!(disable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(disable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, false);
+        let _disable_flag = rt::guard(disable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -1234,7 +1234,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj".as_ptr(),
-            &raw mut data,
+            data,
             false,
         );
     }
@@ -1339,16 +1339,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -1366,7 +1366,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj".as_ptr(),
-            &raw mut data,
+            data,
             true,
         );
         // Invalidate: add an own property to receiver.
@@ -1377,7 +1377,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj".as_ptr(),
-            &raw mut data,
+            data,
             false,
         );
         let i_obj = Cast_JSObject_JSReceiver_DirectHandle(
@@ -1564,16 +1564,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -1593,7 +1593,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj".as_ptr(),
-            &raw mut data,
+            data,
             true,
         );
         let i_obj = Cast_JSObject_JSReceiver_DirectHandle(
@@ -1682,7 +1682,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             this as *mut v8_TestWithIsolate,
             c"Object.defineProperty(Object.getPrototypeOf(obj), 'length', {get: () => 0});".as_ptr(),
         );
-        let initial_count = data.call_count;
+        let initial_count = (*data).call_count;
         let res_from = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1749,7 +1749,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &raw const initial_count,
-                &raw const data.call_count,
+                &raw const (*data).call_count,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1954,16 +1954,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl_no_cb = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             false,
         );
         let ctor_no_cb = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -1985,7 +1985,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             TestWithContext::context(this as *const TestWithContext),
             c"obj_no_cb".as_ptr(),
-            &raw mut data,
+            data,
             false,
         );
     }
@@ -2090,16 +2090,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -2117,7 +2117,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2225,7 +2225,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
         }
         // 2. Make Symbol.iterator mutable but keep the value unchanged.
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"\n      var proto = Object.getPrototypeOf(obj);\n      proto[Symbol.iterator] = function() {};\n      proto[Symbol.iterator] = Array.prototype.values;\n    ".as_ptr());
-        data.call_count = 0;
+        (*data).call_count = 0;
         // 3. Trigger fast path and let it switch the prototype to fast mode and
         // perform the necessary checks.
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj);".as_ptr());
@@ -2235,7 +2235,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2329,7 +2329,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             this as *mut v8_TestWithIsolate,
             c"proto[Symbol.iterator] = function*() { yield 42; };".as_ptr(),
         );
-        data.call_count = 0;
+        (*data).call_count = 0;
         // 5. Array.from should now use the custom iterator.
         let res = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
@@ -2338,7 +2338,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &0,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -2572,16 +2572,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -2714,7 +2714,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
                 c"0".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &0,
-                &raw const data.call_count,
+                &raw const (*data).call_count,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2905,16 +2905,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -2934,7 +2934,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2958,7 +2958,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
         }
         // 2. Change prototype to an object with a custom iterator.
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"\n      var custom_proto = {\n        [Symbol.iterator]: function*() { yield 99; }\n      };\n      Object.setPrototypeOf(obj, custom_proto);\n    ".as_ptr());
-        data.call_count = 0;
+        (*data).call_count = 0;
         // 3. Array.from should not take the fast path and must use the custom
         // iterator.
         let res = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj)".as_ptr());
@@ -2968,7 +2968,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3093,7 +3093,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
         }
         // 4. Change prototype to null.
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Object.setPrototypeOf(obj, null);".as_ptr());
-        data.call_count = 0;
+        (*data).call_count = 0;
         let res_null = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3101,7 +3101,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
-                &raw const data.call_count,
+                &raw const (*data).call_count,
                 &0,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -3333,16 +3333,16 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enable_flag = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
-        let _enable_flag = rt::guard(&raw mut enable_flag);
+        rt::local!(enable_flag, FlagScope_bool);
+        FlagScope_bool::ctor(enable_flag, &raw mut (*v8_flags.p()).fast_api_iterable_to_list, true);
+        let _enable_flag = rt::guard(enable_flag);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut data = rt::room!(InterceptorData);
-        InterceptorData::ctor(&raw mut data);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, InterceptorData);
+        InterceptorData::ctor(data);
+        let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut data,
+            data,
             true,
         );
         let ctor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -3359,7 +3359,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
             this as *mut v8_TestWithIsolate,
             c"Object.getPrototypeOf([][Symbol.iterator]()).next = function(){return {done:true}};".as_ptr(),
         );
-        let initial_count = data.call_count;
+        let initial_count = (*data).call_count;
         let res_from = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3505,7 +3505,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &raw const initial_count,
-                &raw const data.call_count,
+                &raw const (*data).call_count,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

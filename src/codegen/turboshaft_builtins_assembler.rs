@@ -288,7 +288,7 @@ impl FeedbackCollectorReducer_35d3 {
         if (*this).mode_ == update_feedback_mode::kNoFeedback {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_622b(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         if (*this).mode_ == update_feedback_mode::kOptionalFeedback {
@@ -443,7 +443,7 @@ impl FeedbackCollectorReducer_35d3 {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_69770.p() }),
             ),
         );
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_622b(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         // Load old encoded feedback byte from BytecodeArray.
@@ -811,13 +811,13 @@ impl BuiltinsReducer_3ab1 {
                 }
             }
         }
-        let mut value_heap_object = rt::room!(ScopedVar_HeapObject_8cb4);
-        ScopedVar_HeapObject_8cb4::ctor(&raw mut value_heap_object, this, V_HeapObject::Cast_Object(value));
-        let _value_heap_object = rt::guard(&raw mut value_heap_object);
+        rt::local!(value_heap_object, ScopedVar_HeapObject_8cb4);
+        ScopedVar_HeapObject_8cb4::ctor(value_heap_object, this, V_HeapObject::Cast_Object(value));
+        let _value_heap_object = rt::guard(value_heap_object);
         {
-            rt::large!(parts, tuple_bool_LoopLabel_Label);
+            rt::local!(parts, tuple_bool_LoopLabel_Label);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_f9fd1);
+                rt::temp!(t_1, __Cr_function_fn_f9fd1);
                 AssemblerOpInterface_4a7d::ControlFlowHelper_While(
                     parts,
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
@@ -837,7 +837,7 @@ impl BuiltinsReducer_3ab1 {
             while *run_loop_667 {
                 let map = AssemblerOpInterface_4a7d::LoadMapField(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    Var_HeapObject_29b9::to_V_Object_Object(&raw const value_heap_object.base),
+                    Var_HeapObject_29b9::to_V_Object_Object(value_heap_object as *const Var_HeapObject_29b9),
                     SharedFlag::base_new_bool_ref_758fd(false),
                 );
                 {
@@ -907,7 +907,9 @@ impl BuiltinsReducer_3ab1 {
                                     .base
                                     .base
                                     .base,
-                                V_HeapNumber::Cast(Var_HeapObject_29b9::to_OpIndex(&raw const value_heap_object.base)),
+                                V_HeapNumber::Cast(Var_HeapObject_29b9::to_OpIndex(
+                                    value_heap_object as *const Var_HeapObject_29b9,
+                                )),
                             );
                             AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
                                 &raw mut (*Self::Asm(this))
@@ -1005,8 +1007,9 @@ impl BuiltinsReducer_3ab1 {
                                 bound
                             } != 0
                             {
-                                let value_bigint =
-                                    V_BigInt::Cast(Var_HeapObject_29b9::to_OpIndex(&raw const value_heap_object.base));
+                                let value_bigint = V_BigInt::Cast(Var_HeapObject_29b9::to_OpIndex(
+                                    value_heap_object as *const Var_HeapObject_29b9,
+                                ));
                                 if Is64() && !if_bigint64.is_null() {
                                     {
                                         let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
@@ -1191,7 +1194,9 @@ impl BuiltinsReducer_3ab1 {
                                     .base
                                     .base
                                     .base,
-                                V_Oddball::Cast(Var_HeapObject_29b9::to_OpIndex(&raw const value_heap_object.base)),
+                                V_Oddball::Cast(Var_HeapObject_29b9::to_OpIndex(
+                                    value_heap_object as *const Var_HeapObject_29b9,
+                                )),
                                 &AccessBuilderTS::ForHeapNumberOrOddballValue(),
                             );
                             AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
@@ -1253,7 +1258,7 @@ impl BuiltinsReducer_3ab1 {
                     context,
                     &builtin_NonNumberToNumeric_Arguments {
                         input: V_JSAnyNotNumber::Cast(Var_HeapObject_29b9::to_OpIndex(
-                            &raw const value_heap_object.base,
+                            value_heap_object as *const Var_HeapObject_29b9,
                         )),
                     },
                 ));
@@ -1291,7 +1296,7 @@ impl BuiltinsReducer_3ab1 {
                     )),
                 );
                 Var_HeapObject_29b9::op_assign(
-                    &raw mut value_heap_object.base,
+                    value_heap_object as *mut Var_HeapObject_29b9,
                     V_HeapObject::Cast_Object(converted_value),
                 );
                 AssemblerOpInterface_4a7d::ControlFlowHelper_EndWhileLoop_LoopLabel_Label(

@@ -279,9 +279,9 @@ impl CodeRange {
         // section.
         let kShouldTryHarder: bool = (*v8_flags.p()).better_code_range_allocation.to_bool();
         if kShouldTryHarder {
-            let mut candidate_cage = rt::room!(VirtualMemoryCage);
-            VirtualMemoryCage::ctor(&raw mut candidate_cage);
-            let _candidate_cage = rt::guard(&raw mut candidate_cage);
+            rt::local!(candidate_cage, VirtualMemoryCage);
+            VirtualMemoryCage::ctor(candidate_cage);
+            let _candidate_cage = rt::guard(candidate_cage);
             // Try to allocate code range at the end of preferred region, by going
             // towards the start in steps.
             let kAllocationTries: i32 = 16;
@@ -295,33 +295,32 @@ impl CodeRange {
                         rt::va!(i, params.requested_start_hint as *mut rt::c_void),
                     );
                 }
-                if VirtualMemoryCage::InitReservation(&raw mut candidate_cage, &raw const params, AddressRegion::new())
-                {
+                if VirtualMemoryCage::InitReservation(candidate_cage, &raw const params, AddressRegion::new()) {
                     if (*v8_flags.p()).trace_code_range_allocation.to_bool() {
                         PrintF(
                             c"=== Attempt #%d (%p): [%p, %p)\n".as_ptr(),
                             rt::va!(
                                 i,
                                 params.requested_start_hint as *mut rt::c_void,
-                                VirtualMemoryCage::region(&raw const candidate_cage).begin() as *mut rt::c_void,
-                                VirtualMemoryCage::region(&raw const candidate_cage).end() as *mut rt::c_void
+                                VirtualMemoryCage::region(candidate_cage).begin() as *mut rt::c_void,
+                                VirtualMemoryCage::region(candidate_cage).end() as *mut rt::c_void
                             ),
                         );
                     }
                     // Allocation succeeded, check if it's in the preferred range.
-                    if preferred_region.contains_AddressRegion(VirtualMemoryCage::region(&raw const candidate_cage)) {
+                    if preferred_region.contains_AddressRegion(VirtualMemoryCage::region(candidate_cage)) {
                         break;
                     }
                     // This allocation is not the one we are searhing for.
-                    VirtualMemoryCage::Free(&raw mut candidate_cage);
+                    VirtualMemoryCage::Free(candidate_cage);
                 }
                 if step == 0 {
                     break;
                 }
                 params.requested_start_hint = params.requested_start_hint.wrapping_sub(step);
             }
-            if VirtualMemoryCage::IsReserved(&raw const candidate_cage) {
-                VirtualMemoryCage::op_assign(this as *mut VirtualMemoryCage, &raw mut candidate_cage);
+            if VirtualMemoryCage::IsReserved(candidate_cage) {
+                VirtualMemoryCage::op_assign(this as *mut VirtualMemoryCage, candidate_cage);
             }
         }
         if !VirtualMemoryCage::IsReserved(this as *const VirtualMemoryCage) {

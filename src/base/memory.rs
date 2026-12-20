@@ -92,7 +92,7 @@ pub unsafe fn ReadUnalignedValue_i8(p: usize) -> i8 {
 
 #[inline]
 pub unsafe fn ReadUnalignedValue_array_i8_16(p: usize) -> array_i8_16 {
-    rt::large!(r, array_i8_16);
+    rt::local!(r, array_i8_16);
     rt::memcpy_inline(r as *mut rt::c_void, p as *mut rt::c_void, size_of::<array_i8_16>());
     *r
 }

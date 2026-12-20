@@ -2063,15 +2063,15 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             }
         }
         // Allocate a large object that is kept alive through GC.
-        let mut surviving_obj = rt::room!(BasicPersistent_d534);
+        rt::local!(surviving_obj, BasicPersistent_d534);
         BasicPersistent_d534::ctor(
-            &raw mut surviving_obj,
+            surviving_obj,
             MakeGarbageCollected_LargeSampledObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 heap.op_arrow(),
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9baeb.p() }),
         );
-        let _surviving_obj = rt::guard(&raw mut surviving_obj);
+        let _surviving_obj = rt::guard(surviving_obj);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_20eb(
@@ -2079,7 +2079,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                 c"nullptr".as_ptr(),
                 c"surviving_obj".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &raw const surviving_obj,
+                surviving_obj,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2105,7 +2105,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                 &raw mut gtest_ar,
                 c"surviving_obj.Get()".as_ptr(),
                 c"sampler.allocations.back().address".as_ptr(),
-                &BasicPersistent_d534::Get(&raw const surviving_obj),
+                &BasicPersistent_d534::Get(surviving_obj),
                 &raw const (*vector_Allocation::back(&raw mut sampler.allocations)).address,
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -2221,7 +2221,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                     find_daf6(
                         vector_void_ptr::begin(&raw mut sampler.freed),
                         vector_void_ptr::end(&raw mut sampler.freed),
-                        &BasicPersistent_d534::Get(&raw const surviving_obj),
+                        &BasicPersistent_d534::Get(surviving_obj),
                     ),
                     vector_void_ptr::end(&raw mut sampler.freed),
                 )),
@@ -2253,8 +2253,8 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             }
         }
         // Clear root and trigger second GC. The object should now be freed.
-        let surviving_address = BasicPersistent_d534::Get(&raw const surviving_obj) as *mut rt::c_void;
-        BasicPersistent_d534::Clear(&raw mut surviving_obj);
+        let surviving_address = BasicPersistent_d534::Get(surviving_obj) as *mut rt::c_void;
+        BasicPersistent_d534::Clear(surviving_obj);
         crate::include::cppgc::heap::Heap::ForceGarbageCollectionSlow(
             heap.op_arrow(),
             c"Testing".as_ptr(),
@@ -2411,16 +2411,16 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             }
         }
         // Allocate an object that stays alive until heap destruction.
-        let mut teardown_obj = rt::room!(BasicPersistent_d534);
+        rt::local!(teardown_obj, BasicPersistent_d534);
         BasicPersistent_d534::ctor(
-            &raw mut teardown_obj,
+            teardown_obj,
             MakeGarbageCollected_LargeSampledObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 heap.op_arrow(),
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fc08e.p() }),
         );
-        let _teardown_obj = rt::guard(&raw mut teardown_obj);
-        let teardown_address = BasicPersistent_d534::Get(&raw const teardown_obj) as *mut rt::c_void;
+        let _teardown_obj = rt::guard(teardown_obj);
+        let teardown_address = BasicPersistent_d534::Get(teardown_obj) as *mut rt::c_void;
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq___wrap_iter_void_ptr_ptr_ref(
@@ -2927,22 +2927,20 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
         );
         let _heap = rt::guard(&raw mut heap);
-        let mut holder = rt::room!(BasicPersistent_91fa);
+        rt::local!(holder, BasicPersistent_91fa);
         BasicPersistent_91fa::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_8ff2(
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
                 crate::include::cppgc::heap::Heap::GetAllocationHandle(heap.op_arrow()),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a393e.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let first_address =
-            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(&raw const holder)).objects[0])
-                as *mut rt::c_void;
+            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(holder)).objects[0]) as *mut rt::c_void;
         let original_address =
-            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(&raw const holder)).objects[1])
-                as *mut rt::c_void;
+            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(holder)).objects[1]) as *mut rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_void_ptr(
@@ -3037,7 +3035,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
         );
         Heap::StartIncrementalGarbageCollection(internal_heap, GCConfig::PreciseIncrementalConfig());
         BasicMember_f489::op_assign(
-            &raw mut (*BasicPersistent_91fa::op_arrow(&raw const holder)).objects[0],
+            &raw mut (*BasicPersistent_91fa::op_arrow(holder)).objects[0],
             std::ptr::null_mut::<rt::c_void>(),
         );
         MarkerBase::FinishMarking(
@@ -3060,8 +3058,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
         );
         Sweeper::FinishIfRunning(HeapBase::sweeper(internal_heap as *mut HeapBase));
         let current_address =
-            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(&raw const holder)).objects[1])
-                as *mut rt::c_void;
+            BasicMember_f489::Get(&raw const (*BasicPersistent_91fa::op_arrow(holder)).objects[1]) as *mut rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_void_ptr_void_ptr(
@@ -3210,7 +3207,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
         // Clear root and trigger GC. The object at its relocated address should now
         // be freed.
         vector_void_ptr::clear(&raw mut sampler.freed);
-        BasicPersistent_91fa::Clear(&raw mut holder);
+        BasicPersistent_91fa::Clear(holder);
         crate::include::cppgc::heap::Heap::ForceGarbageCollectionSlow(
             heap.op_arrow(),
             c"Testing".as_ptr(),

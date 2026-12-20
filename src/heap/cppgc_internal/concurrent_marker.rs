@@ -304,7 +304,7 @@ impl ConcurrentMarkingTask {
         if !HasWorkForConcurrentMarking(ConcurrentMarkerBase::marking_worklists((*this).concurrent_marker_)) {
             return;
         }
-        rt::large!(concurrent_marking_state, ConcurrentMarkingState);
+        rt::local!(concurrent_marking_state, ConcurrentMarkingState);
         ConcurrentMarkingState::ctor(
             concurrent_marking_state,
             ConcurrentMarkerBase::heap((*this).concurrent_marker_),

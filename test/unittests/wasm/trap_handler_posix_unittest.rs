@@ -85,7 +85,7 @@ impl SignalHandlerFallbackTest {
 
     #[inline]
     pub unsafe fn SetUp(this: *mut Self) {
-        rt::large!(action, sigaction);
+        rt::local!(action, sigaction);
         *(*action).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(Self::SignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*action).sa_mask);

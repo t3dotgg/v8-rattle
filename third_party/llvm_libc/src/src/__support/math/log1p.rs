@@ -2890,21 +2890,21 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat_128; 4]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
-    let mut e_x_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f32_0(&raw mut e_x_f128, e_x as f32);
-    let mut sum = quick_mul_128(LOG_2.p(), &raw const e_x_f128);
+    rt::local!(e_x_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f32_0(e_x_f128, e_x as f32);
+    let mut sum = quick_mul_128(LOG_2.p(), e_x_f128);
     sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat_128).offset(index as isize));
     // fputil::DoubleDouble v4;
     let mut v = quick_add_128(
         {
-            let mut v_1 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(&raw mut v_1, m_x.hi);
-            v_1
+            rt::local!(v_1, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_1, m_x.hi);
+            *v_1
         },
         {
-            let mut v_2 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(&raw mut v_2, m_x.lo);
-            v_2
+            rt::local!(v_2, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_2, m_x.lo);
+            *v_2
         },
     );
     // Skip 2nd range reduction step if |m_x| <= 2^-15.

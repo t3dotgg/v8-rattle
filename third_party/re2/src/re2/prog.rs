@@ -623,7 +623,7 @@ impl Prog {
         // Fill in bytemap with byte classes for the program.
         // Ranges of bytes that are treated indistinguishably
         // will be mapped to a single byte class.
-        rt::large!(builder, ByteMapBuilder);
+        rt::local!(builder, ByteMapBuilder);
         ByteMapBuilder::ctor(builder);
         let _builder = rt::guard(builder);
         // Don't repeat the work for ^ and $.
@@ -793,15 +793,15 @@ impl Prog {
         }
         // Third pass: Emits "lists". Remaps outs to root-ids.
         // Builds the mapping from root-ids to flat-ids.
-        let mut flatmap = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut flatmap, SparseArray_i32::size(&raw const rootmap) as usize);
-        let _flatmap = rt::guard(&raw mut flatmap);
+        rt::local!(flatmap, vector_i32);
+        vector_i32::ctor(flatmap, SparseArray_i32::size(&raw const rootmap) as usize);
+        let _flatmap = rt::guard(flatmap);
         let mut flat = vector_Inst::new();
         let _flat = rt::guard(&raw mut flat);
         vector_Inst::reserve(&raw mut flat, Self::size(this) as usize);
         let mut i = SparseArray_i32::begin(&raw mut rootmap) as *const SparseArray_i32_IndexValue;
         while i != SparseArray_i32::end(&raw mut rootmap) as *const SparseArray_i32_IndexValue {
-            *vector_i32::op_index(&raw mut flatmap, *SparseArray_i32_IndexValue::value_const(i) as usize) =
+            *vector_i32::op_index(flatmap, *SparseArray_i32_IndexValue::value_const(i) as usize) =
                 vector_Inst::size(&raw const flat) as i32;
             Self::EmitList(this, (*i).index(), &raw mut rootmap, &raw mut flat, &raw mut reachable, &raw mut stk);
             Prog_Inst::set_last(vector_Inst::back(&raw mut flat));
@@ -810,12 +810,12 @@ impl Prog {
             Self::ComputeHints(
                 this,
                 &raw mut flat,
-                *vector_i32::op_index(&raw mut flatmap, *SparseArray_i32_IndexValue::value_const(i) as usize),
+                *vector_i32::op_index(flatmap, *SparseArray_i32_IndexValue::value_const(i) as usize),
                 vector_Inst::size(&raw const flat) as i32,
             );
             i = i.add(1);
         }
-        (*this).list_count_ = vector_i32::size(&raw const flatmap) as i32;
+        (*this).list_count_ = vector_i32::size(flatmap) as i32;
         for i in 0..kNumInst as i32 {
             *(&raw mut (*this).inst_count_ as *mut i32).offset(i as isize) = 0;
         }
@@ -825,7 +825,7 @@ impl Prog {
         while id < vector_Inst::size(&raw const flat) as i32 {
             let ip = vector_Inst::op_index(&raw mut flat, id as usize);
             if Prog_Inst::opcode(ip) != kInstAltMatch {
-                Prog_Inst::set_out(ip, *vector_i32::op_index(&raw mut flatmap, Prog_Inst::out(ip) as usize));
+                Prog_Inst::set_out(ip, *vector_i32::op_index(flatmap, Prog_Inst::out(ip) as usize));
             }
             let p_1 = (&raw mut (*this).inst_count_ as *mut i32).offset(Prog_Inst::opcode(ip) as isize);
             *p_1 = (*p_1).wrapping_add(1);
@@ -834,11 +834,11 @@ impl Prog {
         // Remap start_unanchored and start.
         if Self::start_unanchored(this) != 0 {
             if Self::start_unanchored(this) == Self::start(this) {
-                Self::set_start_unanchored(this, *vector_i32::op_index(&raw mut flatmap, 1));
-                Self::set_start(this, *vector_i32::op_index(&raw mut flatmap, 1));
+                Self::set_start_unanchored(this, *vector_i32::op_index(flatmap, 1));
+                Self::set_start(this, *vector_i32::op_index(flatmap, 1));
             } else {
-                Self::set_start_unanchored(this, *vector_i32::op_index(&raw mut flatmap, 1));
-                Self::set_start(this, *vector_i32::op_index(&raw mut flatmap, 2));
+                Self::set_start_unanchored(this, *vector_i32::op_index(flatmap, 1));
+                Self::set_start(this, *vector_i32::op_index(flatmap, 2));
             }
         }
         // Finally, replace the old instructions with the new instructions.
@@ -864,7 +864,7 @@ impl Prog {
             );
             let mut i: i32 = 0;
             while i < (*this).list_count_ {
-                *(*this).list_heads_.op_index(*vector_i32::op_index(&raw mut flatmap, i as usize)) = i as u16;
+                *(*this).list_heads_.op_index(*vector_i32::op_index(flatmap, i as usize)) = i as u16;
                 i = i.wrapping_add(1);
             }
         }
@@ -1139,7 +1139,7 @@ impl Prog {
     // identify the nearest conflict (if any) with only linear complexity.
     pub unsafe fn ComputeHints(this: *mut Self, flat: *mut vector_Inst, begin: i32, end: i32) {
         let mut splits = Bitmap256::new();
-        rt::large!(colors, [i32; 256]);
+        rt::local!(colors, [i32; 256]);
         let mut dirty: bool = false;
         let mut id = end;
         while id >= begin {

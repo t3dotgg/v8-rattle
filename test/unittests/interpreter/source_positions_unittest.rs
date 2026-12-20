@@ -160,7 +160,7 @@ impl SourcePositionTest {
         function_decl_params: *const i8,
         function_args: *const i8,
     ) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -192,15 +192,15 @@ impl SourcePositionTest {
         function_decl_params: *const i8,
         function_args: *const i8,
     ) -> Handle_BytecodeArray {
-        let mut source = rt::room!(string);
-        Self::MakeScript(&raw mut source, function_body, function_decl_params, function_args);
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        Self::MakeScript(source, function_body, function_decl_params, function_args);
+        let _source = rt::guard(source);
         Self::SetOptimizationFlags(this, optimization_bitmap);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             TestWithContext::context(this as *const TestWithContext),
             MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                string::c_str(&raw const source),
+                string::c_str(source),
                 new_string_type::kNormal,
                 -1,
             )),

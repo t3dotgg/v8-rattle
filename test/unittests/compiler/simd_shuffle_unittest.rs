@@ -2961,7 +2961,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(shuffle32x8, [u8; 8]);
+        rt::local!(shuffle32x8, [u8; 8]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
@@ -6029,7 +6029,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(shuffle16x8, [u8; 8]);
+        rt::local!(shuffle16x8, [u8; 8]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
@@ -7363,7 +7363,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(shuffle64x2, array_u8_8);
+        rt::local!(shuffle64x2, array_u8_8);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
@@ -9104,7 +9104,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(shuffle32x8, [u8; 8]);
+        rt::local!(shuffle32x8, [u8; 8]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
@@ -9523,7 +9523,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(shuffle32x8, [u8; 8]);
+        rt::local!(shuffle32x8, [u8; 8]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(

@@ -436,17 +436,17 @@ pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: u
         u16string::ctor(ret);
         return;
     }
-    let mut buffer = rt::room!(__Cr_vector_u16_c6c82);
-    __Cr_vector_u16_c6c82::ctor(&raw mut buffer, length);
-    let _buffer = rt::guard(&raw mut buffer);
-    let bufferStart = __Cr_vector_u16_c6c82::data(&raw mut buffer);
+    rt::local!(buffer, __Cr_vector_u16_c6c82);
+    __Cr_vector_u16_c6c82::ctor(buffer, length);
+    let _buffer = rt::guard(buffer);
+    let bufferStart = __Cr_vector_u16_c6c82::data(buffer);
     let mut bufferCurrent = bufferStart;
     let mut stringCurrent = stringStart;
     if convertUTF8ToUTF16(
         &raw mut stringCurrent,
         stringStart.add(length),
         &raw mut bufferCurrent,
-        bufferCurrent.add(__Cr_vector_u16_c6c82::size(&raw const buffer)),
+        bufferCurrent.add(__Cr_vector_u16_c6c82::size(buffer)),
         std::ptr::null_mut::<bool>(),
         true,
     ) != conversionOK

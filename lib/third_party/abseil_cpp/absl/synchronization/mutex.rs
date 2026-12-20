@@ -183,9 +183,9 @@ impl CondVar {
             this,
             mu,
             rt::same_bytes::<KernelTimeout, usize>({
-                let mut v_1 = rt::room!(KernelTimeout);
-                ctor_Duration(&raw mut v_1, timeout);
-                v_1
+                rt::local!(v_1, KernelTimeout);
+                ctor_Duration(v_1, timeout);
+                *v_1
             }),
         )
     }

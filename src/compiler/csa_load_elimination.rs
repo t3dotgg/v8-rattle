@@ -697,7 +697,7 @@ impl CsaLoadElimination {
             // the immutable half-state of its input state, otherwise to its input
             // state.
             return {
-                rt::large!(t_1, CsaLoadElimination_HalfState);
+                rt::local!(t_1, CsaLoadElimination_HalfState);
                 Self::UpdateState(
                     this,
                     node,
@@ -783,7 +783,7 @@ impl CsaLoadElimination {
                 } else if Node::opcode(current) != IrOpcode::kInitializeImmutableInObject {
                     if !Operator::HasProperty(Node::op(current), Operator::kNoWrite) {
                         return {
-                            rt::large!(t_1, CsaLoadElimination_HalfState);
+                            rt::local!(t_1, CsaLoadElimination_HalfState);
                             Zone::New_AbstractState_c853(
                                 Self::zone(this),
                                 {

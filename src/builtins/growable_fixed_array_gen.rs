@@ -26,13 +26,9 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 
 impl GrowableFixedArray {
     pub unsafe fn Reserve(this: *mut Self, required_capacity: TNode_IntPtrT) {
-        let mut out = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut out,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(out, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _out = rt::guard(out);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThanOrEqual(
@@ -40,44 +36,44 @@ impl GrowableFixedArray {
                 TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_)),
                 TNode_WordT::new_IntPtrT(required_capacity),
             )),
-            &raw mut out,
+            out,
             goto_hint::kNone,
         );
-        let mut var_new_capacity = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
+        rt::local!(var_new_capacity, TypedCodeAssemblerVariable_IntPtrT);
         TypedCodeAssemblerVariable_IntPtrT::ctor_TNode_IntPtrT(
-            &raw mut var_new_capacity,
+            var_new_capacity,
             TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_),
             &raw mut (*this).base.base_CodeAssembler,
         );
-        let _var_new_capacity = rt::guard(&raw mut var_new_capacity);
-        let mut loop_ = rt::room!(CodeAssemblerLabel);
+        let _var_new_capacity = rt::guard(var_new_capacity);
+        rt::local!(loop_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
-            &raw mut loop_,
+            loop_,
             &raw mut (*this).base.base_CodeAssembler,
-            &raw mut var_new_capacity as *mut CodeAssemblerVariable,
+            var_new_capacity as *mut CodeAssemblerVariable,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _loop = rt::guard(&raw mut loop_);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut loop_);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut loop_);
+        let _loop = rt::guard(loop_);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, loop_);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, loop_);
         TypedCodeAssemblerVariable_IntPtrT::op_assign(
-            &raw mut var_new_capacity,
-            Self::NewCapacity(this, TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_new_capacity)),
+            var_new_capacity,
+            Self::NewCapacity(this, TypedCodeAssemblerVariable_IntPtrT::value(var_new_capacity)),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrLessThan(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_new_capacity)),
+                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_new_capacity)),
                 TNode_WordT::new_IntPtrT(required_capacity),
             )),
-            &raw mut loop_,
+            loop_,
             goto_hint::kNone,
         );
         // Now grow.
         TypedCodeAssemblerVariable_IntPtrT::op_assign(
             &raw mut (*this).var_capacity_,
-            TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_new_capacity),
+            TypedCodeAssemblerVariable_IntPtrT::value(var_new_capacity),
         );
         TypedCodeAssemblerVariable_FixedArray::op_assign(
             &raw mut (*this).var_array_,
@@ -87,27 +83,19 @@ impl GrowableFixedArray {
                 TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut out);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut out);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, out);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, out);
     }
 
     pub unsafe fn Push(this: *mut Self, value: TNode_Object) {
         let length = TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_length_);
         let capacity = TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_);
-        let mut grow = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut grow,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _grow = rt::guard(&raw mut grow);
-        let mut store = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut store,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _store = rt::guard(&raw mut store);
+        rt::local!(grow, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(grow, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _grow = rt::guard(grow);
+        rt::local!(store, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(store, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _store = rt::guard(store);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrEqual(
@@ -115,11 +103,11 @@ impl GrowableFixedArray {
                 TNode_WordT::new_IntPtrT(capacity),
                 TNode_WordT::new_IntPtrT(length),
             )),
-            &raw mut grow,
-            &raw mut store,
+            grow,
+            store,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut grow);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, grow);
         TypedCodeAssemblerVariable_IntPtrT::op_assign(
             &raw mut (*this).var_capacity_,
             Self::NewCapacity(this, capacity),
@@ -132,8 +120,8 @@ impl GrowableFixedArray {
                 TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut store);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut store);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, store);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, store);
         let array = TypedCodeAssemblerVariable_FixedArray::value(&raw const (*this).var_array_);
         CodeStubAssembler::UnsafeStoreFixedArrayElement_TNode_FixedArray_TNode_IntPtrT_TNode_Object_Wri(
             this as *mut CodeStubAssembler,
@@ -163,13 +151,9 @@ impl GrowableFixedArray {
         let array_map = CodeStubAssembler::LoadJSArrayElementsMap(this as *mut CodeStubAssembler, kind, native_context);
         // Shrink to fit if necessary.
         {
-            let mut next = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                &raw mut next,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
-            );
-            let _next = rt::guard(&raw mut next);
+            rt::local!(next, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _next = rt::guard(next);
             let length = TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_length_);
             let capacity = TypedCodeAssemblerVariable_IntPtrT::value(&raw const (*this).var_capacity_);
             CodeAssembler::GotoIf(
@@ -179,7 +163,7 @@ impl GrowableFixedArray {
                     TNode_WordT::new_IntPtrT(length),
                     TNode_WordT::new_IntPtrT(capacity),
                 )),
-                &raw mut next,
+                next,
                 goto_hint::kNone,
             );
             TypedCodeAssemblerVariable_FixedArray::op_assign(
@@ -187,8 +171,8 @@ impl GrowableFixedArray {
                 Self::ResizeFixedArray(this, length, length),
             );
             TypedCodeAssemblerVariable_IntPtrT::op_assign(&raw mut (*this).var_capacity_, length);
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut next);
+            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
         let result_length = CodeStubAssembler::SmiTag(this as *mut CodeStubAssembler, Self::length(this));
         let result = CodeStubAssembler::AllocateJSArray_TNode_Map(

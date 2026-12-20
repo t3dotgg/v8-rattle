@@ -144,7 +144,7 @@ impl LiftoffCompileEnvironment {
         let _env = rt::guard(&raw mut env);
         let mut detected1 = WasmDetectedFeatures::new();
         let mut detected2 = WasmDetectedFeatures::new();
-        rt::large!(result1, WasmCompilationResult);
+        rt::local!(result1, WasmCompilationResult);
         ExecuteLiftoffCompilation(
             result1,
             &raw mut env,
@@ -163,7 +163,7 @@ impl LiftoffCompileEnvironment {
             },
         );
         let _result1 = rt::guard(result1);
-        rt::large!(result2, WasmCompilationResult);
+        rt::local!(result2, WasmCompilationResult);
         ExecuteLiftoffCompilation(
             result2,
             &raw mut env,
@@ -212,7 +212,7 @@ impl LiftoffCompileEnvironment {
         let _env = rt::guard(&raw mut env);
         let mut debug_side_table_via_compilation = unique_ptr_DebugSideTable::new_default_delete_DebugSideTable_0();
         let _debug_side_table_via_compilation = rt::guard(&raw mut debug_side_table_via_compilation);
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         ExecuteLiftoffCompilation(
             result,
             &raw mut env,
@@ -490,7 +490,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_simple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
@@ -611,7 +611,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_call_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
@@ -739,7 +739,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
@@ -869,7 +869,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_loop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
@@ -998,7 +998,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_trap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
@@ -1119,7 +1119,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
@@ -1279,7 +1279,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
@@ -1447,7 +1447,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let kConst: i32 = 13;
@@ -1631,7 +1631,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let kConst: i32 = 47;
@@ -1667,7 +1667,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 3]);
-            rt::large_temp!(t_2, [DebugSideTableEntry; 6]);
+            rt::temp!(t_2, [DebugSideTableEntry; 6]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
             vector_DebugSideTableEntry::ctor(
                 t_1.p(),
@@ -1820,7 +1820,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let kConst: i32 = 42;
@@ -2001,7 +2001,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
@@ -2162,7 +2162,7 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         // Set two breakpoints. At both locations, values are live in registers.
@@ -2352,7 +2352,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let sigs = rt::room!(TestSignatures);
@@ -2558,7 +2558,7 @@ impl LiftoffInspectionTest_Regress1199526_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(env, LiftoffCompileEnvironment);
+        rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
         let exception_type: ValueType = kWasmAnyRef.AsNonNull().base.to_ValueType();

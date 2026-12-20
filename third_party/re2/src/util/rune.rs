@@ -141,7 +141,7 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
 }
 
 pub unsafe fn runelen(rune: i32) -> i32 {
-    rt::large!(str_, [i8; 10]);
+    rt::local!(str_, [i8; 10]);
     runetochar(str_ as *mut i8, &raw const rune)
 }
 

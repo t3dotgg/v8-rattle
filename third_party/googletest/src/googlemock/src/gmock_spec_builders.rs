@@ -76,7 +76,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFile
 pub static g_gmock_mutex: rt::Global<MutexBase> = rt::Global::zeroed();
 
 pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32, message: *const string) {
-    rt::large!(s, ostringstream);
+    rt::local!(s, ostringstream);
     ostringstream::ctor(s);
     let _s = rt::guard(s);
     {
@@ -147,12 +147,12 @@ impl ExpectationBase {
             // until we have retired all its pre-requisites.
             return;
         }
-        let mut expectations = rt::room!(vector_ExpectationBase_ptr);
-        vector_ExpectationBase_ptr::ctor(&raw mut expectations, 1, &{ this });
-        let _expectations = rt::guard(&raw mut expectations);
-        while !vector_ExpectationBase_ptr::empty(&raw const expectations) {
-            let exp = *vector_ExpectationBase_ptr::back(&raw mut expectations);
-            vector_ExpectationBase_ptr::pop_back(&raw mut expectations);
+        rt::local!(expectations, vector_ExpectationBase_ptr);
+        vector_ExpectationBase_ptr::ctor(expectations, 1, &{ this });
+        let _expectations = rt::guard(expectations);
+        while !vector_ExpectationBase_ptr::empty(expectations) {
+            let exp = *vector_ExpectationBase_ptr::back(expectations);
+            vector_ExpectationBase_ptr::pop_back(expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites_);
             while op_ne___tree_const_iterator_Expectation_9f63_ref(
                 it,
@@ -163,7 +163,7 @@ impl ExpectationBase {
                         .get();
                 if !Self::is_retired(next) {
                     Self::Retire(next);
-                    vector_ExpectationBase_ptr::push_back(&raw mut expectations, &raw const next);
+                    vector_ExpectationBase_ptr::push_back(expectations, &raw const next);
                 }
                 __tree_const_iterator_Expectation_9f63::op_inc(&raw mut it);
             }
@@ -174,12 +174,12 @@ impl ExpectationBase {
     // have been satisfied.
     pub unsafe fn AllPrerequisitesAreSatisfied(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
-        let mut expectations = rt::room!(vector_const_ExpectationBase_ptr);
-        vector_const_ExpectationBase_ptr::ctor(&raw mut expectations, 1, &{ this });
-        let _expectations = rt::guard(&raw mut expectations);
-        while !vector_const_ExpectationBase_ptr::empty(&raw const expectations) {
-            let exp = *vector_const_ExpectationBase_ptr::back(&raw mut expectations);
-            vector_const_ExpectationBase_ptr::pop_back(&raw mut expectations);
+        rt::local!(expectations, vector_const_ExpectationBase_ptr);
+        vector_const_ExpectationBase_ptr::ctor(expectations, 1, &{ this });
+        let _expectations = rt::guard(expectations);
+        while !vector_const_ExpectationBase_ptr::empty(expectations) {
+            let exp = *vector_const_ExpectationBase_ptr::back(expectations);
+            vector_const_ExpectationBase_ptr::pop_back(expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites_);
             while op_ne___tree_const_iterator_Expectation_9f63_ref(
                 it,
@@ -191,7 +191,7 @@ impl ExpectationBase {
                 if !Self::IsSatisfied(next) {
                     return false;
                 }
-                vector_const_ExpectationBase_ptr::push_back(&raw mut expectations, &raw const next);
+                vector_const_ExpectationBase_ptr::push_back(expectations, &raw const next);
                 __tree_const_iterator_Expectation_9f63::op_inc(&raw mut it);
             }
         }
@@ -201,12 +201,12 @@ impl ExpectationBase {
     // Adds unsatisfied pre-requisites of this expectation to 'result'.
     pub unsafe fn FindUnsatisfiedPrerequisites(this: *const Self, result: *mut ExpectationSet) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
-        let mut expectations = rt::room!(vector_const_ExpectationBase_ptr);
-        vector_const_ExpectationBase_ptr::ctor(&raw mut expectations, 1, &{ this });
-        let _expectations = rt::guard(&raw mut expectations);
-        while !vector_const_ExpectationBase_ptr::empty(&raw const expectations) {
-            let exp = *vector_const_ExpectationBase_ptr::back(&raw mut expectations);
-            vector_const_ExpectationBase_ptr::pop_back(&raw mut expectations);
+        rt::local!(expectations, vector_const_ExpectationBase_ptr);
+        vector_const_ExpectationBase_ptr::ctor(expectations, 1, &{ this });
+        let _expectations = rt::guard(expectations);
+        while !vector_const_ExpectationBase_ptr::empty(expectations) {
+            let exp = *vector_const_ExpectationBase_ptr::back(expectations);
+            vector_const_ExpectationBase_ptr::pop_back(expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites_);
             while op_ne___tree_const_iterator_Expectation_9f63_ref(
                 it,
@@ -219,7 +219,7 @@ impl ExpectationBase {
                     // If *it is satisfied and has a call count of 0, some of its
                     // pre-requisites may not be satisfied yet.
                     if (*next).call_count_ == 0 {
-                        vector_const_ExpectationBase_ptr::push_back(&raw mut expectations, &raw const next);
+                        vector_const_ExpectationBase_ptr::push_back(expectations, &raw const next);
                     }
                 } else {
                     // Now that we know next is unsatisfied, we are not so interested
@@ -273,9 +273,9 @@ impl ExpectationBase {
     pub unsafe fn CheckActionCountIfNotDone(this: *const Self) {
         let mut should_check: bool = false;
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, &raw mut (*(this as *mut Self)).mutex_.base);
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, &raw mut (*(this as *mut Self)).mutex_.base);
+            let _l = rt::guard(l);
             if !(*(this as *mut Self)).action_count_checked_ {
                 (*(this as *mut Self)).action_count_checked_ = true;
                 should_check = true;
@@ -300,7 +300,7 @@ impl ExpectationBase {
             } else {
                 return;
             }
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::DescribeLocationTo(this, (ss as *mut u8).add(16) as *mut ostream);
@@ -431,9 +431,9 @@ impl UntypedFunctionMockerBase {
     // method.
     pub unsafe fn RegisterOwner(this: *mut Self, mock_obj: *const rt::c_void) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             (*this).mock_obj_ = mock_obj;
         }
         Mock::Register(mock_obj, this);
@@ -445,9 +445,9 @@ impl UntypedFunctionMockerBase {
     pub unsafe fn SetOwnerAndName(this: *mut Self, mock_obj: *const rt::c_void, name: *const i8) {
         // We protect name_ under g_gmock_mutex in case this mock function
         // is called from two threads concurrently.
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         (*this).mock_obj_ = mock_obj;
         (*this).name_ = name;
     }
@@ -459,9 +459,9 @@ impl UntypedFunctionMockerBase {
         {
             // We protect mock_obj_ under g_gmock_mutex in case this mock
             // function is called from two threads concurrently.
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             {
                 rt::temp!(t_1, string);
                 Assert(
@@ -486,9 +486,9 @@ impl UntypedFunctionMockerBase {
         {
             // We protect name_ under g_gmock_mutex in case this mock
             // function is called from two threads concurrently.
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             {
                 rt::temp!(t_1, string);
                 Assert(
@@ -559,7 +559,7 @@ impl UntypedFunctionMockerBase {
                 expectations_met = false;
             } else if !ExpectationBase::IsSatisfied(untyped_expectation) {
                 expectations_met = false;
-                rt::large!(ss, stringstream);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 let expectation_name: *const string = ExpectationBase::GetDescription(untyped_expectation);
@@ -697,9 +697,9 @@ impl MockObjectRegistry {
             if !*FLAGS_gmock_catch_leaked_mocks.p() {
                 break 'body;
             }
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             let mut leaked_count: i32 = 0;
             let mut it =
                 __map_const_iterator_c36e::new(map_const_void_ptr_MockObjectState::begin(&raw mut (*this).states_));
@@ -793,9 +793,9 @@ pub static UninterestingCallReactionMap_map_guard: rt::StaticGuard = rt::StaticG
 // Sets the reaction Google Mock should have when an uninteresting
 // method of the given mock object is called.
 pub unsafe fn SetReactionOnUninterestingCalls(mock_obj: usize, reaction: CallReaction) {
-    let mut l = rt::room!(GTestMutexLock);
-    GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-    let _l = rt::guard(&raw mut l);
+    rt::local!(l, GTestMutexLock);
+    GTestMutexLock::ctor(l, g_gmock_mutex.p());
+    let _l = rt::guard(l);
     *unordered_map_usize_CallReaction::__Cr_op_index_usize_ref_5b8f3(
         UninterestingCallReactionMap(),
         &raw const mock_obj,
@@ -818,18 +818,18 @@ impl Mock {
     // Tells Google Mock the given mock object is being destroyed and its
     // entry in the call-reaction table should be removed.
     pub unsafe fn UnregisterCallReaction(mock_obj: usize) {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         unordered_map_usize_CallReaction::erase(UninterestingCallReactionMap(), &{ mock_obj });
     }
 
     // Returns the reaction Google Mock will have on uninteresting calls
     // made on the given mock object.
     pub unsafe fn GetReactionOnUninterestingCalls(mock_obj: *const rt::c_void) -> CallReaction {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         if unordered_map_usize_CallReaction::count(UninterestingCallReactionMap(), &(mock_obj as usize)) == 0 {
             intToCallReaction(*FLAGS_gmock_default_mock_behavior.p())
         } else {
@@ -843,9 +843,9 @@ impl Mock {
     // Tells Google Mock to ignore mock_obj when checking for leaked mock
     // objects.
     pub unsafe fn AllowLeak(mock_obj: *const rt::c_void) {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         (*map_const_void_ptr_MockObjectState::op_index(
             MockObjectRegistry::states(g_mock_object_registry.p()),
             &raw const mock_obj,
@@ -857,9 +857,9 @@ impl Mock {
     // the expectations aren't satisfied, generates one or more Google
     // Test non-fatal failures and returns false.
     pub unsafe fn VerifyAndClearExpectations(mock_obj: *mut rt::c_void) -> bool {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         Self::VerifyAndClearExpectationsLocked(mock_obj)
     }
 
@@ -867,9 +867,9 @@ impl Mock {
     // default actions and expectations.  Returns true if and only if the
     // verification was successful.
     pub unsafe fn VerifyAndClear(mock_obj: *mut rt::c_void) -> bool {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         Self::ClearDefaultActionsLocked(mock_obj);
         Self::VerifyAndClearExpectationsLocked(mock_obj)
     }
@@ -923,9 +923,9 @@ impl Mock {
 
     // Registers a mock object and a mock method it owns.
     pub unsafe fn Register(mock_obj: *const rt::c_void, mocker: *mut UntypedFunctionMockerBase) {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         set_UntypedFunctionMockerBase_ptr::insert(
             &raw mut (*map_const_void_ptr_MockObjectState::op_index(
                 MockObjectRegistry::states(g_mock_object_registry.p()),
@@ -940,9 +940,9 @@ impl Mock {
     // ON_CALL or EXPECT_CALL.  In case mock_obj is leaked, this
     // information helps the user identify which object it is.
     pub unsafe fn RegisterUseByOnCallOrExpectCall(mock_obj: *const rt::c_void, file: *const i8, line: i32) {
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let state: *mut MockObjectState = map_const_void_ptr_MockObjectState::op_index(
             MockObjectRegistry::states(g_mock_object_registry.p()),
             &raw const mock_obj,

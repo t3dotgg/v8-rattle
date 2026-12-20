@@ -125,7 +125,7 @@ impl FreeListTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(list, FreeList);
+        rt::local!(list, FreeList);
         FreeList::ctor(list);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -341,11 +341,11 @@ impl FreeListTest_Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blocks = rt::room!(vector_Block);
-        CreateEntries(&raw mut blocks);
-        let _blocks = rt::guard(&raw mut blocks);
-        rt::large!(list, FreeList);
-        CreatePopulatedFreeList(list, &raw const blocks);
+        rt::local!(blocks, vector_Block);
+        CreateEntries(blocks);
+        let _blocks = rt::guard(blocks);
+        rt::local!(list, FreeList);
+        CreatePopulatedFreeList(list, blocks);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(FreeList::IsEmpty(list)),
@@ -383,8 +383,8 @@ impl FreeListTest_Add_Test {
             }
         }
         let allocated_size = accumulate_12ac(
-            vector_Block::cbegin(&raw const blocks),
-            vector_Block::cend(&raw const blocks),
+            vector_Block::cbegin(blocks),
+            vector_Block::cend(blocks),
             0,
             FreeListTest_Add_Test_TestBody_Lambda { _empty: 0 },
         ) as usize;
@@ -522,9 +522,9 @@ impl FreeListTest_AddWasted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(list, FreeList);
+        rt::local!(list, FreeList);
         FreeList::ctor(list);
-        rt::large!(buffer, rt::Align4<[u8; 8]>);
+        rt::local!(buffer, rt::Align4<[u8; 8]>);
         FreeList::Add(
             list,
             FreeList_Block { address: &raw mut (*buffer).0 as *mut rt::c_void, size: size_of::<[u8; 8]>() },
@@ -688,11 +688,11 @@ impl FreeListTest_Clear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blocks = rt::room!(vector_Block);
-        CreateEntries(&raw mut blocks);
-        let _blocks = rt::guard(&raw mut blocks);
-        rt::large!(list, FreeList);
-        CreatePopulatedFreeList(list, &raw const blocks);
+        rt::local!(blocks, vector_Block);
+        CreateEntries(blocks);
+        let _blocks = rt::guard(blocks);
+        rt::local!(list, FreeList);
+        CreatePopulatedFreeList(list, blocks);
         FreeList::Clear(list);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -854,13 +854,13 @@ impl FreeListTest_Move_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut blocks = rt::room!(vector_Block);
-            CreateEntries(&raw mut blocks);
-            let _blocks = rt::guard(&raw mut blocks);
-            rt::large!(list1, FreeList);
-            CreatePopulatedFreeList(list1, &raw const blocks);
+            rt::local!(blocks, vector_Block);
+            CreateEntries(blocks);
+            let _blocks = rt::guard(blocks);
+            rt::local!(list1, FreeList);
+            CreatePopulatedFreeList(list1, blocks);
             let expected_size = FreeList::Size(list1);
-            rt::large!(list2, FreeList);
+            rt::local!(list2, FreeList);
             FreeList::ctor_FreeList_ref(list2, list1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -990,17 +990,17 @@ impl FreeListTest_Move_Test {
             }
         }
         {
-            let mut blocks1 = rt::room!(vector_Block);
-            CreateEntries(&raw mut blocks1);
-            let _blocks1 = rt::guard(&raw mut blocks1);
-            rt::large!(list1, FreeList);
-            CreatePopulatedFreeList(list1, &raw const blocks1);
+            rt::local!(blocks1, vector_Block);
+            CreateEntries(blocks1);
+            let _blocks1 = rt::guard(blocks1);
+            rt::local!(list1, FreeList);
+            CreatePopulatedFreeList(list1, blocks1);
             let expected_size = FreeList::Size(list1);
-            let mut blocks2 = rt::room!(vector_Block);
-            CreateEntries(&raw mut blocks2);
-            let _blocks2 = rt::guard(&raw mut blocks2);
-            rt::large!(list2, FreeList);
-            CreatePopulatedFreeList(list2, &raw const blocks2);
+            rt::local!(blocks2, vector_Block);
+            CreateEntries(blocks2);
+            let _blocks2 = rt::guard(blocks2);
+            rt::local!(list2, FreeList);
+            CreatePopulatedFreeList(list2, blocks2);
             FreeList::op_assign(list2, list1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1225,17 +1225,17 @@ impl FreeListTest_Append_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blocks1 = rt::room!(vector_Block);
-        CreateEntries(&raw mut blocks1);
-        let _blocks1 = rt::guard(&raw mut blocks1);
-        rt::large!(list1, FreeList);
-        CreatePopulatedFreeList(list1, &raw const blocks1);
+        rt::local!(blocks1, vector_Block);
+        CreateEntries(blocks1);
+        let _blocks1 = rt::guard(blocks1);
+        rt::local!(list1, FreeList);
+        CreatePopulatedFreeList(list1, blocks1);
         let list1_size = FreeList::Size(list1);
-        let mut blocks2 = rt::room!(vector_Block);
-        CreateEntries(&raw mut blocks2);
-        let _blocks2 = rt::guard(&raw mut blocks2);
-        rt::large!(list2, FreeList);
-        CreatePopulatedFreeList(list2, &raw const blocks2);
+        rt::local!(blocks2, vector_Block);
+        CreateEntries(blocks2);
+        let _blocks2 = rt::guard(blocks2);
+        rt::local!(list2, FreeList);
+        CreatePopulatedFreeList(list2, blocks2);
         let list2_size = FreeList::Size(list1);
         FreeList::Append(list2, list1);
         {
@@ -1460,12 +1460,12 @@ impl FreeListTest_Contains_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blocks = rt::room!(vector_Block);
-        CreateEntries(&raw mut blocks);
-        let _blocks = rt::guard(&raw mut blocks);
-        rt::large!(list, FreeList);
-        CreatePopulatedFreeList(list, &raw const blocks);
-        for block in rt::each(vector_Block::begin(&raw mut blocks).__i_, vector_Block::end(&raw mut blocks).__i_) {
+        rt::local!(blocks, vector_Block);
+        CreateEntries(blocks);
+        let _blocks = rt::guard(blocks);
+        rt::local!(list, FreeList);
+        CreatePopulatedFreeList(list, blocks);
+        for block in rt::each(vector_Block::begin(blocks).__i_, vector_Block::end(blocks).__i_) {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(FreeList::ContainsForTesting(
@@ -1608,7 +1608,7 @@ impl FreeListTest_Allocate_Test {
         for i in FreeListTest_Allocate_Test_TestBody_kFreeListEntrySizeLog2..kPageSizeLog2 {
             vector_Block::emplace_back_usize(&raw mut blocks, &mut 1usize.wrapping_shl(i as u32));
         }
-        rt::large!(list, FreeList);
+        rt::local!(list, FreeList);
         CreatePopulatedFreeList(list, &raw const blocks);
         // Try allocate from the biggest block.
         let range_1 = Reversed_vector_Block(&raw mut blocks);

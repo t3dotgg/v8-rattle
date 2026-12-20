@@ -139,7 +139,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     if !feedback_vector.has_value() {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(
@@ -165,7 +165,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     if !SharedFunctionInfoRef::HasBytecodeArray(&raw const shared) {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(
@@ -193,7 +193,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     if !feedback_vector_again.has_value() {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_3, StdoutStream);
+                rt::temp!(t_3, StdoutStream);
                 StdoutStream::ctor(t_3.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(
@@ -220,7 +220,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     ) {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_4, StdoutStream);
+                rt::temp!(t_4, StdoutStream);
                 StdoutStream::ctor(t_4.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9da83(
@@ -243,7 +243,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     if inlineability != SharedFunctionInfo::kIsInlineable {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_5, StdoutStream);
+                rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -270,7 +270,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
     }
     if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
         {
-            rt::large_temp!(t_6, StdoutStream);
+            rt::temp!(t_6, StdoutStream);
             StdoutStream::ctor(t_6.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_FeedbackVectorRef_0(
@@ -475,7 +475,7 @@ impl JSInliningHeuristic {
                 } {
                     if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                         {
-                            rt::large_temp!(t_2, StdoutStream);
+                            rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
                             ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(t_2.live(), c"Not considering call site #".as_ptr() as *const [i8; 28]), Node::id(node)), c":".as_ptr() as *const [i8; 2]), Operator::mnemonic(Node::op(node))), c", because of recursive inlining".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -552,7 +552,7 @@ impl JSInliningHeuristic {
         if candidate_is_small && (*this).total_ignored_bytecode_size_ < (*this).max_inlined_bytecode_size_small_total_ {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_const_i8_ptr_0(
@@ -836,7 +836,7 @@ impl JSInliningHeuristic {
         }
         // First compute the set of uses that are only reachable from 2 and 3.
         let kMaxUses: usize = 8;
-        rt::large!(replaceable_uses, [NodeAndIndex; 8]);
+        rt::local!(replaceable_uses, [NodeAndIndex; 8]);
         let mut replaceable_uses_count: usize = 0;
         // Collect the uses to check case 2.
         let mut checkpoint_state: *mut Node = std::ptr::null_mut::<Node>();
@@ -1067,7 +1067,7 @@ impl JSInliningHeuristic {
             }
             return reduction;
         }
-        rt::large!(calls, [*mut Node; 5]);
+        rt::local!(calls, [*mut Node; 5]);
         let mut if_successes = rt::room!([*mut Node; 4]);
         let callee = NodeProperties::GetValueInput(node, 0);
         // Re-collect functions from the live node to check for mutations. This
@@ -1115,7 +1115,7 @@ impl JSInliningHeuristic {
         // Check if we have an exception projection for the call {node}.
         let mut if_exception: *mut Node = std::ptr::null_mut::<Node>();
         if NodeProperties::IsExceptionalCall(node, &raw mut if_exception) {
-            rt::large!(if_exceptions, [*mut Node; 5]);
+            rt::local!(if_exceptions, [*mut Node; 5]);
             let mut i: i32 = 0;
             while i < num_calls {
                 *(&raw mut if_successes as *mut *mut Node).offset(i as isize) = TFGraph::NewNode_Node_ptr(
@@ -1262,7 +1262,7 @@ impl JSInliningHeuristic_CandidateCompare {
 
 impl JSInliningHeuristic {
     pub unsafe fn PrintCandidates(this: *mut Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(

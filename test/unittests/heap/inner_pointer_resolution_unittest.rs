@@ -4698,18 +4698,18 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         // Use predictable mode to prevent shrinking new space and releasing unused
         // pages, which this test expects will remain allocated.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).predictable, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut weak1 = Persistent_FixedArray::new();
         let _weak1 = rt::guard(&raw mut weak1);
         let mut weak2 = Persistent_FixedArray::new();
@@ -5349,13 +5349,13 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
             // Start incremental marking and mark the third object.
             let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
             if IncrementalMarking::IsStopped(marking) {
-                let mut scope = rt::room!(SafepointScope);
+                rt::local!(scope, SafepointScope);
                 SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                    &raw mut scope,
+                    scope,
                     Heap::isolate(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                     kGlobalSafepointForSharedSpaceIsolate,
                 );
-                let _scope = rt::guard(&raw mut scope);
+                let _scope = rt::guard(scope);
                 GCTracer::StartCycle(
                     Heap::tracer(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                     garbage_collector::MARK_COMPACTOR,
@@ -6275,18 +6275,18 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
         let mut inner_ptr: usize = 0;

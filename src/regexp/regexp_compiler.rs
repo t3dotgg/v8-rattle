@@ -1220,7 +1220,7 @@ pub unsafe fn EmitUseLookupTable(
     odd_label: *mut Label,
 ) {
     // Assert that everything is on one kTableSize page.
-    rt::large!(templ, [i8; 128]);
+    rt::local!(templ, [i8; 128]);
     let mut on_bit_set = std::ptr::null_mut::<Label>();
     let mut on_bit_clear = std::ptr::null_mut::<Label>();
     let mut bit: i32 = 0;
@@ -1783,7 +1783,7 @@ impl TextNode {
             *letters.add(0) = character as u32;
             return 1;
         }
-        rt::large!(set, UnicodeSet);
+        rt::local!(set, UnicodeSet);
         icu_78_ctor_cbc22(set);
         let _set = rt::guard(set);
         add(set, character as i32);
@@ -2846,19 +2846,19 @@ impl ChoiceNode {
             budget,
         );
         for i in 1..choice_count {
-            let mut new_details = rt::room!(QuickCheckDetails);
-            QuickCheckDetails::ctor(&raw mut new_details, QuickCheckDetails::characters(details));
+            rt::local!(new_details, QuickCheckDetails);
+            QuickCheckDetails::ctor(new_details, QuickCheckDetails::characters(details));
             let node: *mut Node = (*ZoneList_GuardedAlternative::at((*this).alternatives_, i)).node();
             ((**(node as *const *const Node_vtable)).GetQuickCheckDetails)(
                 node,
-                &raw mut new_details,
+                new_details,
                 compiler,
                 characters_filled_in,
                 not_at_start,
                 budget,
             );
             // Here we merge the quick match details of the two branches.
-            QuickCheckDetails::Merge(details, &raw mut new_details, characters_filled_in);
+            QuickCheckDetails::Merge(details, new_details, characters_filled_in);
         }
     }
 }
@@ -3919,26 +3919,26 @@ impl Compiler {
         }
         let mut has_filter: bool = false;
         let chars: i32 = eats_at_least.min(kMaxChars);
-        let mut quick_check = rt::room!(QuickCheckDetails);
-        QuickCheckDetails::ctor(&raw mut quick_check, chars);
+        rt::local!(quick_check, QuickCheckDetails);
+        QuickCheckDetails::ctor(quick_check, chars);
         ((**(start as *const *const Node_vtable)).GetQuickCheckDetails)(
             start,
-            &raw mut quick_check,
+            quick_check,
             this,
             0,
             kPossiblyAtStart,
             Node::kRecursionBudget,
         );
-        if !QuickCheckDetails::cannot_match(&raw const quick_check) {
-            QuickCheckDetails::Rationalize(&raw mut quick_check, Self::one_byte(this));
-            if QuickCheckDetails::mask(&raw const quick_check) != 0 {
+        if !QuickCheckDetails::cannot_match(quick_check) {
+            QuickCheckDetails::Rationalize(quick_check, Self::one_byte(this));
+            if QuickCheckDetails::mask(quick_check) != 0 {
                 RegExpData::set_quick_check_mask(
                     re_data.op_arrow().op_arrow().op_arrow(),
-                    QuickCheckDetails::mask(&raw const quick_check),
+                    QuickCheckDetails::mask(quick_check),
                 );
                 RegExpData::set_quick_check_value(
                     re_data.op_arrow().op_arrow().op_arrow(),
-                    QuickCheckDetails::value(&raw const quick_check),
+                    QuickCheckDetails::value(quick_check),
                 );
                 has_filter = true;
             }
@@ -5147,7 +5147,7 @@ impl ChoiceNode {
         PreloadState::init(&raw mut preload);
         // This must be outside the 'if' because the trace we use for what
         // comes after the special_loop is inside it and needs the lifetime.
-        rt::large!(special_loop_state, SpecialLoopState);
+        rt::local!(special_loop_state, SpecialLoopState);
         SpecialLoopState::ctor(special_loop_state, compiler, Self::not_at_start(this), this);
         let _special_loop_state = rt::guard(special_loop_state);
         let text_length =
@@ -5833,55 +5833,55 @@ impl ChoiceNode {
         // Both alternatives' QC details describe the window starting at the scan
         // candidate, so each fills from -- and the union merges at -- window
         // position 0.
-        let mut alt0_qc = rt::room!(QuickCheckDetails);
-        QuickCheckDetails::ctor(&raw mut alt0_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
-        let mut alt1_qc = rt::room!(QuickCheckDetails);
-        QuickCheckDetails::ctor(&raw mut alt1_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
+        rt::local!(alt0_qc, QuickCheckDetails);
+        QuickCheckDetails::ctor(alt0_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
+        rt::local!(alt1_qc, QuickCheckDetails);
+        QuickCheckDetails::ctor(alt1_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
         let this_2 = (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), 0)).node();
         ((**(this_2 as *const *const Node_vtable)).GetQuickCheckDetails)(
             this_2,
-            &raw mut alt0_qc,
+            alt0_qc,
             compiler,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCWindowStart,
             kPossiblyAtStart,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCBudget,
         );
-        if QuickCheckDetails::cannot_match(&raw const alt0_qc) {
+        if QuickCheckDetails::cannot_match(alt0_qc) {
             return optional_EmitResult::new(nullopt);
         }
         let this_3 = (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), 1)).node();
         ((**(this_3 as *const *const Node_vtable)).GetQuickCheckDetails)(
             this_3,
-            &raw mut alt1_qc,
+            alt1_qc,
             compiler,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCWindowStart,
             kPossiblyAtStart,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCBudget,
         );
-        if QuickCheckDetails::cannot_match(&raw const alt1_qc) {
+        if QuickCheckDetails::cannot_match(alt1_qc) {
             return optional_EmitResult::new(nullopt);
         }
         // The union is the per-alt details merged. Merge mutates both its receiver
         // and its argument, so merge into copies to keep alt0_qc/alt1_qc intact for
         // the per-alt filter.
-        let mut union_qc = alt0_qc;
-        let mut tmp = alt1_qc;
+        let mut union_qc = *alt0_qc;
+        let mut tmp = *alt1_qc;
         QuickCheckDetails::Merge(
             &raw mut union_qc,
             &raw mut tmp,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCWindowStart,
         );
-        if !QuickCheckDetails::Rationalize(&raw mut alt0_qc, Compiler::one_byte(compiler)) {
+        if !QuickCheckDetails::Rationalize(alt0_qc, Compiler::one_byte(compiler)) {
             return optional_EmitResult::new(nullopt);
         }
-        if !QuickCheckDetails::Rationalize(&raw mut alt1_qc, Compiler::one_byte(compiler)) {
+        if !QuickCheckDetails::Rationalize(alt1_qc, Compiler::one_byte(compiler)) {
             return optional_EmitResult::new(nullopt);
         }
         if !QuickCheckDetails::Rationalize(&raw mut union_qc, Compiler::one_byte(compiler)) {
             return optional_EmitResult::new(nullopt);
         }
-        if QuickCheckDetails::mask(&raw const alt0_qc) == 0
-            || QuickCheckDetails::mask(&raw const alt1_qc) == 0
+        if QuickCheckDetails::mask(alt0_qc) == 0
+            || QuickCheckDetails::mask(alt1_qc) == 0
             || QuickCheckDetails::mask(&raw const union_qc) == 0
         {
             return optional_EmitResult::new(nullopt);
@@ -5910,10 +5910,10 @@ impl ChoiceNode {
             QuickCheckDetails::value(&raw const union_qc),
             QuickCheckDetails::mask(&raw const union_qc),
             max_offset,
-            QuickCheckDetails::value(&raw const alt0_qc),
-            QuickCheckDetails::mask(&raw const alt0_qc),
-            QuickCheckDetails::value(&raw const alt1_qc),
-            QuickCheckDetails::mask(&raw const alt1_qc),
+            QuickCheckDetails::value(alt0_qc),
+            QuickCheckDetails::mask(alt0_qc),
+            QuickCheckDetails::value(alt1_qc),
+            QuickCheckDetails::mask(alt1_qc),
             &raw mut alt0_body as *mut Label,
             &raw mut alt1_body as *mut Label,
             &raw mut fail as *mut Label,
@@ -5935,8 +5935,8 @@ impl ChoiceNode {
         );
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
             masm,
-            QuickCheckDetails::value(&raw const alt1_qc),
-            QuickCheckDetails::mask(&raw const alt1_qc),
+            QuickCheckDetails::value(alt1_qc),
+            QuickCheckDetails::mask(alt1_qc),
             &raw mut advance as *mut Label,
         );
         let emit_alt = ChoiceNode_EmitSkipUntilOneOfMaskedSearch_Lambda {
@@ -5950,7 +5950,7 @@ impl ChoiceNode {
             &raw const emit_alt,
             &raw mut alt1_body as *mut Label,
             1,
-            &raw mut alt1_qc,
+            alt1_qc,
             &raw mut advance as *mut Label,
         );
         if r.IsError() {
@@ -5960,7 +5960,7 @@ impl ChoiceNode {
             &raw const emit_alt,
             &raw mut alt0_body as *mut Label,
             0,
-            &raw mut alt0_qc,
+            alt0_qc,
             &raw mut retry_alt1 as *mut Label,
         );
         if r.IsError() {
@@ -6323,21 +6323,20 @@ impl ChoiceNode {
         // body re-check at `cont`.
         let kPossiblyAtStart: bool = false;
         if Node::EatsAtLeast(body, kPossiblyAtStart) >= 1 {
-            let mut qc = rt::room!(QuickCheckDetails);
-            QuickCheckDetails::ctor(&raw mut qc, 1);
+            rt::local!(qc, QuickCheckDetails);
+            QuickCheckDetails::ctor(qc, 1);
             ((**(body as *const *const Node_vtable)).GetQuickCheckDetails)(
                 body,
-                &raw mut qc,
+                qc,
                 compiler,
                 0,
                 kPossiblyAtStart,
                 Node::kRecursionBudget,
             );
-            if !QuickCheckDetails::cannot_match(&raw const qc) && QuickCheckDetails::Rationalize(&raw mut qc, one_byte)
-            {
+            if !QuickCheckDetails::cannot_match(qc) && QuickCheckDetails::Rationalize(qc, one_byte) {
                 let char_mask = CharMask(one_byte);
-                let mask: u32 = QuickCheckDetails::mask(&raw const qc) & char_mask;
-                let value: u32 = QuickCheckDetails::value(&raw const qc) & char_mask;
+                let mask: u32 = QuickCheckDetails::mask(qc) & char_mask;
+                let value: u32 = QuickCheckDetails::value(qc) & char_mask;
                 if mask != 0 {
                     if mask == char_mask {
                         ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilChar)(
@@ -6484,23 +6483,23 @@ impl ChoiceNode {
         // match at a surviving candidate -- so loose over-approximations stay
         // correct.
         let kPossiblyAtStart: bool = false;
-        let mut combined = rt::room!(QuickCheckDetails);
-        QuickCheckDetails::ctor(&raw mut combined, ChoiceNode_EmitOneOfMasked3Search_kSkipChars);
+        rt::local!(combined, QuickCheckDetails);
+        QuickCheckDetails::ctor(combined, ChoiceNode_EmitOneOfMasked3Search_kSkipChars);
         TextNode::GetQuickCheckDetails(
             prefix,
-            &raw mut combined,
+            combined,
             compiler,
             0,
             kPossiblyAtStart,
             ChoiceNode_EmitOneOfMasked3Search_kCombinedBudget,
         );
-        if QuickCheckDetails::cannot_match(&raw const combined)
-            || !QuickCheckDetails::Rationalize(&raw mut combined, Compiler::one_byte(compiler))
-            || QuickCheckDetails::mask(&raw const combined) == 0
+        if QuickCheckDetails::cannot_match(combined)
+            || !QuickCheckDetails::Rationalize(combined, Compiler::one_byte(compiler))
+            || QuickCheckDetails::mask(combined) == 0
         {
             return false;
         }
-        rt::large!(alt_qc, [QuickCheckDetails; 3]);
+        rt::local!(alt_qc, [QuickCheckDetails; 3]);
         QuickCheckDetails::ctor(alt_qc as *mut QuickCheckDetails, ChoiceNode_EmitOneOfMasked3Search_kSkipChars);
         QuickCheckDetails::ctor(
             (alt_qc as *mut QuickCheckDetails).add(1),
@@ -6541,8 +6540,8 @@ impl ChoiceNode {
         args.bc1_bounds_check_offset = bounds;
         args.bc1_on_failure = &raw mut cont;
         args.bc1_cp_offset = 0;
-        args.bc2_characters = QuickCheckDetails::value(&raw const combined);
-        args.bc2_mask = QuickCheckDetails::mask(&raw const combined);
+        args.bc2_characters = QuickCheckDetails::value(combined);
+        args.bc2_mask = QuickCheckDetails::mask(combined);
         args.bc3_by = 1;
         args.bc4_bounds_check_offset = bounds;
         args.bc4_cp_offset = prefix_len;
@@ -6740,7 +6739,7 @@ impl ChoiceNode {
         // QuickCheckDetails::Rationalize), so equal masks compare like the
         // emitted operations would.
         let mut common_mask: u32 = 0;
-        rt::large!(values, SmallVector_u32_16);
+        rt::local!(values, SmallVector_u32_16);
         SmallVector_u32_16::ctor(values);
         let _values = rt::guard(values);
         for i in 0..choice_count {
@@ -6781,11 +6780,11 @@ impl ChoiceNode {
         // need not be adjacent: the ones in between cannot match when the shared
         // value did, so skipping them is priority-safe.
         // The distinct masked values, in first-occurrence order; one group per entry.
-        rt::large!(group_values, SmallVector_u32_16);
+        rt::local!(group_values, SmallVector_u32_16);
         SmallVector_u32_16::ctor(group_values);
         let _group_values = rt::guard(group_values);
         // Per alternative, the index into |group_values| of its value's group.
-        rt::large!(group_of_alt, SmallVector_i32_16);
+        rt::local!(group_of_alt, SmallVector_i32_16);
         SmallVector_i32_16::ctor(group_of_alt);
         let _group_of_alt = rt::guard(group_of_alt);
         for i in 0..choice_count {
@@ -6881,7 +6880,7 @@ impl ChoiceNode {
         } else {
             std::ptr::null_mut::<Label>()
         };
-        rt::large!(table, SmallVector_Label_ptr_64);
+        rt::local!(table, SmallVector_Label_ptr_64);
         SmallVector_Label_ptr_64::ctor(table);
         let _table = rt::guard(table);
         let mut no_group = Label::new();

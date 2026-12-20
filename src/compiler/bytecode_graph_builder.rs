@@ -1625,9 +1625,9 @@ impl BytecodeGraphBuilder {
     }
 
     pub unsafe fn CreateFeedbackSource_FeedbackSlot(this: *mut Self, slot: FeedbackSlot) -> FeedbackSource {
-        let mut v_1 = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut v_1, Self::feedback_vector(this), slot);
-        v_1
+        rt::local!(v_1, FeedbackSource);
+        FeedbackSource::ctor(v_1, Self::feedback_vector(this), slot);
+        *v_1
     }
 
     pub unsafe fn CreateFeedbackSourceForOperand(this: *mut Self, operand_index: i32) -> FeedbackSource {
@@ -1652,16 +1652,16 @@ impl BytecodeGraphBuilder {
             Self::graph(this),
             TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Start(Self::common(this), start_output_arity)),
         );
-        let mut env = rt::room!(BytecodeGraphBuilder_Environment);
+        rt::local!(env, BytecodeGraphBuilder_Environment);
         BytecodeGraphBuilder_Environment::ctor_BytecodeGraphBuilder_ptr(
-            &raw mut env,
+            env,
             this,
             BytecodeArrayRef::register_count(&Self::bytecode_array(this)),
             BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32,
             BytecodeArrayRef::incoming_new_target_or_generator_register(&Self::bytecode_array(this)),
             TFGraph::start(Self::graph(this)),
         );
-        Self::set_environment(this, &raw mut env);
+        Self::set_environment(this, env);
         Self::CreateFeedbackVectorNode(this);
         Self::CreateNativeContextNode(this);
         Self::VisitBytecodes(this);
@@ -2655,16 +2655,16 @@ impl BytecodeGraphBuilder {
             // belongs to different bytecode).
             let osr_offset: i32 = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).ToInt();
             let osr_entry = BytecodeAnalysis::osr_entry_point(Self::bytecode_analysis(this));
-            let mut it = rt::room!(BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(&raw mut it, BytecodeArrayRef::object(&Self::bytecode_array(this)), 0);
-            let _it = rt::guard(&raw mut it);
-            BytecodeArrayIterator::AdvanceTo(&raw mut it, osr_offset);
+            rt::local!(it, BytecodeArrayIterator);
+            BytecodeArrayIterator::ctor(it, BytecodeArrayRef::object(&Self::bytecode_array(this)), 0);
+            let _it = rt::guard(it);
+            BytecodeArrayIterator::AdvanceTo(it, osr_offset);
             rt::check!(
-                BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+                BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
                 V8_Fatal,
                 c"it.CurrentBytecodeIsValidOSREntry()"
             );
-            let _cmp = CmpEQImpl_i32_i32(osr_entry, BytecodeArrayIterator::GetJumpTargetOffset(&raw const it));
+            let _cmp = CmpEQImpl_i32_i32(osr_entry, BytecodeArrayIterator::GetJumpTargetOffset(it));
             rt::check!(_cmp, V8_Fatal, c"osr_entry == it.GetJumpTargetOffset()");
             // We peel the OSR loop and any outer loop containing it except that we
             // leave the nodes corresponding to the whole outermost loop (including
@@ -5079,9 +5079,9 @@ impl BytecodeGraphBuilder {
 
     // Helper function to create for-in mode from the recorded type feedback.
     pub unsafe fn GetForInMode(this: *mut Self, slot: FeedbackSlot) -> ForInMode {
-        let mut source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut source, Self::feedback_vector(this), slot);
-        match JSHeapBroker::GetFeedbackForForIn(Self::broker(this), &raw const source) {
+        rt::local!(source, FeedbackSource);
+        FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
+        match JSHeapBroker::GetFeedbackForForIn(Self::broker(this), source) {
             for_in_hint::kNone | for_in_hint::kEnumCacheKeysAndIndices => {
                 return for_in_mode::kUseEnumCacheKeysAndIndices;
             }
@@ -6590,18 +6590,18 @@ impl BytecodeGraphBuilder {
             let mut feedback = FeedbackSource::new();
             if !generate_suspend_switch {
                 Self::PrepareEagerCheckpoint(this);
-                let mut iterator = rt::room!(BytecodeArrayIterator);
+                rt::local!(iterator, BytecodeArrayIterator);
                 BytecodeArrayIterator::ctor(
-                    &raw mut iterator,
+                    iterator,
                     BytecodeArrayRef::object(&Self::bytecode_array(this)),
                     LoopInfo::jump_loop_offset(loop_info),
                 );
-                let _iterator = rt::guard(&raw mut iterator);
-                let slot = BytecodeArrayIterator::GetSlotOperand(&raw const iterator, 2);
+                let _iterator = rt::guard(iterator);
+                let slot = BytecodeArrayIterator::GetSlotOperand(iterator, 2);
                 {
-                    let mut t_1 = rt::room!(FeedbackSource);
-                    FeedbackSource::ctor(&raw mut t_1, Self::feedback_vector(this), slot);
-                    feedback = t_1;
+                    rt::local!(t_1, FeedbackSource);
+                    FeedbackSource::ctor(t_1, Self::feedback_vector(this), slot);
+                    feedback = *t_1;
                 }
             }
             // Add loop header.
@@ -7204,9 +7204,9 @@ impl BytecodeGraphBuilder {
     }
 
     pub unsafe fn ExitThenEnterExceptionHandlers(this: *mut Self, current_offset: i32) {
-        let mut table = rt::room!(HandlerTable);
+        rt::local!(table, HandlerTable);
         HandlerTable::ctor_usize(
-            &raw mut table,
+            table,
             BytecodeArrayRef::handler_table_address(&Self::bytecode_array(this)),
             BytecodeArrayRef::handler_table_size(&Self::bytecode_array(this)),
             HandlerTable::kRangeBasedEncoding,
@@ -7221,15 +7221,15 @@ impl BytecodeGraphBuilder {
             stack_ExceptionHandler_4c0c::pop(&raw mut (*this).exception_handlers_.base);
         }
         // Potentially enter exception handlers.
-        let num_entries = HandlerTable::NumberOfRangeEntries(&raw const table);
+        let num_entries = HandlerTable::NumberOfRangeEntries(table);
         while (*this).current_exception_handler_ < num_entries {
-            let next_start = HandlerTable::GetRangeStart(&raw const table, (*this).current_exception_handler_);
+            let next_start = HandlerTable::GetRangeStart(table, (*this).current_exception_handler_);
             if current_offset < next_start {
                 break;
             }
-            let next_end = HandlerTable::GetRangeEnd(&raw const table, (*this).current_exception_handler_);
-            let next_handler = HandlerTable::GetRangeHandler(&raw const table, (*this).current_exception_handler_);
-            let context_register = HandlerTable::GetRangeData(&raw const table, (*this).current_exception_handler_);
+            let next_end = HandlerTable::GetRangeEnd(table, (*this).current_exception_handler_);
+            let next_handler = HandlerTable::GetRangeHandler(table, (*this).current_exception_handler_);
+            let context_register = HandlerTable::GetRangeData(table, (*this).current_exception_handler_);
             stack_ExceptionHandler_4c0c::push(
                 &raw mut (*this).exception_handlers_.base,
                 &mut BytecodeGraphBuilder_ExceptionHandler {
@@ -7476,7 +7476,7 @@ pub unsafe fn BuildGraphFromBytecode(
     tick_counter: *mut TickCounter,
     observe_node_info: *const ObserveNodeInfo,
 ) {
-    rt::large!(builder, BytecodeGraphBuilder);
+    rt::local!(builder, BytecodeGraphBuilder);
     BytecodeGraphBuilder::ctor(
         builder,
         broker,

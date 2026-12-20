@@ -179,7 +179,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_MapRef, ZoneVector_PropertyAccessInfo, ZoneVector_ZoneVector_MapRef, ZoneVector_const_CFunctionInfo_ptr,
     ZoneVector_pair_Node_ptr_Representation, ZoneVector_usize, internal_ZoneVector_Node_ptr_45226,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn HasNumberMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector_MapRef) -> bool {
     for map in rt::values(ZoneVector_MapRef::begin_const(maps), ZoneVector_MapRef::end_const(maps)) {
@@ -874,7 +874,7 @@ impl JSNativeContextSpecialization {
             Self::broker(this),
         );
         let name = JSHeapBroker::has_instance_symbol(Self::broker(this)).base;
-        rt::large!(access_info, PropertyAccessInfo);
+        rt::local!(access_info, PropertyAccessInfo);
         JSHeapBroker::GetPropertyAccessInfo(
             access_info,
             Self::broker(this),
@@ -1210,12 +1210,10 @@ impl JSNativeContextSpecialization {
             return Reducer::NoChange();
         }
         // Only optimize if {value} cannot be a JSPromise.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), value, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || MapInference::AnyOfInstanceTypesAre(&raw const inference, JS_PROMISE_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), value, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || MapInference::AnyOfInstanceTypesAre(inference, JS_PROMISE_TYPE) {
             return Reducer::NoChange();
         }
         if !CompilationDependencies::DependOnPromiseHookProtector(Self::dependencies(this)) {
@@ -1277,17 +1275,17 @@ impl JSNativeContextSpecialization {
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
         // Check if we know something about the {resolution}.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), resolution, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), resolution, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let resolution_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let resolution_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         // Compute property access info for "then" on {resolution}.
         let mut access_infos = ZoneVector_PropertyAccessInfo::new(TFGraph::zone(Self::graph(this)));
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
         let mut begin_1 = ZoneCompactSet_MapRef::begin(resolution_maps);
         let end_1 = ZoneCompactSet_MapRef::end(resolution_maps);
         while begin_1.op_ne(end_1) {
@@ -1300,10 +1298,10 @@ impl JSNativeContextSpecialization {
             // Instance types are immutable per object, so this needs no stability
             // dependency.
             if MapRef::IsJSPromiseMap(&raw const map) {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             {
-                rt::large!(t_1, PropertyAccessInfo);
+                rt::local!(t_1, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     t_1,
                     Self::broker(this),
@@ -1319,27 +1317,27 @@ impl JSNativeContextSpecialization {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        rt::large!(access_info, PropertyAccessInfo);
+        rt::local!(access_info, PropertyAccessInfo);
         {
-            let mut t_2 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_2, &raw const access_infos);
+            rt::local!(t_2, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_2, &raw const access_infos);
             AccessInfoFactory::FinalizePropertyAccessInfosAsOne(
                 access_info,
-                &raw const access_info_factory,
-                &raw mut t_2,
+                access_info_factory,
+                t_2,
                 access_mode::kLoad,
             );
         }
         // TODO(v8:11457) Support dictionary mode prototypes here.
         if PropertyAccessInfo::IsInvalid(access_info) || PropertyAccessInfo::HasDictionaryHolder(access_info) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         // Only optimize when {resolution} definitely doesn't have a "then" property.
         if !PropertyAccessInfo::IsNotFound(access_info) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
-        if !MapInference::RelyOnMapsViaStability(&raw mut inference, Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+        if !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this)) {
+            return MapInference::NoChange(inference);
         }
         CompilationDependencies::DependOnStablePrototypeChains(
             Self::dependencies(this),
@@ -1384,9 +1382,9 @@ pub unsafe fn ForPropertyCellValue(
         kind = kPointerWriteBarrier;
     }
     let r = MachineType::TypeForRepresentation(representation, true);
-    let mut access = rt::room!(FieldAccess);
+    rt::local!(access, FieldAccess);
     FieldAccess::ctor(
-        &raw mut access,
+        access,
         kTaggedBase,
         offset_of!(PropertyCell, value_) as i32,
         MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -1403,7 +1401,7 @@ pub unsafe fn ForPropertyCellValue(
         false,
         SharedFlag::base_new_bool_ref_758fd(false),
     );
-    access
+    *access
 }
 
 impl JSNativeContextSpecialization {
@@ -1428,7 +1426,7 @@ impl JSNativeContextSpecialization {
         if !PropertyCellRef::Cache(&raw const property_cell, Self::broker(this)) {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_PropertyCellRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -2124,7 +2122,7 @@ impl JSNativeContextSpecialization {
                     }
                     TupleIterator_const_MapRef_ptr_33e1::op_inc(&raw mut begin_3);
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -2138,14 +2136,14 @@ impl JSNativeContextSpecialization {
                     access_info,
                 );
             }
-            let mut access_info_factory = rt::room!(AccessInfoFactory);
-            AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
+            rt::local!(access_info_factory, AccessInfoFactory);
+            AccessInfoFactory::ctor(access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
             if {
-                let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-                ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+                rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+                ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
                 !AccessInfoFactory::FinalizePropertyAccessInfos(
-                    &raw const access_info_factory,
-                    &raw mut t_1,
+                    access_info_factory,
+                    t_1,
                     access_mode,
                     &raw mut access_infos,
                 )
@@ -3635,14 +3633,11 @@ impl JSNativeContextSpecialization {
                 &ElementAccessFeedback::keyed_mode(refined_feedback),
             );
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
         let mut access_infos = ZoneVector_ElementAccessInfo::new(Self::zone(this));
-        if !AccessInfoFactory::ComputeElementAccessInfos(
-            &raw const access_info_factory,
-            refined_feedback,
-            &raw mut access_infos,
-        ) || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
+        if !AccessInfoFactory::ComputeElementAccessInfos(access_info_factory, refined_feedback, &raw mut access_infos)
+            || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
         {
             return Reducer::NoChange();
         }
@@ -4714,9 +4709,9 @@ pub unsafe fn PushRegularApiCallInputs(
         JSGraph::isolate(jsgraph),
         if no_profiling { builtin::CallApiCallbackOptimizedNoProfiling } else { builtin::CallApiCallbackOptimized },
     );
-    let mut overloads = rt::room!(ZoneVector_CFunctionInfoWithDetails);
-    FunctionTemplateInfoRef::c_functions_with_signatures(&raw mut overloads, &raw const function_template_info, broker);
-    let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(&raw const overloads) as u32;
+    rt::local!(overloads, ZoneVector_CFunctionInfoWithDetails);
+    FunctionTemplateInfoRef::c_functions_with_signatures(overloads, &raw const function_template_info, broker);
+    let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(overloads) as u32;
     let mut c_functions = ZoneVector_usize::new_usize_Zone_ptr(
         overloads_count as usize,
         MachineGraph::zone(jsgraph as *const MachineGraph),
@@ -4727,9 +4722,9 @@ pub unsafe fn PushRegularApiCallInputs(
     );
     for i in 0..overloads_count {
         *ZoneVector_usize::op_index(&raw mut c_functions, i as usize) =
-            (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i as usize)).address;
+            (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i as usize)).address;
         *ZoneVector_const_CFunctionInfo_ptr::op_index(&raw mut c_signatures, i as usize) =
-            (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i as usize)).signature;
+            (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i as usize)).signature;
     }
     let func_templ = JSGraph::HeapConstantNoHole(
         jsgraph,
@@ -4820,7 +4815,7 @@ impl JSNativeContextSpecialization {
         if !maybe_callback_data.has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_d009(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -4836,7 +4831,7 @@ impl JSNativeContextSpecialization {
         // Handles overloaded functions.
         let c_function = GetFastApiCallTarget(Self::broker(this), function_template_info, argc as usize);
         if c_function.address != 0 {
-            rt::large!(inputs, [*mut Node; 14]);
+            rt::local!(inputs, [*mut Node; 14]);
             let mut cursor: i32 = 0;
             let v_3 = cursor;
             cursor = v_3.wrapping_add(1);
@@ -4874,7 +4869,7 @@ impl JSNativeContextSpecialization {
             *effect = *control;
             return *effect;
         }
-        rt::large!(inputs, [*mut Node; 11]);
+        rt::local!(inputs, [*mut Node; 11]);
         let mut cursor: i32 = 0;
         let call_descriptor = PushRegularApiCallInputs(
             Self::jsgraph(this),
@@ -5270,9 +5265,9 @@ impl JSNativeContextSpecialization {
                     ),
                 );
             }
-            let mut field_access = rt::room!(FieldAccess);
+            rt::local!(field_access, FieldAccess);
             FieldAccess::ctor(
-                &raw mut field_access,
+                field_access,
                 kTaggedBase,
                 field_index.offset(),
                 MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -5320,18 +5315,18 @@ impl JSNativeContextSpecialization {
                             JSHeapBroker::heap_number_map(Self::broker(this)).base.base,
                         );
                         let mut value_field_access = AccessBuilder::ForHeapNumberValue();
-                        value_field_access.const_field_info = field_access.const_field_info;
+                        value_field_access.const_field_info = (*field_access).const_field_info;
                         AllocationBuilder::Store(&raw mut a, &raw const value_field_access, value);
                         effect = AllocationBuilder::Finish(&raw mut a);
                         value = effect;
-                        field_access.type_ = Type::Any();
-                        field_access.machine_type = MachineType::TaggedPointer();
-                        field_access.write_barrier_kind = kPointerWriteBarrier;
+                        (*field_access).type_ = Type::Any();
+                        (*field_access).machine_type = MachineType::TaggedPointer();
+                        (*field_access).write_barrier_kind = kPointerWriteBarrier;
                     } else {
                         // We just store directly to the HeapNumber.
-                        let mut storage_access = rt::room!(FieldAccess);
+                        rt::local!(storage_access, FieldAccess);
                         FieldAccess::ctor(
-                            &raw mut storage_access,
+                            storage_access,
                             kTaggedBase,
                             field_index.offset(),
                             MaybeHandle_Name::new_Name(NameRef::object(&raw const name)),
@@ -5350,16 +5345,16 @@ impl JSNativeContextSpecialization {
                         );
                         effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                             Self::graph(this),
-                            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &raw const storage_access),
+                            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), storage_access),
                             storage,
                             effect,
                             control,
                         );
                         storage = effect;
                         let mut value_field_access = AccessBuilder::ForHeapNumberValue();
-                        value_field_access.const_field_info = field_access.const_field_info;
-                        value_field_access.is_store_in_literal = field_access.is_store_in_literal;
-                        field_access = value_field_access;
+                        value_field_access.const_field_info = (*field_access).const_field_info;
+                        value_field_access.is_store_in_literal = (*field_access).is_store_in_literal;
+                        *field_access = value_field_access;
                     }
                 }
                 machine_representation::kTaggedSigned
@@ -5380,7 +5375,7 @@ impl JSNativeContextSpecialization {
                             );
                             value = effect;
                         }
-                        field_access.write_barrier_kind = kNoWriteBarrier;
+                        (*field_access).write_barrier_kind = kNoWriteBarrier;
                     } else if field_representation == machine_representation::kTaggedPointer {
                         let field_map = PropertyAccessInfo::field_map(access_info);
                         if field_map.has_value() {
@@ -5408,7 +5403,7 @@ impl JSNativeContextSpecialization {
                             );
                             value = effect;
                         }
-                        field_access.write_barrier_kind = kPointerWriteBarrier;
+                        (*field_access).write_barrier_kind = kPointerWriteBarrier;
                     }
                 }
                 machine_representation::kNone
@@ -5462,14 +5457,14 @@ impl JSNativeContextSpecialization {
                     // Perform the actual store.
                     effect = TFGraph::NewNode_Node_ptr_7d0a(
                         Self::graph(this),
-                        SimplifiedOperatorBuilder::StoreField(Self::simplified(this), &raw const field_access, true),
+                        SimplifiedOperatorBuilder::StoreField(Self::simplified(this), field_access, true),
                         storage,
                         value,
                         effect,
                         control,
                     );
                     // Atomically switch to the new properties below.
-                    field_access = AccessBuilder::ForJSObjectPropertiesOrHashKnownPointer();
+                    *field_access = AccessBuilder::ForJSObjectPropertiesOrHashKnownPointer();
                     value = storage;
                     storage = receiver;
                 }
@@ -5480,7 +5475,7 @@ impl JSNativeContextSpecialization {
                 );
                 effect = TFGraph::NewNode_Node_ptr_7d0a(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::StoreField(Self::simplified(this), &raw const field_access, true),
+                    SimplifiedOperatorBuilder::StoreField(Self::simplified(this), field_access, true),
                     storage,
                     value,
                     effect,
@@ -5518,7 +5513,7 @@ impl JSNativeContextSpecialization {
                     access_mode == access_mode::kStoreInLiteral || access_mode == access_mode::kDefine;
                 effect = TFGraph::NewNode_Node_ptr_7d0a(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::StoreField(Self::simplified(this), &raw const field_access, true),
+                    SimplifiedOperatorBuilder::StoreField(Self::simplified(this), field_access, true),
                     storage,
                     value,
                     effect,
@@ -5604,12 +5599,10 @@ impl JSNativeContextSpecialization {
     pub unsafe fn ReduceJSToObject(this: *mut Self, node: *mut Node) -> Reduction {
         let receiver = NodeProperties::GetValueInput(node, 0);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAreJSReceiver(&raw const inference)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAreJSReceiver(inference) {
             return Reducer::NoChange();
         }
         AdvancedReducer::ReplaceWithValue(
@@ -6731,12 +6724,12 @@ impl JSNativeContextSpecialization {
             )) != elements_kind
             {
                 // This case should never be reachable at runtime.
-                rt::large!(assembler, JSGraphAssembler);
+                rt::local!(assembler, JSGraphAssembler);
                 {
                     let mut t_2 = rt::room!(
                         JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4063
                     );
-                    rt::large_temp!(t_1, __Cr_optional_function_fn_e5b47);
+                    rt::temp!(t_1, __Cr_optional_function_fn_e5b47);
                     JSGraphAssembler::ctor(
                         assembler,
                         Self::broker(this),
@@ -6782,12 +6775,12 @@ impl JSNativeContextSpecialization {
             }
         } else {
             // Load the {receiver}s length.
-            rt::large!(assembler, JSGraphAssembler);
+            rt::local!(assembler, JSGraphAssembler);
             {
                 let mut t_4 = rt::room!(
                     JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4085
                 );
-                rt::large_temp!(t_3, __Cr_optional_function_fn_e5b47);
+                rt::temp!(t_3, __Cr_optional_function_fn_e5b47);
                 JSGraphAssembler::ctor(
                     assembler,
                     Self::broker(this),
@@ -6992,12 +6985,12 @@ impl JSNativeContextSpecialization {
                 index,
                 length,
             ));
-            rt::large!(assembler, JSGraphAssembler);
+            rt::local!(assembler, JSGraphAssembler);
             {
                 let mut t_15 = rt::room!(
                     JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169
                 );
-                rt::large_temp!(t_14, __Cr_optional_function_fn_e5b47);
+                rt::temp!(t_14, __Cr_optional_function_fn_e5b47);
                 JSGraphAssembler::ctor(
                     assembler,
                     Self::broker(this),
@@ -7337,10 +7330,10 @@ impl JSNativeContextSpecialization {
             }
             access_mode::kHas => {
                 if situation == kHandleOOB_SmiAndRangeCheckComputed {
-                    rt::large!(assembler, JSGraphAssembler);
+                    rt::local!(assembler, JSGraphAssembler);
                     {
                         let mut t_24 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
-                        rt::large_temp!(t_23, __Cr_optional_function_fn_e5b47);
+                        rt::temp!(t_23, __Cr_optional_function_fn_e5b47);
                         JSGraphAssembler::ctor(
                             assembler,
                             Self::broker(this),
@@ -7360,9 +7353,9 @@ impl JSNativeContextSpecialization {
                     let _assembler_4 = rt::guard(assembler);
                     GraphAssembler::InitializeEffectControl(assembler as *mut GraphAssembler, effect, control);
                     {
-                        rt::large_temp!(t_25, JSGraphAssembler_IfBuilder1_Boolean_Word32T);
-                        rt::large_temp!(t_26, __Cr_function_fn_e6af2);
-                        rt::large_temp!(t_27, __Cr_function_fn_e6af2);
+                        rt::temp!(t_25, JSGraphAssembler_IfBuilder1_Boolean_Word32T);
+                        rt::temp!(t_26, __Cr_function_fn_e6af2);
+                        rt::temp!(t_27, __Cr_function_fn_e6af2);
                         JSGraphAssembler::MachineSelectIf_Boolean(t_25.p(), assembler, TNode_Word32T::new_BoolT(check));
                         value = JSGraphAssembler_IfBuilder1_Boolean_Word32T::Value(JSGraphAssembler_IfBuilder1_Boolean_Word32T::ExpectTrue(JSGraphAssembler_IfBuilder1_Boolean_Word32T::Else(JSGraphAssembler_IfBuilder1_Boolean_Word32T::Then(t_25.live(), {
                             __Cr_function_fn_e6af2::__Cr_ctor_Lambda_void_Lambda_647_615c8(t_26.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4339 { assembler });

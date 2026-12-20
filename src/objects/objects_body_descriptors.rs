@@ -165,7 +165,7 @@ use crate::src::wasm::wasm_objects::{
     WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmTrustedInstanceData,
     WasmTrustedInstanceData_kProtectedFieldOffsets, WasmTrustedInstanceData_kTaggedFieldOffsets, WasmTypeInfo,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl FlexibleBodyDescriptor_4 {
     #[inline]
@@ -20558,9 +20558,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, it);
         }
     }
 
@@ -20574,9 +20574,9 @@ impl InstructionStream_BodyDescriptor {
         BodyDescriptorBase::IterateProtectedPointer_2712(obj, InstructionStream::kRelocationInfoOffset as i32, v);
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base, istream, it);
         }
     }
 
@@ -20598,9 +20598,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, it);
         }
     }
 
@@ -20614,9 +20614,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, it);
         }
     }
 
@@ -20638,9 +20638,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, it);
         }
     }
 
@@ -20654,9 +20654,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(v, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(v, istream, it);
         }
     }
 
@@ -20678,9 +20678,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, it);
         }
     }
 
@@ -20702,9 +20702,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base, istream, it);
         }
     }
 
@@ -20726,9 +20726,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base.base, istream, it);
         }
     }
 
@@ -20750,9 +20750,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base.base, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(&raw mut (*v).base.base.base.base.base.base, istream, it);
         }
     }
 
@@ -20774,9 +20774,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, it);
         }
     }
 
@@ -20798,9 +20798,9 @@ impl InstructionStream_BodyDescriptor {
         );
         let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(obj);
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
-            let mut it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(&raw mut it, istream, Self::kRelocModeMask);
-            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, &raw mut it);
+            rt::local!(it, RelocIterator);
+            RelocIterator::ctor_Tagged_InstructionStream(it, istream, Self::kRelocModeMask);
+            ObjectVisitor::VisitRelocInfo(v as *mut ObjectVisitor, istream, it);
         }
     }
 

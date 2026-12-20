@@ -449,18 +449,18 @@ impl DyadicFloat_256 {
 impl DyadicFloat_128 {
     #[inline]
     pub unsafe fn op_neg(this: *const Self) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor_Sign(&raw mut v_1, (*this).sign.negate(), (*this).exponent, (*this).mantissa);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor_Sign(v_1, (*this).sign.negate(), (*this).exponent, (*this).mantissa);
+        *v_1
     }
 }
 
 impl DyadicFloat_256 {
     #[inline]
     pub unsafe fn op_neg(this: *const Self) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor_Sign(&raw mut v_1, (*this).sign.negate(), (*this).exponent, &raw const (*this).mantissa);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor_Sign(v_1, (*this).sign.negate(), (*this).exponent, &raw const (*this).mantissa);
+        *v_1
     }
 }
 
@@ -490,32 +490,32 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat_128, mut b: DyadicFloat_128) -> D
     } else if b.exponent > a.exponent {
         DyadicFloat_128::shift_right(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
     }
-    let mut result = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut result);
+    rt::local!(result, DyadicFloat_128);
+    DyadicFloat_128::ctor(result);
     if op_eq(a.sign, b.sign) {
         // Addition
-        result.sign = a.sign;
-        result.exponent = a.exponent;
-        result.mantissa = a.mantissa;
-        if BigInt_128_0::add_overflow(&raw mut result.mantissa, &raw const b.mantissa) != 0 {
+        (*result).sign = a.sign;
+        (*result).exponent = a.exponent;
+        (*result).mantissa = a.mantissa;
+        if BigInt_128_0::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            DyadicFloat_128::shift_right(&raw mut result, 1);
-            *array_usize_2::op_index(&raw mut result.mantissa.val, BigInt_128_0::WORD_COUNT - 1) |= 1 << 63;
+            DyadicFloat_128::shift_right(result, 1);
+            *array_usize_2::op_index(&raw mut (*result).mantissa.val, BigInt_128_0::WORD_COUNT - 1) |= 1 << 63;
         }
         // Result is already normalized.
-        return result;
+        return *result;
     }
     // Subtraction
     if op_ge(&raw const a.mantissa, &raw const b.mantissa) {
-        result.sign = a.sign;
-        result.exponent = a.exponent;
-        result.mantissa = a.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const b.mantissa);
+        (*result).sign = a.sign;
+        (*result).exponent = a.exponent;
+        (*result).mantissa = a.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const b.mantissa);
     } else {
-        result.sign = b.sign;
-        result.exponent = b.exponent;
-        result.mantissa = b.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const a.mantissa);
+        (*result).sign = b.sign;
+        (*result).exponent = b.exponent;
+        (*result).mantissa = b.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const a.mantissa);
     }
-    *DyadicFloat_128::normalize(&raw mut result)
+    *DyadicFloat_128::normalize(result)
 }
 
 #[inline]
@@ -532,38 +532,38 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat_256, mut b: DyadicFloat_256) -> D
     } else if b.exponent > a.exponent {
         DyadicFloat_256::shift_right(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
     }
-    let mut result = rt::room!(DyadicFloat_256);
-    DyadicFloat_256::ctor(&raw mut result);
+    rt::local!(result, DyadicFloat_256);
+    DyadicFloat_256::ctor(result);
     if op_eq(a.sign, b.sign) {
         // Addition
-        result.sign = a.sign;
-        result.exponent = a.exponent;
-        result.mantissa = a.mantissa;
-        if BigInt_256_0::add_overflow(&raw mut result.mantissa, &raw const b.mantissa) != 0 {
+        (*result).sign = a.sign;
+        (*result).exponent = a.exponent;
+        (*result).mantissa = a.mantissa;
+        if BigInt_256_0::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            DyadicFloat_256::shift_right(&raw mut result, 1);
-            *array_usize_4::op_index(&raw mut result.mantissa.val, BigInt_256_0::WORD_COUNT - 1) |= 1 << 63;
+            DyadicFloat_256::shift_right(result, 1);
+            *array_usize_4::op_index(&raw mut (*result).mantissa.val, BigInt_256_0::WORD_COUNT - 1) |= 1 << 63;
         }
         // Result is already normalized.
-        return result;
+        return *result;
     }
     // Subtraction
     if op_ge_BigInt_256_0_ref(&raw const a.mantissa, &raw const b.mantissa) {
-        result.sign = a.sign;
-        result.exponent = a.exponent;
-        result.mantissa = BigInt_256_0::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_163ff(
+        (*result).sign = a.sign;
+        (*result).exponent = a.exponent;
+        (*result).mantissa = BigInt_256_0::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_163ff(
             &raw const a.mantissa,
             &raw const b.mantissa,
         );
     } else {
-        result.sign = b.sign;
-        result.exponent = b.exponent;
-        result.mantissa = BigInt_256_0::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_163ff(
+        (*result).sign = b.sign;
+        (*result).exponent = b.exponent;
+        (*result).mantissa = BigInt_256_0::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_163ff(
             &raw const b.mantissa,
             &raw const a.mantissa,
         );
     }
-    *DyadicFloat_256::normalize(&raw mut result)
+    *DyadicFloat_256::normalize(result)
 }
 
 // Quick Mul - Slightly less accurate but efficient multiplication of 2 dyadic
@@ -578,54 +578,54 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat_256, mut b: DyadicFloat_256) -> D
 // inputs are not normalized, the results might lose precision significantly.
 #[inline]
 pub unsafe fn quick_mul_128(a: *const DyadicFloat_128, b: *const DyadicFloat_128) -> DyadicFloat_128 {
-    let mut result = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut result);
-    result.sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
-    result.exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(128);
+    rt::local!(result, DyadicFloat_128);
+    DyadicFloat_128::ctor(result);
+    (*result).sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
+    (*result).exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(128);
     if !(BigInt_128_0::is_zero(&raw const (*a).mantissa) || BigInt_128_0::is_zero(&raw const (*b).mantissa)) {
-        result.mantissa = BigInt_128_0::quick_mul_hi(&raw const (*a).mantissa, &raw const (*b).mantissa);
+        (*result).mantissa = BigInt_128_0::quick_mul_hi(&raw const (*a).mantissa, &raw const (*b).mantissa);
         // Check the leading bit directly, should be faster than using clz in
         // normalize().
-        if (*array_usize_2::op_index(&raw mut result.mantissa.val, BigInt_128_0::WORD_COUNT - 1))
+        if (*array_usize_2::op_index(&raw mut (*result).mantissa.val, BigInt_128_0::WORD_COUNT - 1))
             .wrapping_shr((BigInt_128_0::WORD_SIZE - 1) as u32)
             == 0
         {
-            DyadicFloat_128::shift_left(&raw mut result, 1);
+            DyadicFloat_128::shift_left(result, 1);
         }
     } else {
         {
             let mut t_1 = rt::room!(BigInt_128_0);
             BigInt_128_0::ctor_i32_void(&raw mut t_1, 0);
-            result.mantissa = t_1;
+            (*result).mantissa = t_1;
         }
     }
-    result
+    *result
 }
 
 #[inline]
 pub unsafe fn quick_mul_256(a: *const DyadicFloat_256, b: *const DyadicFloat_256) -> DyadicFloat_256 {
-    let mut result = rt::room!(DyadicFloat_256);
-    DyadicFloat_256::ctor(&raw mut result);
-    result.sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
-    result.exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(256);
+    rt::local!(result, DyadicFloat_256);
+    DyadicFloat_256::ctor(result);
+    (*result).sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
+    (*result).exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(256);
     if !(BigInt_256_0::is_zero(&raw const (*a).mantissa) || BigInt_256_0::is_zero(&raw const (*b).mantissa)) {
-        result.mantissa = BigInt_256_0::quick_mul_hi(&raw const (*a).mantissa, &raw const (*b).mantissa);
+        (*result).mantissa = BigInt_256_0::quick_mul_hi(&raw const (*a).mantissa, &raw const (*b).mantissa);
         // Check the leading bit directly, should be faster than using clz in
         // normalize().
-        if (*array_usize_4::op_index(&raw mut result.mantissa.val, BigInt_256_0::WORD_COUNT - 1))
+        if (*array_usize_4::op_index(&raw mut (*result).mantissa.val, BigInt_256_0::WORD_COUNT - 1))
             .wrapping_shr((BigInt_256_0::WORD_SIZE - 1) as u32)
             == 0
         {
-            DyadicFloat_256::shift_left(&raw mut result, 1);
+            DyadicFloat_256::shift_left(result, 1);
         }
     } else {
         {
             let mut t_1 = rt::room!(BigInt_256_0);
             BigInt_256_0::ctor_i32_void(&raw mut t_1, 0);
-            result.mantissa = t_1;
+            (*result).mantissa = t_1;
         }
     }
-    result
+    *result
 }
 
 // Simple polynomial approximation.

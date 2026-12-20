@@ -198,28 +198,28 @@ impl NodePropertiesTest_ReplaceUses_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let node = NodePropertiesTest::NewMockNode(this as *mut NodePropertiesTest, kMockOperator.p());
         let effect = NodePropertiesTest::NewMockNode(this as *mut NodePropertiesTest, kMockOperator.p());
         let use_value = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Return(&raw mut common, 1),
+            CommonOperatorBuilder::Return(common, 1),
             node,
         );
         let use_effect = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::EffectPhi(&raw mut common, 1),
+            CommonOperatorBuilder::EffectPhi(common, 1),
             node,
         );
         let use_success = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfSuccess(&raw mut common),
+            CommonOperatorBuilder::IfSuccess(common),
             node,
         );
         let use_exception = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfException(&raw mut common),
+            CommonOperatorBuilder::IfException(common),
             effect,
             node,
         );
@@ -673,20 +673,18 @@ impl NodePropertiesTest_FindProjection_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let start = NodePropertiesTest::NewMockNode(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Start(&raw mut common, 1),
-        );
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let start =
+            NodePropertiesTest::NewMockNode(this as *mut NodePropertiesTest, CommonOperatorBuilder::Start(common, 1));
         let proj0 = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Projection(&raw mut common, 0),
+            CommonOperatorBuilder::Projection(common, 0),
             start,
         );
         let proj1 = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Projection(&raw mut common, 1),
+            CommonOperatorBuilder::Projection(common, 1),
             start,
         );
         {
@@ -896,20 +894,20 @@ impl NodePropertiesTest_CollectControlProjections_Branch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result = rt::room!([*mut Node; 2]);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let branch = NodePropertiesTest::NewMockNode(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Branch(&raw mut common, branch_hint::kNone, branch_semantics::kUnspecified),
+            CommonOperatorBuilder::Branch(common, branch_hint::kNone, branch_semantics::kUnspecified),
         );
         let if_false = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfFalse(&raw mut common),
+            CommonOperatorBuilder::IfFalse(common),
             branch,
         );
         let if_true = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfTrue(&raw mut common),
+            CommonOperatorBuilder::IfTrue(common),
             branch,
         );
         NodeProperties::CollectControlProjections(branch, &raw mut result as *mut *mut Node, size_of::<[i8; 2]>());
@@ -1069,18 +1067,18 @@ impl NodePropertiesTest_CollectControlProjections_Call_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result = rt::room!([*mut Node; 2]);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let call = NodePropertiesTest::NewMockNode(this as *mut NodePropertiesTest, kMockCallOperator.p());
         let if_ex = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfException(&raw mut common),
+            CommonOperatorBuilder::IfException(common),
             call,
             call,
         );
         let if_ok = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfSuccess(&raw mut common),
+            CommonOperatorBuilder::IfSuccess(common),
             call,
         );
         NodeProperties::CollectControlProjections(call, &raw mut result as *mut *mut Node, size_of::<[i8; 2]>());
@@ -1240,25 +1238,23 @@ impl NodePropertiesTest_CollectControlProjections_Switch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut result = rt::room!([*mut Node; 3]);
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
-        let sw = NodePropertiesTest::NewMockNode(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::Switch(&raw mut common, 3),
-        );
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
+        let sw =
+            NodePropertiesTest::NewMockNode(this as *mut NodePropertiesTest, CommonOperatorBuilder::Switch(common, 3));
         let if_default = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfDefault(&raw mut common, branch_hint::kNone),
+            CommonOperatorBuilder::IfDefault(common, branch_hint::kNone),
             sw,
         );
         let if_value1 = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfValue(&raw mut common, 1, 0, branch_hint::kNone),
+            CommonOperatorBuilder::IfValue(common, 1, 0, branch_hint::kNone),
             sw,
         );
         let if_value2 = NodePropertiesTest::NewMockNode_Operator_ptr_Node_ptr(
             this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::IfValue(&raw mut common, 2, 0, branch_hint::kNone),
+            CommonOperatorBuilder::IfValue(common, 2, 0, branch_hint::kNone),
             sw,
         );
         NodeProperties::CollectControlProjections(sw, &raw mut result as *mut *mut Node, size_of::<[i8; 3]>());

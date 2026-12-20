@@ -75,9 +75,9 @@ pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isola
     {
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kRegExpPrototypeToString);
     }
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'/');
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendCharacter(builder, b'/');
     let mut source = Handle_Object::new();
     let isolate___2 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(
@@ -100,8 +100,8 @@ pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isola
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, source_str);
-    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'/');
+    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, source_str);
+    IncrementalStringBuilder::AppendCharacter(builder, b'/');
     let mut flags = Handle_Object::new();
     let isolate___4 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(
@@ -124,10 +124,10 @@ pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isola
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
     }
-    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, flags_str);
+    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, flags_str);
     let mut result__ = DirectHandle_String_::new();
     let isolate___6 = isolate;
-    if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
         );
@@ -515,11 +515,11 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
     isolate: *mut Isolate,
     source: *mut UniqueArray_const_u8,
 ) -> MaybeDirectHandle_String_ {
-    rt::large!(double_to_radix_chars, [i8; 2200]);
+    rt::local!(double_to_radix_chars, [i8; 2200]);
     let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
     // 2. Let escaped be the empty String.
-    let mut escaped_builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut escaped_builder, isolate);
+    rt::local!(escaped_builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(escaped_builder, isolate);
     let mut start: usize = 0;
     let first_c = *UniqueArray_const_u8::op_index(source, 0);
     if IsAlphaNumeric(first_c as u32) {
@@ -537,9 +537,9 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral_3(escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
         let hex = DoubleToRadixStringView(first_c as f64, 16, double_to_radix_buffer);
-        IncrementalStringBuilder::AppendString(&raw mut escaped_builder, hex);
+        IncrementalStringBuilder::AppendString(escaped_builder, hex);
     } else {
         start = 0;
     }
@@ -560,42 +560,42 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
         if cmd == kNoEscape {
             // Code point does not need to be escaped.
             if cp == cu as u32 {
-                IncrementalStringBuilder::Append_const_u8_const_u8(&raw mut escaped_builder, cp as u8);
+                IncrementalStringBuilder::Append_const_u8_const_u8(escaped_builder, cp as u8);
             } else {
-                IncrementalStringBuilder::Append_const_u8_const_u8(&raw mut escaped_builder, cu);
+                IncrementalStringBuilder::Append_const_u8_const_u8(escaped_builder, cu);
                 IncrementalStringBuilder::Append_const_u8_const_u8(
-                    &raw mut escaped_builder,
+                    escaped_builder,
                     *UniqueArray_const_u8::op_index(source, i),
                 );
             }
         } else if cmd == kEscapeToHex {
             // An escape to hex. Output \x or \u depending on how many code units.
             IncrementalStringBuilder::AppendCStringLiteral_3(
-                &raw mut escaped_builder,
+                escaped_builder,
                 if cp <= 0xFF { c"\\x".as_ptr() as *const [i8; 3] } else { c"\\u".as_ptr() as *const [i8; 3] },
             );
             let hex = DoubleToRadixStringView(cp as f64, 16, double_to_radix_buffer);
-            IncrementalStringBuilder::AppendString(&raw mut escaped_builder, hex);
+            IncrementalStringBuilder::AppendString(escaped_builder, hex);
         } else {
             // A manual, non-hex escape. See table in kAsciiEscapes.
-            IncrementalStringBuilder::AppendCharacter(&raw mut escaped_builder, 92);
-            IncrementalStringBuilder::AppendCharacter(&raw mut escaped_builder, cmd);
+            IncrementalStringBuilder::AppendCharacter(escaped_builder, 92);
+            IncrementalStringBuilder::AppendCharacter(escaped_builder, cmd);
         }
         i = i.wrapping_add(1);
     }
-    IncrementalStringBuilder::Finish(&raw mut escaped_builder, kThrowOnError)
+    IncrementalStringBuilder::Finish(escaped_builder, kThrowOnError)
 }
 
 pub unsafe fn RegExpEscapeImpl_const_u16(
     isolate: *mut Isolate,
     source: *mut UniqueArray_const_u16,
 ) -> MaybeDirectHandle_String_ {
-    rt::large!(double_to_radix_chars, [i8; 2200]);
+    rt::local!(double_to_radix_chars, [i8; 2200]);
     let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
     // 2. Let escaped be the empty String.
-    let mut escaped_builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut escaped_builder, isolate);
-    IncrementalStringBuilder::ChangeEncoding(&raw mut escaped_builder);
+    rt::local!(escaped_builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(escaped_builder, isolate);
+    IncrementalStringBuilder::ChangeEncoding(escaped_builder);
     let mut start: usize = 0;
     let first_c = *UniqueArray_const_u16::op_index(source, 0);
     if IsAlphaNumeric(first_c as u32) {
@@ -613,9 +613,9 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral_3(escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
         let hex = DoubleToRadixStringView(first_c as f64, 16, double_to_radix_buffer);
-        IncrementalStringBuilder::AppendString(&raw mut escaped_builder, hex);
+        IncrementalStringBuilder::AppendString(escaped_builder, hex);
     } else {
         start = 0;
     }
@@ -654,30 +654,30 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
         if cmd == kNoEscape {
             // Code point does not need to be escaped.
             if cp == cu as u32 {
-                IncrementalStringBuilder::Append_const_u16_const_u16(&raw mut escaped_builder, cp as u16);
+                IncrementalStringBuilder::Append_const_u16_const_u16(escaped_builder, cp as u16);
             } else {
-                IncrementalStringBuilder::Append_const_u16_const_u16(&raw mut escaped_builder, cu);
+                IncrementalStringBuilder::Append_const_u16_const_u16(escaped_builder, cu);
                 IncrementalStringBuilder::Append_const_u16_const_u16(
-                    &raw mut escaped_builder,
+                    escaped_builder,
                     *UniqueArray_const_u16::op_index(source, i),
                 );
             }
         } else if cmd == kEscapeToHex {
             // An escape to hex. Output \x or \u depending on how many code units.
             IncrementalStringBuilder::AppendCStringLiteral_3(
-                &raw mut escaped_builder,
+                escaped_builder,
                 if cp <= 0xFF { c"\\x".as_ptr() as *const [i8; 3] } else { c"\\u".as_ptr() as *const [i8; 3] },
             );
             let hex = DoubleToRadixStringView(cp as f64, 16, double_to_radix_buffer);
-            IncrementalStringBuilder::AppendString(&raw mut escaped_builder, hex);
+            IncrementalStringBuilder::AppendString(escaped_builder, hex);
         } else {
             // A manual, non-hex escape. See table in kAsciiEscapes.
-            IncrementalStringBuilder::AppendCharacter(&raw mut escaped_builder, 92);
-            IncrementalStringBuilder::AppendCharacter(&raw mut escaped_builder, cmd);
+            IncrementalStringBuilder::AppendCharacter(escaped_builder, 92);
+            IncrementalStringBuilder::AppendCharacter(escaped_builder, cmd);
         }
         i = i.wrapping_add(1);
     }
-    IncrementalStringBuilder::Finish(&raw mut escaped_builder, kThrowOnError)
+    IncrementalStringBuilder::Finish(escaped_builder, kThrowOnError)
 }
 
 pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {

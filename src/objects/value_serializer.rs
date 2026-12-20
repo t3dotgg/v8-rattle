@@ -408,7 +408,7 @@ impl ValueSerializer {
         // The number is written, 7 bits at a time, from the least significant to the
         // most significant 7 bits. Each byte, except the last, has the MSB set.
         // See also https://developers.google.com/protocol-buffers/docs/encoding
-        rt::large!(stack_buffer, [u8; 5]);
+        rt::local!(stack_buffer, [u8; 5]);
         let mut next_byte: *mut u8 = &raw mut (*stack_buffer)[0];
         loop {
             *next_byte = ((value & 0x7F) | 0x80) as u8;
@@ -431,7 +431,7 @@ impl ValueSerializer {
         // The number is written, 7 bits at a time, from the least significant to the
         // most significant 7 bits. Each byte, except the last, has the MSB set.
         // See also https://developers.google.com/protocol-buffers/docs/encoding
-        rt::large!(stack_buffer, [u8; 10]);
+        rt::local!(stack_buffer, [u8; 10]);
         let mut next_byte: *mut u8 = &raw mut (*stack_buffer)[0];
         loop {
             *next_byte = ((value & 0x7F) | 0x80) as u8;
@@ -945,19 +945,18 @@ impl ValueSerializer {
                     // This logic should essentially match WriteJSObjectPropertiesSlow.
                     // If the property is no longer found, do not serialize it.
                     // This could happen if a getter deleted the property.
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                        &raw mut it,
+                        it,
                         (*this).isolate_,
                         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
                         key,
                         LookupIterator::OWN,
                     );
-                    if !LookupIterator::IsFound(&raw const it) {
+                    if !LookupIterator::IsFound(it) {
                         break 'next;
                     }
-                    if !Object::GetProperty(&raw mut it, false).ToHandle_Object_DirectHandle_Object_ptr(&raw mut value)
-                    {
+                    if !Object::GetProperty(it, false).ToHandle_Object_DirectHandle_Object_ptr(&raw mut value) {
                         return Nothing_bool();
                     }
                 }
@@ -1062,24 +1061,23 @@ impl ValueSerializer {
                     // cannot rely on still having fast elements, even if it did to begin
                     // with.
                     let mut element = DirectHandle_Object::new();
-                    let mut it = rt::room!(LookupIterator);
+                    rt::local!(it, LookupIterator);
                     LookupIterator::ctor_DirectHandle_JSAny(
-                        &raw mut it,
+                        it,
                         (*this).isolate_,
                         DirectHandle_JSAny::new_JSArray_DirectHandle_JSArray(array),
                         i as usize,
                         DirectHandle_JSAny::new_JSArray_DirectHandle_JSArray(array),
                         LookupIterator::OWN,
                     );
-                    if !LookupIterator::IsFound(&raw const it) {
+                    if !LookupIterator::IsFound(it) {
                         // This can happen in the case where an array that was originally dense
                         // became sparse during serialization. It's too late to switch to the
                         // sparse format, but we can mark the elements as absent.
                         Self::WriteTag(this, serialization_tag::kTheHole);
                         break 'next;
                     }
-                    if !Object::GetProperty(&raw mut it, false)
-                        .ToHandle_Object_DirectHandle_Object_ptr(&raw mut element)
+                    if !Object::GetProperty(it, false).ToHandle_Object_DirectHandle_Object_ptr(&raw mut element)
                         || !Self::WriteObject(this, element).FromMaybe(&false)
                     {
                         return Nothing_bool();
@@ -1759,14 +1757,14 @@ impl ValueSerializer {
         // conveyor.
         if (*this).shared_object_conveyor_.is_null() {
             let v8_isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-            let mut v8_conveyor = rt::room!(SharedValueConveyor);
-            SharedValueConveyor::ctor(&raw mut v8_conveyor, v8_isolate);
-            let _v8_conveyor = rt::guard(&raw mut v8_conveyor);
-            (*this).shared_object_conveyor_ = v8_conveyor.private_.get();
+            rt::local!(v8_conveyor, SharedValueConveyor);
+            SharedValueConveyor::ctor(v8_conveyor, v8_isolate);
+            let _v8_conveyor = rt::guard(v8_conveyor);
+            (*this).shared_object_conveyor_ = (*v8_conveyor).private_.get();
             if !((**((*this).delegate_ as *const *const ValueSerializer_Delegate_vtable)).AdoptSharedValueConveyor)(
                 (*this).delegate_,
                 v8_isolate,
-                &raw mut v8_conveyor,
+                v8_conveyor,
             ) {
                 (*this).shared_object_conveyor_ = std::ptr::null_mut::<SharedObjectConveyorHandles>();
                 let isolate__ = (*this).isolate_;
@@ -1836,23 +1834,23 @@ impl ValueSerializer {
                 ),
                 (*this).isolate_,
             );
-            let mut lookup_key = rt::room!(PropertyKey);
-            PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, (*this).isolate_, key);
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(lookup_key, PropertyKey);
+            PropertyKey::ctor_Object_DirectHandle(lookup_key, (*this).isolate_, key);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                &raw mut it,
+                it,
                 (*this).isolate_,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
-                lookup_key,
+                *lookup_key,
                 LookupIterator::OWN,
             );
             let mut value = DirectHandle_Object::new();
-            if !Object::GetProperty(&raw mut it, false).ToHandle_Object_DirectHandle_Object_ptr(&raw mut value) {
+            if !Object::GetProperty(it, false).ToHandle_Object_DirectHandle_Object_ptr(&raw mut value) {
                 return Nothing_u32();
             }
             // If the property is no longer found, do not serialize it.
             // This could happen if a getter deleted the property.
-            if !LookupIterator::IsFound(&raw const it) {
+            if !LookupIterator::IsFound(it) {
                 continue;
             }
             if !Self::WriteObject(this, key).FromMaybe(&false) || !Self::WriteObject(this, value).FromMaybe(&false) {
@@ -2493,9 +2491,9 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ReadObject(this: *mut Self) -> MaybeDirectHandle_Object {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, (*this).isolate_);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, (*this).isolate_);
+        let _no_js = rt::guard(no_js);
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -4295,19 +4293,19 @@ impl ValueDeserializer {
                 );
                 num_properties = DirectHandleVector_Object::size(&raw const properties) as u32;
                 // We checked earlier that IsValidObjectKey(key).
-                let mut lookup_key = rt::room!(PropertyKey);
-                PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, (*this).isolate_, key);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(lookup_key, PropertyKey);
+                PropertyKey::ctor_Object_DirectHandle(lookup_key, (*this).isolate_, key);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     (*this).isolate_,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
-                    lookup_key,
+                    *lookup_key,
                     LookupIterator::OWN,
                 );
-                if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
+                if LookupIterator::state(it) != LookupIterator::NOT_FOUND
                     || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                        &raw mut it,
+                        it,
                         value,
                         NONE,
                         JSObject::DONT_FORCE_FIELD,
@@ -4342,19 +4340,19 @@ impl ValueDeserializer {
                     return Nothing_u32();
                 }
                 // We checked earlier that IsValidObjectKey(key).
-                let mut lookup_key = rt::room!(PropertyKey);
-                PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, (*this).isolate_, key);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(lookup_key, PropertyKey);
+                PropertyKey::ctor_Object_DirectHandle(lookup_key, (*this).isolate_, key);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     (*this).isolate_,
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
-                    lookup_key,
+                    *lookup_key,
                     LookupIterator::OWN,
                 );
-                if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
+                if LookupIterator::state(it) != LookupIterator::NOT_FOUND
                     || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                        &raw mut it,
+                        it,
                         value,
                         NONE,
                         JSObject::DONT_FORCE_FIELD,
@@ -4431,19 +4429,19 @@ pub unsafe fn SetPropertiesFromKeyValuePairs(
                 return Nothing_bool();
             }
             let value = *data.offset(i.wrapping_add(1) as isize);
-            let mut lookup_key = rt::room!(PropertyKey);
-            PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, isolate, key);
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(lookup_key, PropertyKey);
+            PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
-                lookup_key,
+                *lookup_key,
                 LookupIterator::OWN,
             );
-            if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
+            if LookupIterator::state(it) != LookupIterator::NOT_FOUND
                 || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
-                    &raw mut it,
+                    it,
                     value,
                     NONE,
                     JSObject::DONT_FORCE_FIELD,

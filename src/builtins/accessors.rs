@@ -74,7 +74,7 @@ use crate::src::objects::tagged::{
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Accessors {
     pub unsafe fn MakeAccessor(
@@ -148,16 +148,16 @@ impl Accessors {
         name: DirectHandle_Name,
         value: DirectHandle_Object,
     ) -> MaybeDirectHandle_Object {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         {
-            let mut t_1 = rt::room!(PropertyKey);
+            rt::local!(t_1, PropertyKey);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(holder),
                 *{
-                    PropertyKey::ctor_DirectHandle(&raw mut t_1, isolate, name);
-                    &raw mut t_1
+                    PropertyKey::ctor_DirectHandle(t_1, isolate, name);
+                    t_1
                 },
                 DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(holder),
                 LookupIterator::OWN_SKIP_INTERCEPTOR,
@@ -165,16 +165,14 @@ impl Accessors {
         }
         // Skip any access checks we might hit. This accessor should never hit in a
         // situation where the caller does not have access.
-        while LookupIterator::state(&raw const it) == LookupIterator::ACCESS_CHECK {
-            rt::check!(LookupIterator::HasAccess(&raw const it), V8_Fatal, c"it.HasAccess()");
-            LookupIterator::Next(&raw mut it);
+        while LookupIterator::state(it) == LookupIterator::ACCESS_CHECK {
+            rt::check!(LookupIterator::HasAccess(it), V8_Fatal, c"it.HasAccess()");
+            LookupIterator::Next(it);
         }
-        let _cmp = base_CmpEQImpl_State_State_State_State_424_ec6b3(
-            LookupIterator::ACCESSOR,
-            LookupIterator::state(&raw const it),
-        );
+        let _cmp =
+            base_CmpEQImpl_State_State_State_State_424_ec6b3(LookupIterator::ACCESSOR, LookupIterator::state(it));
         rt::check!(_cmp, V8_Fatal, c"LookupIterator::ACCESSOR == it.state()");
-        LookupIterator::ReconfigureDataProperty(&raw mut it, value, LookupIterator::property_attributes(&raw const it));
+        LookupIterator::ReconfigureDataProperty(it, value, LookupIterator::property_attributes(it));
         MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
     }
 
@@ -597,7 +595,7 @@ impl Accessors {
 pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_index: i32) -> Handle_JSObject {
     let isolate = StackFrame::isolate(frame as *const StackFrame);
     let factory = Isolate::factory(isolate);
-    rt::large!(translated_values, TranslatedState);
+    rt::local!(translated_values, TranslatedState);
     TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
     let _translated_values = rt::guard(translated_values);
     TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
@@ -741,18 +739,18 @@ impl Accessors {
         // Forward a frame iterator to the requested frame. This is needed because we
         // potentially need for advance it to the inlined arguments frame later.
         {
-            let mut it = rt::room!(JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-            while !JavaScriptStackFrameIterator::done(&raw const it) {
+            rt::local!(it, JavaScriptStackFrameIterator);
+            JavaScriptStackFrameIterator::ctor(it, isolate);
+            while !JavaScriptStackFrameIterator::done(it) {
                 'next: {
-                    if StackFrame::fp(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame)
+                    if StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
                         != requested_frame_fp
                     {
                         break 'next;
                     }
-                    return GetFrameArguments(isolate, &raw mut it, inlined_jsframe_index);
+                    return GetFrameArguments(isolate, it, inlined_jsframe_index);
                 }
-                JavaScriptStackFrameIterator::Advance(&raw mut it);
+                JavaScriptStackFrameIterator::Advance(it);
             }
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -783,12 +781,12 @@ impl Accessors {
         if !SharedFunctionInfo::native(JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow()) {
             // Find the top invocation of the function by traversing frames.
             {
-                let mut it = rt::room!(JavaScriptStackFrameIterator);
-                JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-                while !JavaScriptStackFrameIterator::done(&raw const it) {
+                rt::local!(it, JavaScriptStackFrameIterator);
+                JavaScriptStackFrameIterator::ctor(it, isolate);
+                while !JavaScriptStackFrameIterator::done(it) {
                     {
-                        let frame = JavaScriptStackFrameIterator::frame(&raw const it);
-                        rt::large!(summaries, FrameSummaries);
+                        let frame = JavaScriptStackFrameIterator::frame(it);
+                        rt::local!(summaries, FrameSummaries);
                         ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
                             summaries,
                             frame as *const CommonFrameWithJSLinkage,
@@ -807,12 +805,12 @@ impl Accessors {
                                 return null_value;
                             }
                             if frame_function.op_deref().base.base.op_eq_1_usize(function.op_deref().base.base) {
-                                return DirectHandle_Object::new_JSObject(GetFrameArguments(isolate, &raw mut it, i));
+                                return DirectHandle_Object::new_JSObject(GetFrameArguments(isolate, it, i));
                             }
                             i = i.wrapping_sub(1);
                         }
                     }
-                    JavaScriptStackFrameIterator::Advance(&raw mut it);
+                    JavaScriptStackFrameIterator::Advance(it);
                 }
             }
         }
@@ -898,7 +896,7 @@ impl FrameFunctionIterator {
             return (*this).function_;
         }
         let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator_);
-        rt::large!(translated_values, TranslatedState);
+        rt::local!(translated_values, TranslatedState);
         TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
         let _translated_values = rt::guard(translated_values);
         TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
@@ -953,7 +951,7 @@ impl FrameFunctionIterator {
         }
         let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator_);
         {
-            rt::large_temp!(t_1, FrameSummaries);
+            rt::temp!(t_1, FrameSummaries);
             ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
                 t_1.p(),
                 frame as *const CommonFrameWithJSLinkage,
@@ -969,7 +967,7 @@ impl FrameFunctionIterator {
 }
 
 pub unsafe fn FindCaller(isolate: *mut Isolate, function: DirectHandle_JSFunction) -> MaybeDirectHandle_JSFunction {
-    rt::large!(it, FrameFunctionIterator);
+    rt::local!(it, FrameFunctionIterator);
     FrameFunctionIterator::ctor(it, isolate);
     let _it = rt::guard(it);
     if SharedFunctionInfo::native(JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow()) {
@@ -1174,16 +1172,16 @@ impl Accessors {
             isolate,
         );
         let value: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 sfi,
                 direct_handle_Context(PrototypeSharedClosureInfo::context(infos.op_arrow()), isolate),
             );
             DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
                 Factory_JSFunctionBuilder::set_allocation_type(
-                    Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                    Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                     allocation_type::kYoung,
                 ),
             ))

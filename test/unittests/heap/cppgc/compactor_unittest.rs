@@ -601,16 +601,16 @@ impl CompactorTest_NonEmptySpaceAllLive_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_3820);
+        rt::local!(holder, BasicPersistent_3820);
         BasicPersistent_3820::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_656d(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cf9f3.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut references: [*mut CompactableGCed; 10] = [
             std::ptr::null_mut::<CompactableGCed>(),
             std::ptr::null_mut::<CompactableGCed>(),
@@ -626,7 +626,7 @@ impl CompactorTest_NonEmptySpaceAllLive_Test {
         for i in 0..CompactorTest_NonEmptySpaceAllLive_Test_TestBody_kNumObjects {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-                    (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                 );
@@ -667,7 +667,7 @@ impl CompactorTest_NonEmptySpaceAllLive_Test {
                     &raw mut gtest_ar,
                     c"holder->objects[i]".as_ptr(),
                     c"references[i]".as_ptr(),
-                    (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                     (&raw mut references as *mut *mut CompactableGCed).offset(i as isize),
@@ -791,22 +791,21 @@ impl CompactorTest_NonEmptySpaceAllDead_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_3820);
+        rt::local!(holder, BasicPersistent_3820);
         BasicPersistent_3820::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_656d(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_34a34.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         *CompactableGCed_g_destructor_callcount.p() = 0;
         CompactorTest::StartGC(this as *mut CompactorTest);
         for i in 0..CompactorTest_NonEmptySpaceAllDead_Test_TestBody_kNumObjects {
             BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-                (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
-                    as *mut BasicMember_CompactableGCed_9dbc)
+                (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects as *mut BasicMember_CompactableGCed_9dbc)
                     .offset(i as isize),
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -939,16 +938,16 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_3820);
+        rt::local!(holder, BasicPersistent_3820);
         BasicPersistent_3820::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_656d(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8aadd.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut references: [*mut CompactableGCed; 10] = [
             std::ptr::null_mut::<CompactableGCed>(),
             std::ptr::null_mut::<CompactableGCed>(),
@@ -964,7 +963,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
         for i in 0..CompactorTest_NonEmptySpaceHalfLive_Test_TestBody_kNumObjects {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-                    (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                 );
@@ -973,8 +972,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
         let mut i: i32 = 0;
         while i < CompactorTest_NonEmptySpaceHalfLive_Test_TestBody_kNumObjects {
             BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-                (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
-                    as *mut BasicMember_CompactableGCed_9dbc)
+                (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects as *mut BasicMember_CompactableGCed_9dbc)
                     .offset(i as isize),
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -1017,7 +1015,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
                     &raw mut gtest_ar,
                     c"holder->objects[i]".as_ptr(),
                     c"references[i / 2]".as_ptr(),
-                    (&raw mut (*BasicPersistent_3820::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_3820::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                     (&raw mut references as *mut *mut CompactableGCed).offset((i / 2) as isize),
@@ -1142,25 +1140,25 @@ impl CompactorTest_CompactAcrossPages_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_7c3f);
+        rt::local!(holder, BasicPersistent_7c3f);
         BasicPersistent_7c3f::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_cd5d(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_42840.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let reference = BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-            &raw const (*BasicPersistent_7c3f::op_arrow(&raw const holder)).objects[0],
+            &raw const (*BasicPersistent_7c3f::op_arrow(holder)).objects[0],
         );
         for _ in 0..CompactorTest_CompactAcrossPages_Test_TestBody_kObjectsPerPage {
             let a_1 = cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_336_cb183(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             );
             BasicMember_CompactableGCed_9dbc::op_assign_CompactableGCed_ptr(
-                &raw mut (*BasicPersistent_7c3f::op_arrow(&raw const holder)).objects[0],
+                &raw mut (*BasicPersistent_7c3f::op_arrow(holder)).objects[0],
                 a_1,
             );
         }
@@ -1171,7 +1169,7 @@ impl CompactorTest_CompactAcrossPages_Test {
                 c"reference".as_ptr(),
                 c"holder->objects[0]".as_ptr(),
                 &raw const reference,
-                &raw const (*BasicPersistent_7c3f::op_arrow(&raw const holder)).objects[0],
+                &raw const (*BasicPersistent_7c3f::op_arrow(holder)).objects[0],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1204,7 +1202,7 @@ impl CompactorTest_CompactAcrossPages_Test {
                 &BasePage::internal_FromInnerAddress_HeapBase_ptr_void_ptr_5a1ea(
                     CompactorTest::heap(this as *mut CompactorTest) as *const HeapBase,
                     BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-                        &raw const (*BasicPersistent_7c3f::op_arrow(&raw const holder)).objects[0],
+                        &raw const (*BasicPersistent_7c3f::op_arrow(holder)).objects[0],
                     ) as *mut rt::c_void,
                 ),
             );
@@ -1262,7 +1260,7 @@ impl CompactorTest_CompactAcrossPages_Test {
                 c"reference".as_ptr(),
                 c"holder->objects[0]".as_ptr(),
                 &raw const reference,
-                &raw const (*BasicPersistent_7c3f::op_arrow(&raw const holder)).objects[0],
+                &raw const (*BasicPersistent_7c3f::op_arrow(holder)).objects[0],
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1387,16 +1385,16 @@ impl CompactorTest_InteriorSlotToPreviousObject_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_73b6);
+        rt::local!(holder, BasicPersistent_73b6);
         BasicPersistent_73b6::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_76fe(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bfc90.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut references: [*mut CompactableGCed; 3] = [
             std::ptr::null_mut::<CompactableGCed>(),
             std::ptr::null_mut::<CompactableGCed>(),
@@ -1405,24 +1403,24 @@ impl CompactorTest_InteriorSlotToPreviousObject_Test {
         for i in 0..CompactorTest_InteriorSlotToPreviousObject_Test_TestBody_kNumObjects {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-                    (&raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                 );
         }
         BasicMember_CompactableGCed_9dbc::op_assign_BasicMember_CompactableGCed_9dbc_ref(
             &raw mut (*BasicMember_CompactableGCed_9dbc::op_arrow(
-                &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[2],
+                &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[2],
             ))
             .other,
-            &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[1],
+            &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[1],
         );
         BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-            &raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[1],
+            &raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects[1],
             std::ptr::null_mut::<rt::c_void>(),
         );
         BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-            &raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[0],
+            &raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects[0],
             std::ptr::null_mut::<rt::c_void>(),
         );
         CompactorTest::StartGC(this as *mut CompactorTest);
@@ -1461,7 +1459,7 @@ impl CompactorTest_InteriorSlotToPreviousObject_Test {
                 c"references[1]".as_ptr(),
                 c"holder->objects[2]".as_ptr(),
                 &raw const references[1],
-                &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[2],
+                &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[2],
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1489,7 +1487,7 @@ impl CompactorTest_InteriorSlotToPreviousObject_Test {
                 c"holder->objects[2]->other".as_ptr(),
                 &raw const references[0],
                 &raw const (*BasicMember_CompactableGCed_9dbc::op_arrow(
-                    &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[2],
+                    &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[2],
                 ))
                 .other,
             );
@@ -1611,16 +1609,16 @@ impl CompactorTest_InteriorSlotToNextObject_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicPersistent_73b6);
+        rt::local!(holder, BasicPersistent_73b6);
         BasicPersistent_73b6::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_76fe(
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
                 CompactorTest::GetAllocationHandle(this as *mut CompactorTest),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_053b2.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut references: [*mut CompactableGCed; 3] = [
             std::ptr::null_mut::<CompactableGCed>(),
             std::ptr::null_mut::<CompactableGCed>(),
@@ -1629,24 +1627,24 @@ impl CompactorTest_InteriorSlotToNextObject_Test {
         for i in 0..CompactorTest_InteriorSlotToNextObject_Test_TestBody_kNumObjects {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMember_CompactableGCed_9dbc::to_CompactableGCed_ptr(
-                    (&raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects
+                    (&raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects
                         as *mut BasicMember_CompactableGCed_9dbc)
                         .offset(i as isize),
                 );
         }
         BasicMember_CompactableGCed_9dbc::op_assign_BasicMember_CompactableGCed_9dbc_ref(
             &raw mut (*BasicMember_CompactableGCed_9dbc::op_arrow(
-                &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[1],
+                &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[1],
             ))
             .other,
-            &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[2],
+            &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[2],
         );
         BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-            &raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[2],
+            &raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects[2],
             std::ptr::null_mut::<rt::c_void>(),
         );
         BasicMember_CompactableGCed_9dbc::op_assign_mutrtcvoid(
-            &raw mut (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[0],
+            &raw mut (*BasicPersistent_73b6::op_arrow(holder)).objects[0],
             std::ptr::null_mut::<rt::c_void>(),
         );
         CompactorTest::StartGC(this as *mut CompactorTest);
@@ -1685,7 +1683,7 @@ impl CompactorTest_InteriorSlotToNextObject_Test {
                 c"references[0]".as_ptr(),
                 c"holder->objects[1]".as_ptr(),
                 &raw const references[0],
-                &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[1],
+                &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[1],
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1713,7 +1711,7 @@ impl CompactorTest_InteriorSlotToNextObject_Test {
                 c"holder->objects[1]->other".as_ptr(),
                 &raw const references[1],
                 &raw const (*BasicMember_CompactableGCed_9dbc::op_arrow(
-                    &raw const (*BasicPersistent_73b6::op_arrow(&raw const holder)).objects[1],
+                    &raw const (*BasicPersistent_73b6::op_arrow(holder)).objects[1],
                 ))
                 .other,
             );

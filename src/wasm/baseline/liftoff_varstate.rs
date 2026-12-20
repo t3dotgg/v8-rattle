@@ -87,22 +87,22 @@ impl LiftoffVarState {
     pub unsafe fn constant(this: *const Self) -> WasmValue {
         match (*this).kind_ {
             kI32 => {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_i32(v_1, (*this).i32_const_);
                 *v_1
             }
             kI64 => {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_isize(v_2, (*this).i32_const_ as isize);
                 *v_2
             }
             kF32 => {
-                rt::large!(v_3, WasmValue);
+                rt::local!(v_3, WasmValue);
                 WasmValue::ctor_Float32(v_3, Float32::FromBits((*this).i32_const_ as u32));
                 *v_3
             }
             kF64 => {
-                rt::large!(v_4, WasmValue);
+                rt::local!(v_4, WasmValue);
                 WasmValue::ctor_Float64(v_4, Float64::FromBits((*this).i32_const_ as usize));
                 *v_4
             }

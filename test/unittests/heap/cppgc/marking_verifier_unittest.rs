@@ -145,11 +145,11 @@ pub struct MarkingVerifierTest_VerifyMarking_Lambda {
 impl MarkingVerifierTest_VerifyMarking_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let mut verifier = rt::room!(MarkingVerifier);
-        MarkingVerifier::ctor(&raw mut verifier, (*this).heap, collection_type::kMajor);
-        let _verifier = rt::guard(&raw mut verifier);
+        rt::local!(verifier, MarkingVerifier);
+        MarkingVerifier::ctor(verifier, (*this).heap, collection_type::kMajor);
+        let _verifier = rt::guard(verifier);
         MarkingVerifierBase::Run(
-            &raw mut verifier.base,
+            verifier as *mut MarkingVerifierBase,
             (*this).stack_state,
             optional_usize::__Cr_new_usize_ref_0_usize_ref_389_3b9da((*this).expected_marked_bytes),
         );
@@ -403,17 +403,17 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut parent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
+        rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::ctor(
-            &raw mut parent,
+            parent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_73391.p() }),
         );
-        let _parent = rt::guard(&raw mut parent);
+        let _parent = rt::guard(parent);
         let parent_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::Get(&raw const parent) as *mut rt::c_void,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::Get(parent) as *mut rt::c_void,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -453,13 +453,13 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
             }
         }
         GCed::SetChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent),
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         let child_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent),
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent),
         )
             as *mut rt::c_void);
         {
@@ -606,17 +606,17 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut parent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
+        rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::ctor(
-            &raw mut parent,
+            parent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_363b4.p() }),
         );
-        let _parent = rt::guard(&raw mut parent);
+        let _parent = rt::guard(parent);
         let parent_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::Get(&raw const parent) as *mut rt::c_void,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::Get(parent) as *mut rt::c_void,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -656,13 +656,13 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
             }
         }
         GCed::SetWeakChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent),
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         let child_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            GCed::weak_child(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent))
+            GCed::weak_child(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent))
                 as *mut rt::c_void,
         );
         {
@@ -1000,15 +1000,15 @@ impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test {
         // Regression test: https://crbug.com/v8/10989.
         // GCedWithCallbackAndChild is marked by write barrier and then discarded by
         // FlushNotFullyConstructedObjects because it is already marked.
-        let mut persistent = rt::room!(BasicPersistent_39aa);
+        rt::local!(persistent, BasicPersistent_39aa);
         BasicPersistent_39aa::ctor(
-            &raw mut persistent,
+            persistent,
             MakeGarbageCollected_Holder_GCedWithCallbackAndChild(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0472d.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
+        let _persistent = rt::guard(persistent);
         let config = GCConfig::PreciseIncrementalConfig();
         Heap::StartIncrementalGarbageCollection(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
@@ -1020,7 +1020,7 @@ impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test {
                 &raw const (*this).base.base,
             )),
             &mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda {
-                persistent: &raw mut persistent,
+                persistent,
             },
         );
         MarkerBase::IncrementalMarkingStepForTesting(
@@ -1360,18 +1360,17 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut parent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
+        rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::ctor(
-            &raw mut parent,
+            parent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b6791.p() }),
         );
-        let _parent = rt::guard(&raw mut parent);
+        let _parent = rt::guard(parent);
         let parent_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::to_GCed_ptr(&raw const parent)
-                as *mut rt::c_void,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::to_GCed_ptr(parent) as *mut rt::c_void,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1411,7 +1410,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
             }
         }
         GCed::SetChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent),
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base.base,
             )),
@@ -1578,18 +1577,17 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut parent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
+        rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_68501);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::ctor(
-            &raw mut parent,
+            parent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_57e1f.p() }),
         );
-        let _parent = rt::guard(&raw mut parent);
+        let _parent = rt::guard(parent);
         let parent_header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::to_GCed_ptr(&raw const parent)
-                as *mut rt::c_void,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::to_GCed_ptr(parent) as *mut rt::c_void,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1629,7 +1627,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
             }
         }
         GCed::SetWeakChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(&raw const parent),
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_68501::op_arrow(parent),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base.base,
             )),

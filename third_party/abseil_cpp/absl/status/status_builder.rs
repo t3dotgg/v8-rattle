@@ -288,17 +288,17 @@ impl StatusPrivateAccessorForStatusBuilder {
         let original_message = Status::message(s);
         match style {
             message_join_style::kAnnotate => {
-                let mut annotated = rt::room!(string);
-                string::ctor(&raw mut annotated);
-                let _annotated = rt::guard(&raw mut annotated);
+                rt::local!(annotated, string);
+                string::ctor(annotated);
+                let _annotated = rt::guard(annotated);
                 if !original_message.__Cr_empty_const_13357() {
                     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
-                        &raw mut annotated,
+                        annotated,
                         &AlphaNum::new_string_view(original_message),
                         &AlphaNum::new(c"; ".as_ptr()),
                         &AlphaNum::new_string_view(msg),
                     );
-                    msg = string::to_string_view(&raw const annotated);
+                    msg = string::to_string_view(annotated);
                 }
                 Self::SetMessage(ret, s, msg);
             }

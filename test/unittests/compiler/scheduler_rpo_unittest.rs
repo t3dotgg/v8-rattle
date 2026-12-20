@@ -269,13 +269,13 @@ impl SchedulerRPOTest_Degenerate1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 1, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(&raw mut schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -392,14 +392,14 @@ impl SchedulerRPOTest_Degenerate2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        Schedule::AddGoto(&raw mut schedule, Schedule::start(&raw mut schedule), Schedule::end(&raw mut schedule));
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::AddGoto(schedule, Schedule::start(schedule), Schedule::end(schedule));
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 2, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(&raw mut schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -420,7 +420,7 @@ impl SchedulerRPOTest_Degenerate2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.end()".as_ptr(), c"order->at(1)".as_ptr(), &Schedule::end(&raw mut schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 1));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.end()".as_ptr(), c"order->at(1)".as_ptr(), &Schedule::end(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 1));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -536,16 +536,16 @@ impl SchedulerRPOTest_Line_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..10i32 {
-            let mut schedule = rt::room!(Schedule);
-            Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-            let mut last = Schedule::start(&raw mut schedule);
+            rt::local!(schedule, Schedule);
+            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            let mut last = Schedule::start(schedule);
             for _ in 0..i {
-                let block = Schedule::NewBasicBlock(&raw mut schedule);
+                let block = Schedule::NewBasicBlock(schedule);
                 BasicBlock::set_deferred(block, (i & 1) != 0);
-                Schedule::AddGoto(&raw mut schedule, last, block);
+                Schedule::AddGoto(schedule, last, block);
                 last = block;
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
@@ -553,8 +553,8 @@ impl SchedulerRPOTest_Line_Test {
                 false,
             );
             let mut j: usize = 0;
-            while j < Schedule::BasicBlockCount(&raw const schedule) {
-                let block = Schedule::GetBlockById(&raw mut schedule, BasicBlock_Id::FromSize(j));
+            while j < Schedule::BasicBlockCount(schedule) {
+                let block = Schedule::GetBlockById(schedule, BasicBlock_Id::FromSize(j));
                 if BasicBlock::rpo_number(block) >= 0 && BasicBlock::SuccessorCount(block) == 1 {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -684,16 +684,12 @@ impl SchedulerRPOTest_SelfLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
-            Schedule::start(&raw mut schedule),
-            Schedule::start(&raw mut schedule),
-        );
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::AddSuccessorForTesting(schedule, Schedule::start(schedule), Schedule::start(schedule));
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 1, true);
-        let mut loop_: [*mut BasicBlock; 1] = [Schedule::start(&raw mut schedule)];
+        let mut loop_: [*mut BasicBlock; 1] = [Schedule::start(schedule)];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 1);
     }
 }
@@ -792,14 +788,14 @@ impl SchedulerRPOTest_EntryLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let body = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, Schedule::start(&raw mut schedule), body);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, body, Schedule::start(&raw mut schedule));
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let body = Schedule::NewBasicBlock(schedule);
+        Schedule::AddSuccessorForTesting(schedule, Schedule::start(schedule), body);
+        Schedule::AddSuccessorForTesting(schedule, body, Schedule::start(schedule));
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 2, true);
-        let mut loop_: [*mut BasicBlock; 2] = [Schedule::start(&raw mut schedule), body];
+        let mut loop_: [*mut BasicBlock; 2] = [Schedule::start(schedule), body];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
     }
 }
@@ -898,20 +894,20 @@ impl SchedulerRPOTest_EndLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             2,
         ));
         let _loop1 = rt::guard(&raw mut loop1);
         Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
-            Schedule::start(&raw mut schedule),
+            schedule,
+            Schedule::start(schedule),
             SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
         );
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 3, true);
         SchedulerRPOTest::CheckLoop(
             this as *mut SchedulerRPOTest,
@@ -1017,25 +1013,25 @@ impl SchedulerRPOTest_EndLoopNested_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             2,
         ));
         let _loop1 = rt::guard(&raw mut loop1);
         Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
-            Schedule::start(&raw mut schedule),
+            schedule,
+            Schedule::start(schedule),
             SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
         );
         Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
+            schedule,
             SchedulerRPOTest_TestLoop::last(loop1.op_arrow()),
-            Schedule::start(&raw mut schedule),
+            Schedule::start(schedule),
         );
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 3, true);
         SchedulerRPOTest::CheckLoop(
             this as *mut SchedulerRPOTest,
@@ -1140,17 +1136,17 @@ impl SchedulerRPOTest_Diamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, D);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, A, C);
+        Schedule::AddSuccessorForTesting(schedule, B, D);
+        Schedule::AddSuccessorForTesting(schedule, C, D);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1354,17 +1350,17 @@ impl SchedulerRPOTest_Loop1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, C);
+        Schedule::AddSuccessorForTesting(schedule, C, B);
+        Schedule::AddSuccessorForTesting(schedule, C, D);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, true);
         let mut loop_: [*mut BasicBlock; 2] = [B, C];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
@@ -1464,17 +1460,17 @@ impl SchedulerRPOTest_Loop2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, C);
+        Schedule::AddSuccessorForTesting(schedule, C, B);
+        Schedule::AddSuccessorForTesting(schedule, B, D);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, true);
         let mut loop_: [*mut BasicBlock; 2] = [B, C];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
@@ -1575,55 +1571,55 @@ impl SchedulerRPOTest_LoopN_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..11i32 {
-            let mut schedule = rt::room!(Schedule);
-            Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-            let A = Schedule::start(&raw mut schedule);
-            let B = Schedule::NewBasicBlock(&raw mut schedule);
-            let C = Schedule::NewBasicBlock(&raw mut schedule);
-            let D = Schedule::NewBasicBlock(&raw mut schedule);
-            let E = Schedule::NewBasicBlock(&raw mut schedule);
-            let F = Schedule::NewBasicBlock(&raw mut schedule);
-            let G = Schedule::end(&raw mut schedule);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, C, D);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, D, E);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, E, F);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, F, B);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, B, G);
+            rt::local!(schedule, Schedule);
+            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            let A = Schedule::start(schedule);
+            let B = Schedule::NewBasicBlock(schedule);
+            let C = Schedule::NewBasicBlock(schedule);
+            let D = Schedule::NewBasicBlock(schedule);
+            let E = Schedule::NewBasicBlock(schedule);
+            let F = Schedule::NewBasicBlock(schedule);
+            let G = Schedule::end(schedule);
+            Schedule::AddSuccessorForTesting(schedule, A, B);
+            Schedule::AddSuccessorForTesting(schedule, B, C);
+            Schedule::AddSuccessorForTesting(schedule, C, D);
+            Schedule::AddSuccessorForTesting(schedule, D, E);
+            Schedule::AddSuccessorForTesting(schedule, E, F);
+            Schedule::AddSuccessorForTesting(schedule, F, B);
+            Schedule::AddSuccessorForTesting(schedule, B, G);
             // Throw in extra backedges from time to time.
             if i == 1 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, B, B);
+                Schedule::AddSuccessorForTesting(schedule, B, B);
             }
             if i == 2 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, C, B);
+                Schedule::AddSuccessorForTesting(schedule, C, B);
             }
             if i == 3 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, D, B);
+                Schedule::AddSuccessorForTesting(schedule, D, B);
             }
             if i == 4 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, E, B);
+                Schedule::AddSuccessorForTesting(schedule, E, B);
             }
             if i == 5 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, F, B);
+                Schedule::AddSuccessorForTesting(schedule, F, B);
             }
             // Throw in extra loop exits from time to time.
             if i == 6 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, B, G);
+                Schedule::AddSuccessorForTesting(schedule, B, G);
             }
             if i == 7 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, C, G);
+                Schedule::AddSuccessorForTesting(schedule, C, G);
             }
             if i == 8 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, D, G);
+                Schedule::AddSuccessorForTesting(schedule, D, G);
             }
             if i == 9 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, E, G);
+                Schedule::AddSuccessorForTesting(schedule, E, G);
             }
             if i == 10 {
-                Schedule::AddSuccessorForTesting(&raw mut schedule, F, G);
+                Schedule::AddSuccessorForTesting(schedule, F, G);
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
             SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 7, true);
             let mut loop_: [*mut BasicBlock; 5] = [B, C, D, E, F];
             SchedulerRPOTest::CheckLoop(
@@ -1730,22 +1726,22 @@ impl SchedulerRPOTest_LoopNest1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::NewBasicBlock(&raw mut schedule);
-        let E = Schedule::NewBasicBlock(&raw mut schedule);
-        let F = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, D);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, D, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, D, E);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, E, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, E, F);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::NewBasicBlock(schedule);
+        let E = Schedule::NewBasicBlock(schedule);
+        let F = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, C);
+        Schedule::AddSuccessorForTesting(schedule, C, D);
+        Schedule::AddSuccessorForTesting(schedule, D, C);
+        Schedule::AddSuccessorForTesting(schedule, D, E);
+        Schedule::AddSuccessorForTesting(schedule, E, B);
+        Schedule::AddSuccessorForTesting(schedule, E, F);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 6, true);
         let mut loop1: [*mut BasicBlock; 4] = [B, C, D, E];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 4);
@@ -1848,27 +1844,27 @@ impl SchedulerRPOTest_LoopNest2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::NewBasicBlock(&raw mut schedule);
-        let E = Schedule::NewBasicBlock(&raw mut schedule);
-        let F = Schedule::NewBasicBlock(&raw mut schedule);
-        let G = Schedule::NewBasicBlock(&raw mut schedule);
-        let H = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, D);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, D, E);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, E, F);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, F, G);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, G, H);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, E, D);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, F, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, G, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::NewBasicBlock(schedule);
+        let E = Schedule::NewBasicBlock(schedule);
+        let F = Schedule::NewBasicBlock(schedule);
+        let G = Schedule::NewBasicBlock(schedule);
+        let H = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, C);
+        Schedule::AddSuccessorForTesting(schedule, C, D);
+        Schedule::AddSuccessorForTesting(schedule, D, E);
+        Schedule::AddSuccessorForTesting(schedule, E, F);
+        Schedule::AddSuccessorForTesting(schedule, F, G);
+        Schedule::AddSuccessorForTesting(schedule, G, H);
+        Schedule::AddSuccessorForTesting(schedule, E, D);
+        Schedule::AddSuccessorForTesting(schedule, F, C);
+        Schedule::AddSuccessorForTesting(schedule, G, B);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 8, true);
         let mut loop1: [*mut BasicBlock; 6] = [B, C, D, E, F, G];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 6);
@@ -1974,37 +1970,37 @@ impl SchedulerRPOTest_LoopFollow1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop1 = rt::guard(&raw mut loop1);
         let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop2 = rt::guard(&raw mut loop2);
-        let A = Schedule::start(&raw mut schedule);
-        let E = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+        let A = Schedule::start(schedule);
+        let E = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
         Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
+            schedule,
             SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
             SchedulerRPOTest_TestLoop::header(loop2.op_arrow()),
         );
-        Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
-                &Schedule::BasicBlockCount(&raw const schedule),
+                &Schedule::BasicBlockCount(schedule),
                 &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2135,35 +2131,35 @@ impl SchedulerRPOTest_LoopFollow2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop1 = rt::guard(&raw mut loop1);
         let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop2 = rt::guard(&raw mut loop2);
-        let A = Schedule::start(&raw mut schedule);
-        let S = Schedule::NewBasicBlock(&raw mut schedule);
-        let E = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
-        Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()), S);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, S, SchedulerRPOTest_TestLoop::header(loop2.op_arrow()));
-        Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        let A = Schedule::start(schedule);
+        let S = Schedule::NewBasicBlock(schedule);
+        let E = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+        Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()), S);
+        Schedule::AddSuccessorForTesting(schedule, S, SchedulerRPOTest_TestLoop::header(loop2.op_arrow()));
+        Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
-                &Schedule::BasicBlockCount(&raw const schedule),
+                &Schedule::BasicBlockCount(schedule),
                 &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2296,46 +2292,37 @@ impl SchedulerRPOTest_LoopFollowN_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for size in 1..5i32 {
             for exit in 0..size {
-                let mut schedule = rt::room!(Schedule);
-                Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+                rt::local!(schedule, Schedule);
+                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
                 let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
-                    &raw mut schedule,
+                    schedule,
                     size,
                 ));
                 let _loop1 = rt::guard(&raw mut loop1);
                 let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
-                    &raw mut schedule,
+                    schedule,
                     size,
                 ));
                 let _loop2 = rt::guard(&raw mut loop2);
-                let A = Schedule::start(&raw mut schedule);
-                let E = Schedule::end(&raw mut schedule);
+                let A = Schedule::start(schedule);
+                let E = Schedule::end(schedule);
+                Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
                 Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    A,
-                    SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
-                );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
+                    schedule,
                     *(*loop1.op_arrow()).nodes.offset(exit as isize),
                     SchedulerRPOTest_TestLoop::header(loop2.op_arrow()),
                 );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    *(*loop2.op_arrow()).nodes.offset(exit as isize),
-                    E,
-                );
-                let order =
-                    Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+                Schedule::AddSuccessorForTesting(schedule, *(*loop2.op_arrow()).nodes.offset(exit as isize), E);
+                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
                         &raw mut gtest_ar,
                         c"schedule.BasicBlockCount()".as_ptr(),
                         c"order->size()".as_ptr(),
-                        &Schedule::BasicBlockCount(&raw const schedule),
+                        &Schedule::BasicBlockCount(schedule),
                         &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2468,42 +2455,42 @@ impl SchedulerRPOTest_NestedLoopFollow1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop1 = rt::guard(&raw mut loop1);
         let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
             this as *mut SchedulerRPOTest,
-            &raw mut schedule,
+            schedule,
             1,
         ));
         let _loop2 = rt::guard(&raw mut loop2);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let E = Schedule::end(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let E = Schedule::end(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
         Schedule::AddSuccessorForTesting(
-            &raw mut schedule,
+            schedule,
             SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
             SchedulerRPOTest_TestLoop::header(loop2.op_arrow()),
         );
-        Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, E);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), C);
+        Schedule::AddSuccessorForTesting(schedule, C, E);
+        Schedule::AddSuccessorForTesting(schedule, C, B);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
-                &Schedule::BasicBlockCount(&raw const schedule),
+                &Schedule::BasicBlockCount(schedule),
                 &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2640,38 +2627,29 @@ impl SchedulerRPOTest_LoopBackedges1_Test {
         let size: i32 = 8;
         for i in 0..size {
             for j in 0..size {
-                let mut schedule = rt::room!(Schedule);
-                Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-                let A = Schedule::start(&raw mut schedule);
-                let E = Schedule::end(&raw mut schedule);
+                rt::local!(schedule, Schedule);
+                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+                let A = Schedule::start(schedule);
+                let E = Schedule::end(schedule);
                 let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
-                    &raw mut schedule,
+                    schedule,
                     size,
                 ));
                 let _loop1 = rt::guard(&raw mut loop1);
+                Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+                Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
                 Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    A,
-                    SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
-                );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    SchedulerRPOTest_TestLoop::last(loop1.op_arrow()),
-                    E,
-                );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
+                    schedule,
                     *(*loop1.op_arrow()).nodes.offset(i as isize),
                     SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
                 );
-                Schedule::AddSuccessorForTesting(&raw mut schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), E);
-                let order =
-                    Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+                Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), E);
+                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
                 SchedulerRPOTest::CheckRPONumbers(
                     this as *mut SchedulerRPOTest,
                     order,
-                    Schedule::BasicBlockCount(&raw const schedule),
+                    Schedule::BasicBlockCount(schedule),
                     true,
                 );
                 SchedulerRPOTest::CheckLoop(
@@ -2783,40 +2761,31 @@ impl SchedulerRPOTest_LoopOutedges1_Test {
         let size: i32 = 8;
         for i in 0..size {
             for j in 0..size {
-                let mut schedule = rt::room!(Schedule);
-                Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-                let A = Schedule::start(&raw mut schedule);
-                let D = Schedule::NewBasicBlock(&raw mut schedule);
-                let E = Schedule::end(&raw mut schedule);
+                rt::local!(schedule, Schedule);
+                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+                let A = Schedule::start(schedule);
+                let D = Schedule::NewBasicBlock(schedule);
+                let E = Schedule::end(schedule);
                 let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
-                    &raw mut schedule,
+                    schedule,
                     size,
                 ));
                 let _loop1 = rt::guard(&raw mut loop1);
+                Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+                Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
                 Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    A,
-                    SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
-                );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
-                    SchedulerRPOTest_TestLoop::last(loop1.op_arrow()),
-                    E,
-                );
-                Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
+                    schedule,
                     *(*loop1.op_arrow()).nodes.offset(i as isize),
                     SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
                 );
-                Schedule::AddSuccessorForTesting(&raw mut schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), D);
-                Schedule::AddSuccessorForTesting(&raw mut schedule, D, E);
-                let order =
-                    Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+                Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), D);
+                Schedule::AddSuccessorForTesting(schedule, D, E);
+                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
                 SchedulerRPOTest::CheckRPONumbers(
                     this as *mut SchedulerRPOTest,
                     order,
-                    Schedule::BasicBlockCount(&raw const schedule),
+                    Schedule::BasicBlockCount(schedule),
                     true,
                 );
                 SchedulerRPOTest::CheckLoop(
@@ -2927,28 +2896,28 @@ impl SchedulerRPOTest_LoopOutedges2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let size: i32 = 8;
         for _ in 0..size {
-            let mut schedule = rt::room!(Schedule);
-            Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-            let A = Schedule::start(&raw mut schedule);
-            let E = Schedule::end(&raw mut schedule);
+            rt::local!(schedule, Schedule);
+            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            let A = Schedule::start(schedule);
+            let E = Schedule::end(schedule);
             let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                 this as *mut SchedulerRPOTest,
-                &raw mut schedule,
+                schedule,
                 size,
             ));
             let _loop1 = rt::guard(&raw mut loop1);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
-            Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
+            Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+            Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
             for j in 0..size {
-                let O = Schedule::NewBasicBlock(&raw mut schedule);
-                Schedule::AddSuccessorForTesting(&raw mut schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), O);
-                Schedule::AddSuccessorForTesting(&raw mut schedule, O, E);
+                let O = Schedule::NewBasicBlock(schedule);
+                Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), O);
+                Schedule::AddSuccessorForTesting(schedule, O, E);
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
-                Schedule::BasicBlockCount(&raw const schedule),
+                Schedule::BasicBlockCount(schedule),
                 true,
             );
             SchedulerRPOTest::CheckLoop(
@@ -3058,39 +3027,38 @@ impl SchedulerRPOTest_LoopOutloops1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let size: i32 = 8;
         for _ in 0..size {
-            let mut schedule = rt::room!(Schedule);
-            Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-            let A = Schedule::start(&raw mut schedule);
-            let E = Schedule::end(&raw mut schedule);
+            rt::local!(schedule, Schedule);
+            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            let A = Schedule::start(schedule);
+            let E = Schedule::end(schedule);
             let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
                 this as *mut SchedulerRPOTest,
-                &raw mut schedule,
+                schedule,
                 size,
             ));
             let _loop1 = rt::guard(&raw mut loop1);
-            Schedule::AddSuccessorForTesting(&raw mut schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
-            Schedule::AddSuccessorForTesting(&raw mut schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
+            Schedule::AddSuccessorForTesting(schedule, A, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()));
+            Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop1.op_arrow()), E);
             let loopN = rt::operator_new(rt::array_size::<*mut SchedulerRPOTest_TestLoop>(size as usize, 0))
                 as *mut *mut SchedulerRPOTest_TestLoop;
             for j in 0..size {
-                *loopN.offset(j as isize) =
-                    SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, &raw mut schedule, 2);
+                *loopN.offset(j as isize) = SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 2);
                 Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
+                    schedule,
                     *(*loop1.op_arrow()).nodes.offset(j as isize),
                     SchedulerRPOTest_TestLoop::header(*loopN.offset(j as isize)),
                 );
                 Schedule::AddSuccessorForTesting(
-                    &raw mut schedule,
+                    schedule,
                     SchedulerRPOTest_TestLoop::last(*loopN.offset(j as isize)),
                     E,
                 );
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
-                Schedule::BasicBlockCount(&raw const schedule),
+                Schedule::BasicBlockCount(schedule),
                 true,
             );
             SchedulerRPOTest::CheckLoop(
@@ -3214,21 +3182,21 @@ impl SchedulerRPOTest_LoopMultibackedge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let A = Schedule::start(&raw mut schedule);
-        let B = Schedule::NewBasicBlock(&raw mut schedule);
-        let C = Schedule::NewBasicBlock(&raw mut schedule);
-        let D = Schedule::NewBasicBlock(&raw mut schedule);
-        let E = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, A, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, C);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, D);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, B, E);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, C, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, D, B);
-        Schedule::AddSuccessorForTesting(&raw mut schedule, E, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), &raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let A = Schedule::start(schedule);
+        let B = Schedule::NewBasicBlock(schedule);
+        let C = Schedule::NewBasicBlock(schedule);
+        let D = Schedule::NewBasicBlock(schedule);
+        let E = Schedule::NewBasicBlock(schedule);
+        Schedule::AddSuccessorForTesting(schedule, A, B);
+        Schedule::AddSuccessorForTesting(schedule, B, C);
+        Schedule::AddSuccessorForTesting(schedule, B, D);
+        Schedule::AddSuccessorForTesting(schedule, B, E);
+        Schedule::AddSuccessorForTesting(schedule, C, B);
+        Schedule::AddSuccessorForTesting(schedule, D, B);
+        Schedule::AddSuccessorForTesting(schedule, E, B);
+        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 5, true);
         let mut loop1: [*mut BasicBlock; 4] = [B, C, D, E];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 4);

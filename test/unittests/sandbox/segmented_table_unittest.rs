@@ -1226,16 +1226,16 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
             }
             vector_SegmentBase::push_back(&raw mut segments, optional_SegmentBase::op_deref(&raw mut seg));
         }
-        let mut numbers = rt::room!(set_u32);
-        set_u32::ctor(&raw mut numbers);
-        let _numbers = rt::guard(&raw mut numbers);
+        rt::local!(numbers, set_u32);
+        set_u32::ctor(numbers);
+        let _numbers = rt::guard(numbers);
         for s in
             rt::each(vector_SegmentBase::begin(&raw mut segments).__i_, vector_SegmentBase::end(&raw mut segments).__i_)
         {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        set_u32::__Cr_insert_u32_ref_1fc8e(&raw mut numbers, &mut (*s).number()).second,
+                        set_u32::__Cr_insert_u32_ref_1fc8e(numbers, &mut (*s).number()).second,
                     ),
                     expected_result: true,
                 };

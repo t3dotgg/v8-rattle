@@ -1159,9 +1159,9 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, context2);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, context2);
+            let _scope = rt::guard(scope);
             instance2 = DictionaryTemplate::NewInstance(
                 Local_DictionaryTemplate::op_arrow(&raw const tpl),
                 context2,

@@ -163,7 +163,7 @@ impl BenchmarkInstance {
 
     pub unsafe fn Setup(this: *const Self) {
         if !op_eq_void_State_ref(&raw const (*this).setup_, std::ptr::null_mut::<rt::c_void>()) {
-            rt::large!(st, State);
+            rt::local!(st, State);
             {
                 rt::temp!(t_1, string);
                 string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
@@ -187,7 +187,7 @@ impl BenchmarkInstance {
 
     pub unsafe fn Teardown(this: *const Self) {
         if !op_eq_void_State_ref(&raw const (*this).teardown_, std::ptr::null_mut::<rt::c_void>()) {
-            rt::large!(st, State);
+            rt::local!(st, State);
             {
                 rt::temp!(t_1, string);
                 string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);

@@ -409,7 +409,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     flat_hash_set_3723, flat_hash_set_Tagged_String__fe0a,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn CollectScopeTree(
     scope: *mut Scope,
@@ -742,7 +742,7 @@ impl HeapEntry {
             {
                 let edge: *mut HeapGraphEdge = *i.op_deref();
                 let mut edge_prefix: *const i8 = rt::EMPTY.as_ptr();
-                rt::large!(index, array_i8_64);
+                rt::local!(index, array_i8_64);
                 edge_name = array_i8_64::data(index);
                 match HeapGraphEdge::type_(edge) {
                     HeapGraphEdge::kContextVariable => {
@@ -1243,10 +1243,10 @@ impl HeapObjectsMap {
             garbage_collection_reason::kHeapProfiler,
             kNoGCCallbackFlags,
         );
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 Self::FindOrAddEntry(
@@ -1271,7 +1271,7 @@ impl HeapObjectsMap {
                     );
                 }
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
         }
         Self::RemoveDeadEntries(this);
         if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
@@ -1766,7 +1766,7 @@ impl V8HeapExplorer {
         }
         if IsWasmObject_InstanceType(instance_type) {
             let info = Map::wasm_type_info(HeapObject::map(object.op_arrow()).op_arrow());
-            rt::large!(sb, StringBuilder);
+            rt::local!(sb, StringBuilder);
             StringBuilder::ctor(sb);
             let _sb = rt::guard(sb);
             CanonicalTypeNamesProvider::PrintTypeName(
@@ -2314,7 +2314,7 @@ impl V8HeapExplorer {
         let _scripts = rt::guard(&raw mut scripts);
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         {
-            rt::large!(iterator, Script_Iterator_);
+            rt::local!(iterator, Script_Iterator_);
             Script_Iterator_::ctor(iterator, Self::isolate(this));
             let mut script = Script_Iterator_::Next(iterator);
             while !script.base.is_null() {
@@ -2330,7 +2330,7 @@ impl V8HeapExplorer {
         ) {
             let no_gc = DisallowGarbageCollection::new();
             {
-                rt::large_temp!(t_1, SmallVector_i32_32);
+                rt::temp!(t_1, SmallVector_i32_32);
                 HeapSnapshot::AddScriptLineEnds((*this).snapshot_, Script::id((*script).op_arrow().op_arrow()), {
                     Script::GetLineEnds(t_1.p(), (*script).op_arrow().op_arrow(), &raw const no_gc);
                     t_1.live()
@@ -2340,7 +2340,7 @@ impl V8HeapExplorer {
     }
 
     pub unsafe fn RecordScriptSources(this: *mut Self) {
-        rt::large!(iterator, Script_Iterator_);
+        rt::local!(iterator, Script_Iterator_);
         Script_Iterator_::ctor(iterator, Self::isolate(this));
         let mut script = Script_Iterator_::Next(iterator);
         while !script.base.is_null() {
@@ -2379,14 +2379,14 @@ impl V8HeapExplorer {
     }
 
     pub unsafe fn EstimateObjectsCount(this: *mut Self) -> u32 {
-        let mut it = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut it, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(it, (*this).heap_, HeapObjectIterator::kNoFiltering);
+        let _it = rt::guard(it);
         let mut objects_count: u32 = 0;
         // Avoid overflowing the objects count. In worst case, we will show the same
         // progress for a longer period of time, but we do not expect to have that
         // many objects.
-        while !CombinedHeapObjectIterator::Next(&raw mut it).is_null() && objects_count != u32::MAX {
+        while !CombinedHeapObjectIterator::Next(it).is_null() && objects_count != u32::MAX {
             objects_count = objects_count.wrapping_add(1);
         }
         objects_count
@@ -3205,9 +3205,9 @@ impl V8HeapExplorer {
         Self::ExtractElementReferences(this, js_obj, entry);
         Self::ExtractInternalReferences(this, js_obj, entry);
         let isolate = Isolate::FromHeap((*this).heap_);
-        let mut iter = rt::room!(PrototypeIterator);
+        rt::local!(iter, PrototypeIterator);
         PrototypeIterator::ctor(
-            &raw mut iter,
+            iter,
             isolate,
             Tagged_JSReceiver::new_JSObject(js_obj),
             kStartAtPrototype,
@@ -3218,7 +3218,7 @@ impl V8HeapExplorer {
             this,
             entry,
             Tagged_Name::new_ReadOnly_InternalizedString(roots.proto_string()),
-            Tagged_Object::new_TaggedImpl_1_usize(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(PrototypeIterator::GetCurrent_JSPrototype(iter).base.base),
             std::ptr::null::<i8>(),
             -1,
         );
@@ -4839,10 +4839,10 @@ impl V8HeapExplorer {
         UnoptimizedCompileFlags::set_allow_heap_allocation(&raw mut flags, false);
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, Self::isolate(this));
         let _reusable_state = rt::guard(reusable_state);
-        rt::large!(info, ParseInfo);
+        rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, Self::isolate(this), flags, &raw mut compile_state, reusable_state);
         let _info = rt::guard(info);
         if ParseProgram(info, script_handle, Self::isolate(this), ReportStatisticsMode::new(false)) {
@@ -5345,14 +5345,14 @@ impl V8HeapExplorer {
         if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
             let mut reloc_index: i32 = 0;
             {
-                let mut it = rt::room!(RelocIterator);
+                rt::local!(it, RelocIterator);
                 RelocIterator::ctor_Tagged_InstructionStream(
-                    &raw mut it,
+                    it,
                     istream,
                     InstructionStream_BodyDescriptor::kRelocModeMask,
                 );
-                while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
-                    let rinfo = RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base);
+                while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+                    let rinfo = RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo);
                     if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(rinfo)) {
                         let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
                         Self::SetHiddenReference(
@@ -5387,7 +5387,7 @@ impl V8HeapExplorer {
                             reloc_index = reloc_index.wrapping_add(1);
                         }
                     }
-                    RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+                    RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
                 }
             }
         }
@@ -5655,7 +5655,7 @@ impl V8HeapExplorer {
 
     pub unsafe fn ExtractNumberReference(this: *mut Self, entry: *mut HeapEntry, number: Tagged_Object) {
         // Must be large enough to fit any double, int, or size_t.
-        rt::large!(arr, [i8; 32]);
+        rt::local!(arr, [i8; 32]);
         let buffer = ArrayVector_i8_32(arr);
         let mut string = string_view::__Cr_new_41bb1();
         if IsSmi_Tagged_Object(number) {
@@ -6220,7 +6220,7 @@ impl V8HeapExplorer {
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             {
-                rt::large!(sb, StringBuilder);
+                rt::local!(sb, StringBuilder);
                 StringBuilder::ctor(sb);
                 let _sb = rt::guard(sb);
                 CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
@@ -6269,7 +6269,7 @@ impl V8HeapExplorer {
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             {
-                rt::large!(sb, StringBuilder);
+                rt::local!(sb, StringBuilder);
                 StringBuilder::ctor(sb);
                 let _sb = rt::guard(sb);
                 CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
@@ -6618,12 +6618,12 @@ impl V8HeapExplorer {
             &raw mut extractor as *mut RootVisitor,
         );
         let mut interrupted: bool = false;
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
         // Heap iteration need not be finished but progress reporting may depend on
         // it being finished.
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 if interrupted {
@@ -6657,7 +6657,7 @@ impl V8HeapExplorer {
                     interrupted = true;
                 }
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
             HeapSnapshotGenerator::ProgressStep((*this).progress_ as *mut HeapSnapshotGenerator);
         }
         (*this).generator_ = std::ptr::null_mut::<HeapSnapshotGenerator>();
@@ -7342,7 +7342,7 @@ impl V8HeapExplorer {
         let _native_context_tags = rt::guard(ret);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut enumerator: NativeContextEnumerator = {
-            rt::large_temp!(t_1, __Cr_function_fn_15083);
+            rt::temp!(t_1, __Cr_function_fn_15083);
             __Cr_function_fn_15083::ctor_Lambda_void(
                 t_1.p(),
                 V8HeapExplorer_CollectTemporaryNativeContextTags_Lambda {
@@ -8226,27 +8226,27 @@ impl HeapSnapshotGenerator {
         let mut timer = ElapsedTimer::new();
         ElapsedTimer::Start(&raw mut timer);
         let isolate = Heap::isolate((*this).heap_);
-        let mut scope = rt::room!(SafepointScope);
+        rt::local!(scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut scope,
+            scope,
             isolate,
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _scope = rt::guard(&raw mut scope);
-        let mut temporary_native_context_tags = rt::room!(vector_pair_Global_Context_const_i8_ptr);
+        let _scope = rt::guard(scope);
+        rt::local!(temporary_native_context_tags, vector_pair_Global_Context_const_i8_ptr);
         V8HeapExplorer::CollectTemporaryNativeContextTags(
-            &raw mut temporary_native_context_tags,
+            temporary_native_context_tags,
             &raw mut (*this).v8_heap_explorer_,
         );
-        let _temporary_native_context_tags = rt::guard(&raw mut temporary_native_context_tags);
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        let _temporary_native_context_tags = rt::guard(temporary_native_context_tags);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             (*this).heap_,
             embedder_stack_state_origin::kImplicitThroughTask,
             (*this).stack_state_,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         Heap::CollectAllAvailableGarbage((*this).heap_, garbage_collection_reason::kHeapProfiler);
         Heap::CompleteSweepingFull((*this).heap_, complete_sweeping_reason::kHeapSnapshot);
         // No allocation that could trigger GC from here onwards. We cannot use a
@@ -8254,10 +8254,7 @@ impl HeapSnapshotGenerator {
         // snapshot creation enters a safepoint as well. However, in practice we
         // already enter a safepoint above so that should never trigger a GC.
         let _null_context_scope = rt::scoped(NullContextForSnapshotScope::new(isolate));
-        V8HeapExplorer::MakeNativeContextTagMap(
-            &raw mut (*this).v8_heap_explorer_,
-            &raw mut temporary_native_context_tags,
-        );
+        V8HeapExplorer::MakeNativeContextTagMap(&raw mut (*this).v8_heap_explorer_, temporary_native_context_tags);
         Self::InitProgressCounter(this);
         HeapSnapshot::AddSyntheticRootEntries((*this).snapshot_);
         V8HeapExplorer::PopulateLineEnds(&raw mut (*this).v8_heap_explorer_);
@@ -8283,28 +8280,25 @@ impl HeapSnapshotGenerator {
 
     pub unsafe fn GenerateSnapshotAfterGC(this: *mut Self) -> bool {
         // Same as above, but no allocations, no GC run, and no progress report.
-        let mut scope = rt::room!(SafepointScope);
+        rt::local!(scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut scope,
+            scope,
             Heap::isolate((*this).heap_),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         // There is short gap between leaving the GC's safepoint and entering the
         // snapshot's safepoint above. It is necessary to not only complete sweeping,
         // but also ensure that linear allocation areas are iterable.
         Heap::MakeHeapIterable((*this).heap_, complete_sweeping_reason::kHeapSnapshot);
-        let mut temporary_native_context_tags = rt::room!(vector_pair_Global_Context_const_i8_ptr);
+        rt::local!(temporary_native_context_tags, vector_pair_Global_Context_const_i8_ptr);
         V8HeapExplorer::CollectTemporaryNativeContextTags(
-            &raw mut temporary_native_context_tags,
+            temporary_native_context_tags,
             &raw mut (*this).v8_heap_explorer_,
         );
-        let _temporary_native_context_tags = rt::guard(&raw mut temporary_native_context_tags);
+        let _temporary_native_context_tags = rt::guard(temporary_native_context_tags);
         let _null_context_scope = rt::scoped(NullContextForSnapshotScope::new(Heap::isolate((*this).heap_)));
-        V8HeapExplorer::MakeNativeContextTagMap(
-            &raw mut (*this).v8_heap_explorer_,
-            &raw mut temporary_native_context_tags,
-        );
+        V8HeapExplorer::MakeNativeContextTagMap(&raw mut (*this).v8_heap_explorer_, temporary_native_context_tags);
         HeapSnapshot::AddSyntheticRootEntries((*this).snapshot_);
         V8HeapExplorer::PopulateLineEnds(&raw mut (*this).v8_heap_explorer_);
         V8HeapExplorer::RecordScriptSources(&raw mut (*this).v8_heap_explorer_);

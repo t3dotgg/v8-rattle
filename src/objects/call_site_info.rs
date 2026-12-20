@@ -669,11 +669,11 @@ impl CallSiteInfo {
                 SourceLocation::CurrentIfDebug(),
             ));
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        AppendEvalOrigin(isolate, script, &raw mut builder);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        AppendEvalOrigin(isolate, script, builder);
         MaybeDirectHandle_PrimitiveHeapObject::new_String__MaybeDirectHandle_String_(IncrementalStringBuilder::Finish(
-            &raw mut builder,
+            builder,
             kThrowOnError,
         ))
     }
@@ -962,11 +962,11 @@ pub unsafe fn InferMethodName(
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let mut name = Tagged_PrimitiveHeapObject::new_ReadOnly_Undefined(roots.undefined_value());
     {
-        let mut it = rt::room!(PrototypeIterator);
-        PrototypeIterator::ctor(&raw mut it, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
-        'outer: while !PrototypeIterator::IsAtEnd(&raw const it) {
+        rt::local!(it, PrototypeIterator);
+        PrototypeIterator::ctor(it, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
+        'outer: while !PrototypeIterator::IsAtEnd(it) {
             'next: {
-                let current = PrototypeIterator::GetCurrent_JSPrototype(&raw const it);
+                let current = PrototypeIterator::GetCurrent_JSPrototype(it);
                 if IsWasmObject_Tagged_HeapObject(current.base) {
                     break 'next;
                 }
@@ -998,7 +998,7 @@ pub unsafe fn InferMethodName(
                     );
                 }
             }
-            PrototypeIterator::Advance(&raw mut it);
+            PrototypeIterator::Advance(it);
         }
     }
     if IsUndefined_Tagged_HeapObject(name.base) {
@@ -1091,29 +1091,25 @@ impl CallSiteInfo {
             }
         }
         if String_::length(name.op_arrow().op_arrow()) != 0 {
-            let mut key = rt::room!(PropertyKey);
-            PropertyKey::ctor_Handle(
-                &raw mut key,
-                isolate,
-                Cast_Name_String__Handle(name, SourceLocation::CurrentIfDebug()),
-            );
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(key, PropertyKey);
+            PropertyKey::ctor_Handle(key, isolate, Cast_Name_String__Handle(name, SourceLocation::CurrentIfDebug()));
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                &raw mut it,
+                it,
                 isolate,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
-                key,
+                *key,
                 LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
             );
-            if LookupIterator::state(&raw const it) == LookupIterator::DATA {
-                if LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true))
+            if LookupIterator::state(it) == LookupIterator::DATA {
+                if LookupIterator::GetDataValue(it, AllowAllocation::new(true))
                     .base
                     .is_identical_to_JSFunction(function)
                 {
                     return DirectHandle_Object::new_String_(name);
                 }
-            } else if LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR {
-                let accessors = LookupIterator::GetAccessors(&raw const it);
+            } else if LookupIterator::state(it) == LookupIterator::ACCESSOR {
+                let accessors = LookupIterator::GetAccessors(it);
                 if IsAccessorPair(accessors.op_deref()) {
                     let pair = Cast_AccessorPair_Object_DirectHandle(accessors, SourceLocation::CurrentIfDebug());
                     if AccessorPair::getter(pair.op_arrow().op_arrow().op_arrow())
@@ -1228,9 +1224,9 @@ impl CallSiteInfo {
                 isolate,
             );
             {
-                let mut t_1 = rt::room!(MessageLocation);
-                MessageLocation::ctor_Handle_Script_i32_i32(&raw mut t_1, script, pos, pos.wrapping_add(1));
-                *location = t_1;
+                rt::local!(t_1, MessageLocation);
+                MessageLocation::ctor_Handle_Script_i32_i32(t_1, script, pos, pos.wrapping_add(1));
+                *location = *t_1;
             }
             return true;
         }
@@ -1262,27 +1258,22 @@ impl CallSiteInfo {
         {
             let pos = Self::GetSourcePosition(info);
             {
-                let mut t_2 = rt::room!(MessageLocation);
+                rt::local!(t_2, MessageLocation);
                 MessageLocation::ctor_Handle_Script_i32_i32_Handle_SharedFunctionInfo(
-                    &raw mut t_2,
+                    t_2,
                     script,
                     pos,
                     pos.wrapping_add(1),
                     shared,
                 );
-                *location = t_2;
+                *location = *t_2;
             }
         } else {
             let code_offset = Self::code_offset_or_source_position(info.op_arrow().op_arrow().op_arrow());
             {
-                let mut t_3 = rt::room!(MessageLocation);
-                MessageLocation::ctor_Handle_Script_Handle_SharedFunctionInfo_i32(
-                    &raw mut t_3,
-                    script,
-                    shared,
-                    code_offset,
-                );
-                *location = t_3;
+                rt::local!(t_3, MessageLocation);
+                MessageLocation::ctor_Handle_Script_Handle_SharedFunctionInfo_i32(t_3, script, shared, code_offset);
+                *location = *t_3;
             }
         }
         true
@@ -1423,34 +1414,34 @@ pub unsafe fn StringEndsWithMethodName(
     if String_::Equals_Isolate_ptr(isolate, subject, pattern) {
         return true;
     }
-    let mut subject_reader = rt::room!(FlatStringReader);
+    rt::local!(subject_reader, FlatStringReader);
     FlatStringReader::ctor(
-        &raw mut subject_reader,
+        subject_reader,
         isolate,
         String_::Flatten_String__DirectHandle(isolate, subject, allocation_type::kYoung),
     );
-    let _subject_reader = rt::guard(&raw mut subject_reader);
-    let mut pattern_reader = rt::room!(FlatStringReader);
+    let _subject_reader = rt::guard(subject_reader);
+    rt::local!(pattern_reader, FlatStringReader);
     FlatStringReader::ctor(
-        &raw mut pattern_reader,
+        pattern_reader,
         isolate,
         String_::Flatten_String__DirectHandle(isolate, pattern, allocation_type::kYoung),
     );
-    let _pattern_reader = rt::guard(&raw mut pattern_reader);
-    let mut pattern_index = FlatStringReader::length(&raw const pattern_reader).wrapping_sub(1) as i32;
-    let mut subject_index = FlatStringReader::length(&raw const subject_reader).wrapping_sub(1) as i32;
+    let _pattern_reader = rt::guard(pattern_reader);
+    let mut pattern_index = FlatStringReader::length(pattern_reader).wrapping_sub(1) as i32;
+    let mut subject_index = FlatStringReader::length(subject_reader).wrapping_sub(1) as i32;
     // Iterate over len + 1.
     let mut i: u32 = 0;
-    while i <= FlatStringReader::length(&raw const pattern_reader) {
+    while i <= FlatStringReader::length(pattern_reader) {
         if subject_index < 0 {
             return false;
         }
-        let subject_char = FlatStringReader::Get(&raw const subject_reader, subject_index as u32);
-        if i == FlatStringReader::length(&raw const pattern_reader) {
+        let subject_char = FlatStringReader::Get(subject_reader, subject_index as u32);
+        if i == FlatStringReader::length(pattern_reader) {
             if subject_char != b'.' as u32 && subject_char != b' ' as u32 {
                 return false;
             }
-        } else if subject_char != FlatStringReader::Get(&raw const pattern_reader, pattern_index as u32) {
+        } else if subject_char != FlatStringReader::Get(pattern_reader, pattern_index as u32) {
             return false;
         }
         pattern_index = pattern_index.wrapping_sub(1);
@@ -1606,7 +1597,7 @@ pub unsafe fn SerializeWasmStackFrame(
     IncrementalStringBuilder::AppendCStringLiteral_15(builder, c"wasm-function[".as_ptr() as *const [i8; 15]);
     IncrementalStringBuilder::AppendInt(builder, wasm_func_index);
     IncrementalStringBuilder::AppendCStringLiteral_3(builder, c"]:".as_ptr() as *const [i8; 3]);
-    rt::large!(buffer, [i8; 16]);
+    rt::local!(buffer, [i8; 16]);
     SNPrintF(
         span_i8::new_Vector_i8(ArrayVector_i8_16(buffer)),
         c"0x%x".as_ptr(),
@@ -1651,10 +1642,10 @@ pub unsafe fn SerializeCallSiteInfo(
     frame: DirectHandle_CallSiteInfo,
     should_throw: ShouldThrow,
 ) -> MaybeDirectHandle_String_ {
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    SerializeCallSiteInfo_IncrementalStringBuilder_ptr(isolate, frame, &raw mut builder);
-    IncrementalStringBuilder::Finish(&raw mut builder, should_throw)
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    SerializeCallSiteInfo_IncrementalStringBuilder_ptr(isolate, frame, builder);
+    IncrementalStringBuilder::Finish(builder, should_throw)
 }
 
 #[repr(C)]

@@ -170,12 +170,12 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
     }
     // Since m_final is in [1, 2) with lsb = 2^-127, its leading bit is already
     // at bit 127, so r is normalized with exponent = hi - 127:
-    let mut r = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut r);
-    r.sign = Sign::POS;
-    r.exponent = hi.wrapping_sub(127);
-    r.mantissa = BigInt_128_0::new(m_final.base.val);
-    r
+    rt::local!(r, DyadicFloat_128);
+    DyadicFloat_128::ctor(r);
+    (*r).sign = Sign::POS;
+    (*r).exponent = hi.wrapping_sub(127);
+    (*r).mantissa = BigInt_128_0::new(m_final.base.val);
+    *r
 }
 
 #[inline(never)]
@@ -184,9 +184,9 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
     let exp_x: i32 = xbits.base.get_exponent();
     // Normalize |x|'s 53-bit mantissa to [2^63, 2^64):
     let mant_x = ((xbits.base.get_mantissa() as u64 | (1 << 52)) << 11) as usize;
-    let mut z = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor(&raw mut z);
-    z.sign = xbits.base.base.base.sign();
+    rt::local!(z, DyadicFloat_128);
+    DyadicFloat_128::ctor(z);
+    (*z).sign = xbits.base.base.base.sign();
     let mut w0: usize = 0;
     if !log2_base.is_null() {
         // 1-limb x 3-limb product:
@@ -200,24 +200,24 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
         };
         // Extract the top 192 bits (p.val[3], p.val[2], p.val[1]) as
         // (z.mantissa, w0):
-        z.exponent = exp_x.wrapping_add((*log2_base).base_exp).wrapping_sub(126);
+        (*z).exponent = exp_x.wrapping_add((*log2_base).base_exp).wrapping_sub(126);
         {
             let mut t_2 = rt::room!(BigInt_128_0);
             let t_3: [usize; 2] =
                 [*array_usize_4::op_index(&raw mut p.val, 2), *array_usize_4::op_index(&raw mut p.val, 3)];
             BigInt_128_0::ctor_2(&raw mut t_2, &raw const t_3);
-            z.mantissa = t_2;
+            (*z).mantissa = t_2;
         }
         w0 = *array_usize_4::op_index(&raw mut p.val, 1);
     } else {
         // For b = 2, log2(b) = 1, so z = x directly:
-        z.exponent = exp_x.wrapping_sub(127);
+        (*z).exponent = exp_x.wrapping_sub(127);
         {
             let mut t_4 = rt::room!(BigInt_128_0);
             let t_5: [usize; 2] = [0, mant_x];
             BigInt_128_0::ctor_2(&raw mut t_4, &raw const t_5);
-            z.mantissa = t_4;
+            (*z).mantissa = t_4;
         }
     }
-    DyadicFloat_128::to_f64_f64_void(&exp2_df128(&raw const z, w0))
+    DyadicFloat_128::to_f64_f64_void(&exp2_df128(z, w0))
 }

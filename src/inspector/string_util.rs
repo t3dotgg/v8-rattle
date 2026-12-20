@@ -62,10 +62,10 @@ impl Binary {
             String16::ctor(ret);
             return;
         }
-        let mut result = rt::room!(u16string);
-        u16string::ctor(&raw mut result);
-        let _result = rt::guard(&raw mut result);
-        u16string::reserve(&raw mut result, 4usize.wrapping_mul((*this).size().wrapping_add(2) / 3));
+        rt::local!(result, u16string);
+        u16string::ctor(result);
+        let _result = rt::guard(result);
+        u16string::reserve(result, 4usize.wrapping_mul((*this).size().wrapping_add(2) / 3));
         let mut last: u8 = 0;
         let mut n: usize = 0;
         while n < (*this).size() {
@@ -73,20 +73,20 @@ impl Binary {
                 *vector_u8::op_index((*this).bytes_.op_deref(), n),
                 2usize.wrapping_add(2usize.wrapping_mul(n % 3)) as u8,
             );
-            u16string::push_back(&raw mut result, *table.offset((split.first | last) as isize) as u16);
+            u16string::push_back(result, *table.offset((split.first | last) as isize) as u16);
             n = n.wrapping_add(1);
             if n < (*this).size() && n % 3 == 0 {
-                u16string::push_back(&raw mut result, *table.offset(split.second as isize) as u16);
+                u16string::push_back(result, *table.offset(split.second as isize) as u16);
                 last = 0;
             } else {
                 last = split.second;
             }
         }
-        u16string::push_back(&raw mut result, *table.offset(last as isize) as u16);
-        while u16string::size(&raw const result) % 4 > 0 {
-            u16string::push_back(&raw mut result, b'=' as u16);
+        u16string::push_back(result, *table.offset(last as isize) as u16);
+        while u16string::size(result) % 4 > 0 {
+            u16string::push_back(result, b'=' as u16);
         }
-        String16::v8_inspector_ctor_u16string_ref_a15d9(ret, &raw mut result);
+        String16::v8_inspector_ctor_u16string_ref_a15d9(ret, result);
     }
 
     // static
@@ -523,11 +523,11 @@ pub unsafe fn StringBufferFrom_vector_u8(str_: *mut vector_u8) -> unique_ptr_Str
 }
 
 pub unsafe fn stackTraceIdToString(ret: *mut String16, id: usize) {
-    let mut builder = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut builder);
-    let _builder = rt::guard(&raw mut builder);
-    String16Builder::appendNumber_usize(&raw mut builder, id);
-    String16Builder::toString(ret, &raw mut builder);
+    rt::local!(builder, String16Builder);
+    String16Builder::ctor(builder);
+    let _builder = rt::guard(builder);
+    String16Builder::appendNumber_usize(builder, id);
+    String16Builder::toString(ret, builder);
 }
 
 impl ProtocolTypeTraits_String16 {

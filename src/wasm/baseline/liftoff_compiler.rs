@@ -335,7 +335,7 @@ use crate::src::zone::zone_containers::{
     IntVector, SmallZoneVector_LiftoffVarState_16, ZoneMap_u32_MovableLabel, ZoneVector_OutOfLineCode_ptr,
     ZoneVector_TrappingInstructionData, internal_ZoneVector_Entry_7bd54, internal_ZoneVector_HandlerInfo_976cd,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub const kRegister: LiftoffVarState_Location = LiftoffVarState::kRegister;
 
@@ -1734,7 +1734,7 @@ impl LiftoffCompiler {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
-        rt::large!(buffer, array_i8_128);
+        rt::local!(buffer, array_i8_128);
         SNPrintF(span_i8::new_i8_128(buffer), c"%s %s".as_ptr(), rt::va!(name(kind), context));
         Self::unsupported(this, decoder, bailout_reason, array_i8_128::data(buffer));
         false
@@ -1744,7 +1744,7 @@ impl LiftoffCompiler {
     pub unsafe fn StartFunction(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler) {
         if FlagValues::trace_liftoff.to_bool() && !FlagValues::trace_wasm_decoder.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_48608(
                     t_1.live(),
@@ -2347,18 +2347,18 @@ impl LiftoffCompiler {
         );
         LiftoffAssembler::CallBuiltin(&raw mut (*this).asm_, builtin);
         let pc_offset_after_call = AssemblerBase::pc_offset_for_safepoint(&raw const (*this).asm_.base.base);
-        let mut safepoint = rt::room!(SafepointTableBuilder_Safepoint);
+        rt::local!(safepoint, SafepointTableBuilder_Safepoint);
         SafepointTableBuilder::DefineSafepoint(
-            &raw mut safepoint,
+            safepoint,
             &raw mut (*this).safepoint_table_builder_,
             &raw mut (*this).asm_ as *mut Assembler,
             0,
         );
-        let _safepoint = rt::guard(&raw mut safepoint);
+        let _safepoint = rt::guard(safepoint);
         if !(*ool).safepoint_info.is_null() {
             let range_2: *mut IntVector = &raw mut (*(*ool).safepoint_info).slots;
             for index in rt::values(IntVector::begin(range_2), IntVector::end(range_2)) {
-                SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(&raw mut safepoint, index);
+                SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(safepoint, index);
             }
             // Debug traps use a builtin that saves all registers in a
             // WasmDebugBreakFrame. We must record which of these registers are tagged
@@ -2371,7 +2371,7 @@ impl LiftoffCompiler {
                 let end_3: RegListBase_Register_Iterator_ = range_3.end();
                 while RegListBase_Register_Iterator_::op_ne(&raw mut begin_3, end_3) {
                     let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_3);
-                    SafepointTableBuilder_Safepoint::DefineTaggedRegister(&raw mut safepoint, reg.base.code() as i32);
+                    SafepointTableBuilder_Safepoint::DefineTaggedRegister(safepoint, reg.base.code() as i32);
                     RegListBase_Register_Iterator_::op_inc(&raw mut begin_3);
                 }
             }
@@ -2385,7 +2385,7 @@ impl LiftoffCompiler {
             let index: i32 = (total_frame_size / kSystemPointerSize).wrapping_add(2);
             LiftoffAssembler::RecordSpillsInSafepoint(
                 &raw mut (*this).asm_,
-                &raw mut safepoint,
+                safepoint,
                 (*ool).regs_to_save,
                 (*(*ool).safepoint_info).spills,
                 index,
@@ -3021,9 +3021,9 @@ impl LiftoffCompiler {
                 false,
             );
             {
-                rt::large!(initial_state, LiftoffAssembler_CacheState);
+                rt::local!(initial_state, LiftoffAssembler_CacheState);
                 LiftoffAssembler_CacheState::ctor(initial_state, (*this).zone_);
-                rt::large!(end_state, LiftoffAssembler_CacheState);
+                rt::local!(end_state, LiftoffAssembler_CacheState);
                 LiftoffAssembler_CacheState::ctor(end_state, (*this).zone_);
                 let mut js_exception = Label::new();
                 let mut done = Label::new();
@@ -3174,7 +3174,7 @@ impl LiftoffCompiler {
                     );
                 } else {
                     {
-                        rt::large!(t_1, LiftoffAssembler_CacheState);
+                        rt::local!(t_1, LiftoffAssembler_CacheState);
                         LiftoffAssembler::MergeIntoNewState(
                             t_1,
                             &raw mut (*this).asm_,
@@ -3345,9 +3345,9 @@ impl LiftoffCompiler {
                 false,
             );
             {
-                rt::large!(initial_state, LiftoffAssembler_CacheState);
+                rt::local!(initial_state, LiftoffAssembler_CacheState);
                 LiftoffAssembler_CacheState::ctor(initial_state, (*this).zone_);
-                rt::large!(end_state, LiftoffAssembler_CacheState);
+                rt::local!(end_state, LiftoffAssembler_CacheState);
                 LiftoffAssembler_CacheState::ctor(end_state, (*this).zone_);
                 let mut js_exception = Label::new();
                 let mut done = Label::new();
@@ -3757,7 +3757,7 @@ impl LiftoffCompiler {
             );
         } else {
             {
-                rt::large!(t_1, LiftoffAssembler_CacheState);
+                rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
                     t_1,
                     &raw mut (*this).asm_,
@@ -3797,7 +3797,7 @@ impl LiftoffCompiler {
             );
         } else if ControlBase_2dd8::reachable(c as *const ControlBase_2dd8) {
             {
-                rt::large!(t_1, LiftoffAssembler_CacheState);
+                rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
                     t_1,
                     &raw mut (*this).asm_,
@@ -9440,7 +9440,7 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             );
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_isize(v_1, value);
                 *v_1
             });
@@ -9476,7 +9476,7 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             );
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_f64(v_1, value);
                 *v_1
             });
@@ -9692,7 +9692,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn ReturnImpl(this: *mut Self, mut decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler) {
-        rt::large!(trace_exit, optional_TraceFunctionExit);
+        rt::local!(trace_exit, optional_TraceFunctionExit);
         optional_TraceFunctionExit::ctor(trace_exit);
         let _trace_exit = rt::guard(trace_exit);
         if (*v8_flags.p()).trace_wasm.to_bool() {
@@ -10513,7 +10513,7 @@ impl LiftoffCompiler {
             );
         } else {
             {
-                rt::large!(t_1, LiftoffAssembler_CacheState);
+                rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
                     t_1,
                     &raw mut (*this).asm_,
@@ -10537,7 +10537,7 @@ impl LiftoffCompiler {
         let num_returns = FunctionSig::return_count((*decoder).base.sig_) as u32;
         if (*this).return_label_.is_unused() {
             {
-                rt::large!(t_1, LiftoffAssembler_CacheState);
+                rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
                     t_1,
                     &raw mut (*this).asm_,
@@ -10685,9 +10685,9 @@ impl LiftoffCompiler {
             LiftoffAssembler::kIncludeLocals,
         );
         let mut table_iterator = BranchTableIterator_NoValidationTag::new(decoder as *mut Decoder, imm);
-        let mut br_targets = rt::room!(ZoneMap_u32_MovableLabel);
-        ZoneMap_u32_MovableLabel::ctor(&raw mut br_targets, (*this).zone_);
-        let _br_targets = rt::guard(&raw mut br_targets);
+        rt::local!(br_targets, ZoneMap_u32_MovableLabel);
+        ZoneMap_u32_MovableLabel::ctor(br_targets, (*this).zone_);
+        let _br_targets = rt::guard(br_targets);
         if (*imm).table_count > 0 {
             let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
             let mut case_default = Label::new();
@@ -10706,7 +10706,7 @@ impl LiftoffCompiler {
                 0,
                 (*imm).table_count,
                 &raw mut table_iterator,
-                &raw mut br_targets,
+                br_targets,
                 &raw const frozen,
             );
             Assembler::bind(&raw mut (*this).asm_.base, &raw mut case_default);
@@ -10720,7 +10720,7 @@ impl LiftoffCompiler {
             this,
             decoder,
             BranchTableIterator_NoValidationTag::next(&raw mut table_iterator),
-            &raw mut br_targets,
+            br_targets,
         );
     }
 
@@ -10735,7 +10735,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*c).label_state);
             } else {
                 {
-                    rt::large!(t_1, LiftoffAssembler_CacheState);
+                    rt::local!(t_1, LiftoffAssembler_CacheState);
                     LiftoffAssembler::MergeIntoNewState(
                         t_1,
                         &raw mut (*this).asm_,
@@ -11059,7 +11059,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, data, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_u32(v_1, global_index);
             *v_1
         });
@@ -11076,7 +11076,7 @@ impl LiftoffCompiler {
             false,
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, data, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, if is_store { 1 } else { 0 });
             *v_2
         });
@@ -11133,7 +11133,7 @@ impl LiftoffCompiler {
             vector_WasmMemory::op_index_const(&raw const (*(*(*this).env_).module).memories, mem_index as usize);
         if WasmMemory::is_memory64(memory) && !kNeedI64RegPair {
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, effective_offset, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_usize(v_1, offset);
                 *v_1
             });
@@ -11147,7 +11147,7 @@ impl LiftoffCompiler {
             }
         } else {
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, effective_offset, {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_u32(v_2, offset as u32);
                 *v_2
             });
@@ -11196,7 +11196,7 @@ impl LiftoffCompiler {
             false,
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, data, {
-            rt::large!(v_3, WasmValue);
+            rt::local!(v_3, WasmValue);
             WasmValue::ctor_u32(v_3, mem_index);
             *v_3
         });
@@ -11213,7 +11213,7 @@ impl LiftoffCompiler {
             false,
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, data, {
-            rt::large!(v_4, WasmValue);
+            rt::local!(v_4, WasmValue);
             WasmValue::ctor_i32(v_4, if is_store { 1 } else { 0 });
             *v_4
         });
@@ -11230,7 +11230,7 @@ impl LiftoffCompiler {
             false,
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, data, {
-            rt::large!(v_5, WasmValue);
+            rt::local!(v_5, WasmValue);
             WasmValue::ctor_i32(v_5, rep as i32);
             *v_5
         });
@@ -11917,7 +11917,7 @@ impl LiftoffCompiler {
                 LiftoffRegList::new_LiftoffRegister(mem_size),
             );
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, high_word, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_u32(v_1, 0);
                 *v_1
             });
@@ -11959,7 +11959,7 @@ impl LiftoffCompiler {
         let mut done = Label::new();
         if WasmMemory::is_memory64((*imm).memory) {
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_i32(v_1, -1);
                 *v_1
             });
@@ -12000,7 +12000,7 @@ impl LiftoffCompiler {
         // avoid overwriting it.
         let mem_index_param_reg = StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor::GetRegisterParameter(0);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, LiftoffRegister::new_Register(mem_index_param_reg), {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_u32(v_2, (*imm).base.index);
             *v_2
         });
@@ -16356,7 +16356,7 @@ impl LiftoffCompiler {
             },
             LiftoffRegList::new(),
         );
-        rt::large!(shuffle, [u8; 16]);
+        rt::local!(shuffle, [u8; 16]);
         rt::memcpy_inline(
             shuffle as *mut rt::c_void,
             &raw const (*imm).value as *const rt::c_void,
@@ -16745,7 +16745,7 @@ impl LiftoffCompiler {
             );
         } else {
             {
-                rt::large!(t_1, LiftoffAssembler_CacheState);
+                rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
                     t_1,
                     &raw mut (*this).asm_,
@@ -18907,8 +18907,8 @@ impl LiftoffCompiler {
         let expected_kind: ValueKind = if kind == kI32 { kI32 } else { kRef };
         // Null check happens within the builtin.
         {
-            rt::large!(t_6, FixedSizeSignature_ValueKind_0_5);
-            rt::large!(t_5, FixedSizeSignature_ValueKind_1_5);
+            rt::local!(t_6, FixedSizeSignature_ValueKind_0_5);
+            rt::local!(t_5, FixedSizeSignature_ValueKind_1_5);
             FixedSizeSignature_ValueKind::Params_ValueKind_2bf9(t_6, kRef, kI32, expected_kind, kRef, kRef);
             FixedSizeSignature_ValueKind_0_5::Returns_ValueKind(t_5, t_6, kI32);
             Self::CallBuiltin(
@@ -19042,8 +19042,8 @@ impl LiftoffCompiler {
         let expected_kind: ValueKind = if kind == kI32 { kI32 } else { kRef };
         // Waitqueue null check happens within the builtin.
         {
-            rt::large!(t_6, FixedSizeSignature_ValueKind_0_5);
-            rt::large!(t_5, FixedSizeSignature_ValueKind_1_5);
+            rt::local!(t_6, FixedSizeSignature_ValueKind_0_5);
+            rt::local!(t_5, FixedSizeSignature_ValueKind_1_5);
             FixedSizeSignature_ValueKind::Params_ValueKind_2bf9(t_6, kRef, kI32, expected_kind, kRef, kRef);
             FixedSizeSignature_ValueKind_0_5::Returns_ValueKind(t_5, t_6, kI32);
             Self::CallBuiltin(
@@ -19810,7 +19810,7 @@ impl LiftoffCompiler {
     pub unsafe fn LoadSmi(this: *mut Self, reg: LiftoffRegister, value: i32) {
         let smi_value: usize = Smi::FromInt(value).base.ptr();
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, smi_value as i32);
             *v_1
         });
@@ -19848,7 +19848,7 @@ impl LiftoffCompiler {
         // Trap if any bit in high word was set.
         Self::CheckHighWordEmptyForTableType(this, decoder, index_high_word, &raw mut pinned);
         {
-            rt::large!(t_1, FixedSizeSignature_ValueKind_0_5);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_0_5);
             FixedSizeSignature_ValueKind::Params_ValueKind_2bf9(t_1, kIntPtrKind, kI32, kI32, kSmiKind, kSmiKind);
             Self::CallBuiltin(
                 this,
@@ -19888,7 +19888,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, seg_index, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(
                 v_1,
                 TaggedArrayBase_FixedArray_Object::OffsetOfElementAt((*imm).index as i32).wrapping_sub(kHeapObjectTag),
@@ -19939,7 +19939,7 @@ impl LiftoffCompiler {
         // Trap if any bit in the combined high words was set.
         Self::CheckHighWordEmptyForTableType(this, decoder, index_high_word, &raw mut pinned);
         {
-            rt::large!(t_1, FixedSizeSignature_ValueKind_0_5);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_0_5);
             FixedSizeSignature_ValueKind::Params_ValueKind_2bf9(
                 t_1,
                 kIntPtrKind,
@@ -20670,7 +20670,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, index, {
-            rt::large!(v_3, WasmValue);
+            rt::local!(v_3, WasmValue);
             WasmValue::ctor_i32(v_3, 0);
             *v_3
         });
@@ -21083,7 +21083,7 @@ impl LiftoffCompiler {
         // GenerateCCallWithStackBuffer. Remove runtime function and builtin in
         // wasm.tq.
         {
-            rt::large!(t_1, FixedSizeSignature_ValueKind_0_5);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_0_5);
             FixedSizeSignature_ValueKind::Params_ValueKind_2bf9(t_1, kI32, kI32, kI32, kRefNull, kRefNull);
             Self::CallBuiltin(
                 this,
@@ -21233,7 +21233,7 @@ impl LiftoffCompiler {
             && (*decoder).base.enabled_.has_custom_descriptors()
             && (*v8_flags.p()).wasm_js_interop.to_bool()
         {
-            rt::large!(matcher, PrototypeSetupSequenceDetector);
+            rt::local!(matcher, PrototypeSetupSequenceDetector);
             PrototypeSetupSequenceDetector::ctor(
                 matcher,
                 Decoder::pc(decoder as *const Decoder),
@@ -21268,7 +21268,7 @@ impl LiftoffCompiler {
                     &raw mut pinned,
                     LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
                 );
-                rt::large!(else_state, LiftoffCompiler_ElseState);
+                rt::local!(else_state, LiftoffCompiler_ElseState);
                 LiftoffCompiler_ElseState::ctor(else_state, (*this).zone_);
                 (*this).prototype_setup_end_ =
                     Zone::New_FastPathEndState_Zone_ptr_ref((*this).zone_, &raw mut (*this).zone_);
@@ -21318,7 +21318,7 @@ impl LiftoffCompiler {
                 for i in 0..LiftoffCompiler_ArrayNewSegment_kNumInts {
                     let temp = tmp2;
                     LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, temp, {
-                        rt::large!(v_1, WasmValue);
+                        rt::local!(v_1, WasmValue);
                         WasmValue::ctor_u32(v_1, PrototypeSetupSequenceDetector::recorded_constant(matcher, i));
                         *v_1
                     });
@@ -21393,7 +21393,7 @@ impl LiftoffCompiler {
                     LiftoffAssembler_CacheState::stack_height(LiftoffAssembler::cache_state(&raw mut (*this).asm_))
                         .wrapping_sub(num_locals);
                 {
-                    rt::large!(t_3, LiftoffAssembler_CacheState);
+                    rt::local!(t_3, LiftoffAssembler_CacheState);
                     LiftoffAssembler::MergeIntoNewState(
                         t_3,
                         &raw mut (*this).asm_,
@@ -21430,7 +21430,7 @@ impl LiftoffCompiler {
         Self::LoadSmi(this, is_element_reg, (*(*array_imm).array_type).element_type().base.is_ref() as i32);
         {
             let mut t_6 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_5, FixedSizeSignature_ValueKind_1_5);
+            rt::local!(t_5, FixedSizeSignature_ValueKind_1_5);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_6, kRef);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_8832(t_5, &raw mut t_6, kI32, kI32, kI32, kSmiKind, kRef);
             Self::CallBuiltin(
@@ -21497,7 +21497,7 @@ impl LiftoffCompiler {
         // Builtin parameter order: array_index, segment_offset, length,
         //                          segment_index, array.
         {
-            rt::large!(t_1, FixedSizeSignature_ValueKind_0_6);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_0_6);
             FixedSizeSignature_ValueKind::Params_ValueKind_4cfd(t_1, kI32, kI32, kI32, kSmiKind, kSmiKind, kRefNull);
             Self::CallBuiltin(
                 this,
@@ -21911,14 +21911,14 @@ impl LiftoffCompiler {
             &raw const frozen,
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut return_false);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -21939,7 +21939,7 @@ impl LiftoffCompiler {
             LiftoffRegList::new(),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, null_succeeds_reg, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, null_succeeds as i32);
             *v_1
         });
@@ -22148,7 +22148,7 @@ impl LiftoffCompiler {
             LiftoffRegList::new(),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, null_succeeds_reg, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, null_succeeds as i32);
             *v_1
         });
@@ -22488,7 +22488,7 @@ impl LiftoffCompiler {
             LiftoffRegList::new(),
         );
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, null_succeeds_reg, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, null_succeeds as i32);
             *v_1
         });
@@ -22949,39 +22949,33 @@ impl LiftoffCompiler {
         let mut match_ = Label::new();
         let mut no_match = Label::new();
         let mut done = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            object.type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPop, object.type_);
-        let result = LiftoffRegister::new_Register(check.tmp);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, object.type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPop, object.type_);
+        let result = LiftoffRegister::new_Register((*check).tmp);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::ArrayCheck(this, &raw mut check, &raw const frozen);
+        Self::ArrayCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -22999,39 +22993,33 @@ impl LiftoffCompiler {
         let mut match_ = Label::new();
         let mut no_match = Label::new();
         let mut done = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            object.type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPop, object.type_);
-        let result = LiftoffRegister::new_Register(check.tmp);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, object.type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPop, object.type_);
+        let result = LiftoffRegister::new_Register((*check).tmp);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::EqCheck(this, &raw mut check, &raw const frozen);
+        Self::EqCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -23049,39 +23037,33 @@ impl LiftoffCompiler {
         let mut match_ = Label::new();
         let mut no_match = Label::new();
         let mut done = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            object.type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPop, object.type_);
-        let result = LiftoffRegister::new_Register(check.tmp);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, object.type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPop, object.type_);
+        let result = LiftoffRegister::new_Register((*check).tmp);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::I31Check(this, &raw mut check, frozen);
+        Self::I31Check(this, check, frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -23099,39 +23081,33 @@ impl LiftoffCompiler {
         let mut match_ = Label::new();
         let mut no_match = Label::new();
         let mut done = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            object.type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPop, object.type_);
-        let result = LiftoffRegister::new_Register(check.tmp);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, object.type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPop, object.type_);
+        let result = LiftoffRegister::new_Register((*check).tmp);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StringCheck(this, &raw mut check, &raw const frozen);
+        Self::StringCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -23149,39 +23125,33 @@ impl LiftoffCompiler {
         let mut match_ = Label::new();
         let mut no_match = Label::new();
         let mut done = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            object.type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPop, object.type_);
-        let result = LiftoffRegister::new_Register(check.tmp);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, object.type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPop, object.type_);
+        let result = LiftoffRegister::new_Register((*check).tmp);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StructCheck(this, &raw mut check, &raw const frozen);
+        Self::StructCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_i32(v_2, 0);
             *v_2
         });
@@ -23197,28 +23167,28 @@ impl LiftoffCompiler {
         null_succeeds: bool,
     ) {
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
         LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
+            check,
             object.type_,
             std::ptr::null_mut::<Label>(),
             null_succeeds,
             builtin::ThrowWasmTrapIllegalCast,
         );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, object.type_);
+        Self::Initialize(this, check, decoder, Self::kPeek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::ArrayCheck(this, &raw mut check, &raw const frozen);
+        Self::ArrayCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -23230,28 +23200,28 @@ impl LiftoffCompiler {
         null_succeeds: bool,
     ) {
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
         LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
+            check,
             object.type_,
             std::ptr::null_mut::<Label>(),
             null_succeeds,
             builtin::ThrowWasmTrapIllegalCast,
         );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, object.type_);
+        Self::Initialize(this, check, decoder, Self::kPeek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::EqCheck(this, &raw mut check, &raw const frozen);
+        Self::EqCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -23263,28 +23233,28 @@ impl LiftoffCompiler {
         null_succeeds: bool,
     ) {
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
         LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
+            check,
             object.type_,
             std::ptr::null_mut::<Label>(),
             null_succeeds,
             builtin::ThrowWasmTrapIllegalCast,
         );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, object.type_);
+        Self::Initialize(this, check, decoder, Self::kPeek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::I31Check(this, &raw mut check, frozen);
+        Self::I31Check(this, check, frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -23296,28 +23266,28 @@ impl LiftoffCompiler {
         null_succeeds: bool,
     ) {
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
         LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
+            check,
             object.type_,
             std::ptr::null_mut::<Label>(),
             null_succeeds,
             builtin::ThrowWasmTrapIllegalCast,
         );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, object.type_);
+        Self::Initialize(this, check, decoder, Self::kPeek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StringCheck(this, &raw mut check, &raw const frozen);
+        Self::StringCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -23329,28 +23299,28 @@ impl LiftoffCompiler {
         null_succeeds: bool,
     ) {
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
         LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
+            check,
             object.type_,
             std::ptr::null_mut::<Label>(),
             null_succeeds,
             builtin::ThrowWasmTrapIllegalCast,
         );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, object.type_);
+        Self::Initialize(this, check, decoder, Self::kPeek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StructCheck(this, &raw mut check, &raw const frozen);
+        Self::StructCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -23376,28 +23346,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::ArrayCheck(this, &raw mut check, &raw const frozen);
+        Self::ArrayCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         Self::BrOrRet(this, decoder, br_depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
@@ -23425,28 +23389,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::EqCheck(this, &raw mut check, &raw const frozen);
+        Self::EqCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         Self::BrOrRet(this, decoder, br_depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
@@ -23474,28 +23432,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::I31Check(this, &raw mut check, frozen);
+        Self::I31Check(this, check, frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         Self::BrOrRet(this, decoder, br_depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
@@ -23523,28 +23475,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StringCheck(this, &raw mut check, &raw const frozen);
+        Self::StringCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         Self::BrOrRet(this, decoder, br_depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
@@ -23572,28 +23518,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut match_ = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut match_,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StructCheck(this, &raw mut check, &raw const frozen);
+        Self::StructCheck(this, check, &raw const frozen);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
         Self::BrOrRet(this, decoder, br_depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
@@ -23621,28 +23561,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut end = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut end,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::ArrayCheck(this, &raw mut check, &raw const frozen);
+        Self::ArrayCheck(this, check, &raw const frozen);
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut end);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         Self::BrOrRet(this, decoder, br_depth);
@@ -23671,28 +23605,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut end = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut end,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::EqCheck(this, &raw mut check, &raw const frozen);
+        Self::EqCheck(this, check, &raw const frozen);
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut end);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         Self::BrOrRet(this, decoder, br_depth);
@@ -23721,28 +23649,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut end = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut end,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::I31Check(this, &raw mut check, frozen);
+        Self::I31Check(this, check, frozen);
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut end);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         Self::BrOrRet(this, decoder, br_depth);
@@ -23771,28 +23693,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut end = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut end,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StringCheck(this, &raw mut check, &raw const frozen);
+        Self::StringCheck(this, check, &raw const frozen);
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut end);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         Self::BrOrRet(this, decoder, br_depth);
@@ -23821,28 +23737,22 @@ impl LiftoffCompiler {
         }
         let mut no_match = Label::new();
         let mut end = Label::new();
-        let mut check = rt::room!(LiftoffCompiler_TypeCheck);
-        LiftoffCompiler_TypeCheck::ctor(
-            &raw mut check,
-            (*object).type_,
-            &raw mut no_match,
-            null_succeeds,
-            builtin::NoBuiltinId,
-        );
-        Self::Initialize(this, &raw mut check, decoder, Self::kPeek, (*object).type_);
+        rt::local!(check, LiftoffCompiler_TypeCheck);
+        LiftoffCompiler_TypeCheck::ctor(check, (*object).type_, &raw mut no_match, null_succeeds, builtin::NoBuiltinId);
+        Self::Initialize(this, check, decoder, Self::kPeek, (*object).type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
-        if null_succeeds && check.obj_type.base.is_nullable() {
+        if null_succeeds && (*check).obj_type.base.is_nullable() {
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
                 kEqual,
                 &raw mut end,
                 kRefNull,
-                check.obj_reg,
-                LiftoffCompiler_TypeCheck::null_reg(&raw mut check),
+                (*check).obj_reg,
+                LiftoffCompiler_TypeCheck::null_reg(check),
                 frozen,
             );
         }
-        Self::StructCheck(this, &raw mut check, &raw const frozen);
+        Self::StructCheck(this, check, &raw const frozen);
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut end);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         Self::BrOrRet(this, decoder, br_depth);
@@ -23880,7 +23790,7 @@ impl LiftoffCompiler {
         let address = Self::IndexToVarStateSaturating(this, 1, &raw mut pinned);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kRefNull);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kIntPtrKind, kI32, kI32, kSmiKind);
             Self::CallBuiltin(
@@ -23939,7 +23849,7 @@ impl LiftoffCompiler {
         let config_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, config_reg, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kRefNull);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kI32, kI32, kRef, kSmiKind);
             Self::CallBuiltin(
@@ -23999,7 +23909,7 @@ impl LiftoffCompiler {
         let address = Self::IndexToVarStateSaturating(this, 1, &raw mut pinned);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kRef);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kI32, kIntPtrKind, kI32, kSmiKind);
             Self::CallBuiltin(
@@ -24053,7 +23963,7 @@ impl LiftoffCompiler {
         let config_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, config_reg, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kRef);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kRef, kI32, kI32, kSmiKind);
             Self::CallBuiltin(
@@ -24228,7 +24138,7 @@ impl LiftoffCompiler {
         let variant_var = LiftoffVarState::new_i32(kI32, variant as i32, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kI32);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kIntPtrKind, kI32, kI32, kRef);
             Self::CallBuiltin(
@@ -24299,7 +24209,7 @@ impl LiftoffCompiler {
         let variant_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, variant_reg, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_4);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_4);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kI32);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_c98c(t_1, &raw mut t_2, kRef, kRef, kI32, kSmiKind);
             Self::CallBuiltin(
@@ -24517,7 +24427,7 @@ impl LiftoffCompiler {
         }
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result_reg, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
@@ -24533,7 +24443,7 @@ impl LiftoffCompiler {
         // Otherwise if either operand is null, result is 0.
         if check_for_null {
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result_reg, {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_i32(v_2, 0);
                 *v_2
             });
@@ -24772,7 +24682,7 @@ impl LiftoffCompiler {
         let variant_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, variant_reg, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_2);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_2_6);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_2_6);
             FixedSizeSignature_ValueKind::Returns_ValueKind_ValueKind(&raw mut t_2, kI32, kI32);
             FixedSizeSignature_ValueKind_2::Params_ValueKind_5813(
                 t_1,
@@ -24984,7 +24894,7 @@ impl LiftoffCompiler {
         let memory_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, memory_reg, 0);
         {
             let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_1);
-            rt::large!(t_1, FixedSizeSignature_ValueKind_1_5);
+            rt::local!(t_1, FixedSizeSignature_ValueKind_1_5);
             FixedSizeSignature_ValueKind::Returns_ValueKind(&raw mut t_2, kI32);
             FixedSizeSignature_ValueKind_1::Params_ValueKind_8832(
                 t_1,
@@ -25428,7 +25338,7 @@ impl LiftoffCompiler {
         returns: *mut ValueBase_NoValidationTag,
         call_jump_mode: CallJumpMode,
     ) {
-        rt::large!(sig, LiftoffCompiler_MostlySmallValueKindSig);
+        rt::local!(sig, LiftoffCompiler_MostlySmallValueKindSig);
         LiftoffCompiler_MostlySmallValueKindSig::ctor(sig, (*this).zone_, (*imm).sig);
         let range_1 = Signature_ValueKind::returns(sig as *const Signature_ValueKind);
         for ret_ in rt::values(range_1.begin(), range_1.end()) {
@@ -25575,7 +25485,7 @@ impl LiftoffCompiler {
         imm: *const CallIndirectImmediate,
         call_jump_mode: CallJumpMode,
     ) {
-        rt::large!(sig, LiftoffCompiler_MostlySmallValueKindSig);
+        rt::local!(sig, LiftoffCompiler_MostlySmallValueKindSig);
         LiftoffCompiler_MostlySmallValueKindSig::ctor(sig, (*this).zone_, (*imm).sig);
         let range_1 = Signature_ValueKind::returns(sig as *const Signature_ValueKind);
         for ret_ in rt::values(range_1.begin(), range_1.end()) {
@@ -26005,7 +25915,7 @@ impl LiftoffCompiler {
             //               -> <target, implicit_arg>
             {
                 let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_2);
-                rt::large!(t_1, FixedSizeSignature_ValueKind_2_4);
+                rt::local!(t_1, FixedSizeSignature_ValueKind_2_4);
                 FixedSizeSignature_ValueKind::Returns_ValueKind_ValueKind(&raw mut t_2, kIntPtrKind, kIntPtrKind);
                 FixedSizeSignature_ValueKind_2::Params_ValueKind_f183(t_1, &raw mut t_2, kRef, kI32, kI32, kRef);
                 Self::CallBuiltin(
@@ -26087,7 +25997,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn EmitDeoptPoint(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler) {
-        rt::large!(initial_state, LiftoffAssembler_CacheState);
+        rt::local!(initial_state, LiftoffAssembler_CacheState);
         LiftoffAssembler_CacheState::ctor(initial_state, (*this).zone_);
         LiftoffAssembler_CacheState::Split(initial_state, LiftoffAssembler::cache_state(&raw mut (*this).asm_));
         // TODO(mliedtke): The deopt point should be in out-of-line-code.
@@ -26117,7 +26027,7 @@ impl LiftoffCompiler {
         type_sig: *const FunctionSig,
         call_jump_mode: CallJumpMode,
     ) {
-        rt::large!(sig, LiftoffCompiler_MostlySmallValueKindSig);
+        rt::local!(sig, LiftoffCompiler_MostlySmallValueKindSig);
         LiftoffCompiler_MostlySmallValueKindSig::ctor(sig, (*this).zone_, type_sig);
         let range_1 = Signature_ValueKind::returns(sig as *const Signature_ValueKind);
         for ret_ in rt::values(range_1.begin(), range_1.end()) {
@@ -26165,7 +26075,7 @@ impl LiftoffCompiler {
             //           funcref: WasmFuncRef) -> <target, implicit_arg>
             {
                 let mut t_2 = rt::room!(FixedSizeSignature_ValueKind_2);
-                rt::large!(t_1, FixedSizeSignature_ValueKind_2_3);
+                rt::local!(t_1, FixedSizeSignature_ValueKind_2_3);
                 FixedSizeSignature_ValueKind::Returns_ValueKind_ValueKind(&raw mut t_2, kIntPtrKind, kIntPtrKind);
                 FixedSizeSignature_ValueKind_2::Params_ValueKind_ValueKind_ValueKind(
                     t_1,
@@ -26283,7 +26193,7 @@ impl LiftoffCompiler {
         let value: u32 =
             if type_.base.use_wasm_null() { StaticReadOnlyRoot::kWasmNull } else { StaticReadOnlyRoot::kNullValue };
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, LiftoffRegister::new_Register(null), {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_u32(v_1, value);
             *v_1
         });
@@ -26575,28 +26485,28 @@ impl LiftoffCompiler {
         match type_.base.kind() {
             kI8 | kI16 | kI32 => {
                 LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                    rt::large!(v_1, WasmValue);
+                    rt::local!(v_1, WasmValue);
                     WasmValue::ctor_i32(v_1, 0);
                     *v_1
                 });
             }
             kI64 => {
                 LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                    rt::large!(v_2, WasmValue);
+                    rt::local!(v_2, WasmValue);
                     WasmValue::ctor_isize(v_2, 0);
                     *v_2
                 });
             }
             kF16 | kF32 => {
                 LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                    rt::large!(v_3, WasmValue);
+                    rt::local!(v_3, WasmValue);
                     WasmValue::ctor_f32(v_3, 0.0f64 as f32);
                     *v_3
                 });
             }
             kF64 => {
                 LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, reg, {
-                    rt::large!(v_4, WasmValue);
+                    rt::local!(v_4, WasmValue);
                     WasmValue::ctor_f64(v_4, 0.0);
                     *v_4
                 });
@@ -26797,7 +26707,7 @@ impl LiftoffCompiler {
         if !FlagValues::trace_liftoff.to_bool() {
             return;
         }
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         let mut control_depth =
@@ -26823,33 +26733,30 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn DefineSafepoint(this: *mut Self, pc_offset: i32) {
-        let mut safepoint = rt::room!(SafepointTableBuilder_Safepoint);
+        rt::local!(safepoint, SafepointTableBuilder_Safepoint);
         SafepointTableBuilder::DefineSafepoint(
-            &raw mut safepoint,
+            safepoint,
             &raw mut (*this).safepoint_table_builder_,
             &raw mut (*this).asm_ as *mut Assembler,
             pc_offset,
         );
-        let _safepoint = rt::guard(&raw mut safepoint);
-        LiftoffAssembler_CacheState::DefineSafepoint(
-            LiftoffAssembler::cache_state(&raw mut (*this).asm_),
-            &raw mut safepoint,
-        );
+        let _safepoint = rt::guard(safepoint);
+        LiftoffAssembler_CacheState::DefineSafepoint(LiftoffAssembler::cache_state(&raw mut (*this).asm_), safepoint);
     }
 
     #[inline]
     pub unsafe fn DefineSafepointWithCalleeSavedRegisters(this: *mut Self, pc_offset: i32) {
-        let mut safepoint = rt::room!(SafepointTableBuilder_Safepoint);
+        rt::local!(safepoint, SafepointTableBuilder_Safepoint);
         SafepointTableBuilder::DefineSafepoint(
-            &raw mut safepoint,
+            safepoint,
             &raw mut (*this).safepoint_table_builder_,
             &raw mut (*this).asm_ as *mut Assembler,
             pc_offset,
         );
-        let _safepoint = rt::guard(&raw mut safepoint);
+        let _safepoint = rt::guard(safepoint);
         LiftoffAssembler_CacheState::DefineSafepointWithCalleeSavedRegisters(
             LiftoffAssembler::cache_state(&raw mut (*this).asm_),
-            &raw mut safepoint,
+            safepoint,
         );
     }
 
@@ -26918,10 +26825,10 @@ pub unsafe fn ExecuteLiftoffCompilation(
         start_time = TimeTicks::Now();
     }
     let func_body_size = rt::ptr_diff((*func_body).end, (*func_body).start) as i32;
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, WasmEngine::allocator(GetWasmEngine()), c"LiftoffCompilationZone".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let mut call_descriptor = GetWasmCallDescriptor_ValueType(&raw mut zone, (*func_body).sig, kWasmFunction, false);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, WasmEngine::allocator(GetWasmEngine()), c"LiftoffCompilationZone".as_ptr());
+    let _zone = rt::guard(zone);
+    let mut call_descriptor = GetWasmCallDescriptor_ValueType(zone, (*func_body).sig, kWasmFunction, false);
     let mut debug_sidetable_builder = unique_ptr_DebugSideTableBuilder::new_6487();
     let _debug_sidetable_builder = rt::guard(&raw mut debug_sidetable_builder);
     if !(*compiler_options).debug_sidetable.is_null() {
@@ -26944,7 +26851,7 @@ pub unsafe fn ExecuteLiftoffCompilation(
             // GetFunctionCoverageData() returns nullptr, but in that case we would
             // just waste some time calling ComputeBasicBlocks().
             let mut basic_block_calculator = BasicBlockCalculator::new(
-                &raw mut zone,
+                zone,
                 Vector_const_u8::new_u8_ptr((*func_body).start, func_body_size as usize),
             );
             BasicBlockCalculator::ComputeBasicBlocks(&raw mut basic_block_calculator);
@@ -26955,10 +26862,10 @@ pub unsafe fn ExecuteLiftoffCompilation(
             );
         }
     }
-    rt::large!(decoder, WasmFullDecoder_NoValidationTag_LiftoffCompiler);
+    rt::local!(decoder, WasmFullDecoder_NoValidationTag_LiftoffCompiler);
     WasmFullDecoder_NoValidationTag_LiftoffCompiler::ctor_c6ea(
         decoder,
-        &raw mut zone,
+        zone,
         (*env).module,
         (*env).enabled_features,
         if !(*compiler_options).detected_features.is_null() {
@@ -26969,7 +26876,7 @@ pub unsafe fn ExecuteLiftoffCompilation(
         func_body,
         &raw mut call_descriptor,
         &raw mut env,
-        &mut &raw mut zone,
+        &mut { zone },
         &mut rt::scoped(NewLiftoffAssemblerBuffer(func_body_size)).0,
         &mut debug_sidetable_builder.get(),
         compiler_options,
@@ -27015,7 +26922,7 @@ pub unsafe fn ExecuteLiftoffCompilation(
     };
     (*ret).frame_slot_count = LiftoffCompiler::GetTotalFrameSlotCountForGC(compiler);
     (*ret).ool_spill_count = LiftoffCompiler::OolSpillCount(compiler);
-    let lowered_call_desc = GetLoweredCallDescriptor(&raw mut zone, call_descriptor);
+    let lowered_call_desc = GetLoweredCallDescriptor(zone, call_descriptor);
     (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(lowered_call_desc);
     (*ret).func_index = (*compiler_options).func_index;
     (*ret).result_tier = execution_tier::kLiftoff;
@@ -27036,9 +26943,9 @@ pub unsafe fn ExecuteLiftoffCompilation(
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
-            rt::large_temp!(t_3, StdoutStream);
+            rt::temp!(t_3, StdoutStream);
             StdoutStream::ctor(t_3.p());
-            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_3.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), (*env).module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compiler_options).func_index), c" using Liftoff, took ".as_ptr() as *const [i8; 22]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), Zone::allocation_size(&raw const zone)), c" bytes; bodysize ".as_ptr() as *const [i8; 18]), func_body_size), c" codesize ".as_ptr() as *const [i8; 11]), codesize) as *mut ostream, Some(endl_i8_char_traits_i8))
+            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_3.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), (*env).module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compiler_options).func_index), c" using Liftoff, took ".as_ptr() as *const [i8; 22]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), Zone::allocation_size(zone)), c" bytes; bodysize ".as_ptr() as *const [i8; 18]), func_body_size), c" codesize ".as_ptr() as *const [i8; 11]), codesize) as *mut ostream, Some(endl_i8_char_traits_i8))
         };
     }
     _result_2.forget();
@@ -27055,13 +26962,13 @@ pub unsafe fn GenerateLiftoffDebugSideTable(code: *const WasmCode) -> unique_ptr
     let mut env = CompilationEnv::ForModule(native_module);
     let _env = rt::guard(&raw mut env);
     let func_body = FunctionBody::new((*function).sig, 0, function_bytes.begin(), function_bytes.end());
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, WasmEngine::allocator(GetWasmEngine()), c"LiftoffDebugSideTableZone".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let mut call_descriptor = GetWasmCallDescriptor_ValueType(&raw mut zone, (*function).sig, kWasmFunction, false);
-    let mut debug_sidetable_builder = rt::room!(DebugSideTableBuilder);
-    DebugSideTableBuilder::ctor(&raw mut debug_sidetable_builder);
-    let _debug_sidetable_builder = rt::guard(&raw mut debug_sidetable_builder);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, WasmEngine::allocator(GetWasmEngine()), c"LiftoffDebugSideTableZone".as_ptr());
+    let _zone = rt::guard(zone);
+    let mut call_descriptor = GetWasmCallDescriptor_ValueType(zone, (*function).sig, kWasmFunction, false);
+    rt::local!(debug_sidetable_builder, DebugSideTableBuilder);
+    DebugSideTableBuilder::ctor(debug_sidetable_builder);
+    let _debug_sidetable_builder = rt::guard(debug_sidetable_builder);
     let mut detected = WasmDetectedFeatures::new();
     let breakpoints: Vector_const_i32 = if WasmCode::for_debugging(code) == kForStepping {
         ArrayVector_const_i32_1(GenerateLiftoffDebugSideTable_kSteppingBreakpoints.p())
@@ -27078,19 +26985,19 @@ pub unsafe fn GenerateLiftoffDebugSideTable(code: *const WasmCode) -> unique_ptr
             declared_function_index as usize,
         );
     }
-    rt::large!(decoder, WasmFullDecoder_NoValidationTag_LiftoffCompiler);
+    rt::local!(decoder, WasmFullDecoder_NoValidationTag_LiftoffCompiler);
     WasmFullDecoder_NoValidationTag_LiftoffCompiler::ctor_256a(
         decoder,
-        &raw mut zone,
+        zone,
         NativeModule::module(native_module),
         env.enabled_features,
         &raw mut detected,
         &raw const func_body,
         &raw mut call_descriptor,
         &mut &raw mut env,
-        &mut &raw mut zone,
+        &mut { zone },
         &mut rt::scoped(NewAssemblerBuffer(AssemblerBase::kDefaultBufferSize)).0,
-        &mut &raw mut debug_sidetable_builder,
+        &mut { debug_sidetable_builder },
         &mut LiftoffOptions {
             func_index: WasmCode::index(code),
             for_debugging: WasmCode::for_debugging(code),
@@ -27107,7 +27014,7 @@ pub unsafe fn GenerateLiftoffDebugSideTable(code: *const WasmCode) -> unique_ptr
     );
     let _decoder = rt::guard(decoder);
     WasmFullDecoder_NoValidationTag_LiftoffCompiler::Decode(decoder);
-    DebugSideTableBuilder::GenerateDebugSideTable(&raw mut debug_sidetable_builder)
+    DebugSideTableBuilder::GenerateDebugSideTable(debug_sidetable_builder)
 }
 
 pub static GenerateLiftoffDebugSideTable_kSteppingBreakpoints: rt::Const<[i32; 1]> = rt::Const::new(rt::zeroed());

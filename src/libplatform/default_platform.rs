@@ -47,7 +47,7 @@ use crate::src::libplatform::default_thread_isolated_allocator::DefaultThreadIso
 use crate::src::libplatform::default_worker_threads_task_runner::DefaultWorkerThreadsTaskRunner;
 
 pub unsafe fn PrintStackTrace() {
-    rt::large!(trace, StackTrace);
+    rt::local!(trace, StackTrace);
     StackTrace::ctor(trace);
     let _trace = rt::guard(trace);
     StackTrace::Print(trace);
@@ -268,14 +268,14 @@ impl DefaultPlatform {
         if !task.to_bool() {
             return failed_result;
         }
-        let mut scope = rt::room!(DefaultForegroundTaskRunner_RunTaskScope);
+        rt::local!(scope, DefaultForegroundTaskRunner_RunTaskScope);
         DefaultForegroundTaskRunner_RunTaskScope::ctor(
-            &raw mut scope,
+            scope,
             shared_ptr_DefaultForegroundTaskRunner::__Cr_new_shared_ptr_DefaultForegroundTaskRunner_ref_f9d62(
                 task_runner,
             ),
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         let this_1 = task.op_arrow();
         ((**(this_1 as *const *const Task_vtable)).Run)(this_1);
         true
@@ -304,14 +304,14 @@ impl DefaultPlatform {
             if !task.to_bool() {
                 return;
             }
-            let mut scope = rt::room!(DefaultForegroundTaskRunner_RunTaskScope);
+            rt::local!(scope, DefaultForegroundTaskRunner_RunTaskScope);
             DefaultForegroundTaskRunner_RunTaskScope::ctor(
-                &raw mut scope,
+                scope,
                 shared_ptr_DefaultForegroundTaskRunner::__Cr_new_shared_ptr_DefaultForegroundTaskRunner_ref_f9d62(
                     task_runner,
                 ),
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             let this_1 = task.op_arrow();
             ((**(this_1 as *const *const IdleTask_vtable)).Run)(this_1, deadline_in_seconds);
         }

@@ -378,14 +378,14 @@ impl MaglevPhiRepresentationSelector {
 
     pub unsafe fn CanHoistUntaggingTo(this: *mut Self, block: *mut BasicBlock) -> bool {
         if {
-            rt::large_temp!(t_1, SmallVector_BasicBlock_ptr_2);
+            rt::temp!(t_1, SmallVector_BasicBlock_ptr_2);
             BasicBlock::successors(t_1.p(), block);
             SmallVector_BasicBlock_ptr_2::size(t_1.live()) != 1
         } {
             return false;
         }
         let next: *mut BasicBlock = {
-            rt::large_temp!(t_2, SmallVector_BasicBlock_ptr_2);
+            rt::temp!(t_2, SmallVector_BasicBlock_ptr_2);
             BasicBlock::successors(t_2.p(), block);
             *SmallVector_BasicBlock_ptr_2::op_index(t_2.live(), 0)
         };
@@ -413,7 +413,7 @@ impl MaglevPhiRepresentationSelector {
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_PrintNodeLabel_0(
@@ -430,7 +430,7 @@ impl MaglevPhiRepresentationSelector {
         // {input_mask} represents the ValueRepresentation that {node} could have,
         // based on the ValueRepresentation of its inputs.
         let mut input_reprs = ValueRepresentationSet::new();
-        rt::large!(untagging_kinds, SmallVector_UntaggingKind_8);
+        rt::local!(untagging_kinds, SmallVector_UntaggingKind_8);
         SmallVector_UntaggingKind_8::ctor(untagging_kinds);
         let _untagging_kinds = rt::guard(untagging_kinds);
         SmallVector_UntaggingKind_8::resize(
@@ -614,7 +614,7 @@ impl MaglevPhiRepresentationSelector {
             use_reprs = Phi::same_loop_use_repr_hints(node);
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -635,7 +635,7 @@ impl MaglevPhiRepresentationSelector {
             use_reprs = Phi::use_repr_hints(node);
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(
@@ -666,7 +666,7 @@ impl MaglevPhiRepresentationSelector {
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_4, StdoutStream);
+                rt::temp!(t_4, StdoutStream);
                 StdoutStream::ctor(t_4.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_fa68(
@@ -682,7 +682,7 @@ impl MaglevPhiRepresentationSelector {
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_5, StdoutStream);
+                rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(
                     t_5.live(),
@@ -694,7 +694,7 @@ impl MaglevPhiRepresentationSelector {
             while i < NodeBase::input_count(&raw const (*node).base.base) {
                 if !is_first {
                     {
-                        rt::large_temp!(t_6, StdoutStream);
+                        rt::temp!(t_6, StdoutStream);
                         StdoutStream::ctor(t_6.p());
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
                             t_6.live(),
@@ -704,7 +704,7 @@ impl MaglevPhiRepresentationSelector {
                 }
                 is_first = false;
                 {
-                    rt::large_temp!(t_7, StdoutStream);
+                    rt::temp!(t_7, StdoutStream);
                     StdoutStream::ctor(t_7.p());
                     op_shl_StdoutStream_UntaggingKind_0(
                         t_7.live(),
@@ -714,7 +714,7 @@ impl MaglevPhiRepresentationSelector {
                 i = i.wrapping_add(1);
             }
             {
-                rt::large_temp!(t_8, StdoutStream);
+                rt::temp!(t_8, StdoutStream);
                 StdoutStream::ctor(t_8.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -731,7 +731,7 @@ impl MaglevPhiRepresentationSelector {
         {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_9, StdoutStream);
+                    rt::temp!(t_9, StdoutStream);
                     StdoutStream::ctor(t_9.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9da83(
@@ -751,7 +751,7 @@ impl MaglevPhiRepresentationSelector {
         {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_10, StdoutStream);
+                    rt::temp!(t_10, StdoutStream);
                     StdoutStream::ctor(t_10.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ad0f4(
@@ -790,7 +790,7 @@ impl MaglevPhiRepresentationSelector {
         let intersection: ValueRepresentationSet = possible_inputs.op_and(allowed_inputs_for_uses);
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_11, StdoutStream);
+                rt::temp!(t_11, StdoutStream);
                 StdoutStream::ctor(t_11.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_fa68(
@@ -813,7 +813,7 @@ impl MaglevPhiRepresentationSelector {
         {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_12, StdoutStream);
+                    rt::temp!(t_12, StdoutStream);
                     StdoutStream::ctor(t_12.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(
@@ -833,7 +833,7 @@ impl MaglevPhiRepresentationSelector {
         {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_13, StdoutStream);
+                    rt::temp!(t_13, StdoutStream);
                     StdoutStream::ctor(t_13.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(
@@ -849,7 +849,7 @@ impl MaglevPhiRepresentationSelector {
         } else if intersection.contains(value_representation::kFloat64) {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_14, StdoutStream);
+                    rt::temp!(t_14, StdoutStream);
                     StdoutStream::ctor(t_14.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_431bd(
@@ -865,7 +865,7 @@ impl MaglevPhiRepresentationSelector {
         } else if intersection.contains(value_representation::kHoleyFloat64) {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_15, StdoutStream);
+                    rt::temp!(t_15, StdoutStream);
                     StdoutStream::ctor(t_15.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(
@@ -881,7 +881,7 @@ impl MaglevPhiRepresentationSelector {
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_16, StdoutStream);
+                rt::temp!(t_16, StdoutStream);
                 StdoutStream::ctor(t_16.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(
@@ -1236,7 +1236,7 @@ impl MaglevPhiRepresentationSelector {
             value_representation::kInt32 => {
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 instead of Smi".as_ptr() as *const [i8; 30]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1250,7 +1250,7 @@ impl MaglevPhiRepresentationSelector {
             value_representation::kFloat64 => {
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_2, StdoutStream);
+                        rt::temp!(t_2, StdoutStream);
                         StdoutStream::ctor(t_2.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Float64 instead of Smi".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1271,7 +1271,7 @@ impl MaglevPhiRepresentationSelector {
             value_representation::kHoleyFloat64 => {
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_3, StdoutStream);
+                        rt::temp!(t_3, StdoutStream);
                         StdoutStream::ctor(t_3.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making HoleyFloat64 instead of Smi".as_ptr() as *const [i8; 37]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1310,7 +1310,7 @@ impl MaglevPhiRepresentationSelector {
         if repr == value_representation::kFloat64 {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a5603(
@@ -1351,7 +1351,7 @@ impl MaglevPhiRepresentationSelector {
         } else if repr == value_representation::kHoleyFloat64 {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ad0f4(
@@ -1394,7 +1394,7 @@ impl MaglevPhiRepresentationSelector {
         } else if truncating {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(
@@ -1430,7 +1430,7 @@ impl MaglevPhiRepresentationSelector {
         } else {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_4, StdoutStream);
+                    rt::temp!(t_4, StdoutStream);
                     StdoutStream::ctor(t_4.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_be804(
@@ -1480,7 +1480,7 @@ impl MaglevPhiRepresentationSelector {
         if from_repr == repr {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(
@@ -1578,7 +1578,7 @@ impl MaglevPhiRepresentationSelector {
                     if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_)
                     {
                         {
-                            rt::large_temp!(t_2, StdoutStream);
+                            rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
                             ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Bypassing conversion".as_ptr() as *const [i8; 23]) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -1698,7 +1698,7 @@ impl MaglevPhiRepresentationSelector {
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(
@@ -1739,7 +1739,7 @@ impl MaglevPhiRepresentationSelector {
         if from_repr == repr {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(
@@ -1791,7 +1791,7 @@ impl MaglevPhiRepresentationSelector {
                 );
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_2, StdoutStream);
+                        rt::temp!(t_2, StdoutStream);
                         StdoutStream::ctor(t_2.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToFloat64".as_ptr() as *const [i8; 51]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1816,7 +1816,7 @@ impl MaglevPhiRepresentationSelector {
                 );
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_3, StdoutStream);
+                        rt::temp!(t_3, StdoutStream);
                         StdoutStream::ctor(t_3.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToHoleyFloat64".as_ptr() as *const [i8; 56]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1845,7 +1845,7 @@ impl MaglevPhiRepresentationSelector {
                 );
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_4, StdoutStream);
+                        rt::temp!(t_4, StdoutStream);
                         StdoutStream::ctor(t_4.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_4.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a TruncateFloat64ToInt32".as_ptr() as *const [i8; 53]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -1870,7 +1870,7 @@ impl MaglevPhiRepresentationSelector {
             );
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
@@ -1916,7 +1916,7 @@ impl MaglevPhiRepresentationSelector {
         );
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_6, StdoutStream);
+                rt::temp!(t_6, StdoutStream);
                 StdoutStream::ctor(t_6.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
@@ -1981,7 +1981,7 @@ impl MaglevPhiRepresentationSelector {
                             && Graph::is_tracing_enabled((*this).graph_)
                         {
                             {
-                                rt::large_temp!(t_1, StdoutStream);
+                                rt::temp!(t_1, StdoutStream);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 0 instead of undefined".as_ptr() as *const [i8; 38]) as *mut ostream, Some(endl_i8_char_traits_i8))
                             };
@@ -1996,7 +1996,7 @@ impl MaglevPhiRepresentationSelector {
                     if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_)
                     {
                         {
-                            rt::large_temp!(t_2, StdoutStream);
+                            rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
                             ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c7178(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making undefined-pattern HoleyFloat64 instead of undefined".as_ptr() as *const [i8; 61]) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -2052,7 +2052,7 @@ impl MaglevPhiRepresentationSelector {
                     if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_)
                     {
                         {
-                            rt::large_temp!(t_3, StdoutStream);
+                            rt::temp!(t_3, StdoutStream);
                             StdoutStream::ctor(t_3.p());
                             ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Invalid input for untagged phi".as_ptr() as *const [i8; 33]) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -2073,7 +2073,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2124,7 +2124,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2175,7 +2175,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2226,7 +2226,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2277,7 +2277,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2328,7 +2328,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2379,7 +2379,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -2430,7 +2430,7 @@ impl MaglevPhiRepresentationSelector {
     ) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -4003,7 +4003,7 @@ impl MaglevPhiRepresentationSelector {
             if current >= (*v8_flags.p()).maglev_untagged_phis_bisect_limit.to_i32() {
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         let mut t_3 = rt::room!(Register);
                         rt::temp!(t_2, string);
                         StdoutStream::ctor(t_1.p());
@@ -4060,7 +4060,7 @@ impl MaglevPhiRepresentationSelector {
     pub unsafe fn PreProcessGraph(this: *mut Self, graph: *mut Graph) {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d17ec(
                     t_1.live(),
@@ -4075,7 +4075,7 @@ impl MaglevPhiRepresentationSelector {
     pub unsafe fn PostProcessGraph(this: *mut Self, graph: *mut Graph) {
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     t_1.live(),

@@ -265,20 +265,16 @@ impl DefaultForegroundTaskRunner {
                 return __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0();
             }
             Self::WaitForTaskLocked(this);
-            let mut new_tasks_to_delete = rt::room!(vector_unique_ptr_Task);
-            Self::MoveExpiredDelayedTasksLocked(&raw mut new_tasks_to_delete, this);
-            let _new_tasks_to_delete = rt::guard(&raw mut new_tasks_to_delete);
+            rt::local!(new_tasks_to_delete, vector_unique_ptr_Task);
+            Self::MoveExpiredDelayedTasksLocked(new_tasks_to_delete, this);
+            let _new_tasks_to_delete = rt::guard(new_tasks_to_delete);
             vector_unique_ptr_Task::insert_7b69(
                 &raw mut tasks_to_delete,
                 __wrap_iter_const_unique_ptr_Task_ptr::new_unique_ptr_Task_ptr_0(vector_unique_ptr_Task::end(
                     &raw mut tasks_to_delete,
                 )),
-                make_move_iterator___wrap_iter_unique_ptr_Task_ptr(vector_unique_ptr_Task::begin(
-                    &raw mut new_tasks_to_delete,
-                )),
-                make_move_iterator___wrap_iter_unique_ptr_Task_ptr(vector_unique_ptr_Task::end(
-                    &raw mut new_tasks_to_delete,
-                )),
+                make_move_iterator___wrap_iter_unique_ptr_Task_ptr(vector_unique_ptr_Task::begin(new_tasks_to_delete)),
+                make_move_iterator___wrap_iter_unique_ptr_Task_ptr(vector_unique_ptr_Task::end(new_tasks_to_delete)),
             );
         }
         let mut it = deque_pair_Nestability_unique_ptr_Task::begin(&raw mut (*this).task_queue_);

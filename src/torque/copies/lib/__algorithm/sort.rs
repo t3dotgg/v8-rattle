@@ -220,12 +220,12 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
         let mut j = i;
         j = j.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -237,12 +237,12 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_1 = k as *const string;
-                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const t, a_1)
+                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_1)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -292,12 +292,12 @@ pub unsafe fn __insertion_sort_unguarded_5199(__first: *mut string, __last: *mut
     while i != __last {
         let mut j: *mut string = i.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -309,11 +309,11 @@ pub unsafe fn __insertion_sort_unguarded_5199(__first: *mut string, __last: *mut
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
                 let a_1 = k as *const string;
-                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const t, a_1) {
+                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_1) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -414,12 +414,12 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
     let mut i: *mut string = j.add(1);
     while i != __last {
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -431,12 +431,12 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
                 if !(j != __first && {
                     k = k.sub(1);
                     let a_2 = k as *const string;
-                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const t, a_2)
+                    (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_2)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -552,19 +552,19 @@ pub unsafe fn __partition_with_equals_on_right_df57(
 ) -> pair_string_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(string);
+    rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
+    let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first, &raw const pivot) {
+        if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first, pivot) {
             break;
         }
     }
@@ -574,7 +574,7 @@ pub unsafe fn __partition_with_equals_on_right_df57(
             && !{
                 __last = __last.sub(1);
                 let a_1 = __last as *const string;
-                (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, &raw const pivot)
+                (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, pivot)
             }
         {}
     } else {
@@ -582,7 +582,7 @@ pub unsafe fn __partition_with_equals_on_right_df57(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__last, &raw const pivot) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__last, pivot) {
                 break;
             }
         }
@@ -599,14 +599,14 @@ pub unsafe fn __partition_with_equals_on_right_df57(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first, &raw const pivot) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__last, &raw const pivot) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__last, pivot) {
                 break;
             }
         }
@@ -619,7 +619,7 @@ pub unsafe fn __partition_with_equals_on_right_df57(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, &raw mut pivot);
+    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     make_pair_string_ptr_ref_bool_ref(pivot_pos, already_partitioned)
 }
 
@@ -702,18 +702,18 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
 ) -> *mut string {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(string);
+    rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
-    if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __last.sub(1)) {
+    let ___pivot = rt::guard(pivot);
+    if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __first) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __first) {
                 break;
             }
         }
@@ -722,9 +722,8 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
             __first = __first.add(1);
             __first
         } < __last
-            && !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __first)
-        {
-        }
+            && !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __first)
+        {}
     }
     if __first < __last {
         // It will be always guarded because __introsort will do the
@@ -732,7 +731,7 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __last) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last) {
                 break;
             }
         }
@@ -742,14 +741,14 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __first) {
+            if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(&raw const pivot, __last) {
+            if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last) {
                 break;
             }
         }
@@ -761,7 +760,7 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, &raw mut pivot);
+    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     __first
 }
 

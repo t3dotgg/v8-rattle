@@ -425,7 +425,7 @@ use crate::src::wasm::module_instantiate::{kNoPromise, kPromise, kStressSwitch};
 use crate::src::wasm::value_type::{ValueTypeBase, standard_type};
 use crate::src::wasm::wasm_constants::kMaxPolymorphism;
 use crate::src::wasm::wasm_linkage::{kFP32NeedNanBox, kIsBigEndian, kIsBigEndianOnSim, kIsFpAlwaysDouble};
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn Abort(state_: *mut CodeAssemblerState, p_0: isize) {
     {
@@ -1523,7 +1523,7 @@ pub unsafe fn CallJSArrayArrayJoinConcatToSequentialString(
     p_2: *mut Node,
     p_3: *mut Node,
 ) -> *mut Node {
-    rt::large_temp!(t_1, ArrayBuiltinsAssembler);
+    rt::temp!(t_1, ArrayBuiltinsAssembler);
     ArrayBuiltinsAssembler::ctor(t_1.p(), state_);
     ArrayBuiltinsAssembler::CallJSArrayArrayJoinConcatToSequentialString(
         t_1.live(),
@@ -11734,7 +11734,7 @@ pub unsafe fn RoundInt32ToFloat32(state_: *mut CodeAssemblerState, p_0: *mut Nod
 
 pub unsafe fn RunLazy(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> *mut Node {
     rt::temp!(t_1, CodeStubAssembler);
-    rt::large_temp!(t_2, __Cr_function_fn_2a477);
+    rt::temp!(t_2, __Cr_function_fn_2a477);
     CodeStubAssembler::ctor(t_1.p(), state_);
     CodeStubAssembler::RunLazy_Smi(t_1.live(), {
         __Cr_function_fn_2a477::__Cr_ctor_Lambda_void_Lambda_647_7920b(t_2.p(), RunLazy_Lambda { p_0 });
@@ -11761,7 +11761,7 @@ impl RunLazy_Lambda {
 
 pub unsafe fn RunLazy_Lazy_JSAny(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> *mut Node {
     rt::temp!(t_1, CodeStubAssembler);
-    rt::large_temp!(t_2, __Cr_function_fn_a1118);
+    rt::temp!(t_2, __Cr_function_fn_a1118);
     CodeStubAssembler::ctor(t_1.p(), state_);
     CodeStubAssembler::RunLazy_JSAny(t_1.live(), {
         __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_e1431(t_2.p(), RunLazy_Lazy_JSAny_Lambda { p_0 });
@@ -18752,7 +18752,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     pub unsafe fn TestStruct4(this: *mut Self, p_0: TNode_Context) -> TorqueStructTestStructC_0 {
-        rt::large!(nodes, [*mut Node; 6]);
+        rt::local!(nodes, [*mut Node; 6]);
         crate::torque_generated::TestStruct4_0_to((*this).state_, p_0.to_Node_ptr(), nodes as *mut *mut Node);
         TorqueStructTestStructC_0 {
             x: TorqueStructTestStructA_0 {
@@ -19057,7 +19057,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     pub unsafe fn WasmToJSWrapper(this: *mut Self, p_0: TNode_WasmImportData) -> TorqueStructWasmToJSResult {
-        rt::large!(nodes, [*mut Node; 5]);
+        rt::local!(nodes, [*mut Node; 5]);
         crate::torque_generated::WasmToJSWrapper_0_to((*this).state_, p_0.to_Node_ptr(), nodes as *mut *mut Node);
         TorqueStructWasmToJSResult {
             popCount: TNode_IntPtrT::UncheckedCast((*nodes)[0]),

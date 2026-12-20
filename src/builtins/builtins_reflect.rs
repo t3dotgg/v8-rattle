@@ -202,19 +202,18 @@ pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isol
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    let mut lookup_key = rt::room!(PropertyKey);
-    PropertyKey::ctor_DirectHandle(&raw mut lookup_key, isolate, name);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(lookup_key, PropertyKey);
+    PropertyKey::ctor_DirectHandle(lookup_key, isolate, name);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        &raw mut it,
+        it,
         isolate,
         receiver,
-        lookup_key,
+        *lookup_key,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target_recv),
         LookupIterator::DEFAULT,
     );
-    let result =
-        Object::SetSuperProperty(&raw mut it, value, store_origin::kMaybeKeyed, Just_ShouldThrow_148(kDontThrow));
+    let result = Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, Just_ShouldThrow_148(kDontThrow));
     if result.IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,

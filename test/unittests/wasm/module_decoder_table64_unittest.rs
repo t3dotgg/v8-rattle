@@ -103,9 +103,9 @@ impl Table64DecodingTest {
         module_body_bytes: initializer_list_u8,
     ) {
         // Add the wasm magic and version number automatically.
-        let mut module_bytes = rt::room!(vector_u8);
+        rt::local!(module_bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut module_bytes,
+            module_bytes,
             initializer_list_u8 {
                 __begin_: &[
                     kWasmMagic as u8,
@@ -120,10 +120,10 @@ impl Table64DecodingTest {
                 __size_: 8,
             },
         );
-        let _module_bytes = rt::guard(&raw mut module_bytes);
+        let _module_bytes = rt::guard(module_bytes);
         vector_u8::insert_initializer_list_u8(
-            &raw mut module_bytes,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut module_bytes)),
+            module_bytes,
+            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(module_bytes)),
             module_body_bytes,
         );
         let kValidateFunctions: bool = true;
@@ -131,7 +131,7 @@ impl Table64DecodingTest {
         DecodeWasmModule(
             ret,
             (*this).enabled_features_,
-            VectorOf_vector_u8_ref(&raw mut module_bytes).to_Vector_const_u8_u8(),
+            VectorOf_vector_u8_ref(module_bytes).to_Vector_const_u8_u8(),
             kValidateFunctions,
             &raw mut detected_features,
         );

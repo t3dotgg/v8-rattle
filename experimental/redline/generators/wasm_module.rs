@@ -591,15 +591,15 @@ impl WasmBuilder {
                     EncodeU32(&raw mut code, 1);
                     vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut { t });
                 }
-                let mut all_locals = rt::room!(vector_WasmType);
+                rt::local!(all_locals, vector_WasmType);
                 vector_WasmType::ctor(
-                    &raw mut all_locals,
+                    all_locals,
                     &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).params,
                 );
-                let _all_locals = rt::guard(&raw mut all_locals);
+                let _all_locals = rt::guard(all_locals);
                 vector_WasmType::insert___wrap_iter_WasmType_ptr_0(
-                    &raw mut all_locals,
-                    __wrap_iter_const_WasmType_ptr::new_WasmType_ptr_0(vector_WasmType::end(&raw mut all_locals)),
+                    all_locals,
+                    __wrap_iter_const_WasmType_ptr::new_WasmType_ptr_0(vector_WasmType::end(all_locals)),
                     vector_WasmType::begin(&raw mut locals),
                     vector_WasmType::end(&raw mut locals),
                 );
@@ -624,7 +624,7 @@ impl WasmBuilder {
                     this,
                     &raw mut code,
                     res,
-                    &raw const all_locals,
+                    all_locals,
                     Tunable::AsInt(kWasmMaxExprDepth.p()),
                     num_imports.wrapping_add(i),
                     &raw mut block_stack,
@@ -661,15 +661,15 @@ impl WasmBuilder {
             vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x41);
             EncodeI32(&raw mut sec, 0);
             vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x0B);
-            let mut data = rt::room!(vector_u8);
-            vector_u8::ctor_u8_ref(&raw mut data, 16, &0x42);
-            let _data = rt::guard(&raw mut data);
-            EncodeU32(&raw mut sec, vector_u8::size(&raw const data) as u32);
+            rt::local!(data, vector_u8);
+            vector_u8::ctor_u8_ref(data, 16, &0x42);
+            let _data = rt::guard(data);
+            EncodeU32(&raw mut sec, vector_u8::size(data) as u32);
             vector_u8::insert___wrap_iter_u8_ptr_0(
                 &raw mut sec,
                 __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut sec)),
-                vector_u8::begin(&raw mut data),
-                vector_u8::end(&raw mut data),
+                vector_u8::begin(data),
+                vector_u8::end(data),
             );
             EncodeU32(b, vector_u8::size(&raw const sec) as u32);
             vector_u8::insert___wrap_iter_u8_ptr_0(

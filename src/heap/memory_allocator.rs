@@ -177,23 +177,23 @@ impl MemoryAllocator {
         if hint.MayGrow() {
             page_allocation_hint = page_allocation_hint.WithMayGrow();
         }
-        let mut reservation = rt::room!(VirtualMemory);
+        rt::local!(reservation, VirtualMemory);
         VirtualMemory::ctor_PageAllocator_ptr(
-            &raw mut reservation,
+            reservation,
             page_allocator,
             chunk_size,
             page_allocation_hint,
             alignment,
             permissions,
         );
-        let _reservation = rt::guard(&raw mut reservation);
-        if !VirtualMemory::IsReserved(&raw const reservation) {
+        let _reservation = rt::guard(reservation);
+        if !VirtualMemory::IsReserved(reservation) {
             return HandleAllocationFailure(Isolate::heap((*this).isolate_), executable);
         }
         // We cannot use the last chunk in the address space because we would
         // overflow when comparing top and limit if this chunk is used for a
         // linear allocation area.
-        if VirtualMemory::address(&raw const reservation).wrapping_add(chunk_size) == 0 {
+        if VirtualMemory::address(reservation).wrapping_add(chunk_size) == 0 {
             rt::check!(
                 !optional_VirtualMemory::to_bool(&raw const (*this).reserved_chunk_at_virtual_memory_limit_),
                 V8_Fatal,
@@ -201,7 +201,7 @@ impl MemoryAllocator {
             );
             optional_VirtualMemory::op_assign_VirtualMemory_0(
                 &raw mut (*this).reserved_chunk_at_virtual_memory_limit_,
-                &raw mut reservation,
+                reservation,
             );
             rt::check!(
                 optional_VirtualMemory::to_bool(&raw const (*this).reserved_chunk_at_virtual_memory_limit_),
@@ -219,13 +219,13 @@ impl MemoryAllocator {
                     alignment,
                     permissions,
                 );
-                VirtualMemory::op_assign(&raw mut reservation, t_1.live())
+                VirtualMemory::op_assign(reservation, t_1.live())
             };
-            if !VirtualMemory::IsReserved(&raw const reservation) {
+            if !VirtualMemory::IsReserved(reservation) {
                 return HandleAllocationFailure(Isolate::heap((*this).isolate_), executable);
             }
         }
-        let base = VirtualMemory::address(&raw const reservation);
+        let base = VirtualMemory::address(reservation);
         // The sandbox reservation is marked MADV_DONTDUMP so that its multi-TB
         // virtual range doesn't force the kernel to walk the whole thing on crash.
         // Re-mark committed heap chunks as dumpable so crash investigations still
@@ -235,7 +235,7 @@ impl MemoryAllocator {
             ThreadIsolation::RegisterJitPage(base, chunk_size);
         }
         Self::UpdateAllocatedSpaceLimits(this, base, base.wrapping_add(chunk_size), executable);
-        VirtualMemory::op_assign(controller, &raw mut reservation);
+        VirtualMemory::op_assign(controller, reservation);
         base
     }
 
@@ -256,9 +256,9 @@ impl MemoryAllocator {
         page_size: PageSize,
         allocation_hint: AllocationHint,
     ) {
-        let mut reservation = rt::room!(VirtualMemory);
-        VirtualMemory::ctor(&raw mut reservation);
-        let _reservation = rt::guard(&raw mut reservation);
+        rt::local!(reservation, VirtualMemory);
+        VirtualMemory::ctor(reservation);
+        let _reservation = rt::guard(reservation);
         let chunk_size = Self::ComputeChunkSize(area_size, BaseSpace::identity(space));
         let base = Self::AllocateAlignedMemory(
             this,
@@ -268,7 +268,7 @@ impl MemoryAllocator {
             BaseSpace::identity(space),
             executable,
             hint as *mut rt::c_void,
-            &raw mut reservation,
+            reservation,
             page_size,
             allocation_hint,
         );
@@ -276,24 +276,24 @@ impl MemoryAllocator {
             *ret = optional_MemoryChunkAllocationResult::new();
             return;
         }
-        __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, VirtualMemory::size(&raw const reservation));
+        __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, VirtualMemory::size(reservation));
         // Update executable memory size.
         if executable == EXECUTABLE {
             __atomic_base_usize_1::op_add_assign(
                 &raw mut (*this).size_executable_.base,
-                VirtualMemory::size(&raw const reservation),
+                VirtualMemory::size(reservation),
             );
         }
         if ShouldZapGarbage() {
             if executable == EXECUTABLE {
-                let mut memory_write_scope = rt::room!(CodePageMemoryModificationScopeForDebugging);
+                rt::local!(memory_write_scope, CodePageMemoryModificationScopeForDebugging);
                 CodePageMemoryModificationScopeForDebugging::ctor_Heap_ptr(
-                    &raw mut memory_write_scope,
+                    memory_write_scope,
                     Isolate::heap((*this).isolate_),
-                    &raw mut reservation,
+                    reservation,
                     AddressRegion::new_usize(base, chunk_size),
                 );
-                let _memory_write_scope = rt::guard(&raw mut memory_write_scope);
+                let _memory_write_scope = rt::guard(memory_write_scope);
                 ZapBlock(base, chunk_size, kZapValue);
             } else {
                 // Zap both page header and object area at once. No guard page in-between.
@@ -319,7 +319,7 @@ impl MemoryAllocator {
             (*v_2).size = chunk_size;
             (*v_2).area_start = area_start;
             (*v_2).area_end = area_end;
-            VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*v_2).reservation, &raw mut reservation);
+            VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*v_2).reservation, reservation);
             optional_MemoryChunkAllocationResult::ctor_MemoryChunkAllocationResult_0(ret, t_1.live());
         }
     }
@@ -604,9 +604,9 @@ impl MemoryAllocator {
 
     pub unsafe fn AllocateReadOnlyPage(this: *mut Self, space: *mut ReadOnlySpace, hint: usize) -> *mut ReadOnlyPage {
         let size = MemoryChunkLayout::AllocatableMemoryInMemoryChunk(RO_SPACE);
-        let mut chunk_info = rt::room!(optional_MemoryChunkAllocationResult);
+        rt::local!(chunk_info, optional_MemoryChunkAllocationResult);
         Self::AllocateUninitializedChunkAt(
-            &raw mut chunk_info,
+            chunk_info,
             this,
             space as *mut BaseSpace,
             size,
@@ -615,12 +615,12 @@ impl MemoryAllocator {
             page_size::kRegular,
             AllocationHint::new(),
         );
-        let _chunk_info = rt::guard(&raw mut chunk_info);
-        if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
+        let _chunk_info = rt::guard(chunk_info);
+        if !optional_MemoryChunkAllocationResult::to_bool(chunk_info) {
             return std::ptr::null_mut::<ReadOnlyPage>();
         }
         rt::check!(
-            (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata.is_null(),
+            (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).optional_metadata.is_null(),
             V8_Fatal,
             c"(chunk_info->optional_metadata) == nullptr"
         );
@@ -631,20 +631,20 @@ impl MemoryAllocator {
                 p_1,
                 Isolate::heap((*this).isolate_),
                 space as *mut BaseSpace,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).size,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_start,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_end,
+                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).size,
+                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).area_start,
+                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).area_end,
                 {
                     VirtualMemory::ctor_VirtualMemory_ref(
                         t_2.p(),
-                        &raw mut (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).reservation,
+                        &raw mut (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).reservation,
                     );
                     t_2.live()
                 },
             );
             p_1
         };
-        let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
+        let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).chunk as *mut MemoryChunk;
         MemoryChunk::ctor(p_3, ReadOnlyPage::InitialFlags(metadata), metadata as *mut BasePage);
         p_3;
         metadata

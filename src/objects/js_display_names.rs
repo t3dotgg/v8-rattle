@@ -143,11 +143,11 @@ pub mod type_ {
 
 pub unsafe fn IsUnicodeScriptSubtag(value: *const string) -> bool {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(builder, LocaleBuilder);
+    rt::local!(builder, LocaleBuilder);
     icu_78_ctor_00728(builder);
     let _builder = rt::guard(builder);
     {
-        rt::large_temp!(t_1, Locale);
+        rt::temp!(t_1, Locale);
         build(t_1.p(), setScript(builder, StringPiece::new_string_ref(value)), &raw mut status);
         t_1.live()
     };
@@ -159,11 +159,11 @@ pub unsafe fn IsUnicodeRegionSubtag(value: *const string) -> bool {
         return false;
     }
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(builder, LocaleBuilder);
+    rt::local!(builder, LocaleBuilder);
     icu_78_ctor_00728(builder);
     let _builder = rt::guard(builder);
     {
-        rt::large_temp!(t_1, Locale);
+        rt::temp!(t_1, Locale);
         build(t_1.p(), setRegion(builder, StringPiece::new_string_ref(value)), &raw mut status);
         t_1.live()
     };
@@ -340,18 +340,18 @@ impl LanguageNames {
         let mut status: UErrorCode = U_ZERO_ERROR;
         // 1.a If code does not match the unicode_language_id production, throw a
         // RangeError exception.
-        rt::large!(tagLocale, Locale);
+        rt::local!(tagLocale, Locale);
         forLanguageTag(
             tagLocale,
             {
-                let mut v_1 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, code);
-                v_1
+                rt::local!(v_1, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_1, code);
+                *v_1
             },
             &raw mut status,
         );
         let _tagLocale = rt::guard(tagLocale);
-        rt::large!(l, Locale);
+        rt::local!(l, Locale);
         ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
             l,
             getBaseName(tagLocale),
@@ -400,7 +400,7 @@ impl LanguageNames {
             *ret = Maybe_UnicodeString::new(kNullMaybe);
             return;
         }
-        rt::large!(result, UnicodeString);
+        rt::local!(result, UnicodeString);
         UnicodeString::ctor(result);
         let _result = rt::guard(result);
         let this_2 = LocaleDisplayNamesCommon::locale_display_names(this as *const LocaleDisplayNamesCommon)
@@ -461,10 +461,10 @@ impl RegionNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        let mut code_str = rt::room!(string);
-        string::ctor_0(&raw mut code_str, code, rt::zeroed!(allocator_i8));
-        let _code_str = rt::guard(&raw mut code_str);
-        if !IsUnicodeRegionSubtag(&raw const code_str) {
+        rt::local!(code_str, string);
+        string::ctor_0(code_str, code, rt::zeroed!(allocator_i8));
+        let _code_str = rt::guard(code_str);
+        if !IsUnicodeRegionSubtag(code_str) {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -480,14 +480,14 @@ impl RegionNames {
             *ret = Maybe_UnicodeString::new(kNullMaybe);
             return;
         }
-        rt::large!(result, UnicodeString);
+        rt::local!(result, UnicodeString);
         UnicodeString::ctor(result);
         let _result = rt::guard(result);
         let this_1 = LocaleDisplayNamesCommon::locale_display_names(this as *const LocaleDisplayNamesCommon)
             as *const LocaleDisplayNames;
         ((**(this_1 as *const *const LocaleDisplayNames_vtable)).regionDisplayName)(
             this_1,
-            string::c_str(&raw const code_str),
+            string::c_str(code_str),
             result,
         );
         Just_UnicodeString(ret, result);
@@ -541,10 +541,10 @@ impl ScriptNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        let mut code_str = rt::room!(string);
-        string::ctor_0(&raw mut code_str, code, rt::zeroed!(allocator_i8));
-        let _code_str = rt::guard(&raw mut code_str);
-        if !IsUnicodeScriptSubtag(&raw const code_str) {
+        rt::local!(code_str, string);
+        string::ctor_0(code_str, code, rt::zeroed!(allocator_i8));
+        let _code_str = rt::guard(code_str);
+        if !IsUnicodeScriptSubtag(code_str) {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -560,14 +560,14 @@ impl ScriptNames {
             *ret = Maybe_UnicodeString::new(kNullMaybe);
             return;
         }
-        rt::large!(result, UnicodeString);
+        rt::local!(result, UnicodeString);
         UnicodeString::ctor(result);
         let _result = rt::guard(result);
         let this_1 = LocaleDisplayNamesCommon::locale_display_names(this as *const LocaleDisplayNamesCommon)
             as *const LocaleDisplayNames;
         ((**(this_1 as *const *const LocaleDisplayNames_vtable)).scriptDisplayName)(
             this_1,
-            string::c_str(&raw const code_str),
+            string::c_str(code_str),
             result,
         );
         Just_UnicodeString(ret, result);
@@ -637,10 +637,10 @@ impl KeyValueDisplayNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        let mut code_str = rt::room!(string);
-        string::ctor_0(&raw mut code_str, code, rt::zeroed!(allocator_i8));
-        let _code_str = rt::guard(&raw mut code_str);
-        rt::large!(result, UnicodeString);
+        rt::local!(code_str, string);
+        string::ctor_0(code_str, code, rt::zeroed!(allocator_i8));
+        let _code_str = rt::guard(code_str);
+        rt::local!(result, UnicodeString);
         UnicodeString::ctor(result);
         let _result = rt::guard(result);
         let this_1 = LocaleDisplayNamesCommon::locale_display_names(this as *const LocaleDisplayNamesCommon)
@@ -648,23 +648,18 @@ impl KeyValueDisplayNames {
         ((**(this_1 as *const *const LocaleDisplayNames_vtable)).keyValueDisplayName)(
             this_1,
             string::c_str(&raw const (*this).key_),
-            string::c_str(&raw const code_str),
+            string::c_str(code_str),
             result,
         );
         // Work around the issue that the keyValueDisplayNames ignore no
         // substitution and always fallback.
         if {
-            rt::large_temp!(t_2, UnicodeString);
+            rt::temp!(t_2, UnicodeString);
             (*this).prevent_fallback_
                 && UnicodeString::length(result) == 3
-                && string::length(&raw const code_str) == 3
+                && string::length(code_str) == 3
                 && UnicodeString::op_eq(result, {
-                    ctor_i8_ptr_i32_EInvariant(
-                        t_2.p(),
-                        string::c_str(&raw const code_str),
-                        -1,
-                        UnicodeString::kInvariant,
-                    );
+                    ctor_i8_ptr_i32_EInvariant(t_2.p(), string::c_str(code_str), -1, UnicodeString::kInvariant);
                     t_2.live()
                 })
         } {
@@ -731,10 +726,10 @@ impl CurrencyNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        let mut code_str = rt::room!(string);
-        string::ctor_0(&raw mut code_str, code, rt::zeroed!(allocator_i8));
-        let _code_str = rt::guard(&raw mut code_str);
-        if !Intl::IsWellFormedCurrency(string::to_string_view(&raw const code_str)) {
+        rt::local!(code_str, string);
+        string::ctor_0(code_str, code, rt::zeroed!(allocator_i8));
+        let _code_str = rt::guard(code_str);
+        if !Intl::IsWellFormedCurrency(string::to_string_view(code_str)) {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -811,10 +806,10 @@ impl CalendarNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        let mut code_str = rt::room!(string);
-        string::ctor_0(&raw mut code_str, code, rt::zeroed!(allocator_i8));
-        let _code_str = rt::guard(&raw mut code_str);
-        if !Intl::IsWellFormedCalendar(string::to_string_view(&raw const code_str)) {
+        rt::local!(code_str, string);
+        string::ctor_0(code_str, code, rt::zeroed!(allocator_i8));
+        let _code_str = rt::guard(code_str);
+        if !Intl::IsWellFormedCalendar(string::to_string_view(code_str)) {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -1002,7 +997,7 @@ impl DateTimeFieldNames {
             return;
         }
         {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             getFieldDisplayName(t_1.p(), (*this).generator_.op_arrow(), field, (*this).width_);
             Just_UnicodeString_148(ret, t_1.live());
         }
@@ -1072,14 +1067,14 @@ impl JSDisplayNames {
         let factory = Isolate::factory(isolate);
         let mut options = DirectHandle_JSReceiver::new();
         // 3. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSDisplayNames::new_JSDisplayNames(DirectHandle_JSDisplayNames::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         if !GetOptionsObject(isolate, input_options, service).To_JSReceiver(&raw mut options) {
             return MaybeDirectHandle_JSDisplayNames::new_NullMaybeType(kNullMaybe);
@@ -1097,12 +1092,12 @@ impl JSDisplayNames {
         // «  ».
         // 9. Let r be ResolveLocale(%DisplayNames%.[[AvailableLocales]],
         //     requestedLocales, opt, %DisplayNames%.[[RelevantExtensionKeys]]).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -1130,7 +1125,7 @@ impl JSDisplayNames {
             );
             return MaybeDirectHandle_JSDisplayNames::new_NullMaybeType(kNullMaybe);
         }
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         // 10. Let s be ? GetOption(options, "style", "string",
@@ -1322,21 +1317,21 @@ impl JSDisplayNames {
             Self::internal(display_names.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
         let _internal = rt::guard(&raw mut internal);
-        let mut maybe_locale = rt::room!(Maybe_string);
+        rt::local!(maybe_locale, Maybe_string);
         {
-            rt::large_temp!(t_1, Locale);
+            rt::temp!(t_1, Locale);
             let this_2 =
                 CppGCManaged_DisplayNamesInternal_Ptr::op_arrow(&raw mut internal) as *const DisplayNamesInternal;
             ((**(this_2 as *const *const DisplayNamesInternal_vtable)).locale)(t_1.p(), this_2);
-            Intl::ToLanguageTag(&raw mut maybe_locale, t_1.live());
+            Intl::ToLanguageTag(maybe_locale, t_1.live());
         }
-        let _maybe_locale = rt::guard(&raw mut maybe_locale);
+        let _maybe_locale = rt::guard(maybe_locale);
         let locale: DirectHandle_String_ = {
             rt::temp!(t_3, string);
             DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 string::c_str({
-                    Maybe_string::FromJust_const(t_3.p(), &raw const maybe_locale);
+                    Maybe_string::FromJust_const(t_3.p(), maybe_locale);
                     t_3.live()
                 }),
                 allocation_type::kYoung,
@@ -1427,7 +1422,7 @@ impl JSDisplayNames {
             Self::internal(display_names.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
         let _internal = rt::guard(&raw mut internal);
-        rt::large!(maybe_result, Maybe_UnicodeString);
+        rt::local!(maybe_result, Maybe_UnicodeString);
         let this_1 = CppGCManaged_DisplayNamesInternal_Ptr::op_arrow(&raw mut internal) as *const DisplayNamesInternal;
         ((**(this_1 as *const *const DisplayNamesInternal_vtable)).of)(
             maybe_result,
@@ -1441,7 +1436,7 @@ impl JSDisplayNames {
         if Maybe_UnicodeString::IsEmpty(maybe_result) {
             return MaybeDirectHandle_Object::new_Object_DirectHandle_Object(DirectHandle_Object::new());
         }
-        rt::large!(result, UnicodeString);
+        rt::local!(result, UnicodeString);
         Maybe_UnicodeString::FromJust(result, maybe_result);
         let _result = rt::guard(result);
         if UnicodeString::isBogus(result) != 0 {

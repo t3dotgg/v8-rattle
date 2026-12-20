@@ -228,9 +228,9 @@ impl WeakMapsTest_Weakness_Test {
         {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(isolate));
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
         }
         let _cmp = CmpEQImpl_i32_i32(0, *NumberOfWeakCalls.p());
@@ -275,9 +275,9 @@ impl WeakMapsTest_Weakness_Test {
         {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(isolate));
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
         }
         let _cmp = CmpEQImpl_i32_i32(1, *NumberOfWeakCalls.p());
@@ -410,9 +410,9 @@ impl WeakMapsTest_Shrinking_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let factory = Isolate::factory(isolate);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(isolate));
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = DirectHandle_JSWeakMap::new_JSWeakMap(Factory::NewJSWeakMap(Isolate::factory(isolate)));
         let _cmp = CmpEQImpl_i32_u32(
@@ -661,9 +661,9 @@ pub static WeakMapsTest_WeakMapPromotionMarkCompact_Test_VTABLE: rt::Const<(
 impl WeakMapsTest_WeakMapPromotionMarkCompact_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = DirectHandle_JSWeakMap::new_JSWeakMap(Factory::NewJSWeakMap(Isolate::factory(isolate)));
@@ -870,9 +870,9 @@ impl WeakMapsTest_WeakMapScavenge_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = Factory::NewJSWeakMap(Isolate::factory(isolate));
@@ -922,9 +922,9 @@ impl WeakMapsTest_WeakMapScavenge_Test {
         );
         if !(*v8_flags.p()).minor_ms.to_bool() {
             // CSS prevents promoting objects to the old generation.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(isolate));
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeAtomicMinorGC(this as *mut TestWithHeapInternals);
             rt::check!(
                 HeapLayout::InYoungGeneration_Tagged_HeapObject(object.op_deref().base),
@@ -1079,9 +1079,9 @@ impl WeakMapsTest_Regress2060a_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory = Isolate::factory(isolate);
         let heap = Isolate::heap(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1243,9 +1243,9 @@ impl WeakMapsTest_Regress2060b_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory = Isolate::factory(isolate);
         let heap = Isolate::heap(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1261,7 +1261,7 @@ impl WeakMapsTest_Regress2060b_Test {
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak map with keys on an evacuation candidate.
         let mut keys: [Handle_JSObject; 32] = {
-            rt::large!(v_2, [Handle_JSObject; 32]);
+            rt::local!(v_2, [Handle_JSObject; 32]);
             rt::construct_array(v_2 as *mut Handle_JSObject, 32usize, |e_3| *e_3 = Handle_JSObject::new());
             *v_2
         };
@@ -1533,21 +1533,21 @@ pub static WeakMapsTest_WeakMapsWithChainedEntries_Test_VTABLE: rt::Const<(
 
 impl WeakMapsTest_WeakMapsWithChainedEntries_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583)),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
         let initial_gc_count = Heap::gc_count(Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,

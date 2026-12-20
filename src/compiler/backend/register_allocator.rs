@@ -258,7 +258,7 @@ impl UsePosition {
 impl LifetimePosition {
     pub unsafe fn Print(this: *const Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_LifetimePosition_0(t_1.live(), *this) as *mut ostream,
@@ -879,7 +879,7 @@ impl LiveRange {
         config: *const RegisterConfiguration,
         with_children: bool,
     ) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         let mut wrapper = rt::room!(PrintableLiveRange);
@@ -1237,7 +1237,7 @@ pub unsafe fn PrintBlockRow(os: *mut ostream, blocks: *const ZoneVector_Instruct
             LifetimePosition::GapFromInstructionIndex(InstructionBlock::last_instruction_index(block)).NextFullStart();
         let length: i32 = end_pos.value().wrapping_sub(start_pos.value());
         let kMaxPrefixLength: i32 = 32;
-        rt::large!(buffer, [i8; 32]);
+        rt::local!(buffer, [i8; 32]);
         let rpo_number: i32 = InstructionBlock::rpo_number(block).ToInt();
         let deferred_marker: *const i8 =
             if InstructionBlock::IsDeferred(block) { c"(deferred)".as_ptr() } else { rt::EMPTY.as_ptr() };
@@ -1292,7 +1292,7 @@ impl LinearScanAllocator {
                 }
                 let length: i32 = end.value().wrapping_sub(start.value());
                 let kMaxPrefixLength: i32 = 32;
-                rt::large!(buffer, [i8; 32]);
+                rt::local!(buffer, [i8; 32]);
                 let max_prefix_length: i32 = length.wrapping_add(1).min(kMaxPrefixLength);
                 let mut prefix: i32 = 0;
                 if LiveRange::spilled(range) {
@@ -1330,7 +1330,7 @@ impl LinearScanAllocator {
     }
 
     pub unsafe fn PrintRangeOverview(this: *mut Self) {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         PrintBlockRow(
@@ -1528,7 +1528,7 @@ impl SpillRange {
     }
 
     pub unsafe fn Print(this: *const Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
@@ -4135,7 +4135,7 @@ impl LinearScanAllocator {
         // v8:9529) and then `SmallMap` gives us O(log n) worst case lookup when
         // intersecting with the right predecessor below. The set is encoded as a
         // `SmallMap` to `Dummy` values, since we don't have an equivalent `SmallSet`.
-        rt::large!(left_set, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16);
+        rt::local!(left_set, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16);
         SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16::ctor(
             left_set,
             RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
@@ -4153,7 +4153,7 @@ impl LinearScanAllocator {
             let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_33826(&raw mut parts);
         }
         // Now build a list of ranges unique to either the left or right predecessor.
-        rt::large!(unique_range_use_counts, SmallZoneVector_RangeUseCount_16);
+        rt::local!(unique_range_use_counts, SmallZoneVector_RangeUseCount_16);
         SmallZoneVector_RangeUseCount_16::ctor(
             unique_range_use_counts,
             RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
@@ -4305,7 +4305,7 @@ impl LinearScanAllocator {
         // Thus use a `SmallZoneMap` to avoid allocations and because linear search
         // in an array is faster than map lookup for such small sizes.
         // We don't want too many inline elements though since `Vote` is pretty large.
-        rt::large!(counts, SmallZoneMap_5481);
+        rt::local!(counts, SmallZoneMap_5481);
         SmallZoneMap_5481::ctor(
             counts,
             RegisterAllocationData::allocation_zone(RegisterAllocator::data(this as *const RegisterAllocator)),
@@ -4363,7 +4363,7 @@ impl LinearScanAllocator {
         // There is only one fixed range per register, so we cannot have
         // conflicts.
         {
-            rt::large_temp!(t_3, __Cr_function_fn_669c7);
+            rt::temp!(t_3, __Cr_function_fn_669c7);
             __Cr_function_fn_669c7::__Cr_ctor_Lambda_void_Lambda_647_46af6(
                 t_3.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3366 { _empty: 0 },
@@ -4377,7 +4377,7 @@ impl LinearScanAllocator {
         }
         // Second round, process the rest.
         {
-            rt::large_temp!(t_4, __Cr_function_fn_669c7);
+            rt::temp!(t_4, __Cr_function_fn_669c7);
             __Cr_function_fn_669c7::__Cr_ctor_Lambda_void_Lambda_647_69666(
                 t_4.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3369 { _empty: 0 },
@@ -4703,7 +4703,7 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda {
         let range_1: *mut ZoneVector_LiveRange_ptr = LinearScanAllocator::active_live_ranges((*this).this_);
         for active in rt::values(ZoneVector_LiveRange_ptr::begin(range_1), ZoneVector_LiveRange_ptr::end(range_1)) {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_a017e);
+                rt::temp!(t_1, __Cr_function_fn_a017e);
                 __Cr_function_fn_a017e::__Cr_ctor_Lambda_void_Lambda_647_347bf(
                     t_1.p(),
                     LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3439 { this_: (*this).this_ },
@@ -4734,7 +4734,7 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda {
                         break;
                     }
                     {
-                        rt::large_temp!(t_2, __Cr_function_fn_a017e);
+                        rt::temp!(t_2, __Cr_function_fn_a017e);
                         __Cr_function_fn_a017e::__Cr_ctor_Lambda_void_Lambda_647_81279(
                             t_2.p(),
                             LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3452 {
@@ -5058,7 +5058,7 @@ impl LinearScanAllocator {
                     // reactivate inactive ranges so that they get rescheduled for
                     // allocation if they were not live at the predecessors.
                     Self::ForwardStateTo(this, next_block_boundary);
-                    rt::large!(to_be_live, SmallZoneMap_TopLevelLiveRange_ptr_i32_16);
+                    rt::local!(to_be_live, SmallZoneMap_TopLevelLiveRange_ptr_i32_16);
                     SmallZoneMap_TopLevelLiveRange_ptr_i32_16::ctor(
                         to_be_live,
                         RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
@@ -6812,9 +6812,9 @@ impl LiveRangeConnector {
         }
         let live_ranges_size =
             ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
-        let mut spill_placer = rt::room!(SpillPlacer);
-        SpillPlacer::ctor(&raw mut spill_placer, Self::data(this), local_zone);
-        let _spill_placer = rt::guard(&raw mut spill_placer);
+        rt::local!(spill_placer, SpillPlacer);
+        SpillPlacer::ctor(spill_placer, Self::data(this), local_zone);
+        let _spill_placer = rt::guard(spill_placer);
         let range_4: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
         for top in
             rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_4), ZoneVector_TopLevelLiveRange_ptr::end(range_4))
@@ -6828,7 +6828,7 @@ impl LiveRangeConnector {
                 continue;
             }
             if TopLevelLiveRange::HasSpillRange(top) {
-                SpillPlacer::Add(&raw mut spill_placer, top);
+                SpillPlacer::Add(spill_placer, top);
             }
         }
     }
@@ -6863,9 +6863,9 @@ impl LiveRangeConnector {
     }
 
     pub unsafe fn ConnectRanges(this: *mut Self, local_zone: *mut Zone) {
-        let mut delayed_insertion_map = rt::room!(DelayedInsertionMap);
-        DelayedInsertionMap::ctor(&raw mut delayed_insertion_map, local_zone);
-        let _delayed_insertion_map = rt::guard(&raw mut delayed_insertion_map);
+        rt::local!(delayed_insertion_map, DelayedInsertionMap);
+        DelayedInsertionMap::ctor(delayed_insertion_map, local_zone);
+        let _delayed_insertion_map = rt::guard(delayed_insertion_map);
         let live_ranges_size =
             ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
         let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
@@ -6922,7 +6922,7 @@ impl LiveRangeConnector {
                         ParallelMove::AddMove(move_, &raw const prev_operand, &raw const cur_operand);
                     } else {
                         map_310c::insert_3d9f(
-                            &raw mut delayed_insertion_map.base,
+                            delayed_insertion_map as *mut map_310c,
                             &mut make_pair_5e8b(make_pair_53f6(move_, prev_operand), cur_operand),
                         );
                     }
@@ -6931,7 +6931,7 @@ impl LiveRangeConnector {
                 second_range = LiveRange::next(second_range);
             }
         }
-        if map_310c::empty(&raw const delayed_insertion_map.base) {
+        if map_310c::empty(delayed_insertion_map as *const map_310c) {
             return;
         }
         // Insert all the moves which should occur after the stored move.
@@ -6940,10 +6940,10 @@ impl LiveRangeConnector {
         ZoneVector_MoveOperands_ptr::reserve(&raw mut to_insert, 4);
         ZoneVector_MoveOperands_ptr::reserve(&raw mut to_eliminate, 4);
         let mut moves =
-            (*__map_iterator_a97e::op_arrow(&map_310c::begin(&raw mut delayed_insertion_map.base))).first.first;
-        let mut it = map_310c::begin(&raw mut delayed_insertion_map.base);
+            (*__map_iterator_a97e::op_arrow(&map_310c::begin(delayed_insertion_map as *mut map_310c))).first.first;
+        let mut it = map_310c::begin(delayed_insertion_map as *mut map_310c);
         loop {
-            let done = op_eq___map_iterator_a97e_ref(it, map_310c::end(&raw mut delayed_insertion_map.base));
+            let done = op_eq___map_iterator_a97e_ref(it, map_310c::end(delayed_insertion_map as *mut map_310c));
             if done || (*__map_iterator_a97e::op_arrow(&raw const it)).first.first != moves {
                 // Commit the MoveOperands for current ParallelMove.
                 for move_ in rt::values(

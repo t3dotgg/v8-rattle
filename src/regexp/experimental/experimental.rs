@@ -62,7 +62,7 @@ impl ExperimentalRegExp {
         let can_be_handled = ExperimentalCompiler::CanBeHandled(tree, flags, capture_count);
         if !can_be_handled && (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_b0bc(
@@ -90,7 +90,7 @@ impl ExperimentalRegExp {
     ) {
         if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Tagged_String__0(
@@ -148,9 +148,9 @@ pub unsafe fn CompileImpl(
     isolate: *mut Isolate,
     re_data: DirectHandle_IrRegExpData,
 ) -> MaybeDirectHandle_TrustedByteArray {
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CompileImpl".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"CompileImpl".as_ptr());
+    let _zone = rt::guard(zone);
     let original_source = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
         RegExpData::original_source(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData),
         isolate,
@@ -159,8 +159,7 @@ pub unsafe fn CompileImpl(
     let mut parse_result = CompileData::new();
     let flags =
         JSRegExp::AsRegExpFlags(RegExpData::flags(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData));
-    let parse_success =
-        Parser::ParseRegExpFromHeapString(isolate, &raw mut zone, original_source, flags, &raw mut parse_result);
+    let parse_success = Parser::ParseRegExpFromHeapString(isolate, zone, original_source, flags, &raw mut parse_result);
     if !parse_success {
         RegExp::ThrowRegExpException(isolate, DirectHandle_RegExpData::new_IrRegExpData(re_data), parse_result.error);
         return MaybeDirectHandle_TrustedByteArray::new();
@@ -175,15 +174,15 @@ pub unsafe fn CompileImpl(
         IrRegExpData::capture_count(re_data.op_arrow().op_arrow().op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"parse_result.capture_count == re_data->capture_count()");
-    let mut bytecode = rt::room!(ZoneList_Instruction);
+    rt::local!(bytecode, ZoneList_Instruction);
     ExperimentalCompiler::Compile(
-        &raw mut bytecode,
+        bytecode,
         parse_result.tree,
         JSRegExp::AsRegExpFlags(RegExpData::flags(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData)),
-        &raw mut zone,
+        zone,
     );
     MaybeDirectHandle_TrustedByteArray::new_TrustedByteArray_DirectHandle_TrustedByteArray(
-        VectorToByteArray_Instruction(isolate, ZoneList_Instruction::ToVector(&raw const bytecode)),
+        VectorToByteArray_Instruction(isolate, ZoneList_Instruction::ToVector(bytecode)),
     )
 }
 
@@ -195,7 +194,7 @@ impl ExperimentalRegExp {
         );
         if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Tagged_String__0(
@@ -245,9 +244,9 @@ pub unsafe fn ExecRawImpl(
 ) -> i32 {
     // TODO(cbruni): remove once gcmole is fixed.
     let register_count_per_match = JSRegExp::RegistersForCaptureCount(capture_count);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"ExecRawImpl".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, Isolate::allocator(isolate), c"ExecRawImpl".as_ptr());
+    let _zone = rt::guard(zone);
     let result: i32 = ExperimentalRegExpInterpreter::FindMatches(
         isolate,
         call_origin,
@@ -257,7 +256,7 @@ pub unsafe fn ExecRawImpl(
         subject_index,
         output_registers,
         output_register_count,
-        &raw mut zone,
+        zone,
     );
     result
 }
@@ -280,7 +279,7 @@ impl ExperimentalRegExp {
         );
         if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Tagged_String__0(
@@ -324,9 +323,9 @@ impl ExperimentalRegExp {
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
         let unsandboxed = ExitSandboxScope::new();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let subject_string =
             Cast_String__Object_Tagged(Tagged_Object::new_usize(subject), SourceLocation::CurrentIfDebug());
         let regexp_data_obj = SbxCast_IrRegExpData_298e(
@@ -401,7 +400,7 @@ impl ExperimentalRegExp {
         );
         if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Tagged_String__0(

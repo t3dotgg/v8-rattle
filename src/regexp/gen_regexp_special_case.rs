@@ -32,7 +32,7 @@ pub unsafe fn Canonicalize(ch: i32) -> i32 {
     let _cmp = CmpLEImpl_i32_i32(ch, 0xffff);
     rt::check!(_cmp, V8_Fatal, c"ch <= 0xffff");
     // b. Let s be the String value consisting of the single code unit ch.
-    rt::large!(s, UnicodeString);
+    rt::local!(s, UnicodeString);
     ctor_i32(s, ch);
     let _s = rt::guard(s);
     // c. Let u be the same result produced as if by performing the algorithm
@@ -215,22 +215,22 @@ pub unsafe fn PrintRustSet(out: *mut ofstream, name: *const i8, set: *const Unic
 }
 
 pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
-    rt::large!(current, UnicodeSet);
+    rt::local!(current, UnicodeSet);
     icu_78_ctor_cbc22(current);
     let _current = rt::guard(current);
-    rt::large!(special_add, UnicodeSet);
+    rt::local!(special_add, UnicodeSet);
     icu_78_ctor_cbc22(special_add);
     let _special_add = rt::guard(special_add);
-    rt::large!(ignore, UnicodeSet);
+    rt::local!(ignore, UnicodeSet);
     icu_78_ctor_cbc22(ignore);
     let _ignore = rt::guard(ignore);
-    rt::large!(supplementary_equivalents, UnicodeSet);
+    rt::local!(supplementary_equivalents, UnicodeSet);
     icu_78_ctor_cbc22(supplementary_equivalents);
     let _supplementary_equivalents = rt::guard(supplementary_equivalents);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(upper, UnicodeSet);
+    rt::local!(upper, UnicodeSet);
     {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"[\\p{Lu}]".as_ptr());
         ctor_UnicodeString_ref_UErrorCode_ref(upper, t_1.live(), &raw mut status);
     }
@@ -325,7 +325,7 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
 }
 
 pub unsafe fn WriteHeader(header_filename: *const i8) {
-    rt::large!(out, ofstream);
+    rt::local!(out, ofstream);
     ofstream::ctor_i8_ptr(out, header_filename, ios_base::out);
     let _out = rt::guard(out);
     op_shl_i8_char_traits_i8(
@@ -351,7 +351,7 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
 }
 
 pub unsafe fn WriteRust(filename: *const i8) {
-    rt::large!(out, ofstream);
+    rt::local!(out, ofstream);
     ofstream::ctor_i8_ptr(out, filename, ios_base::out);
     let _out = rt::guard(out);
     op_shl_char_traits_i8_i8_ptr(

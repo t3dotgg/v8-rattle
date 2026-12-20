@@ -452,7 +452,7 @@ impl ExecutionCoverage {
             optional_ThreadStackInfo::emplace_0(stack);
             // Read the current stack information. This will help us later detect if a
             // stack frame pointer is within bounds.
-            rt::large!(attr, pthread_attr_t);
+            rt::local!(attr, pthread_attr_t);
             let mut addr = std::ptr::null_mut::<rt::c_void>();
             let mut size: usize = 0;
             if pthread_getattr_np(pthread_self(), attr) == 0

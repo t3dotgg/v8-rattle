@@ -1257,6 +1257,9 @@ pub unsafe fn op_or_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *
 #[inline]
 pub unsafe fn IsSubset(lhs: PagePermissions, rhs: PagePermissions) -> bool { op_and(lhs, rhs) == lhs }
 
+pub static VirtualAddressSpace_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v819VirtualAddressSpaceE"));
+
 // *
 // Class to manage a virtual memory address space.
 //
@@ -1311,7 +1314,7 @@ pub struct VirtualAddressSpace {
 pub static VirtualAddressSpace_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpace_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: VirtualAddressSpace_TYPE_INFO.p(),
         slots: VirtualAddressSpace_vtable {
             destroy: VirtualAddressSpace::dtor,
             delete: |p0| unsafe {
@@ -1450,6 +1453,9 @@ impl VirtualAddressSpace {
     pub unsafe fn SetName(this: *mut Self, name: *const string) -> bool { false }
 }
 
+pub static HighAllocationThroughputObserver_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v832HighAllocationThroughputObserverE"));
+
 // *
 // Observer used by V8 to notify the embedder about entering/leaving sections
 // with high throughput of malloc/free operations.
@@ -1469,7 +1475,7 @@ pub struct HighAllocationThroughputObserver {
 pub static HighAllocationThroughputObserver_VTABLE: rt::Const<(rt::VTable<HighAllocationThroughputObserver_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: HighAllocationThroughputObserver_TYPE_INFO.p(),
         slots: HighAllocationThroughputObserver_vtable {
             EnterSection: HighAllocationThroughputObserver::EnterSection,
             LeaveSection: HighAllocationThroughputObserver::LeaveSection,

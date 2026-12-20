@@ -630,7 +630,7 @@ impl InstructionBase {
         let mut current = Stack_const_Type_ptr::begin(stack);
         while current != Stack_const_Type_ptr::end(stack) {
             if ((**(*current as *const *const Type_vtable)).IsTransient)(*current) {
-                rt::large!(stream, stringstream);
+                rt::local!(stream, stringstream);
                 stringstream::ctor(stream);
                 let _stream = rt::guard(stream);
                 {
@@ -670,18 +670,18 @@ impl InstructionBase {
 
 impl CallIntrinsicInstruction {
     pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).intrinsic as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut i = vector_const_Type_ptr::size(&raw const parameter_types).wrapping_sub(1) as isize;
+        let _parameter_types = rt::guard(parameter_types);
+        let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
             let arg_type = Stack_const_Type_ptr::Pop(stack);
-            let parameter_type = *vector_const_Type_ptr::back(&raw mut parameter_types);
-            vector_const_Type_ptr::pop_back(&raw mut parameter_types);
+            let parameter_type = *vector_const_Type_ptr::back(parameter_types);
+            vector_const_Type_ptr::pop_back(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -714,20 +714,16 @@ impl CallIntrinsicInstruction {
         locations: *mut Stack_DefinitionLocation,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).intrinsic as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
+        let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(
-                t_1.p(),
-                locations,
-                vector_const_Type_ptr::size(&raw const parameter_types),
-            );
+            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
             t_1.live()
         };
         let mut i: usize = 0;
@@ -789,18 +785,18 @@ impl op_shl_Lambda_199 {
 
 impl CallCsaMacroInstruction {
     pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut i = vector_const_Type_ptr::size(&raw const parameter_types).wrapping_sub(1) as isize;
+        let _parameter_types = rt::guard(parameter_types);
+        let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
             let arg_type = Stack_const_Type_ptr::Pop(stack);
-            let parameter_type = *vector_const_Type_ptr::back(&raw mut parameter_types);
-            vector_const_Type_ptr::pop_back(&raw mut parameter_types);
+            let parameter_type = *vector_const_Type_ptr::back(parameter_types);
+            vector_const_Type_ptr::pop_back(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -820,13 +816,13 @@ impl CallCsaMacroInstruction {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
         if (*this).catch_block.to_bool() {
-            let mut catch_stack = rt::room!(Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(&raw mut catch_stack, stack);
-            let _catch_stack = rt::guard(&raw mut catch_stack);
-            Stack_const_Type_ptr::Push(&raw mut catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            rt::local!(catch_stack, Stack_const_Type_ptr);
+            Stack_const_Type_ptr::ctor(catch_stack, stack);
+            let _catch_stack = rt::guard(catch_stack);
+            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
                 *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
-                &raw const catch_stack
+                catch_stack
             ));
         }
         {
@@ -843,20 +839,16 @@ impl CallCsaMacroInstruction {
         locations: *mut Stack_DefinitionLocation,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
+        let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(
-                t_1.p(),
-                locations,
-                vector_const_Type_ptr::size(&raw const parameter_types),
-            );
+            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
             t_1.live()
         };
         if (*this).catch_block.to_bool() {
@@ -923,18 +915,18 @@ pub unsafe fn op_shl_CallCsaMacroInstruction_ref(
 
 impl CallCsaMacroAndBranchInstruction {
     pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut i = vector_const_Type_ptr::size(&raw const parameter_types).wrapping_sub(1) as isize;
+        let _parameter_types = rt::guard(parameter_types);
+        let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
             let arg_type = Stack_const_Type_ptr::Pop(stack);
-            let parameter_type = *vector_const_Type_ptr::back(&raw mut parameter_types);
-            vector_const_Type_ptr::pop_back(&raw mut parameter_types);
+            let parameter_type = *vector_const_Type_ptr::back(parameter_types);
+            vector_const_Type_ptr::pop_back(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -963,12 +955,12 @@ impl CallCsaMacroAndBranchInstruction {
         let mut i: usize = 0;
         while i < vector_Block_ptr::size(&raw const (*this).label_blocks) {
             {
-                let mut continuation_stack = rt::room!(Stack_const_Type_ptr);
-                Stack_const_Type_ptr::ctor(&raw mut continuation_stack, stack);
-                let _continuation_stack = rt::guard(&raw mut continuation_stack);
+                rt::local!(continuation_stack, Stack_const_Type_ptr);
+                Stack_const_Type_ptr::ctor(continuation_stack, stack);
+                let _continuation_stack = rt::guard(continuation_stack);
                 {
                     rt::temp!(t_1, vector_const_Type_ptr);
-                    Stack_const_Type_ptr::PushMany(&raw mut continuation_stack, {
+                    Stack_const_Type_ptr::PushMany(continuation_stack, {
                         rt::ok!(LowerParameterTypes(
                             t_1.p(),
                             &raw const (*LabelDeclarationVector::op_index(
@@ -982,7 +974,7 @@ impl CallCsaMacroAndBranchInstruction {
                 };
                 rt::ok!(Block::SetInputTypes(
                     *vector_Block_ptr::op_index_const(&raw const (*this).label_blocks, i),
-                    &raw const continuation_stack
+                    continuation_stack
                 ));
             }
             i = i.wrapping_add(1);
@@ -991,23 +983,23 @@ impl CallCsaMacroAndBranchInstruction {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
         if (*this).catch_block.to_bool() {
-            let mut catch_stack = rt::room!(Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(&raw mut catch_stack, stack);
-            let _catch_stack = rt::guard(&raw mut catch_stack);
-            Stack_const_Type_ptr::Push(&raw mut catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            rt::local!(catch_stack, Stack_const_Type_ptr);
+            Stack_const_Type_ptr::ctor(catch_stack, stack);
+            let _catch_stack = rt::guard(catch_stack);
+            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
                 *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
-                &raw const catch_stack
+                catch_stack
             ));
         }
         if (*Callable::signature((*this).macro_ as *const Callable)).return_type != rt::ok!(TypeOracle::GetNeverType())
         {
-            let mut return_stack = rt::room!(Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(&raw mut return_stack, stack);
-            let _return_stack = rt::guard(&raw mut return_stack);
+            rt::local!(return_stack, Stack_const_Type_ptr);
+            Stack_const_Type_ptr::ctor(return_stack, stack);
+            let _return_stack = rt::guard(return_stack);
             {
                 rt::temp!(t_2, vector_const_Type_ptr);
-                Stack_const_Type_ptr::PushMany(&raw mut return_stack, {
+                Stack_const_Type_ptr::PushMany(return_stack, {
                     rt::ok!(LowerType(t_2.p(), (*Callable::signature((*this).macro_ as *const Callable)).return_type));
                     t_2.live()
                 })
@@ -1022,7 +1014,7 @@ impl CallCsaMacroAndBranchInstruction {
             }
             rt::ok!(Block::SetInputTypes(
                 *optional_Block_ptr::op_deref_const(&raw const (*this).return_continuation),
-                &raw const return_stack
+                return_stack
             ));
         } else if !op_eq_Block_ptr((*this).return_continuation, nullopt) {
             {
@@ -1039,20 +1031,16 @@ impl CallCsaMacroAndBranchInstruction {
         locations: *mut Stack_DefinitionLocation,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
+        let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(
-                t_1.p(),
-                locations,
-                vector_const_Type_ptr::size(&raw const parameter_types),
-            );
+            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
             t_1.live()
         };
         let mut label_index: usize = 0;
@@ -1240,13 +1228,13 @@ impl CallBuiltinInstruction {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
         if (*this).catch_block.to_bool() {
-            let mut catch_stack = rt::room!(Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(&raw mut catch_stack, stack);
-            let _catch_stack = rt::guard(&raw mut catch_stack);
-            Stack_const_Type_ptr::Push(&raw mut catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            rt::local!(catch_stack, Stack_const_Type_ptr);
+            Stack_const_Type_ptr::ctor(catch_stack, stack);
+            let _catch_stack = rt::guard(catch_stack);
+            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
                 *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
-                &raw const catch_stack
+                catch_stack
             ));
         }
         {
@@ -1433,13 +1421,13 @@ impl CallRuntimeInstruction {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
         if (*this).catch_block.to_bool() {
-            let mut catch_stack = rt::room!(Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(&raw mut catch_stack, stack);
-            let _catch_stack = rt::guard(&raw mut catch_stack);
-            Stack_const_Type_ptr::Push(&raw mut catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            rt::local!(catch_stack, Stack_const_Type_ptr);
+            Stack_const_Type_ptr::ctor(catch_stack, stack);
+            let _catch_stack = rt::guard(catch_stack);
+            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
                 *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
-                &raw const catch_stack
+                catch_stack
             ));
         }
         let return_type = (*Callable::signature((*this).runtime_function as *const Callable)).return_type;
@@ -1821,18 +1809,18 @@ impl StoreBitFieldInstruction {
 
 impl MakeLazyNodeInstruction {
     pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut i = vector_const_Type_ptr::size(&raw const parameter_types).wrapping_sub(1) as isize;
+        let _parameter_types = rt::guard(parameter_types);
+        let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
             let arg_type = Stack_const_Type_ptr::Pop(stack);
-            let parameter_type = *vector_const_Type_ptr::back(&raw mut parameter_types);
-            vector_const_Type_ptr::pop_back(&raw mut parameter_types);
+            let parameter_type = *vector_const_Type_ptr::back(parameter_types);
+            vector_const_Type_ptr::pop_back(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -1856,20 +1844,16 @@ impl MakeLazyNodeInstruction {
         locations: *mut Stack_DefinitionLocation,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*this).macro_ as *const Callable)).parameter_types,
             0
         ));
-        let _parameter_types = rt::guard(&raw mut parameter_types);
+        let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(
-                t_1.p(),
-                locations,
-                vector_const_Type_ptr::size(&raw const parameter_types),
-            );
+            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
             t_1.live()
         };
         Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));

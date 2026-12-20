@@ -130,7 +130,7 @@ impl MaybeRedundantStoresTable {
         }
         // Collect the snapshots of all successors.
         {
-            rt::large!(successors, SmallVector_Block_ptr_4);
+            rt::local!(successors, SmallVector_Block_ptr_4);
             SuccessorBlocks(successors, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, (*this).graph_));
             let _successors = rt::guard(successors);
             internal_ZoneVector_Snapshot_5999f::clear(&raw mut (*this).successor_snapshots_);

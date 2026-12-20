@@ -794,34 +794,32 @@ impl Object {
         object: DirectHandle_JSAny,
         name: DirectHandle_Name,
     ) -> MaybeHandle_Object {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             object,
             name,
             LookupIterator::DEFAULT,
         );
-        if !LookupIterator::IsFound(&raw const it) {
-            return MaybeHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(LookupIterator::factory(
-                &raw const it,
-            )
-                as *mut FactoryBase_Factory));
+        if !LookupIterator::IsFound(it) {
+            return MaybeHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                LookupIterator::factory(it) as *mut FactoryBase_Factory,
+            ));
         }
-        Self::GetProperty(&raw mut it, false)
+        Self::GetProperty(it, false)
     }
 
     #[inline]
     pub unsafe fn GetElement(isolate: *mut Isolate, object: DirectHandle_JSAny, index: u32) -> MaybeHandle_Object {
-        let mut it = rt::room!(LookupIterator);
-        LookupIterator::ctor(&raw mut it, isolate, object, index as usize, LookupIterator::DEFAULT);
-        if !LookupIterator::IsFound(&raw const it) {
-            return MaybeHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(LookupIterator::factory(
-                &raw const it,
-            )
-                as *mut FactoryBase_Factory));
+        rt::local!(it, LookupIterator);
+        LookupIterator::ctor(it, isolate, object, index as usize, LookupIterator::DEFAULT);
+        if !LookupIterator::IsFound(it) {
+            return MaybeHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                LookupIterator::factory(it) as *mut FactoryBase_Factory,
+            ));
         }
-        Self::GetProperty(&raw mut it, false)
+        Self::GetProperty(it, false)
     }
 
     #[inline]
@@ -832,9 +830,9 @@ impl Object {
         value: DirectHandle_Object,
         should_throw: ShouldThrow,
     ) -> MaybeDirectHandle_Object {
-        let mut it = rt::room!(LookupIterator);
-        LookupIterator::ctor(&raw mut it, isolate, object, index as usize, LookupIterator::DEFAULT);
-        if Self::SetProperty(&raw mut it, value, store_origin::kMaybeKeyed, Just_ShouldThrow(should_throw)).IsEmpty() {
+        rt::local!(it, LookupIterator);
+        LookupIterator::ctor(it, isolate, object, index as usize, LookupIterator::DEFAULT);
+        if Self::SetProperty(it, value, store_origin::kMaybeKeyed, Just_ShouldThrow(should_throw)).IsEmpty() {
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
@@ -847,9 +845,9 @@ impl Object {
         name: DirectHandle_Name,
     ) -> MaybeHandle_Object {
         Self::GetPropertyOrElement(isolate, object, {
-            let mut v_1 = rt::room!(PropertyKey);
-            PropertyKey::ctor_DirectHandle(&raw mut v_1, isolate, name);
-            v_1
+            rt::local!(v_1, PropertyKey);
+            PropertyKey::ctor_DirectHandle(v_1, isolate, name);
+            *v_1
         })
     }
 
@@ -859,15 +857,15 @@ impl Object {
         object: DirectHandle_JSAny,
         key: PropertyKey,
     ) -> MaybeHandle_Object {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             object,
             key,
             LookupIterator::DEFAULT,
         );
-        Self::GetProperty(&raw mut it, false)
+        Self::GetProperty(it, false)
     }
 
     #[inline]
@@ -879,15 +877,15 @@ impl Object {
         should_throw: Maybe_ShouldThrow,
         store_origin: StoreOrigin,
     ) -> MaybeDirectHandle_Object {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             object,
             key,
             LookupIterator::DEFAULT,
         );
-        if Self::SetProperty(&raw mut it, value, store_origin, should_throw).IsEmpty() {
+        if Self::SetProperty(it, value, store_origin, should_throw).IsEmpty() {
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
@@ -2828,18 +2826,18 @@ impl LookupIterator {
             // If the getter was a JSFunction there's no guarantee that the holder
             // actually has a property with the cached name. In that case look it up to
             // make sure.
-            let mut it = rt::room!(Self);
+            rt::local!(it, Self);
             Self::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                &raw mut it,
+                it,
                 (*this).isolate_,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver((*this).holder_),
                 direct_handle_Name(*optional_Tagged_Name::value(&raw mut maybe_name), (*this).isolate_),
                 Self::DEFAULT,
             );
-            if Self::state(&raw const it) != Self::DATA {
+            if Self::state(it) != Self::DATA {
                 return false;
             }
-            (*this).name_ = Self::name(&raw const it);
+            (*this).name_ = Self::name(it);
         } else {
             (*this).name_ = direct_handle_Name(*optional_Tagged_Name::value(&raw mut maybe_name), (*this).isolate_);
         }
@@ -2985,14 +2983,10 @@ impl ConcurrentLookupIterator {
         }
         let mut charcode: u16 = 0;
         {
-            let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, local_isolate);
-            let _access_guard = rt::guard(&raw mut access_guard);
-            charcode = String_::Get_SharedStringAccessGuardIfNeeded_ref(
-                string.op_arrow(),
-                index as u32,
-                &raw const access_guard,
-            );
+            rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, local_isolate);
+            let _access_guard = rt::guard(access_guard);
+            charcode = String_::Get_SharedStringAccessGuardIfNeeded_ref(string.op_arrow(), index as u32, access_guard);
         }
         if charcode > Latin1::kMaxChar {
             return Self::kGaveUp;

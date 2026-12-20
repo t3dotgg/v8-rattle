@@ -147,18 +147,18 @@ pub static WorkerThreadTest_PostSingleTask_Test_VTABLE: rt::Const<(
 
 impl WorkerThreadTest_PostSingleTask_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(queue, TaskQueue);
+        rt::local!(queue, TaskQueue);
         TaskQueue::ctor(queue);
         let _queue = rt::guard(queue);
-        rt::large!(thread1, WorkerThread);
+        rt::local!(thread1, WorkerThread);
         WorkerThread::ctor(thread1, queue);
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, WorkerThread);
+        rt::local!(thread2, WorkerThread);
         WorkerThread::ctor(thread2, queue);
         let _thread2 = rt::guard(thread2);
-        let mut s = rt::room!(InSequence);
-        InSequence::ctor(&raw mut s);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, InSequence);
+        InSequence::ctor(s);
+        let _s = rt::guard(s);
         let p_1 =
             rt::operator_new(size_of::<testing_StrictMock_MockTask_19452>()) as *mut testing_StrictMock_MockTask_19452;
         testing_StrictMock_MockTask_19452::ctor(p_1);
@@ -286,13 +286,13 @@ pub static WorkerThreadTest_Basic_Test_VTABLE: rt::Const<(rt::VTable<WorkerThrea
 
 impl WorkerThreadTest_Basic_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(queue, TaskQueue);
+        rt::local!(queue, TaskQueue);
         TaskQueue::ctor(queue);
         let _queue = rt::guard(queue);
         for _ in 0..WorkerThreadTest_Basic_Test_TestBody_kNumTasks {
-            let mut s = rt::room!(InSequence);
-            InSequence::ctor(&raw mut s);
-            let _s = rt::guard(&raw mut s);
+            rt::local!(s, InSequence);
+            InSequence::ctor(s);
+            let _s = rt::guard(s);
             let p_1 = rt::operator_new(size_of::<testing_StrictMock_MockTask_19452>())
                 as *mut testing_StrictMock_MockTask_19452;
             testing_StrictMock_MockTask_19452::ctor(p_1);
@@ -322,10 +322,10 @@ impl WorkerThreadTest_Basic_Test {
             );
             TaskQueue::Append(queue, __Cr_unique_ptr_Task_abff1::new_6136(&raw mut task));
         }
-        rt::large!(thread1, WorkerThread);
+        rt::local!(thread1, WorkerThread);
         WorkerThread::ctor(thread1, queue);
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, WorkerThread);
+        rt::local!(thread2, WorkerThread);
         WorkerThread::ctor(thread2, queue);
         let _thread2 = rt::guard(thread2);
         // TaskQueue DCHECKS that it's empty in its destructor.

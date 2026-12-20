@@ -232,12 +232,12 @@ impl IteratorsTest_ReadOnlyHeapObjectIteratorNullPastEnd_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         TestIterator_ReadOnlyHeapObjectIterator({
-            let mut v_1 = rt::room!(ReadOnlyHeapObjectIterator);
+            rt::local!(v_1, ReadOnlyHeapObjectIterator);
             ReadOnlyHeapObjectIterator::ctor(
-                &raw mut v_1,
+                v_1,
                 Isolate::read_only_heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            v_1
+            *v_1
         });
     }
 }
@@ -460,12 +460,12 @@ impl IteratorsTest_ReadOnlyHeapObjectIterator_Test {
         let sample_object = CreateWritableObject(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
-        let mut iterator = rt::room!(ReadOnlyHeapObjectIterator);
+        rt::local!(iterator, ReadOnlyHeapObjectIterator);
         ReadOnlyHeapObjectIterator::ctor(
-            &raw mut iterator,
+            iterator,
             Isolate::read_only_heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
-        let mut obj = ReadOnlyHeapObjectIterator::Next(&raw mut iterator);
+        let mut obj = ReadOnlyHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             rt::check!(ReadOnlyHeap::Contains_Tagged_HeapObject(obj), V8_Fatal, c"ReadOnlyHeap::Contains(obj)");
             rt::check!(
@@ -475,7 +475,7 @@ impl IteratorsTest_ReadOnlyHeapObjectIterator_Test {
             );
             let _cmp = CmpNEImpl_e066(sample_object, obj);
             rt::check!(_cmp, V8_Fatal, c"sample_object != obj");
-            obj = ReadOnlyHeapObjectIterator::Next(&raw mut iterator);
+            obj = ReadOnlyHeapObjectIterator::Next(iterator);
         }
     }
 }
@@ -582,17 +582,17 @@ impl IteratorsTest_HeapObjectIterator_Test {
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
         let mut seen_sample_object: bool = false;
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             rt::check!(!ReadOnlyHeap::Contains_Tagged_HeapObject(obj), V8_Fatal, c"!ReadOnlyHeap::Contains(obj)");
             rt::check!(Heap::Contains(heap, obj), V8_Fatal, c"heap->Contains(obj)");
             if sample_object.base.SafeEquals_1(obj.base) {
                 seen_sample_object = true;
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
         rt::check!(seen_sample_object, V8_Fatal, c"seen_sample_object");
     }
@@ -700,16 +700,16 @@ impl IteratorsTest_CombinedHeapObjectIterator_Test {
             this as *const WithIsolateMixin_TestWithPlatform,
         ));
         let mut seen_sample_object: bool = false;
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             rt::check!(IsValidHeapObject(heap, obj), V8_Fatal, c"IsValidHeapObject(heap, obj)");
             if sample_object.base.SafeEquals_1(obj.base) {
                 seen_sample_object = true;
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
         }
         rt::check!(seen_sample_object, V8_Fatal, c"seen_sample_object");
     }
@@ -942,17 +942,12 @@ impl IteratorsTest_SpaceIterator_Test {
             this as *const v8_TestWithIsolate,
         )));
         {
-            let mut it = rt::room!(SpaceIterator);
-            SpaceIterator::ctor(
-                &raw mut it,
-                Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            );
-            let _it = rt::guard(&raw mut it);
-            while SpaceIterator::HasNext(&raw mut it) {
-                let _cmp = CmpNEImpl_Space_ptr_BaseSpace_ptr(
-                    SpaceIterator::Next(&raw mut it),
-                    read_only_space as *mut BaseSpace,
-                );
+            rt::local!(it, SpaceIterator);
+            SpaceIterator::ctor(it, Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            let _it = rt::guard(it);
+            while SpaceIterator::HasNext(it) {
+                let _cmp =
+                    CmpNEImpl_Space_ptr_BaseSpace_ptr(SpaceIterator::Next(it), read_only_space as *mut BaseSpace);
                 rt::check!(_cmp, V8_Fatal, c"it.Next() != reinterpret_cast<BaseSpace*>(read_only_space)");
             }
         }
@@ -1098,19 +1093,14 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
         );
         // Allocate a large string in Large Object Space.
         let large_size: i32 = kMaxRegularHeapObjectSize + 1;
-        let mut large_str = rt::room!(string);
-        string::ctor_0_usize(
-            &raw mut large_str,
-            large_size.wrapping_sub(1) as usize,
-            b'a' as i8,
-            rt::zeroed!(allocator_i8),
-        );
-        let _large_str = rt::guard(&raw mut large_str);
+        rt::local!(large_str, string);
+        string::ctor_0_usize(large_str, large_size.wrapping_sub(1) as usize, b'a' as i8, rt::zeroed!(allocator_i8));
+        let _large_str = rt::guard(large_str);
         vector_Handle_HeapObject::__Cr_push_back_Handle_HeapObject_ref_334d8(
             &raw mut objs,
             &mut Handle_HeapObject::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 factory as *mut FactoryBase_Factory,
-                string::c_str(&raw const large_str),
+                string::c_str(large_str),
                 allocation_type::kOld,
             )),
         );
@@ -1122,32 +1112,31 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             )),
         );
-        let mut found = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut found, vector_Handle_HeapObject::size(&raw const objs), &false);
-        let _found = rt::guard(&raw mut found);
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(found, vector_bool);
+        vector_bool::ctor_bool_ref(found, vector_Handle_HeapObject::size(&raw const objs), &false);
+        let _found = rt::guard(found);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             let mut i: usize = 0;
             while i < vector_Handle_HeapObject::size(&raw const objs) {
                 if HeapObject::ptr((*vector_Handle_HeapObject::op_index(&raw mut objs, i)).op_arrow().op_arrow())
                     == obj.base.ptr()
                 {
-                    __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut found, i), true);
+                    __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(found, i), true);
                 }
                 i = i.wrapping_add(1);
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
         let mut i: usize = 0;
-        while i < vector_bool::size(&raw const found) {
+        while i < vector_bool::size(found) {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new___bit_reference_vector_bool_1_0(vector_bool::op_index(
-                        &raw mut found,
-                        i,
+                        found, i,
                     )),
                     expected_result: true,
                 };

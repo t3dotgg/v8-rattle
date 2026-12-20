@@ -199,16 +199,16 @@ impl OptimizingCompileDispatcherTest_Construct_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut task_executor = rt::room!(OptimizingCompileTaskExecutor);
-        OptimizingCompileTaskExecutor::ctor(&raw mut task_executor);
-        let _task_executor = rt::guard(&raw mut task_executor);
-        let mut dispatcher = rt::room!(OptimizingCompileDispatcher);
+        rt::local!(task_executor, OptimizingCompileTaskExecutor);
+        OptimizingCompileTaskExecutor::ctor(task_executor);
+        let _task_executor = rt::guard(task_executor);
+        rt::local!(dispatcher, OptimizingCompileDispatcher);
         OptimizingCompileDispatcher::ctor(
-            &raw mut dispatcher,
+            dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut task_executor,
+            task_executor,
         );
-        let _dispatcher = rt::guard(&raw mut dispatcher);
+        let _dispatcher = rt::guard(dispatcher);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::Enabled()),
@@ -251,7 +251,7 @@ impl OptimizingCompileDispatcherTest_Construct_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::IsQueueAvailable(
-                    &raw mut dispatcher,
+                    dispatcher,
                 )),
                 expected_result: true,
             };
@@ -440,23 +440,23 @@ impl OptimizingCompileDispatcherTest_NonBlockingFlush_Test {
                 return;
             }
         }
-        let mut task_executor = rt::room!(OptimizingCompileTaskExecutor);
-        OptimizingCompileTaskExecutor::ctor(&raw mut task_executor);
-        let _task_executor = rt::guard(&raw mut task_executor);
-        OptimizingCompileTaskExecutor::EnsureStarted(&raw mut task_executor);
-        let mut dispatcher = rt::room!(OptimizingCompileDispatcher);
+        rt::local!(task_executor, OptimizingCompileTaskExecutor);
+        OptimizingCompileTaskExecutor::ctor(task_executor);
+        let _task_executor = rt::guard(task_executor);
+        OptimizingCompileTaskExecutor::EnsureStarted(task_executor);
+        rt::local!(dispatcher, OptimizingCompileDispatcher);
         OptimizingCompileDispatcher::ctor(
-            &raw mut dispatcher,
+            dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut task_executor,
+            task_executor,
         );
-        let _dispatcher = rt::guard(&raw mut dispatcher);
+        let _dispatcher = rt::guard(dispatcher);
         let job: *mut BlockingCompilationJob =
             rt::operator_new(size_of::<BlockingCompilationJob>()) as *mut BlockingCompilationJob;
         BlockingCompilationJob::ctor(job, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), fun);
         let original = Isolate::SetOptimizingCompileDispatcherForTesting(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut dispatcher,
+            dispatcher,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -500,7 +500,7 @@ impl OptimizingCompileDispatcherTest_NonBlockingFlush_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::IsQueueAvailable(
-                    &raw mut dispatcher,
+                    dispatcher,
                 )),
                 expected_result: true,
             };
@@ -543,7 +543,7 @@ impl OptimizingCompileDispatcherTest_NonBlockingFlush_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::TryQueueForOptimization(
-                    &raw mut dispatcher,
+                    dispatcher,
                     &raw mut compilation_job,
                 )),
                 expected_result: true,
@@ -585,12 +585,12 @@ impl OptimizingCompileDispatcherTest_NonBlockingFlush_Test {
         // Busy-wait for the job to run on a background thread.
         while !BlockingCompilationJob::IsBlocking(job) {}
         // Should not block.
-        OptimizingCompileDispatcher::Flush(&raw mut dispatcher, blocking_behavior::kDontBlock);
+        OptimizingCompileDispatcher::Flush(dispatcher, blocking_behavior::kDontBlock);
         // Unblock the job & finish.
         BlockingCompilationJob::Signal(job);
-        OptimizingCompileDispatcher::StartTearDown(&raw mut dispatcher);
-        OptimizingCompileDispatcher::FinishTearDown(&raw mut dispatcher);
-        OptimizingCompileTaskExecutor::Stop(&raw mut task_executor);
+        OptimizingCompileDispatcher::StartTearDown(dispatcher);
+        OptimizingCompileDispatcher::FinishTearDown(dispatcher);
+        OptimizingCompileTaskExecutor::Stop(task_executor);
         Isolate::SetOptimizingCompileDispatcherForTesting(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             original,

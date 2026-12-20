@@ -53,9 +53,9 @@ pub unsafe fn GetPropertyIfPresent(
     name: DirectHandle_String_,
     value: *mut Handle_JSAny,
 ) -> bool {
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
         DirectHandle_Name::new_String__DirectHandle_String_(name),
@@ -63,7 +63,7 @@ pub unsafe fn GetPropertyIfPresent(
         LookupIterator::DEFAULT,
     );
     // 4. Let hasEnumerable be HasProperty(Obj, "enumerable").
-    let has_property = JSReceiver::HasProperty(&raw mut it);
+    let has_property = JSReceiver::HasProperty(it);
     // 5. ReturnIfAbrupt(hasEnumerable).
     if has_property.IsNothing() {
         return false;
@@ -72,7 +72,7 @@ pub unsafe fn GetPropertyIfPresent(
     if Maybe_bool::FromJust_const(&raw const has_property) == true {
         // 6a. Let enum be ToBoolean(Get(Obj, "enumerable")).
         // 6b. ReturnIfAbrupt(enum).
-        if !Cast_JSAny_Object_MaybeHandle(Object::GetProperty(&raw mut it, false), SourceLocation::CurrentIfDebug())
+        if !Cast_JSAny_Object_MaybeHandle(Object::GetProperty(it, false), SourceLocation::CurrentIfDebug())
             .ToHandle_JSAny(value)
         {
             return false;
@@ -228,13 +228,9 @@ pub unsafe fn CreateDataProperty(
         isolate,
         object,
         {
-            let mut v_1 = rt::room!(PropertyKey);
-            PropertyKey::ctor_Handle(
-                &raw mut v_1,
-                isolate,
-                Cast_Name_String__Handle(name, SourceLocation::CurrentIfDebug()),
-            );
-            v_1
+            rt::local!(v_1, PropertyKey);
+            PropertyKey::ctor_Handle(v_1, isolate, Cast_Name_String__Handle(name, SourceLocation::CurrentIfDebug()));
+            *v_1
         },
         value,
         Just_ShouldThrow_148(kDontThrow),

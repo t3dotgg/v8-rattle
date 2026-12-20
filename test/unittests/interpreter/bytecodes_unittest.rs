@@ -323,19 +323,19 @@ impl OperandConversion_RegistersParametersNoOverlap_Test {
         let register_count: i32 = 128;
         let parameter_count: i32 = 100;
         let register_space_size = bit_ceil_u32(register_count.wrapping_add(parameter_count) as u32);
-        let mut operand_count = rt::room!(vector_u8);
-        vector_u8::ctor(&raw mut operand_count, register_space_size as usize);
-        let _operand_count = rt::guard(&raw mut operand_count);
+        rt::local!(operand_count, vector_u8);
+        vector_u8::ctor(operand_count, register_space_size as usize);
+        let _operand_count = rt::guard(operand_count);
         let mut i: i32 = 0;
         while i < register_count {
             let r = Register::new(i);
             let operand: i32 = r.ToOperand();
             let index = operand as u8;
-            let _cmp = CmpLTImpl_u8_usize(index, vector_u8::size(&raw const operand_count));
+            let _cmp = CmpLTImpl_u8_usize(index, vector_u8::size(operand_count));
             rt::check!(_cmp, V8_Fatal, c"index < operand_count.size()");
-            let p_1 = vector_u8::op_index(&raw mut operand_count, index as usize);
+            let p_1 = vector_u8::op_index(operand_count, index as usize);
             *p_1 = (*p_1).wrapping_add(1);
-            let _cmp = CmpEQImpl_u8_i32(*vector_u8::op_index(&raw mut operand_count, index as usize), 1);
+            let _cmp = CmpEQImpl_u8_i32(*vector_u8::op_index(operand_count, index as usize), 1);
             rt::check!(_cmp, V8_Fatal, c"operand_count[index] == 1");
             i = i.wrapping_add(1);
         }
@@ -344,11 +344,11 @@ impl OperandConversion_RegistersParametersNoOverlap_Test {
             let r = Register::FromParameterIndex(i);
             let operand = r.ToOperand() as u32;
             let index = operand as u8;
-            let _cmp = CmpLTImpl_u8_usize(index, vector_u8::size(&raw const operand_count));
+            let _cmp = CmpLTImpl_u8_usize(index, vector_u8::size(operand_count));
             rt::check!(_cmp, V8_Fatal, c"index < operand_count.size()");
-            let p_2 = vector_u8::op_index(&raw mut operand_count, index as usize);
+            let p_2 = vector_u8::op_index(operand_count, index as usize);
             *p_2 = (*p_2).wrapping_add(1);
-            let _cmp = CmpEQImpl_u8_i32(*vector_u8::op_index(&raw mut operand_count, index as usize), 1);
+            let _cmp = CmpEQImpl_u8_i32(*vector_u8::op_index(operand_count, index as usize), 1);
             rt::check!(_cmp, V8_Fatal, c"operand_count[index] == 1");
             i = i.wrapping_add(1);
         }
@@ -3711,11 +3711,11 @@ impl Bytecodes_PrefixMappings_Test {
             let mut prefix_done: bool = false;
             while !prefix_done {
                 {
-                    let mut gtest_trace_131 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_131, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_131,
+                            gtest_trace_131,
                             c"../../test/unittests/interpreter/bytecodes-unittest.cc".as_ptr(),
                             131,
                             Message::op_shl_Bytecode(
@@ -3733,7 +3733,7 @@ impl Bytecodes_PrefixMappings_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_131 = rt::guard(&raw mut gtest_trace_131);
+                    let _gtest_trace_131 = rt::guard(gtest_trace_131);
                     while !prefix_done {
                         let _cmp = CmpEQImpl_Bytecode_Bytecode(
                             prefix,

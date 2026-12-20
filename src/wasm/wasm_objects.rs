@@ -252,7 +252,7 @@ use crate::src::wasm::wasm_opcodes::IsJSCompatibleSignature;
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache_ImportWrapperCacheKey, WasmWrapperHandle};
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl WasmModuleObject {
     // WasmModuleObject
@@ -3294,21 +3294,21 @@ impl WasmTableObject {
             V8_Fatal,
             c"FunctionSigMatchesTable(sig_id, dispatch_table->table_type())"
         );
-        let mut maybe_wrapper = rt::room!(optional_shared_ptr_WasmWrapperHandle);
+        rt::local!(maybe_wrapper, optional_shared_ptr_WasmWrapperHandle);
         WasmDispatchTableForImports::MaybeGetWrapperHandle(
-            &raw mut maybe_wrapper,
+            maybe_wrapper,
             WasmTrustedInstanceData::dispatch_table_for_imports(target_instance_data.op_arrow().op_arrow().op_arrow())
                 .op_arrow(),
             (*func).func_index as i32,
         );
-        let _maybe_wrapper = rt::guard(&raw mut maybe_wrapper);
-        if optional_shared_ptr_WasmWrapperHandle::to_bool(&raw const maybe_wrapper) {
+        let _maybe_wrapper = rt::guard(maybe_wrapper);
+        if optional_shared_ptr_WasmWrapperHandle::to_bool(maybe_wrapper) {
             WasmDispatchTable::SetForWrapper(
                 dispatch_table.op_arrow().op_arrow().op_arrow(),
                 entry_index,
                 CheckedCast_WasmImportData_a3c9(implicit_arg.op_deref(), SourceLocation::CurrentIfDebug()),
                 shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_f6071(
-                    *optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_97e31(&raw mut maybe_wrapper),
+                    *optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_97e31(maybe_wrapper),
                 ),
                 sig_id,
                 WasmDispatchTable::kExistingEntry,
@@ -5049,7 +5049,7 @@ impl WasmTrustedInstanceData {
             let value =
                 DirectHandle_Object::new_Tagged_Object_Isolate_ptr(CompressedObjectSlot::new(storage).load(), isolate);
             return {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     v_1,
                     value,
@@ -5060,27 +5060,27 @@ impl WasmTrustedInstanceData {
         }
         match (*global).type_.base.kind() {
             kI32 => {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_i32(v_2, ReadUnalignedValue_i32(storage));
                 *v_2
             }
             kI64 => {
-                rt::large!(v_3, WasmValue);
+                rt::local!(v_3, WasmValue);
                 WasmValue::ctor_isize(v_3, ReadUnalignedValue_isize(storage));
                 *v_3
             }
             kF32 => {
-                rt::large!(v_4, WasmValue);
+                rt::local!(v_4, WasmValue);
                 WasmValue::ctor_f32(v_4, ReadUnalignedValue_f32(storage));
                 *v_4
             }
             kF64 => {
-                rt::large!(v_5, WasmValue);
+                rt::local!(v_5, WasmValue);
                 WasmValue::ctor_f64(v_5, ReadUnalignedValue_f64(storage));
                 *v_5
             }
             kS128 => {
-                rt::large!(v_6, WasmValue);
+                rt::local!(v_6, WasmValue);
                 WasmValue::ctor_Simd128(v_6, ReadUnalignedValue_Simd128(storage));
                 *v_6
             }
@@ -5324,56 +5324,56 @@ pub unsafe fn GetFieldValueImpl(obj: *mut HeapObject, index: u32, header_size: i
     match field_type.base.kind() {
         kI8 => {
             return {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor(v_1, ReadUnalignedValue_i8(field_address));
                 *v_1
             };
         }
         kI16 => {
             return {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_i16(v_2, ReadUnalignedValue_i16(field_address));
                 *v_2
             };
         }
         kI32 => {
             return {
-                rt::large!(v_3, WasmValue);
+                rt::local!(v_3, WasmValue);
                 WasmValue::ctor_i32(v_3, ReadUnalignedValue_i32(field_address));
                 *v_3
             };
         }
         kI64 => {
             return {
-                rt::large!(v_4, WasmValue);
+                rt::local!(v_4, WasmValue);
                 WasmValue::ctor_isize(v_4, ReadUnalignedValue_isize(field_address));
                 *v_4
             };
         }
         kF32 => {
             return {
-                rt::large!(v_5, WasmValue);
+                rt::local!(v_5, WasmValue);
                 WasmValue::ctor_f32(v_5, ReadUnalignedValue_f32(field_address));
                 *v_5
             };
         }
         kF64 => {
             return {
-                rt::large!(v_6, WasmValue);
+                rt::local!(v_6, WasmValue);
                 WasmValue::ctor_f64(v_6, ReadUnalignedValue_f64(field_address));
                 *v_6
             };
         }
         kS128 => {
             return {
-                rt::large!(v_7, WasmValue);
+                rt::local!(v_7, WasmValue);
                 WasmValue::ctor_Simd128(v_7, ReadUnalignedValue_Simd128(field_address));
                 *v_7
             };
         }
         kF16 => {
             return {
-                rt::large!(v_8, WasmValue);
+                rt::local!(v_8, WasmValue);
                 WasmValue::ctor_f32(v_8, fp16_ieee_to_fp32_value(ReadUnalignedValue_u16(field_address)));
                 *v_8
             };
@@ -5384,7 +5384,7 @@ pub unsafe fn GetFieldValueImpl(obj: *mut HeapObject, index: u32, header_size: i
                 Isolate::Current(),
             );
             return {
-                rt::large!(v_9, WasmValue);
+                rt::local!(v_9, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(v_9, ref_, field_type);
                 *v_9
             };
@@ -5495,56 +5495,56 @@ impl WasmArray {
         match element_type.base.kind() {
             kI8 => {
                 return {
-                    rt::large!(v_1, WasmValue);
+                    rt::local!(v_1, WasmValue);
                     WasmValue::ctor(v_1, ReadUnalignedValue_i8(element_address));
                     *v_1
                 };
             }
             kI16 => {
                 return {
-                    rt::large!(v_2, WasmValue);
+                    rt::local!(v_2, WasmValue);
                     WasmValue::ctor_i16(v_2, ReadUnalignedValue_i16(element_address));
                     *v_2
                 };
             }
             kI32 => {
                 return {
-                    rt::large!(v_3, WasmValue);
+                    rt::local!(v_3, WasmValue);
                     WasmValue::ctor_i32(v_3, ReadUnalignedValue_i32(element_address));
                     *v_3
                 };
             }
             kI64 => {
                 return {
-                    rt::large!(v_4, WasmValue);
+                    rt::local!(v_4, WasmValue);
                     WasmValue::ctor_isize(v_4, ReadUnalignedValue_isize(element_address));
                     *v_4
                 };
             }
             kF32 => {
                 return {
-                    rt::large!(v_5, WasmValue);
+                    rt::local!(v_5, WasmValue);
                     WasmValue::ctor_f32(v_5, ReadUnalignedValue_f32(element_address));
                     *v_5
                 };
             }
             kF64 => {
                 return {
-                    rt::large!(v_6, WasmValue);
+                    rt::local!(v_6, WasmValue);
                     WasmValue::ctor_f64(v_6, ReadUnalignedValue_f64(element_address));
                     *v_6
                 };
             }
             kS128 => {
                 return {
-                    rt::large!(v_7, WasmValue);
+                    rt::local!(v_7, WasmValue);
                     WasmValue::ctor_Simd128(v_7, ReadUnalignedValue_Simd128(element_address));
                     *v_7
                 };
             }
             kF16 => {
                 return {
-                    rt::large!(v_8, WasmValue);
+                    rt::local!(v_8, WasmValue);
                     WasmValue::ctor_f32(v_8, fp16_ieee_to_fp32_value(ReadUnalignedValue_u16(element_address)));
                     *v_8
                 };
@@ -5558,7 +5558,7 @@ impl WasmArray {
                     Isolate::Current(),
                 );
                 return {
-                    rt::large!(v_9, WasmValue);
+                    rt::local!(v_9, WasmValue);
                     WasmValue::ctor_DirectHandle_Object(v_9, ref_, element_type);
                     *v_9
                 };
@@ -6631,16 +6631,16 @@ impl WasmCapiFunction {
             Factory::NewWasmCapiFunctionData(Isolate::factory(isolate), call_target, embedder_data, rtt, sig);
         let shared = Factory::NewSharedFunctionInfoForWasmCapiFunction(Isolate::factory(isolate), fun_data);
         let result: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 shared,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
             DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
                 Factory_JSFunctionBuilder::set_code(
-                    &raw mut t_1,
+                    t_1,
                     DirectHandle_Code::new_Code(Builtins::code_handle(Isolate::builtins(isolate), builtin::Illegal)),
                 ),
             ))
@@ -6678,15 +6678,15 @@ pub unsafe fn CreateJSFunctionForWasmWrapper(
     let function_map = DirectHandle_Map::new_Map(Isolate::wasm_exported_function_map(isolate));
     let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
     let js_function: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             shared,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
         );
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_code(
-            Factory_JSFunctionBuilder::set_map(&raw mut t_1, function_map),
+            Factory_JSFunctionBuilder::set_map(t_1, function_map),
             wrapper,
         )))
     };

@@ -1317,9 +1317,9 @@ impl JsonStringifier {
         // Retrieve toJSON function. The LookupIterator automatically handles
         // the ToObject() equivalent ("GetRoot") if {object} is a BigInt.
         let mut fun = DirectHandle_Object::new();
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             (*this).isolate_,
             DirectHandle_JSAny::new_JSAny(object),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::toJSON_string(
@@ -1327,7 +1327,7 @@ impl JsonStringifier {
             )),
             LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
         );
-        if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut fun) {
+        if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut fun) {
             return MaybeHandle_JSAny::new_NullMaybeType(kNullMaybe);
         }
         if !IsCallable(fun.op_deref()) {
@@ -1589,7 +1589,7 @@ impl CircularStructureMessageBuilder {
     #[inline]
     pub unsafe fn AppendSmi(this: *mut Self, smi: Tagged_Smi) {
         // sizeof(string) includes \0.
-        rt::large!(chars, [i8; 11]);
+        rt::local!(chars, [i8; 11]);
         let buffer =
             Vector_i8::new_i8_ptr(chars as *mut i8, CircularStructureMessageBuilder_AppendSmi_kBufferSize as usize);
         IncrementalStringBuilder::AppendString(&raw mut (*this).builder_, IntToStringView(smi.value(), buffer));
@@ -1611,15 +1611,15 @@ impl JsonStringifier {
         last_key: DirectHandle_Object,
         start_index: usize,
     ) -> Handle_String_ {
-        let mut builder = rt::room!(CircularStructureMessageBuilder);
-        CircularStructureMessageBuilder::ctor(&raw mut builder, (*this).isolate_);
+        rt::local!(builder, CircularStructureMessageBuilder);
+        CircularStructureMessageBuilder::ctor(builder, (*this).isolate_);
         // We track the index to be printed next for better readability.
         let mut index = start_index;
         let stack_size = vector_pair_Handle_Object_Handle_Object::size(&raw const (*this).stack_);
         let v_1 = index;
         index = v_1.wrapping_add(1);
         CircularStructureMessageBuilder::AppendStartLine(
-            &raw mut builder,
+            builder,
             DirectHandle_Object::new_Object(
                 (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, v_1)).second,
             ),
@@ -1628,7 +1628,7 @@ impl JsonStringifier {
         let prefix_end: usize = stack_size.min(index.wrapping_add(Self::kCircularErrorMessagePrefixCount as usize));
         while index < prefix_end {
             CircularStructureMessageBuilder::AppendNormalLine(
-                &raw mut builder,
+                builder,
                 DirectHandle_Object::new_Object(
                     (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).first,
                 ),
@@ -1641,14 +1641,14 @@ impl JsonStringifier {
         // If the circle consists of too many objects, we skip them and just
         // print an ellipsis.
         if stack_size > index.wrapping_add(Self::kCircularErrorMessagePostfixCount as usize) {
-            CircularStructureMessageBuilder::AppendEllipsis(&raw mut builder);
+            CircularStructureMessageBuilder::AppendEllipsis(builder);
         }
         // Since we calculate the postfix lines from the back of the stack,
         // we have to ensure that lines are not printed twice.
         index = index.max(stack_size.wrapping_sub(Self::kCircularErrorMessagePostfixCount as usize));
         while index < stack_size {
             CircularStructureMessageBuilder::AppendNormalLine(
-                &raw mut builder,
+                builder,
                 DirectHandle_Object::new_Object(
                     (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).first,
                 ),
@@ -1658,9 +1658,9 @@ impl JsonStringifier {
             );
             index = index.wrapping_add(1);
         }
-        CircularStructureMessageBuilder::AppendClosingLine(&raw mut builder, last_key);
+        CircularStructureMessageBuilder::AppendClosingLine(builder, last_key);
         let mut result = Handle_String_::new();
-        if !indirect_handle_String_(CircularStructureMessageBuilder::Finish(&raw mut builder), (*this).isolate_)
+        if !indirect_handle_String_(CircularStructureMessageBuilder::Finish(builder), (*this).isolate_)
             .To_String_(&raw mut result)
         {
             return Handle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
@@ -1673,15 +1673,15 @@ impl JsonStringifier {
 
 pub unsafe fn MayHaveInterestingProperties(isolate: *mut Isolate, object: Tagged_JSReceiver) -> bool {
     {
-        let mut iter = rt::room!(PrototypeIterator);
-        PrototypeIterator::ctor(&raw mut iter, isolate, object, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
-        while !PrototypeIterator::IsAtEnd(&raw const iter) {
+        rt::local!(iter, PrototypeIterator);
+        PrototypeIterator::ctor(iter, isolate, object, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
+        while !PrototypeIterator::IsAtEnd(iter) {
             if Map::may_have_interesting_properties(
-                HeapObject::map(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base.op_arrow()).op_arrow(),
+                HeapObject::map(PrototypeIterator::GetCurrent_JSPrototype(iter).base.op_arrow()).op_arrow(),
             ) {
                 return true;
             }
-            PrototypeIterator::Advance(&raw mut iter);
+            PrototypeIterator::Advance(iter);
         }
     }
     false
@@ -2143,7 +2143,7 @@ impl JsonStringifier {
 
     pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) -> JsonStringifier_Result_ {
         // sizeof(string) includes \0.
-        rt::large!(chars, [i8; 11]);
+        rt::local!(chars, [i8; 11]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, JsonStringifier_SerializeSmi_kBufferSize as usize);
         Self::AppendString_i8(this, IntToStringView(object.value(), buffer));
         Self::SUCCESS
@@ -2159,7 +2159,7 @@ impl JsonStringifier {
             Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
             return Self::SUCCESS;
         }
-        rt::large!(chars, [i8; 100]);
+        rt::local!(chars, [i8; 100]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, JsonStringifier_SerializeDouble_kBufferSize as usize);
         let str_ = DoubleToStringView(number, buffer);
         Self::AppendString_i8(this, str_);
@@ -2810,9 +2810,9 @@ impl JsonStringifier {
                             (*this).isolate_,
                         );
                         {
-                            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                            rt::local!(t_1, Factory_JSFunctionBuilder);
                             Factory_JSFunctionBuilder::ctor(
-                                &raw mut t_1,
+                                t_1,
                                 (*this).isolate_,
                                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared),
                                 DirectHandle_Context::new_Context(handle_Context(
@@ -2822,7 +2822,7 @@ impl JsonStringifier {
                             );
                             property = Handle_JSAny::new_JSFunction(Factory_JSFunctionBuilder::Build(
                                 Factory_JSFunctionBuilder::set_allocation_type(
-                                    Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                                    Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                                     allocation_type::kYoung,
                                 ),
                             ));
@@ -2991,7 +2991,7 @@ impl JsonStringifier {
                     // The current character is a surrogate.
                     required_escaping = true;
                     JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
-                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    rt::local!(double_to_radix_chars, [i8; 2200]);
                     let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                     if c as i32 <= 0xDBFF {
                         // The current character is a leading surrogate.
@@ -3075,7 +3075,7 @@ impl JsonStringifier {
                     // The current character is a surrogate.
                     required_escaping = true;
                     JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
-                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    rt::local!(double_to_radix_chars, [i8; 2200]);
                     let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                     if c as i32 <= 0xDBFF {
                         // The current character is a leading surrogate.
@@ -3159,7 +3159,7 @@ impl JsonStringifier {
                     // The current character is a surrogate.
                     required_escaping = true;
                     JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, i);
-                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    rt::local!(double_to_radix_chars, [i8; 2200]);
                     let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                     if c <= 0xDBFF {
                         // The current character is a leading surrogate.
@@ -3256,7 +3256,7 @@ impl JsonStringifier {
                         // The current character is a surrogate.
                         required_escaping = true;
                         Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
-                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        rt::local!(double_to_radix_chars, [i8; 2200]);
                         let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                         if c as i32 <= 0xDBFF {
                             // The current character is a leading surrogate.
@@ -3368,7 +3368,7 @@ impl JsonStringifier {
                         // The current character is a surrogate.
                         required_escaping = true;
                         Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
-                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        rt::local!(double_to_radix_chars, [i8; 2200]);
                         let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                         if c as i32 <= 0xDBFF {
                             // The current character is a leading surrogate.
@@ -3480,7 +3480,7 @@ impl JsonStringifier {
                         // The current character is a surrogate.
                         required_escaping = true;
                         Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, i);
-                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        rt::local!(double_to_radix_chars, [i8; 2200]);
                         let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
                         if c <= 0xDBFF {
                             // The current character is a leading surrogate.
@@ -4992,7 +4992,7 @@ impl FastJsonStringifier_u8 {
     #[inline(always)]
     pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) {
         // sizeof(string) includes \0.
-        rt::large!(chars, [i8; 11]);
+        rt::local!(chars, [i8; 11]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeSmi_kBufferSize as usize);
         let str_ = IntToStringView(object.value(), buffer);
         let result = Self::AppendString(this, str_);
@@ -5003,7 +5003,7 @@ impl FastJsonStringifier_u16 {
     #[inline(always)]
     pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) {
         // sizeof(string) includes \0.
-        rt::large!(chars, [i8; 11]);
+        rt::local!(chars, [i8; 11]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeSmi_kBufferSize as usize);
         let str_ = IntToStringView(object.value(), buffer);
         let result = Self::AppendString(this, str_);
@@ -5021,7 +5021,7 @@ impl FastJsonStringifier_u8 {
             Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
             return;
         }
-        rt::large!(chars, [i8; 100]);
+        rt::local!(chars, [i8; 100]);
         let buffer =
             Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeDouble_kBufferSize as usize);
         let str_ = DoubleToStringView(number, buffer);
@@ -5035,7 +5035,7 @@ impl FastJsonStringifier_u16 {
             Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
             return;
         }
-        rt::large!(chars, [i8; 100]);
+        rt::local!(chars, [i8; 100]);
         let buffer =
             Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeDouble_kBufferSize as usize);
         let str_ = DoubleToStringView(number, buffer);
@@ -5757,22 +5757,22 @@ impl FastJsonStringifier_u16 {
 pub unsafe fn GetBuiltin(isolate: *mut Isolate, obj: Tagged_JSObject, name: DirectHandle_Name) -> Builtin {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let obj_handle = direct_handle_JSObject(obj, isolate);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(obj_handle),
         name,
         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(obj_handle),
         LookupIterator::DEFAULT,
     );
-    if !LookupIterator::IsFound(&raw const it) {
+    if !LookupIterator::IsFound(it) {
         return builtin::NoBuiltinId;
     }
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         return builtin::NoBuiltinId;
     }
-    let fun = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(false)));
+    let fun = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(it, AllowAllocation::new(false)));
     if !IsJSFunction(fun.op_deref()) {
         return builtin::NoBuiltinId;
     }
@@ -9343,7 +9343,7 @@ impl FastJsonStringifier_u16 {
             i.wrapping_sub(uncopied_src_index),
         );
         if IsInRange_u16_u16(c, 0xD800, 0xDFFF) {
-            rt::large!(double_to_radix_chars, [i8; 2200]);
+            rt::local!(double_to_radix_chars, [i8; 2200]);
             let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
             if c <= 0xDBFF && i.wrapping_add(1) < length {
                 let next = *chars.add(i.wrapping_add(1));
@@ -9779,10 +9779,10 @@ pub unsafe fn CanUseFastStringifier(replacer: DirectHandle_JSAny, gap: DirectHan
 
 pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny) -> MaybeDirectHandle_Object {
     let no_gc = DisallowGarbageCollection::new();
-    rt::large!(one_byte_stringifier, FastJsonStringifier_u8);
+    rt::local!(one_byte_stringifier, FastJsonStringifier_u8);
     FastJsonStringifier_u8::ctor(one_byte_stringifier, isolate);
     let _one_byte_stringifier = rt::guard(one_byte_stringifier);
-    rt::large!(two_byte_stringifier, optional_FastJsonStringifier_u16);
+    rt::local!(two_byte_stringifier, optional_FastJsonStringifier_u16);
     optional_FastJsonStringifier_u16::ctor(two_byte_stringifier);
     let _two_byte_stringifier = rt::guard(two_byte_stringifier);
     let mut result = FastJsonStringifier_u8::SerializeObject(one_byte_stringifier, object.op_deref(), &raw const no_gc);
@@ -9867,7 +9867,7 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny)
         ));
     } else if result == SLOW_PATH {
         // TODO(pthier): Resume instead of restarting.
-        rt::large!(stringifier, JsonStringifier);
+        rt::local!(stringifier, JsonStringifier);
         JsonStringifier::ctor(stringifier, isolate);
         let _stringifier = rt::guard(stringifier);
         let undefined = Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -9888,7 +9888,7 @@ pub unsafe fn JsonStringify(
     if CanUseFastStringifier(DirectHandle_JSAny::new_JSAny(replacer), DirectHandle_Object::new_Object(gap)) {
         FastJsonStringify(isolate, object)
     } else {
-        rt::large!(stringifier, JsonStringifier);
+        rt::local!(stringifier, JsonStringifier);
         JsonStringifier::ctor(stringifier, isolate);
         let _stringifier = rt::guard(stringifier);
         JsonStringifier::Stringify(stringifier, object, replacer, gap)

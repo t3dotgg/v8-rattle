@@ -5,7 +5,7 @@
 // From src/heap/linear-allocation-area.h
 
 use crate::include::v8_internal::kNullAddress;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // A linear allocation area to allocate objects from.
 //

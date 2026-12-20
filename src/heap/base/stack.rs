@@ -144,9 +144,9 @@ impl Stack {
         // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
         // may not be tagging its portion of the stack, higher frames from the OS or
         // libc could be using stack tagging.)
-        let mut s = rt::room!(SuspendTagCheckingScope);
-        SuspendTagCheckingScope::ctor(&raw mut s);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, SuspendTagCheckingScope);
+        SuspendTagCheckingScope::ctor(s);
+        let _s = rt::guard(s);
         IteratePointersInStack(visitor, &raw const segment);
         if (*this).scan_simulator_callback_.is_some() {
             rt::known((*this).scan_simulator_callback_)(visitor);
@@ -157,9 +157,9 @@ impl Stack {
         // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
         // may not be tagging its portion of the stack, higher frames from the OS or
         // libc could be using stack tagging.)
-        let mut s = rt::room!(SuspendTagCheckingScope);
-        SuspendTagCheckingScope::ctor(&raw mut s);
-        let _s = rt::guard(&raw mut s);
+        rt::local!(s, SuspendTagCheckingScope);
+        SuspendTagCheckingScope::ctor(s);
+        let _s = rt::guard(s);
         let mut begin_1 = map_i32_Segment::begin(&raw const (*this).background_stacks_);
         let end_1 = map_i32_Segment::end_const(&raw const (*this).background_stacks_);
         while op_ne___map_const_iterator_e44f_ref(begin_1, end_1) {

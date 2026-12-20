@@ -225,7 +225,7 @@ impl BytesAndDurationTest_InitialAsAverage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -345,7 +345,7 @@ impl BytesAndDurationTest_SelectedDuration_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         // The entry will be ignored because of the selected duration below filtering
         // for the last 2ms.
@@ -467,7 +467,7 @@ impl BytesAndDurationTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -598,7 +598,7 @@ impl BytesAndDurationTest_Clear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         BytesAndDurationBuffer::Push(buffer, &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)));
         {
@@ -765,7 +765,7 @@ impl BytesAndDurationTest_MaxSpeed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         BytesAndDurationBuffer::Push(
             buffer,
@@ -907,7 +907,7 @@ impl BytesAndDurationTest_MinSpeed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         BytesAndDurationBuffer::Push(
             buffer,
@@ -1049,7 +1049,7 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, BytesAndDurationBuffer);
+        rt::local!(buffer, BytesAndDurationBuffer);
         BytesAndDurationBuffer::ctor(buffer);
         let mut sum: usize = 0;
         for i in 0..BytesAndDurationBuffer::kSize as usize {

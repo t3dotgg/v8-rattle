@@ -144,17 +144,17 @@ impl FreeListCategory {
                     if BasePage::is_executable(MemoryChunk::Metadata(MemoryChunk::FromHeapObject_FreeSpace(
                         prev_non_evac_node,
                     ))) {
-                        let mut jit_page = rt::room!(WritableJitPage);
+                        rt::local!(jit_page, WritableJitPage);
                         WritableJitPage::ctor(
-                            &raw mut jit_page,
+                            jit_page,
                             HeapObject::address(prev_non_evac_node.op_arrow() as *const HeapObject),
                             FreeSpace::Size(prev_non_evac_node.op_arrow()) as usize,
                         );
-                        let _jit_page = rt::guard(&raw mut jit_page);
+                        let _jit_page = rt::guard(jit_page);
                         let mut free_space = rt::room!(WritableFreeSpace);
                         WritableJitPage::FreeRange(
                             &raw mut free_space,
-                            &raw mut jit_page,
+                            jit_page,
                             HeapObject::address(prev_non_evac_node.op_arrow() as *const HeapObject),
                             FreeSpace::Size(prev_non_evac_node.op_arrow()) as usize,
                         );

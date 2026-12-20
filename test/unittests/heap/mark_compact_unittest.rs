@@ -161,9 +161,9 @@ impl MarkCompactTest_Promotion_Test {
             return;
         }
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _sc = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -350,18 +350,18 @@ impl MarkCompactTest_MarkCompactCollector_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
-        let _no_incremental_marking = rt::guard(&raw mut no_incremental_marking);
-        let mut no_retain_maps = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut no_retain_maps, &raw mut (*v8_flags.p()).retain_maps_for_n_gc, 0);
-        let _no_retain_maps = rt::guard(&raw mut no_retain_maps);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking, &raw mut (*v8_flags.p()).incremental_marking, false);
+        let _no_incremental_marking = rt::guard(no_incremental_marking);
+        rt::local!(no_retain_maps, FlagScope_i32);
+        FlagScope_i32::ctor(no_retain_maps, &raw mut (*v8_flags.p()).retain_maps_for_n_gc, 0);
+        let _no_retain_maps = rt::guard(no_retain_maps);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
         let factory = Isolate::factory(isolate);
@@ -777,27 +777,23 @@ impl MarkCompactTest_DoNotEvacuatePinnedPages_Test {
         {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut compact_on_every_full_gc = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut compact_on_every_full_gc,
-            &raw mut (*v8_flags.p()).compact_on_every_full_gc,
-            true,
-        );
-        let _compact_on_every_full_gc = rt::guard(&raw mut compact_on_every_full_gc);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(compact_on_every_full_gc, FlagScope_bool);
+        FlagScope_bool::ctor(compact_on_every_full_gc, &raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
+        let _compact_on_every_full_gc = rt::guard(compact_on_every_full_gc);
         let _sc = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
         let mut handles = rt::room!(vector_Handle_FixedArray);
         TestWithHeapInternals::CreatePadding(
@@ -1074,12 +1070,12 @@ impl MarkCompactTest_Regress5829_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _sc = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -1385,20 +1381,20 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut scope_stress_concurrent_allocation0 = rt::room!(FlagScope_bool);
+        rt::local!(scope_stress_concurrent_allocation0, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut scope_stress_concurrent_allocation0,
+            scope_stress_concurrent_allocation0,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let ___scope_stress_concurrent_allocation0 = rt::guard(&raw mut scope_stress_concurrent_allocation0);
-        let mut scope_stress_incremental_marking1 = rt::room!(FlagScope_bool);
+        let ___scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
+        rt::local!(scope_stress_incremental_marking1, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut scope_stress_incremental_marking1,
+            scope_stress_incremental_marking1,
             &raw mut (*v8_flags.p()).stress_incremental_marking,
             false,
         );
-        let ___scope_stress_incremental_marking1 = rt::guard(&raw mut scope_stress_incremental_marking1);
+        let ___scope_stress_incremental_marking1 = rt::guard(scope_stress_incremental_marking1);
         let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         if IncrementalMarking::IsMarking(marking) {
             TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
@@ -1841,7 +1837,7 @@ impl MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_Test {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -2135,11 +2131,11 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let reset_oom = MarkCompactTest_CompactionFullAbortedPage_Test_TestBody_Lambda { _empty: 0 };
         Heap::AddNearHeapLimitCallback(
             heap,
@@ -2421,11 +2417,11 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let objects_per_page: i32 = 10;
         let object_size = GetObjectSize(objects_per_page);
         let reset_oom = MarkCompactTest_CompactionPartiallyAbortedPage_Test_TestBody_Lambda { _empty: 0 };
@@ -2881,11 +2877,11 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let objects_per_page: i32 = 10;
         let object_size = GetObjectSize(objects_per_page);
         let reset_oom =
@@ -3116,9 +3112,9 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                 );
                 // We need to invoke GC without stack, otherwise no compaction is
                 // performed.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-                DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+                DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::SetForceOOM(this as *mut TestWithHeapInternals, true);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
                 Heap::EnsureSweepingCompleted(
@@ -3412,11 +3408,11 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let objects_per_page: i32 = 10;
         let object_size = GetObjectSize(objects_per_page);
         let reset_oom =
@@ -3732,9 +3728,9 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                 );
                 // We need to invoke GC without stack, otherwise no compaction is
                 // performed.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-                DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+                DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::SetForceOOM(this as *mut TestWithHeapInternals, true);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
                 Heap::EnsureSweepingCompleted(

@@ -100,7 +100,7 @@ pub const kScratchDoubleReg2: XMMRegister = xmm14;
 
 #[inline]
 pub unsafe fn GetStackSlot(offset: i32) -> Operand {
-    rt::large!(v_1, Operand);
+    rt::local!(v_1, Operand);
     Operand::ctor_Register_i32(v_1, rbp, offset.wrapping_neg());
     *v_1
 }
@@ -126,11 +126,11 @@ pub unsafe fn GetMemOp(
     if is_uint31_usize(offset_imm) {
         let offset_imm32 = offset_imm as i32;
         return if offset_reg.base.op_eq(no_reg.base) {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, addr, offset_imm32);
             *v_1
         } else {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, addr, offset_reg, scale_factor, offset_imm32);
             *v_2
         };
@@ -142,7 +142,7 @@ pub unsafe fn GetMemOp(
         Assembler::addq_Register_Register(assm as *mut Assembler, scratch, offset_reg);
     }
     {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_3, addr, scratch, scale_factor, 0);
         *v_3
     }
@@ -240,7 +240,7 @@ pub unsafe fn push(assm: *mut LiftoffAssembler, reg: LiftoffRegister, kind: Valu
             SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
                 assm as *mut SharedMacroAssemblerBase,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, 0);
                     *v_1
                 },
@@ -252,7 +252,7 @@ pub unsafe fn push(assm: *mut LiftoffAssembler, reg: LiftoffRegister, kind: Valu
             SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                 assm as *mut SharedMacroAssemblerBase,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rsp, 0);
                     *v_2
                 },
@@ -267,7 +267,7 @@ pub unsafe fn push(assm: *mut LiftoffAssembler, reg: LiftoffRegister, kind: Valu
             SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                 assm as *mut SharedMacroAssemblerBase,
                 {
-                    rt::large!(v_3, Operand);
+                    rt::local!(v_3, Operand);
                     Operand::ctor_Register_i32(v_3, rsp, 0);
                     *v_3
                 },
@@ -297,7 +297,7 @@ impl LiftoffAssembler {
     #[inline]
     pub unsafe fn CallFrameSetupStub(this: *mut Self, declared_function_index: i32) {
         Self::LoadConstant(this, LiftoffRegister::new_Register(kLiftoffFrameSetupFunctionReg), {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, declared_function_index);
             *v_1
         });
@@ -308,12 +308,12 @@ impl LiftoffAssembler {
     pub unsafe fn PrepareTailCall(this: *mut Self, num_callee_stack_params: i32, stack_param_delta: i32) {
         // Push the return address and frame pointer to complete the stack frame.
         Assembler::pushq(this as *mut Assembler, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, 8);
             *v_1
         });
         Assembler::pushq(this as *mut Assembler, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, 0);
             *v_2
         });
@@ -322,14 +322,14 @@ impl LiftoffAssembler {
         let mut i: i32 = slot_count.wrapping_sub(1);
         while i >= 0 {
             Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rsp, i.wrapping_mul(8));
                 *v_3
             });
             Assembler::movq_Operand_Register(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_4, Operand);
+                    rt::local!(v_4, Operand);
                     Operand::ctor_Register_i32(v_4, rbp, i.wrapping_sub(stack_param_delta).wrapping_mul(8));
                     *v_4
                 },
@@ -339,7 +339,7 @@ impl LiftoffAssembler {
         }
         // Set the new stack and frame pointer.
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, stack_param_delta.wrapping_neg().wrapping_mul(8));
             *v_5
         });
@@ -373,7 +373,7 @@ impl LiftoffAssembler {
         // We can't run out of space when patching, just pass anything big enough to
         // not cause the assembler to try to grow the buffer.
         let kAvailableSpace: i32 = 64;
-        rt::large!(patching_assembler, Assembler);
+        rt::local!(patching_assembler, Assembler);
         Assembler::ctor(
             patching_assembler,
             &AssemblerOptions {
@@ -544,7 +544,7 @@ impl LiftoffAssembler {
         Assembler::subl_Operand_Immediate(
             this as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, budget_array, offset);
                 *v_1
             },
@@ -600,7 +600,7 @@ impl LiftoffAssembler {
             this as *mut MacroAssembler,
             dst,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, src_addr, offset);
                 *v_1
             },
@@ -1609,7 +1609,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn LoadCallerFrameSlot(this: *mut Self, dst: LiftoffRegister, caller_slot_idx: u32, kind: ValueKind) {
-        rt::large!(src, Operand);
+        rt::local!(src, Operand);
         Operand::ctor_Register_i32(
             src,
             rbp,
@@ -1620,7 +1620,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn StoreCallerFrameSlot(this: *mut Self, src: LiftoffRegister, caller_slot_idx: u32, kind: ValueKind) {
-        rt::large!(dst, Operand);
+        rt::local!(dst, Operand);
         Operand::ctor_Register_i32(
             dst,
             rbp,
@@ -1631,7 +1631,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn LoadReturnStackSlot(this: *mut Self, reg: LiftoffRegister, offset: i32, kind: ValueKind) {
-        rt::large!(src, Operand);
+        rt::local!(src, Operand);
         Operand::ctor_Register_i32(src, rsp, offset);
         LoadFromStack(this, reg, *src, kind);
     }
@@ -1826,7 +1826,7 @@ impl LiftoffAssembler {
     pub unsafe fn emit_i32_add(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
         if lhs.base.op_ne(dst.base) {
             Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, lhs, rhs, times_1, 0);
                 *v_1
             });
@@ -1839,7 +1839,7 @@ impl LiftoffAssembler {
     pub unsafe fn emit_i32_addi(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
         if lhs.base.op_ne(dst.base) {
             Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, lhs, imm);
                 *v_1
             });
@@ -1870,7 +1870,7 @@ impl LiftoffAssembler {
     pub unsafe fn emit_i32_subi(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
         if dst.base.op_ne(lhs.base) {
             Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, lhs, NegateWithWraparound_i32(imm));
                 *v_1
             });
@@ -3008,7 +3008,7 @@ impl LiftoffAssembler {
     pub unsafe fn emit_i64_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         if lhs.gp().base.op_ne(dst.gp().base) {
             Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_2, lhs.gp(), rhs.gp(), times_1, 0);
                 *v_2
             });
@@ -3025,7 +3025,7 @@ impl LiftoffAssembler {
                 Assembler::addq_Register_Register(this as *mut Assembler, dst.gp(), kScratchRegister);
             } else {
                 Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_2, lhs.gp(), kScratchRegister, times_1, 0);
                     *v_2
                 });
@@ -3034,7 +3034,7 @@ impl LiftoffAssembler {
             Assembler::addq_Register_Immediate(this as *mut Assembler, dst.gp(), Immediate::new(imm as i32));
         } else {
             Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, lhs.gp(), imm as i32);
                 *v_4
             });
@@ -3361,7 +3361,7 @@ impl LiftoffAssembler {
         MacroAssembler::SmiAddConstant(
             this as *mut MacroAssembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, dst.gp(), offset);
                 *v_1
             },
@@ -3388,7 +3388,7 @@ impl LiftoffAssembler {
             Assembler::subl_Operand_Immediate(
                 this as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, addr, 0);
                     *v_1
                 },
@@ -3412,7 +3412,7 @@ impl LiftoffAssembler {
         // if there was a borrow.
         if *kind == kI64 {
             Assembler::movsxlq(this as *mut Assembler, max_steps, {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, addr, 0);
                 *v_2
             });
@@ -3421,7 +3421,7 @@ impl LiftoffAssembler {
             Assembler::orq_Register_Register(this as *mut Assembler, max_steps, scratch);
         } else {
             Assembler::movl_Register_Operand(this as *mut Assembler, max_steps, {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, addr, 0);
                 *v_3
             });
@@ -3432,7 +3432,7 @@ impl LiftoffAssembler {
         Assembler::movl_Operand_Register(
             this as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, addr, 0);
                 *v_4
             },
@@ -11124,7 +11124,7 @@ impl LiftoffAssembler {
         let counter_addr: Register = kScratchRegister;
         Assembler::movq_Register_Immediate64(this as *mut Assembler, counter_addr, Immediate64::new(address as isize));
         Assembler::incl_Operand(this as *mut Assembler, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, counter_addr, 0);
             *v_1
         });
@@ -11161,7 +11161,7 @@ impl LiftoffAssembler {
                 SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                     this as *mut SharedMacroAssemblerBase,
                     {
-                        rt::large!(v_1, Operand);
+                        rt::local!(v_1, Operand);
                         Operand::ctor_Register_i32(v_1, rsp, offset as i32);
                         *v_1
                     },
@@ -11180,7 +11180,7 @@ impl LiftoffAssembler {
         while !fp_regs.is_empty() {
             let reg: LiftoffRegister = fp_regs.GetFirstRegSet();
             SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(this as *mut SharedMacroAssemblerBase, reg.fp(), {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, fp_offset as i32);
                 *v_1
             });
@@ -11246,7 +11246,7 @@ impl LiftoffAssembler {
         MacroAssembler::AllocateStackSpace(this as *mut MacroAssembler, stack_bytes);
         let mut arg_offset: i32 = 0;
         for arg in rt::each(args.begin(), args.end()) {
-            rt::large!(dst, Operand);
+            rt::local!(dst, Operand);
             Operand::ctor_Register_i32(dst, rsp, arg_offset);
             StoreToMemory(this, *dst, *arg);
             arg_offset = arg_offset.wrapping_add(value_kind_size((*arg).kind()));
@@ -11278,7 +11278,7 @@ impl LiftoffAssembler {
                 this,
                 *next_result_reg,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, 0);
                     *v_1
                 },
@@ -11297,7 +11297,7 @@ impl LiftoffAssembler {
         // stack slots.
         let mut reg_args: i32 = 0;
         let mut stack_args: i32 = 0;
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         for arg in rt::each(args.begin(), args.end()) {
@@ -11309,7 +11309,7 @@ impl LiftoffAssembler {
                 );
                 reg_args = reg_args.wrapping_add(1);
             } else {
-                rt::large!(dst, Operand);
+                rt::local!(dst, Operand);
                 Operand::ctor_Register_i32(dst, rsp, stack_args.wrapping_mul(kSystemPointerSize));
                 StoreToMemory(this, *dst, *arg);
                 stack_args = stack_args.wrapping_add(1);

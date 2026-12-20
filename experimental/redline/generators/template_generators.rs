@@ -205,7 +205,7 @@ pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
         _ => {}
     }
     // A replacer with five parameters and a generated body.
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, ctx, true, true, false, false);
     let _nested = rt::guard(nested);
     let mut params = vector_string_view::new();
@@ -218,17 +218,17 @@ pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
         GenContext::Declare(nested, *vector_string_view::back(&raw mut params), js_type::kUnknown, false);
     }
     let mut inner = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
-    CodeGen::Body(&raw mut body, &raw mut inner, nested, BodySize(r, Tunable::AsInt(kRegExpPathsMaxStatements.p())));
-    let _body = rt::guard(&raw mut body);
+    rt::local!(body, vector_Statement_ptr);
+    CodeGen::Body(body, &raw mut inner, nested, BodySize(r, Tunable::AsInt(kRegExpPathsMaxStatements.p())));
+    let _body = rt::guard(body);
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-        &raw mut body,
+        body,
         &mut (Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, 1)) as *mut Statement),
     );
     Arrow(
         t,
         &mut rt::scoped(vector_string_view::new_vector_string_view_ref(&raw mut params)).0,
-        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
         false,
     ) as *mut Expression
 }
@@ -399,7 +399,7 @@ pub unsafe fn GenRegExpPaths(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let fn_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"f".as_ptr(), __size_: 1 });
-    rt::large!(f_ctx, GenContext);
+    rt::local!(f_ctx, GenContext);
     GenContext::Nested(f_ctx, ctx, true, false, false, false);
     let _f_ctx = rt::guard(f_ctx);
     let mut f_cg = CodeGen::new(f_ctx);
@@ -1295,7 +1295,7 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
     );
     let api = LastDeclared(ctx);
     let mut fn_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"f".as_ptr(), __size_: 1 });
-    rt::large!(f_ctx, GenContext);
+    rt::local!(f_ctx, GenContext);
     GenContext::Nested(f_ctx, ctx, true, false, false, false);
     let _f_ctx = rt::guard(f_ctx);
     let param_count: i32 = if Random::Chance(r, Tunable::call(kFastApiCallNoParamsChance.p())) {
@@ -1313,14 +1313,14 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
         GenContext::Declare(f_ctx, *vector_string_view::back(&raw mut params), js_type::kUnknown, false);
     }
     let mut f_cg = CodeGen::new(f_ctx);
-    let mut body = rt::room!(vector_Statement_ptr);
-    CodeGen::Body(&raw mut body, &raw mut f_cg, f_ctx, BodySize(r, Tunable::AsInt(kFastApiCallMaxStatements.p())));
-    let _body = rt::guard(&raw mut body);
+    rt::local!(body, vector_Statement_ptr);
+    CodeGen::Body(body, &raw mut f_cg, f_ctx, BodySize(r, Tunable::AsInt(kFastApiCallMaxStatements.p())));
+    let _body = rt::guard(body);
     // The API call. A setter of the fast attribute has no result.
     let kMethods: usize = size_of::<[FastApiMethod; 42]>() / size_of::<FastApiMethod>();
     let result = Builder::FreshName((*ctx).builder, string_view { __data_: c"r".as_ptr(), __size_: 1 });
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-        &raw mut body,
+        body,
         &mut (Let(t, result, std::ptr::null_mut::<Expression>()) as *mut Statement),
     );
     let mut call: *mut Expression = std::ptr::null_mut::<Expression>();
@@ -1378,10 +1378,10 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
                 __size_: 1,
             },
         );
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(&raw mut body, &mut Guarded(ctx, t_1.live()));
+        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(body, &mut Guarded(ctx, t_1.live()));
     }
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-        &raw mut body,
+        body,
         &mut (Return(t, Id(t, result) as *mut Expression) as *mut Statement),
     );
     let fn_: *mut FunctionDeclaration = {
@@ -1395,7 +1395,7 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
                 t_3.live()
             },
             {
-                *t_4.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                *t_4.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                 t_4.live()
             },
             false,
@@ -1725,7 +1725,7 @@ pub unsafe fn GenHomomorphicFeedback(
     // V8CommonProfile.swift:819-828.
     let mut fn_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"f".as_ptr(), __size_: 1 });
     let param = Builder::FreshName((*ctx).builder, string_view { __data_: c"o".as_ptr(), __size_: 1 });
-    rt::large!(f_ctx, GenContext);
+    rt::local!(f_ctx, GenContext);
     GenContext::Nested(f_ctx, ctx, true, false, false, false);
     let _f_ctx = rt::guard(f_ctx);
     GenContext::Declare(f_ctx, param, js_type::kObject, false);
@@ -2042,12 +2042,12 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
     let pool = Tunable::AsInt(kProtoAssignSeqPoolSize.p());
     let max_statements = Tunable::AsInt(kProtoAssignSeqMaxStatements.p());
     let outer_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"f".as_ptr(), __size_: 1 });
-    rt::large!(o_ctx, GenContext);
+    rt::local!(o_ctx, GenContext);
     GenContext::Nested(o_ctx, ctx, true, false, false, false);
     let _o_ctx = rt::guard(o_ctx);
-    let mut outer_params = rt::room!(vector_Expression_ptr);
+    rt::local!(outer_params, vector_Expression_ptr);
     CodeGen::Parameters(
-        &raw mut outer_params,
+        outer_params,
         cg,
         o_ctx,
         Random::Range(r, 0, Tunable::AsInt(kProtoAssignSeqMaxParams.p()) as isize) as i32,
@@ -2055,7 +2055,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
         std::ptr::null_mut::<vector_string_view>(),
         std::ptr::null_mut::<vector_JsType>(),
     );
-    let _outer_params = rt::guard(&raw mut outer_params);
+    let _outer_params = rt::guard(outer_params);
     let mut o_cg = CodeGen::new(o_ctx);
     let mut outer = vector_Statement_ptr::new();
     let _outer = rt::guard(&raw mut outer);
@@ -2090,7 +2090,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
         let _members = rt::guard(&raw mut members);
         let fields = Random::SmallCount(r, max_statements, 0.5);
         for _ in 0..fields {
-            rt::large!(f_ctx, GenContext);
+            rt::local!(f_ctx, GenContext);
             GenContext::Nested(f_ctx, o_ctx, true, true, false, false);
             let _f_ctx = rt::guard(f_ctx);
             (*f_ctx).syntax.strict = true;
@@ -2105,18 +2105,18 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
             );
         }
         if Random::Coin(r) {
-            rt::large!(m_ctx, GenContext);
+            rt::local!(m_ctx, GenContext);
             GenContext::Nested(m_ctx, o_ctx, true, false, false, false);
             let _m_ctx = rt::guard(m_ctx);
             (*m_ctx).syntax.strict = true;
             (*m_ctx).syntax.in_method = true;
             (*m_ctx).syntax.has_super_class = !super_class.is_null();
             let mut m_cg = CodeGen::new(m_ctx);
-            let mut m_body = rt::room!(vector_Statement_ptr);
-            CodeGen::Body(&raw mut m_body, &raw mut m_cg, m_ctx, BodySize(r, max_statements));
-            let _m_body = rt::guard(&raw mut m_body);
+            rt::local!(m_body, vector_Statement_ptr);
+            CodeGen::Body(m_body, &raw mut m_cg, m_ctx, BodySize(r, max_statements));
+            let _m_body = rt::guard(m_body);
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                &raw mut m_body,
+                m_body,
                 &mut (Return(t, CodeGen::Value(&raw mut m_cg, js_type::kUnknown, 1)) as *mut Statement),
             );
             vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
@@ -2128,7 +2128,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                         t,
                         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                         &mut rt::scoped(vector_string_view::new()).0,
-                        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut m_body)).0,
+                        &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(m_body)).0,
                         false,
                         false,
                     ),
@@ -2151,12 +2151,12 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
         let is_arrow: bool = kind == 1;
         let is_generator: bool = kind == 2;
         let is_async: bool = kind == 3;
-        rt::large!(g_ctx, GenContext);
+        rt::local!(g_ctx, GenContext);
         GenContext::Nested(g_ctx, o_ctx, true, is_arrow, is_async, is_generator);
         let _g_ctx = rt::guard(g_ctx);
-        let mut params = rt::room!(vector_Expression_ptr);
+        rt::local!(params, vector_Expression_ptr);
         CodeGen::Parameters(
-            &raw mut params,
+            params,
             &raw mut o_cg,
             g_ctx,
             Random::Range(r, 0, Tunable::AsInt(kProtoAssignSeqMaxParams.p()) as isize) as i32,
@@ -2164,7 +2164,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
             std::ptr::null_mut::<vector_string_view>(),
             std::ptr::null_mut::<vector_JsType>(),
         );
-        let _params = rt::guard(&raw mut params);
+        let _params = rt::guard(params);
         let mut g_cg = CodeGen::new(g_ctx);
         let mut body = vector_Statement_ptr::new();
         let _body = rt::guard(&raw mut body);
@@ -2199,7 +2199,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                 &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
                 false,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*arrow).base_FunctionData.params, &raw mut params);
+            vector_Expression_ptr::op_assign(&raw mut (*arrow).base_FunctionData.params, params);
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
                 &raw mut outer,
                 &mut (Const(t, fn_, arrow as *mut Expression) as *mut Statement),
@@ -2214,7 +2214,7 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                 is_async,
                 is_generator,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, &raw mut params);
+            vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, params);
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(&raw mut outer, &mut (decl as *mut Statement));
             GenContext::Declare(o_ctx, fn_, if kind == 4 { js_type::kClass } else { js_type::kFunction }, false);
         }
@@ -2323,8 +2323,8 @@ pub unsafe fn GenProtoAssignSeq(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
         false,
         false,
     );
-    let outer_arity = vector_Expression_ptr::size(&raw const outer_params);
-    vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, &raw mut outer_params);
+    let outer_arity = vector_Expression_ptr::size(outer_params);
+    vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, outer_params);
     Push(out, decl as *mut Statement);
     GenContext::Declare(ctx, outer_name, js_type::kFunction, false);
     // V8CommonProfile.swift:1263-1264.
@@ -2476,15 +2476,15 @@ pub unsafe fn GenMapTransitionFocus(
     let steps =
         Random::Range(r, min_steps as isize, min_steps.max(Tunable::AsInt(kMapTransitionFocusMaxSteps.p())) as isize)
             as i32;
-    let mut weights = rt::room!(vector_f64);
+    rt::local!(weights, vector_f64);
     vector_f64::ctor_const_f64_ptr_0(
-        &raw mut weights,
+        weights,
         begin_const_f64_9(kMapTransitionStepWeights.p()),
         end_const_f64_9(kMapTransitionStepWeights.p()),
     );
-    let _weights = rt::guard(&raw mut weights);
+    let _weights = rt::guard(weights);
     for _ in 0..steps {
-        let mut kind = Random::Weighted(r, &raw const weights);
+        let mut kind = Random::Weighted(r, weights);
         // Loads, stores and defineProperty need an object of the block.
         if vector_string_view::empty(&raw const objects) && kind >= 5 && kind <= 7 {
             kind = 1;
@@ -2526,12 +2526,12 @@ pub unsafe fn GenMapTransitionFocus(
             2 => {
                 // An object maker called several times (:472-483).
                 let fn_ = Builder::FreshName((*ctx).builder, string_view { __data_: c"mk".as_ptr(), __size_: 2 });
-                rt::large!(f_ctx, GenContext);
+                rt::local!(f_ctx, GenContext);
                 GenContext::Nested(f_ctx, ctx, true, false, false, false);
                 let _f_ctx = rt::guard(f_ctx);
-                let mut params = rt::room!(vector_Expression_ptr);
+                rt::local!(params, vector_Expression_ptr);
                 CodeGen::Parameters(
-                    &raw mut params,
+                    params,
                     cg,
                     f_ctx,
                     Random::Index(r, 3) as i32,
@@ -2539,8 +2539,8 @@ pub unsafe fn GenMapTransitionFocus(
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
-                let _params = rt::guard(&raw mut params);
-                let arity = vector_Expression_ptr::size(&raw const params) as i32;
+                let _params = rt::guard(params);
+                let arity = vector_Expression_ptr::size(params) as i32;
                 let mut f_cg = CodeGen::new(f_ctx);
                 let decl: *mut FunctionDeclaration = {
                     rt::temp!(t_2, vector_string_view);
@@ -2574,7 +2574,7 @@ pub unsafe fn GenMapTransitionFocus(
                         false,
                     )
                 };
-                vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, &raw mut params);
+                vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, params);
                 Push(out, decl as *mut Statement);
                 GenContext::Declare(ctx, fn_, js_type::kFunction, false);
                 GenMapTransitionFocus_Lambda_924::call(&raw const make_objects, fn_, false, arity);
@@ -2582,12 +2582,12 @@ pub unsafe fn GenMapTransitionFocus(
             3 => {
                 // A constructor function that stores to `this` (:484-496).
                 let fn_ = Builder::FreshName((*ctx).builder, string_view { __data_: c"C".as_ptr(), __size_: 1 });
-                rt::large!(f_ctx, GenContext);
+                rt::local!(f_ctx, GenContext);
                 GenContext::Nested(f_ctx, ctx, true, false, false, false);
                 let _f_ctx_2 = rt::guard(f_ctx);
-                let mut params = rt::room!(vector_Expression_ptr);
+                rt::local!(params, vector_Expression_ptr);
                 CodeGen::Parameters(
-                    &raw mut params,
+                    params,
                     cg,
                     f_ctx,
                     Random::Index(r, 3) as i32,
@@ -2595,8 +2595,8 @@ pub unsafe fn GenMapTransitionFocus(
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
-                let _params_2 = rt::guard(&raw mut params);
-                let arity = vector_Expression_ptr::size(&raw const params) as i32;
+                let _params_2 = rt::guard(params);
+                let arity = vector_Expression_ptr::size(params) as i32;
                 let mut f_cg = CodeGen::new(f_ctx);
                 let mut body = vector_Statement_ptr::new();
                 let _body = rt::guard(&raw mut body);
@@ -2630,7 +2630,7 @@ pub unsafe fn GenMapTransitionFocus(
                     false,
                     false,
                 );
-                vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, &raw mut params);
+                vector_Expression_ptr::op_assign(&raw mut (*decl).base_FunctionData.params, params);
                 Push(out, decl as *mut Statement);
                 GenContext::Declare(ctx, fn_, js_type::kClass, false);
                 GenMapTransitionFocus_Lambda_924::call(&raw const make_objects, fn_, true, arity);
@@ -2643,7 +2643,7 @@ pub unsafe fn GenMapTransitionFocus(
                 } else {
                     std::ptr::null_mut::<Identifier>()
                 } as *mut Expression;
-                rt::large!(f_ctx, GenContext);
+                rt::local!(f_ctx, GenContext);
                 GenContext::Nested(f_ctx, ctx, true, true, false, false);
                 let _f_ctx_3 = rt::guard(f_ctx);
                 (*f_ctx).syntax.strict = true;
@@ -2742,9 +2742,9 @@ pub unsafe fn GenMapTransitionFocus(
             }
             7 => {
                 // Object.defineProperty with random flags (:525-531).
-                let mut props = rt::room!(vector_Node_ptr);
+                rt::local!(props, vector_Node_ptr);
                 vector_Node_ptr::ctor_initializer_list_Node_ptr(
-                    &raw mut props,
+                    props,
                     initializer_list_Node_ptr {
                         __begin_: &[Prop(
                             t,
@@ -2754,7 +2754,7 @@ pub unsafe fn GenMapTransitionFocus(
                         __size_: 1,
                     },
                 );
-                let _props = rt::guard(&raw mut props);
+                let _props = rt::guard(props);
                 {
                     let mut t_6 = rt::room!([*const i8; 3]);
                     *(&raw mut t_6 as *mut *const i8) = c"writable".as_ptr();
@@ -2766,7 +2766,7 @@ pub unsafe fn GenMapTransitionFocus(
                         let flag = string_view::__Cr_new_i8_ptr_1bb49(*at_3);
                         if Random::Coin(r) {
                             vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
-                                &raw mut props,
+                                props,
                                 &mut (Prop(t, flag, Bool(t, Random::Coin(r)) as *mut Expression) as *mut Node),
                             );
                         }
@@ -2806,7 +2806,7 @@ pub unsafe fn GenMapTransitionFocus(
                                                                     Object(t, {
                                                                         *t_9.p() =
                                                                             vector_Node_ptr::new_vector_Node_ptr_ref(
-                                                                                &raw mut props,
+                                                                                props,
                                                                             );
                                                                         t_9.live()
                                                                     })
@@ -2837,17 +2837,17 @@ pub unsafe fn GenMapTransitionFocus(
                 let fn_ = Builder::FreshName((*ctx).builder, string_view { __data_: c"f".as_ptr(), __size_: 1 });
                 let p0 = Builder::FreshName((*ctx).builder, string_view { __data_: c"a".as_ptr(), __size_: 1 });
                 let p1 = Builder::FreshName((*ctx).builder, string_view { __data_: c"a".as_ptr(), __size_: 1 });
-                rt::large!(f_ctx, GenContext);
+                rt::local!(f_ctx, GenContext);
                 GenContext::Nested(f_ctx, ctx, true, false, false, false);
                 let _f_ctx_4 = rt::guard(f_ctx);
                 GenContext::Declare(f_ctx, p1, js_type::kObject, false);
                 GenContext::Declare(f_ctx, p0, js_type::kObject, false);
                 let mut f_cg = CodeGen::new(f_ctx);
-                let mut body = rt::room!(vector_Statement_ptr);
-                CodeGen::Body(&raw mut body, &raw mut f_cg, f_ctx, BodySize(r, max_statements));
-                let _body_2 = rt::guard(&raw mut body);
+                rt::local!(body, vector_Statement_ptr);
+                CodeGen::Body(body, &raw mut f_cg, f_ctx, BodySize(r, max_statements));
+                let _body_2 = rt::guard(body);
                 vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                    &raw mut body,
+                    body,
                     &mut (Return(t, CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1)) as *mut Statement),
                 );
                 {
@@ -2873,7 +2873,7 @@ pub unsafe fn GenMapTransitionFocus(
                                 t_12.live()
                             },
                             {
-                                *t_14.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                                *t_14.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                                 t_14.live()
                             },
                             false,

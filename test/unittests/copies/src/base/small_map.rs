@@ -1722,13 +1722,13 @@ impl SmallMap_3b85 {
                 ret_.second,
             );
         }
-        let mut x = rt::room!(pair_const_usize_MoveOnlyType_usize);
-        pair_const_usize_MoveOnlyType_usize::ctor_usize_ref_MoveOnlyType_usize_0(&raw mut x, *args, args_2);
+        rt::local!(x, pair_const_usize_MoveOnlyType_usize);
+        pair_const_usize_MoveOnlyType_usize::ctor_usize_ref_MoveOnlyType_usize_0(x, *args, args_2);
         for i in 0..(*this).size_ {
             if select_equal_key_map_usize_MoveOnlyType_usize_0_equal_key::call(
                 &raw mut compare,
                 (*(&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add(i)).first,
-                x.first,
+                (*x).first,
             ) {
                 return __Cr_make_pair_iterator_bool_iterator_ref_bool_ref_525_2460d(
                     SmallMap_3b85_iterator::new_pair_const_usize_MoveOnlyType_usize_ptr(
@@ -1740,14 +1740,14 @@ impl SmallMap_3b85 {
         }
         if (*this).size_ == 4 {
             Self::ConvertToRealMap(this);
-            let ret_ = map_usize_MoveOnlyType_usize::emplace_fb9c((*this).map_(), &raw mut x);
+            let ret_ = map_usize_MoveOnlyType_usize::emplace_fb9c((*this).map_(), x);
             return __Cr_make_pair_iterator_bool_ref_iterator_ref_bool_ref_525_e8ecc(
                 SmallMap_3b85_iterator::new(ret_.first),
                 ret_.second,
             );
         }
         let p_1 = (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add((*this).size_);
-        pair_const_usize_MoveOnlyType_usize::ctor(p_1, &raw mut x);
+        pair_const_usize_MoveOnlyType_usize::ctor(p_1, x);
         p_1;
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
@@ -2396,7 +2396,7 @@ impl SmallMap_fb36 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_fb36_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_fb36_ConvertToRealMap_Storage);
         SmallMap_fb36_ConvertToRealMap_Storage::ctor(temp);
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.

@@ -124,7 +124,7 @@ pub static WasmSimdTest_UpperToLowerF32x4AddReduce_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_UpperToLowerF32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_fd228(
             test,
             this as *mut ReducerTest,
@@ -331,7 +331,7 @@ pub static WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_VTABLE: rt::Const<
 
 impl WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_d6a8d(
             test,
             this as *mut ReducerTest,
@@ -548,7 +548,7 @@ pub static WasmSimdTest_UpperToLowerI32x4AddReduce_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_UpperToLowerI32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_9d6f5(
             test,
             this as *mut ReducerTest,
@@ -751,7 +751,7 @@ pub static WasmSimdTest_PairwiseF32x4AddReduce_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_PairwiseF32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_644ea(
             test,
             this as *mut ReducerTest,
@@ -958,7 +958,7 @@ pub static WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_60e98(
             test,
             this as *mut ReducerTest,
@@ -1179,7 +1179,7 @@ impl WasmSimdTest_SingleExtMulI8Dot_Test {
         for mut unop_kind in
             rt::values(array_Kind_4::begin(&raw mut converts).__i_, array_Kind_4::end(&raw mut converts).__i_)
         {
-            rt::large!(test, TestInstance);
+            rt::local!(test, TestInstance);
             ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_b9005(
                 test,
                 this as *mut ReducerTest,
@@ -1385,7 +1385,7 @@ pub static WasmSimdTest_AddPairwiseMulI8Dot_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_AddPairwiseMulI8Dot_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_1d878(
             test,
             this as *mut ReducerTest,
@@ -1592,7 +1592,7 @@ pub static WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_VTABLE: rt::C
 
 impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_41d65(
             test,
             this as *mut ReducerTest,
@@ -1905,7 +1905,7 @@ pub static WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_VTABLE: 
 
 impl WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_5c6f1(
             test,
             this as *mut ReducerTest,
@@ -2112,7 +2112,7 @@ pub static WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_VTABLE: r
 
 impl WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_afa15(
             test,
             this as *mut ReducerTest,
@@ -2318,7 +2318,7 @@ pub static WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_VTABLE: rt
 
 impl WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_085d6(
             test,
             this as *mut ReducerTest,
@@ -2524,7 +2524,7 @@ pub static WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_VTABLE: r
 
 impl WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_07133(
             test,
             this as *mut ReducerTest,
@@ -2739,7 +2739,7 @@ pub static WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_VTABLE: rt::Co
 
 impl WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_bool_277_abbf8(
             test,
             this as *mut ReducerTest,
@@ -2952,7 +2952,7 @@ pub static WasmSimdTest_Simd128ConstantValueNumbering_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_Simd128ConstantValueNumbering_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_bf9d1(
             test,
             this as *mut ReducerTest,
@@ -3151,7 +3151,7 @@ pub static WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_VTABLE:
 
 impl WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_69048(
             test,
             this as *mut ReducerTest,
@@ -3329,7 +3329,7 @@ pub static WasmSimdTest_Simd128ShuffleValueNumbering_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_Simd128ShuffleValueNumbering_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_c8302(
             test,
             this as *mut ReducerTest,
@@ -3561,7 +3561,7 @@ pub static WasmSimdTest_Simd256ConstantValueNumbering_Test_VTABLE: rt::Const<(
 
 impl WasmSimdTest_Simd256ConstantValueNumbering_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_ed65e(
             test,
             this as *mut ReducerTest,

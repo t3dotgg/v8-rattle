@@ -544,7 +544,7 @@ impl TorqueCodeGenerator {
     #[inline]
     pub unsafe fn DefinitionToVariable(ret: *mut string, this: *mut Self, location: *const DefinitionLocation) {
         if DefinitionLocation::IsPhi(location) {
-            rt::large!(stream, stringstream);
+            rt::local!(stream, stringstream);
             stringstream::ctor(stream);
             let _stream = rt::guard(stream);
             ostream::op_shl_usize(

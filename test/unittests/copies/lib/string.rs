@@ -311,22 +311,10 @@ impl string {
         if !Self::__addr_in_range_i16(this, __first.op_deref()) {
             Self::__insert_from_safe_copy_e6ed(this, __n, ip, __first, __last)
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor_7c3b(
-                &raw mut temp,
-                rt::zeroed!(__init_with_sentinel_tag),
-                __first,
-                __last,
-                *(this as *mut allocator_i8),
-            );
-            let ___temp = rt::guard(&raw mut temp);
-            Self::__insert_from_safe_copy_d3da(
-                this,
-                __n,
-                ip,
-                Self::begin_const(&raw const temp),
-                Self::end_const(&raw const temp),
-            )
+            rt::local!(temp, Self);
+            Self::ctor_7c3b(temp, rt::zeroed!(__init_with_sentinel_tag), __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::__insert_from_safe_copy_d3da(this, __n, ip, Self::begin_const(temp), Self::end_const(temp))
         }
     }
 
@@ -340,9 +328,9 @@ impl string {
         let cap = Self::__get_long_cap(this);
         // We're a long string and we're shrinking into the small buffer.
         if Self::__fits_in_sso(size) {
-            let mut g = rt::room!(string___annotation_guard);
-            string___annotation_guard::ctor(&raw mut g, this);
-            let ___g = rt::guard(&raw mut g);
+            rt::local!(g, string___annotation_guard);
+            string___annotation_guard::ctor(g, this);
+            let ___g = rt::guard(g);
             Self::__set_short_size(this, size);
             char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_78697(
                 Self::__get_short_pointer(this),
@@ -359,9 +347,9 @@ impl string {
         if Self::__align_allocation_size(size) == cap {
             return;
         }
-        let mut g_2 = rt::room!(string___annotation_guard);
-        string___annotation_guard::ctor(&raw mut g_2, this);
-        let ___g_2 = rt::guard(&raw mut g_2);
+        rt::local!(g_2, string___annotation_guard);
+        string___annotation_guard::ctor(g_2, this);
+        let ___g_2 = rt::guard(g_2);
         let buffer = Self::__allocate_long_buffer(this as *mut allocator_i8, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
         // With equal capacity keep the existing buffer. This avoids extra work

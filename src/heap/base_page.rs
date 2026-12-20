@@ -24,7 +24,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::memory_chunk::{MemoryChunk, hash_const_MemoryChunk_ptr};
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::VirtualMemory;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl BasePage {
     // static

@@ -38,12 +38,12 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __less, __len:
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = rt::room!(string);
+    rt::local!(top, string);
     string::__Cr_ctor_string_ref_c350e(
-        &raw mut top,
+        top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_0_string_ptr_ref_117_e3516(__first.offset(__start)),
     );
-    let ___top = rt::guard(&raw mut top);
+    let ___top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         string::__Cr_op_assign_string_ref_7549b(
@@ -65,12 +65,11 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __less, __len:
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first.offset(child), &raw const top)
-        {
+        if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first.offset(child), top) {
             break;
         }
     }
-    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), &raw mut top);
+    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
 }
 
 #[inline]

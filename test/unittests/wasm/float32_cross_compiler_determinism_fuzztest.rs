@@ -559,7 +559,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32);
+        rt::local!(runner, CommonWasmRunner_f32);
         CommonWasmRunner_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -569,7 +569,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_5(
@@ -621,7 +621,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32);
+        rt::local!(runner, CommonWasmRunner_u32);
         CommonWasmRunner_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -631,7 +631,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_6(
@@ -683,7 +683,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32_f32);
+        rt::local!(runner, CommonWasmRunner_f32_f32);
         CommonWasmRunner_f32_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -693,7 +693,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_2(
@@ -745,7 +745,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32_f32);
+        rt::local!(runner, CommonWasmRunner_f32_f32);
         CommonWasmRunner_f32_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -755,7 +755,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_5(
@@ -807,7 +807,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32_u32);
+        rt::local!(runner, CommonWasmRunner_u32_u32);
         CommonWasmRunner_u32_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -817,7 +817,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_2(
@@ -869,7 +869,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32_u32);
+        rt::local!(runner, CommonWasmRunner_u32_u32);
         CommonWasmRunner_u32_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -879,7 +879,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_6(
@@ -931,7 +931,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32_f32_f32);
+        rt::local!(runner, CommonWasmRunner_f32_f32_f32);
         CommonWasmRunner_f32_f32_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -941,7 +941,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_2(
@@ -993,7 +993,7 @@ impl Float32CrossCompilerDeterminismTest {
         rhs: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32_u32_u32);
+        rt::local!(runner, CommonWasmRunner_u32_u32_u32);
         CommonWasmRunner_u32_u32_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1003,7 +1003,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_16);
+        rt::local!(bytecode, SmallVector_u8_16);
         SmallVector_u8_16::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_16::insert_array_u8_2(
@@ -1054,7 +1054,7 @@ impl Float32CrossCompilerDeterminismTest {
         input: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32);
+        rt::local!(runner, CommonWasmRunner_f32);
         CommonWasmRunner_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1064,7 +1064,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_10);
+        rt::local!(bytecode, SmallVector_u8_10);
         SmallVector_u8_10::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_10::insert_array_u8_5(
@@ -1104,7 +1104,7 @@ impl Float32CrossCompilerDeterminismTest {
         input: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32);
+        rt::local!(runner, CommonWasmRunner_u32);
         CommonWasmRunner_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1114,7 +1114,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_10);
+        rt::local!(bytecode, SmallVector_u8_10);
         SmallVector_u8_10::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_10::insert_array_u8_6(
@@ -1154,7 +1154,7 @@ impl Float32CrossCompilerDeterminismTest {
         input: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_f32_f32);
+        rt::local!(runner, CommonWasmRunner_f32_f32);
         CommonWasmRunner_f32_f32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1164,7 +1164,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_10);
+        rt::local!(bytecode, SmallVector_u8_10);
         SmallVector_u8_10::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_10::insert_array_u8_2(
@@ -1204,7 +1204,7 @@ impl Float32CrossCompilerDeterminismTest {
         input: Float32,
     ) -> Float32 {
         // Instantiate the WasmRunner of the right type.
-        rt::large!(runner, CommonWasmRunner_u32_u32);
+        rt::local!(runner, CommonWasmRunner_u32_u32);
         CommonWasmRunner_u32_u32::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1214,7 +1214,7 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::large!(bytecode, SmallVector_u8_10);
+        rt::local!(bytecode, SmallVector_u8_10);
         SmallVector_u8_10::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         SmallVector_u8_10::insert_array_u8_2(
@@ -1276,7 +1276,7 @@ impl Float32CrossCompilerDeterminismTest {
             && Float32::is_nan(&raw const rhs)
             && (!Float32::is_quiet_nan(&raw const lhs) || !Float32::is_quiet_nan(&raw const rhs));
         // Remember all values from all configurations.
-        rt::large!(results, SmallVector_Float32_9);
+        rt::local!(results, SmallVector_Float32_9);
         SmallVector_Float32_9::ctor(
             results,
             initializer_list_Float32 {
@@ -1453,7 +1453,7 @@ impl Float32CrossCompilerDeterminismTest {
         let preserve_signalling_nan: bool = Float32::is_nan(&raw const input)
             && !Float32::is_quiet_nan(&raw const input)
             && (opcode == kExprF32Neg || opcode == kExprF32Abs);
-        rt::large!(results, SmallVector_Float32_5);
+        rt::local!(results, SmallVector_Float32_5);
         SmallVector_Float32_5::ctor(
             results,
             initializer_list_Float32 {
@@ -1606,8 +1606,8 @@ impl Float32CrossCompilerDeterminismTest {
 #[inline]
 pub unsafe fn ArbitraryFloat32(ret: *mut Domain_Float32) {
     *ret = {
-        rt::large_temp!(t_2, ArbitraryImpl_u32);
-        rt::large_temp!(t_1, ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32);
+        rt::temp!(t_2, ArbitraryImpl_u32);
+        rt::temp!(t_1, ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32);
         ReversibleMap_Lambda_Lambda_ArbitraryImpl_u32(
             t_1.p(),
             ArbitraryFloat32_Lambda_277 { _empty: 0 },
@@ -1750,7 +1750,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBin
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_be76);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, Domain_Float32);
         rt::temp!(t_9, Domain_Float32);
         rt::temp!(t_2, Registration_3a70);
@@ -1824,7 +1824,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnO
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_b0f0);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, Domain_Float32);
         rt::temp!(t_2, Registration_97c5);
         rt::temp!(t_1, Registration_236f);

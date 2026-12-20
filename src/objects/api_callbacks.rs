@@ -32,7 +32,7 @@ use crate::src::sandbox::external_pointer::{
     ExternalPointerMember_67_67, ExternalPointerMember_75_75, ExternalPointerMember_76_76,
 };
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl AccessCheckInfo {
     #[inline]

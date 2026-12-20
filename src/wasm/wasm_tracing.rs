@@ -50,7 +50,7 @@ pub unsafe fn PrintMemoryTraceValue_f64_usize(ptr: *const u8, type_str: *const i
     let value = bit_cast_f64_usize(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_654848_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_f64_usize(
             t_1.p(),
             {
@@ -70,7 +70,7 @@ pub unsafe fn PrintMemoryTraceValue_f32_u32(ptr: *const u8, type_str: *const i8,
     let value = bit_cast_f32_u32(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_654848_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_f32_u32(
             t_1.p(),
             {
@@ -90,7 +90,7 @@ pub unsafe fn PrintMemoryTraceValue_u8_u8(ptr: *const u8, type_str: *const i8, o
     let value = bit_cast_u8_u8(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_u8_u8(
             t_1.p(),
             {
@@ -110,7 +110,7 @@ pub unsafe fn PrintMemoryTraceValue_u32_u32(ptr: *const u8, type_str: *const i8,
     let value = bit_cast_u32_u32(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_u32_u32(
             t_1.p(),
             {
@@ -130,7 +130,7 @@ pub unsafe fn PrintMemoryTraceValue_usize_usize(ptr: *const u8, type_str: *const
     let value = bit_cast_usize_usize(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_usize_usize(
             t_1.p(),
             {
@@ -150,7 +150,7 @@ pub unsafe fn PrintMemoryTraceValue_u16_u16(ptr: *const u8, type_str: *const i8,
     let value = bit_cast_u16_u16(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
-        rt::large_temp!(t_1, Streamable);
+        rt::temp!(t_1, Streamable);
         StreamFormat_const_i8_ptr_u16_u16(
             t_1.p(),
             {
@@ -187,7 +187,7 @@ pub unsafe fn PrintMemoryTraceString(
     }
     {
         let mut t_3 = rt::room!(FormatSpecTemplate_262148_655355_2d9d);
-        rt::large_temp!(t_2, Streamable);
+        rt::temp!(t_2, Streamable);
         StreamFormat_const_i8_ptr_i32_db46(
             t_2.p(),
             {
@@ -241,7 +241,7 @@ pub unsafe fn PrintMemoryTraceString(
             let d = ReadLittleEndianValue_u32(addr.wrapping_add(12));
             {
                 let mut t_5 = rt::room!(FormatSpecTemplate_655355_655355_00bb);
-                rt::large_temp!(t_4, Streamable);
+                rt::temp!(t_4, Streamable);
                 StreamFormat_u32_u32_u32_u32_u32_u32_u32_u32(
                     t_4.p(),
                     {
@@ -294,7 +294,7 @@ pub unsafe fn PrintGlobalTraceString(
     {
         let mut t_4 = rt::room!(FormatSpecTemplate_262148_655355_a496);
         rt::temp!(t_3, string);
-        rt::large_temp!(t_2, Streamable);
+        rt::temp!(t_2, Streamable);
         StreamFormat_const_i8_ptr_i32_e5df(
             t_2.p(),
             {
@@ -324,7 +324,7 @@ pub unsafe fn PrintGlobalTraceString(
         let addr = ReadUnalignedValue_usize(&raw const (*trace_entry).value_bytes as *const u8 as usize);
         {
             let mut t_7 = rt::room!(FormatSpecTemplate_655355);
-            rt::large_temp!(t_6, Streamable);
+            rt::temp!(t_6, Streamable);
             StreamFormat_usize(
                 t_6.p(),
                 {

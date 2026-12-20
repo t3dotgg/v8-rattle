@@ -61,7 +61,7 @@ use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCustomMap, WasmCustomMapWrapper, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_subtyping::IsSubtypeOf_ValueType_ValueType_WasmModule_ptr;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn TaggedOffset(access: FieldAccess) -> i32 { access.offset.wrapping_sub(kHeapObjectTag) }
 
@@ -408,7 +408,7 @@ impl WasmGCLowering {
         let rtt_depth = GetSubtypingDepth((*this).module_, config.to.ref_index());
         let object_can_be_i31: bool = config.from.base.can_be_i31();
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
-        rt::large!(end_label, GraphAssemblerLabel_0);
+        rt::local!(end_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(end_label, &raw mut (*this).gasm_.base);
         let is_cast_from_any: bool = config.from.base.is_reference_to(generic_kind::kAny);
         if config.from.base.is_nullable() {
@@ -565,7 +565,7 @@ impl WasmGCLowering {
         let object_can_be_i31: bool =
             config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::kExtern);
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
-        rt::large!(end_label, GraphAssemblerLabel_0);
+        rt::local!(end_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(end_label, &raw mut (*this).gasm_.base);
         let to_kind: GenericKind = config.to.base.generic_kind();
         'once: {
@@ -853,15 +853,15 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_.base,
             machine_representation::kTagged,
         );
-        rt::large!(null_label, GraphAssemblerLabel_0);
+        rt::local!(null_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(null_label, &raw mut (*this).gasm_.base);
-        rt::large!(smi_label, GraphAssemblerLabel_0);
+        rt::local!(smi_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(smi_label, &raw mut (*this).gasm_.base);
-        rt::large!(int_to_smi_label, GraphAssemblerLabel_0);
+        rt::local!(int_to_smi_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(int_to_smi_label, &raw mut (*this).gasm_.base);
-        rt::large!(heap_number_label, GraphAssemblerLabel_0);
+        rt::local!(heap_number_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(heap_number_label, &raw mut (*this).gasm_.base);
-        rt::large!(custom_map_wrapper_label, GraphAssemblerLabel_0);
+        rt::local!(custom_map_wrapper_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(custom_map_wrapper_label, &raw mut (*this).gasm_.base);
         GraphAssembler::GotoIf(
             &raw mut (*this).gasm_.base,
@@ -1434,9 +1434,9 @@ impl WasmGCLowering {
         );
         GraphAssembler::Bind_3(&raw mut (*this).gasm_.base, &raw mut dispatch);
         {
-            rt::large!(thin_string, GraphAssemblerLabel_0);
+            rt::local!(thin_string, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(thin_string, &raw mut (*this).gasm_.base);
-            rt::large!(cons_string, GraphAssemblerLabel_0);
+            rt::local!(cons_string, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(cons_string, &raw mut (*this).gasm_.base);
             let string = GraphAssemblerLabel_3::PhiAt(&raw mut dispatch, 0);
             let instance_type = GraphAssemblerLabel_3::PhiAt(&raw mut dispatch, 1);
@@ -1605,7 +1605,7 @@ impl WasmGCLowering {
                 )
                 .to_Node_ptr(),
             );
-            rt::large!(external, GraphAssemblerLabel_0);
+            rt::local!(external, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(external, &raw mut (*this).gasm_.base);
             let string_representation: *mut Node = GraphAssembler::Word32And(
                 &raw mut (*this).gasm_.base,

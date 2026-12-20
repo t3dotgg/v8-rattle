@@ -23,10 +23,10 @@ use crate::third_party::fuzztest::src::common::sha1::{SHA1, kShaDigestLength};
 
 pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span_const_u8) {
     // Compute SHA1.
-    rt::large!(sha1, [u8; 20]);
+    rt::local!(sha1, [u8; 20]);
     SHA1(span.data(), span.size(), sha1 as *mut u8);
     // Convert SHA1 to text.
-    rt::large!(sha1_hex_text, [i8; 40]);
+    rt::local!(sha1_hex_text, [i8; 40]);
     for i in 0..kShaDigestLength {
         *(sha1_hex_text as *mut i8).add(i.wrapping_mul(2)) =
             *(Hash_hex.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 / 16) as isize);

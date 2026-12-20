@@ -58,37 +58,30 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
     // fail as it will interpret it as a 4-digit hex code, which does not fit
     // into a single byte.
     // We unescape "\\", "\"", as well as each 2-digit hex codes (e.g. "\xab").
-    let mut parsed_entry = rt::room!(string);
-    string::ctor(&raw mut parsed_entry);
-    let _parsed_entry = rt::guard(&raw mut parsed_entry);
+    rt::local!(parsed_entry, string);
+    string::ctor(parsed_entry);
+    let _parsed_entry = rt::guard(parsed_entry);
     let mut i: i32 = 0;
     while (i as usize) < entry.__Cr_size_const_ed89c() {
         if *entry.__Cr_op_index_usize_const_fff00(i as usize) != 92 {
-            string::push_back(&raw mut parsed_entry, *entry.__Cr_op_index_usize_const_fff00(i as usize));
+            string::push_back(parsed_entry, *entry.__Cr_op_index_usize_const_fff00(i as usize));
             i = i.wrapping_add(1);
         } else if (i.wrapping_add(1) as usize) < entry.__Cr_size_const_ed89c()
             && (*entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) == 92
                 || *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) as u8 == b'"')
         {
-            string::push_back(
-                &raw mut parsed_entry,
-                *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize),
-            );
+            string::push_back(parsed_entry, *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize));
             i = i.wrapping_add(2);
         } else if (i.wrapping_add(3) as usize) < entry.__Cr_size_const_ed89c()
             && *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) as u8 == b'x'
         {
-            let mut unescaped_hex = rt::room!(string);
-            string::ctor(&raw mut unescaped_hex);
-            let _unescaped_hex = rt::guard(&raw mut unescaped_hex);
-            let mut error = rt::room!(string);
-            string::ctor(&raw mut error);
-            let _error = rt::guard(&raw mut error);
-            if !CUnescape(
-                entry.__Cr_substr_usize_usize_const_620df(i as usize, 4),
-                &raw mut unescaped_hex,
-                &raw mut error,
-            ) {
+            rt::local!(unescaped_hex, string);
+            string::ctor(unescaped_hex);
+            let _unescaped_hex = rt::guard(unescaped_hex);
+            rt::local!(error, string);
+            string::ctor(error);
+            let _error = rt::guard(error);
+            if !CUnescape(entry.__Cr_substr_usize_usize_const_620df(i as usize, 4), unescaped_hex, error) {
                 {
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
@@ -116,7 +109,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                                     &raw const t_5
                                 },
                                 {
-                                    t_6 = AlphaNum::new_allocator_i8(&raw const error);
+                                    t_6 = AlphaNum::new_allocator_i8(error);
                                     &raw const t_6
                                 },
                             );
@@ -132,7 +125,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                 }
                 return;
             }
-            if string::size(&raw const unescaped_hex) != 1 {
+            if string::size(unescaped_hex) != 1 {
                 {
                     let mut t_9 = rt::room!(AlphaNum);
                     let mut t_10 = rt::room!(AlphaNum);
@@ -166,7 +159,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                 }
                 return;
             }
-            string::append_string_ref(&raw mut parsed_entry, &raw const unescaped_hex);
+            string::append_string_ref(parsed_entry, unescaped_hex);
             i = i.wrapping_add(4);
         } else {
             {
@@ -202,12 +195,12 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
             return;
         }
     }
-    StatusOr_string::ctor_string_0(ret, &raw mut parsed_entry);
+    StatusOr_string::ctor_string_0(ret, parsed_entry);
 }
 
 pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: string_view) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_b280d);
+        rt::temp!(t_1, __Cr_function_fn_b280d);
         __Cr_function_fn_b280d::ctor_Lambda_void(t_1.p(), ReadFilesFromDirectory_Lambda { _empty: 0 });
         ReadFilesFromDirectory_function_fn(ret, dir, t_1.live());
     }
@@ -231,13 +224,13 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
 ) {
     *ret = vector_tuple_string::new();
     let _out = rt::guard(ret);
-    let mut fs_dir = rt::room!(path);
-    path::ctor_string_view_void(&raw mut fs_dir, dir, path::auto_format);
-    let _fs_dir = rt::guard(&raw mut fs_dir);
+    rt::local!(fs_dir, path);
+    path::ctor_string_view_void(fs_dir, dir, path::auto_format);
+    let _fs_dir = rt::guard(fs_dir);
     {
         rt::temp!(t_1, LogMessageFatal);
         rt::temp!(t_2, string);
-        if !is_directory(&raw const fs_dir) {
+        if !is_directory(fs_dir) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
@@ -253,7 +246,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                     c"Not a directory: ".as_ptr() as *const [i8; 18],
                 ),
                 {
-                    path::string(t_2.p(), &raw const fs_dir);
+                    path::string(t_2.p(), fs_dir);
                     t_2.live()
                 },
             ));
@@ -261,7 +254,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
     }
     {
         let mut range_1 = rt::room!(recursive_directory_iterator);
-        recursive_directory_iterator::ctor(&raw mut range_1, &raw const fs_dir, directory_options_::none);
+        recursive_directory_iterator::ctor(&raw mut range_1, fs_dir, directory_options_::none);
         let ___range1 = rt::guard(&raw mut range_1);
         let mut begin_1 = begin(recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(
             &raw const range_1,
@@ -284,7 +277,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 } {
                     break 'next;
                 }
-                rt::large!(stream, ifstream);
+                rt::local!(stream, ifstream);
                 ifstream::ctor_path_void(stream, directory_entry::path(entry), ios_base::in_);
                 let _stream = rt::guard(stream);
                 {
@@ -312,7 +305,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                         ));
                     }
                 }
-                rt::large!(buffer, stringstream);
+                rt::local!(buffer, stringstream);
                 stringstream::ctor(buffer);
                 let _buffer = rt::guard(buffer);
                 ostream::op_shl_streambuf_ptr(
@@ -358,7 +351,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
             let last_index: usize = line.find_last_of(b'"' as i8, usize::MAX);
             if last_index == usize::MAX {
                 {
-                    rt::large!(t_3, AlphaNum);
+                    rt::local!(t_3, AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
                     let mut t_5 = rt::room!(AlphaNum);
                     rt::temp!(t_2, string);
@@ -395,7 +388,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
             }
             if last_index <= first_index {
                 {
-                    rt::large!(t_8, AlphaNum);
+                    rt::local!(t_8, AlphaNum);
                     let mut t_9 = rt::room!(AlphaNum);
                     let mut t_10 = rt::room!(AlphaNum);
                     rt::temp!(t_7, string);
@@ -435,19 +428,19 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
                 first_index.wrapping_add(1),
                 last_index.wrapping_sub(first_index).wrapping_sub(1),
             );
-            let mut parsed_entry = rt::room!(StatusOr_string);
-            ParseDictionaryEntry(&raw mut parsed_entry, entry);
-            let _parsed_entry = rt::guard(&raw mut parsed_entry);
-            if !StatusOr_string::ok(&raw const parsed_entry) {
+            rt::local!(parsed_entry, StatusOr_string);
+            ParseDictionaryEntry(parsed_entry, entry);
+            let _parsed_entry = rt::guard(parsed_entry);
+            if !StatusOr_string::ok(parsed_entry) {
                 {
-                    rt::large!(t_12, AlphaNum);
+                    rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
                     let mut t_14 = rt::room!(AlphaNum);
                     let mut t_15 = rt::room!(AlphaNum);
                     rt::temp!(t_11, string);
                     rt::temp!(t_16, Status);
                     *t_16.p() = Status::new_string_void(
-                        Status::code(StatusOr_string::status_const(&raw const parsed_entry)),
+                        Status::code(StatusOr_string::status_const(parsed_entry)),
                         {
                             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                                 t_11.p(),
@@ -465,7 +458,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
                                 },
                                 {
                                     t_15 = AlphaNum::new_string_view(Status::message(StatusOr_string::status_const(
-                                        &raw const parsed_entry,
+                                        parsed_entry,
                                     )));
                                     &raw const t_15
                                 },
@@ -484,9 +477,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
             }
             vector_string::__Cr_emplace_back_string_string_ref_1084_fd5af(
                 &raw mut parsed_entries,
-                OperatorBase_string::internal_statusor_op_deref_5b75a(
-                    &raw mut parsed_entry as *mut OperatorBase_string,
-                ),
+                OperatorBase_string::internal_statusor_op_deref_5b75a(parsed_entry as *mut OperatorBase_string),
             );
         }
         SplitIterator_77b5::op_inc(&raw mut begin_1);
@@ -518,11 +509,11 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
             ));
         }
     }
-    let mut fs_path = rt::room!(path);
-    path::ctor_string_view_void(&raw mut fs_path, dictionary_file, path::auto_format);
-    let _fs_path = rt::guard(&raw mut fs_path);
-    rt::large!(stream, ifstream);
-    ifstream::ctor_path_void(stream, &raw const fs_path, ios_base::in_);
+    rt::local!(fs_path, path);
+    path::ctor_string_view_void(fs_path, dictionary_file, path::auto_format);
+    let _fs_path = rt::guard(fs_path);
+    rt::local!(stream, ifstream);
+    ifstream::ctor_path_void(stream, fs_path, ios_base::in_);
     let _stream = rt::guard(stream);
     {
         rt::temp!(t_3, LogMessageFatal);
@@ -543,30 +534,30 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
                     c"Error reading dictionary file: ".as_ptr() as *const [i8; 32],
                 ),
                 {
-                    path::string(t_4.p(), &raw const fs_path);
+                    path::string(t_4.p(), fs_path);
                     t_4.live()
                 },
             ));
         }
     }
-    rt::large!(buffer, stringstream);
+    rt::local!(buffer, stringstream);
     stringstream::ctor(buffer);
     let _buffer = rt::guard(buffer);
     ostream::op_shl_streambuf_ptr(
         (buffer as *mut u8).add(16) as *mut ostream,
         ifstream::rdbuf(stream) as *mut streambuf,
     );
-    let mut parsed_entries = rt::room!(StatusOr_vector_string);
+    rt::local!(parsed_entries, StatusOr_vector_string);
     {
         rt::temp!(t_5, string);
         stringstream::str__const(t_5.p(), buffer);
-        ParseDictionary(&raw mut parsed_entries, string::to_string_view(t_5.live()));
+        ParseDictionary(parsed_entries, string::to_string_view(t_5.live()));
     }
-    let _parsed_entries = rt::guard(&raw mut parsed_entries);
+    let _parsed_entries = rt::guard(parsed_entries);
     {
         rt::temp!(t_6, LogMessageFatal);
         rt::temp!(t_7, string);
-        if !Status::ok(StatusOr_vector_string::status_const(&raw const parsed_entries)) {
+        if !Status::ok(StatusOr_vector_string::status_const(parsed_entries)) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_6.p(),
                 c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
@@ -584,21 +575,19 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
                             c"Could not parse dictionary file ".as_ptr() as *const [i8; 33],
                         ),
                         {
-                            path::string(t_7.p(), &raw const fs_path);
+                            path::string(t_7.p(), fs_path);
                             t_7.live()
                         },
                     ),
                     c": ".as_ptr() as *const [i8; 3],
                 ),
-                StatusOr_vector_string::status_const(&raw const parsed_entries),
+                StatusOr_vector_string::status_const(parsed_entries),
             ));
         }
     }
     vector_string::__Cr_ctor_vector_string_ref_80f08(
         ret,
-        OperatorBase_vector_string::internal_statusor_op_deref_bdce4(
-            &raw mut parsed_entries as *mut OperatorBase_vector_string,
-        ),
+        OperatorBase_vector_string::internal_statusor_op_deref_bdce4(parsed_entries as *mut OperatorBase_vector_string),
     );
 }
 

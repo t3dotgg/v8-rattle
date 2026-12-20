@@ -263,7 +263,7 @@ impl WasmStreaming_WasmStreamingImpl {
     pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(this: *mut Self, callback: *mut __Cr_function_fn_acdae) {
         {
             rt::temp!(t_2, WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda);
-            rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+            rt::temp!(t_1, __Cr_function_fn_7a52a);
             StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*this).streaming_decoder_.op_arrow(), {
                 __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_85f76(t_1.p(), {
                     *t_2.p() = WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
@@ -486,7 +486,7 @@ impl WasmModuleCompilation_Impl {
     pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(this: *mut Self, callback: *mut __Cr_function_fn_acdae) {
         {
             rt::temp!(t_2, WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda);
-            rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+            rt::temp!(t_1, __Cr_function_fn_7a52a);
             StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*this).streaming_decoder_.op_arrow(), {
                 __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_0c89f(t_1.p(), {
                     *t_2.p() = WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
@@ -1565,10 +1565,10 @@ pub unsafe fn InvokeWasmEmbedderCallback(
 
 // WebAssembly.compile(bytes, options) -> Promise
 pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.compile()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compile()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -1606,10 +1606,10 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo_Value) {
         );
         return;
     }
-    let mut bytes = rt::room!(UniqueArray_const_u8);
-    GetAndCopyFirstArgumentAsBytes(&raw mut bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(&raw mut bytes);
-    if UniqueArray_const_u8::empty(&raw const bytes) {
+    rt::local!(bytes, UniqueArray_const_u8);
+    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
+    let _bytes = rt::guard(bytes);
+    if UniqueArray_const_u8::empty(bytes) {
         let this_3 = resolver.op_arrow();
         ((**(this_3 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
             this_3,
@@ -1618,9 +1618,9 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo_Value) {
         return;
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(*i_isolate);
-    let mut compile_imports = rt::room!(CompileTimeImports);
+    rt::local!(compile_imports, CompileTimeImports);
     WasmJs::CompileTimeImportsFromArgument(
-        &raw mut compile_imports,
+        compile_imports,
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 1)) as *const Data,
             false,
@@ -1628,7 +1628,7 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo_Value) {
         *i_isolate,
         enabled_features,
     );
-    let _compile_imports = rt::guard(&raw mut compile_imports);
+    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(*i_isolate) {
         if Isolate::is_execution_terminating(*i_isolate) {
             return;
@@ -1653,36 +1653,36 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo_Value) {
             *i_isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), &raw mut compile_imports);
+                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), compile_imports);
                 t_5.live()
             },
             shared_ptr_CompilationResultResolver::__Cr_new_shared_ptr_CompilationResultResolver_ref_79f64(
                 &raw mut resolver,
             ),
             {
-                UniqueArray_const_u8::ctor_const_u8(t_6.p(), &raw mut bytes);
+                UniqueArray_const_u8::ctor_const_u8(t_6.p(), bytes);
                 t_6.live()
             },
-            WasmJSApiScope::api_name(&raw const js_api_scope),
+            WasmJSApiScope::api_name(js_api_scope),
         );
     }
 }
 
 pub unsafe fn WasmStreamingCallbackForTesting(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.compile()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSApiScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compile()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSApiScope::thrower(js_api_scope);
     let mut streaming =
         WasmStreaming::Unpack(FunctionCallbackInfo_Value::GetIsolate(info), FunctionCallbackInfo_Value::DataV2(info));
     let _streaming = rt::guard(&raw mut streaming);
     // We don't check the buffer length up front, to allow d8 to test that the
     // streaming decoder implementation handles overly large inputs correctly.
     let unlimited: usize = usize::MAX;
-    let mut bytes = rt::room!(UniqueArray_const_u8);
-    GetAndCopyFirstArgumentAsBytes(&raw mut bytes, info, unlimited, thrower);
-    let _bytes = rt::guard(&raw mut bytes);
-    if UniqueArray_const_u8::empty(&raw const bytes) {
+    rt::local!(bytes, UniqueArray_const_u8);
+    GetAndCopyFirstArgumentAsBytes(bytes, info, unlimited, thrower);
+    let _bytes = rt::guard(bytes);
+    if UniqueArray_const_u8::empty(bytes) {
         WasmStreaming::Abort(
             streaming.op_arrow(),
             MaybeLocal_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(ErrorThrower::Reify(thrower))),
@@ -1691,8 +1691,8 @@ pub unsafe fn WasmStreamingCallbackForTesting(info: *const FunctionCallbackInfo_
     }
     WasmStreaming::OnBytesReceived(
         streaming.op_arrow(),
-        UniqueArray_const_u8::begin(&raw const bytes),
-        UniqueArray_const_u8::size(&raw const bytes),
+        UniqueArray_const_u8::begin(bytes),
+        UniqueArray_const_u8::size(bytes),
     );
     WasmStreaming::Finish(streaming.op_arrow(), &mut rt::scoped(__Cr_function_fn_68286::new()).0);
     rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
@@ -1758,9 +1758,9 @@ pub unsafe fn StartAsyncCompilationWithResolver(
         return;
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(*i_isolate);
-    let mut compile_imports = rt::room!(CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(&raw mut compile_imports, options_arg, *i_isolate, enabled_features);
-    let _compile_imports = rt::guard(&raw mut compile_imports);
+    rt::local!(compile_imports, CompileTimeImports);
+    WasmJs::CompileTimeImportsFromArgument(compile_imports, options_arg, *i_isolate, enabled_features);
+    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(*i_isolate) {
         if Isolate::is_execution_terminating(*i_isolate) {
             return;
@@ -1783,7 +1783,7 @@ pub unsafe fn StartAsyncCompilationWithResolver(
         &mut rt::scoped(make_unique_d337(
             *i_isolate,
             WasmJSApiScope::api_name(js_api_scope),
-            &raw mut compile_imports,
+            compile_imports,
             &raw mut resolver,
         ))
         .0,
@@ -1851,10 +1851,10 @@ pub unsafe fn StartAsyncCompilationWithResolver(
 // WebAssembly.compileStreaming(Response | Promise<Response>, options)
 //   -> Promise<WebAssembly.Module>
 pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.compileStreaming()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compileStreaming()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -1871,7 +1871,7 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo_Valu
     let mut resolver = make_shared_c6fe(*isolate, context, promise_resolver);
     let _resolver = rt::guard(&raw mut resolver);
     StartAsyncCompilationWithResolver(
-        &raw mut js_api_scope,
+        js_api_scope,
         FunctionCallbackInfo_Value::op_index(info, 0),
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 1)) as *const Data,
@@ -1885,19 +1885,19 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo_Valu
 
 // WebAssembly.validate(bytes, options) -> bool
 pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.validate()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.validate()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut return_value = FunctionCallbackInfo_Value::GetReturnValue(info);
     // Always copy. Even if the buffer isn't shared,
     // {WasmJs::CompileTimeImportsFromArgument} could detach it.
-    let mut bytes = rt::room!(UniqueArray_const_u8);
-    GetAndCopyFirstArgumentAsBytes(&raw mut bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(&raw mut bytes);
-    if UniqueArray_const_u8::empty(&raw const bytes) {
+    rt::local!(bytes, UniqueArray_const_u8);
+    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
+    let _bytes = rt::guard(bytes);
+    if UniqueArray_const_u8::empty(bytes) {
         // Propagate anything except wasm exceptions.
         if !ErrorThrower::wasm_error(thrower) {
             return;
@@ -1908,9 +1908,9 @@ pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo_Value) {
         return;
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(*isolate);
-    let mut compile_imports = rt::room!(CompileTimeImports);
+    rt::local!(compile_imports, CompileTimeImports);
     WasmJs::CompileTimeImportsFromArgument(
-        &raw mut compile_imports,
+        compile_imports,
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 1)) as *const Data,
             false,
@@ -1918,7 +1918,7 @@ pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo_Value) {
         *isolate,
         enabled_features,
     );
-    let _compile_imports = rt::guard(&raw mut compile_imports);
+    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(*isolate) {
         if Isolate::is_execution_terminating(*isolate) {
             return;
@@ -1934,31 +1934,31 @@ pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo_Value) {
             *isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), &raw mut compile_imports);
+                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
                 t_1.live()
             },
-            Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(&raw const bytes)),
+            Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(bytes)),
         )
     };
     ReturnValue_Value::Set_bool(&raw mut return_value, validated);
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyModule(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Module()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Module()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if InvokeWasmEmbedderCallback(
         isolate,
         Isolate::wasm_module_callback(isolate),
         Isolate::deprecated_wasm_module_callback(isolate),
         &raw mut args,
     ) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     RecordCompilationMethod(isolate, kSyncCompilation);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Module".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
     if !IsWasmCodegenAllowed(isolate, native_context) {
@@ -1975,35 +1975,35 @@ pub unsafe fn Builtin_Impl_WebAssemblyModule(mut args: BuiltinArguments, isolate
                     .get()
             ),
         );
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
-    let mut bytes = rt::room!(UniqueArray_const_u8);
+    rt::local!(bytes, UniqueArray_const_u8);
     GetAndCopyArgumentAsBytes(
-        &raw mut bytes,
+        bytes,
         DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
         max_module_size(),
         thrower,
     );
-    let _bytes = rt::guard(&raw mut bytes);
-    if UniqueArray_const_u8::empty(&raw const bytes) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+    let _bytes = rt::guard(bytes);
+    if UniqueArray_const_u8::empty(bytes) {
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
-    let mut compile_imports = rt::room!(CompileTimeImports);
+    rt::local!(compile_imports, CompileTimeImports);
     WasmJs::CompileTimeImportsFromArgument(
-        &raw mut compile_imports,
+        compile_imports,
         DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
         isolate,
         enabled_features,
     );
-    let _compile_imports = rt::guard(&raw mut compile_imports);
+    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(isolate) {
         // TODO(14179): Does this need different error message handling?
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut module_obj = DirectHandle_WasmModuleObject::new();
     if {
@@ -2014,12 +2014,12 @@ pub unsafe fn Builtin_Impl_WebAssemblyModule(mut args: BuiltinArguments, isolate
             isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), &raw mut compile_imports);
+                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
                 t_1.live()
             },
             thrower,
             {
-                UniqueArray_const_u8::ctor_const_u8(t_2.p(), &raw mut bytes);
+                UniqueArray_const_u8::ctor_const_u8(t_2.p(), bytes);
                 t_2.live()
             },
             string_view::__Cr_new_41bb1(),
@@ -2027,7 +2027,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyModule(mut args: BuiltinArguments, isolate
         )
         .ToHandle_WasmModuleObject(&raw mut module_obj)
     } {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     Tagged_Object::new_TaggedImpl_1_usize(module_obj.op_deref().base.base)
 }
@@ -2041,10 +2041,10 @@ impl CppBuiltin {
 
 // WebAssembly.Module.imports(module) -> Array<Import>
 pub unsafe fn WebAssemblyModuleImportsImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Module.imports()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.imports()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut module_object = DirectHandle_WasmModuleObject::new();
@@ -2060,10 +2060,10 @@ pub unsafe fn WebAssemblyModuleImportsImpl(info: *const FunctionCallbackInfo_Val
 
 // WebAssembly.Module.exports(module) -> Array<Export>
 pub unsafe fn WebAssemblyModuleExportsImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Module.exports()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.exports()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut module_object = DirectHandle_WasmModuleObject::new();
@@ -2079,10 +2079,10 @@ pub unsafe fn WebAssemblyModuleExportsImpl(info: *const FunctionCallbackInfo_Val
 
 // WebAssembly.Module.customSections(module, name) -> Array<Section>
 pub unsafe fn WebAssemblyModuleCustomSectionsImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Module.customSections()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.customSections()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut module_object = DirectHandle_WasmModuleObject::new();
@@ -2112,10 +2112,10 @@ pub unsafe fn WebAssemblyModuleCustomSectionsImpl(info: *const FunctionCallbackI
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyInstance(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Instance()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Instance()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     RecordCompilationMethod(isolate, kAsyncInstantiation);
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWebAssemblyInstantiation);
     if InvokeWasmEmbedderCallback(
@@ -2124,10 +2124,10 @@ pub unsafe fn Builtin_Impl_WebAssemblyInstance(mut args: BuiltinArguments, isola
         Isolate::deprecated_wasm_instance_callback(isolate),
         &raw mut args,
     ) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Instance".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut module_object = DirectHandle_WasmModuleObject::new();
     if !GetArgumentAsModule(
@@ -2136,16 +2136,16 @@ pub unsafe fn Builtin_Impl_WebAssemblyInstance(mut args: BuiltinArguments, isola
     )
     .ToHandle_WasmModuleObject(&raw mut module_object)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let ffi = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
     if !IsUndefined(ffi.op_deref()) && !IsJSReceiver(ffi.op_deref()) {
         ErrorThrower::TypeError(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut instance_obj = DirectHandle_WasmInstanceObject::new();
     if !WasmEngine::SyncInstantiate(
@@ -2158,7 +2158,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyInstance(mut args: BuiltinArguments, isola
     )
     .ToHandle_WasmInstanceObject(&raw mut instance_obj)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     Tagged_Object::new_TaggedImpl_1_usize(instance_obj.op_deref().base.base)
 }
@@ -2175,10 +2175,10 @@ impl CppBuiltin {
 //   -> Promise<ResultObject>
 // (where ResultObject has a "module" and an "instance" field)
 pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.instantiateStreaming()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiateStreaming()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -2211,7 +2211,7 @@ pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo_
         make_shared_7b50(*isolate, context, result_resolver, FunctionCallbackInfo_Value::op_index(info, 1));
     let _compilation_resolver = rt::guard(&raw mut compilation_resolver);
     StartAsyncCompilationWithResolver(
-        &raw mut js_api_scope,
+        js_api_scope,
         FunctionCallbackInfo_Value::op_index(info, 0),
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 2)) as *const Data,
@@ -2269,10 +2269,10 @@ impl MakeInternalFixedArray_Local_Context_1909_Lambda {
 // WebAssembly.instantiate(bytes, imports, options) ->
 //     {module: WebAssembly.Module, instance: WebAssembly.Instance}
 pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.instantiate()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiate()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -2335,10 +2335,10 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo_Value
         );
         return;
     }
-    let mut bytes = rt::room!(UniqueArray_const_u8);
-    GetAndCopyFirstArgumentAsBytes(&raw mut bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(&raw mut bytes);
-    if UniqueArray_const_u8::empty(&raw const bytes) {
+    rt::local!(bytes, UniqueArray_const_u8);
+    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
+    let _bytes = rt::guard(bytes);
+    if UniqueArray_const_u8::empty(bytes) {
         InstantiateModuleResultResolver::FailInstantiation(
             *isolate,
             context,
@@ -2430,9 +2430,9 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo_Value
         return;
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(*i_isolate);
-    let mut compile_imports = rt::room!(CompileTimeImports);
+    rt::local!(compile_imports, CompileTimeImports);
     WasmJs::CompileTimeImportsFromArgument(
-        &raw mut compile_imports,
+        compile_imports,
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&FunctionCallbackInfo_Value::op_index(info, 2)) as *const Data,
             false,
@@ -2440,7 +2440,7 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo_Value
         *i_isolate,
         enabled_features,
     );
-    let _compile_imports = rt::guard(&raw mut compile_imports);
+    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(*i_isolate) {
         if Isolate::is_execution_terminating(*i_isolate) {
             return;
@@ -2465,17 +2465,17 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo_Value
             *i_isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), &raw mut compile_imports);
+                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), compile_imports);
                 t_5.live()
             },
             shared_ptr_CompilationResultResolver::__Cr_new_shared_ptr_CompilationResultResolver_ref_79f64(
                 &raw mut compilation_resolver,
             ),
             {
-                UniqueArray_const_u8::ctor_const_u8(t_6.p(), &raw mut bytes);
+                UniqueArray_const_u8::ctor_const_u8(t_6.p(), bytes);
                 t_6.live()
             },
-            WasmJSApiScope::api_name(&raw const js_api_scope),
+            WasmJSApiScope::api_name(js_api_scope),
         );
     }
 }
@@ -2600,10 +2600,10 @@ pub unsafe fn AddressValueToU64(
             return {
                 let mut t_2 = rt::room!(optional_u32);
                 {
-                    let mut v_1 = rt::room!(optional_usize);
+                    rt::local!(v_1, optional_usize);
                     t_2 = EnforceUint32(property_name, value, isolate, thrower);
-                    optional_usize::ctor_u32_0(&raw mut v_1, &raw mut t_2);
-                    v_1
+                    optional_usize::ctor_u32_0(v_1, &raw mut t_2);
+                    *v_1
                 }
             };
         }
@@ -2793,12 +2793,12 @@ pub unsafe fn GetAddressType(
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Table()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Table()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Table".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut descriptor = Handle_JSReceiver::new();
     if !TryCast_JSReceiver_Object_Handle(
@@ -2806,7 +2806,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
         &raw mut descriptor,
     ) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a table descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut type_ = ValueType::new();
     // Parse the 'element' property of the `descriptor`.
@@ -2814,11 +2814,11 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
     if !JSReceiver::GetProperty(isolate, DirectHandle_JSReceiver::new_JSReceiver(descriptor), c"element".as_ptr())
         .ToHandle_Object_DirectHandle_Object_ptr(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut string = DirectHandle_String_::new();
     if !Object::ToString_Object_DirectHandle(isolate, value).ToHandle_String_(&raw mut string) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     // The JS api uses 'anyfunc' instead of 'funcref'.
@@ -2870,12 +2870,12 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
             c"Descriptor property 'element' must be a WebAssembly reference type".as_ptr(),
             rt::va!(),
         );
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     // Parse the 'address' property of the `descriptor`.
     let mut maybe_address_type = GetAddressType(isolate, DirectHandle_JSReceiver::new_JSReceiver(descriptor), thrower);
     if !maybe_address_type.to_bool() {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let address_type = *optional_AddressType::op_deref(&raw mut maybe_address_type);
     // Parse the 'initial' or 'minimum' property of the `descriptor`.
@@ -2887,7 +2887,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
         max_table_init_entries() as usize,
     );
     if !maybe_initial.__Cr_to_bool_const_8ddb6() {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let initial = *optional_usize::__Cr_op_deref_ab5e7(&raw mut maybe_initial) as u32;
     // Parse the 'maximum' property of the `descriptor`.
@@ -2903,7 +2903,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
         kNoMaximum,
     );
     if !optional_optional_usize::to_bool(&raw const maybe_maybe_maximum) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let maybe_maximum = *optional_optional_usize::op_deref(&raw mut maybe_maybe_maximum);
     let canonical_type = CanonicalValueType { base: type_.base };
@@ -2920,7 +2920,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
                     .as_ptr(),
                 rt::va!(error_message),
             );
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
     } else {
         initial_value =
@@ -2933,7 +2933,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
                         c"Missing initial value when creating stringref table".as_ptr(),
                         rt::va!(),
                     );
-                    return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                    return WasmJSConstructorScope::AssertException(js_api_scope);
                 }
                 generic_kind::kStringViewWtf8 | generic_kind::kStringViewWtf16 | generic_kind::kStringViewIter => {
                     {
@@ -2947,7 +2947,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
                             })),
                         );
                     }
-                    return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                    return WasmJSConstructorScope::AssertException(js_api_scope);
                 }
                 _ => {}
             }
@@ -2955,7 +2955,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(mut args: BuiltinArguments, isolate:
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut dispatch_table = DirectHandle_WasmDispatchTable::new();
     let table_obj = WasmTableObject::New(
@@ -2982,12 +2982,12 @@ impl CppBuiltin {
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Memory()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Memory()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Memory".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut descriptor = Handle_JSReceiver::new();
     if !TryCast_JSReceiver_Object_Handle(
@@ -2995,12 +2995,12 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
         &raw mut descriptor,
     ) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a memory descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     // Parse the 'address' property of the `descriptor`.
     let mut maybe_address_type = GetAddressType(isolate, DirectHandle_JSReceiver::new_JSReceiver(descriptor), thrower);
     if !maybe_address_type.to_bool() {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let address_type = *optional_AddressType::op_deref(&raw mut maybe_address_type);
     let max_supported_pages: usize =
@@ -3016,7 +3016,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
         max_supported_pages,
     );
     if !maybe_initial.__Cr_to_bool_const_8ddb6() {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let initial = *optional_usize::__Cr_op_deref_ab5e7(&raw mut maybe_initial);
     // Parse the 'maximum' property of the `descriptor`.
@@ -3031,7 +3031,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
         max_supported_pages,
     );
     if !optional_optional_usize::to_bool(&raw const maybe_maybe_maximum) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut maybe_maximum = *optional_optional_usize::op_deref(&raw mut maybe_maybe_maximum);
     // Parse the 'shared' property of the `descriptor`.
@@ -3039,7 +3039,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
     if !JSReceiver::GetProperty(isolate, DirectHandle_JSReceiver::new_JSReceiver(descriptor), c"shared".as_ptr())
         .ToHandle_Object_DirectHandle_Object_ptr(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let shared = SharedFlag::base_new_bool_ref_758fd(Object::BooleanValue_Isolate(value.op_deref(), isolate));
     // Throw TypeError if shared is true, and the descriptor has no "maximum".
@@ -3047,11 +3047,11 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
         && !maybe_maximum.base.base.base.base.base.__Cr_has_value_const_914d6()
     {
         ErrorThrower::TypeError(thrower, c"If shared is true, maximum property should be defined.".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut memory_obj = DirectHandle_WasmMemoryObject::new();
     if !WasmMemoryObject::New(
@@ -3069,7 +3069,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(mut args: BuiltinArguments, isolate
     .ToHandle_WasmMemoryObject(&raw mut memory_obj)
     {
         ErrorThrower::RangeError(thrower, c"could not allocate memory".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     Tagged_Object::new_TaggedImpl_1_usize(memory_obj.op_deref().base.base)
 }
@@ -3084,10 +3084,10 @@ impl CppBuiltin {
 // new WebAssembly.MemoryMapDescriptor(size) -> WebAssembly.MemoryMapDescriptor
 pub unsafe fn WebAssemblyMemoryMapDescriptorImpl(info: *const FunctionCallbackInfo_Value) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.MemoryMapDescriptor()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -3266,12 +3266,12 @@ pub unsafe fn ToF64(isolate: *mut Isolate, value: DirectHandle_Object, f64_value
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Global()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Global()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Global".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut descriptor = Handle_JSReceiver::new();
     if !TryCast_JSReceiver_Object_Handle(
@@ -3279,7 +3279,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
         &raw mut descriptor,
     ) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a global descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     // The descriptor's 'mutable'.
@@ -3287,7 +3287,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
     if !JSReceiver::GetProperty(isolate, DirectHandle_JSReceiver::new_JSReceiver(descriptor), c"mutable".as_ptr())
         .ToHandle_Object_DirectHandle_Object_ptr(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let is_mutable: bool = Object::BooleanValue_Isolate(value.op_deref(), isolate);
     if is_mutable {
@@ -3304,12 +3304,12 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
     ));
     let mut maybe_type = GetValueType(isolate, maybe, enabled_features);
     if !maybe_type.to_bool() {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     type_ = *optional_ValueType::op_deref(&raw mut maybe_type);
     if kWasmVoid.base.op_eq(type_) {
         ErrorThrower::TypeError(thrower, c"Descriptor property 'value' must be a WebAssembly type".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     // Convert value to a WebAssembly value, the default value is 0.
     let value_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
@@ -3322,29 +3322,29 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
     match on_1 {
         kI32 => {
             if !ToI32(isolate, value_arg, &raw mut i32_value) {
-                return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                return WasmJSConstructorScope::AssertException(js_api_scope);
             }
         }
         kI64 => {
             if !ToI64(isolate, value_arg, &raw mut i64_value) {
-                return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                return WasmJSConstructorScope::AssertException(js_api_scope);
             }
         }
         kF32 => {
             if !ToF32(isolate, value_arg, &raw mut f32_value) {
-                return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                return WasmJSConstructorScope::AssertException(js_api_scope);
             }
         }
         kF64 => {
             if !ToF64(isolate, value_arg, &raw mut f64_value) {
-                return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                return WasmJSConstructorScope::AssertException(js_api_scope);
             }
         }
         kRef | kRefNull => {
             if on_1 == kRef {
                 if args.length() < 3 {
                     ErrorThrower::TypeError(thrower, c"Non-defaultable global needs initial value".as_ptr(), rt::va!());
-                    return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                    return WasmJSConstructorScope::AssertException(js_api_scope);
                 }
             }
             // We need the wasm default value {null} over {undefined}.
@@ -3358,7 +3358,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
                     .ToHandle_Object(&raw mut ref_value)
                 {
                     ErrorThrower::TypeError(thrower, c"%s".as_ptr(), rt::va!(error_message));
-                    return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+                    return WasmJSConstructorScope::AssertException(js_api_scope);
                 }
             }
         }
@@ -3368,7 +3368,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
                 c"A global of type 'v128' cannot be created in JavaScript".as_ptr(),
                 rt::va!(),
             );
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
         kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -3377,7 +3377,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let offset: u32 = 0;
     let maybe_global_obj = WasmGlobalObject::New(
@@ -3391,7 +3391,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(mut args: BuiltinArguments, isolate
     );
     let mut global_obj = DirectHandle_WasmGlobalObject::new();
     if !maybe_global_obj.ToHandle_WasmGlobalObject(&raw mut global_obj) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     match type_.base.kind() {
         kI32 => {
@@ -3455,12 +3455,12 @@ pub unsafe fn GetIterableLength(isolate: *mut Isolate, iterable: DirectHandle_JS
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyTag(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Tag()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Tag()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Tag".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut event_type = Handle_JSReceiver::new();
     if !TryCast_JSReceiver_Object_Handle(
@@ -3468,7 +3468,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTag(mut args: BuiltinArguments, isolate: *
         &raw mut event_type,
     ) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a tag type".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     // Load the 'parameters' property of the event type.
@@ -3476,33 +3476,33 @@ pub unsafe fn Builtin_Impl_WebAssemblyTag(mut args: BuiltinArguments, isolate: *
     if !JSReceiver::GetProperty(isolate, DirectHandle_JSReceiver::new_JSReceiver(event_type), c"parameters".as_ptr())
         .ToHandle_Object_DirectHandle_Object_ptr(&raw mut parameters_value)
     {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut parameters = DirectHandle_JSReceiver::new();
     if !TryCast_JSReceiver_Object_DirectHandle(parameters_value, &raw mut parameters) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a tag type with 'parameters'".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let parameters_len = GetIterableLength(isolate, parameters);
     if parameters_len == kMaxUInt32 {
         ErrorThrower::TypeError(thrower, c"Argument 0 contains parameters without 'length'".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     if parameters_len as usize > kV8MaxWasmFunctionParams {
         ErrorThrower::TypeError(thrower, c"Argument 0 contains too many parameters".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     // Decode the tag type and construct a signature.
-    let mut param_types = rt::room!(vector_ValueType);
-    vector_ValueType::ctor_usize(&raw mut param_types, parameters_len as usize, &kWasmVoid.base.to_ValueType());
-    let _param_types = rt::guard(&raw mut param_types);
+    rt::local!(param_types, vector_ValueType);
+    vector_ValueType::ctor_usize(param_types, parameters_len as usize, &kWasmVoid.base.to_ValueType());
+    let _param_types = rt::guard(param_types);
     for i in 0..parameters_len {
-        let type_: *mut ValueType = vector_ValueType::op_index(&raw mut param_types, i as usize);
+        let type_: *mut ValueType = vector_ValueType::op_index(param_types, i as usize);
         let maybe =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(JSReceiver::GetElement(isolate, parameters, i));
         let mut maybe_type = GetValueType(isolate, maybe, enabled_features);
         if !maybe_type.to_bool() {
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
         *type_ = *optional_ValueType::op_deref(&raw mut maybe_type);
         if kWasmVoid.base.op_eq(*type_) {
@@ -3511,10 +3511,10 @@ pub unsafe fn Builtin_Impl_WebAssemblyTag(mut args: BuiltinArguments, isolate: *
                 c"Argument 0 parameter type at index #%u must be a value type".as_ptr(),
                 rt::va!(i),
             );
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
     }
-    let sig = FunctionSig::new(0, parameters_len as usize, vector_ValueType::data(&raw mut param_types));
+    let sig = FunctionSig::new(0, parameters_len as usize, vector_ValueType::data(param_types));
     // Set the tag index to 0. It is only used for debugging purposes, and has no
     // meaningful value when declared outside of a wasm module.
     let tag = WasmExceptionTag::New(isolate, 0);
@@ -3522,7 +3522,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTag(mut args: BuiltinArguments, isolate: *
         TypeCanonicalizer::AddRecursiveGroup(WasmEngine::type_canonicalizer(GetWasmEngine()), &raw const sig);
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         WasmTagObject::New(
@@ -3647,17 +3647,17 @@ pub unsafe fn EncodeExceptionValues(
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Exception()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Exception()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Exception".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let arg0 = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
     if !IsWasmTagObject(arg0.op_deref()) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a WebAssembly tag".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let tag_object = Cast_WasmTagObject_5810(arg0, SourceLocation::CurrentIfDebug());
     let tag = DirectHandle_WasmExceptionTag::new(
@@ -3673,7 +3673,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isol
     );
     if tag.op_deref().base.base.op_eq_1_usize(WasmTagObject::tag(js_tag.op_arrow()).base) {
         ErrorThrower::TypeError(thrower, c"Argument 0 cannot be WebAssembly.JSTag".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let sig = TypeCanonicalizer::LookupFunctionSignature(
         GetTypeCanonicalizer(),
@@ -3689,7 +3689,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isol
             c"Invalid WebAssembly tag (return values not permitted in Exception tag)".as_ptr(),
             rt::va!(),
         );
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let size = WasmExceptionPackage::GetEncodedSize(sig);
     let values = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
@@ -3700,13 +3700,13 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isol
     ));
     let arg1 = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
     if !EncodeExceptionValues(isolate, sig, tag_object, arg1, thrower, values) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     // Third argument: optional ExceptionOption ({traceStack: <bool>}).
     let arg2 = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3));
     if !IsNullOrUndefined(arg2.op_deref()) && !IsJSReceiver(arg2.op_deref()) {
         ErrorThrower::TypeError(thrower, c"Argument 2 is not an object".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut trace_stack: bool = false;
     let mut trace_stack_obj = DirectHandle_JSReceiver::new();
@@ -3715,13 +3715,13 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isol
         if !JSReceiver::GetProperty(isolate, trace_stack_obj, c"traceStack".as_ptr())
             .ToHandle_Object_DirectHandle_Object_ptr(&raw mut trace_stack_value)
         {
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
         trace_stack = Object::BooleanValue_Isolate(trace_stack_value.op_deref(), isolate);
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let runtime_exception = WasmExceptionPackage::New_DirectHandle_FixedArray(
         isolate,
@@ -3745,7 +3745,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(mut args: BuiltinArguments, isol
         )
         .ToHandle_Object_DirectHandle_Object_ptr(&raw mut capture_result)
         {
-            return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+            return WasmJSConstructorScope::AssertException(js_api_scope);
         }
     }
     Tagged_Object::new_TaggedImpl_1_usize(runtime_exception.op_deref().base.base)
@@ -3760,10 +3760,10 @@ impl CppBuiltin {
 
 // WebAssembly.promising(Function) -> Function
 pub unsafe fn WebAssemblyPromising(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.promising()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.promising()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     Isolate::CountUsage(*isolate, crate::include::v8_isolate::Isolate::kWasmJavaScriptPromiseIntegration);
@@ -3800,29 +3800,29 @@ pub unsafe fn WebAssemblyPromising(info: *const FunctionCallbackInfo_Value) {
 }
 
 pub unsafe fn Builtin_Impl_WebAssemblySuspending(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let mut js_api_scope = rt::room!(WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(&raw mut js_api_scope, isolate, c"WebAssembly.Suspending()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSConstructorScope);
+    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Suspending()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSConstructorScope::thrower(js_api_scope);
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWasmJavaScriptPromiseIntegration);
     if !CheckConstructCall(&raw mut args, thrower, c"WebAssembly.Suspending".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let arg0 = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
     if !IsCallable(arg0.op_deref()) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must be a function".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let callable = Cast_JSReceiver_Object_DirectHandle(arg0, SourceLocation::CurrentIfDebug());
     if WasmExportedFunction::IsWasmExportedFunction(Tagged_Object::new_TaggedImpl_1_usize(
         callable.op_deref().base.base,
     )) {
         ErrorThrower::TypeError(thrower, c"Argument 0 must not be a WebAssembly function".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut map = DirectHandle_Map::new();
     if !GetDerivedMap(isolate, &raw mut args).ToHandle_Map(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(&raw const js_api_scope);
+        return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         WasmSuspendingObject::New(isolate, callable, MaybeDirectHandle_Map::new_Map_DirectHandle_Map(map))
@@ -3850,10 +3850,10 @@ pub static kName_WasmTableObject: rt::Const<*const i8> = rt::Const::new(c"WebAss
 pub static kName_WasmExceptionPackage: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Exception".as_ptr());
 
 pub unsafe fn WebAssemblyInstanceGetExportsImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Instance.exports()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Instance.exports()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmInstanceObject::new();
@@ -3880,10 +3880,10 @@ pub unsafe fn WebAssemblyInstanceGetExportsImpl(info: *const FunctionCallbackInf
 }
 
 pub unsafe fn WebAssemblyTableGetLengthImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Table.length()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.length()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmTableObject::new();
@@ -3909,10 +3909,10 @@ pub unsafe fn WebAssemblyTableGetLengthImpl(info: *const FunctionCallbackInfo_Va
 
 // WebAssembly.Table.grow(num, init_value = null) -> num
 pub unsafe fn WebAssemblyTableGrowImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Table.grow()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.grow()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmTableObject::new();
@@ -4047,10 +4047,10 @@ pub unsafe fn WasmObjectToJSReturnValue(
 
 // WebAssembly.Table.get(num) -> any
 pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Table.get()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.get()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmTableObject::new();
@@ -4114,10 +4114,10 @@ pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo_Value) {
 
 // WebAssembly.Table.set(num, any)
 pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Table.set()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.set()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut table_object = DirectHandle_WasmTableObject::new();
@@ -4217,10 +4217,10 @@ pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo_Value) {
 // WebAssembly.MemoryMapDescriptor.map()
 pub unsafe fn WebAssemblyMemoryMapDescriptorMapImpl(info: *const FunctionCallbackInfo_Value) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.map()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.map()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -4274,10 +4274,10 @@ pub unsafe fn WebAssemblyMemoryMapDescriptorMapImpl(info: *const FunctionCallbac
 // WebAssembly.MemoryMapDescriptor.unmap()
 pub unsafe fn WebAssemblyMemoryMapDescriptorUnmapImpl(info: *const FunctionCallbackInfo_Value) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.unmap()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolates_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.unmap()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
     let isolate: *mut *mut crate::include::v8_isolate::Isolate = get_0_Isolate_ptr_f68e(&raw mut parts);
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
@@ -4300,10 +4300,10 @@ pub unsafe fn WebAssemblyMemoryMapDescriptorUnmapImpl(info: *const FunctionCallb
 
 // WebAssembly.Memory.grow(num) -> num
 pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Memory.grow()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.grow()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmMemoryObject::new();
@@ -4363,10 +4363,10 @@ pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo_Value)
 
 // WebAssembly.Memory.buffer -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryGetBufferImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Memory.buffer".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.buffer".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmMemoryObject::new();
@@ -4388,10 +4388,10 @@ pub unsafe fn WebAssemblyMemoryGetBufferImpl(info: *const FunctionCallbackInfo_V
 
 // WebAssembly.Memory.toFixedLengthBuffer() -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryToFixedLengthBufferImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Memory.toFixedLengthBuffer()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toFixedLengthBuffer()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmMemoryObject::new();
@@ -4413,10 +4413,10 @@ pub unsafe fn WebAssemblyMemoryToFixedLengthBufferImpl(info: *const FunctionCall
 
 // WebAssembly.Memory.toResizableBuffer() -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryToResizableBufferImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Memory.toResizableBuffer()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toResizableBuffer()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmMemoryObject::new();
@@ -4441,10 +4441,10 @@ pub unsafe fn WebAssemblyMemoryToResizableBufferImpl(info: *const FunctionCallba
 }
 
 pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Exception.getArg()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.getArg()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut exception = DirectHandle_WasmExceptionPackage::new();
@@ -4556,10 +4556,10 @@ pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo_V
 }
 
 pub unsafe fn WebAssemblyExceptionIsImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Exception.is()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.is()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut exception = DirectHandle_WasmExceptionPackage::new();
@@ -4584,10 +4584,10 @@ pub unsafe fn WebAssemblyExceptionIsImpl(info: *const FunctionCallbackInfo_Value
 }
 
 pub unsafe fn WebAssemblyExceptionGetStackImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Exception.stack()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let thrower: *mut ErrorThrower = WasmJSApiScope::thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.stack()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let thrower: *mut ErrorThrower = WasmJSApiScope::thrower(js_api_scope);
     let mut exception = DirectHandle_WasmExceptionPackage::new();
     let this_arg = DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(Utils::OpenDirectHandle_Object_ptr(
         Local_Object::op_deref(&FunctionCallbackInfo_Value::This(info)),
@@ -4668,26 +4668,26 @@ pub unsafe fn WebAssemblyGlobalGetValueCommon(js_api_scope: *mut WasmJSApiScope)
 
 // WebAssembly.Global.valueOf() -> num
 pub unsafe fn WebAssemblyGlobalValueOfImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"WebAssembly.Global.valueOf()".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    WebAssemblyGlobalGetValueCommon(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Global.valueOf()".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    WebAssemblyGlobalGetValueCommon(js_api_scope);
 }
 
 // get WebAssembly.Global.value -> num
 pub unsafe fn WebAssemblyGlobalGetValueImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"get WebAssembly.Global.value)".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    WebAssemblyGlobalGetValueCommon(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"get WebAssembly.Global.value)".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    WebAssemblyGlobalGetValueCommon(js_api_scope);
 }
 
 // set WebAssembly.Global.value(num)
 pub unsafe fn WebAssemblyGlobalSetValueImpl(info: *const FunctionCallbackInfo_Value) {
-    let mut js_api_scope = rt::room!(WasmJSApiScope);
-    WasmJSApiScope::ctor(&raw mut js_api_scope, info, c"set WebAssembly.Global.value)".as_ptr());
-    let _js_api_scope = rt::guard(&raw mut js_api_scope);
-    let mut parts = WasmJSApiScope::isolate_and_thrower(&raw mut js_api_scope);
+    rt::local!(js_api_scope, WasmJSApiScope);
+    WasmJSApiScope::ctor(js_api_scope, info, c"set WebAssembly.Global.value)".as_ptr());
+    let _js_api_scope = rt::guard(js_api_scope);
+    let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate: *mut *mut Isolate = get_0_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let thrower: *mut ErrorThrower = get_1_Isolate_ptr_ErrorThrower_ref(&raw mut parts);
     let mut receiver = DirectHandle_WasmGlobalObject::new();
@@ -4944,15 +4944,15 @@ pub unsafe fn CreateConstructorFunc(
     // JSFunction::GetDerivedMap also relies on this when falling back to the
     // intrinsic default prototype.
     let function: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             sfi,
             DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
         );
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
+            t_1,
             DirectHandle_Map::new_Map(Isolate::function_with_readonly_prototype_map(isolate)),
         )))
     };
@@ -5169,14 +5169,14 @@ impl WasmJs {
         ));
         SharedFunctionInfo::set_language_mode(sfi.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
         let ctor: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 sfi,
                 DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(native_context),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         JSFunction::SetPrototype(
             isolate,
@@ -5919,11 +5919,11 @@ impl WasmJs {
         isolate: *mut Isolate,
         enabled_features: WasmEnabledFeatures,
     ) {
-        let mut result = rt::room!(CompileTimeImports);
-        CompileTimeImports::ctor(&raw mut result);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, CompileTimeImports);
+        CompileTimeImports::ctor(result);
+        let _result = rt::guard(result);
         if !IsJSReceiver(arg.op_deref()) {
-            CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, &raw mut result);
+            CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, result);
             return;
         }
         let receiver = Cast_JSReceiver_Object_DirectHandle(arg, SourceLocation::CurrentIfDebug());
@@ -5956,9 +5956,9 @@ impl WasmJs {
             // for simplicity.
             let len: u32 = if raw_length >= kMaxUInt32 as f64 { kMaxUInt32 } else { rt::f64_to_u32(raw_length) };
             for i in 0..len {
-                let mut it = rt::room!(LookupIterator);
-                LookupIterator::ctor(&raw mut it, isolate, builtins, i as usize, LookupIterator::DEFAULT);
-                let maybe_found = JSReceiver::HasProperty(&raw mut it);
+                rt::local!(it, LookupIterator);
+                LookupIterator::ctor(it, isolate, builtins, i as usize, LookupIterator::DEFAULT);
+                let maybe_found = JSReceiver::HasProperty(it);
                 if maybe_found.IsEmpty() {
                     CompileTimeImports::ctor(ret);
                     return;
@@ -5967,7 +5967,7 @@ impl WasmJs {
                     continue;
                 }
                 let mut value = DirectHandle_Object::new();
-                if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
+                if !Object::GetProperty(it, false).To_Object_DirectHandle_Object_ptr(&raw mut value) {
                     CompileTimeImports::ctor(ret);
                     return;
                 }
@@ -5977,7 +5977,7 @@ impl WasmJs {
                         builtin.op_arrow(),
                         string_view { __data_: c"js-string".as_ptr(), __size_: 9 },
                     ) {
-                        CompileTimeImports::Add(&raw mut result, compile_time_import::kJsString);
+                        CompileTimeImports::Add(result, compile_time_import::kJsString);
                         continue;
                     }
                     if enabled_features.has_imported_strings_utf8() {
@@ -5985,14 +5985,14 @@ impl WasmJs {
                             builtin.op_arrow(),
                             string_view { __data_: c"text-encoder".as_ptr(), __size_: 12 },
                         ) {
-                            CompileTimeImports::Add(&raw mut result, compile_time_import::kTextEncoder);
+                            CompileTimeImports::Add(result, compile_time_import::kTextEncoder);
                             continue;
                         }
                         if String_::IsEqualTo_0(
                             builtin.op_arrow(),
                             string_view { __data_: c"text-decoder".as_ptr(), __size_: 12 },
                         ) {
-                            CompileTimeImports::Add(&raw mut result, compile_time_import::kTextDecoder);
+                            CompileTimeImports::Add(result, compile_time_import::kTextDecoder);
                             continue;
                         }
                     }
@@ -6001,7 +6001,7 @@ impl WasmJs {
                             builtin.op_arrow(),
                             string_view { __data_: c"js-prototypes".as_ptr(), __size_: 13 },
                         ) {
-                            CompileTimeImports::Add(&raw mut result, compile_time_import::kJsPrototypes);
+                            CompileTimeImports::Add(result, compile_time_import::kJsPrototypes);
                         }
                     }
                 }
@@ -6034,12 +6034,12 @@ impl WasmJs {
                 ToUtf8Lossy(
                     isolate,
                     Cast_String__Object_DirectHandle(constants_value, SourceLocation::CurrentIfDebug()),
-                    CompileTimeImports::constants_module(&raw mut result),
+                    CompileTimeImports::constants_module(result),
                 );
-                CompileTimeImports::Add(&raw mut result, compile_time_import::kStringConstants);
+                CompileTimeImports::Add(result, compile_time_import::kStringConstants);
             }
         }
-        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, &raw mut result);
+        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, result);
     }
 }
 

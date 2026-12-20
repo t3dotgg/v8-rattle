@@ -190,24 +190,24 @@ pub static SerializationOptions_deserializer_descriptor_s_desc_guard: rt::Static
 
 impl SerializationOptions {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_14(c"serialization".as_ptr() as *const [i8; 14]),
             &raw const (*this).m_serialization,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"maxDepth".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_maxDepth,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_21(c"additionalParameters".as_ptr() as *const [i8; 21]),
             (*this).m_additionalParameters,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -384,29 +384,29 @@ pub static DeepSerializedValue_deserializer_descriptor_s_desc_guard: rt::StaticG
 
 impl DeepSerializedValue {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"type".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"objectId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_objectId,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_25(c"weakLocalObjectReference".as_ptr() as *const [i8; 25]),
             &raw const (*this).m_weakLocalObjectReference,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -738,59 +738,59 @@ pub static RemoteObject_deserializer_descriptor_s_desc_guard: rt::StaticGuard = 
 
 impl RemoteObject {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"type".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"subtype".as_ptr() as *const [i8; 8]),
             &raw const (*this).m_subtype,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_10(c"className".as_ptr() as *const [i8; 10]),
             &raw const (*this).m_className,
         );
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_20(c"unserializableValue".as_ptr() as *const [i8; 20]),
             &raw const (*this).m_unserializableValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_12(c"description".as_ptr() as *const [i8; 12]),
             &raw const (*this).m_description,
         );
         ContainerSerializer::AddField_DeepSerializedValue_unique_ptr_DeepSerializedValue_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_20(c"deepSerializedValue".as_ptr() as *const [i8; 20]),
             (*this).m_deepSerializedValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"objectId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_objectId,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"preview".as_ptr() as *const [i8; 8]),
             (*this).m_preview,
         );
         ContainerSerializer::AddField_CustomPreview_unique_ptr_CustomPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_14(c"customPreview".as_ptr() as *const [i8; 14]),
             (*this).m_customPreview,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -876,19 +876,19 @@ pub static CustomPreview_deserializer_descriptor_s_desc_guard: rt::StaticGuard =
 
 impl CustomPreview {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"header".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_header,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"bodyGetterId".as_ptr() as *const [i8; 13]),
             &raw const (*this).m_bodyGetterId,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -1117,39 +1117,39 @@ pub static ObjectPreview_deserializer_descriptor_s_desc_guard: rt::StaticGuard =
 
 impl ObjectPreview {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"type".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"subtype".as_ptr() as *const [i8; 8]),
             &raw const (*this).m_subtype,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_12(c"description".as_ptr() as *const [i8; 12]),
             &raw const (*this).m_description,
         );
         ContainerSerializer::AddField_bool(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"overflow".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_overflow,
         );
         ContainerSerializer::AddField_7562(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"properties".as_ptr() as *const [i8; 11]),
             (*this).m_properties,
         );
         ContainerSerializer::AddField_vector_unique_ptr_EntryPreview_unique_ptr_vector_unique_ptr_EntryPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"entries".as_ptr() as *const [i8; 8]),
             (*this).m_entries,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -1360,34 +1360,34 @@ pub static PropertyPreview_deserializer_descriptor_s_desc_guard: rt::StaticGuard
 
 impl PropertyPreview {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"type".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             &raw const (*this).m_value,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"valuePreview".as_ptr() as *const [i8; 13]),
             (*this).m_valuePreview,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"subtype".as_ptr() as *const [i8; 8]),
             &raw const (*this).m_subtype,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -1467,19 +1467,19 @@ pub static EntryPreview_deserializer_descriptor_s_desc_guard: rt::StaticGuard = 
 
 impl EntryPreview {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"key".as_ptr() as *const [i8; 4]),
             (*this).m_key,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -1755,59 +1755,59 @@ pub static PropertyDescriptor_deserializer_descriptor_s_desc_guard: rt::StaticGu
 
 impl PropertyDescriptor {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"writable".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_writable,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"get".as_ptr() as *const [i8; 4]),
             (*this).m_get,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"set".as_ptr() as *const [i8; 4]),
             (*this).m_set,
         );
         ContainerSerializer::AddField_bool(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"configurable".as_ptr() as *const [i8; 13]),
             &raw const (*this).m_configurable,
         );
         ContainerSerializer::AddField_bool(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"enumerable".as_ptr() as *const [i8; 11]),
             &raw const (*this).m_enumerable,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_10(c"wasThrown".as_ptr() as *const [i8; 10]),
             &raw const (*this).m_wasThrown,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"isOwn".as_ptr() as *const [i8; 6]),
             &raw const (*this).m_isOwn,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"symbol".as_ptr() as *const [i8; 7]),
             (*this).m_symbol,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -1885,19 +1885,19 @@ pub static InternalPropertyDescriptor_deserializer_descriptor_s_desc_guard: rt::
 
 impl InternalPropertyDescriptor {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2027,29 +2027,29 @@ pub static PrivatePropertyDescriptor_deserializer_descriptor_s_desc_guard: rt::S
 
 impl PrivatePropertyDescriptor {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"get".as_ptr() as *const [i8; 4]),
             (*this).m_get,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"set".as_ptr() as *const [i8; 4]),
             (*this).m_set,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2149,24 +2149,24 @@ pub static CallArgument_deserializer_descriptor_s_desc_guard: rt::StaticGuard = 
 
 impl CallArgument {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"value".as_ptr() as *const [i8; 6]),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_20(c"unserializableValue".as_ptr() as *const [i8; 20]),
             &raw const (*this).m_unserializableValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"objectId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_objectId,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2322,34 +2322,34 @@ pub static ExecutionContextDescription_deserializer_descriptor_s_desc_guard: rt:
 
 impl ExecutionContextDescription {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_3(c"id".as_ptr() as *const [i8; 3]),
             &raw const (*this).m_id,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"origin".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_origin,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"uniqueId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_uniqueId,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"auxData".as_ptr() as *const [i8; 8]),
             (*this).m_auxData,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2622,59 +2622,59 @@ pub static ExceptionDetails_deserializer_descriptor_s_desc_guard: rt::StaticGuar
 
 impl ExceptionDetails {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_12(c"exceptionId".as_ptr() as *const [i8; 12]),
             &raw const (*this).m_exceptionId,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"text".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_text,
         );
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"lineNumber".as_ptr() as *const [i8; 11]),
             &raw const (*this).m_lineNumber,
         );
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"columnNumber".as_ptr() as *const [i8; 13]),
             &raw const (*this).m_columnNumber,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"scriptId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_scriptId,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"url".as_ptr() as *const [i8; 4]),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_StackTrace_unique_ptr_StackTrace_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"stackTrace".as_ptr() as *const [i8; 11]),
             (*this).m_stackTrace,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_10(c"exception".as_ptr() as *const [i8; 10]),
             (*this).m_exception,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_19(c"executionContextId".as_ptr() as *const [i8; 19]),
             &raw const (*this).m_executionContextId,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_18(c"exceptionMetaData".as_ptr() as *const [i8; 18]),
             (*this).m_exceptionMetaData,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2816,34 +2816,34 @@ pub static CallFrame_deserializer_descriptor_s_desc_guard: rt::StaticGuard = rt:
 
 impl CallFrame {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"functionName".as_ptr() as *const [i8; 13]),
             &raw const (*this).m_functionName,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"scriptId".as_ptr() as *const [i8; 9]),
             &raw const (*this).m_scriptId,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"url".as_ptr() as *const [i8; 4]),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"lineNumber".as_ptr() as *const [i8; 11]),
             &raw const (*this).m_lineNumber,
         );
         ContainerSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_13(c"columnNumber".as_ptr() as *const [i8; 13]),
             &raw const (*this).m_columnNumber,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -2965,25 +2965,25 @@ pub static StackTrace_deserializer_descriptor_s_desc_guard: rt::StaticGuard = rt
 
 impl StackTrace {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_12(c"description".as_ptr() as *const [i8; 12]),
             &raw const (*this).m_description,
         );
-        ContainerSerializer::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_29f0d(&raw mut serializer, MakeSpan_11(c"callFrames".as_ptr() as *const [i8; 11]), (*this).m_callFrames);
+        ContainerSerializer::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_29f0d(serializer, MakeSpan_11(c"callFrames".as_ptr() as *const [i8; 11]), (*this).m_callFrames);
         ContainerSerializer::AddField_StackTrace_unique_ptr_StackTrace_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"parent".as_ptr() as *const [i8; 7]),
             (*this).m_parent,
         );
         ContainerSerializer::AddField_StackTraceId_unique_ptr_StackTraceId_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_9(c"parentId".as_ptr() as *const [i8; 9]),
             (*this).m_parentId,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -3069,19 +3069,19 @@ pub static StackTraceId_deserializer_descriptor_s_desc_guard: rt::StaticGuard = 
 
 impl StackTraceId {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_3(c"id".as_ptr() as *const [i8; 3]),
             &raw const (*this).m_id,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"debuggerId".as_ptr() as *const [i8; 11]),
             &raw const (*this).m_debuggerId,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -3140,26 +3140,19 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
-        ObjectSerializer::AddField_String16(&raw mut serializer, MakeSpan_5(c"name".as_ptr() as *const [i8; 5]), name);
-        ObjectSerializer::AddField_String16(
-            &raw mut serializer,
-            MakeSpan_8(c"payload".as_ptr() as *const [i8; 8]),
-            payload,
-        );
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan_5(c"name".as_ptr() as *const [i8; 5]), name);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan_8(c"payload".as_ptr() as *const [i8; 8]), payload);
         ObjectSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_19(c"executionContextId".as_ptr() as *const [i8; 19]),
             &raw const executionContextId,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
-            rt::same_bytes(CreateNotification(
-                c"Runtime.bindingCalled".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
-            )),
+            rt::same_bytes(CreateNotification(c"Runtime.bindingCalled".as_ptr(), ObjectSerializer::Finish(serializer))),
         );
     }
 
@@ -3177,28 +3170,28 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
-        ObjectSerializer::AddField_String16(&raw mut serializer, MakeSpan_5(c"type".as_ptr() as *const [i8; 5]), type_);
-        ObjectSerializer::AddField_ec65(&raw mut serializer, MakeSpan_5(c"args".as_ptr() as *const [i8; 5]), args);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan_5(c"type".as_ptr() as *const [i8; 5]), type_);
+        ObjectSerializer::AddField_ec65(serializer, MakeSpan_5(c"args".as_ptr() as *const [i8; 5]), args);
         ObjectSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_19(c"executionContextId".as_ptr() as *const [i8; 19]),
             &raw const executionContextId,
         );
         ObjectSerializer::AddField_f64(
-            &raw mut serializer,
+            serializer,
             MakeSpan_10(c"timestamp".as_ptr() as *const [i8; 10]),
             &raw const timestamp,
         );
         ObjectSerializer::AddField_unique_ptr_StackTrace(
-            &raw mut serializer,
+            serializer,
             MakeSpan_11(c"stackTrace".as_ptr() as *const [i8; 11]),
             stackTrace,
         );
         ObjectSerializer::AddField_optional_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"context".as_ptr() as *const [i8; 8]),
             context,
         );
@@ -3206,7 +3199,7 @@ impl Frontend {
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.consoleAPICalled".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3215,16 +3208,12 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
-        ObjectSerializer::AddField_String16(
-            &raw mut serializer,
-            MakeSpan_7(c"reason".as_ptr() as *const [i8; 7]),
-            reason,
-        );
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan_7(c"reason".as_ptr() as *const [i8; 7]), reason);
         ObjectSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_12(c"exceptionId".as_ptr() as *const [i8; 12]),
             &raw const exceptionId,
         );
@@ -3232,7 +3221,7 @@ impl Frontend {
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.exceptionRevoked".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3242,16 +3231,16 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_f64(
-            &raw mut serializer,
+            serializer,
             MakeSpan_10(c"timestamp".as_ptr() as *const [i8; 10]),
             &raw const timestamp,
         );
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-            &raw mut serializer,
+            serializer,
             MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
             exceptionDetails,
         );
@@ -3259,7 +3248,7 @@ impl Frontend {
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.exceptionThrown".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3269,19 +3258,15 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
-        ObjectSerializer::AddField_8d47(
-            &raw mut serializer,
-            MakeSpan_8(c"context".as_ptr() as *const [i8; 8]),
-            context,
-        );
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
+        ObjectSerializer::AddField_8d47(serializer, MakeSpan_8(c"context".as_ptr() as *const [i8; 8]), context);
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.executionContextCreated".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3294,16 +3279,16 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_19(c"executionContextId".as_ptr() as *const [i8; 19]),
             &raw const executionContextId,
         );
         ObjectSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_25(c"executionContextUniqueId".as_ptr() as *const [i8; 25]),
             executionContextUniqueId,
         );
@@ -3311,7 +3296,7 @@ impl Frontend {
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.executionContextDestroyed".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3342,21 +3327,21 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"object".as_ptr() as *const [i8; 7]),
             object,
         );
         ObjectSerializer::AddField_unique_ptr_DictionaryValue(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"hints".as_ptr() as *const [i8; 6]),
             hints,
         );
         ObjectSerializer::AddField_optional_i32(
-            &raw mut serializer,
+            serializer,
             MakeSpan_19(c"executionContextId".as_ptr() as *const [i8; 19]),
             &raw const executionContextId,
         );
@@ -3364,7 +3349,7 @@ impl Frontend {
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
                 c"Runtime.inspectRequested".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
             )),
         );
     }
@@ -3769,16 +3754,16 @@ impl AwaitPromiseCallbackImpl {
     ) {
         let _result = rt::guard(&raw mut result);
         let _exceptionDetails = rt::guard(&raw mut exceptionDetails);
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"result".as_ptr() as *const [i8; 7]),
             result,
         );
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-            &raw mut serializer,
+            serializer,
             MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
             exceptionDetails,
         );
@@ -3786,7 +3771,7 @@ impl AwaitPromiseCallbackImpl {
             rt::temp!(t_1, DispatchResponse);
             DomainDispatcher_Callback::sendIfActive(
                 &raw mut (*this).base_Callback,
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
                 {
                     DispatchResponse::Success(t_1.p());
                     t_1.live()
@@ -3938,7 +3923,7 @@ pub static awaitPromiseParams_deserializer_descriptor_s_desc_guard: rt::StaticGu
 impl DomainDispatcherImpl {
     pub unsafe fn awaitPromise(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -3946,18 +3931,18 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(awaitPromiseParams);
-        awaitPromiseParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_awaitPromiseParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, awaitPromiseParams);
+        awaitPromiseParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_awaitPromiseParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         V8RuntimeAgentImpl::awaitPromise(
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.promiseObjectId,
-            params.returnByValue,
-            params.generatePreview,
+            &raw const (*params).promiseObjectId,
+            (*params).returnByValue,
+            (*params).generatePreview,
             unique_ptr_AwaitPromiseCallback::new_b2b1(
                 &mut rt::scoped(make_unique_dfe4(
                     &mut rt::scoped(DomainDispatcher::weakPtr(this as *mut DomainDispatcher)).0,
@@ -4050,16 +4035,16 @@ impl CallFunctionOnCallbackImpl {
     ) {
         let _result = rt::guard(&raw mut result);
         let _exceptionDetails = rt::guard(&raw mut exceptionDetails);
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"result".as_ptr() as *const [i8; 7]),
             result,
         );
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-            &raw mut serializer,
+            serializer,
             MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
             exceptionDetails,
         );
@@ -4067,7 +4052,7 @@ impl CallFunctionOnCallbackImpl {
             rt::temp!(t_1, DispatchResponse);
             DomainDispatcher_Callback::sendIfActive(
                 &raw mut (*this).base_Callback,
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
                 {
                     DispatchResponse::Success(t_1.p());
                     t_1.live()
@@ -4500,7 +4485,7 @@ pub static callFunctionOnParams_deserializer_descriptor_s_desc_guard: rt::Static
 impl DomainDispatcherImpl {
     pub unsafe fn callFunctionOn(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -4508,7 +4493,7 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        rt::large!(params, callFunctionOnParams);
+        rt::local!(params, callFunctionOnParams);
         callFunctionOnParams::ctor(params);
         let _params = rt::guard(params);
         if !DeserializableProtocolObject_callFunctionOnParams::Deserialize(deserializer, params) {
@@ -4704,7 +4689,7 @@ pub static compileScriptParams_deserializer_descriptor_s_desc_guard: rt::StaticG
 impl DomainDispatcherImpl {
     pub unsafe fn compileScript(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -4712,10 +4697,10 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(compileScriptParams);
-        compileScriptParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_compileScriptParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, compileScriptParams);
+        compileScriptParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_compileScriptParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -4726,42 +4711,42 @@ impl DomainDispatcherImpl {
         let _out_exceptionDetails = rt::guard(&raw mut out_exceptionDetails);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::compileScript(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.expression,
-            &raw const params.sourceURL,
-            params.persistScript,
-            params.executionContextId,
+            &raw const (*params).expression,
+            &raw const (*params).sourceURL,
+            (*params).persistScript,
+            (*params).executionContextId,
             &raw mut out_scriptId,
             &raw mut out_exceptionDetails,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_optional_String16(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_9(c"scriptId".as_ptr() as *const [i8; 9]),
                     &raw const out_scriptId,
                 );
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -4772,7 +4757,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -4781,18 +4766,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8RuntimeAgentImpl::disable(&raw mut response, (*this).m_backend as *mut V8RuntimeAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8RuntimeAgentImpl::disable(response, (*this).m_backend as *mut V8RuntimeAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -4803,18 +4788,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn discardConsoleEntries(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8RuntimeAgentImpl::discardConsoleEntries(&raw mut response, (*this).m_backend as *mut V8RuntimeAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8RuntimeAgentImpl::discardConsoleEntries(response, (*this).m_backend as *mut V8RuntimeAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -4825,18 +4810,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8RuntimeAgentImpl::enable(&raw mut response, (*this).m_backend as *mut V8RuntimeAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8RuntimeAgentImpl::enable(response, (*this).m_backend as *mut V8RuntimeAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -4923,16 +4908,16 @@ impl EvaluateCallbackImpl {
     ) {
         let _result = rt::guard(&raw mut result);
         let _exceptionDetails = rt::guard(&raw mut exceptionDetails);
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"result".as_ptr() as *const [i8; 7]),
             result,
         );
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-            &raw mut serializer,
+            serializer,
             MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
             exceptionDetails,
         );
@@ -4940,7 +4925,7 @@ impl EvaluateCallbackImpl {
             rt::temp!(t_1, DispatchResponse);
             DomainDispatcher_Callback::sendIfActive(
                 &raw mut (*this).base_Callback,
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
                 {
                     DispatchResponse::Success(t_1.p());
                     t_1.live()
@@ -5434,7 +5419,7 @@ pub static evaluateParams_deserializer_descriptor_s_desc_guard: rt::StaticGuard 
 impl DomainDispatcherImpl {
     pub unsafe fn evaluate(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -5442,7 +5427,7 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        rt::large!(params, evaluateParams);
+        rt::local!(params, evaluateParams);
         evaluateParams::ctor(params);
         let _params = rt::guard(params);
         if !DeserializableProtocolObject_evaluateParams::Deserialize(deserializer, params) {
@@ -5490,37 +5475,29 @@ impl DomainDispatcherImpl {
     pub unsafe fn getIsolateId(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        let mut out_id = rt::room!(String16);
-        String16::ctor(&raw mut out_id);
-        let _out_id = rt::guard(&raw mut out_id);
+        rt::local!(out_id, String16);
+        String16::ctor(out_id);
+        let _out_id = rt::guard(out_id);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8RuntimeAgentImpl::getIsolateId(
-            &raw mut response,
-            (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw mut out_id,
-        );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8RuntimeAgentImpl::getIsolateId(response, (*this).m_backend as *mut V8RuntimeAgentImpl, out_id);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
-                ObjectSerializer::AddField_String16(
-                    &raw mut serializer,
-                    MakeSpan_3(c"id".as_ptr() as *const [i8; 3]),
-                    &raw const out_id,
-                );
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
+                ObjectSerializer::AddField_String16(serializer, MakeSpan_3(c"id".as_ptr() as *const [i8; 3]), out_id);
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -5531,7 +5508,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -5546,50 +5523,50 @@ impl DomainDispatcherImpl {
         let mut out_backingStorageSize = 0.0f64;
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::getHeapUsage(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
             &raw mut out_usedSize,
             &raw mut out_totalSize,
             &raw mut out_embedderHeapUsedSize,
             &raw mut out_backingStorageSize,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_f64(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_9(c"usedSize".as_ptr() as *const [i8; 9]),
                     &raw const out_usedSize,
                 );
                 ObjectSerializer::AddField_f64(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_10(c"totalSize".as_ptr() as *const [i8; 10]),
                     &raw const out_totalSize,
                 );
                 ObjectSerializer::AddField_f64(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_21(c"embedderHeapUsedSize".as_ptr() as *const [i8; 21]),
                     &raw const out_embedderHeapUsedSize,
                 );
                 ObjectSerializer::AddField_f64(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_19(c"backingStorageSize".as_ptr() as *const [i8; 19]),
                     &raw const out_backingStorageSize,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -5600,7 +5577,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -5788,7 +5765,7 @@ pub static getPropertiesParams_deserializer_descriptor_s_desc_guard: rt::StaticG
 impl DomainDispatcherImpl {
     pub unsafe fn getProperties(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -5796,10 +5773,10 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(getPropertiesParams);
-        getPropertiesParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_getPropertiesParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, getPropertiesParams);
+        getPropertiesParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_getPropertiesParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -5814,55 +5791,55 @@ impl DomainDispatcherImpl {
         let _out_exceptionDetails = rt::guard(&raw mut out_exceptionDetails);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::getProperties(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.objectId,
-            params.ownProperties,
-            params.accessorPropertiesOnly,
-            params.generatePreview,
-            params.nonIndexedPropertiesOnly,
+            &raw const (*params).objectId,
+            (*params).ownProperties,
+            (*params).accessorPropertiesOnly,
+            (*params).generatePreview,
+            (*params).nonIndexedPropertiesOnly,
             &raw mut out_result,
             &raw mut out_internalProperties,
             &raw mut out_privateProperties,
             &raw mut out_exceptionDetails,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_7a6f(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_7(c"result".as_ptr() as *const [i8; 7]),
                     out_result,
                 );
                 ObjectSerializer::AddField_62e8(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_19(c"internalProperties".as_ptr() as *const [i8; 19]),
                     out_internalProperties,
                 );
                 ObjectSerializer::AddField_3391(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_18(c"privateProperties".as_ptr() as *const [i8; 18]),
                     out_privateProperties,
                 );
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -5873,7 +5850,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -5941,7 +5918,7 @@ pub static globalLexicalScopeNamesParams_deserializer_descriptor_s_desc_guard: r
 impl DomainDispatcherImpl {
     pub unsafe fn globalLexicalScopeNames(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -5959,33 +5936,33 @@ impl DomainDispatcherImpl {
         let _out_names = rt::guard(&raw mut out_names);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::globalLexicalScopeNames(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
             params.executionContextId,
             &raw mut out_names,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_vector_String16(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_6(c"names".as_ptr() as *const [i8; 6]),
                     out_names,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -5996,7 +5973,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -6106,7 +6083,7 @@ pub static queryObjectsParams_deserializer_descriptor_s_desc_guard: rt::StaticGu
 impl DomainDispatcherImpl {
     pub unsafe fn queryObjects(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -6114,10 +6091,10 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(queryObjectsParams);
-        queryObjectsParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_queryObjectsParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, queryObjectsParams);
+        queryObjectsParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_queryObjectsParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -6126,40 +6103,40 @@ impl DomainDispatcherImpl {
         let _out_objects = rt::guard(&raw mut out_objects);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_3, optional_String16);
             V8RuntimeAgentImpl::queryObjects(
-                &raw mut response,
+                response,
                 (*this).m_backend as *mut V8RuntimeAgentImpl,
-                &raw const params.prototypeObjectId,
+                &raw const (*params).prototypeObjectId,
                 {
-                    optional_String16::ctor(t_3.p(), &raw mut params.objectGroup);
+                    optional_String16::ctor(t_3.p(), &raw mut (*params).objectGroup);
                     t_3.live()
                 },
                 &raw mut out_objects,
             );
         }
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_RemoteObject(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_8(c"objects".as_ptr() as *const [i8; 8]),
                     out_objects,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -6170,7 +6147,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }
@@ -6242,7 +6219,7 @@ pub static releaseObjectParams_deserializer_descriptor_s_desc_guard: rt::StaticG
 impl DomainDispatcherImpl {
     pub unsafe fn releaseObject(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -6250,31 +6227,31 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(releaseObjectParams);
-        releaseObjectParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_releaseObjectParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, releaseObjectParams);
+        releaseObjectParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_releaseObjectParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::releaseObject(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.objectId,
+            &raw const (*params).objectId,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -6352,7 +6329,7 @@ pub static releaseObjectGroupParams_deserializer_descriptor_s_desc_guard: rt::St
 impl DomainDispatcherImpl {
     pub unsafe fn releaseObjectGroup(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -6360,31 +6337,31 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(releaseObjectGroupParams);
-        releaseObjectGroupParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_releaseObjectGroupParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, releaseObjectGroupParams);
+        releaseObjectGroupParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_releaseObjectGroupParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::releaseObjectGroup(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.objectGroup,
+            &raw const (*params).objectGroup,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -6395,18 +6372,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn runIfWaitingForDebugger(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8RuntimeAgentImpl::runIfWaitingForDebugger(&raw mut response, (*this).m_backend as *mut V8RuntimeAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8RuntimeAgentImpl::runIfWaitingForDebugger(response, (*this).m_backend as *mut V8RuntimeAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -6493,16 +6470,16 @@ impl RunScriptCallbackImpl {
     ) {
         let _result = rt::guard(&raw mut result);
         let _exceptionDetails = rt::guard(&raw mut exceptionDetails);
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"result".as_ptr() as *const [i8; 7]),
             result,
         );
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-            &raw mut serializer,
+            serializer,
             MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
             exceptionDetails,
         );
@@ -6510,7 +6487,7 @@ impl RunScriptCallbackImpl {
             rt::temp!(t_1, DispatchResponse);
             DomainDispatcher_Callback::sendIfActive(
                 &raw mut (*this).base_Callback,
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
                 {
                     DispatchResponse::Success(t_1.p());
                     t_1.live()
@@ -6796,7 +6773,7 @@ pub static runScriptParams_deserializer_descriptor_s_desc_guard: rt::StaticGuard
 impl DomainDispatcherImpl {
     pub unsafe fn runScript(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -6804,10 +6781,10 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(runScriptParams);
-        runScriptParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_runScriptParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, runScriptParams);
+        runScriptParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_runScriptParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -6817,17 +6794,17 @@ impl DomainDispatcherImpl {
             rt::temp!(t_5, unique_ptr_RunScriptCallbackImpl);
             V8RuntimeAgentImpl::runScript(
                 (*this).m_backend as *mut V8RuntimeAgentImpl,
-                &raw const params.scriptId,
-                params.executionContextId,
+                &raw const (*params).scriptId,
+                (*params).executionContextId,
                 {
-                    optional_String16::ctor(t_3.p(), &raw mut params.objectGroup);
+                    optional_String16::ctor(t_3.p(), &raw mut (*params).objectGroup);
                     t_3.live()
                 },
-                params.silent,
-                params.includeCommandLineAPI,
-                params.returnByValue,
-                params.generatePreview,
-                params.awaitPromise,
+                (*params).silent,
+                (*params).includeCommandLineAPI,
+                (*params).returnByValue,
+                (*params).generatePreview,
+                (*params).awaitPromise,
                 unique_ptr_RunScriptCallback::new_13d8({
                     *t_4.p() = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
                     *t_5.p() = make_unique_e9f3(t_4.live(), dispatchable);
@@ -6897,7 +6874,7 @@ pub static setCustomObjectFormatterEnabledParams_deserializer_descriptor_s_desc_
 impl DomainDispatcherImpl {
     pub unsafe fn setCustomObjectFormatterEnabled(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -6912,22 +6889,22 @@ impl DomainDispatcherImpl {
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::setCustomObjectFormatterEnabled(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
             params.enabled,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -6995,7 +6972,7 @@ pub static setMaxCallStackSizeToCaptureParams_deserializer_descriptor_s_desc_gua
 impl DomainDispatcherImpl {
     pub unsafe fn setMaxCallStackSizeToCapture(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -7010,22 +6987,22 @@ impl DomainDispatcherImpl {
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::setMaxCallStackSizeToCapture(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
             params.size,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -7107,14 +7084,14 @@ impl TerminateExecutionCallbackImpl {
 
     #[inline]
     pub unsafe fn sendSuccess(this: *mut Self) {
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         {
             rt::temp!(t_1, DispatchResponse);
             DomainDispatcher_Callback::sendIfActive(
                 &raw mut (*this).base_Callback,
-                ObjectSerializer::Finish(&raw mut serializer),
+                ObjectSerializer::Finish(serializer),
                 {
                     DispatchResponse::Success(t_1.p());
                     t_1.live()
@@ -7281,7 +7258,7 @@ pub static addBindingParams_deserializer_descriptor_s_desc_guard: rt::StaticGuar
 impl DomainDispatcherImpl {
     pub unsafe fn addBinding(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -7289,39 +7266,39 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(addBindingParams);
-        addBindingParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_addBindingParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, addBindingParams);
+        addBindingParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_addBindingParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_3, optional_String16);
             V8RuntimeAgentImpl::addBinding_String16_ref(
-                &raw mut response,
+                response,
                 (*this).m_backend as *mut V8RuntimeAgentImpl,
-                &raw const params.name,
-                params.executionContextId,
+                &raw const (*params).name,
+                (*params).executionContextId,
                 {
-                    optional_String16::ctor(t_3.p(), &raw mut params.executionContextName);
+                    optional_String16::ctor(t_3.p(), &raw mut (*params).executionContextName);
                     t_3.live()
                 },
             );
         }
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -7395,7 +7372,7 @@ pub static removeBindingParams_deserializer_descriptor_s_desc_guard: rt::StaticG
 impl DomainDispatcherImpl {
     pub unsafe fn removeBinding(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -7403,31 +7380,31 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(removeBindingParams);
-        removeBindingParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_removeBindingParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, removeBindingParams);
+        removeBindingParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_removeBindingParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::removeBinding(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.name,
+            &raw const (*params).name,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -7505,7 +7482,7 @@ pub static getExceptionDetailsParams_deserializer_descriptor_s_desc_guard: rt::S
 impl DomainDispatcherImpl {
     pub unsafe fn getExceptionDetails(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
-        rt::large!(deserializer, DeserializerState);
+        rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_2, unique_ptr_DeferredMessage);
             *t_2.p() = DeferredMessage::FromSpan(Dispatchable::Params(dispatchable));
@@ -7513,10 +7490,10 @@ impl DomainDispatcherImpl {
             ((**(this_1 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_1);
         }
         let _deserializer = rt::guard(deserializer);
-        let mut params = rt::room!(getExceptionDetailsParams);
-        getExceptionDetailsParams::ctor(&raw mut params);
-        let _params = rt::guard(&raw mut params);
-        if !DeserializableProtocolObject_getExceptionDetailsParams::Deserialize(deserializer, &raw mut params) {
+        rt::local!(params, getExceptionDetailsParams);
+        getExceptionDetailsParams::ctor(params);
+        let _params = rt::guard(params);
+        if !DeserializableProtocolObject_getExceptionDetailsParams::Deserialize(deserializer, params) {
             DomainDispatcher::ReportInvalidParams(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -7525,33 +7502,33 @@ impl DomainDispatcherImpl {
         let _out_exceptionDetails = rt::guard(&raw mut out_exceptionDetails);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         V8RuntimeAgentImpl::getExceptionDetails(
-            &raw mut response,
+            response,
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            &raw const params.errorObjectId,
+            &raw const (*params).errorObjectId,
             &raw mut out_exceptionDetails,
         );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_17(c"exceptionDetails".as_ptr() as *const [i8; 17]),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -7562,7 +7539,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }

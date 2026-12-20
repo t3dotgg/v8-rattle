@@ -305,7 +305,7 @@ impl ConcurrentStringThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_isolate, LocalIsolate);
+        rt::local!(local_isolate, LocalIsolate);
         LocalIsolate::ctor(
             local_isolate,
             (*this).isolate_,
@@ -601,7 +601,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             );
             i = i.wrapping_add(1);
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread: unique_ptr_ConcurrentStringThread = {
@@ -1026,7 +1026,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             );
             i = i.wrapping_add(1);
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread: unique_ptr_ConcurrentStringThread = {
@@ -1619,7 +1619,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             );
             i = i.wrapping_add(1);
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread: unique_ptr_ConcurrentStringThread = {
@@ -2168,7 +2168,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             );
             i = i.wrapping_add(1);
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread: unique_ptr_ConcurrentStringThread = {

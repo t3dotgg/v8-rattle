@@ -287,7 +287,7 @@ impl TextBuilder_0 {
             if c <= Utf16::kMaxNonSurrogateCharCode {
                 return CaseFolding::HasSupplementaryEquivalents(c as u16);
             }
-            rt::large!(set, UnicodeSet);
+            rt::local!(set, UnicodeSet);
             ctor_i32_i32(set, c as i32, c as i32);
             let _set = rt::guard(set);
             CaseFolding::CloseOver(set, case_folding_mode::kUnicode);
@@ -2409,7 +2409,7 @@ impl ParserImpl_u8_0 {
     //   Atom Quantifier
     pub unsafe fn ParseDisjunction(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::large!(initial_state, ParserState_0);
+        rt::local!(initial_state, ParserState_0);
         ParserState_0::ctor(
             initial_state,
             std::ptr::null_mut::<ParserState_0>(),
@@ -2752,7 +2752,7 @@ impl ParserImpl_u8_0 {
 impl ParserImpl_u8_1 {
     pub unsafe fn ParseDisjunction(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::large!(initial_state, ParserState_1);
+        rt::local!(initial_state, ParserState_1);
         ParserState_1::ctor(
             initial_state,
             std::ptr::null_mut::<ParserState_1>(),
@@ -3077,7 +3077,7 @@ impl ParserImpl_u8_1 {
 impl ParserImpl_u16_0 {
     pub unsafe fn ParseDisjunction(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::large!(initial_state, ParserState_0);
+        rt::local!(initial_state, ParserState_0);
         ParserState_0::ctor(
             initial_state,
             std::ptr::null_mut::<ParserState_0>(),
@@ -3420,7 +3420,7 @@ impl ParserImpl_u16_0 {
 impl ParserImpl_u16_1 {
     pub unsafe fn ParseDisjunction(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::large!(initial_state, ParserState_1);
+        rt::local!(initial_state, ParserState_1);
         ParserState_1::ctor(
             initial_state,
             std::ptr::null_mut::<ParserState_1>(),
@@ -6344,17 +6344,17 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
     flags: Flags,
     mut zone: *mut Zone,
 ) {
-    rt::large!(string_storage, SmallZoneVector_Tree_ptr_8);
+    rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
     SmallZoneVector_Tree_ptr_8::ctor(string_storage, zone);
-    rt::large!(string_builder, TextBuilder_0);
+    rt::local!(string_builder, TextBuilder_0);
     TextBuilder_0::ctor(string_builder, zone, string_storage, flags);
     let needs_case_folding = IsIgnoreCase(flags);
-    let mut iter = rt::room!(UnicodeSetIterator);
-    icu_78_ctor_UnicodeSet_ref_5b1ac(&raw mut iter, set);
-    let _iter = rt::guard(&raw mut iter);
-    UnicodeSetIterator::skipToStrings(&raw mut iter);
-    while next(&raw mut iter) != 0 {
-        let s: *const UnicodeString = getString(&raw mut iter);
+    rt::local!(iter, UnicodeSetIterator);
+    icu_78_ctor_UnicodeSet_ref_5b1ac(iter, set);
+    let _iter = rt::guard(iter);
+    UnicodeSetIterator::skipToStrings(iter);
+    while next(iter) != 0 {
+        let s: *const UnicodeString = getString(iter);
         let p = UnicodeString::getBuffer(s);
         let mut length = UnicodeString::length(s);
         let string = Zone::New_ZoneList_u32_961a(zone, &raw mut length, &raw mut zone);
@@ -6444,7 +6444,7 @@ pub unsafe fn LookupPropertyValueName_0(
         return ClassSetResult_0::Failure();
     }
     let mut ec: UErrorCode = U_ZERO_ERROR;
-    rt::large!(set, UnicodeSet);
+    rt::local!(set, UnicodeSet);
     icu_78_ctor_cbc22(set);
     let _set = rt::guard(set);
     applyIntPropertyValue(set, property, property_value, &raw mut ec);
@@ -6484,7 +6484,7 @@ pub unsafe fn LookupPropertyValueName_1(
         return ClassSetResult_1::Failure();
     }
     let mut ec: UErrorCode = U_ZERO_ERROR;
-    rt::large!(set, UnicodeSet);
+    rt::local!(set, UnicodeSet);
     icu_78_ctor_cbc22(set);
     let _set = rt::guard(set);
     applyIntPropertyValue(set, property, property_value, &raw mut ec);
@@ -6523,7 +6523,7 @@ pub unsafe fn LookupSpecialPropertyValueName_0(
         }
     } else if NameEquals_6(name, c"ASCII".as_ptr() as *const [i8; 6]) {
         {
-            rt::large!(set, UnicodeSet);
+            rt::local!(set, UnicodeSet);
             ctor_i32_i32(set, 0, 0x7F);
             let _set = rt::guard(set);
             AddUnicodeSetRanges(set, negate, flags, result, zone);
@@ -8672,9 +8672,9 @@ impl ParserImpl_u8_0 {
         }
         Self::Advance(this);
         let mut string = Zone::New_ZoneList_u32_i32_Zone_ptr(Self::zone(this), &mut 4, &mut Self::zone(this));
-        rt::large!(string_storage, SmallZoneVector_Tree_ptr_8);
+        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
         SmallZoneVector_Tree_ptr_8::ctor(string_storage, Self::zone(this));
-        rt::large!(string_builder, TextBuilder_0);
+        rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings: bool = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -8719,7 +8719,7 @@ impl ParserImpl_u8_1 {
         }
         Self::Advance(this);
         let mut string = Zone::New_ZoneList_u32_i32_Zone_ptr(Self::zone(this), &mut 4, &mut Self::zone(this));
-        rt::large!(string_storage, SmallZoneVector_Tree_ptr_8);
+        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
         SmallZoneVector_Tree_ptr_8::ctor(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings: bool = false;
@@ -8769,9 +8769,9 @@ impl ParserImpl_u16_0 {
         }
         Self::Advance(this);
         let mut string = Zone::New_ZoneList_u32_i32_Zone_ptr(Self::zone(this), &mut 4, &mut Self::zone(this));
-        rt::large!(string_storage, SmallZoneVector_Tree_ptr_8);
+        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
         SmallZoneVector_Tree_ptr_8::ctor(string_storage, Self::zone(this));
-        rt::large!(string_builder, TextBuilder_0);
+        rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings: bool = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -8816,7 +8816,7 @@ impl ParserImpl_u16_1 {
         }
         Self::Advance(this);
         let mut string = Zone::New_ZoneList_u32_i32_Zone_ptr(Self::zone(this), &mut 4, &mut Self::zone(this));
-        rt::large!(string_storage, SmallZoneVector_Tree_ptr_8);
+        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
         SmallZoneVector_Tree_ptr_8::ctor(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings: bool = false;
@@ -10817,16 +10817,16 @@ impl Parser {
         if String__FlatContent::IsOneByte(&raw const content) {
             let v = String__FlatContent::ToOneByteVector(&raw const content);
             {
-                let mut t_1 = rt::room!(ParserImpl_u8_0);
-                ParserImpl_u8_0::ctor(&raw mut t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                ParserImpl_u8_0::Parse(&raw mut t_1, result)
+                rt::local!(t_1, ParserImpl_u8_0);
+                ParserImpl_u8_0::ctor(t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                ParserImpl_u8_0::Parse(t_1, result)
             }
         } else {
             let v = String__FlatContent::ToUC16Vector(&raw const content);
             {
-                let mut t_2 = rt::room!(ParserImpl_u16_0);
-                ParserImpl_u16_0::ctor(&raw mut t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                ParserImpl_u16_0::Parse(&raw mut t_2, result)
+                rt::local!(t_2, ParserImpl_u16_0);
+                ParserImpl_u16_0::ctor(t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                ParserImpl_u16_0::Parse(t_2, result)
             }
         }
     }
@@ -10841,9 +10841,9 @@ impl Parser {
         result: *mut CompileData,
         no_gc: *const DisallowGarbageCollection,
     ) -> bool {
-        let mut t_1 = rt::room!(ParserImpl_u8_1);
-        ParserImpl_u8_1::ctor(&raw mut t_1, input, input_length, flags, stack_limit, zone, *no_gc);
-        ParserImpl_u8_1::Parse(&raw mut t_1, result)
+        rt::local!(t_1, ParserImpl_u8_1);
+        ParserImpl_u8_1::ctor(t_1, input, input_length, flags, stack_limit, zone, *no_gc);
+        ParserImpl_u8_1::Parse(t_1, result)
     }
 
     pub unsafe fn VerifyRegExpSyntax_u16(
@@ -10855,9 +10855,9 @@ impl Parser {
         result: *mut CompileData,
         no_gc: *const DisallowGarbageCollection,
     ) -> bool {
-        let mut t_1 = rt::room!(ParserImpl_u16_1);
-        ParserImpl_u16_1::ctor(&raw mut t_1, input, input_length, flags, stack_limit, zone, *no_gc);
-        ParserImpl_u16_1::Parse(&raw mut t_1, result)
+        rt::local!(t_1, ParserImpl_u16_1);
+        ParserImpl_u16_1::ctor(t_1, input, input_length, flags, stack_limit, zone, *no_gc);
+        ParserImpl_u16_1::Parse(t_1, result)
     }
 }
 

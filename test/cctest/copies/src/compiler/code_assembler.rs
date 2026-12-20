@@ -140,7 +140,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_GlobalDictionary {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -186,7 +186,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_NameDictionary(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_NameDictionary {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -236,7 +236,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_NumberDictionary {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(

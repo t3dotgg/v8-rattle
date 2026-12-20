@@ -85,7 +85,7 @@ pub struct Visitor {
 
 pub static Visitor_VTABLE: rt::Const<(rt::VTable<Visitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: Visitor_TYPE_INFO.p(),
     slots: Visitor_vtable {
         destroy: Visitor::dtor,
         delete: |p0| unsafe {
@@ -104,6 +104,8 @@ pub static Visitor_VTABLE: rt::Const<(rt::VTable<Visitor_vtable>,)> = rt::Const:
         VisitMultipleCompressedMember: Visitor::VisitMultipleCompressedMember,
     },
 },));
+
+pub static Visitor_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"N5cppgc7VisitorE"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -318,7 +320,7 @@ pub struct RootVisitor {
 
 pub static RootVisitor_VTABLE: rt::Const<(rt::VTable<RootVisitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: RootVisitor_TYPE_INFO.p(),
     slots: RootVisitor_vtable {
         destroy: RootVisitor::dtor,
         delete: |p0| unsafe {
@@ -331,6 +333,9 @@ pub static RootVisitor_VTABLE: rt::Const<(rt::VTable<RootVisitor_vtable>,)> = rt
         },
     },
 },));
+
+pub static RootVisitor_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N5cppgc8internal11RootVisitorE"));
 
 impl RootVisitor {
     #[inline]

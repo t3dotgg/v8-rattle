@@ -73,18 +73,18 @@ pub static VerifyTypeTest_TestVerifyType_Test_VTABLE: rt::Const<(
 
 impl VerifyTypeTest_TestVerifyType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
         let source: *const i8 = c"function test(b) {\n  let x = -8;\n  if(b) x = 42;\n  return %ObserveNode(%VerifyType(x));\n}\n\n%PrepareFunctionForOptimization(test);\ntest(false); test(true);\n%OptimizeFunctionOnNextCall(test);\ntest(false);\n".as_ptr();
         let mut js_intrinsic_lowering_happened: bool = false;
         let mut simplified_lowering_happened: bool = false;
-        rt::large!(observer, ModificationObserver);
+        rt::local!(observer, ModificationObserver);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_addf3);
-            rt::large_temp!(t_2, __Cr_function_fn_83bf0);
+            rt::temp!(t_1, __Cr_function_fn_addf3);
+            rt::temp!(t_2, __Cr_function_fn_83bf0);
             __Cr_function_fn_addf3::__Cr_ctor_Lambda_void_Lambda_647_257dd(
                 t_1.p(),
                 VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37 { _empty: 0 },

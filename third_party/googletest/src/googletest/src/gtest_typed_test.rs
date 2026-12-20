@@ -99,26 +99,26 @@ impl TypedTestSuitePState {
             RegisterTypeParameterizedTestSuite(test_suite_name, t_1.live());
         }
         (*this).registered_ = true;
-        let mut name_vec = rt::room!(vector_string);
-        SplitIntoTestNames(&raw mut name_vec, registered_tests);
-        let _name_vec = rt::guard(&raw mut name_vec);
-        let mut errors = rt::room!(Message);
-        Message::ctor(&raw mut errors);
-        let _errors = rt::guard(&raw mut errors);
-        let mut tests = rt::room!(set_string);
-        set_string::__Cr_ctor_82420(&raw mut tests);
-        let _tests = rt::guard(&raw mut tests);
+        rt::local!(name_vec, vector_string);
+        SplitIntoTestNames(name_vec, registered_tests);
+        let _name_vec = rt::guard(name_vec);
+        rt::local!(errors, Message);
+        Message::ctor(errors);
+        let _errors = rt::guard(errors);
+        rt::local!(tests, set_string);
+        set_string::__Cr_ctor_82420(tests);
+        let _tests = rt::guard(tests);
         let mut name_it = __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-            vector_string::__Cr_begin_03773(&raw mut name_vec),
+            vector_string::__Cr_begin_03773(name_vec),
         );
-        while !op_eq_string_ptr(name_it, vector_string::__Cr_end_a9b74(&raw mut name_vec)) {
+        while !op_eq_string_ptr(name_it, vector_string::__Cr_end_a9b74(name_vec)) {
             'next: {
                 let name: *const string = name_it.__Cr_op_deref_const_9c544();
-                if set_string::count(&raw const tests, name) != 0 {
+                if set_string::count(tests, name) != 0 {
                     Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
                         Message::op_shl_string(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(
-                                &raw mut errors,
+                                errors,
                                 c"Test ".as_ptr() as *const [i8; 6],
                             ),
                             name,
@@ -128,12 +128,12 @@ impl TypedTestSuitePState {
                     break 'next;
                 }
                 if (*this).TestExists(name) {
-                    set_string::__Cr_insert_string_ref_b454c(&raw mut tests, name);
+                    set_string::__Cr_insert_string_ref_b454c(tests, name);
                 } else {
                     Message::testing_op_shl_i8_array_i8_array_ref_132_774c9(
                         Message::op_shl_string(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(
-                                &raw mut errors,
+                                errors,
                                 c"No test named ".as_ptr() as *const [i8; 15],
                             ),
                             name,
@@ -149,12 +149,12 @@ impl TypedTestSuitePState {
             if {
                 rt::temp!(t_3, string);
                 string::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator_i8));
-                set_string::count(&raw const tests, t_3.live()) == 0
+                set_string::count(tests, t_3.live()) == 0
             } {
                 Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
                     Message::op_shl_const_i8(
                         Message::testing_op_shl_i8_array_i8_array_ref_132_a3283(
-                            &raw mut errors,
+                            errors,
                             c"You forgot to list test ".as_ptr() as *const [i8; 25],
                         ),
                         (*it).name,
@@ -164,10 +164,10 @@ impl TypedTestSuitePState {
             }
             it = (*it).next;
         }
-        let mut errors_str = rt::room!(string);
-        Message::GetString(&raw mut errors_str, &raw const errors);
-        let _errors_str = rt::guard(&raw mut errors_str);
-        if !string::empty(&raw const errors_str) {
+        rt::local!(errors_str, string);
+        Message::GetString(errors_str, errors);
+        let _errors_str = rt::guard(errors_str);
+        if !string::empty(errors_str) {
             {
                 rt::temp!(t_4, string);
                 rt::fprintf(
@@ -178,7 +178,7 @@ impl TypedTestSuitePState {
                             FormatFileLocation(t_4.p(), file, line);
                             t_4.live()
                         }),
-                        string::c_str(&raw const errors_str)
+                        string::c_str(errors_str)
                     ),
                 )
             };

@@ -72,14 +72,14 @@ impl TracedValueTest_FlatDictionary_Test {
         TracedValue::SetDouble(value.op_arrow(), c"double".as_ptr(), 0.0);
         TracedValue::SetBoolean(value.op_arrow(), c"bool".as_ptr(), true);
         TracedValue::SetString(value.op_arrow(), c"string".as_ptr(), c"string".as_ptr());
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"PREFIX".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor_0(json, c"PREFIX".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
             c"PREFIX{\"int\":2014,\"double\":0,\"bool\":true,\"string\":\"string\"}".as_ptr(),
-            &raw const json,
+            json,
         );
         rt::check!(_cmp, V8_Fatal, c"\"PREFIX{\\\"int\\\":2014,\\\"double\\\":0,\\\"bool\\\":true,\\\"string\\\":\" \"\\\"string\\\"}\" == json");
     }
@@ -186,14 +186,14 @@ impl TracedValueTest_NoDotPathExpansion_Test {
         TracedValue::SetDouble(value.op_arrow(), c"doub.le".as_ptr(), -20.25);
         TracedValue::SetBoolean(value.op_arrow(), c"bo.ol".as_ptr(), true);
         TracedValue::SetString(value.op_arrow(), c"str.ing".as_ptr(), c"str.ing".as_ptr());
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
             c"{\"in.t\":2014,\"doub.le\":-20.25,\"bo.ol\":true,\"str.ing\":\"str.ing\"}".as_ptr(),
-            &raw const json,
+            json,
         );
         rt::check!(_cmp, V8_Fatal, c"\"{\\\"in.t\\\":2014,\\\"doub.le\\\":-20.25,\\\"bo.ol\\\":true,\\\"str.ing\\\":\\\"str.\" \"ing\\\"}\" == json");
     }
@@ -322,12 +322,12 @@ impl TracedValueTest_Hierarchy_Test {
         TracedValue::BeginDictionary(value.op_arrow());
         TracedValue::EndDictionary(value.op_arrow());
         TracedValue::EndArray(value.op_arrow());
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"{\"i0\":2014,\"dict1\":{\"i1\":2014,\"dict2\":{\"b2\":false},\"s1\":\"foo\"},\"d0\":0,\"d1\":10.5,\"b0\":true,\"a1\":[1,true,{\"i2\":3}],\"s0\":\"foo\",\"arr1\":[{},[],{}]}".as_ptr(), &raw const json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"{\"i0\":2014,\"dict1\":{\"i1\":2014,\"dict2\":{\"b2\":false},\"s1\":\"foo\"},\"d0\":0,\"d1\":10.5,\"b0\":true,\"a1\":[1,true,{\"i2\":3}],\"s0\":\"foo\",\"arr1\":[{},[],{}]}".as_ptr(), json);
         rt::check!(_cmp, V8_Fatal, c"\"{\\\"i0\\\":2014,\\\"dict1\\\":{\\\"i1\\\":2014,\\\"dict2\\\":{\\\"b2\\\":false},\" \"\\\"s1\\\":\\\"foo\\\"},\\\"d0\\\":0,\\\"d1\\\":10.5,\\\"b0\\\":true,\\\"a1\\\":[1,true,{\\\"i2\\\":\" \"3}],\\\"s0\\\":\\\"foo\\\",\\\"arr1\\\":[{},[],{}]}\" == json");
     }
 
@@ -441,13 +441,12 @@ impl TracedValueTest_Nesting_Test {
         }
         TracedValue::SetValue(v2.op_arrow(), c"v0".as_ptr(), v0.get());
         TracedValue::SetValue(value.op_arrow(), c"v2".as_ptr(), v2.get());
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_2 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_2, &raw mut json);
-        let _cmp =
-            CmpEQImpl_const_i8_ptr_string_ref(c"{\"v2\":{\"v0\":{\"s1\":\"Hello World!\"}}}".as_ptr(), &raw const json);
+        TracedValue::AppendAsTraceFormat(this_2, json);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"{\"v2\":{\"v0\":{\"s1\":\"Hello World!\"}}}".as_ptr(), json);
         rt::check!(_cmp, V8_Fatal, c"\"{\\\"v2\\\":{\\\"v0\\\":{\\\"s1\\\":\\\"Hello World!\\\"}}}\" == json");
     }
 
@@ -545,17 +544,13 @@ pub static TracedValueTest_LongStrings_Test_VTABLE: rt::Const<(rt::VTable<Traced
 
 impl TracedValueTest_LongStrings_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut long_string = rt::room!(string);
-        string::ctor_0(&raw mut long_string, c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator_i8));
-        let _long_string = rt::guard(&raw mut long_string);
-        let mut long_string2 = rt::room!(string);
-        string::ctor_0(
-            &raw mut long_string2,
-            c"0123456789012345678901234567890123456789".as_ptr(),
-            rt::zeroed!(allocator_i8),
-        );
-        let _long_string2 = rt::guard(&raw mut long_string2);
-        rt::large!(long_string3, [i8; 4096]);
+        rt::local!(long_string, string);
+        string::ctor_0(long_string, c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator_i8));
+        let _long_string = rt::guard(long_string);
+        rt::local!(long_string2, string);
+        string::ctor_0(long_string2, c"0123456789012345678901234567890123456789".as_ptr(), rt::zeroed!(allocator_i8));
+        let _long_string2 = rt::guard(long_string2);
+        rt::local!(long_string3, [i8; 4096]);
         for i in 0..size_of::<[i8; 4096]>() {
             *(long_string3 as *mut i8).add(i) = (b'a' as usize).wrapping_add(i % 26) as i8;
         }
@@ -563,19 +558,19 @@ impl TracedValueTest_LongStrings_Test {
         let mut value = TracedValue::Create();
         let _value = rt::guard(&raw mut value);
         TracedValue::SetString(value.op_arrow(), c"a".as_ptr(), c"short".as_ptr());
-        TracedValue::SetString_string_ref(value.op_arrow(), c"b".as_ptr(), &raw const long_string);
+        TracedValue::SetString_string_ref(value.op_arrow(), c"b".as_ptr(), long_string);
         TracedValue::BeginArray_i8_ptr(value.op_arrow(), c"c".as_ptr());
-        TracedValue::AppendString_string_ref(value.op_arrow(), &raw const long_string2);
+        TracedValue::AppendString_string_ref(value.op_arrow(), long_string2);
         TracedValue::AppendString(value.op_arrow(), rt::EMPTY.as_ptr());
         TracedValue::BeginDictionary(value.op_arrow());
         TracedValue::SetString(value.op_arrow(), c"a".as_ptr(), long_string3 as *const i8);
         TracedValue::EndDictionary(value.op_arrow());
         TracedValue::EndArray(value.op_arrow());
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
         let _cmp: bool = {
             rt::temp!(t_7, string);
             rt::temp!(t_6, string);
@@ -601,7 +596,7 @@ impl TracedValueTest_LongStrings_Test {
                                                     op_add_i8_char_traits_i8_allocator_i8(
                                                         t_7.p(),
                                                         c"{\"a\":\"short\",\"b\":\"".as_ptr(),
-                                                        &raw const long_string,
+                                                        long_string,
                                                     );
                                                     t_7.live()
                                                 },
@@ -609,7 +604,7 @@ impl TracedValueTest_LongStrings_Test {
                                             );
                                             t_6.live()
                                         },
-                                        &raw const long_string2,
+                                        long_string2,
                                     );
                                     t_5.live()
                                 },
@@ -623,7 +618,7 @@ impl TracedValueTest_LongStrings_Test {
                 },
                 c"\"}]}".as_ptr(),
             );
-            CmpEQImpl_string_ref_string_ref(t_2.live(), &raw const json)
+            CmpEQImpl_string_ref_string_ref(t_2.live(), json)
         };
         rt::check!(_cmp, V8_Fatal, c"\"{\\\"a\\\":\\\"short\\\",\\\"b\\\":\\\"\" + long_string + \"\\\",\\\"c\\\":[\\\"\" + long_string2 + \"\\\",\\\"\\\",{\\\"a\\\":\\\"\" + long_string3 + \"\\\"}]}\" == json");
     }
@@ -724,27 +719,27 @@ pub static TracedValueTest_Escaping_Test_VTABLE: rt::Const<(rt::VTable<TracedVal
 impl TracedValueTest_Escaping_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let string1: *const i8 = c"abc\"'\\\\x\"y'z\n\t\x17".as_ptr();
-        let mut chars127 = rt::room!(string);
-        string::ctor(&raw mut chars127);
-        let _chars127 = rt::guard(&raw mut chars127);
+        rt::local!(chars127, string);
+        string::ctor(chars127);
+        let _chars127 = rt::guard(chars127);
         let mut i: i32 = 1;
         while i <= 127 {
-            string::op_add_assign(&raw mut chars127, i as i8);
+            string::op_add_assign(chars127, i as i8);
             i = i.wrapping_add(1);
         }
         let mut value = TracedValue::Create();
         let _value = rt::guard(&raw mut value);
         TracedValue::SetString(value.op_arrow(), c"a".as_ptr(), string1);
-        TracedValue::SetString_string_ref(value.op_arrow(), c"b".as_ptr(), &raw const chars127);
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        TracedValue::SetString_string_ref(value.op_arrow(), c"b".as_ptr(), chars127);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
         // Cannot use the expected value literal directly in CHECK_EQ
         // as it fails to process the # character on Windows.
         let expected: *const i8 = c"{\"a\":\"abc\\\"'\\\\\\\\x\\\"y'z\\n\\t\\u0017\",\"b\":\"\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000B\\f\\r\\u000E\\u000F\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001A\\u001B\\u001C\\u001D\\u001E\\u001F !\\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\u007F\"}".as_ptr();
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected, &raw const json);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected, json);
         rt::check!(_cmp, V8_Fatal, c"expected == json");
     }
 
@@ -851,13 +846,13 @@ impl TracedValueTest_Utf8_Test {
         TracedValue::SetString(value.op_arrow(), c"b".as_ptr(), string2);
         // Surrogate pair test. Smile emoji === U+1F601 === \xf0\x9f\x98\x81
         TracedValue::SetString(value.op_arrow(), c"c".as_ptr(), c"😁".as_ptr());
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
-        TracedValue::AppendAsTraceFormat(this_1, &raw mut json);
+        TracedValue::AppendAsTraceFormat(this_1, json);
         let expected: *const i8 = c"{\"a\":\"Люблю тебя, Петра творенье\",\"b\":\"☀☀⛿\",\"c\":\"😁\"}".as_ptr();
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected, &raw const json);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected, json);
         rt::check!(_cmp, V8_Fatal, c"expected == json");
     }
 

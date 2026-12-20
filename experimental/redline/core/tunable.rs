@@ -160,22 +160,22 @@ impl TunableRegistry {
                 return false;
             }
             let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-            let mut text = rt::room!(string);
+            rt::local!(text, string);
             string::ctor_string_view_0(
-                &raw mut text,
+                text,
                 item.__Cr_substr_usize_usize_const_620df(eq.wrapping_add(1), usize::MAX),
                 rt::zeroed!(allocator_i8),
             );
-            let _text = rt::guard(&raw mut text);
-            let value = strtod(string::c_str(&raw const text), &raw mut end);
-            if end as *const i8 == string::c_str(&raw const text) || *end != 0 {
+            let _text = rt::guard(text);
+            let value = strtod(string::c_str(text), &raw mut end);
+            if end as *const i8 == string::c_str(text) || *end != 0 {
                 {
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_4.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"--tunable: '".as_ptr(), &raw const text);
+                            op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"--tunable: '".as_ptr(), text);
                             t_5.live()
                         },
                         c"' is not a number".as_ptr(),
@@ -237,13 +237,12 @@ impl TunableRegistry {
         string::ctor(ret);
         let _out = rt::guard(ret);
         {
-            let mut range_1 = rt::room!(vector_const_Tunable_ptr);
-            Self::All(&raw mut range_1, this);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for t in rt::values(
-                vector_const_Tunable_ptr::begin(&raw mut range_1).__i_,
-                vector_const_Tunable_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_const_Tunable_ptr);
+            Self::All(range_1, this);
+            let ___range1 = rt::guard(range_1);
+            for t in
+                rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
+            {
                 {
                     rt::temp!(t_1, string);
                     StringPrintf(
@@ -268,41 +267,39 @@ impl TunableRegistry {
     }
 
     pub unsafe fn NonDefaultsJson(ret: *mut string, this: *const Self) {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
         {
-            let mut range_1 = rt::room!(vector_const_Tunable_ptr);
-            Self::All(&raw mut range_1, this);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for t in rt::values(
-                vector_const_Tunable_ptr::begin(&raw mut range_1).__i_,
-                vector_const_Tunable_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_const_Tunable_ptr);
+            Self::All(range_1, this);
+            let ___range1 = rt::guard(range_1);
+            for t in
+                rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
+            {
                 if !Tunable::is_default(t) {
-                    JsonObject::Add(&raw mut o, Tunable::name(t), Tunable::call(t));
+                    JsonObject::Add(o, Tunable::name(t), Tunable::call(t));
                 }
             }
         }
-        JsonObject::ToString(ret, &raw const o);
+        JsonObject::ToString(ret, o);
     }
 
     pub unsafe fn AllJson(ret: *mut string, this: *const Self) {
-        let mut o = rt::room!(JsonObject);
-        JsonObject::ctor(&raw mut o);
-        let _o = rt::guard(&raw mut o);
+        rt::local!(o, JsonObject);
+        JsonObject::ctor(o);
+        let _o = rt::guard(o);
         {
-            let mut range_1 = rt::room!(vector_const_Tunable_ptr);
-            Self::All(&raw mut range_1, this);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for t in rt::values(
-                vector_const_Tunable_ptr::begin(&raw mut range_1).__i_,
-                vector_const_Tunable_ptr::end(&raw mut range_1).__i_,
-            ) {
-                JsonObject::Add(&raw mut o, Tunable::name(t), Tunable::call(t));
+            rt::local!(range_1, vector_const_Tunable_ptr);
+            Self::All(range_1, this);
+            let ___range1 = rt::guard(range_1);
+            for t in
+                rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
+            {
+                JsonObject::Add(o, Tunable::name(t), Tunable::call(t));
             }
         }
-        JsonObject::ToString(ret, &raw const o);
+        JsonObject::ToString(ret, o);
     }
 }
 

@@ -171,13 +171,13 @@ pub struct RegistrationToken {
 impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_5c21(this: *mut Self, reg: *mut Registration_NoFixture_fn_d06d) -> *mut Self {
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_9c4a(t_2.p(), reg);
                 t_2.live()
@@ -193,13 +193,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_81c0(t_2.p(), reg);
                 t_2.live()
@@ -215,13 +215,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_4459::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_4459::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_0d37(t_2.p(), reg);
                 t_2.live()
@@ -237,13 +237,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_6b27(t_2.p(), reg);
                 t_2.live()
@@ -259,13 +259,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_6d21(t_2.p(), reg);
                 t_2.live()
@@ -276,13 +276,13 @@ impl RegistrationToken {
 
     #[inline]
     pub unsafe fn op_assign_e829(this: *mut Self, reg: *mut Registration_NoFixture_fn_61b4) -> *mut Self {
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_cf0d(t_2.p(), reg);
                 t_2.live()
@@ -298,13 +298,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_3218(t_2.p(), reg);
                 t_2.live()
@@ -320,13 +320,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_4c18(t_2.p(), reg);
                 t_2.live()
@@ -342,13 +342,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_bd2d(t_2.p(), reg);
                 t_2.live()
@@ -359,13 +359,13 @@ impl RegistrationToken {
 
     #[inline]
     pub unsafe fn op_assign_b818(this: *mut Self, reg: *mut Registration_NoFixture_fn_204e) -> *mut Self {
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_ff78(t_2.p(), reg);
                 t_2.live()
@@ -381,13 +381,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithPlatform_a22b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithPlatform_a22b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_fcce(t_2.p(), reg);
                 t_2.live()
@@ -403,13 +403,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_ModuleGraphTest_a649::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_ModuleGraphTest_a649::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_861e(t_2.p(), reg);
                 t_2.live()
@@ -425,13 +425,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_8eb7(t_2.p(), reg);
                 t_2.live()
@@ -447,13 +447,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_94d6(t_2.p(), reg);
                 t_2.live()
@@ -469,13 +469,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_8708(t_2.p(), reg);
                 t_2.live()
@@ -491,13 +491,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_713d(t_2.p(), reg);
                 t_2.live()
@@ -513,13 +513,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_e9cb(t_2.p(), reg);
                 t_2.live()
@@ -535,13 +535,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_e919(t_2.p(), reg);
                 t_2.live()
@@ -557,13 +557,13 @@ impl RegistrationToken {
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
-        let mut test_info = rt::room!(BasicTestInfo);
-        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(&raw mut test_info, &raw const (*reg).test_info_);
-        let _test_info = rt::guard(&raw mut test_info);
+        rt::local!(test_info, BasicTestInfo);
+        BasicTestInfo::internal_ctor_BasicTestInfo_ref_4de5b(test_info, &raw const (*reg).test_info_);
+        let _test_info = rt::guard(test_info);
         {
             rt::temp!(t_1, BasicTestInfo);
             rt::temp!(t_2, absl_AnyInvocable_fn_ec2af);
-            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut test_info);
+            BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), test_info);
             RegisterImpl(t_1.live(), {
                 Self::GetFuzzTestFuzzerFactory_f6ae(t_2.p(), reg);
                 t_2.live()

@@ -122,7 +122,7 @@ impl ScriptContextTableAccessUsedThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -132,9 +132,9 @@ impl ScriptContextTableAccessUsedThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         Semaphore::Signal((*this).sema_started_);
         let len = *SafeHeapObjectSize::base_value_a903e(&mut ScriptContextTable::length(
             (*this).script_context_table_.op_arrow().op_arrow(),
@@ -249,7 +249,7 @@ impl AccessScriptContextTableThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -259,9 +259,9 @@ impl AccessScriptContextTableThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         Semaphore::Signal((*this).sema_started_);
         for i in 0..1000u32 {
             // Read upper bound with relaxed semantics to not add any ordering
@@ -406,7 +406,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         let _ph = rt::guard(&raw mut ph);
         let mut persistent_script_context_table =
             PersistentHandles::NewHandle_ScriptContextTable(ph.op_arrow(), script_context_table);
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_130b(
@@ -619,7 +619,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
         let mut ph = Isolate::NewPersistentHandles(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let mut persistent_native_context = PersistentHandles::NewHandle_NativeContext(ph.op_arrow(), native_context);
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_863d(

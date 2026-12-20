@@ -322,11 +322,11 @@ impl OptimizedCompilationInfo {
     ) -> i32 {
         let id = vector_InlinedFunctionHolder::size(&raw const (*this).inlined_functions_) as i32;
         {
-            let mut t_1 = rt::room!(OptimizedCompilationInfo_InlinedFunctionHolder);
-            OptimizedCompilationInfo_InlinedFunctionHolder::ctor(&raw mut t_1, inlined_function, inlined_bytecode, pos);
+            rt::local!(t_1, OptimizedCompilationInfo_InlinedFunctionHolder);
+            OptimizedCompilationInfo_InlinedFunctionHolder::ctor(t_1, inlined_function, inlined_bytecode, pos);
             vector_InlinedFunctionHolder::__Cr_push_back_InlinedFunctionHolder_ref_bbe8b(
                 &raw mut (*this).inlined_functions_,
-                &raw mut t_1,
+                t_1,
             );
         }
         id

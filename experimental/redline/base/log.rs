@@ -68,18 +68,18 @@ pub unsafe fn LogV(level_: LogLevel, component: *const i8, format: *const i8, ar
     if level_ < __atomic_base_i32_0::load(&raw const (*g_log_level.p()).base.base, memory_order_relaxed) {
         return;
     }
-    let mut message = rt::room!(string);
-    StringPrintfV(&raw mut message, format, args);
-    let _message = rt::guard(&raw mut message);
-    rt::large!(timestamp, [i8; 32]);
+    rt::local!(message, string);
+    StringPrintfV(message, format, args);
+    let _message = rt::guard(message);
+    rt::local!(timestamp, [i8; 32]);
     FormatTimestamp(timestamp as *mut i8, size_of::<[i8; 32]>());
-    let mut guard = rt::room!(scoped_lock_mutex);
-    scoped_lock_mutex::ctor(&raw mut guard, LogMutex());
-    let _guard = rt::guard(&raw mut guard);
+    rt::local!(guard, scoped_lock_mutex);
+    scoped_lock_mutex::ctor(guard, LogMutex());
+    let _guard = rt::guard(guard);
     rt::fprintf(
         *stderr.p(),
         c"[%s %s] [%s] %s\n".as_ptr(),
-        rt::va!(timestamp as *mut i8, LevelTag(level_), component, string::c_str(&raw const message)),
+        rt::va!(timestamp as *mut i8, LevelTag(level_), component, string::c_str(message)),
     );
     fflush(*stderr.p());
 }
@@ -93,14 +93,14 @@ pub unsafe fn Log(level_: LogLevel, component: *const i8, format: *const i8, va_
 pub unsafe fn Fatal(format: *const i8, va_: rt::Varargs) -> ! {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    let mut message = rt::room!(string);
-    StringPrintfV(&raw mut message, format, &raw mut args as *mut __va_list_tag);
-    let _message = rt::guard(&raw mut message);
+    rt::local!(message, string);
+    StringPrintfV(message, format, &raw mut args as *mut __va_list_tag);
+    let _message = rt::guard(message);
     {
-        let mut guard = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut guard, LogMutex());
-        let _guard = rt::guard(&raw mut guard);
-        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(string::c_str(&raw const message)));
+        rt::local!(guard, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(guard, LogMutex());
+        let _guard = rt::guard(guard);
+        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(string::c_str(message)));
         fflush(*stderr.p());
     }
     abort()
@@ -109,7 +109,7 @@ pub unsafe fn Fatal(format: *const i8, va_: rt::Varargs) -> ! {
 pub unsafe fn StringPrintfV(ret: *mut string, format: *const i8, args: *mut __va_list_tag) {
     let mut copy = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut copy as *mut rt::VaList, args as *mut rt::VaList);
-    rt::large!(stack_buffer, [i8; 512]);
+    rt::local!(stack_buffer, [i8; 512]);
     let needed =
         vsnprintf(stack_buffer as *mut i8, size_of::<[i8; 512]>(), format, &raw mut copy as *mut __va_list_tag);
     if needed < 0 {

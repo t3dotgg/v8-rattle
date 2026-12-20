@@ -2780,7 +2780,7 @@ impl SmallMap_bc8d {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_bc8d_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_bc8d_ConvertToRealMap_Storage);
         SmallMap_bc8d_ConvertToRealMap_Storage::ctor(temp);
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
@@ -2817,7 +2817,7 @@ impl SmallMap_abde {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_abde_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_abde_ConvertToRealMap_Storage);
         SmallMap_abde_ConvertToRealMap_Storage::ctor(temp);
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
@@ -2844,7 +2844,7 @@ impl SmallMap_6129 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_6129_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_6129_ConvertToRealMap_Storage);
         SmallMap_6129_ConvertToRealMap_Storage::ctor(temp);
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
@@ -2925,7 +2925,7 @@ impl SmallMap_e939 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_e939_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_e939_ConvertToRealMap_Storage);
         SmallMap_e939_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {
@@ -2953,7 +2953,7 @@ impl SmallMap_c691 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_c691_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_c691_ConvertToRealMap_Storage);
         SmallMap_c691_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {
@@ -2981,7 +2981,7 @@ impl SmallMap_efe5 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_efe5_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_efe5_ConvertToRealMap_Storage);
         SmallMap_efe5_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {
@@ -3009,7 +3009,7 @@ impl SmallMap_aef9 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_aef9_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_aef9_ConvertToRealMap_Storage);
         SmallMap_aef9_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {
@@ -3031,7 +3031,7 @@ impl SmallMap_b8ea {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_b8ea_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_b8ea_ConvertToRealMap_Storage);
         SmallMap_b8ea_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {
@@ -3059,7 +3059,7 @@ impl SmallMap_4241 {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |kArraySize|
         // elements, only to move construct over them in the initial loop.
-        rt::large!(temp, SmallMap_4241_ConvertToRealMap_Storage);
+        rt::local!(temp, SmallMap_4241_ConvertToRealMap_Storage);
         SmallMap_4241_ConvertToRealMap_Storage::ctor(temp);
         // Move the current elements into a temporary array.
         for i in 0..16usize {

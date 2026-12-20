@@ -5,6 +5,7 @@ use crate::src::builtins::builtins::{Builtin, Builtins, Builtins_Kind, CppBuilti
 use crate::src::codegen::interface_descriptors::CallDescriptors_Key;
 use crate::src::common::globals;
 use crate::src::execution::isolate::Isolate;
+use crate::src::interpreter::bytecodes::Bytecode;
 
 struct Metadata {
     /// Its function's name in C++, if it has one: "Builtin_ArrayAt". It ends with a zero, for C++.
@@ -89,9 +90,10 @@ pub unsafe fn Descriptor(builtin: Builtin) -> CallDescriptors_Key {
     }
 }
 
-pub unsafe fn BytecodeOf(builtin: Builtin) -> u8 {
+pub unsafe fn BytecodeOf(builtin: Builtin) -> Bytecode {
     match metadata(builtin).data {
-        Data::Handler(bytecode, _) => bytecode,
+        // `Bytecode` is an enum with `cpp2rt --style enums`, and without it another name of this number.
+        Data::Handler(bytecode, _) => std::mem::transmute(bytecode),
         _ => unreachable!(),
     }
 }

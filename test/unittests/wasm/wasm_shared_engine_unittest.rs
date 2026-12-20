@@ -97,7 +97,7 @@ impl NewIsolateScope {
             ),
             zone_: unique_ptr_Zone::new_default_delete_Zone_0(),
         };
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = this.array_buffer_allocator_.get();
@@ -146,12 +146,12 @@ impl NewIsolateScope {
 
     #[inline]
     pub unsafe fn CompileAndInstantiate(this: *mut Self, buffer: *mut ZoneBuffer) -> DirectHandle_WasmInstanceObject {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, Self::isolate(this), c"CompileAndInstantiate".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, Self::isolate(this), c"CompileAndInstantiate".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance = CompileAndInstantiateForTesting(
             Self::isolate(this),
-            &raw mut thrower,
+            thrower,
             VectorOf_ZoneBuffer_ref(buffer).to_Vector_const_u8_u8(),
         );
         instance.ToHandleChecked()
@@ -169,13 +169,13 @@ impl NewIsolateScope {
             shared_ptr_NativeModule::__Cr_new_shared_ptr_NativeModule_ref_dcb54(shared_module),
             string_view::__Cr_new_41bb1(),
         );
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, Self::isolate(this), c"ImportInstance".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, Self::isolate(this), c"ImportInstance".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             Self::isolate(this),
-            &raw mut thrower,
+            thrower,
             module_object,
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
@@ -764,9 +764,9 @@ pub static WasmSharedEngineTest_RunThreadedBuildingSync_Test_VTABLE: rt::Const<(
 
 impl WasmSharedEngineTest_RunThreadedBuildingSync_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(thread1, ThreadWithNewIsolate);
+        rt::local!(thread1, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_dd7c2);
+            rt::temp!(t_1, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_34b07(
                 t_1.p(),
                 WasmSharedEngineTest_RunThreadedBuildingSync_Test_TestBody_Lambda_218 { _empty: 0 },
@@ -774,9 +774,9 @@ impl WasmSharedEngineTest_RunThreadedBuildingSync_Test {
             ThreadWithNewIsolate::ctor(thread1, t_1.live());
         }
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, ThreadWithNewIsolate);
+        rt::local!(thread2, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_dd7c2);
+            rt::temp!(t_2, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_afba5(
                 t_2.p(),
                 WasmSharedEngineTest_RunThreadedBuildingSync_Test_TestBody_Lambda_225 { _empty: 0 },
@@ -921,9 +921,9 @@ pub static WasmSharedEngineTest_RunThreadedBuildingAsync_Test_VTABLE: rt::Const<
 
 impl WasmSharedEngineTest_RunThreadedBuildingAsync_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(thread1, ThreadWithNewIsolate);
+        rt::local!(thread1, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_dd7c2);
+            rt::temp!(t_1, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_efca2(
                 t_1.p(),
                 WasmSharedEngineTest_RunThreadedBuildingAsync_Test_TestBody_Lambda_239 { _empty: 0 },
@@ -931,9 +931,9 @@ impl WasmSharedEngineTest_RunThreadedBuildingAsync_Test {
             ThreadWithNewIsolate::ctor(thread1, t_1.live());
         }
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, ThreadWithNewIsolate);
+        rt::local!(thread2, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_dd7c2);
+            rt::temp!(t_2, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_ce494(
                 t_2.p(),
                 WasmSharedEngineTest_RunThreadedBuildingAsync_Test_TestBody_Lambda_246 { _empty: 0 },
@@ -1092,9 +1092,9 @@ impl WasmSharedEngineTest_RunThreadedExecution_Test {
                 &mut rt::scoped(NewIsolateScope::ExportInstance(&raw mut isolate, instance)).0,
             );
         }
-        rt::large!(thread1, ThreadWithNewIsolate);
+        rt::local!(thread1, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_dd7c2);
+            rt::temp!(t_1, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_ededd(
                 t_1.p(),
                 WasmSharedEngineTest_RunThreadedExecution_Test_TestBody_Lambda_269 {
@@ -1104,9 +1104,9 @@ impl WasmSharedEngineTest_RunThreadedExecution_Test {
             ThreadWithNewIsolate::ctor(thread1, t_1.live());
         }
         let _thread1 = rt::guard(thread1);
-        rt::large!(thread2, ThreadWithNewIsolate);
+        rt::local!(thread2, ThreadWithNewIsolate);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_dd7c2);
+            rt::temp!(t_2, __Cr_function_fn_dd7c2);
             __Cr_function_fn_dd7c2::__Cr_ctor_Lambda_void_Lambda_647_ccf7e(
                 t_2.p(),
                 WasmSharedEngineTest_RunThreadedExecution_Test_TestBody_Lambda_274 {
@@ -1311,12 +1311,12 @@ impl WasmSharedEngineTest_RunThreadedTierUp_Test {
             );
         }
         let kNumberOfThreads: i32 = 5;
-        let mut threads = rt::room!(list_ThreadWithNewIsolate);
-        list_ThreadWithNewIsolate::ctor(&raw mut threads);
-        let _threads = rt::guard(&raw mut threads);
+        rt::local!(threads, list_ThreadWithNewIsolate);
+        list_ThreadWithNewIsolate::ctor(threads);
+        let _threads = rt::guard(threads);
         for _ in 0..kNumberOfThreads {
             list_ThreadWithNewIsolate::__Cr_emplace_back_Lambda_Lambda_ref_1357_9582a(
-                &raw mut threads,
+                threads,
                 &mut rt::scoped(WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_298 {
                     module: shared_ptr_NativeModule::__Cr_new_shared_ptr_NativeModule_ref_dcb54(module),
                 })
@@ -1324,21 +1324,21 @@ impl WasmSharedEngineTest_RunThreadedTierUp_Test {
             );
         }
         list_ThreadWithNewIsolate::__Cr_emplace_back_Lambda_Lambda_ref_1357_7e942(
-            &raw mut threads,
+            threads,
             &mut rt::scoped(WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_308 {
                 module: shared_ptr_NativeModule::__Cr_new_shared_ptr_NativeModule_ref_dcb54(module),
             })
             .0,
         );
-        let mut begin_1 = list_ThreadWithNewIsolate::begin(&raw mut threads);
-        let end_1 = list_ThreadWithNewIsolate::end(&raw mut threads);
+        let mut begin_1 = list_ThreadWithNewIsolate::begin(threads);
+        let end_1 = list_ThreadWithNewIsolate::end(threads);
         while op_ne___list_iterator_ThreadWithNewIsolate_void_ptr_ref(begin_1, end_1) {
             let thread: *mut ThreadWithNewIsolate = begin_1.op_deref();
             rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
             __list_iterator_ThreadWithNewIsolate_void_ptr::op_inc(&raw mut begin_1);
         }
-        let mut begin_2 = list_ThreadWithNewIsolate::begin(&raw mut threads);
-        let end_2 = list_ThreadWithNewIsolate::end(&raw mut threads);
+        let mut begin_2 = list_ThreadWithNewIsolate::begin(threads);
+        let end_2 = list_ThreadWithNewIsolate::end(threads);
         while op_ne___list_iterator_ThreadWithNewIsolate_void_ptr_ref(begin_2, end_2) {
             let thread: *mut ThreadWithNewIsolate = begin_2.op_deref();
             Thread::Join(thread as *mut Thread);

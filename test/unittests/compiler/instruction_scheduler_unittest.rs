@@ -190,7 +190,7 @@ impl InstructionSchedulerTest_DeoptInMiddleOfBasicBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(tester, InstructionSchedulerTester);
+        rt::local!(tester, InstructionSchedulerTester);
         InstructionSchedulerTester::ctor(
             tester,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

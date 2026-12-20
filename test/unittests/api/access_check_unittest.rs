@@ -127,9 +127,9 @@ impl AccessCheckTest {
     pub unsafe fn CheckCanRunScriptInContext(this: *mut Self, context: Local_Context) {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         *g_expect_interceptor_call.p() = false;
         *g_cross_context_int.p() = 0;
         // Running script in this context should work.
@@ -179,37 +179,37 @@ impl AccessCheckTest {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"other".as_ptr())),
             Local_Value::new_Object(accessed_object),
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, accessing_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, accessing_context);
+        let _context_scope = rt::guard(context_scope);
         *g_expect_interceptor_call.p() = false;
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(Object::SetNativeDataProperty(Local_Object::op_arrow(&raw const accessed_object), accessing_context, Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"foo".as_ptr())), AccessCheckTest_CheckCrossContextAccess_Lambda_53::to_fn(&AccessCheckTest_CheckCrossContextAccess_Lambda_53 { _empty: 0 }), None, Local_Data::new(), None_, side_effect_type::kHasSideEffect, side_effect_type::kHasSideEffect).IsNothing(), V8_Fatal, c"accessed_object ->SetNativeDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             rt::check!(Object::SetLazyDataProperty(Local_Object::op_arrow(&raw const accessed_object), accessing_context, Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"foo".as_ptr())), AccessCheckTest_CheckCrossContextAccess_Lambda_64::to_fn(&AccessCheckTest_CheckCrossContextAccess_Lambda_64 { _empty: 0 }), Local_Data::new(), None_, side_effect_type::kHasSideEffect, side_effect_type::kHasSideEffect).IsNothing(), V8_Fatal, c"accessed_object ->SetLazyDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_3 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_3 = rt::guard(try_catch);
             rt::check!(Object::CreateDataProperty_Local_Name(Local_Object::op_arrow(&raw const accessed_object), accessing_context, Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"foo".as_ptr())), Local_Value::new_Integer(Integer::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 42))).IsNothing(), V8_Fatal, c"accessed_object ->CreateDataProperty(accessing_context, NewString(\"foo\"), v8::Integer::New(isolate(), 42)) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         *g_expect_interceptor_call.p() = true;
         *g_cross_context_int.p() = 23;
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_4 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_4 = rt::guard(try_catch);
             rt::check!(
                 v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other.foo".as_ptr()).IsEmpty(),
                 V8_Fatal,
@@ -217,9 +217,9 @@ impl AccessCheckTest {
             );
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_5 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_5 = rt::guard(try_catch);
             rt::check!(
                 v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other[23]".as_ptr()).IsEmpty(),
                 V8_Fatal,
@@ -408,17 +408,17 @@ impl AccessCheckTest {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"other".as_ptr())),
             Local_Value::new_Object(accessed_object),
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, accessing_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, accessing_context);
+        let _context_scope = rt::guard(context_scope);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other.should_throw".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             rt::check!(
-                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
                 V8_Fatal,
                 c"try_catch.Exception()->IsString()"
             );
@@ -429,20 +429,20 @@ impl AccessCheckTest {
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(&raw const try_catch)
+                    TryCatch::Exception(try_catch)
                 )),
                 V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other.should_throw = 8".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             rt::check!(
-                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
                 V8_Fatal,
                 c"try_catch.Exception()->IsString()"
             );
@@ -453,20 +453,20 @@ impl AccessCheckTest {
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(&raw const try_catch)
+                    TryCatch::Exception(try_catch)
                 )),
                 V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_3 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_3 = rt::guard(try_catch);
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other[42]".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             rt::check!(
-                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
                 V8_Fatal,
                 c"try_catch.Exception()->IsString()"
             );
@@ -477,20 +477,20 @@ impl AccessCheckTest {
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(&raw const try_catch)
+                    TryCatch::Exception(try_catch)
                 )),
                 V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_4 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_4 = rt::guard(try_catch);
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"this.other[42] = 8".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             rt::check!(
-                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+                Value::IsString(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
                 V8_Fatal,
                 c"try_catch.Exception()->IsString()"
             );
@@ -501,7 +501,7 @@ impl AccessCheckTest {
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(&raw const try_catch)
+                    TryCatch::Exception(try_catch)
                 )),
                 V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
@@ -671,9 +671,9 @@ impl AccessCheckTest_GetOwnPropertyDescriptor_Test {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"other".as_ptr())),
             Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const target_context))),
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, accessing_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, accessing_context);
+        let _context_scope = rt::guard(context_scope);
         let no_access_str = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"no access".as_ptr());
         let mut result = Local_Value::new();
         result = MaybeLocal_Value::ToLocalChecked(&mut CompileRun(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .get.call(other);} catch(e) {  m = e.message;};m".as_ptr()));
@@ -953,9 +953,9 @@ impl AccessRegressionTest {
         context: Local_Context,
         script: *const i8,
     ) -> DirectHandle_JSFunction {
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let getter = MaybeLocal_Value::ToLocalChecked(&mut CompileRun(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             script,
@@ -1530,9 +1530,9 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
         // Force instantiation of the JSFunction for the getter and setter
         // of {object.property} by setting a break point on {object.breakfn}
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context1);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context1);
+            let _context_scope = rt::guard(context_scope);
             let iso = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)
                 as *mut crate::src::execution::isolate::Isolate;
             let break_fn = AccessRegressionTest::RetrieveFunctionFrom(
@@ -2344,13 +2344,13 @@ impl AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"other".as_ptr())),
             Local_Value::new_Object(accessed_object),
         ));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, accessing_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, accessing_context);
+        let _context_scope = rt::guard(context_scope);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher_IsInt32MatcherP_i32::call_Local_Value(
@@ -2377,7 +2377,7 @@ impl AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test {
                     }
                 }
             }
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
     }
 }

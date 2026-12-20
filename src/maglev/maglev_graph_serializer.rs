@@ -105,20 +105,20 @@ pub unsafe fn GetMaglevVisualizerLogFileName(
     suffix: *const i8,
 ) -> unique_ptr_i8_array {
     let mut filename = array_i8_256 { __elems_: [0; 256] };
-    let mut debug_name = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut debug_name, MaglevCompilationInfo::function_name(info));
-    let _debug_name = rt::guard(&raw mut debug_name);
+    rt::local!(debug_name, string);
+    string::__Cr_ctor_string_ref_366d5(debug_name, MaglevCompilationInfo::function_name(info));
+    let _debug_name = rt::guard(debug_name);
     let file_prefix: *const i8 = if MaglevCompilationInfo::is_turbolev(info) {
         (*v8_flags.p()).trace_turbo_file_prefix.value()
     } else {
         (*v8_flags.p()).trace_maglev_file_prefix.value()
     };
     let optimization_id = MaglevCompilationInfo::optimization_id(info);
-    if string::length(&raw const debug_name) > 0 {
+    if string::length(debug_name) > 0 {
         SNPrintF(
             span_i8::new_i8_256(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
-            rt::va!(file_prefix, string::c_str(&raw const debug_name), optimization_id),
+            rt::va!(file_prefix, string::c_str(debug_name), optimization_id),
         );
     } else {
         SNPrintF(span_i8::new_i8_256(&raw mut filename), c"%s-none-%i".as_ptr(), rt::va!(file_prefix, optimization_id));
@@ -144,7 +144,7 @@ pub unsafe fn GetMaglevVisualizerLogFileName(
         &(b':' as i8),
         &(b'-' as i8),
     );
-    rt::large!(base_dir, array_i8_256);
+    rt::local!(base_dir, array_i8_256);
     if !optional_base_dir.is_null() {
         SNPrintF(
             span_i8::new_i8_256(base_dir),
@@ -154,7 +154,7 @@ pub unsafe fn GetMaglevVisualizerLogFileName(
     } else {
         *array_i8_256::op_index(base_dir, 0) = 0;
     }
-    rt::large!(full_filename, array_i8_256);
+    rt::local!(full_filename, array_i8_256);
     if phase.is_null() {
         SNPrintF(
             span_i8::new_i8_256(full_filename),
@@ -1302,17 +1302,14 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
         true,
     );
     let inlined: *const ZoneVector_InlinedFunctionHolder = Graph::inlined_functions(graph);
-    let mut id_assigner = rt::room!(SourceIdAssigner);
-    SourceIdAssigner::ctor(
-        &raw mut id_assigner,
-        ZoneVector_InlinedFunctionHolder::size(Graph::inlined_functions(graph)),
-    );
-    let _id_assigner = rt::guard(&raw mut id_assigner);
+    rt::local!(id_assigner, SourceIdAssigner);
+    SourceIdAssigner::ctor(id_assigner, ZoneVector_InlinedFunctionHolder::size(Graph::inlined_functions(graph)));
+    let _id_assigner = rt::guard(id_assigner);
     let mut id: u32 = 0;
     while (id as usize) < ZoneVector_InlinedFunctionHolder::size(inlined) {
         op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         let shared = (*ZoneVector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info;
-        let source_id = SourceIdAssigner::GetIdFor(&raw mut id_assigner, shared);
+        let source_id = SourceIdAssigner::GetIdFor(id_assigner, shared);
         {
             rt::temp!(t_2, unique_ptr_i8_array);
             rt::temp!(t_1, string);
@@ -1369,7 +1366,7 @@ pub unsafe fn JsonPrintBytecodeSource(
     BytecodeArray::PrintJson(bytecode_array.op_arrow().op_arrow().op_arrow(), os);
     op_shl_char_traits_i8_i8_ptr(os, c", \"feedbackVector\": \"".as_ptr());
     if !feedback_vector.base.is_null() {
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
         Print_1_usize_ostream_ref(feedback_vector.base.base, (stream as *mut u8).add(16) as *mut ostream);
@@ -1405,17 +1402,14 @@ pub unsafe fn JsonPrintAllBytecodeSources(
         JSFunction::feedback_vector(MaglevCompilationInfo::toplevel_function(info).op_arrow().op_arrow());
     JsonPrintBytecodeSource(os, -1, MaglevCompilationInfo::function_name(info), bytecode_array, feedback_vector);
     let inlined: *const ZoneVector_InlinedFunctionHolder = Graph::inlined_functions(graph);
-    let mut id_assigner = rt::room!(SourceIdAssigner);
-    SourceIdAssigner::ctor(
-        &raw mut id_assigner,
-        ZoneVector_InlinedFunctionHolder::size(Graph::inlined_functions(graph)),
-    );
-    let _id_assigner = rt::guard(&raw mut id_assigner);
+    rt::local!(id_assigner, SourceIdAssigner);
+    SourceIdAssigner::ctor(id_assigner, ZoneVector_InlinedFunctionHolder::size(Graph::inlined_functions(graph)));
+    let _id_assigner = rt::guard(id_assigner);
     let mut id: u32 = 0;
     while (id as usize) < ZoneVector_InlinedFunctionHolder::size(inlined) {
         let shared = (*ZoneVector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info;
         op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-        let source_id = SourceIdAssigner::GetIdFor(&raw mut id_assigner, shared);
+        let source_id = SourceIdAssigner::GetIdFor(id_assigner, shared);
         {
             rt::temp!(t_2, unique_ptr_i8_array);
             rt::temp!(t_1, string);
@@ -1473,7 +1467,7 @@ pub unsafe fn JsonPrintFunctionSource(
         let source_name = Script::name(script.op_arrow().op_arrow().op_arrow());
         op_shl_char_traits_i8_i8_ptr(os, c", \"sourceName\": \"".as_ptr());
         if IsString(source_name) {
-            rt::large!(escaped_name, ostringstream);
+            rt::local!(escaped_name, ostringstream);
             ostringstream::ctor(escaped_name);
             let _escaped_name = rt::guard(escaped_name);
             op_shl_char_traits_i8_i8_ptr(
@@ -1572,7 +1566,7 @@ impl MaglevJsonFile {
 }
 
 pub unsafe fn op_shl(os: *mut ostream, ad: *const MaglevGraphAsJSON) -> *mut ostream {
-    rt::large!(writer, JSONMaglevGraphWriter);
+    rt::local!(writer, JSONMaglevGraphWriter);
     JSONMaglevGraphWriter::ctor(writer, os, (*ad).graph);
     let _writer = rt::guard(writer);
     JSONMaglevGraphWriter::Print(writer);
@@ -1581,7 +1575,7 @@ pub unsafe fn op_shl(os: *mut ostream, ad: *const MaglevGraphAsJSON) -> *mut ost
 
 pub unsafe fn PrintMaglevGraphAsJSON(info: *mut MaglevCompilationInfo, graph: *mut Graph, phase: MaglevPhase) {
     if MaglevCompilationInfo::trace_json_enabled(info) {
-        rt::large!(json_of, MaglevJsonFile);
+        rt::local!(json_of, MaglevJsonFile);
         MaglevJsonFile::ctor(json_of, info, ios_base::app);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -1611,7 +1605,7 @@ pub unsafe fn FinalizeMaglevLogging(
     if !MaglevCompilationInfo::trace_json_enabled(info) {
         return;
     }
-    rt::large!(json_of, MaglevJsonFile);
+    rt::local!(json_of, MaglevJsonFile);
     MaglevJsonFile::ctor(json_of, info, ios_base::app);
     let _json_of = rt::guard(json_of);
     // Write disassembly

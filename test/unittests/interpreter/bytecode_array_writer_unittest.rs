@@ -140,7 +140,7 @@ impl BytecodeArrayWriterUnittest {
         operand0: u32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor(node, bytecode, operand0, info);
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
@@ -152,7 +152,7 @@ impl BytecodeArrayWriterUnittest {
         operand1: u32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_BytecodeSourceInfo(node, bytecode, operand0, operand1, info);
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
@@ -165,7 +165,7 @@ impl BytecodeArrayWriterUnittest {
         operand2: u32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(node, bytecode, operand0, operand1, operand2, info);
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
@@ -179,7 +179,7 @@ impl BytecodeArrayWriterUnittest {
         operand3: u32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             node, bytecode, operand0, operand1, operand2, operand3, info,
         );
@@ -187,7 +187,7 @@ impl BytecodeArrayWriterUnittest {
     }
 
     pub unsafe fn WriteJump(this: *mut Self, bytecode: Bytecode, label: *mut BytecodeLabel, info: BytecodeSourceInfo) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor(node, bytecode, 0, info);
         BytecodeArrayWriter::WriteJump(Self::writer(this), node, label);
     }
@@ -200,7 +200,7 @@ impl BytecodeArrayWriterUnittest {
         operand2: u32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(node, bytecode, 0, operand1, operand2, info);
         BytecodeArrayWriter::WriteJump(Self::writer(this), node, label);
     }
@@ -213,7 +213,7 @@ impl BytecodeArrayWriterUnittest {
         feedback_index: i32,
         info: BytecodeSourceInfo,
     ) {
-        rt::large!(node, BytecodeNode);
+        rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(
             node,
             bytecode,
@@ -359,9 +359,9 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
         let mut expected_positions: [PositionTableEntry; 2] =
             [PositionTableEntry::new_i32(0, 55, true, true), PositionTableEntry::new_i32(8, 70, true, true)];
-        let mut source_iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_iterator,
+            source_iterator,
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
@@ -369,25 +369,23 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 2]>() {
             let expected: *const PositionTableEntry = (&raw mut expected_positions as *mut PositionTableEntry).add(i);
-            let _cmp = CmpEQImpl_i32_i32(
-                SourcePositionTableIterator::code_offset(&raw const source_iterator),
-                (*expected).code_offset,
-            );
+            let _cmp =
+                CmpEQImpl_i32_i32(SourcePositionTableIterator::code_offset(source_iterator), (*expected).code_offset);
             rt::check!(_cmp, V8_Fatal, c"source_iterator.code_offset() == expected.code_offset");
             let _cmp = CmpEQImpl_i32_isize(
-                SourcePositionTableIterator::source_position(&raw const source_iterator).ScriptOffset(),
+                SourcePositionTableIterator::source_position(source_iterator).ScriptOffset(),
                 (*expected).source_position,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.source_position().ScriptOffset() == expected.source_position");
             let _cmp = CmpEQImpl_bool_bool(
-                SourcePositionTableIterator::is_statement(&raw const source_iterator),
+                SourcePositionTableIterator::is_statement(source_iterator),
                 (*expected).is_statement,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
-            SourcePositionTableIterator::Advance(&raw mut source_iterator);
+            SourcePositionTableIterator::Advance(source_iterator);
             i = i.wrapping_add(1);
         }
-        rt::check!(SourcePositionTableIterator::done(&raw const source_iterator), V8_Fatal, c"source_iterator.done()");
+        rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
 }
 
@@ -694,9 +692,9 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
-        let mut source_iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_iterator,
+            source_iterator,
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
@@ -707,25 +705,23 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
                 (BytecodeArrayWriterUnittest_ComplexExample_Test_TestBody_expected_positions.p()
                     as *const PositionTableEntry)
                     .add(i);
-            let _cmp = CmpEQImpl_i32_i32(
-                SourcePositionTableIterator::code_offset(&raw const source_iterator),
-                (*expected).code_offset,
-            );
+            let _cmp =
+                CmpEQImpl_i32_i32(SourcePositionTableIterator::code_offset(source_iterator), (*expected).code_offset);
             rt::check!(_cmp, V8_Fatal, c"source_iterator.code_offset() == expected.code_offset");
             let _cmp = CmpEQImpl_i32_isize(
-                SourcePositionTableIterator::source_position(&raw const source_iterator).ScriptOffset(),
+                SourcePositionTableIterator::source_position(source_iterator).ScriptOffset(),
                 (*expected).source_position,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.source_position().ScriptOffset() == expected.source_position");
             let _cmp = CmpEQImpl_bool_bool(
-                SourcePositionTableIterator::is_statement(&raw const source_iterator),
+                SourcePositionTableIterator::is_statement(source_iterator),
                 (*expected).is_statement,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
-            SourcePositionTableIterator::Advance(&raw mut source_iterator);
+            SourcePositionTableIterator::Advance(source_iterator);
             i = i.wrapping_add(1);
         }
-        rt::check!(SourcePositionTableIterator::done(&raw const source_iterator), V8_Fatal, c"source_iterator.done()");
+        rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
 }
 
@@ -973,9 +969,9 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
-        let mut source_iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_iterator,
+            source_iterator,
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
@@ -986,25 +982,23 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
                 (BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_TestBody_expected_positions.p()
                     as *const PositionTableEntry)
                     .add(i);
-            let _cmp = CmpEQImpl_i32_i32(
-                SourcePositionTableIterator::code_offset(&raw const source_iterator),
-                (*expected).code_offset,
-            );
+            let _cmp =
+                CmpEQImpl_i32_i32(SourcePositionTableIterator::code_offset(source_iterator), (*expected).code_offset);
             rt::check!(_cmp, V8_Fatal, c"source_iterator.code_offset() == expected.code_offset");
             let _cmp = CmpEQImpl_i32_isize(
-                SourcePositionTableIterator::source_position(&raw const source_iterator).ScriptOffset(),
+                SourcePositionTableIterator::source_position(source_iterator).ScriptOffset(),
                 (*expected).source_position,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.source_position().ScriptOffset() == expected.source_position");
             let _cmp = CmpEQImpl_bool_bool(
-                SourcePositionTableIterator::is_statement(&raw const source_iterator),
+                SourcePositionTableIterator::is_statement(source_iterator),
                 (*expected).is_statement,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
-            SourcePositionTableIterator::Advance(&raw mut source_iterator);
+            SourcePositionTableIterator::Advance(source_iterator);
             i = i.wrapping_add(1);
         }
-        rt::check!(SourcePositionTableIterator::done(&raw const source_iterator), V8_Fatal, c"source_iterator.done()");
+        rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
 }
 
@@ -1281,9 +1275,9 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
-        let mut source_iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(source_iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut source_iterator,
+            source_iterator,
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
@@ -1294,25 +1288,23 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
                 (BytecodeArrayWriterUnittest_DeadcodeElimination_Test_TestBody_expected_positions.p()
                     as *const PositionTableEntry)
                     .add(i);
-            let _cmp = CmpEQImpl_i32_i32(
-                SourcePositionTableIterator::code_offset(&raw const source_iterator),
-                (*expected).code_offset,
-            );
+            let _cmp =
+                CmpEQImpl_i32_i32(SourcePositionTableIterator::code_offset(source_iterator), (*expected).code_offset);
             rt::check!(_cmp, V8_Fatal, c"source_iterator.code_offset() == expected.code_offset");
             let _cmp = CmpEQImpl_i32_isize(
-                SourcePositionTableIterator::source_position(&raw const source_iterator).ScriptOffset(),
+                SourcePositionTableIterator::source_position(source_iterator).ScriptOffset(),
                 (*expected).source_position,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.source_position().ScriptOffset() == expected.source_position");
             let _cmp = CmpEQImpl_bool_bool(
-                SourcePositionTableIterator::is_statement(&raw const source_iterator),
+                SourcePositionTableIterator::is_statement(source_iterator),
                 (*expected).is_statement,
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
-            SourcePositionTableIterator::Advance(&raw mut source_iterator);
+            SourcePositionTableIterator::Advance(source_iterator);
             i = i.wrapping_add(1);
         }
-        rt::check!(SourcePositionTableIterator::done(&raw const source_iterator), V8_Fatal, c"source_iterator.done()");
+        rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
 }
 
@@ -1443,14 +1435,14 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut builder = rt::room!(HandlerTableBuilder);
-        HandlerTableBuilder::ctor(&raw mut builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        let handler_id = HandlerTableBuilder::NewHandlerEntry(&raw mut builder);
-        HandlerTableBuilder::SetTryRegionStart(&raw mut builder, handler_id, 0);
-        HandlerTableBuilder::SetTryRegionEnd(&raw mut builder, handler_id, 10);
-        HandlerTableBuilder::SetHandlerTarget(&raw mut builder, handler_id, HandlerTable::kLazyDeopt as usize);
+        rt::local!(builder, HandlerTableBuilder);
+        HandlerTableBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let handler_id = HandlerTableBuilder::NewHandlerEntry(builder);
+        HandlerTableBuilder::SetTryRegionStart(builder, handler_id, 0);
+        HandlerTableBuilder::SetTryRegionEnd(builder, handler_id, 10);
+        HandlerTableBuilder::SetHandlerTarget(builder, handler_id, HandlerTable::kLazyDeopt as usize);
         let table = HandlerTableBuilder::ToHandlerTable_Isolate(
-            &raw mut builder,
+            builder,
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
         );
         let _cmp = CmpGTImpl_u32_u32(
@@ -1460,16 +1452,13 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"table->length().value() > 0u");
-        let mut invalid_builder = rt::room!(HandlerTableBuilder);
-        HandlerTableBuilder::ctor(
-            &raw mut invalid_builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let invalid_handler_id = HandlerTableBuilder::NewHandlerEntry(&raw mut invalid_builder);
-        HandlerTableBuilder::SetTryRegionStart(&raw mut invalid_builder, invalid_handler_id, 0);
-        HandlerTableBuilder::SetTryRegionEnd(&raw mut invalid_builder, invalid_handler_id, 10);
+        rt::local!(invalid_builder, HandlerTableBuilder);
+        HandlerTableBuilder::ctor(invalid_builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        let invalid_handler_id = HandlerTableBuilder::NewHandlerEntry(invalid_builder);
+        HandlerTableBuilder::SetTryRegionStart(invalid_builder, invalid_handler_id, 0);
+        HandlerTableBuilder::SetTryRegionEnd(invalid_builder, invalid_handler_id, 10);
         HandlerTableBuilder::SetHandlerTarget(
-            &raw mut invalid_builder,
+            invalid_builder,
             invalid_handler_id,
             HandlerTable::kLazyDeopt as usize + 1,
         );
@@ -1508,7 +1497,7 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 HandlerTableBuilder::ToHandlerTable_Isolate(
-                                    &raw mut invalid_builder,
+                                    invalid_builder,
                                     internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                                 );
                             }

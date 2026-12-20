@@ -838,7 +838,7 @@ use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_compact_set::{ZoneCompactSet_MapRef, ZoneCompactSet_MapRef_const_iterator, op_shl_MapRef};
 use crate::src::zone::zone_containers::ZoneVector_MapRef;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub const kNoVreg: i32 = -1;
 
@@ -1874,9 +1874,9 @@ impl MaybeUnparkForPrint {
 }
 
 pub unsafe fn PrintImpl_Abort(os: *mut ostream, node: *const Abort, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_TerminalControlNode_Abort::opcode(&raw const (*node).base.base.base));
     Abort::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -1892,9 +1892,9 @@ pub unsafe fn PrintImpl_AllocateElementsArray(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b9d8::opcode(node as *const NodeTMixin_b9d8));
     AllocateElementsArray::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -1911,9 +1911,9 @@ pub unsafe fn PrintImpl_AllocationBlock(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5c9c::opcode(node as *const NodeTMixin_5c9c));
     AllocationBlock::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -1930,9 +1930,9 @@ pub unsafe fn PrintImpl_ArgumentsElements(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_fa88::opcode(node as *const NodeTMixin_fa88));
     NodeTMixin_fa88::PrintParams(node as *const NodeTMixin_fa88, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -1949,9 +1949,9 @@ pub unsafe fn PrintImpl_ArgumentsLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bca3::opcode(&raw const (*node).base.base));
     NodeTMixin_bca3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -1968,9 +1968,9 @@ pub unsafe fn PrintImpl_AssertEscapeAnalysisElided(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_874e::opcode(&raw const (*node).base.base));
     NodeTMixin_874e::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -1986,9 +1986,9 @@ pub unsafe fn PrintImpl_AssertInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b68d::opcode(&raw const (*node).base.base));
     NodeTMixin_b68d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2004,9 +2004,9 @@ pub unsafe fn PrintImpl_AssertPeeled(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ac58::opcode(&raw const (*node).base.base));
     NodeTMixin_ac58::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2022,9 +2022,9 @@ pub unsafe fn PrintImpl_AssertRangeFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, maglev_NodeTMixin_1455_b1455::opcode(&raw const (*node).base.base));
     AssertRangeFloat64::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2040,9 +2040,9 @@ pub unsafe fn PrintImpl_AssertRangeInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c6f2::opcode(&raw const (*node).base.base));
     AssertRangeInt32::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2058,9 +2058,9 @@ pub unsafe fn PrintImpl_AssumeMap(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e1a5::opcode(&raw const (*node).base.base));
     NodeTMixin_e1a5::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2076,9 +2076,9 @@ pub unsafe fn PrintImpl_AssumeType(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_Node_AssumeType::opcode(node as *const NodeTMixin_Node_AssumeType));
     NodeTMixin_Node_AssumeType::PrintParams(node as *const NodeTMixin_Node_AssumeType, os);
     PrintInputs(os, &raw const (*node).base.base.base, has_regalloc_data);
@@ -2094,9 +2094,9 @@ pub unsafe fn PrintImpl_BigIntBinaryOperation(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b0ea::opcode(&raw const (*node).base.base));
     NodeTMixin_b0ea::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2113,9 +2113,9 @@ pub unsafe fn PrintImpl_BigIntCompare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_59cc::opcode(&raw const (*node).base.base));
     NodeTMixin_59cc::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2132,9 +2132,9 @@ pub unsafe fn PrintImpl_BigIntNegate(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d1a7::opcode(&raw const (*node).base.base));
     NodeTMixin_d1a7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2151,9 +2151,9 @@ pub unsafe fn PrintImpl_BranchIfFloat64Compare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_31ab::opcode(&raw const (*node).base.base.base));
     BranchIfFloat64Compare::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2171,9 +2171,9 @@ pub unsafe fn PrintImpl_BranchIfFloat64IsHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5972::opcode(&raw const (*node).base.base.base));
     NodeTMixin_5972::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2191,9 +2191,9 @@ pub unsafe fn PrintImpl_BranchIfFloat64IsUndefinedOrHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2651::opcode(&raw const (*node).base.base.base));
     NodeTMixin_2651::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2211,9 +2211,9 @@ pub unsafe fn PrintImpl_BranchIfFloat64ToBooleanTrue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e23e::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e23e::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2231,9 +2231,9 @@ pub unsafe fn PrintImpl_16ae(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1cc8::opcode(&raw const (*node).base.base.base));
     NodeTMixin_1cc8::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2251,9 +2251,9 @@ pub unsafe fn PrintImpl_BranchIfInt32BitwiseAndNonZero(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_62fa::opcode(&raw const (*node).base.base.base));
     BranchIfInt32BitwiseAndNonZero::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2271,9 +2271,9 @@ pub unsafe fn PrintImpl_BranchIfInt32Compare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_33f8::opcode(&raw const (*node).base.base.base));
     BranchIfInt32Compare::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2291,9 +2291,9 @@ pub unsafe fn PrintImpl_BranchIfInt32ToBooleanTrue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b97c::opcode(&raw const (*node).base.base.base));
     NodeTMixin_b97c::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2311,9 +2311,9 @@ pub unsafe fn PrintImpl_BranchIfIntPtrToBooleanTrue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e1ea::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e1ea::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2331,9 +2331,9 @@ pub unsafe fn PrintImpl_BranchIfJSReceiver(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_010a::opcode(&raw const (*node).base.base.base));
     NodeTMixin_010a::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2351,9 +2351,9 @@ pub unsafe fn PrintImpl_BranchIfReferenceEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_973b::opcode(&raw const (*node).base.base.base));
     NodeTMixin_973b::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2371,9 +2371,9 @@ pub unsafe fn PrintImpl_BranchIfRootConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0c8f::opcode(&raw const (*node).base.base.base));
     BranchIfRootConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2391,9 +2391,9 @@ pub unsafe fn PrintImpl_BranchIfSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_BranchControlNode_BranchIfSmi::opcode(&raw const (*node).base.base.base));
     NodeTMixin_BranchControlNode_BranchIfSmi::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2411,9 +2411,9 @@ pub unsafe fn PrintImpl_BranchIfToBooleanTrue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ca59::opcode(&raw const (*node).base.base.base));
     NodeTMixin_ca59::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2431,9 +2431,9 @@ pub unsafe fn PrintImpl_BranchIfTypedArrayBounds(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_10d5::opcode(&raw const (*node).base.base.base));
     NodeTMixin_10d5::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2451,9 +2451,9 @@ pub unsafe fn PrintImpl_BranchIfUint32Compare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4787::opcode(&raw const (*node).base.base.base));
     BranchIfUint32Compare::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2471,9 +2471,9 @@ pub unsafe fn PrintImpl_BranchIfUndefinedOrNull(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1dea::opcode(&raw const (*node).base.base.base));
     NodeTMixin_1dea::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2491,9 +2491,9 @@ pub unsafe fn PrintImpl_BranchIfUndetectable(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d75e::opcode(&raw const (*node).base.base.base));
     NodeTMixin_d75e::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -2511,9 +2511,9 @@ pub unsafe fn PrintImpl_BuiltinStringFromCharCode(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1a77::opcode(&raw const (*node).base.base));
     NodeTMixin_1a77::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2530,9 +2530,9 @@ pub unsafe fn PrintImpl_8b07(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_967e::opcode(&raw const (*node).base.base));
     BuiltinStringPrototypeCharCodeOrCodePointAt::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2544,9 +2544,9 @@ pub unsafe fn PrintImpl_8b07(
 }
 
 pub unsafe fn PrintImpl_Call(os: *mut ostream, node: *const Call, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(
         os,
         NodeTMixin_NodeTMixin_ValueNode_Call_Call::opcode(node as *const NodeTMixin_NodeTMixin_ValueNode_Call_Call),
@@ -2566,9 +2566,9 @@ pub unsafe fn PrintImpl_CallBuiltin(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_16ea::opcode(node as *const NodeTMixin_16ea));
     CallBuiltin::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2585,9 +2585,9 @@ pub unsafe fn PrintImpl_CallForwardVarargs(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a6f9::opcode(node as *const NodeTMixin_a6f9));
     CallForwardVarargs::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2604,9 +2604,9 @@ pub unsafe fn PrintImpl_CallKnownApiFunction(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a393::opcode(&raw const (*node).base.base));
     CallKnownApiFunction::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2623,9 +2623,9 @@ pub unsafe fn PrintImpl_CallKnownBuiltin(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7c52::opcode(node as *const NodeTMixin_7c52));
     CallKnownBuiltin::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2642,9 +2642,9 @@ pub unsafe fn PrintImpl_CallKnownJSFunction(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8185::opcode(node as *const NodeTMixin_8185));
     CallKnownJSFunction::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2661,9 +2661,9 @@ pub unsafe fn PrintImpl_CallRuntime(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bc03::opcode(node as *const NodeTMixin_bc03));
     CallRuntime::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2675,9 +2675,9 @@ pub unsafe fn PrintImpl_CallRuntime(
 }
 
 pub unsafe fn PrintImpl_CallSelf(os: *mut ostream, node: *const CallSelf, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_fa1b::opcode(node as *const NodeTMixin_fa1b));
     CallSelf::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -2694,9 +2694,9 @@ pub unsafe fn PrintImpl_CallWithArrayLike(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1ae3::opcode(&raw const (*node).base.base));
     NodeTMixin_1ae3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2713,9 +2713,9 @@ pub unsafe fn PrintImpl_CallWithSpread(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_70aa::opcode(&raw const (*node).base.base));
     NodeTMixin_70aa::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2732,9 +2732,9 @@ pub unsafe fn PrintImpl_ChangeFloat64ToHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4922::opcode(&raw const (*node).base.base));
     NodeTMixin_4922::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2751,9 +2751,9 @@ pub unsafe fn PrintImpl_ChangeInt32ToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1007::opcode(&raw const (*node).base.base));
     NodeTMixin_1007::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2770,9 +2770,9 @@ pub unsafe fn PrintImpl_ChangeInt32ToHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7de0::opcode(&raw const (*node).base.base));
     NodeTMixin_7de0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2789,9 +2789,9 @@ pub unsafe fn PrintImpl_ChangeIntPtrToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0faa::opcode(&raw const (*node).base.base));
     NodeTMixin_0faa::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2808,9 +2808,9 @@ pub unsafe fn PrintImpl_ChangeUint32ToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e095::opcode(&raw const (*node).base.base));
     NodeTMixin_e095::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2827,9 +2827,9 @@ pub unsafe fn PrintImpl_ChangeUint32ToHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7fd2::opcode(&raw const (*node).base.base));
     NodeTMixin_7fd2::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2846,9 +2846,9 @@ pub unsafe fn PrintImpl_CheckCacheIndicesNotCleared(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_82ea::opcode(&raw const (*node).base.base));
     NodeTMixin_82ea::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2864,9 +2864,9 @@ pub unsafe fn PrintImpl_CheckConstructResult(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c506::opcode(&raw const (*node).base.base));
     NodeTMixin_c506::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2883,9 +2883,9 @@ pub unsafe fn PrintImpl_CheckDerivedConstructResult(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cfc7::opcode(&raw const (*node).base.base));
     NodeTMixin_cfc7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -2902,9 +2902,9 @@ pub unsafe fn PrintImpl_CheckDetectableCallable(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6e74::opcode(&raw const (*node).base.base));
     NodeTMixin_6e74::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2920,9 +2920,9 @@ pub unsafe fn PrintImpl_CheckDynamicValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0f03::opcode(&raw const (*node).base.base));
     CheckDynamicValue::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2938,9 +2938,9 @@ pub unsafe fn PrintImpl_CheckFloat64IsSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ddc7::opcode(&raw const (*node).base.base));
     NodeTMixin_ddc7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2956,9 +2956,9 @@ pub unsafe fn PrintImpl_CheckFloat64SameValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1b3a::opcode(&raw const (*node).base.base));
     CheckFloat64SameValue::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2974,9 +2974,9 @@ pub unsafe fn PrintImpl_CheckHeapObject(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_12dd::opcode(&raw const (*node).base.base));
     NodeTMixin_12dd::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -2992,9 +2992,9 @@ pub unsafe fn PrintImpl_CheckHoleyFloat64IsSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_428c::opcode(&raw const (*node).base.base));
     NodeTMixin_428c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3010,9 +3010,9 @@ pub unsafe fn PrintImpl_12d7(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2d3e::opcode(&raw const (*node).base.base));
     NodeTMixin_2d3e::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3028,9 +3028,9 @@ pub unsafe fn PrintImpl_CheckHomomorphicMap(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a4aa::opcode(&raw const (*node).base.base));
     CheckHomomorphicMap::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3046,9 +3046,9 @@ pub unsafe fn PrintImpl_CheckInstanceType(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a6c1::opcode(&raw const (*node).base.base));
     CheckInstanceType::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3064,9 +3064,9 @@ pub unsafe fn PrintImpl_CheckInt32Condition(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_11b9::opcode(&raw const (*node).base.base));
     NodeTMixin_11b9::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3082,9 +3082,9 @@ pub unsafe fn PrintImpl_CheckInt32IsSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bd50::opcode(&raw const (*node).base.base));
     NodeTMixin_bd50::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3100,9 +3100,9 @@ pub unsafe fn PrintImpl_CheckIntPtrIsSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b841::opcode(&raw const (*node).base.base));
     NodeTMixin_b841::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3118,9 +3118,9 @@ pub unsafe fn PrintImpl_CheckJSDataViewBounds(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d122::opcode(&raw const (*node).base.base));
     NodeTMixin_d122::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3136,9 +3136,9 @@ pub unsafe fn PrintImpl_CheckJSReceiverOrNullOrUndefined(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_01ac::opcode(&raw const (*node).base.base));
     NodeTMixin_01ac::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3154,9 +3154,9 @@ pub unsafe fn PrintImpl_CheckMaglevType(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4ae2::opcode(&raw const (*node).base.base));
     CheckMaglevType::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3172,9 +3172,9 @@ pub unsafe fn PrintImpl_CheckMaps(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7b30::opcode(&raw const (*node).base.base));
     CheckMaps::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3190,9 +3190,9 @@ pub unsafe fn PrintImpl_CheckMapsWithAlreadyLoadedMap(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3b83::opcode(&raw const (*node).base.base));
     CheckMapsWithAlreadyLoadedMap::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3208,9 +3208,9 @@ pub unsafe fn PrintImpl_CheckMapsWithMigration(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e09c::opcode(&raw const (*node).base.base));
     CheckMapsWithMigration::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3226,9 +3226,9 @@ pub unsafe fn PrintImpl_CheckMapsWithMigrationAndDeopt(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9c4e::opcode(&raw const (*node).base.base));
     CheckMapsWithMigrationAndDeopt::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3244,9 +3244,9 @@ pub unsafe fn PrintImpl_CheckNotHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a9ac::opcode(&raw const (*node).base.base));
     NodeTMixin_a9ac::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3262,9 +3262,9 @@ pub unsafe fn PrintImpl_CheckNotUndefined(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1c09::opcode(&raw const (*node).base.base));
     NodeTMixin_1c09::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3280,9 +3280,9 @@ pub unsafe fn PrintImpl_CheckNumber(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_106f::opcode(&raw const (*node).base.base));
     NodeTMixin_106f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3293,9 +3293,9 @@ pub unsafe fn PrintImpl_CheckNumber(
 }
 
 pub unsafe fn PrintImpl_CheckSmi(os: *mut ostream, node: *const CheckSmi, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5f6b::opcode(&raw const (*node).base.base));
     NodeTMixin_5f6b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3311,9 +3311,9 @@ pub unsafe fn PrintImpl_CheckString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_fec1::opcode(&raw const (*node).base.base));
     NodeTMixin_fec1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3329,9 +3329,9 @@ pub unsafe fn PrintImpl_CheckStringOrOddball(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c7ea::opcode(&raw const (*node).base.base));
     NodeTMixin_c7ea::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3347,9 +3347,9 @@ pub unsafe fn PrintImpl_CheckStringOrStringWrapper(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_dde6::opcode(&raw const (*node).base.base));
     NodeTMixin_dde6::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3365,9 +3365,9 @@ pub unsafe fn PrintImpl_CheckSymbol(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b83e::opcode(&raw const (*node).base.base));
     NodeTMixin_b83e::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3383,9 +3383,9 @@ pub unsafe fn PrintImpl_CheckTypedArrayBounds(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0f9c::opcode(&raw const (*node).base.base));
     NodeTMixin_0f9c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3401,9 +3401,9 @@ pub unsafe fn PrintImpl_CheckTypedArrayValid(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5411::opcode(&raw const (*node).base.base));
     NodeTMixin_5411::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3419,9 +3419,9 @@ pub unsafe fn PrintImpl_CheckUint32IsSmi(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ef5c::opcode(&raw const (*node).base.base));
     NodeTMixin_ef5c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3437,9 +3437,9 @@ pub unsafe fn PrintImpl_CheckValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_aaed::opcode(&raw const (*node).base.base));
     CheckValue::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3455,9 +3455,9 @@ pub unsafe fn PrintImpl_CheckValueEqualsInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6138::opcode(&raw const (*node).base.base));
     CheckValueEqualsInt32::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3473,9 +3473,9 @@ pub unsafe fn PrintImpl_CheckValueEqualsString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_58d3::opcode(&raw const (*node).base.base));
     CheckValueEqualsString::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -3491,9 +3491,9 @@ pub unsafe fn PrintImpl_CheckedFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cccb::opcode(&raw const (*node).base.base));
     NodeTMixin_cccb::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3510,9 +3510,9 @@ pub unsafe fn PrintImpl_CheckedFloat64ToSmiSizedInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_df67::opcode(&raw const (*node).base.base));
     NodeTMixin_df67::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3529,9 +3529,9 @@ pub unsafe fn PrintImpl_CheckedFloat64ToUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e1d0::opcode(&raw const (*node).base.base));
     NodeTMixin_e1d0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3548,9 +3548,9 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cab2::opcode(&raw const (*node).base.base));
     NodeTMixin_cab2::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3567,9 +3567,9 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d0ba::opcode(&raw const (*node).base.base));
     NodeTMixin_d0ba::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3586,9 +3586,9 @@ pub unsafe fn PrintImpl_8305(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_59cd::opcode(&raw const (*node).base.base));
     NodeTMixin_59cd::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3605,9 +3605,9 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_90b7::opcode(&raw const (*node).base.base));
     NodeTMixin_90b7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3624,9 +3624,9 @@ pub unsafe fn PrintImpl_CheckedInt32ToUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9c46::opcode(&raw const (*node).base.base));
     NodeTMixin_9c46::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3643,9 +3643,9 @@ pub unsafe fn PrintImpl_CheckedIntPtrToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_69b3::opcode(&raw const (*node).base.base));
     NodeTMixin_69b3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3662,9 +3662,9 @@ pub unsafe fn PrintImpl_CheckedIntPtrToUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2906::opcode(&raw const (*node).base.base));
     NodeTMixin_2906::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3681,9 +3681,9 @@ pub unsafe fn PrintImpl_CheckedInternalizedString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a119::opcode(&raw const (*node).base.base));
     NodeTMixin_a119::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3700,9 +3700,9 @@ pub unsafe fn PrintImpl_CheckedNumberOrOddballToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c5d8::opcode(node as *const NodeTMixin_c5d8));
     NodeTMixin_c5d8::PrintParams(node as *const NodeTMixin_c5d8, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -3719,9 +3719,9 @@ pub unsafe fn PrintImpl_9477(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c602::opcode(node as *const NodeTMixin_c602));
     NodeTMixin_c602::PrintParams(node as *const NodeTMixin_c602, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -3738,9 +3738,9 @@ pub unsafe fn PrintImpl_51c7(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_edd3::opcode(&raw const (*node).base.base));
     NodeTMixin_edd3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3757,9 +3757,9 @@ pub unsafe fn PrintImpl_CheckedNumberToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_07f6::opcode(&raw const (*node).base.base));
     NodeTMixin_07f6::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3776,9 +3776,9 @@ pub unsafe fn PrintImpl_CheckedNumberToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bd79::opcode(&raw const (*node).base.base));
     NodeTMixin_bd79::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3795,9 +3795,9 @@ pub unsafe fn PrintImpl_CheckedObjectToIndex(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ba4d::opcode(&raw const (*node).base.base));
     NodeTMixin_ba4d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3814,9 +3814,9 @@ pub unsafe fn PrintImpl_CheckedSmiDecrement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_58ef::opcode(&raw const (*node).base.base));
     NodeTMixin_58ef::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3833,9 +3833,9 @@ pub unsafe fn PrintImpl_CheckedSmiIncrement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6fdc::opcode(&raw const (*node).base.base));
     NodeTMixin_6fdc::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3852,9 +3852,9 @@ pub unsafe fn PrintImpl_CheckedSmiSizedInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_25df::opcode(&raw const (*node).base.base));
     NodeTMixin_25df::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3871,9 +3871,9 @@ pub unsafe fn PrintImpl_CheckedSmiTagFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_39cd::opcode(&raw const (*node).base.base));
     NodeTMixin_39cd::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3890,9 +3890,9 @@ pub unsafe fn PrintImpl_CheckedSmiTagHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d79e::opcode(&raw const (*node).base.base));
     NodeTMixin_d79e::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3909,9 +3909,9 @@ pub unsafe fn PrintImpl_CheckedSmiTagInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_17e1::opcode(&raw const (*node).base.base));
     NodeTMixin_17e1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3928,9 +3928,9 @@ pub unsafe fn PrintImpl_CheckedSmiTagIntPtr(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_173b::opcode(&raw const (*node).base.base));
     NodeTMixin_173b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3947,9 +3947,9 @@ pub unsafe fn PrintImpl_CheckedSmiTagUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bd19::opcode(&raw const (*node).base.base));
     NodeTMixin_bd19::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3966,9 +3966,9 @@ pub unsafe fn PrintImpl_CheckedSmiUntag(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2249::opcode(&raw const (*node).base.base));
     NodeTMixin_2249::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -3985,9 +3985,9 @@ pub unsafe fn PrintImpl_CheckedUint32ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3879::opcode(&raw const (*node).base.base));
     NodeTMixin_3879::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4004,9 +4004,9 @@ pub unsafe fn PrintImpl_CheckpointedJump(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8c66::opcode(&raw const (*node).base.base.base));
     NodeTMixin_8c66::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4024,9 +4024,9 @@ pub unsafe fn PrintImpl_ConsStringMap(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d7a6::opcode(&raw const (*node).base.base));
     NodeTMixin_d7a6::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4043,9 +4043,9 @@ pub unsafe fn PrintImpl_ConstantGapMove(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7daa::opcode(&raw const (*node).base.base));
     ConstantGapMove::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -4061,9 +4061,9 @@ pub unsafe fn PrintImpl_Construct(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_07ee::opcode(&raw const (*node).base.base));
     NodeTMixin_07ee::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4080,9 +4080,9 @@ pub unsafe fn PrintImpl_ConstructForwardVarargs(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6dbd::opcode(node as *const NodeTMixin_6dbd));
     ConstructForwardVarargs::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -4099,9 +4099,9 @@ pub unsafe fn PrintImpl_ConstructWithSpread(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_06e9::opcode(&raw const (*node).base.base));
     NodeTMixin_06e9::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4118,9 +4118,9 @@ pub unsafe fn PrintImpl_ConvertHoleToUndefined(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4f1c::opcode(&raw const (*node).base.base));
     NodeTMixin_4f1c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4137,9 +4137,9 @@ pub unsafe fn PrintImpl_ConvertReceiver(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4d66::opcode(&raw const (*node).base.base));
     NodeTMixin_4d66::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4156,9 +4156,9 @@ pub unsafe fn PrintImpl_CreateArrayLiteral(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c46c::opcode(&raw const (*node).base.base));
     NodeTMixin_c46c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4175,9 +4175,9 @@ pub unsafe fn PrintImpl_CreateClosure(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f089::opcode(&raw const (*node).base.base));
     CreateClosure::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4194,9 +4194,9 @@ pub unsafe fn PrintImpl_CreateFastArrayElements(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f26e::opcode(&raw const (*node).base.base));
     CreateFastArrayElements::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4213,9 +4213,9 @@ pub unsafe fn PrintImpl_CreateFunctionContext(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f39e::opcode(&raw const (*node).base.base));
     CreateFunctionContext::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4232,9 +4232,9 @@ pub unsafe fn PrintImpl_CreateObjectLiteral(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_19d5::opcode(&raw const (*node).base.base));
     NodeTMixin_19d5::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4251,9 +4251,9 @@ pub unsafe fn PrintImpl_CreateRegExpLiteral(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_eaba::opcode(&raw const (*node).base.base));
     NodeTMixin_eaba::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4270,9 +4270,9 @@ pub unsafe fn PrintImpl_CreateShallowArrayLiteral(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7f04::opcode(&raw const (*node).base.base));
     NodeTMixin_7f04::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4289,9 +4289,9 @@ pub unsafe fn PrintImpl_CreateShallowObjectLiteral(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f6fd::opcode(&raw const (*node).base.base));
     NodeTMixin_f6fd::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4303,9 +4303,9 @@ pub unsafe fn PrintImpl_CreateShallowObjectLiteral(
 }
 
 pub unsafe fn PrintImpl_Dead(os: *mut ostream, node: *const Dead, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_NodeTMixin_Node_Dead_Dead::opcode(&raw const (*node).base.base));
     NodeTMixin_NodeTMixin_Node_Dead_Dead::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -4321,9 +4321,9 @@ pub unsafe fn PrintImpl_DeadValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c0a0::opcode(&raw const (*node).base.base));
     NodeTMixin_c0a0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4340,9 +4340,9 @@ pub unsafe fn PrintImpl_DebugBreak(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ecd1::opcode(&raw const (*node).base.base));
     NodeTMixin_ecd1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -4358,9 +4358,9 @@ pub unsafe fn PrintImpl_DefineKeyedOwnGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9f93::opcode(&raw const (*node).base.base));
     NodeTMixin_9f93::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4377,9 +4377,9 @@ pub unsafe fn PrintImpl_DefineNamedOwnGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4f82::opcode(&raw const (*node).base.base));
     DefineNamedOwnGeneric::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4396,9 +4396,9 @@ pub unsafe fn PrintImpl_DeleteProperty(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6846::opcode(node as *const NodeTMixin_6846));
     DeleteProperty::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -4410,9 +4410,9 @@ pub unsafe fn PrintImpl_DeleteProperty(
 }
 
 pub unsafe fn PrintImpl_Deopt(os: *mut ostream, node: *const Deopt, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_TerminalControlNode_Deopt::opcode(&raw const (*node).base.base.base));
     Deopt::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4428,9 +4428,9 @@ pub unsafe fn PrintImpl_EnsureWritableFastElements(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d0e5::opcode(&raw const (*node).base.base));
     NodeTMixin_d0e5::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4447,9 +4447,9 @@ pub unsafe fn PrintImpl_ExtendPropertiesBackingStore(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4571::opcode(&raw const (*node).base.base));
     ExtendPropertiesBackingStore::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4466,9 +4466,9 @@ pub unsafe fn PrintImpl_FastCreateClosure(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_bb05::opcode(&raw const (*node).base.base));
     FastCreateClosure::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4485,9 +4485,9 @@ pub unsafe fn PrintImpl_Float64Abs(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_237b::opcode(&raw const (*node).base.base));
     NodeTMixin_237b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4504,9 +4504,9 @@ pub unsafe fn PrintImpl_Float64Add(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_160b::opcode(&raw const (*node).base.base.base));
     NodeTMixin_160b::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4523,9 +4523,9 @@ pub unsafe fn PrintImpl_Float64Compare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_28f0::opcode(&raw const (*node).base.base));
     NodeTMixin_28f0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4542,9 +4542,9 @@ pub unsafe fn PrintImpl_Float64Constant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0a1a::opcode(&raw const (*node).base.base));
     Float64Constant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4561,9 +4561,9 @@ pub unsafe fn PrintImpl_Float64CountLeadingZeros(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_061c::opcode(&raw const (*node).base.base));
     NodeTMixin_061c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4580,9 +4580,9 @@ pub unsafe fn PrintImpl_Float64Divide(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_961d::opcode(&raw const (*node).base.base.base));
     NodeTMixin_961d::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4599,9 +4599,9 @@ pub unsafe fn PrintImpl_Float64Exponentiate(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7bff::opcode(&raw const (*node).base.base.base));
     NodeTMixin_7bff::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4618,9 +4618,9 @@ pub unsafe fn PrintImpl_Float64Ieee754Binary(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a243::opcode(node as *const NodeTMixin_a243));
     Float64Ieee754Binary::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -4637,9 +4637,9 @@ pub unsafe fn PrintImpl_Float64Ieee754Unary(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_119d::opcode(node as *const NodeTMixin_119d));
     Float64Ieee754Unary::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -4656,9 +4656,9 @@ pub unsafe fn PrintImpl_Float64Max(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_10cc::opcode(&raw const (*node).base.base));
     NodeTMixin_10cc::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4675,9 +4675,9 @@ pub unsafe fn PrintImpl_Float64Min(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_12c8::opcode(&raw const (*node).base.base));
     NodeTMixin_12c8::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4694,9 +4694,9 @@ pub unsafe fn PrintImpl_Float64Modulus(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8a54::opcode(&raw const (*node).base.base.base));
     NodeTMixin_8a54::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4713,9 +4713,9 @@ pub unsafe fn PrintImpl_Float64Multiply(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_59f6::opcode(&raw const (*node).base.base.base));
     NodeTMixin_59f6::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4732,9 +4732,9 @@ pub unsafe fn PrintImpl_Float64Negate(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b704::opcode(&raw const (*node).base.base));
     NodeTMixin_b704::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4751,9 +4751,9 @@ pub unsafe fn PrintImpl_Float64Round(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9b72::opcode(node as *const NodeTMixin_9b72));
     Float64Round::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -4770,9 +4770,9 @@ pub unsafe fn PrintImpl_Float64RoundToFloat32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f545::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
     PrintResult(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -4788,9 +4788,9 @@ pub unsafe fn PrintImpl_Float64SameValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5aa0::opcode(&raw const (*node).base.base));
     NodeTMixin_5aa0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4807,9 +4807,9 @@ pub unsafe fn PrintImpl_Float64SpeculateSafeAdd(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_11b7::opcode(&raw const (*node).base.base.base));
     NodeTMixin_11b7::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4826,9 +4826,9 @@ pub unsafe fn PrintImpl_Float64Sqrt(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7928::opcode(&raw const (*node).base.base));
     Float64Sqrt::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4845,9 +4845,9 @@ pub unsafe fn PrintImpl_Float64Subtract(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b22f::opcode(&raw const (*node).base.base.base));
     NodeTMixin_b22f::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -4864,9 +4864,9 @@ pub unsafe fn PrintImpl_Float64ToBoolean(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ed0a::opcode(&raw const (*node).base.base));
     Float64ToBoolean::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4883,9 +4883,9 @@ pub unsafe fn PrintImpl_Float64ToSilencedFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6d52::opcode(&raw const (*node).base.base));
     NodeTMixin_6d52::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4902,9 +4902,9 @@ pub unsafe fn PrintImpl_Float64ToString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3c6b::opcode(&raw const (*node).base.base));
     NodeTMixin_3c6b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4921,9 +4921,9 @@ pub unsafe fn PrintImpl_Float64ToTagged(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e1a1::opcode(&raw const (*node).base.base));
     NodeTMixin_e1a1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4940,9 +4940,9 @@ pub unsafe fn PrintImpl_Float64ToUint8Clamped(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d5ac::opcode(&raw const (*node).base.base));
     NodeTMixin_d5ac::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4959,9 +4959,9 @@ pub unsafe fn PrintImpl_ForInNext(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c362::opcode(&raw const (*node).base.base));
     NodeTMixin_c362::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4978,9 +4978,9 @@ pub unsafe fn PrintImpl_ForInPrepare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6565::opcode(&raw const (*node).base.base));
     NodeTMixin_6565::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -4997,9 +4997,9 @@ pub unsafe fn PrintImpl_FulfillPromise(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7854::opcode(&raw const (*node).base.base));
     NodeTMixin_7854::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -5015,9 +5015,9 @@ pub unsafe fn PrintImpl_FunctionEntryStackCheck(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ac09::opcode(&raw const (*node).base.base));
     NodeTMixin_ac09::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -5028,9 +5028,9 @@ pub unsafe fn PrintImpl_FunctionEntryStackCheck(
 }
 
 pub unsafe fn PrintImpl_GapMove(os: *mut ostream, node: *const GapMove, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_NodeTMixin_Node_GapMove_GapMove::opcode(&raw const (*node).base.base));
     GapMove::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -5046,9 +5046,9 @@ pub unsafe fn PrintImpl_GeneratorRestoreRegister(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cdef::opcode(node as *const NodeTMixin_cdef));
     NodeTMixin_cdef::PrintParams(node as *const NodeTMixin_cdef, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -5065,9 +5065,9 @@ pub unsafe fn PrintImpl_GeneratorStore(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ecba::opcode(&raw const (*node).base.base));
     NodeTMixin_ecba::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -5083,9 +5083,9 @@ pub unsafe fn PrintImpl_GenericAdd(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_53d5::opcode(&raw const (*node).base.base.base));
     NodeTMixin_53d5::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5102,9 +5102,9 @@ pub unsafe fn PrintImpl_GenericBitwiseAnd(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_25ad::opcode(&raw const (*node).base.base.base));
     NodeTMixin_25ad::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5121,9 +5121,9 @@ pub unsafe fn PrintImpl_GenericBitwiseNot(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_56aa::opcode(&raw const (*node).base.base.base));
     NodeTMixin_56aa::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5140,9 +5140,9 @@ pub unsafe fn PrintImpl_GenericBitwiseOr(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c2b3::opcode(&raw const (*node).base.base.base));
     NodeTMixin_c2b3::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5159,9 +5159,9 @@ pub unsafe fn PrintImpl_GenericBitwiseXor(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5a47::opcode(&raw const (*node).base.base.base));
     NodeTMixin_5a47::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5178,9 +5178,9 @@ pub unsafe fn PrintImpl_GenericDecrement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1228::opcode(&raw const (*node).base.base.base));
     NodeTMixin_1228::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5197,9 +5197,9 @@ pub unsafe fn PrintImpl_GenericDivide(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_55e0::opcode(&raw const (*node).base.base.base));
     NodeTMixin_55e0::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5216,9 +5216,9 @@ pub unsafe fn PrintImpl_GenericEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4c26::opcode(&raw const (*node).base.base.base));
     NodeTMixin_4c26::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5235,9 +5235,9 @@ pub unsafe fn PrintImpl_GenericExponentiate(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d787::opcode(&raw const (*node).base.base.base));
     NodeTMixin_d787::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5254,9 +5254,9 @@ pub unsafe fn PrintImpl_GenericGreaterThan(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f03a::opcode(&raw const (*node).base.base.base));
     NodeTMixin_f03a::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5273,9 +5273,9 @@ pub unsafe fn PrintImpl_GenericGreaterThanOrEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c34b::opcode(&raw const (*node).base.base.base));
     NodeTMixin_c34b::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5292,9 +5292,9 @@ pub unsafe fn PrintImpl_GenericIncrement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7fad::opcode(&raw const (*node).base.base.base));
     NodeTMixin_7fad::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5311,9 +5311,9 @@ pub unsafe fn PrintImpl_GenericLessThan(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_085d::opcode(&raw const (*node).base.base.base));
     NodeTMixin_085d::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5330,9 +5330,9 @@ pub unsafe fn PrintImpl_GenericLessThanOrEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b5ee::opcode(&raw const (*node).base.base.base));
     NodeTMixin_b5ee::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5349,9 +5349,9 @@ pub unsafe fn PrintImpl_GenericModulus(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6499::opcode(&raw const (*node).base.base.base));
     NodeTMixin_6499::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5368,9 +5368,9 @@ pub unsafe fn PrintImpl_GenericMultiply(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_96c2::opcode(&raw const (*node).base.base.base));
     NodeTMixin_96c2::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5387,9 +5387,9 @@ pub unsafe fn PrintImpl_GenericNegate(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ef3e::opcode(&raw const (*node).base.base.base));
     NodeTMixin_ef3e::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5406,9 +5406,9 @@ pub unsafe fn PrintImpl_GenericShiftLeft(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ad1d::opcode(&raw const (*node).base.base.base));
     NodeTMixin_ad1d::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5425,9 +5425,9 @@ pub unsafe fn PrintImpl_GenericShiftRight(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e12a::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e12a::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5444,9 +5444,9 @@ pub unsafe fn PrintImpl_GenericShiftRightLogical(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1b26::opcode(&raw const (*node).base.base.base));
     NodeTMixin_1b26::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5463,9 +5463,9 @@ pub unsafe fn PrintImpl_GenericStrictEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4dd9::opcode(&raw const (*node).base.base.base));
     NodeTMixin_4dd9::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5482,9 +5482,9 @@ pub unsafe fn PrintImpl_GenericSubtract(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1238::opcode(&raw const (*node).base.base.base));
     NodeTMixin_1238::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5501,9 +5501,9 @@ pub unsafe fn PrintImpl_b7e8(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cc43::opcode(&raw const (*node).base.base));
     NodeTMixin_cc43::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5520,9 +5520,9 @@ pub unsafe fn PrintImpl_GetIterator(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3ef6::opcode(node as *const NodeTMixin_3ef6));
     NodeTMixin_3ef6::PrintParams(node as *const NodeTMixin_3ef6, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -5539,9 +5539,9 @@ pub unsafe fn PrintImpl_GetKeyedGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0e4f::opcode(&raw const (*node).base.base));
     NodeTMixin_0e4f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5558,9 +5558,9 @@ pub unsafe fn PrintImpl_GetSecondReturnedValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_44a4::opcode(&raw const (*node).base.base));
     NodeTMixin_44a4::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5577,9 +5577,9 @@ pub unsafe fn PrintImpl_GetTemplateObject(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0d80::opcode(&raw const (*node).base.base));
     NodeTMixin_0d80::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5596,9 +5596,9 @@ pub unsafe fn PrintImpl_HandleNoHeapWritesInterrupt(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5388::opcode(&raw const (*node).base.base));
     NodeTMixin_5388::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -5614,9 +5614,9 @@ pub unsafe fn PrintImpl_HasInPrototypeChain(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4c47::opcode(&raw const (*node).base.base));
     NodeTMixin_4c47::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5633,9 +5633,9 @@ pub unsafe fn PrintImpl_HeapConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ca88::opcode(&raw const (*node).base.base));
     HeapConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5652,9 +5652,9 @@ pub unsafe fn PrintImpl_HoleyFloat64Constant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1310::opcode(&raw const (*node).base.base));
     HoleyFloat64Constant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5671,9 +5671,9 @@ pub unsafe fn PrintImpl_HoleyFloat64IsUndefinedOrHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e78c::opcode(&raw const (*node).base.base));
     NodeTMixin_e78c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5690,9 +5690,9 @@ pub unsafe fn PrintImpl_HoleyFloat64ToTagged(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8695::opcode(&raw const (*node).base.base));
     NodeTMixin_8695::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5704,9 +5704,9 @@ pub unsafe fn PrintImpl_HoleyFloat64ToTagged(
 }
 
 pub unsafe fn PrintImpl_Identity(os: *mut ostream, node: *const Identity, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_56f3::opcode(&raw const (*node).base.base));
     NodeTMixin_56f3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5723,9 +5723,9 @@ pub unsafe fn PrintImpl_InitialValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5ba6::opcode(node as *const NodeTMixin_5ba6));
     InitialValue::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -5742,9 +5742,9 @@ pub unsafe fn PrintImpl_InlinedAllocation(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5507::opcode(&raw const (*node).base.base));
     InlinedAllocation::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5761,9 +5761,9 @@ pub unsafe fn PrintImpl_Int32AbsWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, maglev_NodeTMixin_1455_f1455::opcode(&raw const (*node).base.base));
     maglev_NodeTMixin_1455_f1455::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5775,9 +5775,9 @@ pub unsafe fn PrintImpl_Int32AbsWithOverflow(
 }
 
 pub unsafe fn PrintImpl_Int32Add(os: *mut ostream, node: *const Int32Add, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_104c::opcode(&raw const (*node).base.base.base));
     NodeTMixin_104c::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5794,9 +5794,9 @@ pub unsafe fn PrintImpl_Int32AddWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a1a4::opcode(&raw const (*node).base.base.base));
     NodeTMixin_a1a4::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5813,9 +5813,9 @@ pub unsafe fn PrintImpl_Int32BitwiseAnd(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e448::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e448::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5832,9 +5832,9 @@ pub unsafe fn PrintImpl_Int32BitwiseNot(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_612d::opcode(&raw const (*node).base.base));
     NodeTMixin_612d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5851,9 +5851,9 @@ pub unsafe fn PrintImpl_Int32BitwiseOr(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3944::opcode(&raw const (*node).base.base.base));
     NodeTMixin_3944::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5870,9 +5870,9 @@ pub unsafe fn PrintImpl_Int32BitwiseXor(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7d95::opcode(&raw const (*node).base.base.base));
     NodeTMixin_7d95::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5889,9 +5889,9 @@ pub unsafe fn PrintImpl_Int32Compare(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5b97::opcode(&raw const (*node).base.base));
     NodeTMixin_5b97::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5908,9 +5908,9 @@ pub unsafe fn PrintImpl_Int32Constant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0c6c::opcode(node as *const NodeTMixin_0c6c));
     Int32Constant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -5927,9 +5927,9 @@ pub unsafe fn PrintImpl_Int32CountLeadingZeros(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_85fa::opcode(&raw const (*node).base.base));
     NodeTMixin_85fa::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -5946,9 +5946,9 @@ pub unsafe fn PrintImpl_Int32Decrement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5482::opcode(&raw const (*node).base.base.base));
     NodeTMixin_5482::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5965,9 +5965,9 @@ pub unsafe fn PrintImpl_Int32DecrementWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_adb8::opcode(&raw const (*node).base.base.base));
     NodeTMixin_adb8::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -5984,9 +5984,9 @@ pub unsafe fn PrintImpl_Int32Divide(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_41e7::opcode(&raw const (*node).base.base.base));
     NodeTMixin_41e7::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6003,9 +6003,9 @@ pub unsafe fn PrintImpl_Int32DivideWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_dfc0::opcode(&raw const (*node).base.base.base));
     NodeTMixin_dfc0::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6022,9 +6022,9 @@ pub unsafe fn PrintImpl_Int32Increment(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d9dc::opcode(&raw const (*node).base.base.base));
     NodeTMixin_d9dc::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6041,9 +6041,9 @@ pub unsafe fn PrintImpl_Int32IncrementWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_35dc::opcode(&raw const (*node).base.base.base));
     NodeTMixin_35dc::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6060,9 +6060,9 @@ pub unsafe fn PrintImpl_Int32ModulusWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7e10::opcode(&raw const (*node).base.base.base));
     NodeTMixin_7e10::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6079,9 +6079,9 @@ pub unsafe fn PrintImpl_Int32Multiply(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_65be::opcode(&raw const (*node).base.base.base));
     NodeTMixin_65be::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6098,9 +6098,9 @@ pub unsafe fn PrintImpl_Int32MultiplyOverflownBits(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_500b::opcode(&raw const (*node).base.base));
     NodeTMixin_500b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6117,9 +6117,9 @@ pub unsafe fn PrintImpl_Int32MultiplyWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_02f9::opcode(&raw const (*node).base.base.base));
     NodeTMixin_02f9::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6136,9 +6136,9 @@ pub unsafe fn PrintImpl_Int32NegateWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e66e::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e66e::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6155,9 +6155,9 @@ pub unsafe fn PrintImpl_Int32ShiftLeft(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9c14::opcode(&raw const (*node).base.base.base));
     NodeTMixin_9c14::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6174,9 +6174,9 @@ pub unsafe fn PrintImpl_Int32ShiftRight(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9119::opcode(&raw const (*node).base.base.base));
     NodeTMixin_9119::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6193,9 +6193,9 @@ pub unsafe fn PrintImpl_Int32ShiftRightLogical(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d29e::opcode(&raw const (*node).base.base));
     NodeTMixin_d29e::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6212,9 +6212,9 @@ pub unsafe fn PrintImpl_Int32Subtract(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a23f::opcode(&raw const (*node).base.base.base));
     NodeTMixin_a23f::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6231,9 +6231,9 @@ pub unsafe fn PrintImpl_Int32SubtractWithOverflow(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5c6a::opcode(&raw const (*node).base.base.base));
     NodeTMixin_5c6a::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base.base, has_regalloc_data);
@@ -6250,9 +6250,9 @@ pub unsafe fn PrintImpl_Int32ToBoolean(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5270::opcode(&raw const (*node).base.base));
     Int32ToBoolean::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6269,9 +6269,9 @@ pub unsafe fn PrintImpl_Int32ToNumber(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b115::opcode(&raw const (*node).base.base));
     NodeTMixin_b115::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6288,9 +6288,9 @@ pub unsafe fn PrintImpl_Int32ToString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_74c1::opcode(&raw const (*node).base.base));
     NodeTMixin_74c1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6307,9 +6307,9 @@ pub unsafe fn PrintImpl_Int32ToUint8Clamped(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2a5a::opcode(&raw const (*node).base.base));
     NodeTMixin_2a5a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6326,9 +6326,9 @@ pub unsafe fn PrintImpl_IntPtrConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2698::opcode(&raw const (*node).base.base));
     IntPtrConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6345,9 +6345,9 @@ pub unsafe fn PrintImpl_IntPtrToBoolean(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6aed::opcode(&raw const (*node).base.base));
     IntPtrToBoolean::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6364,9 +6364,9 @@ pub unsafe fn PrintImpl_IntPtrToNumber(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_97d4::opcode(&raw const (*node).base.base));
     NodeTMixin_97d4::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6378,9 +6378,9 @@ pub unsafe fn PrintImpl_IntPtrToNumber(
 }
 
 pub unsafe fn PrintImpl_Jump(os: *mut ostream, node: *const Jump, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_UnconditionalControlNode_Jump::opcode(&raw const (*node).base.base.base));
     NodeTMixin_UnconditionalControlNode_Jump::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6393,9 +6393,9 @@ pub unsafe fn PrintImpl_Jump(os: *mut ostream, node: *const Jump, has_regalloc_d
 }
 
 pub unsafe fn PrintImpl_JumpLoop(os: *mut ostream, node: *const JumpLoop, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e451::opcode(&raw const (*node).base.base.base));
     NodeTMixin_e451::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6413,9 +6413,9 @@ pub unsafe fn PrintImpl_LoadContextSlot(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c26d::opcode(node as *const NodeTMixin_c26d));
     LoadContextSlot::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6432,9 +6432,9 @@ pub unsafe fn PrintImpl_LoadContextSlotNoCells(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_aa42::opcode(node as *const NodeTMixin_aa42));
     LoadContextSlotNoCells::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6451,9 +6451,9 @@ pub unsafe fn PrintImpl_LoadDataViewByteLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0335::opcode(&raw const (*node).base.base));
     NodeTMixin_0335::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6470,9 +6470,9 @@ pub unsafe fn PrintImpl_LoadDataViewDataPointer(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cb68::opcode(&raw const (*node).base.base));
     NodeTMixin_cb68::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6489,9 +6489,9 @@ pub unsafe fn PrintImpl_LoadDictionaryField(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8d49::opcode(&raw const (*node).base.base));
     LoadDictionaryField::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6508,9 +6508,9 @@ pub unsafe fn PrintImpl_c918(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a34f::opcode(&raw const (*node).base.base));
     NodeTMixin_a34f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6527,9 +6527,9 @@ pub unsafe fn PrintImpl_LoadDoubleDataViewElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5d44::opcode(&raw const (*node).base.base));
     NodeTMixin_5d44::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6546,9 +6546,9 @@ pub unsafe fn PrintImpl_LoadDoubleTypedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c9b9::opcode(node as *const NodeTMixin_c9b9));
     NodeTMixin_c9b9::PrintParams(node as *const NodeTMixin_c9b9, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6565,9 +6565,9 @@ pub unsafe fn PrintImpl_LoadEnumCacheLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_61c7::opcode(&raw const (*node).base.base));
     NodeTMixin_61c7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6584,9 +6584,9 @@ pub unsafe fn PrintImpl_LoadFixedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a094::opcode(&raw const (*node).base.base));
     LoadFixedArrayElement::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6603,9 +6603,9 @@ pub unsafe fn PrintImpl_LoadFixedDoubleArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3438::opcode(&raw const (*node).base.base));
     NodeTMixin_3438::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6622,9 +6622,9 @@ pub unsafe fn PrintImpl_LoadFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3479::opcode(node as *const NodeTMixin_3479));
     LoadFloat64::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6641,9 +6641,9 @@ pub unsafe fn PrintImpl_LoadGlobal(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7fc9::opcode(&raw const (*node).base.base));
     LoadGlobal::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6660,9 +6660,9 @@ pub unsafe fn PrintImpl_LoadHoleyFixedDoubleArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_61be::opcode(&raw const (*node).base.base));
     NodeTMixin_61be::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6679,9 +6679,9 @@ pub unsafe fn PrintImpl_LoadInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e044::opcode(node as *const NodeTMixin_e044));
     LoadInt32::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6698,9 +6698,9 @@ pub unsafe fn PrintImpl_LoadInt32DataViewElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9723::opcode(&raw const (*node).base.base));
     NodeTMixin_9723::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6717,9 +6717,9 @@ pub unsafe fn PrintImpl_LoadNamedFromSuperGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e47e::opcode(&raw const (*node).base.base));
     LoadNamedFromSuperGeneric::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6736,9 +6736,9 @@ pub unsafe fn PrintImpl_LoadNamedGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_dcb0::opcode(&raw const (*node).base.base));
     LoadNamedGeneric::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6755,9 +6755,9 @@ pub unsafe fn PrintImpl_52ae(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_88d9::opcode(&raw const (*node).base.base));
     NodeTMixin_88d9::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6774,9 +6774,9 @@ pub unsafe fn PrintImpl_LoadSignedIntTypedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0bb3::opcode(node as *const NodeTMixin_0bb3));
     NodeTMixin_0bb3::PrintParams(node as *const NodeTMixin_0bb3, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6793,9 +6793,9 @@ pub unsafe fn PrintImpl_LoadTaggedField(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_664d::opcode(node as *const NodeTMixin_664d));
     LoadTaggedField::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6812,9 +6812,9 @@ pub unsafe fn PrintImpl_LoadTaggedFieldByFieldIndex(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_68a5::opcode(&raw const (*node).base.base));
     NodeTMixin_68a5::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6831,9 +6831,9 @@ pub unsafe fn PrintImpl_LoadTypedArrayLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1262::opcode(node as *const NodeTMixin_1262));
     NodeTMixin_1262::PrintParams(node as *const NodeTMixin_1262, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6850,9 +6850,9 @@ pub unsafe fn PrintImpl_LoadUint32DataViewElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ea1a::opcode(&raw const (*node).base.base));
     NodeTMixin_ea1a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6869,9 +6869,9 @@ pub unsafe fn PrintImpl_4f32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_552b::opcode(&raw const (*node).base.base));
     NodeTMixin_552b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6888,9 +6888,9 @@ pub unsafe fn PrintImpl_LoadUnsignedIntTypedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9492::opcode(node as *const NodeTMixin_9492));
     NodeTMixin_9492::PrintParams(node as *const NodeTMixin_9492, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -6907,9 +6907,9 @@ pub unsafe fn PrintImpl_LogicalNot(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_23d2::opcode(&raw const (*node).base.base));
     NodeTMixin_23d2::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6926,9 +6926,9 @@ pub unsafe fn PrintImpl_MajorGCForCompilerTesting(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2f81::opcode(&raw const (*node).base.base));
     NodeTMixin_2f81::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -6944,9 +6944,9 @@ pub unsafe fn PrintImpl_MapPrototypeGet(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_625c::opcode(&raw const (*node).base.base));
     NodeTMixin_625c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6963,9 +6963,9 @@ pub unsafe fn PrintImpl_MapPrototypeGetInt32Key(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_dbcd::opcode(&raw const (*node).base.base));
     NodeTMixin_dbcd::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -6982,9 +6982,9 @@ pub unsafe fn PrintImpl_MaybeGrowFastElements(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b4fb::opcode(node as *const NodeTMixin_b4fb));
     NodeTMixin_b4fb::PrintParams(node as *const NodeTMixin_b4fb, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7001,9 +7001,9 @@ pub unsafe fn PrintImpl_MigrateMapIfNeeded(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6630::opcode(&raw const (*node).base.base));
     NodeTMixin_6630::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7020,9 +7020,9 @@ pub unsafe fn PrintImpl_NewConsString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_aa26::opcode(&raw const (*node).base.base));
     NodeTMixin_aa26::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7039,9 +7039,9 @@ pub unsafe fn PrintImpl_NumberToString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7b6b::opcode(&raw const (*node).base.base));
     NodeTMixin_7b6b::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7058,9 +7058,9 @@ pub unsafe fn PrintImpl_ObjectIsArray(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_16ed::opcode(&raw const (*node).base.base));
     NodeTMixin_16ed::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7072,9 +7072,9 @@ pub unsafe fn PrintImpl_ObjectIsArray(
 }
 
 pub unsafe fn PrintImpl_Phi(os: *mut ostream, node: *const Phi, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ValueNode_Phi::opcode(node as *const NodeTMixin_ValueNode_Phi));
     Phi::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7091,9 +7091,9 @@ pub unsafe fn PrintImpl_ProcessWasmArgument(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1b6a::opcode(&raw const (*node).base.base));
     NodeTMixin_1b6a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7110,9 +7110,9 @@ pub unsafe fn PrintImpl_ReduceInterruptBudgetForLoop(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e72f::opcode(&raw const (*node).base.base));
     ReduceInterruptBudgetForLoop::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7128,9 +7128,9 @@ pub unsafe fn PrintImpl_ReduceInterruptBudgetForReturn(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e5ba::opcode(&raw const (*node).base.base));
     ReduceInterruptBudgetForReturn::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7146,9 +7146,9 @@ pub unsafe fn PrintImpl_RegisterInput(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f8ff::opcode(node as *const NodeTMixin_f8ff));
     RegisterInput::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7165,9 +7165,9 @@ pub unsafe fn PrintImpl_RestLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_61c1::opcode(node as *const NodeTMixin_61c1));
     NodeTMixin_61c1::PrintParams(node as *const NodeTMixin_61c1, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7179,9 +7179,9 @@ pub unsafe fn PrintImpl_RestLength(
 }
 
 pub unsafe fn PrintImpl_Retain(os: *mut ostream, node: *const Retain, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_NodeTMixin_Node_Retain_Retain::opcode(&raw const (*node).base.base));
     NodeTMixin_NodeTMixin_Node_Retain_Retain::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7192,9 +7192,9 @@ pub unsafe fn PrintImpl_Retain(os: *mut ostream, node: *const Retain, has_regall
 }
 
 pub unsafe fn PrintImpl_Return(os: *mut ostream, node: *const Return, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_TerminalControlNode_Return::opcode(&raw const (*node).base.base.base));
     NodeTMixin_TerminalControlNode_Return::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7210,9 +7210,9 @@ pub unsafe fn PrintImpl_ReturnedValue(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ValueNode_ReturnedValue::opcode(node as *const NodeTMixin_ValueNode_ReturnedValue));
     NodeTMixin_ValueNode_ReturnedValue::PrintParams(node as *const NodeTMixin_ValueNode_ReturnedValue, os);
     PrintInputs(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -7229,9 +7229,9 @@ pub unsafe fn PrintImpl_RootConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9c34::opcode(node as *const NodeTMixin_9c34));
     RootConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7248,9 +7248,9 @@ pub unsafe fn PrintImpl_da91(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_985a::opcode(&raw const (*node).base.base));
     NodeTMixin_985a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7266,9 +7266,9 @@ pub unsafe fn PrintImpl_SetKeyedGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1287::opcode(&raw const (*node).base.base));
     NodeTMixin_1287::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7285,9 +7285,9 @@ pub unsafe fn PrintImpl_SetNamedGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7a33::opcode(&raw const (*node).base.base));
     SetNamedGeneric::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7304,9 +7304,9 @@ pub unsafe fn PrintImpl_SetPendingMessage(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8f71::opcode(&raw const (*node).base.base));
     NodeTMixin_8f71::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7323,9 +7323,9 @@ pub unsafe fn PrintImpl_SetPrototypeHas(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d53d::opcode(&raw const (*node).base.base));
     NodeTMixin_d53d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7342,9 +7342,9 @@ pub unsafe fn PrintImpl_SmiConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6a65::opcode(&raw const (*node).base.base));
     SmiConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7361,9 +7361,9 @@ pub unsafe fn PrintImpl_SmiToString(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0867::opcode(&raw const (*node).base.base));
     NodeTMixin_0867::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7380,9 +7380,9 @@ pub unsafe fn PrintImpl_StoreContextSlotWithWriteBarrier(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_be7c::opcode(&raw const (*node).base.base));
     StoreContextSlotWithWriteBarrier::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7398,9 +7398,9 @@ pub unsafe fn PrintImpl_bff4(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e247::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
@@ -7415,9 +7415,9 @@ pub unsafe fn PrintImpl_StoreDoubleDataViewElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d404::opcode(&raw const (*node).base.base));
     NodeTMixin_d404::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7433,9 +7433,9 @@ pub unsafe fn PrintImpl_StoreDoubleTypedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_722d::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
@@ -7450,9 +7450,9 @@ pub unsafe fn PrintImpl_3be2(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1f95::opcode(&raw const (*node).base.base));
     NodeTMixin_1f95::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7468,9 +7468,9 @@ pub unsafe fn PrintImpl_b105(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ae66::opcode(&raw const (*node).base.base));
     NodeTMixin_ae66::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7486,9 +7486,9 @@ pub unsafe fn PrintImpl_StoreFixedDoubleArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6453::opcode(&raw const (*node).base.base.base));
     NodeTMixin_6453::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7504,9 +7504,9 @@ pub unsafe fn PrintImpl_StoreFixedDoubleArrayHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6941::opcode(&raw const (*node).base.base));
     NodeTMixin_6941::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7522,9 +7522,9 @@ pub unsafe fn PrintImpl_44df(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3dbb::opcode(&raw const (*node).base.base.base));
     NodeTMixin_3dbb::PrintParams(&raw const (*node).base.base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7540,9 +7540,9 @@ pub unsafe fn PrintImpl_StoreFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_17d8::opcode(&raw const (*node).base.base));
     StoreFloat64::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7558,9 +7558,9 @@ pub unsafe fn PrintImpl_StoreFloat64ContextCell(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_77df::opcode(&raw const (*node).base.base));
     StoreFloat64ContextCell::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7576,9 +7576,9 @@ pub unsafe fn PrintImpl_StoreGlobal(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f79e::opcode(&raw const (*node).base.base));
     StoreGlobal::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7595,9 +7595,9 @@ pub unsafe fn PrintImpl_StoreInArrayLiteralGeneric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1792::opcode(&raw const (*node).base.base));
     NodeTMixin_1792::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7614,9 +7614,9 @@ pub unsafe fn PrintImpl_StoreInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_54b6::opcode(&raw const (*node).base.base));
     StoreInt32::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7632,9 +7632,9 @@ pub unsafe fn PrintImpl_StoreInt32ContextCell(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_af54::opcode(&raw const (*node).base.base));
     StoreInt32ContextCell::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7650,9 +7650,9 @@ pub unsafe fn PrintImpl_StoreInt32DataViewElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_3498::opcode(&raw const (*node).base.base));
     NodeTMixin_3498::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7668,9 +7668,9 @@ pub unsafe fn PrintImpl_3c42(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e707::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
@@ -7685,9 +7685,9 @@ pub unsafe fn PrintImpl_StoreIntTypedArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cce4::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
@@ -7697,9 +7697,9 @@ pub unsafe fn PrintImpl_StoreIntTypedArrayElement(
 }
 
 pub unsafe fn PrintImpl_StoreMap(os: *mut ostream, node: *const StoreMap, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_435f::opcode(&raw const (*node).base.base));
     StoreMap::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7715,9 +7715,9 @@ pub unsafe fn PrintImpl_StoreSmiContextCell(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_efa0::opcode(&raw const (*node).base.base));
     StoreSmiContextCell::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7733,9 +7733,9 @@ pub unsafe fn PrintImpl_StoreTaggedFieldNoWriteBarrier(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1e55::opcode(&raw const (*node).base.base));
     StoreTaggedFieldNoWriteBarrier::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7751,9 +7751,9 @@ pub unsafe fn PrintImpl_StoreTaggedFieldWithWriteBarrier(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_698c::opcode(&raw const (*node).base.base));
     StoreTaggedFieldWithWriteBarrier::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7769,9 +7769,9 @@ pub unsafe fn PrintImpl_0663(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_cc8a::opcode(&raw const (*node).base.base));
     StoreTrustedPointerFieldWithWriteBarrier::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7782,9 +7782,9 @@ pub unsafe fn PrintImpl_0663(
 }
 
 pub unsafe fn PrintImpl_StringAt(os: *mut ostream, node: *const StringAt, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2883::opcode(&raw const (*node).base.base));
     NodeTMixin_2883::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7801,9 +7801,9 @@ pub unsafe fn PrintImpl_StringConcat(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_994c::opcode(&raw const (*node).base.base));
     NodeTMixin_994c::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7820,9 +7820,9 @@ pub unsafe fn PrintImpl_StringEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4934::opcode(node as *const NodeTMixin_4934));
     NodeTMixin_4934::PrintParams(node as *const NodeTMixin_4934, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -7839,9 +7839,9 @@ pub unsafe fn PrintImpl_StringIndexOf(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6510::opcode(&raw const (*node).base.base));
     NodeTMixin_6510::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7858,9 +7858,9 @@ pub unsafe fn PrintImpl_StringLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_6402::opcode(&raw const (*node).base.base));
     NodeTMixin_6402::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7877,9 +7877,9 @@ pub unsafe fn PrintImpl_StringLocaleCompareIntl(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_343a::opcode(&raw const (*node).base.base));
     NodeTMixin_343a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7896,9 +7896,9 @@ pub unsafe fn PrintImpl_StringSlice(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0dd0::opcode(&raw const (*node).base.base));
     NodeTMixin_0dd0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7915,9 +7915,9 @@ pub unsafe fn PrintImpl_StringSubstring(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_442a::opcode(&raw const (*node).base.base));
     NodeTMixin_442a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7929,9 +7929,9 @@ pub unsafe fn PrintImpl_StringSubstring(
 }
 
 pub unsafe fn PrintImpl_Switch(os: *mut ostream, node: *const Switch, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ConditionalControlNode_Switch::opcode(&raw const (*node).base.base));
     NodeTMixin_ConditionalControlNode_Switch::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -7949,9 +7949,9 @@ pub unsafe fn PrintImpl_TaggedCountLeadingZeros(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_048f::opcode(&raw const (*node).base.base));
     NodeTMixin_048f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7968,9 +7968,9 @@ pub unsafe fn PrintImpl_TaggedEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_22f1::opcode(&raw const (*node).base.base));
     NodeTMixin_22f1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -7987,9 +7987,9 @@ pub unsafe fn PrintImpl_TaggedIndexConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f3fd::opcode(&raw const (*node).base.base));
     TaggedIndexConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8006,9 +8006,9 @@ pub unsafe fn PrintImpl_TaggedNotEqual(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_206f::opcode(&raw const (*node).base.base));
     NodeTMixin_206f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8025,9 +8025,9 @@ pub unsafe fn PrintImpl_TestInstanceOf(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2c30::opcode(&raw const (*node).base.base));
     NodeTMixin_2c30::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8044,9 +8044,9 @@ pub unsafe fn PrintImpl_TestTypeOf(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f7ce::opcode(node as *const NodeTMixin_f7ce));
     NodeTMixin_f7ce::PrintParams(node as *const NodeTMixin_f7ce, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8063,9 +8063,9 @@ pub unsafe fn PrintImpl_TestUndetectable(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_56eb::opcode(&raw const (*node).base.base));
     NodeTMixin_56eb::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8077,9 +8077,9 @@ pub unsafe fn PrintImpl_TestUndetectable(
 }
 
 pub unsafe fn PrintImpl_Throw(os: *mut ostream, node: *const Throw, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_TerminalControlNode_Throw::opcode(&raw const (*node).base.base.base));
     Throw::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8095,9 +8095,9 @@ pub unsafe fn PrintImpl_ThrowIfNotCallable(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b9a0::opcode(&raw const (*node).base.base));
     NodeTMixin_b9a0::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8113,9 +8113,9 @@ pub unsafe fn PrintImpl_ThrowIfNotSuperConstructor(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1751::opcode(&raw const (*node).base.base));
     NodeTMixin_1751::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8131,9 +8131,9 @@ pub unsafe fn PrintImpl_ThrowReferenceErrorIfTdzHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e540::opcode(&raw const (*node).base.base));
     NodeTMixin_e540::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8149,9 +8149,9 @@ pub unsafe fn PrintImpl_c330(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1d5d::opcode(&raw const (*node).base.base));
     NodeTMixin_1d5d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8167,9 +8167,9 @@ pub unsafe fn PrintImpl_ThrowSuperNotCalledIfTdzHole(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_26e3::opcode(&raw const (*node).base.base));
     NodeTMixin_26e3::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8185,9 +8185,9 @@ pub unsafe fn PrintImpl_ToBoolean(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8f34::opcode(&raw const (*node).base.base));
     NodeTMixin_8f34::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8204,9 +8204,9 @@ pub unsafe fn PrintImpl_ToBooleanLogicalNot(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b35d::opcode(&raw const (*node).base.base));
     NodeTMixin_b35d::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8218,9 +8218,9 @@ pub unsafe fn PrintImpl_ToBooleanLogicalNot(
 }
 
 pub unsafe fn PrintImpl_ToName(os: *mut ostream, node: *const ToName, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_7215::opcode(&raw const (*node).base.base));
     NodeTMixin_7215::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8237,9 +8237,9 @@ pub unsafe fn PrintImpl_ToNumberOrNumeric(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8367::opcode(node as *const NodeTMixin_8367));
     NodeTMixin_8367::PrintParams(node as *const NodeTMixin_8367, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8251,9 +8251,9 @@ pub unsafe fn PrintImpl_ToNumberOrNumeric(
 }
 
 pub unsafe fn PrintImpl_ToObject(os: *mut ostream, node: *const ToObject, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_e486::opcode(&raw const (*node).base.base));
     NodeTMixin_e486::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8265,9 +8265,9 @@ pub unsafe fn PrintImpl_ToObject(os: *mut ostream, node: *const ToObject, has_re
 }
 
 pub unsafe fn PrintImpl_ToString(os: *mut ostream, node: *const ToString, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_b6fb::opcode(&raw const (*node).base.base));
     NodeTMixin_b6fb::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8284,9 +8284,9 @@ pub unsafe fn PrintImpl_TransitionAndStoreArrayElement(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_49ba::opcode(&raw const (*node).base.base));
     NodeTMixin_49ba::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8302,9 +8302,9 @@ pub unsafe fn PrintImpl_TransitionElementsKind(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_02b5::opcode(&raw const (*node).base.base));
     NodeTMixin_02b5::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8321,9 +8321,9 @@ pub unsafe fn PrintImpl_TransitionElementsKindOrCheckMap(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ec9d::opcode(&raw const (*node).base.base));
     TransitionElementsKindOrCheckMap::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8334,9 +8334,9 @@ pub unsafe fn PrintImpl_TransitionElementsKindOrCheckMap(
 }
 
 pub unsafe fn PrintImpl_Trap(os: *mut ostream, node: *const Trap, has_regalloc_data: bool, skip_targets: bool) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_NodeTMixin_Node_Trap_Trap::opcode(&raw const (*node).base.base));
     NodeTMixin_NodeTMixin_Node_Trap_Trap::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8352,9 +8352,9 @@ pub unsafe fn PrintImpl_9881(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f11a::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
     PrintResult(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -8370,9 +8370,9 @@ pub unsafe fn PrintImpl_ceb1(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_fc16::opcode(node as *const NodeTMixin_fc16));
     NodeTMixin_fc16::PrintParams(node as *const NodeTMixin_fc16, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8389,9 +8389,9 @@ pub unsafe fn PrintImpl_TruncateFloat64AsSafeIntToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8254::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
     PrintResult(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -8407,9 +8407,9 @@ pub unsafe fn PrintImpl_TruncateFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0c85::opcode(&raw const (*node).base.base));
     NodeTMixin_0c85::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8426,9 +8426,9 @@ pub unsafe fn PrintImpl_5ac7(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_8153::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
     PrintResult(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -8444,9 +8444,9 @@ pub unsafe fn PrintImpl_TruncateHoleyFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_379a::opcode(&raw const (*node).base.base));
     NodeTMixin_379a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8463,9 +8463,9 @@ pub unsafe fn PrintImpl_TruncateUint32ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1fc1::opcode(&raw const (*node).base.base));
     NodeTMixin_1fc1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8482,9 +8482,9 @@ pub unsafe fn PrintImpl_1928(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f255::opcode(&raw const (*node).base.base));
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
     PrintResult(os, &raw const (*node).base.base.base.base, has_regalloc_data);
@@ -8500,9 +8500,9 @@ pub unsafe fn PrintImpl_1dc9(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0df8::opcode(node as *const NodeTMixin_0df8));
     NodeTMixin_0df8::PrintParams(node as *const NodeTMixin_0df8, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8519,9 +8519,9 @@ pub unsafe fn PrintImpl_TrustedConstant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4b6e::opcode(&raw const (*node).base.base));
     TrustedConstant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8538,9 +8538,9 @@ pub unsafe fn PrintImpl_TurbofanStaticAssert(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2f79::opcode(&raw const (*node).base.base));
     NodeTMixin_2f79::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base, has_regalloc_data);
@@ -8556,9 +8556,9 @@ pub unsafe fn PrintImpl_Uint32Constant(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_37b8::opcode(node as *const NodeTMixin_37b8));
     Uint32Constant::PrintParams(node, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8575,9 +8575,9 @@ pub unsafe fn PrintImpl_Uint32ToNumber(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ccae::opcode(&raw const (*node).base.base));
     NodeTMixin_ccae::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8594,9 +8594,9 @@ pub unsafe fn PrintImpl_Uint32ToUint8Clamped(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_d627::opcode(&raw const (*node).base.base));
     NodeTMixin_d627::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8613,9 +8613,9 @@ pub unsafe fn PrintImpl_UnsafeFloat64ToHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_ecd6::opcode(&raw const (*node).base.base));
     NodeTMixin_ecd6::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8632,9 +8632,9 @@ pub unsafe fn PrintImpl_UnsafeFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2313::opcode(&raw const (*node).base.base));
     NodeTMixin_2313::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8651,9 +8651,9 @@ pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_1bcb::opcode(&raw const (*node).base.base));
     NodeTMixin_1bcb::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8670,9 +8670,9 @@ pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c949::opcode(&raw const (*node).base.base));
     NodeTMixin_c949::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8689,9 +8689,9 @@ pub unsafe fn PrintImpl_UnsafeInt32ToUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_550a::opcode(&raw const (*node).base.base));
     NodeTMixin_550a::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8708,9 +8708,9 @@ pub unsafe fn PrintImpl_UnsafeNumberOrOddballToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c896::opcode(node as *const NodeTMixin_c896));
     NodeTMixin_c896::PrintParams(node as *const NodeTMixin_c896, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8727,9 +8727,9 @@ pub unsafe fn PrintImpl_6376(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_043e::opcode(node as *const NodeTMixin_043e));
     NodeTMixin_043e::PrintParams(node as *const NodeTMixin_043e, os);
     PrintInputs(os, &raw const (*node).base.base, has_regalloc_data);
@@ -8746,9 +8746,9 @@ pub unsafe fn PrintImpl_UnsafeNumberToFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_4dd4::opcode(&raw const (*node).base.base));
     NodeTMixin_4dd4::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8765,9 +8765,9 @@ pub unsafe fn PrintImpl_UnsafeSmiTagFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_22f7::opcode(&raw const (*node).base.base));
     NodeTMixin_22f7::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8784,9 +8784,9 @@ pub unsafe fn PrintImpl_UnsafeSmiTagHoleyFloat64(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f5fe::opcode(&raw const (*node).base.base));
     NodeTMixin_f5fe::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8803,9 +8803,9 @@ pub unsafe fn PrintImpl_UnsafeSmiTagInt32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_f6a1::opcode(&raw const (*node).base.base));
     NodeTMixin_f6a1::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8822,9 +8822,9 @@ pub unsafe fn PrintImpl_UnsafeSmiTagIntPtr(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_a446::opcode(&raw const (*node).base.base));
     NodeTMixin_a446::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8841,9 +8841,9 @@ pub unsafe fn PrintImpl_UnsafeSmiTagUint32(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_9077::opcode(&raw const (*node).base.base));
     NodeTMixin_9077::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8860,9 +8860,9 @@ pub unsafe fn PrintImpl_UnsafeSmiUntag(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_0057::opcode(&raw const (*node).base.base));
     NodeTMixin_0057::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8879,9 +8879,9 @@ pub unsafe fn PrintImpl_UnwrapStringWrapper(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_613f::opcode(&raw const (*node).base.base));
     NodeTMixin_613f::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8898,9 +8898,9 @@ pub unsafe fn PrintImpl_UpdateJSArrayLength(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_5750::opcode(&raw const (*node).base.base));
     NodeTMixin_5750::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -8917,9 +8917,9 @@ pub unsafe fn PrintImpl_VirtualObject(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_2d64::opcode(node as *const NodeTMixin_2d64));
     VirtualObject::PrintParams(node, os);
     PrintInputs(os, node as *const NodeBase, has_regalloc_data);
@@ -8936,9 +8936,9 @@ pub unsafe fn PrintImpl_WeakMapPrototypeGet(
     has_regalloc_data: bool,
     skip_targets: bool,
 ) {
-    let mut unpark = rt::room!(MaybeUnparkForPrint);
-    MaybeUnparkForPrint::ctor(&raw mut unpark);
-    let _unpark = rt::guard(&raw mut unpark);
+    rt::local!(unpark, MaybeUnparkForPrint);
+    MaybeUnparkForPrint::ctor(unpark);
+    let _unpark = rt::guard(unpark);
     op_shl_Opcode(os, NodeTMixin_c783::opcode(&raw const (*node).base.base));
     NodeTMixin_c783::PrintParams(&raw const (*node).base.base, os);
     PrintInputs(os, &raw const (*node).base.base.base.base.base.base, has_regalloc_data);
@@ -20380,7 +20380,7 @@ impl NodeBase {
         let got: ValueRepresentation = Self::properties(&raw const (*inp).base.base).value_representation();
         let valid = ValueRepresentationIs(got, expected);
         if !valid {
-            rt::large!(str_, ostringstream);
+            rt::local!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Type representation error: node ".as_ptr());
@@ -20435,7 +20435,7 @@ impl NodeBase {
         let inp: *const ValueNode = Self::input_const(this, i).node();
         let got = Self::opcode(&raw const (*inp).base.base);
         if got != expected {
-            rt::large!(str_, ostringstream);
+            rt::local!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
             op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Opcode error: node ".as_ptr());
@@ -29181,11 +29181,11 @@ impl AllocateElementsArray {
         let elements = ToRegister_ValueLocation_ref(Node::result(this as *mut Node));
         let mut allocate_elements = Label::new();
         let mut done = Label::new();
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         // Be sure to save the length in the register snapshot.
         let mut snapshot = *NodeBase::register_snapshot(&raw const (*this).base.base);
@@ -29236,11 +29236,11 @@ impl AllocateElementsArray {
         // Initialize the array with holes.
         let mut loop_ = Label::new();
         if IsDoubleElementsKind((*this).elements_kind_) {
-            let mut double_temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut double_temps, masm);
-            let _double_temps = rt::guard(&raw mut double_temps);
+            rt::local!(double_temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(double_temps, masm);
+            let _double_temps = rt::guard(double_temps);
             let double_hole = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-                &raw mut double_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                double_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::Move_XMMRegister_Float64(masm, double_hole, Float64::hole_nan());
             Assembler::bind(masm as *mut Assembler, &raw mut loop_);
@@ -30713,11 +30713,11 @@ impl CheckedIntPtrToUint32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::Move_u32(masm, scratch, u32::MAX);
         MaglevAssembler::CompareIntPtrAndJumpIf_Register(
@@ -30750,11 +30750,11 @@ impl CheckFloat64IsSmi {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToDoubleRegister(Self::ValueInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let fail = MaglevAssembler::GetDeoptLabel_CheckFloat64IsSmi(masm, this, deoptimize_reason::kNotASmi);
         MaglevAssembler::TryTruncateDoubleToInt32(masm, scratch, value, fail);
@@ -30772,11 +30772,11 @@ impl CheckHoleyFloat64IsSmi {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToDoubleRegister(Self::ValueInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let fail = MaglevAssembler::GetDeoptLabel_CheckHoleyFloat64IsSmi(masm, this, deoptimize_reason::kNotASmi);
         MaglevAssembler::TryTruncateDoubleToInt32(masm, scratch, value, fail);
@@ -30941,10 +30941,10 @@ pub unsafe fn JumpToFailIfNotHeapNumberOrOddball(
         }
     } else if NodeTypeIs(assumed_input_type, node_type::kNumberOrBoolean, node_type_is_variant::kAllowNone) {
         // Check if HeapNumber or Boolean, jump to fail otherwise.
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         MaglevAssembler::LoadMapForCompare(masm, map, value);
         if !fail.is_null() {
             MaglevAssembler::JumpIfObjectNotInRange(
@@ -30966,10 +30966,10 @@ pub unsafe fn JumpToFailIfNotHeapNumberOrOddball(
         }
     } else if NodeTypeIs(assumed_input_type, node_type::kNumberOrUndefined, node_type_is_variant::kAllowNone) {
         // Check if HeapNumber or Undefined, jump to fail otherwise.
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps_2 = rt::guard(&raw mut temps);
-        let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps_2 = rt::guard(temps);
+        let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let mut done = Label::new();
         MacroAssembler::LoadMap(masm as *mut MacroAssembler, map, value);
         MacroAssembler::CompareRoot_Register(
@@ -31153,11 +31153,11 @@ impl CheckedNumberToInt32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let value = ToRegister(Self::ValueInput(this));
         let mut is_not_smi = Label::new();
@@ -31198,10 +31198,10 @@ pub unsafe fn EmitTruncateNumberOrOddballToInt32(
     MaglevAssembler::Jump(masm, &raw mut done, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut is_not_smi);
     JumpToFailIfNotHeapNumberOrOddball(masm, value, assumed_input_type, not_a_number);
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
-    let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
+    let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
     MaglevAssembler::LoadHeapNumberOrOddballValue(masm, double_value, value);
     MaglevAssembler::TruncateDoubleToInt32(masm, result_reg, double_value);
     Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -31275,10 +31275,10 @@ impl CheckedObjectToIndex_GenerateCode_Lambda {
         node: *mut CheckedObjectToIndex,
     ) {
         {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
-            let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
+            let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
             let mut check_string = Label::new();
             MaglevAssembler::LoadMapForCompare(masm, map, object);
             MaglevAssembler::JumpIfNotRoot(
@@ -31289,7 +31289,7 @@ impl CheckedObjectToIndex_GenerateCode_Lambda {
                 if (*v8_flags.p()).deopt_every_n_times.to_i32() > 0 { Label::kFar } else { Label::kNear },
             );
             let number_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::LoadHeapNumberValue(masm, number_value, object);
             MaglevAssembler::TryChangeFloat64ToIndex(
@@ -31501,17 +31501,17 @@ impl CheckHomomorphicMap {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ObjectInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let map = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let scratch2 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut done = Label::new();
         let mut done_map_load = Label::new();
@@ -31815,9 +31815,9 @@ impl CheckMapsWithMigration {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let object = ToRegister(Self::ReceiverInput(this));
         let maps_include_heap_number = AnyMapIsHeapNumber(Self::maps(this));
         let mut map_checks = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
@@ -31998,9 +31998,9 @@ impl MigrateMapIfNeeded {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let mut object = ToRegister(Self::ReceiverInput(this));
         let mut map = ToRegister(Self::MapInput(this));
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
@@ -32364,14 +32364,14 @@ impl Float64SameValue {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let left_bits = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let right_bits = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let left = ToDoubleRegister(Self::LeftInput(this));
         let right = ToDoubleRegister(Self::RightInput(this));
@@ -32420,11 +32420,11 @@ impl Float64ToBoolean {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let result = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut is_false = Label::new();
@@ -32463,11 +32463,11 @@ impl CheckedHoleyFloat64ToFloat64 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let deopt_label =
             MaglevAssembler::GetDeoptLabel_CheckedHoleyFloat64ToFloat64(masm, this, deoptimize_reason::kHole);
@@ -32564,13 +32564,13 @@ impl LoadContextSlot {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let script_context = ToRegister(Self::ContextInput(this));
         let mut value = ToRegister_ValueLocation_ref(Node::result(this as *mut Node));
         let mut scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         MaglevAssembler::LoadTaggedField_Register(masm, value, script_context, Self::offset(this));
@@ -32627,11 +32627,11 @@ impl LoadContextSlot_GenerateCode_Lambda {
         node: *mut LoadContextSlot,
         mut done: ZoneLabelRef,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut allocate = Label::new();
         let mut is_untagged = Label::new();
@@ -32760,11 +32760,11 @@ impl LoadTaggedFieldByFieldIndex {
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut if_outofobject);
         {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
             let property_array = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::LoadTaggedField(
                 masm,
@@ -32858,11 +32858,11 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
         MaglevAssembler::Jump(masm, &raw mut loaded_field, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut if_outofobject);
         {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
             let property_array = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::LoadTaggedField(
                 masm,
@@ -32884,11 +32884,11 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
         }
         Assembler::bind(masm as *mut Assembler, &raw mut loaded_field);
         MaglevAssembler::JumpIfSmi(masm, result_reg, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps_2 = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps_2 = rt::guard(temps);
         let mut map = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         // Hack: The temporary allocated for `map` might alias the result
         // register. If it does, use the field_index register as a temporary
@@ -32907,7 +32907,7 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
             Label::kFar,
         );
         let double_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::LoadHeapNumberValue(masm, double_value, result_reg);
         MaglevAssembler::AllocateHeapNumber(masm, register_snapshot, result_reg, double_value);
@@ -33021,11 +33021,11 @@ impl StoreFixedDoubleArrayElementT_8af5 {
             );
         }
         {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
             let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             let mut done = Label::new();
             MaglevAssembler::JumpIfNotHoleNan(masm, value, scratch, &raw mut done, Label::kFar);
@@ -33056,11 +33056,11 @@ impl StoreFixedDoubleArrayHole {
                 abort_reason::kUnexpectedNegativeValue,
             );
         }
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let hole = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::Move_XMMRegister_Float64(masm, hole, Float64::hole_nan());
         MaglevAssembler::StoreFixedDoubleArrayElement(masm, elements, index, hole);
@@ -33089,9 +33089,9 @@ impl StoreMap {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let object = ToRegister(Self::ValueInput(this));
         if Self::NoWriteBarrier(this) {
             if MaglevAssembler::kSupportsStoreTaggedConstant {
@@ -33103,7 +33103,7 @@ impl StoreMap {
                 );
             } else {
                 let value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                    &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                    temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
                 );
                 MaglevAssembler::MoveTagged(
                     masm,
@@ -33120,7 +33120,7 @@ impl StoreMap {
             return;
         }
         let value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::MoveTagged(masm, value, Handle_HeapObject::new_Map(MapRef::object(&raw const (*this).map_)));
         MaglevAssembler::StoreTaggedFieldWithWriteBarrier(
@@ -33241,15 +33241,15 @@ impl LoadInt32DataViewElement {
         // We need to make sure we don't clobber is_little_endian_input by writing to
         // the result register.
         let mut reg_with_result = result_reg;
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         if element_size > 1
             && !Self::IsIsLittleEndianInputConstant(this)
             && result_reg.base.op_eq(ToRegister(Self::IsLittleEndianInput(this)).base)
         {
             reg_with_result = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
         }
         if is_signed {
@@ -33312,14 +33312,14 @@ impl LoadUint32DataViewElement {
         let index = ToRegister(Self::IndexInput(this));
         let result_reg = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut reg_with_result = result_reg;
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         if !Self::IsIsLittleEndianInputConstant(this)
             && result_reg.base.op_eq(ToRegister(Self::IsLittleEndianInput(this)).base)
         {
             reg_with_result = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
         }
         MaglevAssembler::LoadUnsignedDataViewElement(masm, reg_with_result, data_pointer, index, 4);
@@ -33904,15 +33904,15 @@ impl CheckTypedArrayBounds {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let index = ToRegister(Self::IndexInput(this));
         let mut length = RegisterBase_Register_16::no_reg();
         let length_constant = NodeBase::TryCast_IntPtrConstant(&raw mut (*Self::LengthInput(this).node()).base.base);
         if !length_constant.is_null() {
             length = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::Move_isize(masm, length, IntPtrConstant::value(length_constant));
         } else {
@@ -33994,14 +33994,14 @@ impl StoreContextSlotWithWriteBarrier {
         // in the deferred path.
         let mut context = WriteBarrierDescriptor::ObjectRegister();
         let mut new_value = ToRegister(Self::NewValueInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let mut scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut old_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::LoadTaggedField_Register(masm, old_value, context, Self::offset(this));
         MaglevAssembler::JumpIfSmi(masm, old_value, ZoneLabelRef::op_deref(&raw mut do_normal_store), Label::kFar);
@@ -34233,11 +34233,11 @@ impl CheckStringOrStringWrapper {
             deoptimize_reason::kNotAStringOrStringWrapper,
         );
         let mut done = Label::new();
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::JumpIfString(masm, object, &raw mut done, Label::kFar);
         MaglevAssembler::JumpIfNotObjectType(masm, object, JS_PRIMITIVE_WRAPPER_TYPE, deopt, Label::kFar);
@@ -34301,11 +34301,11 @@ impl CheckDetectableCallable {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ReceiverInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let deopt = MaglevAssembler::GetDeoptLabel_CheckDetectableCallable(
             masm,
@@ -34332,11 +34332,11 @@ impl CheckJSReceiverOrNullOrUndefined {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ObjectInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         if Self::check_type(this) != check_type::kOmitHeapObjectCheck {
             MaglevAssembler::EmitEagerDeoptIfSmi_CheckJSReceiverOrNullOrUndefined(
@@ -34409,11 +34409,11 @@ impl CheckHoleyFloat64NotHoleOrUndefined {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let deopt_label = MaglevAssembler::GetDeoptLabel_19e9(masm, this, deoptimize_reason::kHoleOrUndefined);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let input = ToDoubleRegister(Self::Float64Input(this));
         MaglevAssembler::JumpIfHoleNan_XMMRegister(masm, input, scratch, deopt_label, Label::kFar);
         MaglevAssembler::JumpIfUndefinedNan_XMMRegister(masm, input, scratch, deopt_label, Label::kFar);
@@ -34852,9 +34852,9 @@ impl HasInPrototypeChain {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let mut object_reg = ToRegister(Self::ObjectInput(this));
         let mut prototype_reg = ToRegister(Self::PrototypeInput(this));
         let mut result_reg = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
@@ -34869,13 +34869,13 @@ impl HasInPrototypeChain {
         );
         // Loop through the prototype chain looking for the {prototype}.
         let mut map = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MacroAssembler::LoadMap(masm as *mut MacroAssembler, map, object_reg);
         let mut loop_ = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         // Check if we can determine the prototype directly from the {object_map}.
         let mut if_objectisdirect = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
@@ -35389,11 +35389,11 @@ impl EnsureWritableFastElements {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ObjectInput(this));
         let elements = ToRegister(Self::ElementsInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::EnsureWritableFastElements(
             masm,
@@ -35537,19 +35537,19 @@ impl ExtendPropertiesBackingStore {
         let object = ToRegister(Self::ObjectInput(this));
         let old_property_array = ToRegister(Self::PropertyArrayInput(this));
         let result_reg = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let new_property_array: Register =
             if result_reg.base.op_eq(object.base) || result_reg.base.op_eq(old_property_array.base) {
                 MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                    &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                    temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
                 )
             } else {
                 result_reg
             };
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let new_length: i32 = (*this).old_length_.wrapping_add(JSObject::kFieldsAdded);
         // Allocate new PropertyArray.
@@ -35791,11 +35791,11 @@ impl GeneratorRestoreRegister {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let mut temp = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let array = ToRegister(Self::ArrayInput(this));
         let stale = ToRegister(Self::StaleInput(this));
@@ -35974,16 +35974,16 @@ impl Int32ToNumber {
         let mut object = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut value = ToRegister(Self::ValueInput(this));
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         // Object is not allowed to alias value, because SmiTagInt32AndJumpIfFail will
         // clobber `object` even if the tagging fails, and we don't want it to clobber
         // `value`.
         let input_output_alias: bool = object.base.op_eq(value.base);
         let mut res = object;
         if input_output_alias {
-            res = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+            res = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         }
         let allocate_heap_number = MaglevAssembler::MakeDeferredCode_Lambda_a36f(
             masm,
@@ -36046,15 +36046,15 @@ impl Int32ToNumber_GenerateCode_Lambda {
         mut done: ZoneLabelRef,
         node: *mut Int32ToNumber,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         // AllocateHeapNumber needs a scratch register, and the res scratch
         // register isn't needed anymore, so return it to the pool.
         if scratch.base.is_valid() {
-            MaglevAssembler_TemporaryRegisterScope::IncludeScratch(&raw mut temps, scratch);
+            MaglevAssembler_TemporaryRegisterScope::IncludeScratch(temps, scratch);
         }
-        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         MaglevAssembler::Int32ToDouble(masm, double_value, value);
         MaglevAssembler::AllocateHeapNumber(
             masm,
@@ -36133,10 +36133,10 @@ impl Uint32ToNumber_GenerateCode_Lambda {
         mut done: ZoneLabelRef,
         node: *mut Uint32ToNumber,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         MaglevAssembler::Uint32ToDouble(masm, double_value, value);
         MaglevAssembler::AllocateHeapNumber(
             masm,
@@ -36215,10 +36215,10 @@ impl IntPtrToNumber_GenerateCode_Lambda {
         mut done: ZoneLabelRef,
         node: *mut IntPtrToNumber,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let double_value = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         MaglevAssembler::IntPtrToDouble(masm, double_value, value);
         MaglevAssembler::AllocateHeapNumber(
             masm,
@@ -36391,11 +36391,11 @@ impl TaggedCountLeadingZeros {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, p2: *const ProcessingState) {
         let in_ = ToRegister(Self::ValueInput(this));
         let out = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut is_not_smi = Label::new();
         let mut done = Label::new();
@@ -36571,11 +36571,11 @@ impl StringAt {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let result_string = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
         let string = ToRegister(Self::StringInput(this));
@@ -36623,16 +36623,16 @@ impl BuiltinStringPrototypeCharCodeOrCodePointAt {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch1 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut scratch2 = RegisterBase_Register_16::no_reg();
         if Self::mode(this) == Self::kCodePointAt {
             scratch2 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
         }
         let string = ToRegister(Self::StringInput(this));
@@ -36750,14 +36750,14 @@ impl StringSlice {
         );
         let end_constant =
             NodeBase::TryGetInt32ConstantInput(&raw mut (*this).base.base.base.base.base.base, Self::kEndIndexIndex);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         // The index registers can be temporaries too; keep them for the indices.
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::SetAvailable(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Available(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             )
             .op_sub_RegListBase_Register(RegListBase_Register::new_initializer_list_Register(
                 initializer_list_Register {
@@ -36770,7 +36770,7 @@ impl StringSlice {
             end
         } else {
             MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             )
         };
         MaglevAssembler::StringLength(masm, length, string);
@@ -37076,11 +37076,11 @@ impl StringEqual {
         let mut if_not_equal = Label::new();
         let left = ToRegister(Self::LeftInput(this));
         let right = ToRegister(Self::RightInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let left_length = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let right_length =
             StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(StringEqualDescriptor::kLength);
@@ -37351,11 +37351,11 @@ impl ToNumberOrNumeric {
         let mut object = ToRegister(Self::ValueInput(this));
         let mut result_reg = ToRegister_ValueLocation_ref(Node::result(this as *mut Node));
         MaglevAssembler::JumpIfSmi(masm, object, &raw mut move_and_return, Label::kNear);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::CompareMapWithRoot(masm, object, root_index::kHeapNumberMap, scratch);
         MaglevAssembler::JumpToDeferredIf_Lambda_0671(
@@ -37791,11 +37791,11 @@ impl ThrowIfNotCallable {
             &mut { this },
         );
         let value_reg = ToRegister(Self::ValueInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::JumpIfNotCallable(
             masm,
@@ -37849,11 +37849,11 @@ impl ThrowIfNotSuperConstructor {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MacroAssembler::LoadMap(masm as *mut MacroAssembler, scratch, ToRegister(Self::ConstructorInput(this)));
         MaglevAssembler::TestUint8AndJumpIfAllClear(
@@ -38145,10 +38145,10 @@ impl CheckNumber {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let mut done = Label::new();
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let value = ToRegister(Self::ValueInput(this));
         MaglevAssembler::JumpIfSmi(
             masm,
@@ -38196,10 +38196,10 @@ impl CheckedInternalizedString {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let mut object = ToRegister(Self::ValueInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let mut instance_type = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let mut instance_type = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         if Self::check_type(this) != check_type::kOmitHeapObjectCheck {
             MaglevAssembler::EmitEagerDeoptIfSmi_CheckedInternalizedString(
                 masm,
@@ -38331,11 +38331,11 @@ impl CheckedNumberOrOddballToUint8Clamped {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToRegister(Self::ValueInput(this));
         let result_reg = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_value = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut is_not_smi = Label::new();
         let mut min = Label::new();
@@ -38579,11 +38579,11 @@ impl CallSelf {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let actual_parameter_count: i32 =
             VarargsNodeTMixin_4_3d54::num_args(this as *const VarargsNodeTMixin_4_3d54).wrapping_add(1);
@@ -38631,11 +38631,11 @@ impl CallKnownJSFunction {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let actual_parameter_count: i32 =
             VarargsNodeTMixin_4_a083::num_args(this as *const VarargsNodeTMixin_4_a083).wrapping_add(1);
@@ -38661,7 +38661,7 @@ impl CallKnownJSFunction {
         // list (in particular, this can happen on arm64 where cp is a temp register
         // by default).
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::SetAvailable(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             MaglevAssembler::GetAllocatableRegisters().op_sub_RegListBase_Register(RegListBase_Register { regs_: 199 }),
         );
         MaglevAssembler::Move(masm, kJavaScriptCallArgCountRegister, actual_parameter_count);
@@ -38706,11 +38706,11 @@ impl CallKnownBuiltin {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let actual_parameter_count: i32 =
             VarargsNodeTMixin_4_b56e::num_args(this as *const VarargsNodeTMixin_4_b56e).wrapping_add(1);
@@ -38731,7 +38731,7 @@ impl CallKnownBuiltin {
             );
         }
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::SetAvailable(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             MaglevAssembler::GetAllocatableRegisters().op_sub_RegListBase_Register(RegListBase_Register { regs_: 199 }),
         );
         MaglevAssembler::Move(masm, kJavaScriptCallArgCountRegister, actual_parameter_count);
@@ -38807,23 +38807,23 @@ impl CallKnownApiFunction {
         masm: *mut MaglevAssembler,
         state: *const ProcessingState,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         // From here on, we're going to do a call, so all registers are valid temps,
         // except for the ones we're going to write. This is needed in case one of the
         // helper methods below wants to use a temp and one of these is in the temp
         // list (in particular, this can happen on arm64 where cp is a temp register
         // by default).
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::SetAvailable(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             kAllocatableGeneralRegisters.op_sub_RegListBase_Register(RegListBase_Register { regs_: 78 }),
         );
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let undef = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::Move_Handle_HeapObject(
             masm,
@@ -38872,7 +38872,7 @@ impl CallKnownApiFunction {
         //    while C function might require stack pointer to be 16-byte aligned on
         //    certain platforms,
         // b) local experiments on x64 didn't show improvements.
-        rt::large!(argc_operand, Operand);
+        rt::local!(argc_operand, Operand);
         Operand::ctor_Register_i32(argc_operand, fp, ApiCallbackExitFrameConstants::kFCIArgcOffset);
         MaglevAssembler::Move(
             masm,
@@ -38887,11 +38887,11 @@ impl CallKnownApiFunction {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_51a59.p() }),
         );
         MaglevAssembler::LoadAddress(masm, function_callback_info_arg, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, fp, ApiCallbackExitFrameConstants::kFunctionCallbackInfoOffset);
             *v_1
         });
-        rt::large!(return_value_operand, Operand);
+        rt::local!(return_value_operand, Operand);
         Operand::ctor_Register_i32(return_value_operand, fp, ApiCallbackExitFrameConstants::kReturnValueOffset);
         let kSlotsToDropOnReturn: i32 = (ApiCallbackExitFrameConstants::kFunctionCallbackInfoApiArgsLength
             + kJSArgcReceiverSlots)
@@ -39352,10 +39352,10 @@ impl SetPendingMessage {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let new_message = ToRegister(Self::ValueInput(this));
         let return_value = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let pending_message_operand = MacroAssembler::ExternalReferenceAsOperand_ExternalReference(
             masm as *mut MacroAssembler,
             ExternalReference::address_of_pending_message(MacroAssemblerBase::isolate(
@@ -39744,12 +39744,12 @@ impl CheckTypedArrayValid {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let object = ToRegister(Self::ValueInput(this));
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::DeoptIfBufferNotValid_CheckTypedArrayValid(
             masm,
@@ -39768,9 +39768,9 @@ impl GetContinuationPreservedEmbedderData {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let result = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let reference = MacroAssembler::ExternalReferenceAsOperand(
             masm as *mut MacroAssembler,
             isolate_field_id::kContinuationPreservedEmbedderData,
@@ -39784,9 +39784,9 @@ impl SetContinuationPreservedEmbedderData {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let data = ToRegister(Self::DataInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let reference = MacroAssembler::ExternalReferenceAsOperand(
             masm as *mut MacroAssembler,
             isolate_field_id::kContinuationPreservedEmbedderData,
@@ -39889,16 +39889,16 @@ pub unsafe fn GenerateTypedArrayLoad_Register(
     kind: ElementsKind,
 ) {
     if FlagValues::debug_code.to_bool() {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         MaglevAssembler::AssertObjectType(masm, object, JS_TYPED_ARRAY_TYPE, abort_reason::kUnexpectedValue);
     }
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps_2 = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps_2 = rt::guard(temps);
     let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
@@ -39913,16 +39913,16 @@ pub unsafe fn GenerateTypedArrayLoad_XMMRegister(
     kind: ElementsKind,
 ) {
     if FlagValues::debug_code.to_bool() {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         MaglevAssembler::AssertObjectType(masm, object, JS_TYPED_ARRAY_TYPE, abort_reason::kUnexpectedValue);
     }
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps_2 = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps_2 = rt::guard(temps);
     let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
@@ -39937,11 +39937,11 @@ pub unsafe fn GenerateConstantTypedArrayLoad_Register(
     kind: ElementsKind,
 ) {
     RetainConstantTypedArrayBuffer(masm, typed_array);
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
     let data_pointer = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     MaglevAssembler::Move_isize(
         masm,
@@ -39959,11 +39959,11 @@ pub unsafe fn GenerateConstantTypedArrayLoad_XMMRegister(
     kind: ElementsKind,
 ) {
     RetainConstantTypedArrayBuffer(masm, typed_array);
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
     let data_pointer = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     MaglevAssembler::Move_isize(
         masm,
@@ -40015,16 +40015,16 @@ pub unsafe fn GenerateTypedArrayStore_Register(
     kind: ElementsKind,
 ) {
     if FlagValues::debug_code.to_bool() {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         MaglevAssembler::AssertObjectType(masm, object, JS_TYPED_ARRAY_TYPE, abort_reason::kUnexpectedValue);
     }
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps_2 = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps_2 = rt::guard(temps);
     let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
@@ -40039,16 +40039,16 @@ pub unsafe fn GenerateTypedArrayStore_XMMRegister(
     kind: ElementsKind,
 ) {
     if FlagValues::debug_code.to_bool() {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         MaglevAssembler::AssertObjectType(masm, object, JS_TYPED_ARRAY_TYPE, abort_reason::kUnexpectedValue);
     }
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps_2 = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps_2 = rt::guard(temps);
     let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
@@ -40063,11 +40063,11 @@ pub unsafe fn GenerateConstantTypedArrayStore_Register(
     elements_kind: ElementsKind,
 ) {
     RetainConstantTypedArrayBuffer(masm, typed_array);
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
     let data_pointer = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     MaglevAssembler::Move_isize(
         masm,
@@ -40085,11 +40085,11 @@ pub unsafe fn GenerateConstantTypedArrayStore_XMMRegister(
     elements_kind: ElementsKind,
 ) {
     RetainConstantTypedArrayBuffer(masm, typed_array);
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
     let data_pointer = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-        &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+        temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     MaglevAssembler::Move_isize(
         masm,
@@ -40520,11 +40520,11 @@ impl BranchIfFloat64ToBooleanTrue {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::Move_XMMRegister_f64(masm, double_scratch, 0.0);
         MaglevAssembler::CompareFloat64AndBranch(
@@ -40547,11 +40547,11 @@ impl BranchIfHoleyFloat64ToBooleanTrue {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let double_scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::Move_XMMRegister_f64(masm, double_scratch, 0.0);
         MaglevAssembler::CompareFloat64AndBranch(
@@ -40574,11 +40574,11 @@ impl BranchIfFloat64IsUndefinedOrHole {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let input = ToDoubleRegister(Self::ConditionInput(this));
         // See MaglevAssembler::Branch.
@@ -40631,11 +40631,11 @@ impl BranchIfFloat64IsHole {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let input = ToDoubleRegister(Self::ConditionInput(this));
         // See MaglevAssembler::Branch.
@@ -40683,11 +40683,11 @@ impl HoleyFloat64IsUndefinedOrHole {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let mut if_undefined_or_hole = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let value = ToDoubleRegister(Self::ValueInput(this));
         let mut done = Label::new();
@@ -40773,11 +40773,11 @@ impl BranchIfTypedArrayBounds {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let index = ToRegister(Self::IndexInput(this));
         let length = ToRegister(Self::LengthInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let index_ext = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::SignExtend32To64Bits(masm, index_ext, index);
         MaglevAssembler::CompareIntPtrAndJumpIf_Register(
@@ -40879,11 +40879,11 @@ impl BranchIfUndetectable {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToRegister(Self::ConditionInput(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let next_block = ProcessingState::next_block(state);
         if next_block == BranchControlNode::if_true(&raw const (*this).base.base.base.base)
@@ -40927,11 +40927,11 @@ impl TestUndetectable {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ValueInput(this));
         let return_value = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut return_false = Label::new();
         let mut done = Label::new();
@@ -40983,11 +40983,11 @@ impl Switch {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut labels = make_unique_Label_ptr_array_0(Self::size(this) as usize);
         let _labels = rt::guard(&raw mut labels);
@@ -41032,10 +41032,10 @@ impl HandleNoHeapWritesInterrupt {
         if FlagValues::verify_write_barriers.to_bool() {
             MaglevAssembler::ResetLastYoungAllocation(masm);
         }
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let check = MacroAssembler::ExternalReferenceAsOperand_ExternalReference(
             masm as *mut MacroAssembler,
             ExternalReference::address_of_no_heap_write_interrupt_request(MacroAssemblerBase::isolate(
@@ -148237,9 +148237,9 @@ impl PropertyKey {
 
     #[inline]
     pub unsafe fn name(self) -> NameRef {
-        let mut v_1 = rt::room!(NameRef);
-        NameRef::ctor(&raw mut v_1, (self.data_ & !(Self::kTypeMask as usize)) as *mut ObjectData, false);
-        v_1
+        rt::local!(v_1, NameRef);
+        NameRef::ctor(v_1, (self.data_ & !(Self::kTypeMask as usize)) as *mut ObjectData, false);
+        *v_1
     }
 
     #[inline]

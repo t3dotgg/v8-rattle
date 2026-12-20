@@ -371,7 +371,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_InlinedFunctionHolder, ZoneVector_MapRef, ZoneVector_const_BasicBlock_ptr,
     internal_ZoneVector_BasicBlock_ptr_8d3f0, internal_ZoneVector_Snapshot_a3397,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn MachineTypeFor(repr: ValueRepresentation) -> MachineType {
     match repr {
@@ -696,7 +696,7 @@ impl GeneratorAnalyzer {
             kGeneratorSwitchBLockIndex as usize,
         );
         {
-            rt::large!(range_1, SmallVector_BasicBlock_ptr_2);
+            rt::local!(range_1, SmallVector_BasicBlock_ptr_2);
             BasicBlock::successors(range_1, generator_switch_block);
             let ___range3 = rt::guard(range_1);
             for target in
@@ -1238,7 +1238,7 @@ impl GraphBuildingNodeProcessor {
         // block gathering the resume edges, which has no Maglev origin.
         let is_loop = BasicBlock::is_loop(maglev_block);
         // Collecting the Maglev predecessors, skipping the backedge for a loop.
-        rt::large!(maglev_predecessors, SmallVector_const_BasicBlock_ptr_16);
+        rt::local!(maglev_predecessors, SmallVector_const_BasicBlock_ptr_16);
         SmallVector_const_BasicBlock_ptr_16::ctor(maglev_predecessors);
         let _maglev_predecessors = rt::guard(maglev_predecessors);
         SmallVector_const_BasicBlock_ptr_16::resize(
@@ -1543,11 +1543,11 @@ impl GraphBuildingNodeProcessor {
             return;
         }
         // Inserting the tagging in all of the predecessors.
-        rt::large!(predecessors, SmallVector_Block_ptr_8);
+        rt::local!(predecessors, SmallVector_Block_ptr_8);
         Block::Predecessors(predecessors, turboshaft_catch_handler);
         let _predecessors = rt::guard(predecessors);
         Block::ResetAllPredecessors(turboshaft_catch_handler);
-        rt::large!(catch_block_begins, SmallVector_V_Object_16);
+        rt::local!(catch_block_begins, SmallVector_V_Object_16);
         SmallVector_V_Object_16::ctor(catch_block_begins);
         let _catch_block_begins = rt::guard(catch_block_begins);
         for predecessor in
@@ -1736,7 +1736,7 @@ impl GraphBuildingNodeProcessor {
             }
         }
         // We now emit the Phi that will be used in the loop's main switch.
-        rt::large!(inputs, SmallVector_OpIndex_16);
+        rt::local!(inputs, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(inputs);
         let _inputs = rt::guard(inputs);
         let kSkipGeneratorPredecessor: i32 = 1;
@@ -2329,7 +2329,7 @@ impl GraphBuildingNodeProcessor {
         maglev_input_count: i32,
         additional_input: OptionalV_Any,
     ) -> V_Any {
-        rt::large!(inputs, SmallVector_OpIndex_16);
+        rt::local!(inputs, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(inputs);
         let _inputs = rt::guard(inputs);
         // Note that it's important to use `current_block()->PredecessorCount()` as
@@ -2417,7 +2417,7 @@ impl GraphBuildingNodeProcessor {
             },
             _ => {}
         }
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(arguments, function.base);
@@ -2489,7 +2489,7 @@ impl GraphBuildingNodeProcessor {
         let mut wasm_function_index = WasmExportedFunctionData::function_index(function_data.op_arrow());
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
@@ -2532,7 +2532,7 @@ impl GraphBuildingNodeProcessor {
         if speculation_mode != speculation_mode::kAllowSpeculation {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(
@@ -2551,7 +2551,7 @@ impl GraphBuildingNodeProcessor {
         if !CanInlineJSToWasmCall(wasm_signature) {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_4, StdoutStream);
+                    rt::temp!(t_4, StdoutStream);
                     StdoutStream::ctor(t_4.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a53a4(
@@ -2573,7 +2573,7 @@ impl GraphBuildingNodeProcessor {
         if js_arity != wasm_arity {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_38acf(
@@ -2619,7 +2619,7 @@ impl GraphBuildingNodeProcessor {
         ) {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_6, StdoutStream);
+                    rt::temp!(t_6, StdoutStream);
                     StdoutStream::ctor(t_6.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1a671(
@@ -2647,7 +2647,7 @@ impl GraphBuildingNodeProcessor {
         PipelineData::set_turbolev_graph_has_inlineable_wasm_calls(Assembler_728f::data(Self::Asm(this)));
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_7, StdoutStream);
+                rt::temp!(t_7, StdoutStream);
                 StdoutStream::ctor(t_7.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(
@@ -2681,7 +2681,7 @@ impl GraphBuildingNodeProcessor {
             V8_Fatal,
             c"Builtins::IsCompatibleJSBuiltin(builtin, node->expected_parameter_count())"
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(arguments, callee.base);
@@ -2787,7 +2787,7 @@ impl GraphBuildingNodeProcessor {
             V8_Fatal,
             c"Builtins::IsCompatibleJSBuiltin(builtin, node->expected_parameter_count())"
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(arguments, callee.base);
@@ -2919,10 +2919,10 @@ impl GraphBuildingNodeProcessor {
             let builtin = SharedFunctionInfoRef::builtin_id(&CallKnownJSFunction::shared_function_info(node));
             return Self::ProcessJSBuiltinCall_CallKnownJSFunction(this, node, builtin, callee, frame_state);
         } else {
-            let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-            GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, &raw mut (*node).base.base);
-            let _throwing_scope = rt::guard(&raw mut throwing_scope);
-            rt::large!(arguments, SmallVector_OpIndex_16);
+            rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+            GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
+            let _throwing_scope = rt::guard(throwing_scope);
+            rt::local!(arguments, SmallVector_OpIndex_16);
             SmallVector_OpIndex_16::ctor(arguments);
             let _arguments = rt::guard(arguments);
             SmallVector_OpIndex_16::push_back(
@@ -3108,7 +3108,7 @@ impl GraphBuildingNodeProcessor {
         ));
         let function_ref =
             ExternalReference::Create_ApiFunction_ptr(&raw mut function, ExternalReference::DIRECT_API_CALL);
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(
@@ -3205,9 +3205,9 @@ impl GraphBuildingNodeProcessor {
         arguments: Vector_const_OpIndex,
         mut stack_arg_count: optional_i32,
     ) -> V_Any {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, node);
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, node);
+        let _throwing_scope = rt::guard(throwing_scope);
         let callable = Builtins::CallableFor((*this).isolate_, builtin);
         let descriptor: CallInterfaceDescriptor = callable.descriptor();
         let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -3280,7 +3280,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_LazyFrameState = _maybe_frame_state.value();
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         let mut i: i32 = 0;
@@ -3397,9 +3397,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut CallRuntime,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, &raw mut (*node).base.base);
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let lazy_deopt_on_throw = Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base);
         let c_entry_stub = AssemblerOpInterface_62f8::CEntryStubConstant(
             &raw mut (*Self::Asm(this))
@@ -3427,7 +3427,7 @@ impl GraphBuildingNodeProcessor {
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNeedsFrameState),
             lazy_deopt_on_throw,
         );
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         let mut i: i32 = 0;
@@ -3520,13 +3520,13 @@ impl GraphBuildingNodeProcessor {
 
     #[inline]
     pub unsafe fn Process_Throw_ptr(this: *mut Self, node: *mut Throw, p2: *const ProcessingState) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let lazy_deopt_on_throw = Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base.base);
         let c_entry_stub = AssemblerOpInterface_62f8::CEntryStubConstant(
             &raw mut (*Self::Asm(this))
@@ -3564,7 +3564,7 @@ impl GraphBuildingNodeProcessor {
             let frame_state_value: V_LazyFrameState = _maybe_frame_state.value();
             frame_state = OptionalV_LazyFrameState::new_LazyFrameState(frame_state_value);
         }
-        rt::large!(arguments, SmallVector_OpIndex_4);
+        rt::local!(arguments, SmallVector_OpIndex_4);
         SmallVector_OpIndex_4::ctor(arguments);
         let _arguments = rt::guard(arguments);
         if Throw::has_input(node) {
@@ -3659,13 +3659,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ThrowReferenceErrorIfTdzHole,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
-            this,
-            &raw mut (*node).base.base.base.base.base,
-        );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base.base.base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -3801,13 +3797,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ThrowIfNotSuperConstructor,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
-            this,
-            &raw mut (*node).base.base.base.base.base,
-        );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base.base.base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let constructor =
             V_HeapObject::new_OpIndex(Self::Map_Input(this, ThrowIfNotSuperConstructor::ConstructorInput(node), true));
         let map = AssemblerOpInterface_62f8::LoadMapField(
@@ -3979,13 +3971,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ThrowSuperAlreadyCalledIfNotTdzHole,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
-            this,
-            &raw mut (*node).base.base.base.base.base,
-        );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base.base.base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -4121,13 +4109,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ThrowSuperNotCalledIfTdzHole,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
-            this,
-            &raw mut (*node).base.base.base.base.base,
-        );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base.base.base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -4263,13 +4247,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ThrowIfNotCallable,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
-            this,
-            &raw mut (*node).base.base.base.base.base,
-        );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base.base.base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let value = V_Object::new_OpIndex(Self::Map_Input(this, ThrowIfNotCallable::ValueInput(node), true));
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
@@ -4400,13 +4380,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut CreateFunctionContext,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -4648,13 +4628,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut CallWithArrayLike,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -4701,13 +4681,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut CallWithSpread,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -4717,7 +4697,7 @@ impl GraphBuildingNodeProcessor {
         let context = V_Context::new_OpIndex(Self::Map_Input(this, CallWithSpread::ContextInput(node), true));
         let function = V_Object::new_OpIndex(Self::Map_Input(this, CallWithSpread::TargetInput(node), true));
         let spread = V_Object::new_OpIndex(Self::Map_Input(this, CallWithSpread::spread(node), true));
-        rt::large!(arguments_no_spread, SmallVector_V_Object_16);
+        rt::local!(arguments_no_spread, SmallVector_V_Object_16);
         SmallVector_V_Object_16::ctor(arguments_no_spread);
         let _arguments_no_spread = rt::guard(arguments_no_spread);
         let mut range_1 = CallWithSpread::args_no_spread(node);
@@ -4767,9 +4747,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut CallForwardVarargs,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, &raw mut (*node).base.base);
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state = Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base));
         if !_maybe_frame_state.base.has_value() {
             return process_result::kAbort;
@@ -4777,7 +4757,7 @@ impl GraphBuildingNodeProcessor {
         let frame_state: V_LazyFrameState = _maybe_frame_state.value();
         let function = V_JSFunction::new_OpIndex(Self::Map_Input(this, CallForwardVarargs::TargetInput(node), true));
         let context = V_Context::new_OpIndex(Self::Map_Input(this, CallForwardVarargs::ContextInput(node), true));
-        rt::large!(arguments, SmallVector_V_Object_16);
+        rt::local!(arguments, SmallVector_V_Object_16);
         SmallVector_V_Object_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         let mut range_1 = VarargsNodeTMixin_2_dc14::args(node as *mut VarargsNodeTMixin_2_dc14);
@@ -4838,7 +4818,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_LazyFrameState = _maybe_frame_state.value();
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input(this, Construct::TargetInput(node), true));
@@ -4967,7 +4947,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_LazyFrameState = _maybe_frame_state.value();
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_16::push_back(
@@ -5035,9 +5015,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ConstructForwardVarargs,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, &raw mut (*node).base.base);
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state = Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base));
         if !_maybe_frame_state.base.has_value() {
             return process_result::kAbort;
@@ -5047,7 +5027,7 @@ impl GraphBuildingNodeProcessor {
         let new_target =
             V_JSFunction::new_OpIndex(Self::Map_Input(this, ConstructForwardVarargs::NewTargetInput(node), true));
         let context = V_Context::new_OpIndex(Self::Map_Input(this, ConstructForwardVarargs::ContextInput(node), true));
-        rt::large!(arguments, SmallVector_V_Object_16);
+        rt::local!(arguments, SmallVector_V_Object_16);
         SmallVector_V_Object_16::ctor(arguments);
         let _arguments = rt::guard(arguments);
         let mut range_1 = VarargsNodeTMixin_3_5bfd::args(node as *mut VarargsNodeTMixin_3_5bfd);
@@ -5121,13 +5101,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut CheckDerivedConstructResult,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let construct_result =
             V_Object::new_OpIndex(Self::Map_Input(this, CheckDerivedConstructResult::ConstructResultInput(node), true));
         let _maybe_frame_state =
@@ -5475,13 +5455,13 @@ impl GraphBuildingNodeProcessor {
         let context = V_Context::new_OpIndex(Self::Map_Input(this, LoadDictionaryField::ContextInput(node), true));
         let dictionary_index = InternalIndex::new(LoadDictionaryField::dictionary_index(node) as usize);
         let feedback = LoadDictionaryField::feedback(node);
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let result = AssemblerOpInterface_62f8::LoadDictionaryField(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -6314,9 +6294,9 @@ impl GraphBuildingNodeProcessor {
             table,
             key,
         );
-        let mut result = rt::room!(ScopedVar_Object_268f);
-        ScopedVar_Object_268f::ctor(&raw mut result, this, V_Object::new_HeapObject((*this).undefined_value_));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Object_268f);
+        ScopedVar_Object_268f::ctor(result, this, V_Object::new_HeapObject((*this).undefined_value_));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -6391,7 +6371,7 @@ impl GraphBuildingNodeProcessor {
                 } != 0
                 {
                     Var_Object_626c::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_626c,
                         AssemblerOpInterface_62f8::LoadElement_Object_Object(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -6463,7 +6443,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            Var_Object_626c::to_V_Any_Any(&raw const result.base),
+            Var_Object_626c::to_V_Any_Any(result as *const Var_Object_626c),
         );
         process_result::kContinue
     }
@@ -6492,9 +6472,9 @@ impl GraphBuildingNodeProcessor {
             table,
             key,
         );
-        let mut result = rt::room!(ScopedVar_Object_268f);
-        ScopedVar_Object_268f::ctor(&raw mut result, this, V_Object::new_HeapObject((*this).undefined_value_));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Object_268f);
+        ScopedVar_Object_268f::ctor(result, this, V_Object::new_HeapObject((*this).undefined_value_));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -6569,7 +6549,7 @@ impl GraphBuildingNodeProcessor {
                 } != 0
                 {
                     Var_Object_626c::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_626c,
                         AssemblerOpInterface_62f8::LoadElement_Object_Object(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -6613,7 +6593,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            Var_Object_626c::to_V_Any_Any(&raw const result.base),
+            Var_Object_626c::to_V_Any_Any(result as *const Var_Object_626c),
         );
         process_result::kContinue
     }
@@ -6642,9 +6622,9 @@ impl GraphBuildingNodeProcessor {
             table,
             key,
         );
-        let mut result = rt::room!(ScopedVar_Object_268f);
+        rt::local!(result, ScopedVar_Object_268f);
         ScopedVar_Object_268f::ctor(
-            &raw mut result,
+            result,
             this,
             V_Object::new_True(AssemblerOpInterface_62f8::HeapConstant_True(
                 &raw mut (*Self::Asm(this))
@@ -6662,7 +6642,7 @@ impl GraphBuildingNodeProcessor {
                 FactoryBase_LocalFactory::true_value((*this).local_factory_ as *mut FactoryBase_LocalFactory),
             )),
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -6737,7 +6717,7 @@ impl GraphBuildingNodeProcessor {
                 } != 0
                 {
                     Var_Object_626c::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Object_626c,
                         V_Object::new_False(AssemblerOpInterface_62f8::HeapConstant_False(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -6781,7 +6761,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            Var_Object_626c::to_V_Any_Any(&raw const result.base),
+            Var_Object_626c::to_V_Any_Any(result as *const Var_Object_626c),
         );
         process_result::kContinue
     }
@@ -6884,13 +6864,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut ObjectIsArray,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -8380,7 +8360,7 @@ impl GraphBuildingNodeProcessor {
         check_heap_object: bool,
         flags: CheckMapsFlags,
     ) {
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_GraphBuildingNodeProcessor(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         if check_heap_object {
@@ -9784,13 +9764,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut HasInPrototypeChain,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -9943,13 +9923,13 @@ impl GraphBuildingNodeProcessor {
         // implement, so we should first find a way to have this LazyDeoptOnThrow
         // without adding a member to all throwing operations (like adding
         // LazyDeoptOnThrow in FrameStateOp).
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let left_len = AssemblerOpInterface_62f8::StringLength(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -10026,7 +10006,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             len_and_ovf,
         );
-        rt::large!(throw_invalid_length, Label);
+        rt::local!(throw_invalid_length, Label);
         Label::ctor_GraphBuildingNodeProcessor(
             throw_invalid_length,
             this,
@@ -10034,7 +10014,7 @@ impl GraphBuildingNodeProcessor {
             SourceLocation::CurrentIfDebug(),
         );
         let _throw_invalid_length = rt::guard(throw_invalid_length);
-        rt::large!(done, Label);
+        rt::local!(done, Label);
         Label::ctor_GraphBuildingNodeProcessor(done, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_62f8::ControlFlowHelper_GotoIf_Label(
@@ -10492,13 +10472,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut StringLocaleCompareIntl,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -10779,14 +10759,14 @@ impl GraphBuildingNodeProcessor {
         node: *mut ToString,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
-        rt::large!(done, Label_String_);
+        let _throwing_scope = rt::guard(throwing_scope);
+        rt::local!(done, Label_String_);
         Label_String_::ctor_GraphBuildingNodeProcessor(
             done,
             this,
@@ -11508,9 +11488,9 @@ impl GraphBuildingNodeProcessor {
             V_Object::new_Context(script_context),
             LoadContextSlot::offset(node),
         );
-        let mut result = rt::room!(ScopedVar_Object_268f);
-        ScopedVar_Object_268f::ctor(&raw mut result, this, value);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Object_268f);
+        ScopedVar_Object_268f::ctor(result, this, value);
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -11737,7 +11717,7 @@ impl GraphBuildingNodeProcessor {
                                         } != 0
                                         {
                                             Var_Object_626c::op_assign(
-                                                &raw mut result.base,
+                                                result as *mut Var_Object_626c,
                                                 AssemblerOpInterface_62f8::LoadField_Object(
                                                     &raw mut (*Self::Asm(this))
                                                         .base_BlockOriginTrackingReducer_7550
@@ -11837,7 +11817,7 @@ impl GraphBuildingNodeProcessor {
                                                         bound
                                                     } != 0
                                                     {
-                                                        Var_Object_626c::op_assign(&raw mut result.base, V_Object::new_Number(V_Number::Cast_JSPrimitive(AssemblerOpInterface_62f8::ConvertUntaggedToJSPrimitive(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V_Untagged::new_Word32(AssemblerOpInterface_62f8::LoadField_Word32(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V_Object::new_ContextCell(slot), &AccessBuilder::ForContextCellInt32Value())), convert_untagged_to_js_primitive_op_js_primitive_kind::kNumber, RegisterRepresentation::Word32(), convert_untagged_to_js_primitive_op_input_interpretation::kSigned, check_for_minus_zero_mode::kDontCheckForMinusZero))));
+                                                        Var_Object_626c::op_assign(result as *mut Var_Object_626c, V_Object::new_Number(V_Number::Cast_JSPrimitive(AssemblerOpInterface_62f8::ConvertUntaggedToJSPrimitive(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V_Untagged::new_Word32(AssemblerOpInterface_62f8::LoadField_Word32(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V_Object::new_ContextCell(slot), &AccessBuilder::ForContextCellInt32Value())), convert_untagged_to_js_primitive_op_js_primitive_kind::kNumber, RegisterRepresentation::Word32(), convert_untagged_to_js_primitive_op_input_interpretation::kSigned, check_for_minus_zero_mode::kDontCheckForMinusZero))));
                                                     } else if iteration == 1 && {
                                                         bound = AssemblerOpInterface_62f8::ControlFlowHelper_BindElse(
                                                             &raw mut (*Self::Asm(this))
@@ -11859,7 +11839,7 @@ impl GraphBuildingNodeProcessor {
                                                     } != 0
                                                     {
                                                         Var_Object_626c::op_assign(
-                                                            &raw mut result.base,
+                                                            result as *mut Var_Object_626c,
                                                             V_Object::new_HeapNumber(
                                                                 AssemblerOpInterface_62f8::AllocateHeapNumberWithValue(
                                                                     &raw mut (*Self::Asm(this))
@@ -11982,7 +11962,7 @@ impl GraphBuildingNodeProcessor {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Self::SetMap(this, &raw mut (*node).base.base, Var_Object_626c::to_V_Any_Any(&raw const result.base));
+        Self::SetMap(this, &raw mut (*node).base.base, Var_Object_626c::to_V_Any_Any(result as *const Var_Object_626c));
         process_result::kContinue
     }
 
@@ -13013,9 +12993,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut StoreFixedHoleyDoubleArrayElement,
         mut state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut value = rt::room!(ScopedVar_Float64_7f9f);
+        rt::local!(value, ScopedVar_Float64_7f9f);
         ScopedVar_Float64_7f9f::ctor(
-            &raw mut value,
+            value,
             this,
             ConstOrV_Float64_f64::new_OpIndex(Self::Map_Input(
                 this,
@@ -13023,7 +13003,7 @@ impl GraphBuildingNodeProcessor {
                 true,
             )),
         );
-        let _value = rt::guard(&raw mut value);
+        let _value = rt::guard(value);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -13073,7 +13053,7 @@ impl GraphBuildingNodeProcessor {
                                     .base
                                     .base
                                     .base,
-                                Var_Float64_5728::to_V_Float64_Float64(&raw const value.base),
+                                Var_Float64_5728::to_V_Float64_Float64(value as *const Var_Float64_5728),
                             ),
                             branch_hint::kNone,
                         ),
@@ -13083,7 +13063,7 @@ impl GraphBuildingNodeProcessor {
                 } != 0
                 {
                     Var_Float64_5728::op_assign(
-                        &raw mut value.base,
+                        value as *mut Var_Float64_5728,
                         ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_62f8::Float64Constant_Float64(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -13159,7 +13139,7 @@ impl GraphBuildingNodeProcessor {
                     true,
                 )),
             ),
-            Var_Float64_5728::to_V_Float64_Float64(&raw const value.base),
+            Var_Float64_5728::to_V_Float64_Float64(value as *const Var_Float64_5728),
         );
         process_result::kContinue
     }
@@ -18630,9 +18610,9 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_EagerFrameState = _maybe_frame_state.value();
-        let mut result = rt::room!(ScopedVar_Word32_7dd6);
-        ScopedVar_Word32_7dd6::ctor(&raw mut result, this, ConstOrV_Word32_u32::new_Word32(input));
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Word32_7dd6);
+        ScopedVar_Word32_7dd6::ctor(result, this, ConstOrV_Word32_u32::new_Word32(input));
+        let _result = rt::guard(result);
         {
             let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
             let mut iteration: i32 = 0;
@@ -18743,7 +18723,7 @@ impl GraphBuildingNodeProcessor {
                         ) as *const DeoptInfo),
                     );
                     Var_Word32_dc81::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Word32_dc81,
                         ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_62f8::Projection_0_Word32_Word32(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -18785,7 +18765,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            Var_Word32_dc81::to_V_Any_Any(&raw const result.base),
+            Var_Word32_dc81::to_V_Any_Any(result as *const Var_Word32_dc81),
         );
         process_result::kContinue
     }
@@ -18917,9 +18897,9 @@ impl GraphBuildingNodeProcessor {
             // adjusting if the difference exceeds 0.5 (like SimplifiedLowering does
             // for lower Float64Round).
             let input = Self::Map_Input(this, Float64Round::ValueInput(node), true);
-            let mut result = rt::room!(ScopedVar_Float64_7f9f);
+            rt::local!(result, ScopedVar_Float64_7f9f);
             ScopedVar_Float64_7f9f::ctor(
-                &raw mut result,
+                result,
                 this,
                 ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_62f8::Float64RoundUp(
                     &raw mut (*Self::Asm(this))
@@ -18937,7 +18917,7 @@ impl GraphBuildingNodeProcessor {
                     ConstOrV_Float64_f64::new_OpIndex(input),
                 )),
             );
-            let _result = rt::guard(&raw mut result);
+            let _result = rt::guard(result);
             {
                 let mut state = rt::room!(AssemblerOpInterface_62f8_ControlFlowHelper_IfState);
                 let mut iteration: i32 = 0;
@@ -19000,7 +18980,9 @@ impl GraphBuildingNodeProcessor {
                                             .base
                                             .base
                                             .base,
-                                        Var_Float64_5728::to_ConstOrV_Float64_f64_Float64(&raw const result.base),
+                                        Var_Float64_5728::to_ConstOrV_Float64_f64_Float64(
+                                            result as *const Var_Float64_5728,
+                                        ),
                                         ConstOrV_Float64_f64::new(0.5),
                                     )),
                                     ConstOrV_Float64_f64::new_OpIndex(input),
@@ -19013,7 +18995,7 @@ impl GraphBuildingNodeProcessor {
                     } != 0
                     {
                         Var_Float64_5728::op_assign(
-                            &raw mut result.base,
+                            result as *mut Var_Float64_5728,
                             ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_62f8::Float64Sub(
                                 &raw mut (*Self::Asm(this))
                                     .base_BlockOriginTrackingReducer_7550
@@ -19027,7 +19009,7 @@ impl GraphBuildingNodeProcessor {
                                     .base
                                     .base
                                     .base,
-                                Var_Float64_5728::to_ConstOrV_Float64_f64_Float64(&raw const result.base),
+                                Var_Float64_5728::to_ConstOrV_Float64_f64_Float64(result as *const Var_Float64_5728),
                                 ConstOrV_Float64_f64::new(1.0),
                             )),
                         );
@@ -19053,7 +19035,11 @@ impl GraphBuildingNodeProcessor {
                     iteration = iteration.wrapping_add(1);
                 }
             }
-            Self::SetMap(this, &raw mut (*node).base.base, Var_Float64_5728::to_V_Any_Any(&raw const result.base));
+            Self::SetMap(
+                this,
+                &raw mut (*node).base.base,
+                Var_Float64_5728::to_V_Any_Any(result as *const Var_Float64_5728),
+            );
         }
         process_result::kContinue
     }
@@ -19404,13 +19390,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericAdd,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19461,13 +19447,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericLessThanOrEqual,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19518,13 +19504,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericStrictEqual,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19575,13 +19561,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericGreaterThanOrEqual,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19632,13 +19618,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericShiftRightLogical,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19689,13 +19675,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericShiftRight,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19746,13 +19732,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericLessThan,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19803,13 +19789,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericBitwiseOr,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19860,13 +19846,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericGreaterThan,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19917,13 +19903,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericBitwiseAnd,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -19974,13 +19960,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericDivide,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20031,13 +20017,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericEqual,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20088,13 +20074,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericMultiply,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20145,13 +20131,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericBitwiseXor,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20202,13 +20188,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericShiftLeft,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20259,13 +20245,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericSubtract,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20316,13 +20302,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericModulus,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20373,13 +20359,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericExponentiate,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20430,13 +20416,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericIncrement,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20480,13 +20466,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericBitwiseNot,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20530,13 +20516,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericNegate,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20580,13 +20566,13 @@ impl GraphBuildingNodeProcessor {
         node: *mut GenericDecrement,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
         GraphBuildingNodeProcessor_ThrowingScope::ctor(
-            &raw mut throwing_scope,
+            throwing_scope,
             this,
             &raw mut (*node).base.base.base.base.base.base.base,
         );
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -20630,9 +20616,9 @@ impl GraphBuildingNodeProcessor {
         node: *mut ToNumberOrNumeric,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut throwing_scope = rt::room!(GraphBuildingNodeProcessor_ThrowingScope);
-        GraphBuildingNodeProcessor_ThrowingScope::ctor(&raw mut throwing_scope, this, &raw mut (*node).base.base);
-        let _throwing_scope = rt::guard(&raw mut throwing_scope);
+        rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
+        GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
+        let _throwing_scope = rt::guard(throwing_scope);
         let _maybe_frame_state = Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base));
         if !_maybe_frame_state.base.has_value() {
             return process_result::kAbort;
@@ -22831,7 +22817,7 @@ impl GraphBuildingNodeProcessor {
     ) -> ProcessResult {
         let no_throws =
             GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_GraphBuildingNodeProcessor(
             done,
             this,
@@ -22839,7 +22825,7 @@ impl GraphBuildingNodeProcessor {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
-        rt::large!(non_js_receiver, Label);
+        rt::local!(non_js_receiver, Label);
         Label::ctor_GraphBuildingNodeProcessor(
             non_js_receiver,
             this,
@@ -22906,7 +22892,7 @@ impl GraphBuildingNodeProcessor {
             &tuple_V_Object::new_V_Object_ref_0(receiver),
         );
         if ConvertReceiver::mode(node) != convert_receiver_mode::kNotNullOrUndefined {
-            rt::large!(convert_global_proxy, Label);
+            rt::local!(convert_global_proxy, Label);
             Label::ctor_GraphBuildingNodeProcessor(
                 convert_global_proxy,
                 this,
@@ -24257,7 +24243,7 @@ impl GraphBuildingNodeProcessor {
         node: *mut GeneratorStore,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        rt::large!(parameters_and_registers, SmallVector_OpIndex_32);
+        rt::local!(parameters_and_registers, SmallVector_OpIndex_32);
         SmallVector_OpIndex_32::ctor(parameters_and_registers);
         let _parameters_and_registers = rt::guard(parameters_and_registers);
         let num_parameters_and_registers = GeneratorStore::num_parameters_and_registers(node);
@@ -24268,7 +24254,7 @@ impl GraphBuildingNodeProcessor {
             );
         }
         {
-            rt::large_temp!(t_1, SmallVector_OpIndex_32);
+            rt::temp!(t_1, SmallVector_OpIndex_32);
             TurbolevEarlyLoweringReducer_bb5c::GeneratorStore(
                 &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base,
                 V_Context::new_OpIndex(Self::Map_Input(this, GeneratorStore::ContextInput(node), true)),
@@ -24750,10 +24736,10 @@ impl GraphBuildingNodeProcessor {
             AssertInt32::condition(node),
             &raw mut negate_result,
         );
-        rt::large!(abort, Label);
+        rt::local!(abort, Label);
         Label::ctor_GraphBuildingNodeProcessor(abort, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _abort = rt::guard(abort);
-        rt::large!(end, Label);
+        rt::local!(end, Label);
         Label::ctor_GraphBuildingNodeProcessor(end, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         if negate_result {
@@ -24870,10 +24856,10 @@ impl GraphBuildingNodeProcessor {
         rt::check!(AssertRangeInt32::range(node).IsInt32(), V8_Fatal, c"node->range().IsInt32()");
         rt::check!(!AssertRangeInt32::range(node).is_all(), V8_Fatal, c"!node->range().is_all()");
         rt::check!(!AssertRangeInt32::range(node).is_empty(), V8_Fatal, c"!node->range().is_empty()");
-        rt::large!(abort, Label);
+        rt::local!(abort, Label);
         Label::ctor_GraphBuildingNodeProcessor(abort, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _abort = rt::guard(abort);
-        rt::large!(end, Label);
+        rt::local!(end, Label);
         Label::ctor_GraphBuildingNodeProcessor(end, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         let value = V_Word32::new_OpIndex(Self::Map_Input(
@@ -25031,10 +25017,10 @@ impl GraphBuildingNodeProcessor {
     ) -> ProcessResult {
         rt::check!(!AssertRangeFloat64::range(node).is_all(), V8_Fatal, c"!node->range().is_all()");
         rt::check!(!AssertRangeFloat64::range(node).is_empty(), V8_Fatal, c"!node->range().is_empty()");
-        rt::large!(abort, Label);
+        rt::local!(abort, Label);
         Label::ctor_GraphBuildingNodeProcessor(abort, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _abort = rt::guard(abort);
-        rt::large!(end, Label);
+        rt::local!(end, Label);
         Label::ctor_GraphBuildingNodeProcessor(end, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         let value = V_Float64::new_OpIndex(Self::Map_Input(
@@ -25376,7 +25362,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut ConstructInvokeStubDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_EagerFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25448,7 +25434,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut ConstructInvokeStubDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_LazyFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25520,7 +25506,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut InlinedArgumentsDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_EagerFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25596,7 +25582,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut InlinedArgumentsDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_LazyFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25672,7 +25658,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut BuiltinContinuationDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_EagerFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25823,7 +25809,7 @@ impl GraphBuildingNodeProcessor {
         frame: *mut BuiltinContinuationDeoptFrame,
         virtual_objects: *const VirtualObjectList,
     ) -> OptionalV_LazyFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -25976,7 +25962,7 @@ impl GraphBuildingNodeProcessor {
         result_location: Register,
         result_size: i32,
     ) -> OptionalV_EagerFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -26078,7 +26064,7 @@ impl GraphBuildingNodeProcessor {
         result_location: Register,
         result_size: i32,
     ) -> OptionalV_LazyFrameState {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         if !DeoptFrame::parent(frame as *mut DeoptFrame).is_null() {
@@ -27480,7 +27466,7 @@ impl GraphBuildingNodeProcessor {
         input: V_Float64,
         conversion_mode: NumberConversionMode,
     ) -> V_Union_Smi_HeapNumber_Undefined {
-        rt::large!(done, Label_Union_Smi_HeapNumber_Undefined);
+        rt::local!(done, Label_Union_Smi_HeapNumber_Undefined);
         Label_Union_Smi_HeapNumber_Undefined::ctor_GraphBuildingNodeProcessor(
             done,
             this,
@@ -45475,7 +45461,7 @@ impl NodeProcessorBase {
 pub unsafe fn PrintBytecode(data: *mut PipelineData, compilation_info: *mut MaglevCompilationInfo) {
     let top_level_unit = MaglevCompilationInfo::toplevel_compilation_unit(compilation_info);
     let code_tracer = PipelineData::GetCodeTracer(data);
-    rt::large!(tracing_scope, CodeTracer_StreamScope);
+    rt::local!(tracing_scope, CodeTracer_StreamScope);
     CodeTracer_StreamScope::ctor(tracing_scope, code_tracer);
     let _tracing_scope = rt::guard(tracing_scope);
     ostream::__Cr_op_shl_fn_54236(
@@ -45510,11 +45496,11 @@ impl TurbolevGraphBuildingPhase {
         maglev_graph: *mut Graph,
     ) -> optional_BailoutReason {
         let broker = PipelineData::broker(data);
-        let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut unparked_scope, broker, true);
-        let _unparked_scope = rt::guard(&raw mut unparked_scope);
+        rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(unparked_scope, broker, true);
+        let _unparked_scope = rt::guard(unparked_scope);
         let mut bailout = optional_BailoutReason::new();
-        rt::large!(builder, GraphProcessor_NodeProcessorBase);
+        rt::local!(builder, GraphProcessor_NodeProcessorBase);
         GraphProcessor_NodeProcessorBase::ctor_a251(
             builder,
             data,

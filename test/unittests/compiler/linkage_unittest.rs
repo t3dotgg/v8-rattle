@@ -109,14 +109,14 @@ pub unsafe fn Compile(isolate: *mut crate::src::execution::isolate::Isolate, sou
     )
     .ToHandleChecked();
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             shared,
             DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(isolate)),
         );
-        Factory_JSFunctionBuilder::Build(&raw mut t_1)
+        Factory_JSFunctionBuilder::Build(t_1)
     }
 }
 
@@ -172,7 +172,7 @@ impl LinkageTest_TestLinkageCreate_Test {
             JSFunction::shared(function.op_arrow().op_arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -331,7 +331,7 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
                 JSFunction::shared(function.op_arrow().op_arrow()),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
                 info,
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -606,7 +606,7 @@ impl LinkageTest_TestLinkageJSCall_Test {
             JSFunction::shared(function.op_arrow().op_arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -979,25 +979,21 @@ impl LinkageTest_TestLinkageStubCall_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // TODO(bbudge) Add tests for FP registers.
         let isolate_ptr = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(
-            &raw mut zone,
-            crate::src::execution::isolate::Isolate::allocator(isolate_ptr),
-            c"TestBody".as_ptr(),
-        );
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let callable = Builtins::CallableFor(isolate_ptr, builtin::ToNumber);
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
             string_view { __data_: c"test".as_ptr(), __size_: 4 },
-            &raw mut zone,
+            zone,
             code_kind::FOR_TESTING,
             builtin::NoBuiltinId,
         );
         let _info = rt::guard(info);
         let call_descriptor = Linkage::GetStubCallDescriptor(
-            &raw mut zone,
+            zone,
             &callable.descriptor(),
             0,
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
@@ -1304,25 +1300,21 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate_ptr = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(
-            &raw mut zone,
-            crate::src::execution::isolate::Isolate::allocator(isolate_ptr),
-            c"TestBody".as_ptr(),
-        );
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let callable = Builtins::CallableFor(isolate_ptr, builtin::WasmFloat64ToNumber);
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
             string_view { __data_: c"test".as_ptr(), __size_: 4 },
-            &raw mut zone,
+            zone,
             code_kind::FOR_TESTING,
             builtin::NoBuiltinId,
         );
         let _info = rt::guard(info);
         let call_descriptor = Linkage::GetStubCallDescriptor(
-            &raw mut zone,
+            zone,
             &callable.descriptor(),
             0,
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),

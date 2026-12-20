@@ -892,9 +892,9 @@ impl Lexer {
     }
 
     pub unsafe fn ScanIdentifierOrKeyword(this: *mut Self, first: u32, first_len: usize, is_private: bool) {
-        let mut name = rt::room!(string);
-        string::ctor(&raw mut name);
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        string::ctor(name);
+        let _name = rt::guard(name);
         let mut has_escape: bool = false;
         let mut is_first: bool = true;
         while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
@@ -915,10 +915,10 @@ impl Lexer {
                     return;
                 }
                 has_escape = true;
-                AppendUtf8(&raw mut name, code_point);
+                AppendUtf8(name, code_point);
             } else if if is_first { IsIdStart(c) } else { IsIdPart(c) } {
                 string::append_string_view_0(
-                    &raw mut name,
+                    name,
                     (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
                 );
                 (*this).pos_ = (*this).pos_.wrapping_add(len);
@@ -928,7 +928,7 @@ impl Lexer {
             is_first = false;
         }
         (*this).token_.has_escape = has_escape;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, &raw mut name);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, name);
         if is_private {
             Self::Finish(this, tok::kPrivateName);
             return;
@@ -943,11 +943,11 @@ impl Lexer {
 
     pub unsafe fn ScanNumber(this: *mut Self, first: u32) {
         let start = (*this).pos_;
-        let mut digits = rt::room!(string);
-        string::ctor(&raw mut digits);
-        let _digits = rt::guard(&raw mut digits);
+        rt::local!(digits, string);
+        string::ctor(digits);
+        let _digits = rt::guard(digits);
         let is_digit = Lexer_ScanNumber_Lambda_682 { _empty: 0 };
-        let scan_digits = Lexer_ScanNumber_Lambda_683 { this_: this, digits: &raw mut digits };
+        let scan_digits = Lexer_ScanNumber_Lambda_683 { this_: this, digits };
         let check_no_trailing_id_or_digit = Lexer_ScanNumber_Lambda_710 { this_: this };
         let mut is_bigint_allowed: bool = true;
         if first == b'0' as u32 && (*this).pos_.wrapping_add(1) < (*this).source_.__Cr_size_const_ed89c() {
@@ -964,7 +964,7 @@ impl Lexer {
             }
             if radix != 0 {
                 string::append_string_view_0(
-                    &raw mut digits,
+                    digits,
                     (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2),
                 );
                 (*this).pos_ = (*this).pos_.wrapping_add(2);
@@ -989,7 +989,7 @@ impl Lexer {
                     if !Lexer_ScanNumber_Lambda_710::call(&raw const check_no_trailing_id_or_digit) {
                         return;
                     }
-                    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).token_.value, &raw const digits);
+                    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).token_.value, digits);
                     Self::Finish(this, tok::kBigInt);
                     return;
                 }
@@ -997,8 +997,7 @@ impl Lexer {
                     return;
                 }
                 // The const char* overload is the exported one (component builds).
-                (*this).token_.number_value =
-                    StringToDouble(string::c_str(&raw const digits), ALLOW_NON_DECIMAL_PREFIX, 0.0);
+                (*this).token_.number_value = StringToDouble(string::c_str(digits), ALLOW_NON_DECIMAL_PREFIX, 0.0);
                 Self::Finish(this, tok::kNumber);
                 return;
             }
@@ -1019,9 +1018,9 @@ impl Lexer {
                 // Legacy octal (017) or legacy decimal with leading zero (089).
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
                 let mut octal: bool = true;
-                let mut legacy = rt::room!(string);
-                string::ctor(&raw mut legacy);
-                let _legacy = rt::guard(&raw mut legacy);
+                rt::local!(legacy, string);
+                string::ctor(legacy);
+                let _legacy = rt::guard(legacy);
                 while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
                     && Lexer_ScanNumber_Lambda_682::call(
                         &raw const is_digit,
@@ -1031,7 +1030,7 @@ impl Lexer {
                     if *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) >= b'8' as i8 {
                         octal = false;
                     }
-                    string::push_back(&raw mut legacy, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
+                    string::push_back(legacy, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 }
                 if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
@@ -1056,7 +1055,7 @@ impl Lexer {
                         return;
                     }
                     let mut value: f64 = 0.0;
-                    for d in rt::values(string::begin(&raw mut legacy).__i_, string::end(&raw mut legacy).__i_) {
+                    for d in rt::values(string::begin(legacy).__i_, string::end(legacy).__i_) {
                         value = value * 8.0 + (d as i32).wrapping_sub(b'0' as i32) as f64;
                     }
                     (*this).token_.number_value = value;
@@ -1064,10 +1063,10 @@ impl Lexer {
                     return;
                 }
                 // Legacy decimal: may continue with a fraction/exponent.
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut digits, &raw const legacy);
+                string::__Cr_op_assign_string_ref_d0e05(digits, legacy);
             }
         }
-        if string::empty(&raw const digits) && first != b'.' as u32 {
+        if string::empty(digits) && first != b'.' as u32 {
             Lexer_ScanNumber_Lambda_683::fast_call_Lambda_Lambda_bool_const_683_bca7e(
                 &raw const scan_digits,
                 is_digit,
@@ -1079,7 +1078,7 @@ impl Lexer {
             && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'.'
         {
             integer_only = false;
-            string::push_back(&raw mut digits, b'.' as i8);
+            string::push_back(digits, b'.' as i8);
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             Lexer_ScanNumber_Lambda_683::fast_call_Lambda_Lambda_bool_const_683_bca7e(
                 &raw const scan_digits,
@@ -1092,21 +1091,21 @@ impl Lexer {
                 || *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'E')
         {
             let save = (*this).pos_;
-            let mut exponent = rt::room!(string);
-            string::ctor_0(&raw mut exponent, c"e".as_ptr(), rt::zeroed!(allocator_i8));
-            let _exponent = rt::guard(&raw mut exponent);
+            rt::local!(exponent, string);
+            string::ctor_0(exponent, c"e".as_ptr(), rt::zeroed!(allocator_i8));
+            let _exponent = rt::guard(exponent);
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
                 && (*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'+'
                     || *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'-')
             {
-                string::push_back(&raw mut exponent, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
+                string::push_back(exponent, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
             }
-            let mut saved_digits = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut saved_digits, &raw const digits);
-            let _saved_digits = rt::guard(&raw mut saved_digits);
-            string::clear(&raw mut digits);
+            rt::local!(saved_digits, string);
+            string::__Cr_ctor_string_ref_366d5(saved_digits, digits);
+            let _saved_digits = rt::guard(saved_digits);
+            string::clear(digits);
             if !Lexer_ScanNumber_Lambda_683::fast_call_Lambda_Lambda_bool_const_683_bca7e(
                 &raw const scan_digits,
                 is_digit,
@@ -1120,15 +1119,11 @@ impl Lexer {
                 Self::Finish(this, tok::kIllegal);
                 return;
             }
-            string::op_add_assign_string_ref(&raw mut exponent, &raw const digits);
+            string::op_add_assign_string_ref(exponent, digits);
             {
                 rt::temp!(t_5, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
-                    t_5.p(),
-                    &raw const saved_digits,
-                    &raw const exponent,
-                );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut digits, t_5.live())
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_5.p(), saved_digits, exponent);
+                string::__Cr_op_assign_string_ref_7549b(digits, t_5.live())
             };
             integer_only = false;
         }
@@ -1141,11 +1136,11 @@ impl Lexer {
             if !Lexer_ScanNumber_Lambda_710::call(&raw const check_no_trailing_id_or_digit) {
                 return;
             }
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).token_.value, &raw const digits);
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).token_.value, digits);
             Self::Finish(this, tok::kBigInt);
             return;
         }
-        if string::empty(&raw const digits) || op_eq_i8_char_traits_i8_allocator_i8(&raw const digits, c".".as_ptr()) {
+        if string::empty(digits) || op_eq_i8_char_traits_i8_allocator_i8(digits, c".".as_ptr()) {
             {
                 rt::temp!(t_6, string);
                 string::ctor_0(t_6.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1158,7 +1153,7 @@ impl Lexer {
             return;
         }
         // The const char* overload is the exported one (component builds).
-        (*this).token_.number_value = StringToDouble(string::c_str(&raw const digits), NO_CONVERSION_FLAG, 0.0);
+        (*this).token_.number_value = StringToDouble(string::c_str(digits), NO_CONVERSION_FLAG, 0.0);
         Self::Finish(this, tok::kNumber);
     }
 }
@@ -1514,9 +1509,9 @@ impl Lexer_ScanEscape_Lambda {
 impl Lexer {
     pub unsafe fn ScanString(this: *mut Self, quote: u32) {
         (*this).pos_ = (*this).pos_.wrapping_add(1);
-        let mut value = rt::room!(string);
-        string::ctor(&raw mut value);
-        let _value = rt::guard(&raw mut value);
+        rt::local!(value, string);
+        string::ctor(value);
+        let _value = rt::guard(value);
         loop {
             let mut len: usize = 0;
             let c = Self::Peek(this, &raw mut len);
@@ -1535,28 +1530,25 @@ impl Lexer {
             }
             if c == 92 {
                 let mut cooked_valid: bool = true;
-                if !Self::ScanEscape(this, &raw mut value, false, &raw mut cooked_valid) {
+                if !Self::ScanEscape(this, value, false, &raw mut cooked_valid) {
                     Self::Finish(this, tok::kIllegal);
                     return;
                 }
                 continue;
             }
-            string::append_string_view_0(
-                &raw mut value,
-                (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
-            );
+            string::append_string_view_0(value, (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len));
             (*this).pos_ = (*this).pos_.wrapping_add(len);
         }
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, &raw mut value);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, value);
         Self::Finish(this, tok::kString);
     }
 
     // Scans a template span; pos_ is just after the opening '`' or the '}' that
     // closes a substitution.
     pub unsafe fn ScanTemplateSpan(this: *mut Self, is_head: bool) {
-        let mut cooked = rt::room!(string);
-        string::ctor(&raw mut cooked);
-        let _cooked = rt::guard(&raw mut cooked);
+        rt::local!(cooked, string);
+        string::ctor(cooked);
+        let _cooked = rt::guard(cooked);
         let mut cooked_valid: bool = true;
         loop {
             let mut len: usize = 0;
@@ -1572,7 +1564,7 @@ impl Lexer {
             }
             if c == b'`' as u32 {
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, &raw mut cooked);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, cooked);
                 (*this).token_.cooked_valid = cooked_valid;
                 Self::Finish(this, if is_head { tok::kNoSubstitutionTemplate } else { tok::kTemplateTail });
                 return;
@@ -1582,13 +1574,13 @@ impl Lexer {
                 && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 == b'{'
             {
                 (*this).pos_ = (*this).pos_.wrapping_add(2);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, &raw mut cooked);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, cooked);
                 (*this).token_.cooked_valid = cooked_valid;
                 Self::Finish(this, if is_head { tok::kTemplateHead } else { tok::kTemplateMiddle });
                 return;
             }
             if c == 92 {
-                if !Self::ScanEscape(this, &raw mut cooked, true, &raw mut cooked_valid) {
+                if !Self::ScanEscape(this, cooked, true, &raw mut cooked_valid) {
                     Self::Finish(this, tok::kIllegal);
                     return;
                 }
@@ -1602,11 +1594,11 @@ impl Lexer {
                 {
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 }
-                string::push_back(&raw mut cooked, b'\n' as i8);
+                string::push_back(cooked, b'\n' as i8);
                 continue;
             }
             string::append_string_view_0(
-                &raw mut cooked,
+                cooked,
                 (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
             );
             (*this).pos_ = (*this).pos_.wrapping_add(len);
@@ -1645,9 +1637,9 @@ impl Lexer {
         };
         (*this).token_.newline_before = newline_before;
         (*this).token_.start = (*this).token_start_ as i32;
-        let mut pattern = rt::room!(string);
-        string::ctor(&raw mut pattern);
-        let _pattern = rt::guard(&raw mut pattern);
+        rt::local!(pattern, string);
+        string::ctor(pattern);
+        let _pattern = rt::guard(pattern);
         let mut in_class: bool = false;
         loop {
             let mut len: usize = 0;
@@ -1666,7 +1658,7 @@ impl Lexer {
                 return false;
             }
             if c == 92 {
-                string::push_back(&raw mut pattern, 92);
+                string::push_back(pattern, 92);
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
                 c = Self::Peek(this, &raw mut len);
                 if c == kEndOfInput || IsLineTerminator(c) {
@@ -1683,7 +1675,7 @@ impl Lexer {
                     return false;
                 }
                 string::append_string_view_0(
-                    &raw mut pattern,
+                    pattern,
                     (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
                 );
                 (*this).pos_ = (*this).pos_.wrapping_add(len);
@@ -1698,28 +1690,25 @@ impl Lexer {
                 break;
             }
             string::append_string_view_0(
-                &raw mut pattern,
+                pattern,
                 (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
             );
             (*this).pos_ = (*this).pos_.wrapping_add(len);
         }
-        let mut flags = rt::room!(string);
-        string::ctor(&raw mut flags);
-        let _flags = rt::guard(&raw mut flags);
+        rt::local!(flags, string);
+        string::ctor(flags);
+        let _flags = rt::guard(flags);
         while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
             let mut len: usize = 0;
             let mut c = Self::Peek(this, &raw mut len);
             if !IsIdPart(c) {
                 break;
             }
-            string::append_string_view_0(
-                &raw mut flags,
-                (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len),
-            );
+            string::append_string_view_0(flags, (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, len));
             (*this).pos_ = (*this).pos_.wrapping_add(len);
         }
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, &raw mut pattern);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.flags, &raw mut flags);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, pattern);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.flags, flags);
         Self::Finish(this, tok::kRegExp);
         true
     }

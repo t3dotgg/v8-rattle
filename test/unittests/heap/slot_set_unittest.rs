@@ -1076,13 +1076,13 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
             let type_ = (i % slot_type::kCleared as u32) as SlotType;
             TypedSlots::Insert(&raw mut set.base, type_, i.wrapping_mul(kHostDelta as u32));
         }
-        let mut invalid_ranges = rt::room!(map_u32_u32);
-        map_u32_u32::ctor(&raw mut invalid_ranges);
-        let _invalid_ranges = rt::guard(&raw mut invalid_ranges);
+        rt::local!(invalid_ranges, map_u32_u32);
+        map_u32_u32::ctor(invalid_ranges);
+        let _invalid_ranges = rt::guard(invalid_ranges);
         let mut i: u32 = 1;
         while i < entries {
             map_u32_u32::insert_pair_u32_u32_0(
-                &raw mut invalid_ranges,
+                invalid_ranges,
                 &mut pair_u32_u32::new_u32_u32_0(
                     i.wrapping_mul(kHostDelta as u32),
                     i.wrapping_mul(kHostDelta as u32).wrapping_add(1),
@@ -1090,9 +1090,9 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
             );
             i = i.wrapping_add(2);
         }
-        TypedSlotSet::ClearInvalidSlots(&raw mut set, &raw const invalid_ranges);
-        let mut it = map_u32_u32::begin(&raw mut invalid_ranges);
-        while op_ne___map_iterator_51cf_ref(it, map_u32_u32::end(&raw mut invalid_ranges)) {
+        TypedSlotSet::ClearInvalidSlots(&raw mut set, invalid_ranges);
+        let mut it = map_u32_u32::begin(invalid_ranges);
+        while op_ne___map_iterator_51cf_ref(it, map_u32_u32::end(invalid_ranges)) {
             let start = (*__map_iterator_51cf::op_arrow(&raw const it)).first;
             let end = (*__map_iterator_51cf::op_arrow(&raw const it)).second;
             TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_50d97(

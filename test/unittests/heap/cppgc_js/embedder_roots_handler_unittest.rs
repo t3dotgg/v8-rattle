@@ -173,9 +173,9 @@ pub unsafe fn ConstructNonDroppableJSObject(
         }
     }
     {
-        let mut t_5 = rt::room!(TracedReference_Object);
-        TracedReference_Object::ctor_Object(&raw mut t_5, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, &raw mut t_5)
+        rt::local!(t_5, TracedReference_Object);
+        TracedReference_Object::ctor_Object(t_5, isolate, object);
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
     };
     {
         let mut gtest_are_ = AssertionResultExpectation {
@@ -263,9 +263,9 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
         }
     }
     {
-        let mut t_5 = rt::room!(TracedReference_Object);
-        TracedReference_Object::ctor_Object(&raw mut t_5, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, &raw mut t_5)
+        rt::local!(t_5, TracedReference_Object);
+        TracedReference_Object::ctor_Object(t_5, isolate, object);
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
     };
     {
         let mut gtest_are_ = AssertionResultExpectation {
@@ -353,14 +353,14 @@ pub unsafe fn ConstructDroppableJSApiObject(
         }
     }
     {
-        let mut t_5 = rt::room!(TracedReference_Object);
+        rt::local!(t_5, TracedReference_Object);
         TracedReference_Object::ctor_Object_IsDroppable(
-            &raw mut t_5,
+            t_5,
             isolate,
             object,
             TracedReference_Object_IsDroppable { _empty: 0 },
         );
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, &raw mut t_5)
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
     };
     {
         let mut gtest_are_ = AssertionResultExpectation {
@@ -418,15 +418,15 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     survives: SurvivalMode,
 ) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
     DisableConservativeStackScanningScopeForTesting::ctor(
-        &raw mut no_stack_scanning,
+        no_stack_scanning,
         crate::src::execution::isolate::Isolate::heap(i_isolate),
     );
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
@@ -501,15 +501,15 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     survives: SurvivalMode,
 ) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
     DisableConservativeStackScanningScopeForTesting::ctor(
-        &raw mut no_stack_scanning,
+        no_stack_scanning,
         crate::src::execution::isolate::Isolate::heap(i_isolate),
     );
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
@@ -590,15 +590,15 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     survives: SurvivalMode,
 ) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
     DisableConservativeStackScanningScopeForTesting::ctor(
-        &raw mut no_stack_scanning,
+        no_stack_scanning,
         crate::src::execution::isolate::Isolate::heap(i_isolate),
     );
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
@@ -673,15 +673,15 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     survives: SurvivalMode,
 ) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
     DisableConservativeStackScanningScopeForTesting::ctor(
-        &raw mut no_stack_scanning,
+        no_stack_scanning,
         crate::src::execution::isolate::Isolate::heap(i_isolate),
     );
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
@@ -756,15 +756,15 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     survives: SurvivalMode,
 ) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
     DisableConservativeStackScanningScopeForTesting::ctor(
-        &raw mut no_stack_scanning,
+        no_stack_scanning,
         crate::src::execution::isolate::Isolate::heap(i_isolate),
     );
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
@@ -1041,12 +1041,12 @@ impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDie
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gcs = rt::room!(ManualGCScope);
+        rt::local!(manual_gcs, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gcs,
+            manual_gcs,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gcs = rt::guard(&raw mut manual_gcs);
+        let _manual_gcs = rt::guard(manual_gcs);
         let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));
@@ -1247,12 +1247,12 @@ impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSu
             }
             return;
         }
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));
@@ -1414,12 +1414,12 @@ impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAP
             }
             return;
         }
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));
@@ -1573,12 +1573,12 @@ impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_
             }
             return;
         }
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         ));

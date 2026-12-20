@@ -331,11 +331,11 @@ impl FunctionLiteral {
         // TODO(rmcilroy): Deal with two-character strings.
         let mut result_vec = vector_i8::new();
         let _result_vec = rt::guard(&raw mut result_vec);
-        let mut strings = rt::room!(forward_list_const_AstRawString_ptr);
-        AstConsString::ToRawStrings(&raw mut strings, cons_string);
-        let _strings = rt::guard(&raw mut strings);
-        let mut begin_1 = forward_list_const_AstRawString_ptr::begin(&raw mut strings);
-        let end_1 = forward_list_const_AstRawString_ptr::end(&raw mut strings);
+        rt::local!(strings, forward_list_const_AstRawString_ptr);
+        AstConsString::ToRawStrings(strings, cons_string);
+        let _strings = rt::guard(strings);
+        let mut begin_1 = forward_list_const_AstRawString_ptr::begin(strings);
+        let end_1 = forward_list_const_AstRawString_ptr::end(strings);
         while op_ne___forward_list_iterator_c8a0_ref(begin_1, end_1) {
             let string = *__forward_list_iterator_c8a0::op_deref(&raw const begin_1);
             if !AstRawString::is_one_byte(string) {
@@ -482,9 +482,9 @@ impl ObjectLiteral {
     pub unsafe fn CalculateEmitStore(this: *mut Self, zone: *mut Zone) {
         let GETTER: ObjectLiteralProperty_Kind = ObjectLiteralProperty::GETTER;
         let SETTER: ObjectLiteralProperty_Kind = ObjectLiteralProperty::SETTER;
-        let mut table = rt::room!(TemplateHashMapImpl_Literal_ptr_i32_fa46);
+        rt::local!(table, TemplateHashMapImpl_Literal_ptr_i32_fa46);
         TemplateHashMapImpl_Literal_ptr_i32_fa46::ctor(
-            &raw mut table,
+            table,
             TemplateHashMapImpl_void_ptr_3292::kDefaultHashMapCapacity,
             HashEqualityThenKeyMatcher_Literal_ptr_fn::new(Some(Literal::Match)),
             ZoneAllocationPolicy::new_Zone_ptr(zone),
@@ -504,7 +504,7 @@ impl ObjectLiteral {
                 let literal = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
                 let hash = Literal::Hash(literal);
                 let entry = TemplateHashMapImpl_Literal_ptr_i32_fa46::LookupOrInsert_Lambda(
-                    &raw mut table,
+                    table,
                     &raw const literal,
                     hash,
                     &ObjectLiteral_CalculateEmitStore_Lambda { _empty: 0 },
@@ -1189,9 +1189,9 @@ impl ArrayLiteralBoilerplateBuilder {
                         );
                     }
                     // New handle scope here, needs to be after BuildConstants().
-                    let mut scope = rt::room!(LocalHandleScope);
-                    LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut scope, isolate);
-                    let _scope = rt::guard(&raw mut scope);
+                    rt::local!(scope, LocalHandleScope);
+                    LocalHandleScope::ctor_LocalIsolate_ptr(scope, isolate);
+                    let _scope = rt::guard(scope);
                     let mut boilerplate_value: Tagged_Object =
                         LiteralBoilerplateBuilder::GetBoilerplateValue_LocalIsolate(element, isolate).op_deref();
                     // We shouldn't allocate after creating the boilerplate value.

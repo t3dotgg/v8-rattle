@@ -383,9 +383,9 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut ExternalPointerTable =
             Isolate::external_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_ExternalPointerTable);
-        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_ExternalPointerTable);
+        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
         // Allocate one entry that will be dead (unmarked) to leave a free slot in the
@@ -393,7 +393,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
@@ -402,7 +402,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         );
@@ -411,7 +411,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -419,7 +419,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
@@ -430,33 +430,33 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_787a_Space::freelist_length(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const ExternalEntityTable_787a_Space,
             ),
             1,
@@ -464,12 +464,12 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         rt::check!(_cmp, V8_Fatal, c"space->freelist_length() >= 1u");
         // Now perform compaction. Start compaction and mark all live entries.
         CompactibleExternalEntityTable_d881_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_d881_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_d881_Space::IsCompacting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_d881_Space
             ),
             V8_Fatal,
@@ -478,13 +478,13 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
@@ -493,13 +493,13 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         // deallocate the second segment.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
@@ -617,9 +617,9 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut CppHeapPointerTable =
             Isolate::cpp_heap_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_CppHeapPointerTable);
-        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_CppHeapPointerTable);
+        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
         // Allocate one entry that will be dead (unmarked) to leave a free slot in the
@@ -627,7 +627,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         ));
@@ -636,7 +636,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -645,7 +645,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -653,8 +653,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
@@ -664,43 +663,42 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
         );
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_3b21_Space::freelist_length(PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(
-                &raw mut space,
+                space,
             ) as *const ExternalEntityTable_3b21_Space),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"space->freelist_length() >= 1u");
         // Now perform compaction. Start compaction and mark all live entries.
         CompactibleExternalEntityTable_126c_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_126c_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_126c_Space::IsCompacting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_126c_Space
             ),
             V8_Fatal,
@@ -709,12 +707,12 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
         );
@@ -722,14 +720,13 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         // deallocate the second segment.
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == space->NumSegmentsForTesting()");
@@ -846,16 +843,16 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut CppHeapPointerTable =
             Isolate::cpp_heap_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_CppHeapPointerTable);
-        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_CppHeapPointerTable);
+        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val = DummyAddress::new();
         // Allocate one entry that will be dead (unmarked) to leave a free slot in the
         // first segment.
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         ));
@@ -864,7 +861,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -873,7 +870,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -881,8 +878,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
@@ -891,31 +887,30 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
         );
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_3b21_Space::freelist_length(PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(
-                &raw mut space,
+                space,
             ) as *const ExternalEntityTable_3b21_Space),
             1,
         );
@@ -923,12 +918,12 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         // Start compaction and mark all live entries, creating an evacuation entry
         // for target_loc.
         CompactibleExternalEntityTable_126c_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_126c_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_126c_Space::IsCompacting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_126c_Space
             ),
             V8_Fatal,
@@ -937,32 +932,31 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
         );
         // Invalidate the field pointing to target_loc before sweeping.
         CppHeapPointerTable_Space::NotifyCppHeapPointerFieldInvalidated(
-            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space),
             target_loc.get() as usize,
         );
         // Sweeping should abort evacuation of target_loc because its field was
         // invalidated.
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == space->NumSegmentsForTesting()");
@@ -1072,9 +1066,9 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut CppHeapPointerTable =
             Isolate::cpp_heap_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_CppHeapPointerTable);
-        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_CppHeapPointerTable);
+        PointerTableTest_SpaceScope_CppHeapPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
         // Allocate two entries that will be dead (unmarked) to leave free slots in
@@ -1082,14 +1076,14 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         let _dead_handle1 = rt::scoped(PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         ));
         let _dead_handle2 = rt::scoped(PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         ));
@@ -1098,7 +1092,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -1107,7 +1101,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_null = PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -1115,7 +1109,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_valid = PointerTableTest::AllocateEntry_8e7e(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             cpp_heap_pointer_tag::kFirstObjectWrappableTag,
         );
@@ -1123,8 +1117,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
@@ -1132,49 +1125,48 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc_null.op_deref_u32_ptr_0(),
             target_loc_null.get() as usize,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc_valid.op_deref_u32_ptr_0(),
             target_loc_valid.get() as usize,
         );
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_3b21_Space::freelist_length(PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(
-                &raw mut space,
+                space,
             ) as *const ExternalEntityTable_3b21_Space),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"space->freelist_length() >= 2u");
         // Start compaction and mark all live entries, creating evacuation entries.
         CompactibleExternalEntityTable_126c_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_126c_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_126c_Space::IsCompacting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_126c_Space
             ),
             V8_Fatal,
@@ -1183,18 +1175,18 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             &raw const handles,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc_null.op_deref_u32_ptr_0(),
             target_loc_null.get() as usize,
         );
         CppHeapPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             *target_loc_valid.op_deref_u32_ptr_0(),
             target_loc_valid.get() as usize,
         );
@@ -1209,14 +1201,13 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         // both entries.
         CppHeapPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_CppHeapPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_CppHeapPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_3b21_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(&raw mut space)
-                    as *mut ExternalEntityTable_3b21_Space,
+                PointerTableTest_SpaceScope_CppHeapPointerTable::op_arrow(space) as *mut ExternalEntityTable_3b21_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == space->NumSegmentsForTesting()");
@@ -1340,16 +1331,16 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut ExternalPointerTable =
             Isolate::external_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_ExternalPointerTable);
-        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_ExternalPointerTable);
+        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val = DummyAddress::new();
         // Allocate one entry that will be dead (unmarked) to leave a free slot in the
         // first segment.
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         ));
@@ -1358,7 +1349,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         );
@@ -1367,7 +1358,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         );
@@ -1375,7 +1366,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
@@ -1385,33 +1376,33 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_787a_Space::freelist_length(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const ExternalEntityTable_787a_Space,
             ),
             1,
@@ -1420,12 +1411,12 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         // Start compaction and mark all live entries, creating an evacuation entry
         // for target_loc.
         CompactibleExternalEntityTable_d881_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_d881_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_d881_Space::IsCompacting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_d881_Space
             ),
             V8_Fatal,
@@ -1434,20 +1425,20 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc.op_deref_u32_ptr_0(),
             target_loc.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         // Invalidate the field pointing to target_loc before sweeping.
         ExternalPointerTable_Space::NotifyExternalPointerFieldInvalidated(
-            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space),
             target_loc.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
@@ -1455,13 +1446,13 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         // invalidated.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
@@ -1572,9 +1563,9 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let table: *mut ExternalPointerTable =
             Isolate::external_pointer_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut space = rt::room!(PointerTableTest_SpaceScope_ExternalPointerTable);
-        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(&raw mut space, table);
-        let _space = rt::guard(&raw mut space);
+        rt::local!(space, PointerTableTest_SpaceScope_ExternalPointerTable);
+        PointerTableTest_SpaceScope_ExternalPointerTable::ctor(space, table);
+        let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
         // Allocate two entries that will be dead (unmarked) to leave free slots in
@@ -1582,14 +1573,14 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let _dead_handle1 = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
         let _dead_handle2 = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
@@ -1598,7 +1589,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         );
@@ -1607,7 +1598,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_null = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -1615,7 +1606,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_valid = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -1623,7 +1614,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
@@ -1632,40 +1623,40 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc_null.op_deref_u32_ptr_0(),
             target_loc_null.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc_valid.op_deref_u32_ptr_0(),
             target_loc_valid.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             2,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_787a_Space::freelist_length(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const ExternalEntityTable_787a_Space,
             ),
             2,
@@ -1673,12 +1664,12 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         rt::check!(_cmp, V8_Fatal, c"space->freelist_length() >= 2u");
         // Start compaction and mark all live entries, creating evacuation entries.
         CompactibleExternalEntityTable_d881_Space::StartCompactingIfNeeded(
-            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+            PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                 as *mut CompactibleExternalEntityTable_d881_Space,
         );
         rt::check!(
             CompactibleExternalEntityTable_d881_Space::IsCompacting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *const CompactibleExternalEntityTable_d881_Space
             ),
             V8_Fatal,
@@ -1687,20 +1678,20 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             &raw const handles,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc_null.op_deref_u32_ptr_0(),
             target_loc_null.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             *target_loc_valid.op_deref_u32_ptr_0(),
             target_loc_valid.get() as usize,
             ExternalPointerTagRange::new(kLastExternalTypeTag),
@@ -1716,13 +1707,13 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         // both entries.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope_ExternalPointerTable::get(&raw mut space),
+            PointerTableTest_SpaceScope_ExternalPointerTable::get(space),
             Isolate::counters(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _cmp = CmpEQImpl_i32_u32(
             1,
             ExternalEntityTable_787a_Space::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(&raw mut space)
+                PointerTableTest_SpaceScope_ExternalPointerTable::op_arrow(space)
                     as *mut ExternalEntityTable_787a_Space,
             ),
         );

@@ -64,74 +64,70 @@ pub unsafe fn ReportField(ret: *mut string, report: *const string, key: *const s
 
 // The text between "--- stderr ---" and "--- stdout ---" of a crash report.
 pub unsafe fn ReportStderr(ret: *mut string, report: *const string) {
-    let mut open = rt::room!(string);
-    string::ctor_0(&raw mut open, c"--- stderr ---\n".as_ptr(), rt::zeroed!(allocator_i8));
-    let _open = rt::guard(&raw mut open);
-    let mut from = string::find_string_ref(report, &raw const open, 0);
+    rt::local!(open, string);
+    string::ctor_0(open, c"--- stderr ---\n".as_ptr(), rt::zeroed!(allocator_i8));
+    let _open = rt::guard(open);
+    let mut from = string::find_string_ref(report, open, 0);
     if from == usize::MAX {
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
         return;
     }
-    from = from.wrapping_add(string::size(&raw const open));
+    from = from.wrapping_add(string::size(open));
     let to = string::find_i8_ptr_usize_const(report, c"\n--- stdout ---".as_ptr(), from);
     string::substr(ret, report, from, if to == usize::MAX { usize::MAX } else { to.wrapping_sub(from) });
 }
 
 pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
-    rt::large!(target, TargetOptions);
+    rt::local!(target, TargetOptions);
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
-    let mut error = rt::room!(string);
-    string::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    if !TargetOptions::FromFlags(flags, target, &raw mut error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    rt::local!(error, string);
+    string::ctor(error);
+    let _error = rt::guard(error);
+    if !TargetOptions::FromFlags(flags, target, error) {
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
     if vector_string::__Cr_size_const_b1cb9(Flags::positional(flags)) != 1 {
         Log(log_level::kError, *kLog.p(), c"Give exactly one JavaScript file".as_ptr(), rt::va!());
         return kExitUsage;
     }
-    let mut program = rt::room!(string);
-    string::ctor(&raw mut program);
-    let _program = rt::guard(&raw mut program);
-    if !ReadFileToString(
-        vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0),
-        &raw mut program,
-        &raw mut error,
-    ) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    rt::local!(program, string);
+    string::ctor(program);
+    let _program = rt::guard(program);
+    if !ReadFileToString(vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0), program, error) {
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     // The prelude: "default" (Redline's), "none", or a file.
-    let mut prelude = rt::room!(string);
-    string::ctor(&raw mut prelude);
-    let _prelude = rt::guard(&raw mut prelude);
-    let mut prelude_flag = rt::room!(string);
+    rt::local!(prelude, string);
+    string::ctor(prelude);
+    let _prelude = rt::guard(prelude);
+    rt::local!(prelude_flag, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(&raw mut prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
+        Flags::GetString(prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
             string::ctor_0(t_1.p(), c"default".as_ptr(), rt::zeroed!(allocator_i8));
             t_1.live()
         });
     }
-    let _prelude_flag = rt::guard(&raw mut prelude_flag);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const prelude_flag, c"default".as_ptr()) {
+    let _prelude_flag = rt::guard(prelude_flag);
+    if op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"default".as_ptr()) {
         {
             rt::temp!(t_2, string);
             string::ctor_string_view_0(t_2.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut prelude, t_2.live())
+            string::__Cr_op_assign_string_ref_7549b(prelude, t_2.live())
         };
-    } else if !op_eq_i8_char_traits_i8_allocator_i8(&raw const prelude_flag, c"none".as_ptr())
-        && !ReadFileToString(&raw const prelude_flag, &raw mut prelude, &raw mut error)
+    } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
+        && !ReadFileToString(prelude_flag, prelude, error)
     {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     // The strategy: {"strategy": NAME, "params": {...}}, default flags.
-    let mut amplify = rt::room!(JsonValue);
-    JsonValue::ctor(&raw mut amplify);
-    let _amplify = rt::guard(&raw mut amplify);
+    rt::local!(amplify, JsonValue);
+    JsonValue::ctor(amplify);
+    let _amplify = rt::guard(amplify);
     if {
         rt::temp!(t_4, string);
         rt::temp!(t_3, string);
@@ -144,38 +140,38 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                     });
                     t_3.live()
                 }),
-                &raw mut amplify,
-                &raw mut error,
+                amplify,
+                error,
             )
     } {
-        Log(log_level::kError, *kLog.p(), c"--amplify: %s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, *kLog.p(), c"--amplify: %s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
     let mut strategy: unique_ptr_AmplifyStrategy = {
         rt::temp!(t_5, string);
         JsonValue::GetString(
             t_5.p(),
-            &raw const amplify,
+            amplify,
             string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
             string_view { __data_: c"flags".as_ptr(), __size_: 5 },
         );
         CreateAmplifyStrategy(
             string::to_string_view(t_5.live()),
-            JsonValue::Get(&raw const amplify, string_view { __data_: c"params".as_ptr(), __size_: 6 }),
-            &raw mut error,
+            JsonValue::Get(amplify, string_view { __data_: c"params".as_ptr(), __size_: 6 }),
+            error,
         )
     };
     let _strategy = rt::guard(&raw mut strategy);
     if op_eq_AmplifyStrategy_0c43(strategy, std::ptr::null_mut::<rt::c_void>()) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
-    rt::large!(request, AmplifyRequest);
+    rt::local!(request, AmplifyRequest);
     AmplifyRequest::ctor(request);
     let _request = rt::guard(request);
     TargetOptions::redline_op_assign_TargetOptions_ref_18ced(&raw mut (*request).target, target);
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).program, &raw const program);
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).prelude, &raw const prelude);
+    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).program, program);
+    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).prelude, prelude);
     let mut remove_script_on_exit: bool = false;
     if Flags::Has(flags, string_view { __data_: c"work-file".as_ptr(), __size_: 9 }) {
         {
@@ -205,61 +201,50 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     if {
         rt::temp!(t_9, string);
         rt::temp!(t_8, string);
-        if string::empty(&raw const prelude) {
-            string::__Cr_ctor_string_ref_366d5(t_8.p(), &raw const program);
+        if string::empty(prelude) {
+            string::__Cr_ctor_string_ref_366d5(t_8.p(), program);
         } else {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_8.p(),
                 {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                        t_9.p(),
-                        &raw const prelude,
-                        c"\n".as_ptr(),
-                    );
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_9.p(), prelude, c"\n".as_ptr());
                     t_9.live()
                 },
-                &raw const program,
+                program,
             );
         }
-        !WriteStringToFile(&raw const (*request).script_path, string::to_string_view(t_8.live()), &raw mut error)
+        !WriteStringToFile(&raw const (*request).script_path, string::to_string_view(t_8.live()), error)
     } {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     // One plain run without extra flags: its time sets --stress-runs, and
     // without --crash its crash is the one to amplify.
-    let mut args = rt::room!(vector_string);
-    vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut args, &raw const (*target).args);
-    let _args = rt::guard(&raw mut args);
-    vector_string::__Cr_push_back_string_ref_ccded(&raw mut args, &raw const (*request).script_path);
-    let mut first = rt::room!(ProcessResult);
+    rt::local!(args, vector_string);
+    vector_string::__Cr_ctor_vector_string_ref_80f08(args, &raw const (*target).args);
+    let _args = rt::guard(args);
+    vector_string::__Cr_push_back_string_ref_ccded(args, &raw const (*request).script_path);
+    rt::local!(first, ProcessResult);
     {
         rt::temp!(t_10, vector_pair_string_string);
         TargetOptions::PlainEnvironment(t_10.p(), target);
-        RunProcess(
-            &raw mut first,
-            &raw const (*target).executable,
-            &raw const args,
-            t_10.live(),
-            60 * 1000 * 1000,
-            256 * 1024,
-        );
+        RunProcess(first, &raw const (*target).executable, args, t_10.live(), 60 * 1000 * 1000, 256 * 1024);
     }
-    let _first = rt::guard(&raw mut first);
-    if !first.started {
+    let _first = rt::guard(first);
+    if !(*first).started {
         Log(
             log_level::kError,
             *kLog.p(),
             c"Cannot start d8: %s".as_ptr(),
-            rt::va!(string::c_str(&raw const first.error)),
+            rt::va!(string::c_str(&raw const (*first).error)),
         );
         return kExitFailure;
     }
-    (*request).exec_time_us = first.wall_us;
+    (*request).exec_time_us = (*first).wall_us;
     if Flags::Has(flags, string_view { __data_: c"crash".as_ptr(), __size_: 5 }) {
-        let mut report = rt::room!(string);
-        string::ctor(&raw mut report);
-        let _report = rt::guard(&raw mut report);
+        rt::local!(report, string);
+        string::ctor(report);
+        let _report = rt::guard(report);
         if {
             rt::temp!(t_12, string);
             rt::temp!(t_11, string);
@@ -267,14 +252,14 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_12.live()
             });
-            !ReadFileToString(t_11.live(), &raw mut report, &raw mut error)
+            !ReadFileToString(t_11.live(), report, error)
         } {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
             return kExitFailure;
         }
         {
             rt::temp!(t_13, string);
-            ReportStderr(t_13.p(), &raw const report);
+            ReportStderr(t_13.p(), report);
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).stderr_text, t_13.live())
         };
         {
@@ -287,7 +272,7 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 t_14.p(),
                 strtol(
                     string::c_str({
-                        ReportField(t_15.p(), &raw const report, {
+                        ReportField(t_15.p(), report, {
                             string::ctor_0(t_16.p(), c"signal".as_ptr(), rt::zeroed!(allocator_i8));
                             t_16.live()
                         });
@@ -298,7 +283,7 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 ) as i32,
                 strtol(
                     string::c_str({
-                        ReportField(t_17.p(), &raw const report, {
+                        ReportField(t_17.p(), report, {
                             string::ctor_0(t_18.p(), c"exit_code".as_ptr(), rt::zeroed!(allocator_i8));
                             t_18.live()
                         });
@@ -311,20 +296,20 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
             );
             CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_14.live())
         };
-        let mut recorded = rt::room!(string);
+        rt::local!(recorded, string);
         {
             rt::temp!(t_19, string);
             string::ctor_0(t_19.p(), c"signature".as_ptr(), rt::zeroed!(allocator_i8));
-            ReportField(&raw mut recorded, &raw const report, t_19.live());
+            ReportField(recorded, report, t_19.live());
         }
-        let _recorded = rt::guard(&raw mut recorded);
+        let _recorded = rt::guard(recorded);
         if {
             rt::temp!(t_20, string);
-            !string::empty(&raw const recorded)
+            !string::empty(recorded)
                 && string::rfind_string_ref(
                     &raw const (*request).signature.text,
                     {
-                        string::substr(t_20.p(), &raw const recorded, 0, 40);
+                        string::substr(t_20.p(), recorded, 0, 40);
                         t_20.live()
                     },
                     0,
@@ -334,11 +319,11 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 log_level::kWarning,
                 *kLog.p(),
                 c"signature from the report's stderr (%s) differs from its header (%s)".as_ptr(),
-                rt::va!(string::c_str(&raw const (*request).signature.text), string::c_str(&raw const recorded)),
+                rt::va!(string::c_str(&raw const (*request).signature.text), string::c_str(recorded)),
             );
         }
     } else {
-        if first.signal == 0 && first.exit_code == 0 {
+        if (*first).signal == 0 && (*first).exit_code == 0 {
             Log(
                 log_level::kError,
                 *kLog.p(),
@@ -349,27 +334,27 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         }
         {
             rt::temp!(t_21, CrashSignature);
-            CrashSignature::FromOutput(t_21.p(), first.signal, first.exit_code, &raw const first.stderr_text);
+            CrashSignature::FromOutput(t_21.p(), (*first).signal, (*first).exit_code, &raw const (*first).stderr_text);
             CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_21.live())
         };
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).stderr_text, &raw const first.stderr_text);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).stderr_text, &raw const (*first).stderr_text);
     }
     rt::printf(
         c"signature: %s\nfirst plain run: %.0f ms\n".as_ptr(),
-        rt::va!(string::c_str(&raw const (*request).signature.text), first.wall_us as f64 / 1000.0),
+        rt::va!(string::c_str(&raw const (*request).signature.text), (*first).wall_us as f64 / 1000.0),
     );
     let mut rng = Random::new(Flags::GetInt(
         flags,
         string_view { __data_: c"seed".as_ptr(), __size_: 4 },
         WallClockNowMs() as isize,
     ) as usize);
-    let mut result = rt::room!(AmplifyResult);
+    rt::local!(result, AmplifyResult);
     let this_22 = strategy.op_arrow();
-    ((**(this_22 as *const *const AmplifyStrategy_vtable)).Amplify)(&raw mut result, this_22, request, &raw mut rng);
-    let _result = rt::guard(&raw mut result);
-    rt::printf(c"amplified: %s\n%s: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\nprogram_wrapped: %s\ntried: %s\n".as_ptr(), rt::va!(if result.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if result.amplified { c"amplified_args".as_ptr() as *const [i8; 15] } else { c"best_candidate".as_ptr() as *const [i8; 15] } as *const i8, string::c_str(&raw const result.args), result.hits, result.processes, result.total_processes, result.time_sec, if string::empty(&raw const result.program) { c"no".as_ptr() } else { c"yes".as_ptr() }, string::c_str(&raw const result.note)));
+    ((**(this_22 as *const *const AmplifyStrategy_vtable)).Amplify)(result, this_22, request, &raw mut rng);
+    let _result = rt::guard(result);
+    rt::printf(c"amplified: %s\n%s: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\nprogram_wrapped: %s\ntried: %s\n".as_ptr(), rt::va!(if (*result).amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*result).amplified { c"amplified_args".as_ptr() as *const [i8; 15] } else { c"best_candidate".as_ptr() as *const [i8; 15] } as *const i8, string::c_str(&raw const (*result).args), (*result).hits, (*result).processes, (*result).total_processes, (*result).time_sec, if string::empty(&raw const (*result).program) { c"no".as_ptr() } else { c"yes".as_ptr() }, string::c_str(&raw const (*result).note)));
     // The changed program, which the amplified flags reproduce.
-    if !string::empty(&raw const result.program)
+    if !string::empty(&raw const (*result).program)
         && Flags::Has(flags, string_view { __data_: c"out".as_ptr(), __size_: 3 })
     {
         if {
@@ -379,9 +364,9 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 string::ctor_0(t_24.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_24.live()
             });
-            !WriteStringToFile(t_23.live(), string::to_string_view(&raw const result.program), &raw mut error)
+            !WriteStringToFile(t_23.live(), string::to_string_view(&raw const (*result).program), error)
         } {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
             return kExitFailure;
         }
         {
@@ -399,7 +384,7 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
             )
         };
     }
-    if result.amplified { kExitOk } else { kExitFailure }
+    if (*result).amplified { kExitOk } else { kExitFailure }
 }
 
 #[repr(C)]

@@ -69,9 +69,9 @@ pub unsafe fn TryAllocateBackingStore(
     max_length: DirectHandle_Object,
     initialized: InitializedFlag,
 ) -> pair_3721 {
-    let mut no_js = rt::room!(DisallowJavascriptExecution);
-    DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-    let _no_js = rt::guard(&raw mut no_js);
+    rt::local!(no_js, DisallowJavascriptExecution);
+    DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+    let _no_js = rt::guard(no_js);
     let mut byte_length: usize = 0;
     let mut max_byte_length: usize = 0;
     let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();

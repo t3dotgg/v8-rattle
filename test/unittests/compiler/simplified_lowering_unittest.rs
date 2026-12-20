@@ -175,7 +175,7 @@ impl SimplifiedLoweringTest {
         {
             // Simplified lowering needs to run w/o the typer decorator so make sure
             // the object is not live at the same time.
-            rt::large!(typer, Typer);
+            rt::local!(typer, Typer);
             Typer::ctor(
                 typer,
                 GraphTest::broker(this as *mut GraphTest),
@@ -196,9 +196,9 @@ impl SimplifiedLoweringTest {
                 Flags_Property_u8::new_Property(Operator::kNoProperties),
             ),
         );
-        let mut lowering = rt::room!(SimplifiedLowering);
+        rt::local!(lowering, SimplifiedLowering);
         SimplifiedLowering::ctor(
-            &raw mut lowering,
+            lowering,
             Self::jsgraph(this),
             GraphTest::broker(this as *mut GraphTest),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -209,7 +209,7 @@ impl SimplifiedLoweringTest {
             std::ptr::null_mut::<OptimizedCompilationInfo>(),
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
-        SimplifiedLowering::LowerAllNodes(&raw mut lowering);
+        SimplifiedLowering::LowerAllNodes(lowering);
     }
 
     #[inline]
@@ -477,11 +477,11 @@ impl SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test {
             let mut x_done: bool = false;
             while !x_done {
                 {
-                    let mut gtest_trace_95 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_95, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_95,
+                            gtest_trace_95,
                             c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
                             95,
                             Message::op_shl_i32(
@@ -499,7 +499,7 @@ impl SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_95 = rt::guard(&raw mut gtest_trace_95);
+                    let _gtest_trace_95 = rt::guard(gtest_trace_95);
                     while !x_done {
                         SimplifiedLoweringTest::SmiConstantToIntPtrConstantP(this as *mut SimplifiedLoweringTest, x);
                         x_done = true;
@@ -571,7 +571,7 @@ pub unsafe fn start_fuzztest_reg___SimplifiedLoweringFuzzTest___SmiConstantToInt
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_ec22);
-        rt::large_temp!(t_6, InRangeImpl_i32);
+        rt::temp!(t_6, InRangeImpl_i32);
         rt::temp!(t_1, Registration_f95d);
         *RegistrationToken::op_assign_163a(&mut RegistrationToken { _empty: 0 }, {
             Registration_ec22::WithDomains_InRangeImpl_i32(

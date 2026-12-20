@@ -88,7 +88,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String_};
 use crate::src::objects::tagged::{Tagged_BigInt, Tagged_MutableBigInt, Tagged_Object};
 use crate::src::objects::tagged_field::UnalignedValueMember_usize;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

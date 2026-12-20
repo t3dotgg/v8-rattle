@@ -4881,26 +4881,26 @@ impl StringPrinter {
                 // Make sure to properly C-escape strings when printing source code, and
                 // explicitly construct a std::string of the right length if there is an
                 // embedded NULL character.
-                let mut input = rt::room!(string);
+                rt::local!(input, string);
                 string::ctor_const_i8_ptr_0(
-                    &raw mut input,
+                    input,
                     string::data_const(v),
                     string::data_const(v).add(string::size(v)),
                     rt::zeroed!(allocator_i8),
                 );
-                let _input = rt::guard(&raw mut input);
-                let mut escaped = rt::room!(string);
-                CEscape(&raw mut escaped, string::to_string_view(&raw const input));
-                let _escaped = rt::guard(&raw mut escaped);
-                if StrContains(string::to_string_view(&raw const input), 0) {
+                let _input = rt::guard(input);
+                rt::local!(escaped, string);
+                CEscape(escaped, string::to_string_view(input));
+                let _escaped = rt::guard(escaped);
+                if StrContains(string::to_string_view(input), 0) {
                     Format_string_usize(
                         out,
                         &FormatSpecTemplate_524292_655355::new(c"std::string(\"%s\", %d)".as_ptr()),
-                        &raw const escaped,
+                        escaped,
                         &string::size(v),
                     );
                 } else {
-                    Format_string(out, &FormatSpecTemplate_524292::new(c"\"%s\"".as_ptr()), &raw const escaped);
+                    Format_string(out, &FormatSpecTemplate_524292::new(c"\"%s\"".as_ptr()), escaped);
                 }
             }
             _ => {}
@@ -4935,21 +4935,21 @@ impl StringPrinter {
                 // Make sure to properly C-escape strings when printing source code, and
                 // explicitly construct a std::string of the right length if there is an
                 // embedded NULL character.
-                let mut input = rt::room!(string);
+                rt::local!(input, string);
                 string::ctor_const_u8_ptr_0(
-                    &raw mut input,
+                    input,
                     vector_u8::data_const(v),
                     vector_u8::data_const(v).add(vector_u8::size(v)),
                     rt::zeroed!(allocator_i8),
                 );
-                let _input = rt::guard(&raw mut input);
-                let mut escaped = rt::room!(string);
-                CEscape(&raw mut escaped, string::to_string_view(&raw const input));
-                let _escaped = rt::guard(&raw mut escaped);
+                let _input = rt::guard(input);
+                rt::local!(escaped, string);
+                CEscape(escaped, string::to_string_view(input));
+                let _escaped = rt::guard(escaped);
                 Format_string_usize(
                     out,
                     &FormatSpecTemplate_524292_655355::new(c"fuzztest::ToByteArray(std::string(\"%s\", %d))".as_ptr()),
-                    &raw const escaped,
+                    escaped,
                     &vector_u8::size(v),
                 );
             }
@@ -8055,1784 +8055,1784 @@ pub struct AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
 impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_552d((*(*this).this_).inner),
             *get_0_i32_ref_058d((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_2c28((*(*this).this_).inner),
             *get_1_i32_ref_6760((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_2_fe01((*(*this).this_).inner),
             *get_2_i32_ref_1849((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_3_ed03((*(*this).this_).inner),
             *get_3_i32_ref_9aa9((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_0_InRangeImpl_u8_5ee8((*(*this).this_).inner),
             *get_0_u8_ref_u8_ref_6594((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_10(this: *const Self, I: integral_constant_usize_10) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_10_d54d((*(*this).this_).inner),
             *get_10_u8_ref_u8_ref_7aca((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_11(this: *const Self, I: integral_constant_usize_11) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_11_d33e((*(*this).this_).inner),
             *get_11_u8_ref_u8_ref_5b2b((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_12(this: *const Self, I: integral_constant_usize_12) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_12_83e4((*(*this).this_).inner),
             *get_12_u8_ref_u8_ref_8123((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_13(this: *const Self, I: integral_constant_usize_13) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_13_ee83((*(*this).this_).inner),
             *get_13_u8_ref_u8_ref_9dfa((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_14(this: *const Self, I: integral_constant_usize_14) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_14_206e((*(*this).this_).inner),
             *get_14_u8_ref_u8_ref_f21f((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_15(this: *const Self, I: integral_constant_usize_15) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_15_edc9((*(*this).this_).inner),
             *get_15_u8_ref_u8_ref_989d((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_1_InRangeImpl_u8_2f51((*(*this).this_).inner),
             *get_1_u8_ref_u8_ref_3297((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_2_InRangeImpl_u8_a0e7((*(*this).this_).inner),
             *get_2_u8_ref_u8_ref_1949((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_3_InRangeImpl_u8_5c4f((*(*this).this_).inner),
             *get_3_u8_ref_u8_ref_9b2b((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant_usize_4) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_4_InRangeImpl_u8_9efe((*(*this).this_).inner),
             *get_4_u8_ref_u8_ref_aa9f((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant_usize_5) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_5_InRangeImpl_u8_04d3((*(*this).this_).inner),
             *get_5_u8_ref_u8_ref_91b5((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant_usize_6) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_6_InRangeImpl_u8_41b1((*(*this).this_).inner),
             *get_6_u8_ref_u8_ref_35fa((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant_usize_7) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_7_InRangeImpl_u8_66f1((*(*this).this_).inner),
             *get_7_u8_ref_u8_ref_e33a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant_usize_8) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_8_InRangeImpl_u8_3f14((*(*this).this_).inner),
             *get_8_u8_ref_u8_ref_bbf3((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant_usize_9) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_9_InRangeImpl_u8_d66d((*(*this).this_).inner),
             *get_9_u8_ref_u8_ref_a742((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_0_Domain_Simd128_Domain_Simd128_1094((*(*this).this_).inner),
             get_0_6229((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_1_Domain_Simd128_Domain_Simd128_1094((*(*this).this_).inner),
             get_1_7125((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_0_Domain_Simd128_1487((*(*this).this_).inner),
             get_0_2787((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_1_Domain_Simd128_a72e((*(*this).this_).inner),
             get_1_4349((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_2_Domain_Simd128_d6ff((*(*this).this_).inner),
             get_2_6d08((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_0_Domain_Simd128_d622((*(*this).this_).inner),
             get_0_8acb((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_1_Domain_Simd128_03b1((*(*this).this_).inner),
             get_1_72c3((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_2_Domain_Simd128_1e1c((*(*this).this_).inner),
             get_2_445c((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_3_Domain_Simd128_d13d((*(*this).this_).inner),
             get_3_4b95((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_string(
             get_0_8a2e((*(*this).this_).inner),
             __Cr_get_0_string_ref_CopyableAny_ref_tuple_string_ref_CopyableAny_ref_ref_1086_41b69((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Value(
             get_1_898d((*(*this).this_).inner),
             __Cr_get_1_string_ref_CopyableAny_ref_tuple_string_ref_CopyableAny_ref_ref_1086_f876a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_9988((*(*this).this_).inner),
             *get_0_i32_ref_effb((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_89ca((*(*this).this_).inner),
             *get_1_i32_ref_42b9((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_e095(
             get_2_2a77((*(*this).this_).inner),
             get_2_i32_ref_0384((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_732f((*(*this).this_).inner),
             *get_3_i32_ref_10d7((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_35c1((*(*this).this_).inner),
             *__Cr_get_0_i32_ref_i32_ref_vector_u8_ref_tuple_i32_ref_i32_ref_vector_u8_ref_ref_1086_1d839((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_69d9((*(*this).this_).inner),
             *__Cr_get_1_i32_ref_i32_ref_vector_u8_ref_tuple_i32_ref_i32_ref_vector_u8_ref_ref_1086_0c06c((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_e095(
             get_2_f5fe((*(*this).this_).inner),
             __Cr_get_2_i32_ref_i32_ref_vector_u8_ref_tuple_i32_ref_i32_ref_vector_u8_ref_ref_1086_5127e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_d3af_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_0_InRangeImpl_i32_1094((*(*this).this_).inner),
             *__Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_d381(
             get_0_5d6d((*(*this).this_).inner),
             get_0_1f47((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_FuzzExtMulPairwiseTree(
             get_1_6af0((*(*this).this_).inner),
             get_1_525c((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_2_a94e((*(*this).this_).inner),
             *get_2_41c7_tuple_a185_ref((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_2d1d((*(*this).this_).inner),
             *get_3_038d((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_e06d(
             get_0_5284((*(*this).this_).inner),
             __Cr_get_0_list_i32_ref_list_i32_ref_tuple_list_i32_ref_list_i32_ref_ref_1086_075d7((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_e06d(
             get_1_c1e8((*(*this).this_).inner),
             __Cr_get_1_list_i32_ref_list_i32_ref_tuple_list_i32_ref_list_i32_ref_ref_1086_3b002((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_2e3b(
             get_0_d3c2((*(*this).this_).inner),
             __Cr_get_0_string_ref_string_ref_tuple_string_ref_string_ref_ref_1086_41930((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_2e3b(
             get_1_1e28((*(*this).this_).inner),
             __Cr_get_1_string_ref_string_ref_tuple_string_ref_string_ref_ref_1086_43507((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InGrammarImpl_PatternNode(
             get_0_7066((*(*this).this_).inner),
             get_0_ASTNode_ref_920a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Flags(
             get_1_bdd0((*(*this).this_).inner),
             get_1_ASTNode_ref_0b53((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_vector_u8(
             get_2_0859((*(*this).this_).inner),
             get_2_ASTNode_ref_8005((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InGrammarImpl_PatternNode(
             get_0_bea3((*(*this).this_).inner),
             get_0_ASTNode_ref_920a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Flags(
             get_1_61b6((*(*this).this_).inner),
             get_1_ASTNode_ref_0b53((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_vector_u16(
             get_2_9ead((*(*this).this_).inner),
             get_2_ASTNode_ref_8005((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_41fb_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_string(
             get_0_ArbitraryImpl_string_1094((*(*this).this_).inner),
             __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_bb20_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_MapImpl_fn_Domain_Value(
             get_0_MapImpl_fn_Domain_Value_1094((*(*this).this_).inner),
             __Cr_get_0_tuple_CopyableAny_ref_tuple_tuple_CopyableAny_ref_ref_1086_29e62((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_d554(
             get_0_6eb7((*(*this).this_).inner),
             __Cr_get_0_vector_i32_ref_i32_ref_tuple_vector_i32_ref_i32_ref_ref_1086_f75dc((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_1_3e2a((*(*this).this_).inner),
             *__Cr_get_1_vector_i32_ref_i32_ref_tuple_vector_i32_ref_i32_ref_ref_1086_385e7((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_3464(
             get_0_53bc((*(*this).this_).inner),
             __Cr_get_0_list_CopyableAny_ref_tuple_list_CopyableAny_ref_ref_1086_5119d((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_bcc3_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_fafb(
             get_0_5251((*(*this).this_).inner),
             get_0_3a48((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_4cb4((*(*this).this_).inner),
             *get_0_26ed((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_0881(
             get_1_20a1((*(*this).this_).inner),
             get_1_cd7b((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_2_4561((*(*this).this_).inner),
             *get_2_99ba((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_ae0a((*(*this).this_).inner),
             *get_3_5757((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_b09e((*(*this).this_).inner),
             *get_0_3726((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Float32(
             get_1_61c8((*(*this).this_).inner),
             get_1_ffe4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Float32(
             get_2_d332((*(*this).this_).inner),
             get_2_833a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_61f6((*(*this).this_).inner),
             *get_0_4881((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Float32(
             get_1_2199((*(*this).this_).inner),
             get_1_f3b4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_df2e((*(*this).this_).inner),
             *get_0_4df8((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_e1f2((*(*this).this_).inner),
             *get_1_900e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_Domain_Simd128(
             get_2_0b3f((*(*this).this_).inner),
             get_2_4c60((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_FilterImpl_vector_FuzzBinopOp(
             get_3_c99d((*(*this).this_).inner),
             get_3_8c42((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_0af7((*(*this).this_).inner),
             *get_0_c459((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_10(this: *const Self, I: integral_constant_usize_10) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_10_d6cb((*(*this).this_).inner),
             *get_10_1421((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_11(this: *const Self, I: integral_constant_usize_11) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_11_334e((*(*this).this_).inner),
             *get_11_25e5((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_9afa((*(*this).this_).inner),
             *get_1_9340((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_2_1312((*(*this).this_).inner),
             *get_2_37e9((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_d381(
             get_3_aaa3((*(*this).this_).inner),
             get_3_f6e1((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant_usize_4) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_4_831a((*(*this).this_).inner),
             get_4_6de1((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant_usize_5) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_5_82a9((*(*this).this_).inner),
             get_5_8dce((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant_usize_6) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_6_9ded((*(*this).this_).inner),
             get_6_76f6((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant_usize_7) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_7_7e39((*(*this).this_).inner),
             get_7_8c5e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant_usize_8) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_8_9065((*(*this).this_).inner),
             get_8_0c45((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant_usize_9) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_9_81a5((*(*this).this_).inner),
             get_9_711f((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_9799((*(*this).this_).inner),
             *get_0_ba62((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_b573((*(*this).this_).inner),
             *get_1_d30e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_2_e3c6((*(*this).this_).inner),
             *get_2_636b((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_3_3721((*(*this).this_).inner),
             *get_3_13a4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant_usize_4) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_98cb(
             get_4_4b1b((*(*this).this_).inner),
             get_4_6cfb((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant_usize_5) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_95aa(
             get_5_81ba((*(*this).this_).inner),
             get_5_eddc((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant_usize_6) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_6_fc7d((*(*this).this_).inner),
             *get_6_e810((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant_usize_7) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_7_fa9e((*(*this).this_).inner),
             *get_7_14d4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant_usize_8) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_8_a351((*(*this).this_).inner),
             *get_8_760e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_DriverActionKind(
             get_0_b095((*(*this).this_).inner),
             *get_0_2497((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_1_0723((*(*this).this_).inner),
             *get_1_a96b((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_0_50cd((*(*this).this_).inner),
             *get_0_u8_ref_3691((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_EdgeKind(
             get_1_c00a((*(*this).this_).inner),
             *get_1_u8_ref_4756((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_b673(
             get_0_ee87((*(*this).this_).inner),
             get_0_4872((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_7ff8(
             get_1_b668((*(*this).this_).inner),
             get_1_d745((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_1fe6(
             get_2_a6d9((*(*this).this_).inner),
             get_2_cae7((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_aa23(
             get_0_25bd((*(*this).this_).inner),
             get_0_d864((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_DefaultExportKind(
             get_1_19e0((*(*this).this_).inner),
             *get_1_91c4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_2_39d7((*(*this).this_).inner),
             *get_2_1403((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_d939(
             get_3_a970((*(*this).this_).inner),
             get_3_845a((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant_usize_4) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_f392(
             get_4_285a((*(*this).this_).inner),
             get_4_5a17((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WrapperKind(
             get_0_f8ac((*(*this).this_).inner),
             *get_0_e5a1((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_1_3fad((*(*this).this_).inner),
             *get_1_d641((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_2_c3a2((*(*this).this_).inner),
             *get_2_c1b9((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant_usize_3) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_3_c155((*(*this).this_).inner),
             *get_3_c562((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_ThenSettleKind(
             get_0_53f6((*(*this).this_).inner),
             *get_0_5536((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_1_6bed((*(*this).this_).inner),
             *get_1_0ff8((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant_usize_2) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_2_7695((*(*this).this_).inner),
             *get_2_7c18((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_4080_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_2363(
             get_0_b7ff((*(*this).this_).inner),
             get_0_e863((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_63d7(
             get_0_b11b((*(*this).this_).inner),
             get_0_4779((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_1_ee9c((*(*this).this_).inner),
             *get_1_d24e((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_727d(
             get_0_6e4e((*(*this).this_).inner),
             get_0_32ef((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_727d(
             get_1_449c((*(*this).this_).inner),
             get_1_cfd4((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_9e05_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_80eb(
             get_0_ad42((*(*this).this_).inner),
             get_0_5627((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_ValueType(
             get_0_ElementOfImpl_ValueType_1094((*(*this).this_).inner),
             *__Cr_get_0_ElementOfImplCorpusType_ref_tuple_ElementOfImplCorpusType_ref_ref_1086_fc2ce((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_1cfb(
             get_0_f986((*(*this).this_).inner),
             get_0_afc7((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_bool(
             get_1_899d((*(*this).this_).inner),
             *get_1_185f((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
 impl AggregatePrinter_f465_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) {
-        let mut str_out = rt::room!(string);
-        string::ctor(&raw mut str_out);
-        let _str_out = rt::guard(&raw mut str_out);
+        rt::local!(str_out, string);
+        string::ctor(str_out);
+        let _str_out = rt::guard(str_out);
         PrintValue_c7f8(
             get_0_e185((*(*this).this_).inner),
             get_0_87c1((*this).bound),
-            FormatRawSink::new_string_void(&raw mut str_out),
+            FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
-        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(str_out));
     }
 }
 
@@ -12357,7 +12357,7 @@ pub unsafe fn internal_GetFunctionName_fn_fn_ref_string_view_482_7ebdb(
     default_name: string_view,
 ) {
     {
-        rt::large!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; 1024]);
         if Symbolize(rt::fn_address(f) as *const rt::c_void, buffer as *mut i8, size_of::<[i8; 1024]>() as i32) {
             let mut v = string_view::__Cr_new_i8_ptr_1bb49(buffer as *const i8);
             ConsumeSuffix(&raw mut v, string_view { __data_: c"()".as_ptr(), __size_: 2 });
@@ -12376,7 +12376,7 @@ pub unsafe fn internal_GetFunctionName_fn_fn_ref_string_view_482_635c2(
     default_name: string_view,
 ) {
     {
-        rt::large!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; 1024]);
         if Symbolize(rt::fn_address(f) as *const rt::c_void, buffer as *mut i8, size_of::<[i8; 1024]>() as i32) {
             let mut v = string_view::__Cr_new_i8_ptr_1bb49(buffer as *const i8);
             ConsumeSuffix(&raw mut v, string_view { __data_: c"()".as_ptr(), __size_: 2 });
@@ -12395,7 +12395,7 @@ pub unsafe fn internal_GetFunctionName_fn_fn_ref_string_view_482_16eb0(
     default_name: string_view,
 ) {
     {
-        rt::large!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; 1024]);
         if Symbolize(rt::fn_address(f) as *const rt::c_void, buffer as *mut i8, size_of::<[i8; 1024]>() as i32) {
             let mut v = string_view::__Cr_new_i8_ptr_1bb49(buffer as *const i8);
             ConsumeSuffix(&raw mut v, string_view { __data_: c"()".as_ptr(), __size_: 2 });

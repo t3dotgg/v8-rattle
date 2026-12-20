@@ -1632,16 +1632,16 @@ impl BytecodePeephole {
         src_writer: *const BytecodeWriter,
         dst_writer: *mut BytecodeWriter,
     ) -> bool {
-        let mut p = rt::room!(Self);
-        Self::ctor(&raw mut p, zone, src_writer, dst_writer);
-        let _p = rt::guard(&raw mut p);
+        rt::local!(p, Self);
+        Self::ctor(p, zone, src_writer, dst_writer);
+        let _p = rt::guard(p);
         let bytecode = ZoneVector_u8::data_const(BytecodeWriter::buffer_const(src_writer));
         // TODO(375937549): Convert length to uint32_t.
         let length = BytecodeWriter::length(src_writer) as i32;
         let mut old_pc: i32 = 0;
         let mut did_optimize: bool = false;
         while old_pc < length {
-            let replaced_len = Self::TryOptimizeSequence(&raw mut p, bytecode, length, old_pc);
+            let replaced_len = Self::TryOptimizeSequence(p, bytecode, length, old_pc);
             if replaced_len > 0 {
                 old_pc = old_pc.wrapping_add(replaced_len);
                 did_optimize = true;
@@ -1654,15 +1654,15 @@ impl BytecodePeephole {
             // If we optimized anything, we must flush the remaining unoptimized bytes.
             // If we didn't optimize anything, we leave the dst_writer empty and the
             // caller will continue using src_writer (effectively a no-op pass).
-            if old_pc > p.next_src_pc_to_emit_ {
+            if old_pc > (*p).next_src_pc_to_emit_ {
                 BytecodeWriter::EmitRawBytecodeStream_BytecodeWriter_ptr(
                     dst_writer,
                     src_writer,
-                    p.next_src_pc_to_emit_,
-                    old_pc.wrapping_sub(p.next_src_pc_to_emit_),
+                    (*p).next_src_pc_to_emit_,
+                    old_pc.wrapping_sub((*p).next_src_pc_to_emit_),
                 );
             }
-            Self::FixJumps(&raw mut p);
+            Self::FixJumps(p);
         }
         did_optimize
     }
@@ -1753,9 +1753,9 @@ impl BytecodePeephole {
         let optimized_start_pc = Self::pc(this);
         // List of offsets in the optimized sequence that need to be patched to the
         // offset value right after the optimized sequence.
-        let mut after_sequence_offsets = rt::room!(ZoneLinkedList_u32);
-        ZoneLinkedList_u32::ctor(&raw mut after_sequence_offsets, Self::zone(this));
-        let _after_sequence_offsets = rt::guard(&raw mut after_sequence_offsets);
+        rt::local!(after_sequence_offsets, ZoneLinkedList_u32);
+        ZoneLinkedList_u32::ctor(after_sequence_offsets, Self::zone(this));
+        let _after_sequence_offsets = rt::guard(after_sequence_offsets);
         let bc = BytecodeSequenceNode::OptimizedBytecode(last_node);
         BytecodeWriter::EmitBytecode((*this).dst_writer_, bc);
         let mut arg_idx: usize = 0;
@@ -1774,7 +1774,7 @@ impl BytecodePeephole {
                 Self::EmitArgument(this, start_pc, bytecode, arg_map);
             } else {
                 list_u32_ZoneAllocator_u32::push_back(
-                    &raw mut after_sequence_offsets.base,
+                    after_sequence_offsets as *mut list_u32_ZoneAllocator_u32,
                     &mut (optimized_start_pc.wrapping_add(arg_map.new_offset()) as u32),
                 );
                 // Reserve space to overwrite later with the pc after this sequence.
@@ -1852,8 +1852,8 @@ impl BytecodePeephole {
         } else {
             Self::AddJumpDestinationFixup(this, fixup_length, start_pc.wrapping_add(1));
         }
-        let mut begin_1 = list_u32_ZoneAllocator_u32::begin(&raw mut after_sequence_offsets.base);
-        let end_1 = list_u32_ZoneAllocator_u32::end(&raw mut after_sequence_offsets.base);
+        let mut begin_1 = list_u32_ZoneAllocator_u32::begin(after_sequence_offsets as *mut list_u32_ZoneAllocator_u32);
+        let end_1 = list_u32_ZoneAllocator_u32::end(after_sequence_offsets as *mut list_u32_ZoneAllocator_u32);
         while op_ne___list_iterator_u32_void_ptr_ref(begin_1, end_1) {
             let mut offset = *begin_1.op_deref();
             BytecodeWriter::OverwriteValue_u32((*this).dst_writer_, Self::pc(this) as u32, offset as i32);
@@ -1995,9 +1995,9 @@ impl BytecodePeepholeOptimization {
         re_data: DirectHandle_RegExpData,
         src_writer: *mut BytecodeWriter,
     ) -> DirectHandle_TrustedByteArray {
-        let mut dst_writer = rt::room!(BytecodeWriter);
-        BytecodeWriter::ctor(&raw mut dst_writer, zone);
-        let _dst_writer = rt::guard(&raw mut dst_writer);
+        rt::local!(dst_writer, BytecodeWriter);
+        BytecodeWriter::ctor(dst_writer, zone);
+        let _dst_writer = rt::guard(dst_writer);
         // Preserve the original bytecode for tracing if needed.
         let mut original_bytecode = optional_ZoneVector_u8::new();
         let _original_bytecode = rt::guard(&raw mut original_bytecode);
@@ -2011,10 +2011,10 @@ impl BytecodePeepholeOptimization {
                 &raw mut zone,
             );
         }
-        let did_optimize = BytecodePeephole::OptimizeBytecode(zone, src_writer, &raw mut dst_writer);
+        let did_optimize = BytecodePeephole::OptimizeBytecode(zone, src_writer, dst_writer);
         // The result is in dst_writer iff a peephole rule fired; otherwise the
         // unchanged input bytecode is still in src_writer.
-        let result: *mut BytecodeWriter = if did_optimize { &raw mut dst_writer } else { src_writer };
+        let result: *mut BytecodeWriter = if did_optimize { dst_writer } else { src_writer };
         let optimized_bytecode = ZoneVector_u8::data(BytecodeWriter::buffer(result)) as *const u8;
         let optimized_length = BytecodeWriter::length(result);
         let array = DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(

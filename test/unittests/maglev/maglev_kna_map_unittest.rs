@@ -386,19 +386,19 @@ impl KnaMapTest {
         let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
         let mut map = KnaMap_i32_i32_4::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
-        let mut ref_ = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut ref_);
-        let _ref = rt::guard(&raw mut ref_);
-        let mut keys = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut keys, 300);
-        let _keys = rt::guard(&raw mut keys);
+        rt::local!(ref_, map_i32_i32);
+        map_i32_i32::ctor(ref_);
+        let _ref = rt::guard(ref_);
+        rt::local!(keys, vector_i32);
+        vector_i32::ctor(keys, 300);
+        let _keys = rt::guard(keys);
         for i in 0..300i32 {
-            *vector_i32::op_index(&raw mut keys, i as usize) = i.wrapping_mul(3);
+            *vector_i32::op_index(keys, i as usize) = i.wrapping_mul(3);
         }
-        rt::large!(rng, mt19937);
+        rt::local!(rng, mt19937);
         mt19937::ctor(rng, 42);
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(&raw mut keys), vector_i32::end(&raw mut keys), rng);
-        for mut k in rt::values(vector_i32::begin(&raw mut keys).__i_, vector_i32::end(&raw mut keys).__i_) {
+        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        for mut k in rt::values(vector_i32::begin(keys).__i_, vector_i32::end(keys).__i_) {
             let mut parts = KnaMap_i32_i32_4::try_emplace_i32(&raw mut map, &raw const k, &mut k.wrapping_add(100));
             let it: *mut KnaMap_i32_i32_4_iterator =
                 __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(&raw mut parts);
@@ -493,7 +493,7 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::emplace_i32_ref_i32(&raw mut ref_, &raw mut k, &mut k.wrapping_add(100));
+            map_i32_i32::emplace_i32_ref_i32(ref_, &raw mut k, &mut k.wrapping_add(100));
             // Duplicate try_emplace does not overwrite.
             let mut parts_2 = KnaMap_i32_i32_4::try_emplace_i32(&raw mut map, &raw const k, &mut -1);
             let dup_it: *mut KnaMap_i32_i32_4_iterator =
@@ -575,7 +575,7 @@ impl KnaMapTest {
                         Self::ToStdMap_KnaMap_i32_i32_4(t_18.p(), &raw const map);
                         t_18.live()
                     },
-                    &raw const ref_,
+                    ref_,
                 );
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -756,10 +756,10 @@ impl KnaMapTest {
         }
         // Erase all keys in another random order, exercising both in-place leaf
         // erase and full-tree rebuild/coalesce erase paths.
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(&raw mut keys), vector_i32::end(&raw mut keys), rng);
+        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
         let mut i: usize = 0;
-        while i < vector_i32::size(&raw const keys) {
-            let mut k = *vector_i32::op_index(&raw mut keys, i);
+        while i < vector_i32::size(keys) {
+            let mut k = *vector_i32::op_index(keys, i);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_u32(
@@ -814,8 +814,8 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::erase(&raw mut ref_, &raw const k);
-            if i % 15 == 0 || map_i32_i32::empty(&raw const ref_) {
+            map_i32_i32::erase(ref_, &raw const k);
+            if i % 15 == 0 || map_i32_i32::empty(ref_) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -828,7 +828,7 @@ impl KnaMapTest {
                                 Self::ToStdMap_KnaMap_i32_i32_4(t_45.p(), &raw const map);
                                 t_45.live()
                             },
-                            &raw const ref_,
+                            ref_,
                         );
                     }
                     let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -916,19 +916,19 @@ impl KnaMapTest {
         let mut pool = KnaMap_i32_i32_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
         let mut map = KnaMap_i32_i32::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
-        let mut ref_ = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut ref_);
-        let _ref = rt::guard(&raw mut ref_);
-        let mut keys = rt::room!(vector_i32);
-        vector_i32::ctor(&raw mut keys, 300);
-        let _keys = rt::guard(&raw mut keys);
+        rt::local!(ref_, map_i32_i32);
+        map_i32_i32::ctor(ref_);
+        let _ref = rt::guard(ref_);
+        rt::local!(keys, vector_i32);
+        vector_i32::ctor(keys, 300);
+        let _keys = rt::guard(keys);
         for i in 0..300i32 {
-            *vector_i32::op_index(&raw mut keys, i as usize) = i.wrapping_mul(3);
+            *vector_i32::op_index(keys, i as usize) = i.wrapping_mul(3);
         }
-        rt::large!(rng, mt19937);
+        rt::local!(rng, mt19937);
         mt19937::ctor(rng, 42);
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(&raw mut keys), vector_i32::end(&raw mut keys), rng);
-        for mut k in rt::values(vector_i32::begin(&raw mut keys).__i_, vector_i32::end(&raw mut keys).__i_) {
+        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        for mut k in rt::values(vector_i32::begin(keys).__i_, vector_i32::end(keys).__i_) {
             let mut parts = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut k.wrapping_add(100));
             let it: *mut KnaMap_i32_i32_iterator =
                 __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(&raw mut parts);
@@ -1023,7 +1023,7 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::emplace_i32_ref_i32(&raw mut ref_, &raw mut k, &mut k.wrapping_add(100));
+            map_i32_i32::emplace_i32_ref_i32(ref_, &raw mut k, &mut k.wrapping_add(100));
             // Duplicate try_emplace does not overwrite.
             let mut parts_2 = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut -1);
             let dup_it: *mut KnaMap_i32_i32_iterator =
@@ -1105,7 +1105,7 @@ impl KnaMapTest {
                         Self::ToStdMap_KnaMap_i32_i32(t_18.p(), &raw const map);
                         t_18.live()
                     },
-                    &raw const ref_,
+                    ref_,
                 );
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1286,10 +1286,10 @@ impl KnaMapTest {
         }
         // Erase all keys in another random order, exercising both in-place leaf
         // erase and full-tree rebuild/coalesce erase paths.
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(&raw mut keys), vector_i32::end(&raw mut keys), rng);
+        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
         let mut i: usize = 0;
-        while i < vector_i32::size(&raw const keys) {
-            let mut k = *vector_i32::op_index(&raw mut keys, i);
+        while i < vector_i32::size(keys) {
+            let mut k = *vector_i32::op_index(keys, i);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_u32(
@@ -1344,8 +1344,8 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::erase(&raw mut ref_, &raw const k);
-            if i % 15 == 0 || map_i32_i32::empty(&raw const ref_) {
+            map_i32_i32::erase(ref_, &raw const k);
+            if i % 15 == 0 || map_i32_i32::empty(ref_) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -1358,7 +1358,7 @@ impl KnaMapTest {
                                 Self::ToStdMap_KnaMap_i32_i32(t_45.p(), &raw const map);
                                 t_45.live()
                             },
-                            &raw const ref_,
+                            ref_,
                         );
                     }
                     let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1446,15 +1446,15 @@ impl KnaMapTest {
         let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
         let mut map = KnaMap_i32_i32_4::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
-        let mut ref_ = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut ref_);
-        let _ref = rt::guard(&raw mut ref_);
+        rt::local!(ref_, map_i32_i32);
+        map_i32_i32::ctor(ref_);
+        let _ref = rt::guard(ref_);
         let mut snapshot = KnaMap_i32_i32_4::new(&raw mut pool);
         let _snapshot = rt::guard(&raw mut snapshot);
-        let mut snapshot_ref = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut snapshot_ref);
-        let _snapshot_ref = rt::guard(&raw mut snapshot_ref);
-        rt::large!(rng, mt19937);
+        rt::local!(snapshot_ref, map_i32_i32);
+        map_i32_i32::ctor(snapshot_ref);
+        let _snapshot_ref = rt::guard(snapshot_ref);
+        rt::local!(rng, mt19937);
         mt19937::ctor(rng, 1337);
         let mut key_dist = uniform_int_distribution::new(0, 120);
         let mut val_dist = uniform_int_distribution::new(-500, 500);
@@ -1474,7 +1474,7 @@ impl KnaMapTest {
                     let it1: *mut KnaMap_i32_i32_4_iterator =
                         __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(&raw mut parts);
                     let ins1: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_354eb(&raw mut parts);
-                    let mut parts_2 = map_i32_i32::try_emplace_i32_ref(&raw mut ref_, &raw const k, &raw mut v);
+                    let mut parts_2 = map_i32_i32::try_emplace_i32_ref(ref_, &raw const k, &raw mut v);
                     let it2: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_2);
                     let ins2: *mut bool = get_1_3e79(&raw mut parts_2);
                     {
@@ -1530,7 +1530,7 @@ impl KnaMapTest {
                     let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
                     let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
                     *KnaMap_i32_i32_4::op_index(&raw mut map, &raw const k) = v;
-                    *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(&raw mut ref_, &raw const k) = v;
+                    *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(ref_, &raw const k) = v;
                 }
                 3 => {
                     let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
@@ -1541,7 +1541,7 @@ impl KnaMapTest {
                             c"map.erase(k)".as_ptr(),
                             c"ref.erase(k)".as_ptr(),
                             &KnaMap_i32_i32_4::erase(&raw mut map, &raw const k),
-                            &map_i32_i32::erase(&raw mut ref_, &raw const k),
+                            &map_i32_i32::erase(ref_, &raw const k),
                         );
                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1564,7 +1564,7 @@ impl KnaMapTest {
                 }
                 4 => {
                     KnaMap_i32_i32_4::maglev_op_assign_KnaMap_i32_i32_4_ref_94d18(&raw mut snapshot, &raw const map);
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(&raw mut snapshot_ref, &raw const ref_);
+                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(snapshot_ref, ref_);
                 }
                 5 => {
                     let mod_: i32 = (step % 5).wrapping_add(2);
@@ -1573,7 +1573,7 @@ impl KnaMapTest {
                         &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_207 { mod_ },
                     );
                     let erased_ref = erase_if_i32_i32_less_i32_1ecb(
-                        &raw mut ref_,
+                        ref_,
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_212 { mod_ },
                     );
                     {
@@ -1611,8 +1611,8 @@ impl KnaMapTest {
                             _empty: 0,
                         },
                     );
-                    let mut begin_1 = map_i32_i32::begin(&raw mut ref_);
-                    let end_1 = map_i32_i32::end(&raw mut ref_);
+                    let mut begin_1 = map_i32_i32::begin(ref_);
+                    let end_1 = map_i32_i32::end(ref_);
                     while op_ne___map_iterator_8192_ref(begin_1, end_1) {
                         let parts_3: *mut pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_1);
                         let k: *const i32 = get_0_const_i32_i32(parts_3);
@@ -1629,17 +1629,17 @@ impl KnaMapTest {
                     let mut combine =
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_231 { _empty: 0 };
                     KnaMap_i32_i32_4::RemapKeys_Lambda_ref_Lambda_ref(&raw mut map, &raw mut remap, &raw mut combine);
-                    let mut new_ref = rt::room!(map_i32_i32);
-                    map_i32_i32::ctor(&raw mut new_ref);
-                    let _new_ref = rt::guard(&raw mut new_ref);
-                    let mut begin_2 = map_i32_i32::begin(&raw mut ref_);
-                    let end_2 = map_i32_i32::end(&raw mut ref_);
+                    rt::local!(new_ref, map_i32_i32);
+                    map_i32_i32::ctor(new_ref);
+                    let _new_ref = rt::guard(new_ref);
+                    let mut begin_2 = map_i32_i32::begin(ref_);
+                    let end_2 = map_i32_i32::end(ref_);
                     while op_ne___map_iterator_8192_ref(begin_2, end_2) {
                         let parts_4: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_2);
                         let k: *const i32 = get_0_const_i32_i32_604(parts_4);
                         let mut v: *const i32 = get_1_const_i32_i32_604(parts_4);
                         let mut parts_5 = map_i32_i32::try_emplace_i32_ref_1251(
-                            &raw mut new_ref,
+                            new_ref,
                             &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230::call(
                                 &raw const remap,
                                 *k,
@@ -1657,7 +1657,7 @@ impl KnaMapTest {
                         }
                         __map_iterator_8192::op_inc(&raw mut begin_2);
                     }
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(&raw mut ref_, &raw mut new_ref);
+                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(ref_, new_ref);
                 }
                 8 => {
                     if step % 2 == 0 {
@@ -1669,17 +1669,17 @@ impl KnaMapTest {
                             },
                             &mut NeverKeepLhsOnly { _empty: 0 },
                         );
-                        let mut it = map_i32_i32::begin(&raw mut ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(&raw mut ref_)) {
+                        let mut it = map_i32_i32::begin(ref_);
+                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
                             let sit = map_i32_i32::find(
-                                &raw mut snapshot_ref,
+                                snapshot_ref,
                                 &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
                             );
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref))
+                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
                                 || ((*__map_iterator_8192::op_arrow(&raw const it)).second & 1)
                                     != ((*__map_iterator_8192::op_arrow(&raw const sit)).second & 1)
                             {
-                                it = map_i32_i32::erase___map_iterator_8192(&raw mut ref_, it);
+                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
                             } else {
                                 (*__map_iterator_8192::op_arrow(&raw const it)).second =
                                     (*__map_iterator_8192::op_arrow(&raw const it))
@@ -1699,13 +1699,13 @@ impl KnaMapTest {
                                 _empty: 0,
                             },
                         );
-                        let mut it = map_i32_i32::begin(&raw mut ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(&raw mut ref_)) {
+                        let mut it = map_i32_i32::begin(ref_);
+                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
                             let sit = map_i32_i32::find(
-                                &raw mut snapshot_ref,
+                                snapshot_ref,
                                 &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
                             );
-                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref)) {
+                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref)) {
                                 let p_13 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
                                 *p_13 = (*p_13).wrapping_add((*__map_iterator_8192::op_arrow(&raw const sit)).second);
                                 __map_iterator_8192::op_inc(&raw mut it);
@@ -1714,7 +1714,7 @@ impl KnaMapTest {
                                 *p_14 = (*p_14).wrapping_sub(1);
                                 __map_iterator_8192::op_inc(&raw mut it);
                             } else {
-                                it = map_i32_i32::erase___map_iterator_8192(&raw mut ref_, it);
+                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
                             }
                         }
                     }
@@ -1725,8 +1725,8 @@ impl KnaMapTest {
                     let is_empty =
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_289 { _empty: 0 };
                     let mut expected: bool = true;
-                    let mut begin_3 = map_i32_i32::begin(&raw mut ref_);
-                    let end_3 = map_i32_i32::end(&raw mut ref_);
+                    let mut begin_3 = map_i32_i32::begin(ref_);
+                    let end_3 = map_i32_i32::end(ref_);
                     'outer: while op_ne___map_iterator_8192_ref(begin_3, end_3) {
                         'next: {
                             let parts_6: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_3);
@@ -1738,8 +1738,8 @@ impl KnaMapTest {
                             ) {
                                 break 'next;
                             }
-                            let sit = map_i32_i32::find(&raw mut snapshot_ref, k);
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref))
+                            let sit = map_i32_i32::find(snapshot_ref, k);
+                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
                                 || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_288::call(
                                     &raw const cmp,
                                     *v,
@@ -1842,7 +1842,7 @@ impl KnaMapTest {
                             Self::ToStdMap_KnaMap_i32_i32_4(t_22.p(), &raw const map);
                             t_22.live()
                         },
-                        &raw const ref_,
+                        ref_,
                     );
                 }
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1882,7 +1882,7 @@ impl KnaMapTest {
                             Self::ToStdMap_KnaMap_i32_i32_4(t_26.p(), &raw const snapshot);
                             t_26.live()
                         },
-                        &raw const snapshot_ref,
+                        snapshot_ref,
                     );
                 }
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1919,15 +1919,15 @@ impl KnaMapTest {
         let mut pool = KnaMap_i32_i32_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
         let mut map = KnaMap_i32_i32::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
-        let mut ref_ = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut ref_);
-        let _ref = rt::guard(&raw mut ref_);
+        rt::local!(ref_, map_i32_i32);
+        map_i32_i32::ctor(ref_);
+        let _ref = rt::guard(ref_);
         let mut snapshot = KnaMap_i32_i32::new(&raw mut pool);
         let _snapshot = rt::guard(&raw mut snapshot);
-        let mut snapshot_ref = rt::room!(map_i32_i32);
-        map_i32_i32::ctor(&raw mut snapshot_ref);
-        let _snapshot_ref = rt::guard(&raw mut snapshot_ref);
-        rt::large!(rng, mt19937);
+        rt::local!(snapshot_ref, map_i32_i32);
+        map_i32_i32::ctor(snapshot_ref);
+        let _snapshot_ref = rt::guard(snapshot_ref);
+        rt::local!(rng, mt19937);
         mt19937::ctor(rng, 1337);
         let mut key_dist = uniform_int_distribution::new(0, 120);
         let mut val_dist = uniform_int_distribution::new(-500, 500);
@@ -1947,7 +1947,7 @@ impl KnaMapTest {
                     let it1: *mut KnaMap_i32_i32_iterator =
                         __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(&raw mut parts);
                     let ins1: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_0b9f4(&raw mut parts);
-                    let mut parts_2 = map_i32_i32::try_emplace_i32_ref(&raw mut ref_, &raw const k, &raw mut v);
+                    let mut parts_2 = map_i32_i32::try_emplace_i32_ref(ref_, &raw const k, &raw mut v);
                     let it2: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_2);
                     let ins2: *mut bool = get_1_3e79(&raw mut parts_2);
                     {
@@ -2003,7 +2003,7 @@ impl KnaMapTest {
                     let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
                     let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
                     *KnaMap_i32_i32::op_index(&raw mut map, &raw const k) = v;
-                    *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(&raw mut ref_, &raw const k) = v;
+                    *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(ref_, &raw const k) = v;
                 }
                 3 => {
                     let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
@@ -2014,7 +2014,7 @@ impl KnaMapTest {
                             c"map.erase(k)".as_ptr(),
                             c"ref.erase(k)".as_ptr(),
                             &KnaMap_i32_i32::erase(&raw mut map, &raw const k),
-                            &map_i32_i32::erase(&raw mut ref_, &raw const k),
+                            &map_i32_i32::erase(ref_, &raw const k),
                         );
                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2037,7 +2037,7 @@ impl KnaMapTest {
                 }
                 4 => {
                     KnaMap_i32_i32::maglev_op_assign_KnaMap_i32_i32_ref_8c076(&raw mut snapshot, &raw const map);
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(&raw mut snapshot_ref, &raw const ref_);
+                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(snapshot_ref, ref_);
                 }
                 5 => {
                     let mod_: i32 = (step % 5).wrapping_add(2);
@@ -2046,7 +2046,7 @@ impl KnaMapTest {
                         &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_207 { mod_ },
                     );
                     let erased_ref = erase_if_i32_i32_less_i32_692e(
-                        &raw mut ref_,
+                        ref_,
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_212 { mod_ },
                     );
                     {
@@ -2082,8 +2082,8 @@ impl KnaMapTest {
                         &raw mut map,
                         &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_221 { _empty: 0 },
                     );
-                    let mut begin_1 = map_i32_i32::begin(&raw mut ref_);
-                    let end_1 = map_i32_i32::end(&raw mut ref_);
+                    let mut begin_1 = map_i32_i32::begin(ref_);
+                    let end_1 = map_i32_i32::end(ref_);
                     while op_ne___map_iterator_8192_ref(begin_1, end_1) {
                         let parts_3: *mut pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_1);
                         let k: *const i32 = get_0_const_i32_i32(parts_3);
@@ -2100,17 +2100,17 @@ impl KnaMapTest {
                     let mut combine =
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_231 { _empty: 0 };
                     KnaMap_i32_i32::RemapKeys_Lambda_ref_Lambda_ref(&raw mut map, &raw mut remap, &raw mut combine);
-                    let mut new_ref = rt::room!(map_i32_i32);
-                    map_i32_i32::ctor(&raw mut new_ref);
-                    let _new_ref = rt::guard(&raw mut new_ref);
-                    let mut begin_2 = map_i32_i32::begin(&raw mut ref_);
-                    let end_2 = map_i32_i32::end(&raw mut ref_);
+                    rt::local!(new_ref, map_i32_i32);
+                    map_i32_i32::ctor(new_ref);
+                    let _new_ref = rt::guard(new_ref);
+                    let mut begin_2 = map_i32_i32::begin(ref_);
+                    let end_2 = map_i32_i32::end(ref_);
                     while op_ne___map_iterator_8192_ref(begin_2, end_2) {
                         let parts_4: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_2);
                         let k: *const i32 = get_0_const_i32_i32_604(parts_4);
                         let mut v: *const i32 = get_1_const_i32_i32_604(parts_4);
                         let mut parts_5 = map_i32_i32::try_emplace_i32_ref_1251(
-                            &raw mut new_ref,
+                            new_ref,
                             &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230::call(
                                 &raw const remap,
                                 *k,
@@ -2128,7 +2128,7 @@ impl KnaMapTest {
                         }
                         __map_iterator_8192::op_inc(&raw mut begin_2);
                     }
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(&raw mut ref_, &raw mut new_ref);
+                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(ref_, new_ref);
                 }
                 8 => {
                     if step % 2 == 0 {
@@ -2140,17 +2140,17 @@ impl KnaMapTest {
                             },
                             &mut NeverKeepLhsOnly { _empty: 0 },
                         );
-                        let mut it = map_i32_i32::begin(&raw mut ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(&raw mut ref_)) {
+                        let mut it = map_i32_i32::begin(ref_);
+                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
                             let sit = map_i32_i32::find(
-                                &raw mut snapshot_ref,
+                                snapshot_ref,
                                 &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
                             );
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref))
+                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
                                 || ((*__map_iterator_8192::op_arrow(&raw const it)).second & 1)
                                     != ((*__map_iterator_8192::op_arrow(&raw const sit)).second & 1)
                             {
-                                it = map_i32_i32::erase___map_iterator_8192(&raw mut ref_, it);
+                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
                             } else {
                                 (*__map_iterator_8192::op_arrow(&raw const it)).second =
                                     (*__map_iterator_8192::op_arrow(&raw const it))
@@ -2170,13 +2170,13 @@ impl KnaMapTest {
                                 _empty: 0,
                             },
                         );
-                        let mut it = map_i32_i32::begin(&raw mut ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(&raw mut ref_)) {
+                        let mut it = map_i32_i32::begin(ref_);
+                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
                             let sit = map_i32_i32::find(
-                                &raw mut snapshot_ref,
+                                snapshot_ref,
                                 &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
                             );
-                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref)) {
+                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref)) {
                                 let p_13 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
                                 *p_13 = (*p_13).wrapping_add((*__map_iterator_8192::op_arrow(&raw const sit)).second);
                                 __map_iterator_8192::op_inc(&raw mut it);
@@ -2185,7 +2185,7 @@ impl KnaMapTest {
                                 *p_14 = (*p_14).wrapping_sub(1);
                                 __map_iterator_8192::op_inc(&raw mut it);
                             } else {
-                                it = map_i32_i32::erase___map_iterator_8192(&raw mut ref_, it);
+                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
                             }
                         }
                     }
@@ -2195,8 +2195,8 @@ impl KnaMapTest {
                     let is_empty =
                         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_289 { _empty: 0 };
                     let mut expected: bool = true;
-                    let mut begin_3 = map_i32_i32::begin(&raw mut ref_);
-                    let end_3 = map_i32_i32::end(&raw mut ref_);
+                    let mut begin_3 = map_i32_i32::begin(ref_);
+                    let end_3 = map_i32_i32::end(ref_);
                     'outer: while op_ne___map_iterator_8192_ref(begin_3, end_3) {
                         'next: {
                             let parts_6: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_3);
@@ -2208,8 +2208,8 @@ impl KnaMapTest {
                             ) {
                                 break 'next;
                             }
-                            let sit = map_i32_i32::find(&raw mut snapshot_ref, k);
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(&raw mut snapshot_ref))
+                            let sit = map_i32_i32::find(snapshot_ref, k);
+                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
                                 || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_288::call(
                                     &raw const cmp,
                                     *v,
@@ -2312,7 +2312,7 @@ impl KnaMapTest {
                             Self::ToStdMap_KnaMap_i32_i32(t_22.p(), &raw const map);
                             t_22.live()
                         },
-                        &raw const ref_,
+                        ref_,
                     );
                 }
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -2352,7 +2352,7 @@ impl KnaMapTest {
                             Self::ToStdMap_KnaMap_i32_i32(t_26.p(), &raw const snapshot);
                             t_26.live()
                         },
-                        &raw const snapshot_ref,
+                        snapshot_ref,
                     );
                 }
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);

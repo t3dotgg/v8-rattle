@@ -132,9 +132,9 @@ impl APIExceptionTest {
             return;
         }
         let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+        let _try_catch = rt::guard(try_catch);
         let result = v8_TestWithIsolate::TryRunJS_Isolate_ptr_Local_String_(
             FunctionCallbackInfo_Value::GetIsolate(info),
             MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
@@ -143,13 +143,13 @@ impl APIExceptionTest {
             )),
         );
         rt::check!(
-            !TryCatch::HasCaught(&raw const try_catch) || result.IsEmpty(),
+            !TryCatch::HasCaught(try_catch) || result.IsEmpty(),
             V8_Fatal,
             c"!try_catch.HasCaught() || result.IsEmpty()"
         );
         ReturnValue_Value::Set_bool(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            TryCatch::HasCaught(&raw const try_catch),
+            TryCatch::HasCaught(try_catch),
         );
     }
 }
@@ -226,14 +226,14 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _expose_gc = rt::scoped(ScopedExposeGc::new());
         let mut weak_context = Persistent_Context::new();
         let _weak_context = rt::guard(&raw mut weak_context);
@@ -256,12 +256,12 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
                 &raw const context,
             );
             PersistentBase_Context::SetWeak(&raw mut weak_context.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             Isolate::ThrowException(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
@@ -417,19 +417,19 @@ impl APIExceptionTest_TryCatchCustomException_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"function CustomError() { this.a = 'b'; }(function f() { throw new CustomError(); })();".as_ptr(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -469,7 +469,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
                     Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
                         &mut Object::Get_Local_Context_Local_Value(
                             Local_Object::op_arrow(&MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
-                                Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch)),
+                                Local_Value::op_arrow(&TryCatch::Exception(try_catch)),
                                 context,
                             ))),
                             context,
@@ -613,14 +613,14 @@ impl TryCatchNestedTest {
     #[inline]
     pub unsafe fn TryCatchNested1Helper(this: *mut Self, depth: i32) {
         if depth > 0 {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
-            TryCatch::SetVerbose(&raw mut try_catch, true);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
+            TryCatch::SetVerbose(try_catch, true);
             Self::TryCatchNested1Helper(this, depth.wrapping_sub(1));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -654,7 +654,7 @@ impl TryCatchNestedTest {
                     }
                 }
             }
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         } else {
             Isolate::ThrowException(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -669,14 +669,14 @@ impl TryCatchNestedTest {
     #[inline]
     pub unsafe fn TryCatchNested2Helper(this: *mut Self, depth: i32) {
         if depth > 0 {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
-            TryCatch::SetVerbose(&raw mut try_catch, true);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
+            TryCatch::SetVerbose(try_catch, true);
             Self::TryCatchNested2Helper(this, depth.wrapping_sub(1));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -710,7 +710,7 @@ impl TryCatchNestedTest {
                     }
                 }
             }
-            TryCatch::ReThrow(&raw mut try_catch);
+            TryCatch::ReThrow(try_catch);
         } else {
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"throw 'E2';".as_ptr());
         }
@@ -765,18 +765,18 @@ impl TryCatchNestedTest_TryCatchNested_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             // Test nested try-catch with a native throw in the end.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             TryCatchNestedTest::TryCatchNested1Helper(this as *mut TryCatchNestedTest, 5);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -824,7 +824,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                                 String__Utf8Value::ctor(
                                     t_5.p(),
                                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                                    TryCatch::Exception(&raw const try_catch),
+                                    TryCatch::Exception(try_catch),
                                 );
                                 t_5.live()
                             }),
@@ -853,13 +853,13 @@ impl TryCatchNestedTest_TryCatchNested_Test {
         }
         {
             // Test nested try-catch with a JavaScript throw in the end.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             TryCatchNestedTest::TryCatchNested2Helper(this as *mut TryCatchNestedTest, 5);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -907,7 +907,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                                 String__Utf8Value::ctor(
                                     t_13.p(),
                                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                                    TryCatch::Exception(&raw const try_catch),
+                                    TryCatch::Exception(try_catch),
                                 );
                                 t_13.live()
                             }),
@@ -1052,16 +1052,16 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"try { throw ''; } catch (e) {}".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1098,7 +1098,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"try { throw ''; } finally {}".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1132,14 +1132,14 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                 }
             }
         }
-        TryCatch::Reset(&raw mut try_catch);
+        TryCatch::Reset(try_catch);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"(function() {try { throw ''; } finally { return; }})()".as_ptr(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1179,7 +1179,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1323,21 +1323,21 @@ impl APIExceptionTest_TryFinallyMessage_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             // Test that the original error message is not lost if there is a
             // recursive call into Javascript is done in the finally block, e.g. to
             // initialize an IC. (crbug.com/129171)
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             let trigger_ic: *const i8 = c"try {                      \n  throw new Error('test'); \n} finally {                \n  var x = 0;               \n  x++;                     \n}                          \n".as_ptr();
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, trigger_ic);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1371,7 +1371,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                     }
                 }
             }
-            let message = TryCatch::Message(&raw const try_catch);
+            let message = TryCatch::Message(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!message.base.base.IsEmpty()),
@@ -1442,14 +1442,14 @@ impl APIExceptionTest_TryFinallyMessage_Test {
         {
             // Test that the original exception message is indeed overwritten if
             // a new error is thrown in the finally block.
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             let throw_again: *const i8 = c"try {                       \n  throw new Error('test');  \n} finally {                 \n  var x = 0;                \n  x++;                      \n  throw new Error('again'); \n}                           \n".as_ptr();
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, throw_again);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1483,7 +1483,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                     }
                 }
             }
-            let message = TryCatch::Message(&raw const try_catch);
+            let message = TryCatch::Message(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!message.base.base.IsEmpty()),
@@ -1683,9 +1683,9 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let result = v8_TestWithIsolate::RunJS(
             this as *mut v8_TestWithIsolate,
             c"try {  try {    CCatcher('throw 7;');  } finally {  }} catch (e) {}".as_ptr(),
@@ -1861,19 +1861,19 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"try {  CEvaluate('throw 1;');} finally {}".as_ptr(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1909,9 +1909,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-                ),
+                assertion_result: AssertionResult::new_bool_0(!TryCatch::Message(try_catch).base.base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1945,13 +1943,13 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                 }
             }
         }
-        let mut exception_value = rt::room!(String__Utf8Value);
+        rt::local!(exception_value, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut exception_value,
+            exception_value,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            TryCatch::Exception(&raw const try_catch),
+            TryCatch::Exception(try_catch),
         );
-        let _exception_value = rt::guard(&raw mut exception_value);
+        let _exception_value = rt::guard(exception_value);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1959,7 +1957,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                 c"0".as_ptr(),
                 c"strcmp(*exception_value, \"1\")".as_ptr(),
                 &0,
-                &strcmp(String__Utf8Value::op_deref(&raw mut exception_value), c"1".as_ptr()),
+                &strcmp(String__Utf8Value::op_deref(exception_value), c"1".as_ptr()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1979,14 +1977,14 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                 }
             }
         }
-        TryCatch::Reset(&raw mut try_catch);
+        TryCatch::Reset(try_catch);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"try {  CEvaluate('throw 1;');} finally {  throw 2;}".as_ptr(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2022,9 +2020,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-                ),
+                assertion_result: AssertionResult::new_bool_0(!TryCatch::Message(try_catch).base.base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2058,13 +2054,13 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                 }
             }
         }
-        let mut finally_exception_value = rt::room!(String__Utf8Value);
+        rt::local!(finally_exception_value, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut finally_exception_value,
+            finally_exception_value,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            TryCatch::Exception(&raw const try_catch),
+            TryCatch::Exception(try_catch),
         );
-        let _finally_exception_value = rt::guard(&raw mut finally_exception_value);
+        let _finally_exception_value = rt::guard(finally_exception_value);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2072,7 +2068,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                 c"0".as_ptr(),
                 c"strcmp(*finally_exception_value, \"2\")".as_ptr(),
                 &0,
-                &strcmp(String__Utf8Value::op_deref(&raw mut finally_exception_value), c"2".as_ptr()),
+                &strcmp(String__Utf8Value::op_deref(finally_exception_value), c"2".as_ptr()),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2148,7 +2144,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
 }
 
 pub unsafe fn PrintStackCallback(info: *const FunctionCallbackInfo_Value) {
-    rt::large!(out, ostringstream);
+    rt::local!(out, ostringstream);
     ostringstream::ctor(out);
     let _out = rt::guard(out);
     crate::include::v8_message::Message::PrintCurrentStackTrace(
@@ -2229,9 +2225,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Build a ConsString close to String::kMaxLength without flattening 512MB.
         let mut make_name = rt::room!(string);
         {
@@ -2266,9 +2262,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         ));
         // Function.prototype.toString throws RangeError.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -2310,7 +2306,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2347,9 +2343,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         }
         // Object::NoSideEffectsToMaybeString falls back to "[object Function]".
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -2394,7 +2390,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2428,13 +2424,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                     }
                 }
             }
-            let mut msg = rt::room!(String__Utf8Value);
+            rt::local!(msg, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut msg,
+                msg,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                TryCatch::Exception(&raw const try_catch),
+                TryCatch::Exception(try_catch),
             );
-            let _msg = rt::guard(&raw mut msg);
+            let _msg = rt::guard(msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperNE_mutrtcvoid_i8_ptr(
@@ -2442,10 +2438,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                     c"nullptr".as_ptr(),
                     c"strstr(*msg, \"[object Function]\")".as_ptr(),
                     &std::ptr::null_mut::<rt::c_void>(),
-                    &strstr_i8_ptr_i8_ptr_f5909(
-                        String__Utf8Value::op_deref(&raw mut msg),
-                        c"[object Function]".as_ptr(),
-                    ),
+                    &strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(msg), c"[object Function]".as_ptr()),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2469,13 +2462,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         // v8::debug::GetFunctionDescription falls back without throwing inside
         // DisallowExceptionsDebugOnly.
         let desc = GetFunctionDescription(api_fn);
-        let mut desc_utf8 = rt::room!(String__Utf8Value);
+        rt::local!(desc_utf8, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut desc_utf8,
+            desc_utf8,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_Value::new_String_(desc),
         );
-        let _desc_utf8 = rt::guard(&raw mut desc_utf8);
+        let _desc_utf8 = rt::guard(desc_utf8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperSTREQ(
@@ -2483,7 +2476,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 c"\"function () { [native code] }\"".as_ptr(),
                 c"*desc_utf8".as_ptr(),
                 c"function () { [native code] }".as_ptr(),
-                String__Utf8Value::op_deref(&raw mut desc_utf8),
+                String__Utf8Value::op_deref(desc_utf8),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2505,9 +2498,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         }
         // 2. User JSFunction in a Script whose ScriptOrigin name is huge_name, so
         // AppendEvalOrigin overflows String::kMaxLength without flattening huge_name.
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(huge_name),
             0,
             0,
@@ -2526,15 +2519,15 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                     this as *mut v8_TestWithIsolate,
                     c"function evalFn(s) { return eval(s); }".as_ptr(),
                 ),
-                &raw mut origin,
+                origin,
             ))),
             context,
         ));
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Error.prepareStackTrace = (e, frames) => frames;globalThis.frames = evalFn('new Error().stack');Error.prepareStackTrace = undefined;".as_ptr());
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_3 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_3 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -2579,7 +2572,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -2615,9 +2608,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_4 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_4 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -2659,7 +2652,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2695,9 +2688,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
         }
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_5 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_5 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -2743,7 +2736,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -2782,13 +2775,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         // without crashing or tripping DisallowExceptionsDebugOnly.
         let printed: Local_String_ =
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"evalFn('apiFn()')".as_ptr()).As_String_();
-        let mut printed_utf8 = rt::room!(String__Utf8Value);
+        rt::local!(printed_utf8, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut printed_utf8,
+            printed_utf8,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Local_Value::new_String_(printed),
         );
-        let _printed_utf8 = rt::guard(&raw mut printed_utf8);
+        let _printed_utf8 = rt::guard(printed_utf8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_i8_ptr(
@@ -2796,7 +2789,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 c"nullptr".as_ptr(),
                 c"strstr(*printed_utf8, \"<error>\")".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(&raw mut printed_utf8), c"<error>".as_ptr()),
+                &strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(printed_utf8), c"<error>".as_ptr()),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

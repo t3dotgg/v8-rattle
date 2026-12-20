@@ -82,14 +82,14 @@ impl Allocate_Tiny_Benchmark {
     }
 
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let mut no_gc = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc,
+            no_gc,
             &raw mut (*Heap::internal_From_Heap_ptr_ec67b(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc = rt::guard(&raw mut no_gc);
+        let _no_gc = rt::guard(no_gc);
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
@@ -174,14 +174,14 @@ impl Allocate_Large_Benchmark {
     }
 
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let mut no_gc = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc,
+            no_gc,
             &raw mut (*Heap::internal_From_Heap_ptr_ec67b(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc = rt::guard(&raw mut no_gc);
+        let _no_gc = rt::guard(no_gc);
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {

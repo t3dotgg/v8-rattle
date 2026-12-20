@@ -71,12 +71,12 @@ pub unsafe fn __sift_up_3176(
             __last = __last.sub(1);
             __last
         }) {
-            let mut t = rt::room!(pair_string_Regexp_ptr);
+            rt::local!(t, pair_string_Regexp_ptr);
             pair_string_Regexp_ptr::ctor(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(__last),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             loop {
                 pair_string_Regexp_ptr::op_assign(
                     __last,
@@ -88,11 +88,11 @@ pub unsafe fn __sift_up_3176(
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !RE2_Set_Compile_Lambda::call(__comp, ptr, &raw const t) {
+                if !RE2_Set_Compile_Lambda::call(__comp, ptr, t) {
                     break;
                 }
             }
-            pair_string_Regexp_ptr::op_assign(__last, &raw mut t);
+            pair_string_Regexp_ptr::op_assign(__last, t);
         }
     }
 }

@@ -202,18 +202,18 @@ impl WasmSerializationTester {
     pub unsafe fn Deserialize(this: *mut Self, source_url: string_view) -> MaybeDirectHandle_WasmModuleObject {
         // Create a separate copy because some tests want to deserialize multiple
         // times.
-        let mut wire_bytes_copy = rt::room!(UniqueArray_const_u8);
+        rt::local!(wire_bytes_copy, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_span_const_u8(t_1.p(), (*this).wire_bytes_);
-            UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes_copy, t_1.live());
+            UniqueArray_const_u8::ctor_u8(wire_bytes_copy, t_1.live());
         }
-        let _wire_bytes_copy = rt::guard(&raw mut wire_bytes_copy);
+        let _wire_bytes_copy = rt::guard(wire_bytes_copy);
         DeserializeNativeModule(
             WasmExecutionTestBase::current_i_isolate(),
             WasmEnabledFeatures::FromIsolate(WasmExecutionTestBase::current_i_isolate()),
             VectorOf_span_const_u8_ref((*this).serialized_bytes_),
-            &raw mut wire_bytes_copy,
+            wire_bytes_copy,
             &raw const (*this).compile_imports_,
             source_url,
         )
@@ -221,9 +221,9 @@ impl WasmSerializationTester {
 
     #[inline]
     pub unsafe fn DeserializeAndRun(this: *mut Self) {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, WasmExecutionTestBase::current_i_isolate(), rt::EMPTY.as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, WasmExecutionTestBase::current_i_isolate(), rt::EMPTY.as_ptr());
+        let _thrower = rt::guard(thrower);
         let mut module_object = DirectHandle_WasmModuleObject::new();
         rt::check!(
             Self::Deserialize(this, string_view::__Cr_new_41bb1()).ToHandle_WasmModuleObject(&raw mut module_object),
@@ -254,7 +254,7 @@ impl WasmSerializationTester {
         let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             WasmExecutionTestBase::current_i_isolate(),
-            &raw mut thrower,
+            thrower,
             module_object,
             MaybeDirectHandle_JSReceiver::new_JSReceiver_DirectHandle_JSReceiver(DirectHandle_JSReceiver::null()),
             MaybeDirectHandle_Map::new(),
@@ -281,12 +281,9 @@ impl WasmSerializationTester {
         // Try hard to collect all garbage and will therefore also invoke all weak
         // callbacks of actually unreachable persistent handles.
         // We need to invoke GC without stack, otherwise some objects may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
-            WasmExecutionTestBase::current_heap(),
-        );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, WasmExecutionTestBase::current_heap());
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMemoryReducingMajorGCs(WasmExecutionTestBase::current_i_isolate());
     }
 
@@ -306,16 +303,16 @@ impl WasmSerializationTester {
         WasmExecutionTestBase::InitIsolateOnce();
         let mut buffer = ZoneBuffer::new(&raw mut (*this).zone_, ZoneBuffer::kInitialSize);
         Self::BuildWireBytes(Self::zone(this), &raw mut buffer);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
             crate::src::execution::isolate::Isolate::array_buffer_allocator(WasmExecutionTestBase::current_i_isolate());
         let serialization_v8_isolate = Isolate::New(create_params);
         let serialization_isolate = serialization_v8_isolate as *mut crate::src::execution::isolate::Isolate;
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, serialization_isolate, rt::EMPTY.as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, serialization_isolate, rt::EMPTY.as_ptr());
+        let _thrower = rt::guard(thrower);
         // Keep a weak pointer so we can check that the native module dies after
         // serialization (when the isolate is disposed).
         let mut weak_native_module = weak_ptr_NativeModule::new();
@@ -346,7 +343,7 @@ impl WasmSerializationTester {
                         Self::MakeCompileTimeImports(t_1.p(), this);
                         t_1.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
                         UniqueArray_const_u8::ctor_u8(t_2.p(), {
                             UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const buffer);
@@ -381,13 +378,13 @@ impl WasmSerializationTester {
                 c"v8_module_obj->IsWasmModuleObject()"
             );
             let v8_module_object: Local_WasmModuleObject = v8_module_obj.As_WasmModuleObject();
-            let mut compiled_module = rt::room!(CompiledWasmModule);
+            rt::local!(compiled_module, CompiledWasmModule);
             crate::include::v8_wasm::WasmModuleObject::GetCompiledModule(
-                &raw mut compiled_module,
+                compiled_module,
                 Local_WasmModuleObject::op_arrow(&raw const v8_module_object),
             );
-            let _compiled_module = rt::guard(&raw mut compiled_module);
-            let uncompiled_bytes = CompiledWasmModule::GetWireBytesRef(&raw mut compiled_module);
+            let _compiled_module = rt::guard(compiled_module);
+            let uncompiled_bytes = CompiledWasmModule::GetWireBytesRef(compiled_module);
             let bytes_copy = Zone::AllocateArray_u8_u8_array(Self::zone(this), uncompiled_bytes.size());
             rt::memcpy(
                 bytes_copy as *mut rt::c_void,
@@ -399,7 +396,7 @@ impl WasmSerializationTester {
             let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 serialization_isolate,
-                &raw mut thrower,
+                thrower,
                 module_object,
                 MaybeDirectHandle_JSReceiver::new(),
                 MaybeDirectHandle_Map::new(),
@@ -417,7 +414,7 @@ impl WasmSerializationTester {
                 let _embedder = rt::scoped(ScopedVersionEmbedderString::new(embedder_string));
                 {
                     rt::temp!(t_4, OwnedBuffer);
-                    CompiledWasmModule::Serialize(t_4.p(), &raw mut compiled_module);
+                    CompiledWasmModule::Serialize(t_4.p(), compiled_module);
                     OwnedBuffer::op_assign(&raw mut (*this).data_, t_4.live())
                 };
             }
@@ -486,7 +483,7 @@ pub static WasmSerializationTest_DeserializeValidModule_Test_VTABLE: rt::Const<(
 
 impl WasmSerializationTest_DeserializeValidModule_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -593,17 +590,17 @@ pub static WasmSerializationTest_DeserializeWithSourceUrl_Test_VTABLE: rt::Const
 
 impl WasmSerializationTest_DeserializeWithSourceUrl_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            let mut url = rt::room!(string);
-            string::ctor_0(&raw mut url, c"http://example.com/example.wasm".as_ptr(), rt::zeroed!(allocator_i8));
-            let _url = rt::guard(&raw mut url);
+            rt::local!(url, string);
+            string::ctor_0(url, c"http://example.com/example.wasm".as_ptr(), rt::zeroed!(allocator_i8));
+            let _url = rt::guard(url);
             let mut module_object = DirectHandle_WasmModuleObject::new();
             rt::check!(
-                WasmSerializationTester::Deserialize(test, string::to_string_view(&raw const url))
+                WasmSerializationTester::Deserialize(test, string::to_string_view(url))
                     .ToHandle_WasmModuleObject(&raw mut module_object),
                 V8_Fatal,
                 c"test.Deserialize(url).ToHandle(&module_object)"
@@ -613,7 +610,7 @@ impl WasmSerializationTest_DeserializeWithSourceUrl_Test {
                 SourceLocation::CurrentIfDebug(),
             );
             let _cmp = CmpEQImpl_string_ref_i8_ptr(
-                &raw const url,
+                url,
                 rt::scoped(String_::ToCString(url_str.op_arrow(), std::ptr::null_mut::<usize>())).0.get(),
             );
             rt::check!(_cmp, V8_Fatal, c"url == url_str->ToCString().get()");
@@ -719,7 +716,7 @@ pub static WasmSerializationTest_DeserializeMismatchingVersion_Test_VTABLE: rt::
 
 impl WasmSerializationTest_DeserializeMismatchingVersion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -833,7 +830,7 @@ pub static WasmSerializationTest_DeserializeEmbedderString_Test_VTABLE: rt::Cons
 impl WasmSerializationTest_DeserializeEmbedderString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(test, WasmSerializationTester);
+            rt::local!(test, WasmSerializationTester);
             WasmSerializationTester::ctor(test, rt::EMPTY.as_ptr());
             let _test = rt::guard(test);
             {
@@ -854,7 +851,7 @@ impl WasmSerializationTest_DeserializeEmbedderString_Test {
             WasmSerializationTester::CollectGarbage(test);
         }
         {
-            rt::large!(test, WasmSerializationTester);
+            rt::local!(test, WasmSerializationTester);
             WasmSerializationTester::ctor(test, c"-test".as_ptr());
             let _test_2 = rt::guard(test);
             {
@@ -975,7 +972,7 @@ pub static WasmSerializationTest_DeserializeNoSerializedData_Test_VTABLE: rt::Co
 
 impl WasmSerializationTest_DeserializeNoSerializedData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -1089,7 +1086,7 @@ pub static WasmSerializationTest_DeserializeWireBytesAndSerializedDataInvalid_Te
 
 impl WasmSerializationTest_DeserializeWireBytesAndSerializedDataInvalid_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -1209,7 +1206,7 @@ pub static WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test_VTABLE: 
 
 impl WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -1324,19 +1321,19 @@ pub static WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test_V
 
 impl WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
-        WasmSerializationTester::BuildWireBytes(&raw mut zone, &raw mut buffer);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
+        WasmSerializationTester::BuildWireBytes(zone, &raw mut buffer);
         let mut array_buffer_allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _array_buffer_allocator = rt::guard(&raw mut array_buffer_allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = array_buffer_allocator.get();
@@ -1358,13 +1355,13 @@ impl WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope = rt::guard(context_scope);
             let from_i_isolate = from_isolate as *mut crate::src::execution::isolate::Isolate;
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, from_i_isolate, c"TestCompiledWasmModulesTransfer".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, from_i_isolate, c"TestCompiledWasmModulesTransfer".as_ptr());
+            let _thrower = rt::guard(thrower);
             let maybe_module_object: MaybeDirectHandle_WasmModuleObject = {
                 rt::temp!(t_1, CompileTimeImports);
                 rt::temp!(t_3, UniqueArray_u8);
@@ -1377,7 +1374,7 @@ impl WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test {
                         CompileTimeImports::ctor(t_1.p());
                         t_1.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
                         UniqueArray_const_u8::ctor_u8(t_2.p(), {
                             UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const buffer);
@@ -1420,9 +1417,9 @@ impl WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope_2 = rt::guard(context_scope);
             let mut transferred_module = crate::include::v8_wasm::WasmModuleObject::FromCompiledModule(
                 to_isolate,
                 vector_CompiledWasmModule::op_index(&raw mut store, 0),
@@ -1548,7 +1545,7 @@ pub static WasmSerializationTest_TierDownAfterDeserialization_Test_VTABLE: rt::C
 
 impl WasmSerializationTest_TierDownAfterDeserialization_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         let isolate = WasmExecutionTestBase::current_i_isolate();
@@ -1570,9 +1567,9 @@ impl WasmSerializationTest_TierDownAfterDeserialization_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == native_module->module()->functions.size()");
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         // The deserialized code must be TurboFan (we wait for tier-up before
         // serializing).
         let turbofan_code = NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module), 2);
@@ -1690,23 +1687,23 @@ impl WasmSerializationTest_SerializeLiftoffModuleFails_Test {
         if !(*v8_flags.p()).liftoff.to_bool() {
             return;
         }
-        let mut no_tier_up = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_tier_up, &raw mut (*v8_flags.p()).wasm_tier_up, false);
-        let _no_tier_up = rt::guard(&raw mut no_tier_up);
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"test_zone".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(no_tier_up, FlagScope_bool);
+        FlagScope_bool::ctor(no_tier_up, &raw mut (*v8_flags.p()).wasm_tier_up, false);
+        let _no_tier_up = rt::guard(no_tier_up);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"test_zone".as_ptr());
+        let _zone = rt::guard(zone);
         WasmExecutionTestBase::InitIsolateOnce();
         let isolate = WasmExecutionTestBase::current_i_isolate();
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut wire_bytes_buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
-        WasmSerializationTester::BuildWireBytes(&raw mut zone, &raw mut wire_bytes_buffer);
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"Test".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        let mut wire_bytes_buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
+        WasmSerializationTester::BuildWireBytes(zone, &raw mut wire_bytes_buffer);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
+        let _thrower = rt::guard(thrower);
         let maybe_module_object: MaybeDirectHandle_WasmModuleObject = {
             rt::temp!(t_1, CompileTimeImports);
             rt::temp!(t_3, UniqueArray_u8);
@@ -1719,7 +1716,7 @@ impl WasmSerializationTest_SerializeLiftoffModuleFails_Test {
                     CompileTimeImports::ctor(t_1.p());
                     t_1.live()
                 },
-                &raw mut thrower,
+                thrower,
                 {
                     UniqueArray_const_u8::ctor_u8(t_2.p(), {
                         UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const wire_bytes_buffer);
@@ -1734,18 +1731,15 @@ impl WasmSerializationTest_SerializeLiftoffModuleFails_Test {
         let module_object: DirectHandle_WasmModuleObject = maybe_module_object.ToHandleChecked();
         let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
         let _native_module = rt::guard(&raw mut native_module);
-        let mut wasm_serializer = rt::room!(WasmSerializer);
-        WasmSerializer::ctor(&raw mut wasm_serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
-        let _wasm_serializer = rt::guard(&raw mut wasm_serializer);
-        let buffer_size = WasmSerializer::GetSerializedNativeModuleSize(&raw const wasm_serializer);
+        rt::local!(wasm_serializer, WasmSerializer);
+        WasmSerializer::ctor(wasm_serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
+        let _wasm_serializer = rt::guard(wasm_serializer);
+        let buffer_size = WasmSerializer::GetSerializedNativeModuleSize(wasm_serializer);
         let mut buffer =
             unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(rt::array_size::<u8>(buffer_size, 0)) as *mut u8);
         let _buffer = rt::guard(&raw mut buffer);
         rt::check!(
-            !WasmSerializer::SerializeNativeModule(
-                &raw const wasm_serializer,
-                Vector_u8::new_u8_ptr(buffer.get(), buffer_size)
-            ),
+            !WasmSerializer::SerializeNativeModule(wasm_serializer, Vector_u8::new_u8_ptr(buffer.get(), buffer_size)),
             V8_Fatal,
             c"!wasm_serializer.SerializeNativeModule({buffer.get(), buffer_size})"
         );
@@ -1849,7 +1843,7 @@ pub static WasmSerializationTest_SerializeTieringBudget_Test_VTABLE: rt::Const<(
 
 impl WasmSerializationTest_SerializeTieringBudget_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         let isolate = WasmExecutionTestBase::current_i_isolate();
@@ -1909,14 +1903,14 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
         let mut compile_imports = rt::room!(CompileTimeImports);
         WasmSerializationTester::MakeCompileTimeImports(&raw mut compile_imports, test);
         let _compile_imports = rt::guard(&raw mut compile_imports);
-        let mut wire_bytes_copy = rt::room!(UniqueArray_const_u8);
+        rt::local!(wire_bytes_copy, UniqueArray_const_u8);
         {
             rt::temp!(t_3, UniqueArray_u8);
             UniqueCopyOf_span_const_u8(t_3.p(), WasmSerializationTester::wire_bytes(test));
-            UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes_copy, t_3.live());
+            UniqueArray_const_u8::ctor_u8(wire_bytes_copy, t_3.live());
         }
-        let _wire_bytes_copy = rt::guard(&raw mut wire_bytes_copy);
-        rt::check!(DeserializeNativeModule(isolate, WasmEnabledFeatures::FromIsolate(isolate), Vector_const_u8::new_const_u8_18446744073709551615(OwnedBuffer::as_span(&raw const serialized_bytes)), &raw mut wire_bytes_copy, &raw const compile_imports, string_view::__Cr_new_41bb1()).ToHandle_WasmModuleObject(&raw mut module_object), V8_Fatal, c"DeserializeNativeModule( isolate, WasmEnabledFeatures::FromIsolate(isolate), serialized_bytes.as_span(), wire_bytes_copy, compile_imports, {}) .ToHandle(&module_object)");
+        let _wire_bytes_copy = rt::guard(wire_bytes_copy);
+        rt::check!(DeserializeNativeModule(isolate, WasmEnabledFeatures::FromIsolate(isolate), Vector_const_u8::new_const_u8_18446744073709551615(OwnedBuffer::as_span(&raw const serialized_bytes)), wire_bytes_copy, &raw const compile_imports, string_view::__Cr_new_41bb1()).ToHandle_WasmModuleObject(&raw mut module_object), V8_Fatal, c"DeserializeNativeModule( isolate, WasmEnabledFeatures::FromIsolate(isolate), serialized_bytes.as_span(), wire_bytes_copy, compile_imports, {}) .ToHandle(&module_object)");
         let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
         let _native_module_2 = rt::guard(&raw mut native_module);
         let mut i: usize = 0;
@@ -2029,22 +2023,22 @@ pub static WasmSerializationTest_SerializationFailsOnChangedFlags_Test_VTABLE: r
 
 impl WasmSerializationTest_SerializationFailsOnChangedFlags_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            let mut no_bounds_checks = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut no_bounds_checks, &raw mut (*v8_flags.p()).wasm_bounds_checks, false);
-            let _no_bounds_checks = rt::guard(&raw mut no_bounds_checks);
+            rt::local!(no_bounds_checks, FlagScope_bool);
+            FlagScope_bool::ctor(no_bounds_checks, &raw mut (*v8_flags.p()).wasm_bounds_checks, false);
+            let _no_bounds_checks = rt::guard(no_bounds_checks);
             rt::check!(
                 WasmSerializationTester::Deserialize(test, string_view::__Cr_new_41bb1()).is_null(),
                 V8_Fatal,
                 c"test.Deserialize().is_null()"
             );
-            let mut bounds_checks = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut bounds_checks, &raw mut (*v8_flags.p()).wasm_bounds_checks, true);
-            let _bounds_checks = rt::guard(&raw mut bounds_checks);
+            rt::local!(bounds_checks, FlagScope_bool);
+            FlagScope_bool::ctor(bounds_checks, &raw mut (*v8_flags.p()).wasm_bounds_checks, true);
+            let _bounds_checks = rt::guard(bounds_checks);
             rt::check!(
                 !WasmSerializationTester::Deserialize(test, string_view::__Cr_new_41bb1()).is_null(),
                 V8_Fatal,
@@ -2180,7 +2174,7 @@ impl WasmSerializationTest_SerializationFailsOnChangedTrapHandler_Test {
         // The trap handler can only be enabled once per process, and embedders
         // decide whether to enable it independently of the flags. Emulate
         // deserializing in a process that decided differently.
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -2301,7 +2295,7 @@ pub static WasmSerializationTest_SerializationFailsOnChangedFeatures_Test_VTABLE
 
 impl WasmSerializationTest_SerializationFailsOnChangedFeatures_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, WasmSerializationTester);
+        rt::local!(test, WasmSerializationTester);
         WasmSerializationTester::ctor(test, Version::GetEmbedder());
         let _test = rt::guard(test);
         {
@@ -2478,29 +2472,29 @@ pub static WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId
 impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Compile with Turbofan right away.
-        let mut no_liftoff = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
-        let _no_liftoff = rt::guard(&raw mut no_liftoff);
-        let mut no_lazy_compilation = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _no_lazy_compilation = rt::guard(&raw mut no_lazy_compilation);
-        let mut expose_gc = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut expose_gc, &raw mut (*v8_flags.p()).expose_gc, true);
-        let _expose_gc = rt::guard(&raw mut expose_gc);
+        rt::local!(no_liftoff, FlagScope_bool);
+        FlagScope_bool::ctor(no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
+        let _no_liftoff = rt::guard(no_liftoff);
+        rt::local!(no_lazy_compilation, FlagScope_bool);
+        FlagScope_bool::ctor(no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _no_lazy_compilation = rt::guard(no_lazy_compilation);
+        rt::local!(expose_gc, FlagScope_bool);
+        FlagScope_bool::ctor(expose_gc, &raw mut (*v8_flags.p()).expose_gc, true);
+        let _expose_gc = rt::guard(expose_gc);
         let i_isolate = WasmExecutionTestBase::InitIsolateOnce();
         let v8_isolate = WasmExecutionTestBase::current_isolate();
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
         // Build a small module with an indirect call.
-        let mut zone_buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+        let mut zone_buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
         {
-            rt::large!(builder, WasmModuleBuilder);
-            WasmModuleBuilder::ctor(builder, &raw mut zone);
+            rt::local!(builder, WasmModuleBuilder);
+            WasmModuleBuilder::ctor(builder, zone);
             let _builder = rt::guard(builder);
             let sigs = rt::room!(TestSignatures);
             // Add the "call_indirect" function which calls table0[0].
@@ -2548,9 +2542,9 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
         let _serialized_module = rt::guard(&raw mut serialized_module);
         let mut canonical_sig_id_before_serialization = rt::room!(CanonicalTypeIndex);
         {
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, rt::EMPTY.as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
+            let _thrower = rt::guard(thrower);
             {
                 let _isolate_scope = rt::scoped(Isolate_Scope::new(v8_isolate));
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
@@ -2577,7 +2571,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                             CompileTimeImports::ctor(t_1.p());
                             t_1.live()
                         },
-                        &raw mut thrower,
+                        thrower,
                         {
                             UniqueArray_const_u8::ctor_u8(t_2.p(), {
                                 UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const zone_buffer);
@@ -2605,30 +2599,40 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                 canonical_sig_id_before_serialization =
                     *vector_CanonicalTypeIndex::op_index_const(canonical_type_ids, 0);
                 // Check that the embedded constant in the code is right.
-                let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-                WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-                let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+                rt::local!(code_ref_scope, WasmCodeRefScope);
+                WasmCodeRefScope::ctor(code_ref_scope);
+                let _code_ref_scope = rt::guard(code_ref_scope);
                 let code = NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module), 0);
-                let mut reloc_it = rt::room!(RelocIterator);
+                rt::local!(reloc_it, RelocIterator);
                 RelocIterator::ctor_Vector_u8(
-                    &raw mut reloc_it,
+                    reloc_it,
                     WasmCode::instructions(code),
                     WasmCode::reloc_info(code),
                     WasmCode::constant_pool(code),
                     RelocInfo::ModeMask(RelocInfo::WASM_CANONICAL_SIG_ID),
                 );
-                rt::check!(!RelocIteratorBase_RelocInfo::done(&raw const reloc_it.base), V8_Fatal, c"!reloc_it.done()");
+                rt::check!(
+                    !RelocIteratorBase_RelocInfo::done(reloc_it as *const RelocIteratorBase_RelocInfo),
+                    V8_Fatal,
+                    c"!reloc_it.done()"
+                );
                 let _cmp = CmpEQImpl_u32_u32(
                     canonical_sig_id_before_serialization.base.index,
-                    RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_RelocInfo::rinfo(&raw mut reloc_it.base)),
+                    RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_RelocInfo::rinfo(
+                        reloc_it as *mut RelocIteratorBase_RelocInfo,
+                    )),
                 );
                 rt::check!(
                     _cmp,
                     V8_Fatal,
                     c"canonical_sig_id_before_serialization.index == reloc_it.rinfo()->wasm_canonical_sig_id()"
                 );
-                RelocIteratorBase_RelocInfo::next(&raw mut reloc_it.base);
-                rt::check!(RelocIteratorBase_RelocInfo::done(&raw const reloc_it.base), V8_Fatal, c"reloc_it.done()");
+                RelocIteratorBase_RelocInfo::next(reloc_it as *mut RelocIteratorBase_RelocInfo);
+                rt::check!(
+                    RelocIteratorBase_RelocInfo::done(reloc_it as *const RelocIteratorBase_RelocInfo),
+                    V8_Fatal,
+                    c"reloc_it.done()"
+                );
                 // Convert to API objects and serialize.
                 let v8_module_object = Utils::ToLocal_DirectHandle_WasmModuleObject(module_object);
                 {
@@ -2652,12 +2656,12 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
             while rt::scoped(weak_ptr_NativeModule::lock(&raw const weak_native_module)).0.to_bool() {
                 // We need to invoke GC without stack, otherwise the native module may
                 // survive.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     crate::src::execution::isolate::Isolate::heap(i_isolate),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 Isolate::RequestGarbageCollectionForTesting(v8_isolate, Isolate::kFullGarbageCollection);
                 if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
                     op_cmp_steady_clock_be2c(rt::same_bytes(chrono_now_726c2()), end_time),
@@ -2671,18 +2675,18 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
         // canonical type at the same index we used in the previous module.
         TypeCanonicalizer::EmptyStorageForTesting(GetTypeCanonicalizer());
         {
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
-            rt::large!(builder, WasmModuleBuilder);
-            WasmModuleBuilder::ctor(builder, &raw mut zone);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
+            rt::local!(builder, WasmModuleBuilder);
+            WasmModuleBuilder::ctor(builder, zone);
             let _builder_2 = rt::guard(builder);
             let sigs = rt::room!(TestSignatures);
             let sig_id = WasmModuleBuilder::AddSignature(builder, TestSignatures::v_v(), true, kNoSuperType);
             let f = WasmModuleBuilder::AddFunction_ModuleTypeIndex(builder, sig_id);
             WasmFunctionBuilder::EmitByte(f, kExprEnd as u8);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, rt::EMPTY.as_ptr());
-            let _thrower_2 = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
+            let _thrower_2 = rt::guard(thrower);
             {
                 rt::temp!(t_6, CompileTimeImports);
                 rt::temp!(t_8, UniqueArray_u8);
@@ -2695,7 +2699,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                         CompileTimeImports::ctor(t_6.p());
                         t_6.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
                         UniqueArray_const_u8::ctor_u8(t_7.p(), {
                             UniqueCopyOf_ZoneBuffer(t_8.p(), &raw const buffer);
@@ -2725,17 +2729,17 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             Context::Enter(Local_Context::op_arrow(&raw const deserialization_context));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, rt::EMPTY.as_ptr());
-            let _thrower_3 = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
+            let _thrower_3 = rt::guard(thrower);
             let kNoSourceUrl = string_view::__Cr_new_41bb1();
-            let mut wire_bytes_copy = rt::room!(UniqueArray_const_u8);
+            rt::local!(wire_bytes_copy, UniqueArray_const_u8);
             {
                 rt::temp!(t_9, UniqueArray_u8);
                 UniqueCopyOf_ZoneBuffer(t_9.p(), &raw const zone_buffer);
-                UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes_copy, t_9.live());
+                UniqueArray_const_u8::ctor_u8(wire_bytes_copy, t_9.live());
             }
-            let _wire_bytes_copy = rt::guard(&raw mut wire_bytes_copy);
+            let _wire_bytes_copy = rt::guard(wire_bytes_copy);
             let module_object: DirectHandle_WasmModuleObject = {
                 rt::temp!(t_10, CompileTimeImports);
                 DeserializeNativeModule(
@@ -2744,7 +2748,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                     Vector_const_u8::new_const_u8_18446744073709551615(OwnedBuffer::as_span(
                         &raw const serialized_module,
                     )),
-                    &raw mut wire_bytes_copy,
+                    wire_bytes_copy,
                     {
                         CompileTimeImports::ctor(t_10.p());
                         t_10.live()
@@ -2767,35 +2771,45 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
             );
             rt::check!(_cmp, V8_Fatal, c"canonical_sig_id_after_deserialization == canonical_type_ids[0]");
             // Check that the embedded constant in the code is right.
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope_2 = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope_2 = rt::guard(code_ref_scope);
             let code = NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module), 0);
-            let mut reloc_it = rt::room!(RelocIterator);
+            rt::local!(reloc_it, RelocIterator);
             RelocIterator::ctor_Vector_u8(
-                &raw mut reloc_it,
+                reloc_it,
                 WasmCode::instructions(code),
                 WasmCode::reloc_info(code),
                 WasmCode::constant_pool(code),
                 RelocInfo::ModeMask(RelocInfo::WASM_CANONICAL_SIG_ID),
             );
-            rt::check!(!RelocIteratorBase_RelocInfo::done(&raw const reloc_it.base), V8_Fatal, c"!reloc_it.done()");
+            rt::check!(
+                !RelocIteratorBase_RelocInfo::done(reloc_it as *const RelocIteratorBase_RelocInfo),
+                V8_Fatal,
+                c"!reloc_it.done()"
+            );
             let _cmp = CmpEQImpl_u32_u32(
                 canonical_sig_id_after_deserialization.base.index,
-                RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_RelocInfo::rinfo(&raw mut reloc_it.base)),
+                RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_RelocInfo::rinfo(
+                    reloc_it as *mut RelocIteratorBase_RelocInfo,
+                )),
             );
             rt::check!(
                 _cmp,
                 V8_Fatal,
                 c"canonical_sig_id_after_deserialization.index == reloc_it.rinfo()->wasm_canonical_sig_id()"
             );
-            RelocIteratorBase_RelocInfo::next(&raw mut reloc_it.base);
-            rt::check!(RelocIteratorBase_RelocInfo::done(&raw const reloc_it.base), V8_Fatal, c"reloc_it.done()");
+            RelocIteratorBase_RelocInfo::next(reloc_it as *mut RelocIteratorBase_RelocInfo);
+            rt::check!(
+                RelocIteratorBase_RelocInfo::done(reloc_it as *const RelocIteratorBase_RelocInfo),
+                V8_Fatal,
+                c"reloc_it.done()"
+            );
             // Now call the function.
             let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
-                &raw mut thrower,
+                thrower,
                 module_object,
                 MaybeDirectHandle_JSReceiver::new_JSReceiver_DirectHandle_JSReceiver(DirectHandle_JSReceiver::null()),
                 MaybeDirectHandle_Map::new(),
@@ -2916,26 +2930,26 @@ pub static WasmSerializationTest_SerializeDetectedFeatures_Test_VTABLE: rt::Cons
 
 impl WasmSerializationTest_SerializeDetectedFeatures_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tier_up_quickly = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut tier_up_quickly, &raw mut (*v8_flags.p()).wasm_tiering_budget, 10);
-        let _tier_up_quickly = rt::guard(&raw mut tier_up_quickly);
-        let mut expose_gc = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut expose_gc, &raw mut (*v8_flags.p()).expose_gc, true);
-        let _expose_gc = rt::guard(&raw mut expose_gc);
+        rt::local!(tier_up_quickly, FlagScope_i32);
+        FlagScope_i32::ctor(tier_up_quickly, &raw mut (*v8_flags.p()).wasm_tiering_budget, 10);
+        let _tier_up_quickly = rt::guard(tier_up_quickly);
+        rt::local!(expose_gc, FlagScope_bool);
+        FlagScope_bool::ctor(expose_gc, &raw mut (*v8_flags.p()).expose_gc, true);
+        let _expose_gc = rt::guard(expose_gc);
         let i_isolate = WasmExecutionTestBase::InitIsolateOnce();
         let v8_isolate = WasmExecutionTestBase::current_isolate();
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
         // Build a small module with a tail call.
-        let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
         {
-            rt::large!(builder, WasmModuleBuilder);
-            WasmModuleBuilder::ctor(builder, &raw mut zone);
+            rt::local!(builder, WasmModuleBuilder);
+            WasmModuleBuilder::ctor(builder, zone);
             let _builder = rt::guard(builder);
             // Add a function which is tail-called by another one.
             let sig_i_v = WasmModuleBuilder::AddSignature(builder, TestSignatures::i_v(), true, kNoSuperType);
@@ -2970,9 +2984,9 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
         let mut serialized_module = OwnedBuffer::new();
         let _serialized_module = rt::guard(&raw mut serialized_module);
         {
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, rt::EMPTY.as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
+            let _thrower = rt::guard(thrower);
             {
                 let _isolate_scope = rt::scoped(Isolate_Scope::new(v8_isolate));
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
@@ -2999,7 +3013,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                             CompileTimeImports::ctor(t_1.p());
                             t_1.live()
                         },
-                        &raw mut thrower,
+                        thrower,
                         {
                             UniqueArray_const_u8::ctor_u8(t_2.p(), {
                                 UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const buffer);
@@ -3041,7 +3055,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                 let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
                     GetWasmEngine(),
                     i_isolate,
-                    &raw mut thrower,
+                    thrower,
                     module_object,
                     MaybeDirectHandle_JSReceiver::new_JSReceiver_DirectHandle_JSReceiver(
                         DirectHandle_JSReceiver::null(),
@@ -3095,12 +3109,12 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
             while rt::scoped(weak_ptr_NativeModule::lock(&raw const weak_native_module)).0.to_bool() {
                 // We need to invoke GC without stack, otherwise the native module may
                 // survive.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     crate::src::execution::isolate::Isolate::heap(i_isolate),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 Isolate::RequestGarbageCollectionForTesting(v8_isolate, Isolate::kFullGarbageCollection);
                 if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
                     op_cmp_steady_clock_be2c(rt::same_bytes(chrono_now_726c2()), end_time),
@@ -3123,17 +3137,17 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             Context::Enter(Local_Context::op_arrow(&raw const deserialization_context));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, i_isolate, rt::EMPTY.as_ptr());
-            let _thrower_2 = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
+            let _thrower_2 = rt::guard(thrower);
             let kNoSourceUrl = string_view::__Cr_new_41bb1();
-            let mut wire_bytes_copy = rt::room!(UniqueArray_const_u8);
+            rt::local!(wire_bytes_copy, UniqueArray_const_u8);
             {
                 rt::temp!(t_6, UniqueArray_u8);
                 UniqueCopyOf_ZoneBuffer(t_6.p(), &raw const buffer);
-                UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes_copy, t_6.live());
+                UniqueArray_const_u8::ctor_u8(wire_bytes_copy, t_6.live());
             }
-            let _wire_bytes_copy = rt::guard(&raw mut wire_bytes_copy);
+            let _wire_bytes_copy = rt::guard(wire_bytes_copy);
             let module_object: DirectHandle_WasmModuleObject = {
                 rt::temp!(t_7, CompileTimeImports);
                 DeserializeNativeModule(
@@ -3142,7 +3156,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                     Vector_const_u8::new_const_u8_18446744073709551615(OwnedBuffer::as_span(
                         &raw const serialized_module,
                     )),
-                    &raw mut wire_bytes_copy,
+                    wire_bytes_copy,
                     {
                         CompileTimeImports::ctor(t_7.p());
                         t_7.live()
@@ -3170,7 +3184,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
             let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
-                &raw mut thrower,
+                thrower,
                 module_object,
                 MaybeDirectHandle_JSReceiver::new_JSReceiver_DirectHandle_JSReceiver(DirectHandle_JSReceiver::null()),
                 MaybeDirectHandle_Map::new(),

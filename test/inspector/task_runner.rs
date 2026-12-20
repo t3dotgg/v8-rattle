@@ -31,7 +31,7 @@ use crate::test_::inspector::isolate_data::{InspectorIsolateData, WithInspector}
 pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const TryCatch) {
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut message = rt::room!(string);
+    rt::local!(message, string);
     {
         let mut t_2 = rt::room!(Local_Message);
         rt::temp!(t_1, String__Utf8Value);
@@ -43,14 +43,14 @@ pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const T
                 &raw const t_2
             }))),
         );
-        string::ctor_0(&raw mut message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
+        string::ctor_0(message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
     }
-    let _message = rt::guard(&raw mut message);
+    let _message = rt::guard(message);
     let line = Maybe_i32::FromJust(&mut Message::GetLineNumber(
         Local_Message::op_arrow(&TryCatch::Message(try_catch)),
         Isolate::GetCurrentContext(isolate),
     ));
-    let mut source_line = rt::room!(string);
+    rt::local!(source_line, string);
     {
         let mut t_4 = rt::room!(Local_Message);
         let mut t_5 = rt::room!(MaybeLocal_String_);
@@ -67,13 +67,13 @@ pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const T
                 &raw mut t_5
             })),
         );
-        string::ctor_0(&raw mut source_line, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator_i8));
+        string::ctor_0(source_line, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator_i8));
     }
-    let _source_line = rt::guard(&raw mut source_line);
+    let _source_line = rt::guard(source_line);
     rt::fprintf(
         *stderr.p(),
         c"Unhandled exception: %s @%s[%d]\n".as_ptr(),
-        rt::va!(string::data(&raw mut message), string::data(&raw mut source_line), line),
+        rt::va!(string::data(message), string::data(source_line), line),
     );
 }
 
@@ -142,22 +142,22 @@ impl TaskRunner {
             if !task.to_bool() {
                 return;
             }
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, Self::isolate(this));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, Self::isolate(this));
+            let _try_catch = rt::guard(try_catch);
             if (*this).catch_exceptions_ == kStandardPropagateUncaughtExceptions {
-                TryCatch::SetVerbose(&raw mut try_catch, true);
+                TryCatch::SetVerbose(try_catch, true);
             }
             let this_1 = task.op_arrow();
             ((**(this_1 as *const *const TaskRunner_Task_vtable)).Run)(this_1, (*this).data_.get());
             if (*this).catch_exceptions_ == kFailOnUncaughtExceptions
-                && TryCatch::HasCaught(&raw const try_catch)
-                && !TryCatch::HasTerminated(&raw const try_catch)
+                && TryCatch::HasCaught(try_catch)
+                && !TryCatch::HasTerminated(try_catch)
             {
-                ReportUncaughtException(Self::isolate(this), &raw const try_catch);
+                ReportUncaughtException(Self::isolate(this), try_catch);
                 OS::ExitProcess(0);
             }
-            TryCatch::Reset(&raw mut try_catch);
+            TryCatch::Reset(try_catch);
             unique_ptr_Task::reset(&raw mut task, std::ptr::null_mut::<TaskRunner_Task>());
             // Also pump isolate's foreground task queue to ensure progress.
             // This can be removed once https://crbug.com/v8/10747 is fixed.

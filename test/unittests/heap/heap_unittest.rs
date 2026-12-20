@@ -456,9 +456,9 @@ impl Heap_GenerationSizesFromHeapSize_Test {
             return;
         }
         // Here we just need to pick a large enough value.
-        let mut limits = rt::room!(vector_GenerationLimit);
+        rt::local!(limits, vector_GenerationLimit);
         vector_GenerationLimit::ctor(
-            &raw mut limits,
+            limits,
             initializer_list_GenerationLimit {
                 __begin_: &[
                     Heap_GenerationSizesFromHeapSize_Test_TestBody_GenerationLimit {
@@ -522,11 +522,8 @@ impl Heap_GenerationSizesFromHeapSize_Test {
                 __size_: 11,
             },
         );
-        let _limits = rt::guard(&raw mut limits);
-        for limit in rt::each(
-            vector_GenerationLimit::begin(&raw mut limits).__i_,
-            vector_GenerationLimit::end(&raw mut limits).__i_,
-        ) {
+        let _limits = rt::guard(limits);
+        for limit in rt::each(vector_GenerationLimit::begin(limits).__i_, vector_GenerationLimit::end(limits).__i_) {
             let mut actual_young: usize = 0;
             let mut actual_old: usize = 0;
             Heap::GenerationSizesFromHeapSize(
@@ -1736,7 +1733,7 @@ pub unsafe fn HeapLimitsForPhysicalMemory(physical_memory: usize) -> pair_usize_
         ArrayBuffer_Allocator::NewDefaultAllocator(),
     );
     let _array_buffer_allocator = rt::guard(&raw mut array_buffer_allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = array_buffer_allocator.get();
@@ -1799,9 +1796,9 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
             return;
         }
         // Expected young generation limits.
-        let mut young_limits = rt::room!(vector_YoungLimit);
+        rt::local!(young_limits, vector_YoungLimit);
         vector_YoungLimit::ctor(
-            &raw mut young_limits,
+            young_limits,
             initializer_list_YoungLimit {
                 __begin_: &[
                     HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_YoungLimit {
@@ -1888,11 +1885,11 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                 __size_: 13,
             },
         );
-        let _young_limits = rt::guard(&raw mut young_limits);
+        let _young_limits = rt::guard(young_limits);
         // Expected old generation limits.
-        let mut old_limits = rt::room!(vector_OldLimit);
+        rt::local!(old_limits, vector_OldLimit);
         vector_OldLimit::ctor(
-            &raw mut old_limits,
+            old_limits,
             initializer_list_OldLimit {
                 __begin_: &[
                     HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_OldLimit {
@@ -1982,15 +1979,15 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                 __size_: 13,
             },
         );
-        let _old_limits = rt::guard(&raw mut old_limits);
+        let _old_limits = rt::guard(old_limits);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"young_limits.size()".as_ptr(),
                 c"old_limits.size()".as_ptr(),
-                &vector_YoungLimit::size(&raw const young_limits),
-                &vector_OldLimit::size(&raw const old_limits),
+                &vector_YoungLimit::size(young_limits),
+                &vector_OldLimit::size(old_limits),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2012,7 +2009,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
         }
         let mut last: usize = 0;
         let mut i: usize = 0;
-        while i < vector_YoungLimit::size(&raw const young_limits) {
+        while i < vector_YoungLimit::size(young_limits) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLT_usize_usize(
@@ -2020,7 +2017,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                     c"last".as_ptr(),
                     c"young_limits[i].physical_memory".as_ptr(),
                     &raw const last,
-                    &raw const (*vector_YoungLimit::op_index(&raw mut young_limits, i)).physical_memory,
+                    &raw const (*vector_YoungLimit::op_index(young_limits, i)).physical_memory,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2040,15 +2037,15 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                     }
                 }
             }
-            last = (*vector_YoungLimit::op_index(&raw mut young_limits, i)).physical_memory;
+            last = (*vector_YoungLimit::op_index(young_limits, i)).physical_memory;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
                     &raw mut gtest_ar,
                     c"young_limits[i].physical_memory".as_ptr(),
                     c"old_limits[i].physical_memory".as_ptr(),
-                    &raw const (*vector_YoungLimit::op_index(&raw mut young_limits, i)).physical_memory,
-                    &raw const (*vector_OldLimit::op_index(&raw mut old_limits, i)).physical_memory,
+                    &raw const (*vector_YoungLimit::op_index(young_limits, i)).physical_memory,
+                    &raw const (*vector_OldLimit::op_index(old_limits, i)).physical_memory,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2077,7 +2074,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                 c"512 * kMB".as_ptr(),
                 c"young_limits[0].physical_memory".as_ptr(),
                 &(512 * HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_kMB),
-                &raw const (*vector_YoungLimit::op_index(&raw mut young_limits, 0)).physical_memory,
+                &raw const (*vector_YoungLimit::op_index(young_limits, 0)).physical_memory,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2104,7 +2101,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                 c"1 * kGB".as_ptr(),
                 c"young_limits[1].physical_memory".as_ptr(),
                 &(1 * HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_kGB),
-                &raw const (*vector_YoungLimit::op_index(&raw mut young_limits, 1)).physical_memory,
+                &raw const (*vector_YoungLimit::op_index(young_limits, 1)).physical_memory,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2125,11 +2122,11 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
             }
         }
         let mut i: usize = 0;
-        while i < vector_OldLimit::size(&raw const old_limits) {
+        while i < vector_OldLimit::size(old_limits) {
             let young_limit: *const HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_YoungLimit =
-                vector_YoungLimit::op_index(&raw mut young_limits, i);
+                vector_YoungLimit::op_index(young_limits, i);
             let old_limit: *const HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_OldLimit =
-                vector_OldLimit::op_index(&raw mut old_limits, i);
+                vector_OldLimit::op_index(old_limits, i);
             let physical_memory = (*old_limit).physical_memory;
             let expected_old = (*old_limit).arch_64bit;
             let expected_young: usize =
@@ -2741,18 +2738,18 @@ impl HeapTest_DeadArrayBufferBytesDecrementedInAtomicPause_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut live = Global_ArrayBuffer::new();
         let _live = rt::guard(&raw mut live);
         let mut external_memory_before: usize = 0;
@@ -2980,18 +2977,18 @@ impl HeapTest_DeadYoungArrayBufferBytesDecrementedInAtomicPause_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let kYoungLiveSize = (8 * MB) as usize;
         let kYoungDeadSize = (16 * MB) as usize;
         let external_memory_before =
@@ -3363,13 +3360,13 @@ impl HeapTest_HeapLayout_Test {
         // Check that all memory chunks belong this region.
         let heap_reservation = AddressRegion::new_usize(cage_base, 4 * GB as usize);
         let code_reservation = AddressRegion::new_usize(code_cage_base, 4 * GB as usize);
-        let mut scope = rt::room!(SafepointScope);
+        rt::local!(scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut scope,
+            scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _scope = rt::guard(&raw mut scope);
+        let _scope = rt::guard(scope);
         let mut iter = OldGenerationMemoryChunkIterator::new(Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,
         )));
@@ -3666,12 +3663,12 @@ impl HeapTest_GrowAndShrinkNewSpace_Test {
             return;
         }
         {
-            let mut manual_gc_scope = rt::room!(ManualGCScope);
+            rt::local!(manual_gc_scope, ManualGCScope);
             ManualGCScope::ctor(
-                &raw mut manual_gc_scope,
+                manual_gc_scope,
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             );
-            let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+            let _manual_gc_scope = rt::guard(manual_gc_scope);
             // Avoid shrinking new space in GC epilogue. This can happen if allocation
             // throughput samples have been taken while executing the benchmark.
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).predictable, true);
@@ -3992,12 +3989,12 @@ impl HeapTest_OptimizedAllocationAlwaysInNewSpace_Test {
         let iso = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(iso));
         let ctx = crate::include::v8_isolate::Isolate::GetCurrentContext(iso);
         TestWithHeapInternals::SimulateFullSpace_NewSpace_ptr(
@@ -4190,12 +4187,12 @@ impl HeapTest_RememberedSet_InsertOnPromotingObjectToOld_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
         let heap = Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
@@ -4225,13 +4222,13 @@ impl HeapTest_RememberedSet_InsertOnPromotingObjectToOld_Test {
                 new_space,
                 &raw mut handles,
             );
-            let mut scope = rt::room!(SafepointScope);
+            rt::local!(scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut scope,
+                scope,
                 WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             // New empty pages should remain in new space.
             TestWithHeapInternals::GrowNewSpaceToMaximumCapacity(this as *mut TestWithHeapInternals);
         }
@@ -4261,9 +4258,9 @@ impl HeapTest_RememberedSet_InsertOnPromotingObjectToOld_Test {
         // refs are inserted into the remembered sets during GC.
         {
             // CSS prevents promoting objects to old space.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
         }
         Heap::EnsureSweepingCompleted(
@@ -4527,12 +4524,12 @@ impl HeapTest_Regress978156_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         ));
@@ -4624,13 +4621,13 @@ impl HeapTest_Regress978156_Test {
         // 5. Start incremental marking.
         let marking = Heap::incremental_marking(heap);
         if IncrementalMarking::IsStopped(marking) {
-            let mut scope = rt::room!(SafepointScope);
+            rt::local!(scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut scope,
+                scope,
                 WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             GCTracer::StartCycle(
                 Heap::tracer(heap),
                 garbage_collector::MARK_COMPACTOR,
@@ -4763,12 +4760,12 @@ impl HeapTest_SemiSpaceNewSpaceGrowsDuringFullGCIncrementalMarking_Test {
         if (*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         ));
@@ -4891,13 +4888,13 @@ impl HeapTest_SemiSpaceNewSpaceGrowsDuringFullGCIncrementalMarking_Test {
             }
         }
         {
-            let mut scope = rt::room!(SafepointScope);
+            rt::local!(scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut scope,
+                scope,
                 WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             GCTracer::StartCycle(
                 Heap::tracer(heap),
                 garbage_collector::MARK_COMPACTOR,
@@ -5445,9 +5442,9 @@ impl HeapTest_BlackAllocatedPages_Test {
         // pages are not reset.
         let _disable_compaction = rt::scoped(CompactionDisabler::new());
         let iso = WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, iso);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, iso);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let in_free_list = HeapTest_BlackAllocatedPages_Test_TestBody_Lambda { _empty: 0 };
         let heap = Isolate::heap(iso);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
@@ -5900,9 +5897,9 @@ impl HeapTest_ContainsSlow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let iso = WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, iso);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, iso);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let heap = Isolate::heap(iso);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
         // Allocate an object on a new page.
@@ -6508,12 +6505,12 @@ impl HeapTest_ConservativePinningScavengerDoesntMoveObjectReachableFromStackNoPr
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let number = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -6628,12 +6625,12 @@ impl HeapTest_ConservativePinningScavengerDoesntMoveObjectReachableFromStackNoPr
         // `number` is already in the intermediate generation. A stackless GC should
         // now evacuate the object to the old generation.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -6812,12 +6809,12 @@ impl HeapTest_ConservativePinningScavengerDoesntMoveObjectReachableFromStack_Tes
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let number = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -7101,12 +7098,12 @@ impl HeapTest_ConservativePinningScavengerObjectWithSelfReference_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -7275,12 +7272,12 @@ impl HeapTest_PrecisePinningScavengerDoesntMoveObjectReachableFromHandlesNoPromo
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -7507,12 +7504,12 @@ impl HeapTest_PrecisePinningScavengerDoesntMoveObjectReachableFromHandles_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -7795,12 +7792,12 @@ impl HeapTest_PrecisePinningFullGCDoesntMoveYoungObjectReachableFromHandles_Test
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).precise_object_pinning, true);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -8015,14 +8012,14 @@ impl HeapTest_PrecisePinningFullGCDoesntMoveOldObjectReachableFromHandles_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).precise_object_pinning, true);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(Isolate::heap(WithInternalIsolateMixin_091f::isolate(
             this as *const WithInternalIsolateMixin_091f,
         ))) as *mut PagedSpace);
@@ -8223,18 +8220,18 @@ impl HeapTest_ConservativePinningScopeScavengeDoesntMoveObjectReachableFromStack
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(conservative_pinning_scope, ConservativePinningScope);
         ConservativePinningScope::ctor(
-            &raw mut conservative_pinning_scope,
+            conservative_pinning_scope,
             Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)),
         );
-        let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+        let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
         let number = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -8460,18 +8457,18 @@ impl HeapTest_ConservativePinningScopeScavengeDoesntMoveObjectReachableFromStack
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(conservative_pinning_scope, ConservativePinningScope);
         ConservativePinningScope::ctor(
-            &raw mut conservative_pinning_scope,
+            conservative_pinning_scope,
             Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)),
         );
-        let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+        let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
         let number = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -8751,23 +8748,23 @@ impl HeapTest_ConservativePinningScopeMarkCompactDoesntMoveObjectReachableFromSt
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_with_stack, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(Isolate::heap(WithInternalIsolateMixin_091f::isolate(
             this as *const WithInternalIsolateMixin_091f,
         ))) as *mut PagedSpace);
-        let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
+        rt::local!(conservative_pinning_scope, ConservativePinningScope);
         ConservativePinningScope::ctor(
-            &raw mut conservative_pinning_scope,
+            conservative_pinning_scope,
             Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)),
         );
-        let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+        let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
         let number = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_1(
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f))
                 as *mut FactoryBase_Factory,
@@ -8924,12 +8921,12 @@ impl HeapTest_ScavengerDoesntStrongifyWeakGlobals_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
         let iso = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -9080,23 +9077,23 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, false);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
+    rt::local!(manual_gc_scope, ManualGCScope);
     ManualGCScope::ctor(
-        &raw mut manual_gc_scope,
+        manual_gc_scope,
         WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f),
     );
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let factory =
         Isolate::factory(WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f));
     let iso = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
         test as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
     );
-    let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
+    rt::local!(conservative_pinning_scope, ConservativePinningScope);
     ConservativePinningScope::ctor(
-        &raw mut conservative_pinning_scope,
+        conservative_pinning_scope,
         Isolate::heap(WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f)),
     );
-    let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+    let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
     // The conservative stack visitor will find this on the stack, so `object`
     // will not move during GCs with stack.
     let mut object = Tagged_String_::new();
@@ -9290,23 +9287,23 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_conservative_object_pinning, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages, false);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
+    rt::local!(manual_gc_scope, ManualGCScope);
     ManualGCScope::ctor(
-        &raw mut manual_gc_scope,
+        manual_gc_scope,
         WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f),
     );
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let factory =
         Isolate::factory(WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f));
     let iso = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
         test as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
     );
-    let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
+    rt::local!(conservative_pinning_scope, ConservativePinningScope);
     ConservativePinningScope::ctor(
-        &raw mut conservative_pinning_scope,
+        conservative_pinning_scope,
         Isolate::heap(WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f)),
     );
-    let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+    let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
     // The conservative stack visitor will find this on the stack, so `object`
     // will not move during GCs with stack.
     let mut object = Tagged_String_::new();
@@ -9850,10 +9847,10 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
-        rt::large!(stats, HeapStats);
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
+        rt::local!(stats, HeapStats);
         HeapStats::ctor(stats);
         let mut next_value = HeapTest_ReportStatsAsCrashKeys_Test_TestBody_Lambda_1405 { value: 1 };
         (*stats).ro_space_size = ByteSize::base_new_usize_ref_2da77(KB as usize);
@@ -9953,13 +9950,13 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
         );
         (*stats).last_few_messages[512] = 0;
         Heap::ReportStatsAsCrashKeys(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), stats);
-        let mut remaining_keys = rt::room!(unordered_set_string);
-        CrashKeyStore::KeyNames(&raw mut remaining_keys, &raw const crash_key_store);
-        let _remaining_keys = rt::guard(&raw mut remaining_keys);
+        rt::local!(remaining_keys, unordered_set_string);
+        CrashKeyStore::KeyNames(remaining_keys, crash_key_store);
+        let _remaining_keys = rt::guard(remaining_keys);
         let formatted_size = HeapTest_ReportStatsAsCrashKeys_Test_TestBody_Lambda_1461 { _empty: 0 };
-        let mut expected_byte_size_fields = rt::room!(vector_pair_string_ByteSize);
+        rt::local!(expected_byte_size_fields, vector_pair_string_ByteSize);
         {
-            rt::large_temp!(t_1, [pair_string_ByteSize; 16]);
+            rt::temp!(t_1, [pair_string_ByteSize; 16]);
             let a_2 = t_1.p() as *mut pair_string_ByteSize;
             pair_string_ByteSize::__Cr_ctor_i8_array_ref_ByteSize_ref_0_i8_array_ref_ByteSize_ref_155_16844(
                 a_2,
@@ -10042,26 +10039,23 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 &raw mut (*stats).malloced_peak_memory,
             );
             vector_pair_string_ByteSize::ctor(
-                &raw mut expected_byte_size_fields,
+                expected_byte_size_fields,
                 initializer_list_pair_string_ByteSize {
                     __begin_: t_1.live() as *const pair_string_ByteSize,
                     __size_: 16,
                 },
             );
         }
-        let _expected_byte_size_fields = rt::guard(&raw mut expected_byte_size_fields);
-        let mut begin_1 = vector_pair_string_ByteSize::begin(&raw const expected_byte_size_fields);
-        let end_1 = vector_pair_string_ByteSize::end(&raw const expected_byte_size_fields);
+        let _expected_byte_size_fields = rt::guard(expected_byte_size_fields);
+        let mut begin_1 = vector_pair_string_ByteSize::begin(expected_byte_size_fields);
+        let end_1 = vector_pair_string_ByteSize::end(expected_byte_size_fields);
         while !op_eq___wrap_iter_const_pair_string_ByteSize_ptr_ref(begin_1, end_1) {
             let parts: *const pair_string_ByteSize = begin_1.op_deref();
             let key: *const string = get_0_string_ByteSize(parts);
             let value: *const ByteSize = get_1_string_ByteSize(parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        key,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -10113,7 +10107,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                             t_7.live()
                         },
                         {
-                            CrashKeyStore::ValueForKey(t_8.p(), &raw const crash_key_store, key);
+                            CrashKeyStore::ValueForKey(t_8.p(), crash_key_store, key);
                             t_8.live()
                         },
                     );
@@ -10136,7 +10130,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     }
                 }
             }
-            unordered_set_string::erase(&raw mut remaining_keys, key);
+            unordered_set_string::erase(remaining_keys, key);
             __wrap_iter_const_pair_string_ByteSize_ptr::op_inc(&raw mut begin_1);
         }
         {
@@ -10150,7 +10144,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     c"crash_key_store.ValueForKey(\"v8-oom-ro-space-size\")".as_ptr(),
                     c"1.00KB".as_ptr() as *const [i8; 7],
                     {
-                        CrashKeyStore::ValueForKey(t_12.p(), &raw const crash_key_store, {
+                        CrashKeyStore::ValueForKey(t_12.p(), crash_key_store, {
                             string::ctor_0(t_13.p(), c"v8-oom-ro-space-size".as_ptr(), rt::zeroed!(allocator_i8));
                             t_13.live()
                         });
@@ -10187,7 +10181,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     c"crash_key_store.ValueForKey(\"v8-oom-ro-space-capacity\")".as_ptr(),
                     c"1.00MB".as_ptr() as *const [i8; 7],
                     {
-                        CrashKeyStore::ValueForKey(t_17.p(), &raw const crash_key_store, {
+                        CrashKeyStore::ValueForKey(t_17.p(), crash_key_store, {
                             string::ctor_0(t_18.p(), c"v8-oom-ro-space-capacity".as_ptr(), rt::zeroed!(allocator_i8));
                             t_18.live()
                         });
@@ -10224,7 +10218,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     c"crash_key_store.ValueForKey(\"v8-oom-new-space-size\")".as_ptr(),
                     c"1024.00MB".as_ptr() as *const [i8; 10],
                     {
-                        CrashKeyStore::ValueForKey(t_22.p(), &raw const crash_key_store, {
+                        CrashKeyStore::ValueForKey(t_22.p(), crash_key_store, {
                             string::ctor_0(t_23.p(), c"v8-oom-new-space-size".as_ptr(), rt::zeroed!(allocator_i8));
                             t_23.live()
                         });
@@ -10250,9 +10244,9 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 }
             }
         }
-        let mut expected_size_fields = rt::room!(vector_pair_string_usize);
+        rt::local!(expected_size_fields, vector_pair_string_usize);
         {
-            rt::large_temp!(t_27, [pair_string_usize; 8]);
+            rt::temp!(t_27, [pair_string_usize; 8]);
             let a_28 = t_27.p() as *mut pair_string_usize;
             pair_string_usize::__Cr_ctor_i8_array_ref_usize_ref_0_i8_array_ref_usize_ref_155_4b049(
                 a_28,
@@ -10295,23 +10289,20 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 &raw mut (*stats).last_os_error,
             );
             vector_pair_string_usize::ctor(
-                &raw mut expected_size_fields,
+                expected_size_fields,
                 initializer_list_pair_string_usize { __begin_: t_27.live() as *const pair_string_usize, __size_: 8 },
             );
         }
-        let _expected_size_fields = rt::guard(&raw mut expected_size_fields);
-        let mut begin_2 = vector_pair_string_usize::begin(&raw const expected_size_fields);
-        let end_2 = vector_pair_string_usize::end(&raw const expected_size_fields);
+        let _expected_size_fields = rt::guard(expected_size_fields);
+        let mut begin_2 = vector_pair_string_usize::begin(expected_size_fields);
+        let end_2 = vector_pair_string_usize::end(expected_size_fields);
         while !op_eq___wrap_iter_const_pair_string_usize_ptr_ref(begin_2, end_2) {
             let parts_2: *const pair_string_usize = begin_2.op_deref();
             let key: *const string = get_0_string_usize(parts_2);
             let value: *const usize = get_1_string_usize(parts_2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        key,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -10359,7 +10350,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                             t_33.live()
                         },
                         {
-                            CrashKeyStore::ValueForKey(t_34.p(), &raw const crash_key_store, key);
+                            CrashKeyStore::ValueForKey(t_34.p(), crash_key_store, key);
                             t_34.live()
                         },
                     );
@@ -10382,12 +10373,12 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     }
                 }
             }
-            unordered_set_string::erase(&raw mut remaining_keys, key);
+            unordered_set_string::erase(remaining_keys, key);
             __wrap_iter_const_pair_string_usize_ptr::op_inc(&raw mut begin_2);
         }
-        let mut expected_cage_fields = rt::room!(vector_pair_string_ByteSize);
+        rt::local!(expected_cage_fields, vector_pair_string_ByteSize);
         {
-            rt::large_temp!(t_38, [pair_string_ByteSize; 9]);
+            rt::temp!(t_38, [pair_string_ByteSize; 9]);
             let a_39 = t_38.p() as *mut pair_string_ByteSize;
             pair_string_ByteSize::__Cr_ctor_i8_array_ref_ByteSize_ref_0_i8_array_ref_ByteSize_ref_155_26675(
                 a_39,
@@ -10435,26 +10426,23 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 &raw mut (*stats).code_cage.largest_free_region,
             );
             vector_pair_string_ByteSize::ctor(
-                &raw mut expected_cage_fields,
+                expected_cage_fields,
                 initializer_list_pair_string_ByteSize {
                     __begin_: t_38.live() as *const pair_string_ByteSize,
                     __size_: 9,
                 },
             );
         }
-        let _expected_cage_fields = rt::guard(&raw mut expected_cage_fields);
-        let mut begin_3 = vector_pair_string_ByteSize::begin(&raw const expected_cage_fields);
-        let end_3 = vector_pair_string_ByteSize::end(&raw const expected_cage_fields);
+        let _expected_cage_fields = rt::guard(expected_cage_fields);
+        let mut begin_3 = vector_pair_string_ByteSize::begin(expected_cage_fields);
+        let end_3 = vector_pair_string_ByteSize::end(expected_cage_fields);
         while !op_eq___wrap_iter_const_pair_string_ByteSize_ptr_ref(begin_3, end_3) {
             let parts_3: *const pair_string_ByteSize = begin_3.op_deref();
             let key: *const string = get_0_string_ByteSize(parts_3);
             let value: *const ByteSize = get_1_string_ByteSize(parts_3);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        key,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -10506,7 +10494,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                             t_44.live()
                         },
                         {
-                            CrashKeyStore::ValueForKey(t_45.p(), &raw const crash_key_store, key);
+                            CrashKeyStore::ValueForKey(t_45.p(), crash_key_store, key);
                             t_45.live()
                         },
                     );
@@ -10529,15 +10517,15 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     }
                 }
             }
-            unordered_set_string::erase(&raw mut remaining_keys, key);
+            unordered_set_string::erase(remaining_keys, key);
             __wrap_iter_const_pair_string_ByteSize_ptr::op_inc(&raw mut begin_3);
         }
-        let mut expected_string_fields = rt::room!(vector_pair_string_string);
+        rt::local!(expected_string_fields, vector_pair_string_string);
         {
             let mut t_51 = rt::room!(*const i8);
             let mut t_52 = rt::room!(*const i8);
             let mut t_53 = rt::room!(*const i8);
-            rt::large_temp!(t_49, [pair_string_string; 8]);
+            rt::temp!(t_49, [pair_string_string; 8]);
             let a_50 = t_49.p() as *mut pair_string_string;
             pair_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_67ed7(
                 a_50,
@@ -10589,23 +10577,20 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 },
             );
             vector_pair_string_string::__Cr_ctor_initializer_list_pair_string_string_8eb35(
-                &raw mut expected_string_fields,
+                expected_string_fields,
                 initializer_list_pair_string_string { __begin_: t_49.live() as *const pair_string_string, __size_: 8 },
             );
         }
-        let _expected_string_fields = rt::guard(&raw mut expected_string_fields);
-        let mut begin_4 = vector_pair_string_string::__Cr_begin_5f106(&raw mut expected_string_fields);
-        let end_4 = vector_pair_string_string::__Cr_end_7b29e(&raw mut expected_string_fields);
+        let _expected_string_fields = rt::guard(expected_string_fields);
+        let mut begin_4 = vector_pair_string_string::__Cr_begin_5f106(expected_string_fields);
+        let end_4 = vector_pair_string_string::__Cr_end_7b29e(expected_string_fields);
         while !op_eq___wrap_iter_pair_string_string_ptr_ref(begin_4, end_4) {
             let parts_4: *const pair_string_string = begin_4.op_deref();
             let key: *const string = get_0_string_string(parts_4);
             let expected: *const string = get_1_string_string(parts_4);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        key,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
                     expected_result: true,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -10649,7 +10634,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                         c"crash_key_store.ValueForKey(key)".as_ptr(),
                         expected,
                         {
-                            CrashKeyStore::ValueForKey(t_58.p(), &raw const crash_key_store, key);
+                            CrashKeyStore::ValueForKey(t_58.p(), crash_key_store, key);
                             t_58.live()
                         },
                     );
@@ -10672,7 +10657,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     }
                 }
             }
-            unordered_set_string::erase(&raw mut remaining_keys, key);
+            unordered_set_string::erase(remaining_keys, key);
             __wrap_iter_pair_string_string_ptr::op_inc(&raw mut begin_4);
         }
         {
@@ -10681,7 +10666,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                 &raw mut gtest_ar,
                 &MakePredicateFormatterFromMatcher_1bd5(IsEmpty()),
                 c"remaining_keys".as_ptr(),
-                &raw const remaining_keys,
+                remaining_keys,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10864,10 +10849,10 @@ impl HeapTest_CheckCrashKeysAreReportedInOOM_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
-        *g_crash_key_store_for_oom.p() = &raw mut crash_key_store;
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
+        *g_crash_key_store_for_oom.p() = crash_key_store;
         crate::include::v8_isolate::Isolate::SetOOMErrorHandler(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -11038,7 +11023,7 @@ impl HeapTest_FindCodeForInnerPointer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(assm, Assembler);
+        rt::local!(assm, Assembler);
         Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
             assm,
             &variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(
@@ -11068,15 +11053,15 @@ impl HeapTest_FindCodeForInnerPointer_Test {
             &raw mut desc,
         );
         let code: DirectHandle_InstructionStream = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
             DirectHandle_InstructionStream::new_Tagged_InstructionStream(
-                Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut t_1).op_arrow().op_arrow()),
+                Code::instruction_stream(Factory_CodeBuilder::Build(t_1).op_arrow().op_arrow()),
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             )
         };
@@ -11151,15 +11136,15 @@ impl HeapTest_FindCodeForInnerPointer_Test {
             i = i.wrapping_add(kTaggedSize);
         }
         let copy: DirectHandle_InstructionStream = {
-            let mut t_9 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_9, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_9,
+                t_9,
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
             DirectHandle_InstructionStream::new_Tagged_InstructionStream(
-                Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut t_9).op_arrow().op_arrow()),
+                Code::instruction_stream(Factory_CodeBuilder::Build(t_9).op_arrow().op_arrow()),
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             )
         };
@@ -11326,14 +11311,14 @@ impl HeapTest_BytecodeArray_Test {
         if (*v8_flags.p()).precise_object_pinning.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let factory =
             Isolate::factory(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
@@ -11748,12 +11733,12 @@ impl HeapTest_BytecodeArray_Test {
         );
         {
             // We need to invoke GC without stack, otherwise no compaction is performed.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -12046,12 +12031,12 @@ impl HeapTest_BytecodeFlushing_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).always_sparkplug, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -12105,12 +12090,12 @@ impl HeapTest_BytecodeFlushing_Test {
         }
         // The code will survive at least two GCs.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
@@ -12151,12 +12136,12 @@ impl HeapTest_BytecodeFlushing_Test {
         }
         SharedFunctionInfo::EnsureOldForTesting(JSFunction::shared(function.op_arrow().op_arrow().op_arrow()));
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -12373,12 +12358,12 @@ pub unsafe fn RunMultiReferencedBytecodeFlushingTest(
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_baseline_code, true);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, true);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
+    rt::local!(manual_gc_scope, ManualGCScope);
     ManualGCScope::ctor(
-        &raw mut manual_gc_scope,
+        manual_gc_scope,
         WithIsolateScopeMixin_0583::i_isolate(test as *const WithIsolateScopeMixin_0583),
     );
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
         test as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
     )));
@@ -12460,12 +12445,12 @@ pub unsafe fn RunMultiReferencedBytecodeFlushingTest(
     {
         // We need to invoke GC without stack, otherwise some objects may not be
         // reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
     {
@@ -13319,12 +13304,12 @@ pub unsafe fn RunCompilationCacheCachingBehaviorTest(test: *mut TestWithHeapInte
     {
         // In this test, we need to invoke GC without stack, otherwise some objects
         // may not be reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
     {
@@ -13414,12 +13399,12 @@ pub unsafe fn RunCompilationCacheCachingBehaviorTest(test: *mut TestWithHeapInte
         SharedFunctionInfo::EnsureOldForTesting(shared.op_deref());
     }
     {
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
         // The first GC flushes the BytecodeArray from the SFI.
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
         // The second GC removes the SFI from the compilation cache.
@@ -13768,12 +13753,12 @@ impl HeapTest_OptimizeAfterBytecodeFlushingCandidate_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).optimize_for_size, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _outer_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -13829,12 +13814,12 @@ impl HeapTest_OptimizeAfterBytecodeFlushingCandidate_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
@@ -13875,12 +13860,12 @@ impl HeapTest_OptimizeAfterBytecodeFlushingCandidate_Test {
         }
         SharedFunctionInfo::EnsureOldForTesting(JSFunction::shared(function.op_arrow().op_arrow().op_arrow()));
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -13978,12 +13963,12 @@ impl HeapTest_OptimizeAfterBytecodeFlushingCandidate_Test {
         }
         // Simulate one final GC and make sure the candidate wasn't flushed.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -14167,12 +14152,12 @@ impl HeapTest_MultiReferencedBytecodeFlushingBothOld_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_baseline_code, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -14272,12 +14257,12 @@ impl HeapTest_MultiReferencedBytecodeFlushingBothOld_Test {
         {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -14448,7 +14433,7 @@ impl TestWithPlatform_Regress10843_Test {
         FlagValue_usize::Set(&raw mut (*v8_flags.p()).min_semi_space_size, 2);
         FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 8);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -14684,12 +14669,12 @@ impl HeapTest_Regress10560_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).turbofan, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).always_sparkplug, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -15106,9 +15091,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -15276,9 +15261,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
             );
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -15310,9 +15295,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
         }
         PersistentBase_Context::Reset(&raw mut ctx2p.base);
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -15464,7 +15449,7 @@ pub static TestWithPlatform_Regress12777_Test_VTABLE: rt::Const<(
 
 impl TestWithPlatform_Regress12777_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         ResourceConstraints::set_max_old_generation_size_in_bytes(
@@ -15702,9 +15687,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -15872,9 +15857,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
             );
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -15906,9 +15891,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
         }
         PersistentBase_Context::Reset(&raw mut ctx2p.base);
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -16086,9 +16071,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -16256,9 +16241,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
             );
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -16290,9 +16275,9 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
         }
         PersistentBase_Context::Reset(&raw mut ctx2p.base);
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap_instance);
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap_instance);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         {
@@ -17005,9 +16990,9 @@ pub unsafe fn RunCompilationCacheRegenerationTest(
     {
         // In these tests, we need to invoke GC without stack, otherwise some
         // objects may not be reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             // This GC finishes incremental marking if it is already running. If
             // incremental marking was already running we would not flush the code
@@ -18273,12 +18258,12 @@ pub unsafe fn CheckWeakness(test: *mut TestWithHeapInternalsAndContext, source: 
     // --stress-incremental-marking, the isolate (initialized before this test
     // runs) may already have active marking retaining the object, preventing the
     // weak reference from being cleared.
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
+    rt::local!(manual_gc_scope, ManualGCScope);
     ManualGCScope::ctor(
-        &raw mut manual_gc_scope,
+        manual_gc_scope,
         WithInternalIsolateMixin_091f::isolate(test as *const WithInternalIsolateMixin_091f),
     );
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
@@ -18305,12 +18290,12 @@ pub unsafe fn CheckWeakness(test: *mut TestWithHeapInternalsAndContext, source: 
     }
     PersistentBase_Object::SetWeak(&raw mut garbage.base);
     {
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
     {
@@ -18395,12 +18380,12 @@ impl HeapTest_WeakFunctionInConstructor_Test {
         // ManualGCScope is necessary to finalize any active incremental marking and
         // disable concurrent/stress marking so that the weak reference can be
         // cleared.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
@@ -18438,12 +18423,12 @@ impl HeapTest_WeakFunctionInConstructor_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -18528,12 +18513,12 @@ impl HeapTest_WeakFunctionInConstructor_Test {
             if slot_value.base.IsCleared() {
                 break;
             }
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         let mut slot_value =
@@ -19661,12 +19646,12 @@ impl HeapTest_TestSizeOfRegExpCode_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             // Get initial heap size after several full GCs, which will stabilize
             // the heap size and return with sweeping finished completely.
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
@@ -19685,12 +19670,12 @@ impl HeapTest_TestSizeOfRegExpCode_Test {
             c"'foo'.match(reg_exp_source);".as_ptr(),
         );
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         let size_with_regexp =
@@ -19700,12 +19685,12 @@ impl HeapTest_TestSizeOfRegExpCode_Test {
             c"'foo'.match(half_size_reg_exp);".as_ptr(),
         );
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
         }
         let size_with_optimized_regexp =
@@ -19877,12 +19862,12 @@ impl HeapTest_TestSizeOfObjects_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
             if Heap::sweeping_in_progress(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) {
                 Heap::EnsureSweepingCompleted(
@@ -19948,12 +19933,12 @@ impl HeapTest_TestSizeOfObjects_Test {
         // The heap size should go back to initial size after a full GC, even
         // though sweeping didn't finish yet.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -19985,12 +19970,12 @@ impl HeapTest_TestSizeOfObjects_Test {
         }
         // Waiting for sweeper threads should not change heap size.
         if Heap::sweeping_in_progress(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
             Heap::EnsureSweepingCompleted(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 heap_sweeping_forced_finalization_mode::kV8Only,
@@ -21110,12 +21095,12 @@ impl HeapTest_TestAlignedOverAllocation_Test {
         if (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // Test checks for fillers before and behind objects and requires a fresh
         // page and empty free list.
         AbandonCurrentlyFreeMemory(
@@ -21678,12 +21663,12 @@ impl HeapTest_ReleaseOverReservedPages_Test {
         //   available for further reuse.
         // - Fast evacuation of pages may result in a different page count in old
         //   space.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).page_promotion, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_compaction, false);
         // If there's snapshot available, we don't know whether 20 small arrays will
@@ -21700,9 +21685,9 @@ impl HeapTest_ReleaseOverReservedPages_Test {
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::EmptyNewSpaceUsingGC(this as *mut TestWithHeapInternals);
         }
         // Prepare many pages with low live-bytes count.
@@ -21710,7 +21695,7 @@ impl HeapTest_ReleaseOverReservedPages_Test {
         let initial_page_count = PagedSpaceBase::CountTotalPages(old_space as *const PagedSpaceBase);
         let overall_page_count: i32 =
             HeapTest_ReleaseOverReservedPages_Test_TestBody_number_of_test_pages.wrapping_add(initial_page_count);
-        rt::large!(fixed_arrays, [Global_FixedArray; 20]);
+        rt::local!(fixed_arrays, [Global_FixedArray; 20]);
         rt::construct_array(fixed_arrays as *mut Global_FixedArray, 20usize, |e_1| *e_1 = Global_FixedArray::new());
         let _fixed_arrays = rt::guard(fixed_arrays);
         {
@@ -21720,9 +21705,9 @@ impl HeapTest_ReleaseOverReservedPages_Test {
             for i in 0..HeapTest_ReleaseOverReservedPages_Test_TestBody_number_of_test_pages {
                 let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
                 {
-                    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-                    DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-                    let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+                    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+                    DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+                    let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
                     TestWithHeapInternals::SimulateFullSpace(old_space);
                 }
                 let fixed_array = FactoryBase_Factory::NewFixedArray(
@@ -21767,9 +21752,9 @@ impl HeapTest_ReleaseOverReservedPages_Test {
                 }
             }
         }
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
         // Triggering one GC will cause a lot of garbage to be discovered but
         // even spread across all allocated pages.
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
@@ -22006,12 +21991,12 @@ impl HeapTest_RememberedSet_InsertOnWriteBarrier_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
@@ -22198,12 +22183,12 @@ impl HeapTest_RememberedSet_InsertInLargePage_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
         let heap = Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
@@ -22443,12 +22428,12 @@ impl HeapTest_RememberedSet_RemoveStaleOnScavenge_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
         let heap = Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
@@ -22697,14 +22682,14 @@ impl HeapTest_RememberedSet_OldToOld_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
         let mut arr_global = Global_FixedArray::new();
         let _arr_global = rt::guard(&raw mut arr_global);
@@ -22779,12 +22764,12 @@ impl HeapTest_RememberedSet_OldToOld_Test {
             // This GC pass will evacuate the page with 'arr'/'ref' so it will have to
             // create OLD_TO_OLD remembered set to track the reference.
             // We need to invoke GC without stack, otherwise no compaction is performed.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -22974,30 +22959,29 @@ impl HeapTest_RememberedSetRemoveRange_Test {
         }
         let start = HeapObject::address(&raw const (*array.op_arrow().op_arrow().op_arrow()).base.base.base);
         // Maps slot to boolean indicator of whether the slot should be in the set.
-        let mut slots = rt::room!(map_usize_bool);
-        map_usize_bool::ctor(&raw mut slots);
-        let _slots = rt::guard(&raw mut slots);
-        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(&raw mut slots, &mut { start }) = true;
-        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(&raw mut slots, &mut start.wrapping_add(kTaggedSize as usize)) =
-            true;
+        rt::local!(slots, map_usize_bool);
+        map_usize_bool::ctor(slots);
+        let _slots = rt::guard(slots);
+        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(slots, &mut { start }) = true;
+        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(slots, &mut start.wrapping_add(kTaggedSize as usize)) = true;
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut start.wrapping_add(NormalPage::kPageSize as usize).wrapping_sub(kTaggedSize as usize),
         ) = true;
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut start.wrapping_add(NormalPage::kPageSize as usize),
         ) = true;
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut start.wrapping_add(NormalPage::kPageSize as usize).wrapping_add(kTaggedSize as usize),
         ) = true;
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut BasePage::area_end(chunk as *const BasePage).wrapping_sub(kTaggedSize as usize),
         ) = true;
-        let mut begin_1 = map_usize_bool::begin(&raw mut slots);
-        let end_1 = map_usize_bool::end(&raw mut slots);
+        let mut begin_1 = map_usize_bool::begin(slots);
+        let end_1 = map_usize_bool::end(slots);
         while op_ne___map_iterator_25b9_ref(begin_1, end_1) {
             let x = *__map_iterator_25b9::op_deref(&raw const begin_1);
             RememberedSet_0::Insert_0(chunk, BasePage::Offset(chunk as *const BasePage, x.first));
@@ -23005,7 +22989,7 @@ impl HeapTest_RememberedSetRemoveRange_Test {
         }
         RememberedSet_0::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_8a289(
             chunk,
-            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690 { slots: &raw mut slots },
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690 { slots },
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         RememberedSet_0::RemoveRange(
@@ -23014,10 +22998,10 @@ impl HeapTest_RememberedSetRemoveRange_Test {
             start.wrapping_add(kTaggedSize as usize),
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
-        *map_usize_bool::__Cr_op_index_usize_ref_a52ea(&raw mut slots, &raw const start) = false;
+        *map_usize_bool::__Cr_op_index_usize_ref_a52ea(slots, &raw const start) = false;
         RememberedSet_0::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_3241c(
             chunk,
-            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701 { slots: &raw mut slots },
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701 { slots },
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         RememberedSet_0::RemoveRange(
@@ -23026,15 +23010,14 @@ impl HeapTest_RememberedSetRemoveRange_Test {
             start.wrapping_add(NormalPage::kPageSize as usize),
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
-        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(&raw mut slots, &mut start.wrapping_add(kTaggedSize as usize)) =
-            false;
+        *map_usize_bool::__Cr_op_index_usize_ref_06b8a(slots, &mut start.wrapping_add(kTaggedSize as usize)) = false;
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut start.wrapping_add(NormalPage::kPageSize as usize).wrapping_sub(kTaggedSize as usize),
         ) = false;
         RememberedSet_0::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_2dead(
             chunk,
-            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714 { slots: &raw mut slots },
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714 { slots },
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         RememberedSet_0::RemoveRange(
@@ -23044,12 +23027,12 @@ impl HeapTest_RememberedSetRemoveRange_Test {
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut start.wrapping_add(NormalPage::kPageSize as usize),
         ) = false;
         RememberedSet_0::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_d664d(
             chunk,
-            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726 { slots: &raw mut slots },
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726 { slots },
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         RememberedSet_0::RemoveRange(
@@ -23059,12 +23042,12 @@ impl HeapTest_RememberedSetRemoveRange_Test {
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
         *map_usize_bool::__Cr_op_index_usize_ref_06b8a(
-            &raw mut slots,
+            slots,
             &mut BasePage::area_end(chunk as *const BasePage).wrapping_sub(kTaggedSize as usize),
         ) = false;
         RememberedSet_0::internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_86b10(
             chunk,
-            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738 { slots: &raw mut slots },
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738 { slots },
             BasicSlotSet_4::FREE_EMPTY_BUCKETS,
         );
     }
@@ -23413,12 +23396,12 @@ impl HeapTest_Regress670675_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         ));
@@ -23433,13 +23416,13 @@ impl HeapTest_Regress670675_Test {
         GCTracer::StopFullCycleIfFinished(Heap::tracer(heap));
         let marking = Heap::incremental_marking(heap);
         if IncrementalMarking::IsStopped(marking) {
-            let mut safepoint_scope = rt::room!(SafepointScope);
+            rt::local!(safepoint_scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut safepoint_scope,
+                safepoint_scope,
                 isolate,
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+            let _safepoint_scope = rt::guard(safepoint_scope);
             GCTracer::StartCycle(
                 Heap::tracer(heap),
                 garbage_collector::MARK_COMPACTOR,
@@ -23611,12 +23594,12 @@ impl HeapTest_RegressMissingWriteBarrierInAllocate_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -23850,12 +23833,12 @@ impl HeapTest_MarkCompactEpochCounter_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let epoch0 = MarkCompactCollector::epoch(Heap::mark_compact_collector(TestWithHeapInternals::heap(
             this as *const TestWithHeapInternals,
         )));
@@ -24055,7 +24038,7 @@ impl TestWithPlatform_ReinitializeStringHashSeed_Test {
         let _allocator = rt::guard(&raw mut allocator);
         for i in 1..3i32 {
             FlagValue_usize::Set(&raw mut (*v8_flags.p()).hash_seed, 1337i32.wrapping_mul(i) as usize);
-            rt::large!(create_params, Isolate_CreateParams);
+            rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
             let _create_params = rt::guard(create_params);
             (*create_params).array_buffer_allocator = allocator.get();
@@ -24136,9 +24119,9 @@ impl TestWithPlatform_ReinitializeStringHashSeed_Test {
                         }
                     }
                 }
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
             }
             crate::include::v8_isolate::Isolate::Dispose(isolate);
         }
@@ -24253,14 +24236,14 @@ impl HeapTest_LargeObjectSlotRecording_Test {
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let size: i32 = 1000000;
         let kStep: i32 = size / 10;
         let mut lit_global = Global_FixedArray::new();
@@ -24428,12 +24411,12 @@ impl HeapTest_LargeObjectSlotRecording_Test {
         // Move the evacuation candidate object.
         {
             // We need to invoke GC without stack, otherwise no compaction is performed.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -24670,15 +24653,15 @@ impl HeapTest_PersistentHandles_Test {
                 }
             }
         }
-        let mut persistent = rt::room!(PersistentHandlesScope);
-        PersistentHandlesScope::ctor(&raw mut persistent, isolate);
-        let _persistent = rt::guard(&raw mut persistent);
+        rt::local!(persistent, PersistentHandlesScope);
+        PersistentHandlesScope::ctor(persistent, isolate);
+        let _persistent = rt::guard(persistent);
         let mut visitor = HeapTest_PersistentHandles_Test_TestBody_DummyVisitor::new();
         HandleScopeImplementer::Iterate(
             Isolate::handle_scope_implementer(isolate),
             &raw mut visitor as *mut RootVisitor,
         );
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent)).0 as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -24823,9 +24806,9 @@ impl HeapTest_PersistentHandles_Test_TestBody_DummyVisitor {
 pub unsafe fn TestFillersFromPersistentHandles(test: *mut TestWithHeapInternalsAndContext, promote: bool) {
     // We assume that the fillers can only arise when left-trimming arrays.
     let isolate = WithIsolateScopeMixin_0583::i_isolate(test as *const WithIsolateScopeMixin_0583);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let heap = TestWithHeapInternals::heap(test as *const TestWithHeapInternals);
     let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
         test as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -24877,9 +24860,9 @@ pub unsafe fn TestFillersFromPersistentHandles(test: *mut TestWithHeapInternalsA
             }
         }
     }
-    let mut persistent_scope = rt::room!(PersistentHandlesScope);
-    PersistentHandlesScope::ctor(&raw mut persistent_scope, isolate);
-    let _persistent_scope = rt::guard(&raw mut persistent_scope);
+    rt::local!(persistent_scope, PersistentHandlesScope);
+    PersistentHandlesScope::ctor(persistent_scope, isolate);
+    let _persistent_scope = rt::guard(persistent_scope);
     // Trim the array three times to different sizes so all kinds of fillers are
     // created and tracked by the persistent handles.
     let filler_1 = DirectHandle_FixedArrayBase::new_Tagged_FixedArrayBase(
@@ -24898,7 +24881,7 @@ pub unsafe fn TestFillersFromPersistentHandles(test: *mut TestWithHeapInternalsA
         Heap::LeftTrimFixedArray(heap, filler_3.op_deref(), 3),
         isolate,
     );
-    let _persistent_handles = rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope));
+    let _persistent_handles = rt::scoped(PersistentHandlesScope::Detach(persistent_scope));
     // GC should retain the trimmed array but drop all of the three fillers.
     TestWithHeapInternals::InvokeMinorGC(test as *mut TestWithHeapInternals);
     if !FlagValues::single_generation.to_bool() {
@@ -25376,12 +25359,12 @@ impl HeapTest_IncrementalMarkingStepMakesBigProgressWithLargeObjects_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"function f(n) {    var a = new Array(n);    for (var i = 0; i < n; i += 100) a[i] = i;};f(10 * 1024 * 1024);".as_ptr());
         let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         if IncrementalMarking::IsStopped(marking) {
@@ -25601,10 +25584,10 @@ impl HeapTest_DisableInlineAllocation_Test {
 pub unsafe fn CountAllocationSites(heap: *mut Heap, top_level_count: *mut i32, nested_count: *mut i32) {
     let mut total: i32 = 0;
     let mut nested: i32 = 0;
-    let mut iterator = rt::room!(HeapObjectIterator);
-    HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-    let _iterator = rt::guard(&raw mut iterator);
-    let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+    rt::local!(iterator, HeapObjectIterator);
+    HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+    let _iterator = rt::guard(iterator);
+    let mut obj = HeapObjectIterator::Next(iterator);
     while !obj.is_null() {
         let mut site = Tagged_AllocationSite::new();
         if TryCast_AllocationSite_HeapObject_Tagged(obj, &raw mut site) {
@@ -25613,7 +25596,7 @@ pub unsafe fn CountAllocationSites(heap: *mut Heap, top_level_count: *mut i32, n
                 nested = nested.wrapping_add(1);
             }
         }
-        obj = HeapObjectIterator::Next(&raw mut iterator);
+        obj = HeapObjectIterator::Next(iterator);
     }
     *top_level_count = total.wrapping_sub(nested);
     *nested_count = nested;
@@ -25766,12 +25749,12 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             }
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let site =
@@ -25952,7 +25935,7 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
         // AllocationSiteCache::kSize + 1 allocations produce two JSArrays mapping to
         // the same cache index.
         let mut seen_by_index: [DirectHandle_JSArray; 256] = {
-            rt::large!(v_19, [DirectHandle_JSArray; 256]);
+            rt::local!(v_19, [DirectHandle_JSArray; 256]);
             rt::construct_array(v_19 as *mut DirectHandle_JSArray, 256usize, |e_20| {
                 *e_20 = DirectHandle_JSArray::new()
             });
@@ -26413,15 +26396,15 @@ impl HeapTest_AllocationSiteCachePopulatedFromCSA_Test {
             }
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut allow_natives = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives = rt::guard(&raw mut allow_natives);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(allow_natives, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives = rt::guard(allow_natives);
         let mut isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -26438,9 +26421,9 @@ impl HeapTest_AllocationSiteCachePopulatedFromCSA_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let FindAllocationSite =
             HeapTest_AllocationSiteCachePopulatedFromCSA_Test_TestBody_Lambda { isolate: &raw mut isolate };
         // `[1, 2, 3]` creates its boilerplate on call 1 and runs CSA
@@ -26868,9 +26851,9 @@ impl HeapTest_EnsureAllocationSiteDependentCodesProcessed_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let count = AllocationSitesCount(heap);
             WithInternalIsolateMixin_091f::RunJS_Object_Local_Context(this as *mut WithInternalIsolateMixin_091f, context, c"var bar = function() { return (new Array()); };%PrepareFunctionForOptimization(bar);var a = bar();bar();bar();".as_ptr());
             // One allocation site should have been created.
@@ -27151,9 +27134,9 @@ impl HeapTest_EnsureAllocationSiteDependentCodesProcessed_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -27257,7 +27240,7 @@ pub unsafe fn OptimizeEmptyFunction(test: *mut TestWithHeapInternals, name: *con
     let _inner_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
         WithIsolateScopeMixin_0583::i_isolate(test as *const WithIsolateScopeMixin_0583),
     ));
-    rt::large!(source, array_i8_256);
+    rt::local!(source, array_i8_256);
     SNPrintF(span_i8::new_i8_256(source), c"function %s() { return 0; }%%PrepareFunctionForOptimization(%s);%s(); %s();%%OptimizeFunctionOnNextCall(%s);%s();".as_ptr(), rt::va!(name, name, name, name, name, name));
     WithInternalIsolateMixin_091f::RunJS_Object(test as *mut WithInternalIsolateMixin_091f, array_i8_256::data(source));
 }
@@ -27325,16 +27308,16 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
             return;
         }
         FlagValue_i32::Set(&raw mut (*v8_flags.p()).retain_maps_for_n_gc, 0);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,
         )));
-        rt::large!(ctx, [Global_Context; 10]);
+        rt::local!(ctx, [Global_Context; 10]);
         rt::construct_array(ctx as *mut Global_Context, 10usize, |e_1| *e_1 = Global_Context::new());
         let _ctx = rt::guard(ctx);
         if !Isolate::use_optimizer(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583)) {
@@ -27400,12 +27383,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
             {
                 // In this test, we need to invoke GC without stack, otherwise some
                 // objects may not be reclaimed because of conservative stack scanning.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             }
             {
@@ -27453,12 +27436,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
             );
             // Scavenge treats these references as strong.
             for _ in 0..10i32 {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
             }
             // Mark compact handles the weak references.
@@ -27466,12 +27449,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                 this as *const WithIsolateScopeMixin_0583,
             )));
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning_3 = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning_3 = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             }
             // Get rid of f3 and f5 in the same way.
@@ -27480,12 +27463,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                 c"f3=null".as_ptr(),
             );
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning_4 = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning_4 = rt::guard(no_stack_scanning);
                 for _ in 0..10i32 {
                     TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
                 }
@@ -27496,12 +27479,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                 c"f5=null".as_ptr(),
             );
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning_5 = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning_5 = rt::guard(no_stack_scanning);
                 for _ in 0..10i32 {
                     TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
                 }
@@ -27517,12 +27500,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
         // Force compilation cache cleanup.
         Heap::NotifyContextDisposed(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), true);
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_6 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_6 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         // Dispose the native contexts one by one.
@@ -27530,12 +27513,12 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
             PersistentBase_Context::Reset(
                 (ctx as *mut Global_Context).offset(i as isize) as *mut PersistentBase_Context
             );
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_7 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_7 = rt::guard(no_stack_scanning);
             // Scavenge treats these references as strong.
             for _ in 0..10i32 {
                 TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
@@ -27742,9 +27725,9 @@ impl TestWithHeapInternals_CountForcedGC_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, new_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, new_context);
+        let _context_scope = rt::guard(context_scope);
         *TestWithHeapInternals_CountForcedGC_Test_TestBody_Counter::value() = 0;
         Isolate::SetUseCounterCallback(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
@@ -28066,9 +28049,9 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
             JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-        let _helper = rt::guard(&raw mut helper);
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, feedback_vector);
+        let _helper = rt::guard(helper);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -28076,7 +28059,7 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
                 c"2".as_ptr(),
                 c"helper.slot_count()".as_ptr(),
                 &2,
-                &FeedbackVectorHelper::slot_count(&raw const helper),
+                &FeedbackVectorHelper::slot_count(helper),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -28097,8 +28080,8 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
                 return;
             }
         }
-        let slot1 = FeedbackVectorHelper::slot(&raw const helper, 0);
-        let slot2 = FeedbackVectorHelper::slot(&raw const helper, 1);
+        let slot1 = FeedbackVectorHelper::slot(helper, 0);
+        let slot2 = FeedbackVectorHelper::slot(helper, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -28308,9 +28291,9 @@ pub unsafe fn CheckIC(
         JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
         isolate,
     );
-    let mut helper = rt::room!(FeedbackVectorHelper);
-    FeedbackVectorHelper::ctor(&raw mut helper, vector);
-    let _helper = rt::guard(&raw mut helper);
+    rt::local!(helper, FeedbackVectorHelper);
+    FeedbackVectorHelper::ctor(helper, vector);
+    let _helper = rt::guard(helper);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         CmpHelperLT_i32_i32(
@@ -28318,7 +28301,7 @@ pub unsafe fn CheckIC(
             c"slot_index".as_ptr(),
             c"helper.slot_count()".as_ptr(),
             &raw const slot_index,
-            &FeedbackVectorHelper::slot_count(&raw const helper),
+            &FeedbackVectorHelper::slot_count(helper),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -28339,15 +28322,15 @@ pub unsafe fn CheckIC(
             return;
         }
     }
-    let mut nexus = rt::room!(FeedbackNexus);
-    FeedbackNexus::ctor(&raw mut nexus, isolate, vector, FeedbackVectorHelper::slot(&raw const helper, slot_index));
+    rt::local!(nexus, FeedbackNexus);
+    FeedbackNexus::ctor(nexus, isolate, vector, FeedbackVectorHelper::slot(helper, slot_index));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_InlineCacheState_c9ed(
             &raw mut gtest_ar,
             c"nexus.ic_state()".as_ptr(),
             c"desired_state".as_ptr(),
-            &FeedbackNexus::ic_state(&raw const nexus),
+            &FeedbackNexus::ic_state(nexus),
             &raw const desired_state,
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -28577,14 +28560,14 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
         let mut obj1 = Local_Value::new();
         let mut obj2 = Local_Value::new();
         {
-            let mut inner_scope = rt::room!(EscapableHandleScope);
+            rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
-                &raw mut inner_scope,
+                inner_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _inner_scope = rt::guard(&raw mut inner_scope);
+            let _inner_scope = rt::guard(inner_scope);
             let env = Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -28597,15 +28580,15 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope = rt::guard(context_scope);
             WithInternalIsolateMixin_091f::RunJS_Object(
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 1; }; var obj = new fun();".as_ptr(),
             );
             obj1 = EscapableHandleScope::Escape_Value(
-                &raw mut inner_scope,
+                inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
                     env,
@@ -28617,14 +28600,14 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
             );
         }
         {
-            let mut inner_scope = rt::room!(EscapableHandleScope);
+            rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
-                &raw mut inner_scope,
+                inner_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _inner_scope_2 = rt::guard(&raw mut inner_scope);
+            let _inner_scope_2 = rt::guard(inner_scope);
             let env = Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -28637,15 +28620,15 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope_2 = rt::guard(context_scope);
             WithInternalIsolateMixin_091f::RunJS_Object(
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 2; }; var obj = new fun();".as_ptr(),
             );
             obj2 = EscapableHandleScope::Escape_Value(
-                &raw mut inner_scope,
+                inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
                     env,
@@ -28898,14 +28881,14 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
         let mut obj1 = Local_Value::new();
         let mut obj2 = Local_Value::new();
         {
-            let mut inner_scope = rt::room!(EscapableHandleScope);
+            rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
-                &raw mut inner_scope,
+                inner_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _inner_scope = rt::guard(&raw mut inner_scope);
+            let _inner_scope = rt::guard(inner_scope);
             let env = Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -28918,15 +28901,15 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope = rt::guard(context_scope);
             WithInternalIsolateMixin_091f::RunJS_Object(
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 1; }; var obj = new fun();".as_ptr(),
             );
             obj1 = EscapableHandleScope::Escape_Value(
-                &raw mut inner_scope,
+                inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
                     env,
@@ -28938,14 +28921,14 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
             );
         }
         {
-            let mut inner_scope = rt::room!(EscapableHandleScope);
+            rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
-                &raw mut inner_scope,
+                inner_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _inner_scope_2 = rt::guard(&raw mut inner_scope);
+            let _inner_scope_2 = rt::guard(inner_scope);
             let env = Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -28958,15 +28941,15 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, env);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, env);
+            let _context_scope_2 = rt::guard(context_scope);
             WithInternalIsolateMixin_091f::RunJS_Object(
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 2; }; var obj = new fun();".as_ptr(),
             );
             obj2 = EscapableHandleScope::Escape_Value(
-                &raw mut inner_scope,
+                inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
                     env,
@@ -29372,9 +29355,9 @@ pub unsafe fn ReleaseStackTraceDataTest(
     {
         // We need to invoke GC without stack, otherwise some objects may not be
         // reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMemoryReducingMajorGCs(i_isolate);
         // Finishing the sweeping makes sure the resource is disposed.
         Heap::EnsureSweepingCompleted(
@@ -29465,7 +29448,7 @@ impl TestWithPlatform_ReleaseStackTraceData_Test {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -29483,9 +29466,9 @@ impl TestWithPlatform_ReleaseStackTraceData_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             ReleaseStackTraceDataTest(
                 isolate,
                 *TestWithPlatform_ReleaseStackTraceData_Test_TestBody_source1.p(),
@@ -29811,9 +29794,9 @@ impl HeapTest_CellsInOptimizedCodeAreWeak_Test {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, local_context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, local_context);
+                let _context_scope = rt::guard(context_scope);
                 WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"bar = (function() {  function bar() {    return foo(1);  };  %PrepareFunctionForOptimization(bar);  var foo = function(x) { with (x) { return 1 + x; } };  %NeverOptimizeFunction(foo);  bar(foo);  bar(foo);  bar(foo);  %OptimizeFunctionOnNextCall(bar);  bar(foo);  return bar;})();".as_ptr());
                 let bar = Cast_JSFunction_d281(
                     Utils::OpenDirectHandle_Function_ptr(
@@ -29849,12 +29832,12 @@ impl HeapTest_CellsInOptimizedCodeAreWeak_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -30053,9 +30036,9 @@ impl HeapTest_ObjectsInOptimizedCodeAreWeak_Test {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, local_context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, local_context);
+                let _context_scope = rt::guard(context_scope);
                 WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"function bar() {  return foo(1);};%PrepareFunctionForOptimization(bar);function foo(x) { with (x) { return 1 + x; } };%NeverOptimizeFunction(foo);bar();bar();bar();%OptimizeFunctionOnNextCall(bar);bar();".as_ptr());
                 let bar = Cast_JSFunction_d281(
                     Utils::OpenDirectHandle_Function_ptr(
@@ -30091,12 +30074,12 @@ impl HeapTest_ObjectsInOptimizedCodeAreWeak_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -30273,12 +30256,12 @@ impl HeapTest_NewSpaceObjectsInOptimizedCode_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         if !Isolate::use_optimizer(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583)) {
             return;
         }
@@ -30304,9 +30287,9 @@ impl HeapTest_NewSpaceObjectsInOptimizedCode_Test {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, local_context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, local_context);
+                let _context_scope = rt::guard(context_scope);
                 WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"var foo;var bar;(function() {  function foo_func(x) { with (x) { return 1 + x; } };  %NeverOptimizeFunction(foo_func);  function bar_func() {    return foo(1);  };  %PrepareFunctionForOptimization(bar_func);  bar = bar_func;  foo = foo_func;  bar_func();  bar_func();  bar_func();  %OptimizeFunctionOnNextCall(bar_func);  bar_func();})();".as_ptr());
                 let bar = Cast_JSFunction_d281(
                     Utils::OpenDirectHandle_Function_ptr(
@@ -30481,12 +30464,12 @@ impl HeapTest_NewSpaceObjectsInOptimizedCode_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -30686,9 +30669,9 @@ impl HeapTest_ObjectsInEagerlyDeoptimizedCodeAreWeak_Test {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, local_context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, local_context);
+                let _context_scope = rt::guard(context_scope);
                 WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"function bar() {  return foo(1);};function foo(x) { with (x) { return 1 + x; } };%NeverOptimizeFunction(foo);%PrepareFunctionForOptimization(bar);bar();bar();bar();%OptimizeFunctionOnNextCall(bar);bar();".as_ptr());
                 let bar = Cast_JSFunction_d281(
                     Utils::OpenDirectHandle_Function_ptr(
@@ -30813,12 +30796,12 @@ impl HeapTest_ObjectsInEagerlyDeoptimizedCodeAreWeak_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -30996,12 +30979,12 @@ impl HeapTest_MonomorphicStaysMonomorphicAfterGC_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -31146,12 +31129,12 @@ impl HeapTest_PolymorphicStaysPolymorphicAfterGC_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -31286,12 +31269,12 @@ pub static TestWithPlatformAndHeapInternals_Regress538257_Test_VTABLE: rt::Const
 
 impl TestWithPlatformAndHeapInternals_Regress538257_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
-        rt::large!(create_params, Isolate_CreateParams);
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         // Set heap limits.
@@ -31318,7 +31301,7 @@ impl TestWithPlatformAndHeapInternals_Regress538257_Test {
             let kMaxObjects: i32 = 10000;
             let kFixedArrayLen: i32 = 512;
             let mut objects: [Handle_FixedArray; 10000] = {
-                rt::large!(v_1, [Handle_FixedArray; 10000]);
+                rt::local!(v_1, [Handle_FixedArray; 10000]);
                 rt::construct_array(v_1 as *mut Handle_FixedArray, 10000usize, |e_2| *e_2 = Handle_FixedArray::new());
                 *v_1
             };
@@ -31517,9 +31500,9 @@ impl HeapTest_Regress357137_Test {
                 }
             }
         }
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
         let result = Utils::ToLocal_Handle_Object(WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, c"var locals = '';for (var i = 0; i < 512; i++) locals += 'var v' + i + '= 42;';eval('function f() {' + locals + 'return function() { return v0; }; }');interrupt();f()()".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -31703,12 +31686,12 @@ impl HeapTest_Regress507979_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kFixedArrayLen: i32 = 10;
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _handle_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let o1 = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
@@ -31789,13 +31772,13 @@ impl HeapTest_Regress507979_Test {
                 }
             }
         }
-        let mut it = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut it, Isolate::heap(isolate), HeapObjectIterator::kFilterUnreachable);
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, HeapObjectIterator);
+        HeapObjectIterator::ctor(it, Isolate::heap(isolate), HeapObjectIterator::kFilterUnreachable);
+        let _it = rt::guard(it);
         // Replace parts of an object placed before a live object with a filler. This
         // way the filler object shares the mark bits with the following live object.
         FixedArray::RightTrim(o1.op_arrow().op_arrow().op_arrow(), isolate, kFixedArrayLen.wrapping_sub(1) as u32);
-        let mut obj = HeapObjectIterator::Next(&raw mut it);
+        let mut obj = HeapObjectIterator::Next(it);
         while !obj.is_null() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -31824,7 +31807,7 @@ impl HeapTest_Regress507979_Test {
                     }
                 }
             }
-            obj = HeapObjectIterator::Next(&raw mut it);
+            obj = HeapObjectIterator::Next(it);
         }
     }
 }
@@ -31927,12 +31910,12 @@ impl HeapTest_Regress388880_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -32187,12 +32170,12 @@ impl HeapTest_Regress3631_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -32755,12 +32738,12 @@ impl HeapTest_Regress3877_Test {
         for _ in 0..4i32 {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -33011,12 +32994,12 @@ pub unsafe fn CheckMapRetainingFor(test: *mut TestWithHeapInternalsAndContext, n
     }
     for _ in 0..n {
         TestWithHeapInternals::SimulateIncrementalMarking(test as *mut TestWithHeapInternals, true);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
     {
@@ -33063,12 +33046,12 @@ pub unsafe fn CheckMapRetainingFor(test: *mut TestWithHeapInternalsAndContext, n
         TestWithHeapInternals::SimulateIncrementalMarking(test as *mut TestWithHeapInternals, true);
         // In this test, we need to invoke GC without stack, otherwise some
         // objects may not be reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(test as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
     {
@@ -33164,12 +33147,12 @@ impl HeapTest_MapRetaining_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -33283,12 +33266,12 @@ impl HeapTest_RetainedMapsCleanup_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -33344,9 +33327,9 @@ impl HeapTest_RetainedMapsCleanup_Test {
         }
         let native_context = Cast_NativeContext_d24b(context, SourceLocation::CurrentIfDebug());
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, ctx);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, ctx);
+            let _context_scope = rt::guard(context_scope);
             let array_with_map = DirectHandle_WeakFixedArray::new_WeakFixedArray(AddRetainedMap(
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
                 native_context,
@@ -33530,19 +33513,15 @@ impl HeapTest_TrimDescriptorArrayClearsSlackDescriptors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_stress_trimming = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut no_stress_trimming,
-            &raw mut (*v8_flags.p()).stress_descriptor_array_trimming,
-            false,
-        );
-        let _no_stress_trimming = rt::guard(&raw mut no_stress_trimming);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(no_stress_trimming, FlagScope_bool);
+        FlagScope_bool::ctor(no_stress_trimming, &raw mut (*v8_flags.p()).stress_descriptor_array_trimming, false);
+        let _no_stress_trimming = rt::guard(no_stress_trimming);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,
         )));
@@ -33740,12 +33719,12 @@ impl HeapTest_TrimDescriptorArrayClearsSlackDescriptors_Test {
         // `number_of_descriptors` back to 1 without right-trimming the
         // DescriptorArray. It should clear the slack descriptor slots.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -33890,12 +33869,12 @@ impl HeapTest_TrimDescriptorArrayClearsSlackDescriptors_Test {
         // The second GC should now reclaim `getter` since the slack descriptor slot
         // was cleared.
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning_2 = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -34172,12 +34151,12 @@ impl HeapTest_NewSpaceAllocationCounter_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -34391,12 +34370,12 @@ impl HeapTest_OldSpaceAllocationCounter_Test {
         if FlagValues::always_use_string_forwarding_table.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -34669,9 +34648,9 @@ impl HeapTest_MessageObjectLeak_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
         let test: *const i8 = c"function test() {  try {    throw 'message 1';  } catch (e) {  }  check();  L: try {    throw 'message 2';  } finally {    break L;  }  check();}%PrepareFunctionForOptimization(test);test()".as_ptr();
         WithInternalIsolateMixin_091f::RunJS_Object(this as *mut WithInternalIsolateMixin_091f, test);
         let test2: *const i8 = c"%OptimizeFunctionOnNextCall(test);test()".as_ptr();
@@ -35120,19 +35099,19 @@ impl HeapTest_ScriptIterator_Test {
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         let mut script_count: i32 = 0;
         {
-            let mut it = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut it, heap, HeapObjectIterator::kNoFiltering);
-            let _it = rt::guard(&raw mut it);
-            let mut obj = HeapObjectIterator::Next(&raw mut it);
+            rt::local!(it, HeapObjectIterator);
+            HeapObjectIterator::ctor(it, heap, HeapObjectIterator::kNoFiltering);
+            let _it = rt::guard(it);
+            let mut obj = HeapObjectIterator::Next(it);
             while !obj.is_null() {
                 if IsScript_Tagged_HeapObject(obj) {
                     script_count = script_count.wrapping_add(1);
                 }
-                obj = HeapObjectIterator::Next(&raw mut it);
+                obj = HeapObjectIterator::Next(it);
             }
         }
         {
-            rt::large!(iterator, Script_Iterator_);
+            rt::local!(iterator, Script_Iterator_);
             Script_Iterator_::ctor(iterator, isolate);
             let mut script = Script_Iterator_::Next(iterator);
             while !script.base.is_null() {
@@ -35268,12 +35247,12 @@ impl HeapTest_Regress587004_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -35563,17 +35542,17 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() || (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_f9b2::i_isolate(this as *const WithIsolateScopeMixin_f9b2),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
-        let mut scope_parallel_compaction0 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_parallel_compaction0, &raw mut (*v8_flags.p()).parallel_compaction, false);
-        let ___scope_parallel_compaction0 = rt::guard(&raw mut scope_parallel_compaction0);
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+        rt::local!(scope_parallel_compaction0, FlagScope_bool);
+        FlagScope_bool::ctor(scope_parallel_compaction0, &raw mut (*v8_flags.p()).parallel_compaction, false);
+        let ___scope_parallel_compaction0 = rt::guard(scope_parallel_compaction0);
         let _scope =
             rt::scoped(HandleScope::new(WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d)));
         // Get the heap in clean state.
@@ -35630,9 +35609,9 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
             let N: u32 = 0x3EEE;
             let mut arrays = vector_Tagged_FixedArray::new();
             let _arrays = rt::guard(&raw mut arrays);
-            let mut pages = rt::room!(set_NormalPage_ptr);
-            set_NormalPage_ptr::ctor(&raw mut pages);
-            let _pages = rt::guard(&raw mut pages);
+            rt::local!(pages, set_NormalPage_ptr);
+            set_NormalPage_ptr::ctor(pages);
+            let _pages = rt::guard(pages);
             let mut array = Tagged_FixedArray::new();
             // Fill all pages with fixed arrays.
             WithHeapInternals_c6dd::SetForceOOM(this as *mut WithHeapInternals_c6dd, true);
@@ -35645,12 +35624,12 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
             .To_FixedArray(&raw mut array)
             {
                 vector_Tagged_FixedArray::push_back(&raw mut arrays, &raw const array);
-                set_NormalPage_ptr::insert(&raw mut pages, &mut NormalPage::FromHeapObject(array.base));
+                set_NormalPage_ptr::insert(pages, &mut NormalPage::FromHeapObject(array.base));
                 // Add the array in root set.
                 handle_FixedArray(array, isolate);
             }
             WithHeapInternals_c6dd::SetForceOOM(this as *mut WithHeapInternals_c6dd, false);
-            let initial_pages = set_NormalPage_ptr::size(&raw const pages);
+            let initial_pages = set_NormalPage_ptr::size(pages);
             // Expand and fill two pages with fixed array to ensure enough space both
             // the young objects and the evacuation candidate pages.
             while WithHeapInternals_c6dd::AllocateFixedArrayForTest(
@@ -35662,11 +35641,11 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
             .To_FixedArray(&raw mut array)
             {
                 vector_Tagged_FixedArray::push_back(&raw mut arrays, &raw const array);
-                set_NormalPage_ptr::insert(&raw mut pages, &mut NormalPage::FromHeapObject(array.base));
+                set_NormalPage_ptr::insert(pages, &mut NormalPage::FromHeapObject(array.base));
                 // Add the array in root set.
                 handle_FixedArray(array, isolate);
                 // Do not expand anymore.
-                if set_NormalPage_ptr::size(&raw const pages).wrapping_sub(initial_pages) == 2 {
+                if set_NormalPage_ptr::size(pages).wrapping_sub(initial_pages) == 2 {
                     WithHeapInternals_c6dd::SetForceOOM(this as *mut WithHeapInternals_c6dd, true);
                 }
             }
@@ -35870,12 +35849,12 @@ impl HeapTest_Regress598319_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // This test ensures that no white objects can cross the progress bar of large
         // objects during incremental marking. It checks this by using Shift() during
         // incremental marking.
@@ -35885,16 +35864,16 @@ impl HeapTest_Regress598319_Test {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         // The size of the array should be larger than kProgressBarScanningChunk.
         let kNumberOfObjects: u32 = 131072;
-        let mut arr = rt::room!(HeapTest_Regress598319_Test_TestBody_Arr);
+        rt::local!(arr, HeapTest_Regress598319_Test_TestBody_Arr);
         HeapTest_Regress598319_Test_TestBody_Arr::ctor(
-            &raw mut arr,
+            arr,
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             ),
             isolate,
             kNumberOfObjects,
         );
-        let _arr = rt::guard(&raw mut arr);
+        let _arr = rt::guard(arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -35902,7 +35881,7 @@ impl HeapTest_Regress598319_Test {
                 c"arr.get()->length().value()".as_ptr(),
                 c"kNumberOfObjects".as_ptr(),
                 SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-                    &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()).base.base,
+                    &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()).base.base,
                 )),
                 &raw const kNumberOfObjects,
             );
@@ -35929,7 +35908,7 @@ impl HeapTest_Regress598319_Test {
                 assertion_result: AssertionResult::new_bool_0(LargeObjectSpace::Contains(
                     Heap::lo_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
                         as *const LargeObjectSpace,
-                    HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).base,
+                    HeapTest_Regress598319_Test_TestBody_Arr::get(arr).base,
                 )),
                 expected_result: true,
             };
@@ -35961,7 +35940,7 @@ impl HeapTest_Regress598319_Test {
                 }
             }
         }
-        let page = LargePage::FromHeapObject(isolate, HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).base);
+        let page = LargePage::FromHeapObject(isolate, HeapTest_Regress598319_Test_TestBody_Arr::get(arr).base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_mutrtcvoid_LargePage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_LargePage_ptr_ref__8af5b(
@@ -36004,7 +35983,7 @@ impl HeapTest_Regress598319_Test {
                 assertion_result: AssertionResult::new_bool_0(LargeObjectSpace::Contains(
                     Heap::lo_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
                         as *const LargeObjectSpace,
-                    HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).base,
+                    HeapTest_Regress598319_Test_TestBody_Arr::get(arr).base,
                 )),
                 expected_result: true,
             };
@@ -36039,7 +36018,7 @@ impl HeapTest_Regress598319_Test {
         let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let marking_state = Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         {
-            let a_15 = HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).base;
+            let a_15 = HeapTest_Regress598319_Test_TestBody_Arr::get(arr).base;
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0((*marking_state).base.IsUnmarked(a_15)),
                 expected_result: true,
@@ -36074,11 +36053,11 @@ impl HeapTest_Regress598319_Test {
         }
         let mut i: u32 = 0;
         while i < *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()).base.base,
+            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()).base.base,
         )) {
             let arr_value = Cast_HeapObject_Object_Tagged(
                 TaggedArrayBase_FixedArray_Object::get(
-                    HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()
+                    HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()
                         as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
@@ -36203,11 +36182,11 @@ impl HeapTest_Regress598319_Test {
         // Check that we have not marked the interesting array during root scanning.
         let mut i: u32 = 0;
         while i < *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()).base.base,
+            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()).base.base,
         )) {
             let arr_value = Cast_HeapObject_Object_Tagged(
                 TaggedArrayBase_FixedArray_Object::get(
-                    HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()
+                    HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()
                         as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
@@ -36272,10 +36251,7 @@ impl HeapTest_Regress598319_Test {
                         c"static_cast<size_t>(arr.get()->Size())".as_ptr(),
                         &MarkingProgressTracker::GetCurrentChunkForTesting(progress_tracker),
                         &(HeapObject::Size(
-                            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow())
-                                .base
-                                .base
-                                .base,
+                            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()).base.base.base,
                         ) as usize),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -36307,7 +36283,7 @@ impl HeapTest_Regress598319_Test {
                         Isolate::factory(isolate),
                         DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(
                             DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
-                                HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr),
+                                HeapTest_Regress598319_Test_TestBody_Arr::get(arr),
                                 isolate,
                             ),
                         ),
@@ -36325,13 +36301,13 @@ impl HeapTest_Regress598319_Test {
                 break;
             }
         }
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             isolate,
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         MarkingBarrier::PublishAll(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         // Finish marking with bigger steps to speed up test.
         while !IncrementalMarking::IsMajorMarkingComplete(marking) {
@@ -36378,11 +36354,11 @@ impl HeapTest_Regress598319_Test {
         // progress bar, we would fail here.
         let mut i: u32 = 0;
         while i < *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()).base.base,
+            &raw const (*HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()).base.base,
         )) {
             let arr_value = Cast_HeapObject_Object_Tagged(
                 TaggedArrayBase_FixedArray_Object::get(
-                    HeapTest_Regress598319_Test_TestBody_Arr::get(&raw mut arr).op_arrow()
+                    HeapTest_Regress598319_Test_TestBody_Arr::get(arr).op_arrow()
                         as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
@@ -36589,9 +36565,9 @@ pub unsafe fn ShrinkArrayAndCheckSize(
     length: i32,
 ) -> DirectHandle_FixedArray {
     let heap = TestWithHeapInternals::heap(test as *const TestWithHeapInternals);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+    DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     // Make sure there is no garbage and the compilation cache is empty.
     for _ in 0..5i32 {
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
@@ -36754,12 +36730,12 @@ impl HeapTest_Regress609761_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -36900,12 +36876,12 @@ impl HeapTest_LiveBytes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -37048,12 +37024,12 @@ impl HeapTest_Regress615489_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -37367,14 +37343,14 @@ impl HeapTest_Regress631969_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_compaction, false);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -37540,12 +37516,12 @@ impl HeapTest_ContinuousRightTrimFixedArrayInBlackArea_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -38054,12 +38030,12 @@ impl HeapTest_RightTrimFixedArrayWithBlackAllocatedPages_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -38766,12 +38742,12 @@ impl HeapTest_YoungGenerationLargeObjectAllocationScavenge_Test {
         if (*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -39067,12 +39043,12 @@ impl HeapTest_YoungGenerationLargeObjectAllocationMarkCompact_Test {
         if (*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -39961,7 +39937,7 @@ pub static OOMCallbackTracker_oom_isolate: rt::Global<*mut Isolate> = rt::Global
 
 pub unsafe fn RunOutOfMemory() {
     FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, (OOMCallbackTracker::kHeapLimit / MB) as usize);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -39991,7 +39967,7 @@ pub unsafe fn RunOutOfMemoryIneffectiveGC() {
     // The test timeouts on some platforms with the default 95% heap size
     // threshold.
     FlagValue_f64::Set(&raw mut (*v8_flags.p()).ineffective_gc_size_threshold, 0.8);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -40058,7 +40034,7 @@ pub unsafe fn RunOutOfMemoryIneffectiveGC() {
 
 pub unsafe fn RunOutOfMemoryIneffectiveGCRunningJS() {
     FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 10);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -40660,12 +40636,12 @@ impl TestWithHeapInternals_Regress779503_Test {
             return;
         }
         let kArraySize: u32 = 2048;
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
         {
@@ -40981,18 +40957,18 @@ impl TestWithPlatform_OutOfMemorySmallObjects_Test {
             return;
         }
         let kOldGenerationLimit = (50 * MB) as usize;
-        let mut scope_max_old_space_size1 = rt::room!(FlagScope_usize);
+        rt::local!(scope_max_old_space_size1, FlagScope_usize);
         FlagScope_usize::ctor(
-            &raw mut scope_max_old_space_size1,
+            scope_max_old_space_size1,
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size1 = rt::guard(&raw mut scope_max_old_space_size1);
+        let ___scope_max_old_space_size1 = rt::guard(scope_max_old_space_size1);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -41198,18 +41174,18 @@ impl TestWithPlatform_OutOfMemoryLargeObjects_Test {
             return;
         }
         let kOldGenerationLimit = (50 * MB) as usize;
-        let mut scope_max_old_space_size2 = rt::room!(FlagScope_usize);
+        rt::local!(scope_max_old_space_size2, FlagScope_usize);
         FlagScope_usize::ctor(
-            &raw mut scope_max_old_space_size2,
+            scope_max_old_space_size2,
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size2 = rt::guard(&raw mut scope_max_old_space_size2);
+        let ___scope_max_old_space_size2 = rt::guard(scope_max_old_space_size2);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -41405,22 +41381,22 @@ impl TestWithPlatform_RestoreHeapLimit_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let kOldGenerationLimit = (50 * MB) as usize;
-        let mut scope_max_old_space_size3 = rt::room!(FlagScope_usize);
+        rt::local!(scope_max_old_space_size3, FlagScope_usize);
         FlagScope_usize::ctor(
-            &raw mut scope_max_old_space_size3,
+            scope_max_old_space_size3,
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size3 = rt::guard(&raw mut scope_max_old_space_size3);
+        let ___scope_max_old_space_size3 = rt::guard(scope_max_old_space_size3);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -41433,9 +41409,9 @@ impl TestWithPlatform_RestoreHeapLimit_Test {
             // In this test, we need to invoke GC without stack, otherwise some objects
             // may not be reclaimed because of conservative stack scanning and the heap
             // limit may be reached.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             let mut state = rt::room!(OutOfMemoryState);
             state.heap = heap;
             state.oom_triggered = false;
@@ -41754,14 +41730,14 @@ impl HeapTest_Regress8617_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
@@ -41938,12 +41914,12 @@ impl TestWithHeapInternals_MemoryReducerActivationForSmallHeaps_Test {
         if (*v8_flags.p()).memory_reducer_limit_based.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_Id(
@@ -41986,9 +41962,9 @@ impl TestWithHeapInternals_MemoryReducerActivationForSmallHeaps_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let kActivationThreshold = (1 * MB) as usize;
         let initial_capacity =
             Heap::OldGenerationCapacity(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
@@ -42132,17 +42108,17 @@ pub static TestWithHeapInternals_AllocateExternalBackingStore_Test_VTABLE: rt::C
 
 impl TestWithHeapInternals_AllocateExternalBackingStore_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
         let initial_ms_count = Heap::ms_count(heap);
         let result: *mut rt::c_void = {
-            rt::large_temp!(t_1, __Cr_function_fn_f7959);
+            rt::temp!(t_1, __Cr_function_fn_f7959);
             __Cr_function_fn_f7959::__Cr_ctor_Lambda_void_Lambda_647_8894c(
                 t_1.p(),
                 TestWithHeapInternals_AllocateExternalBackingStore_Test_TestBody_Lambda { _empty: 0 },
@@ -42272,8 +42248,8 @@ pub struct TestWithHeapInternals_AllocateExternalBackingStore_Test_TestBody_Lamb
 }
 
 pub unsafe fn DummyOptimizedCode(isolate: *mut Isolate, kind: CodeKind) -> DirectHandle_InstructionStream {
-    rt::large!(buffer, [u8; 4096]);
-    rt::large!(masm, MacroAssembler);
+    rt::local!(buffer, [u8; 4096]);
+    rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor(
         masm,
         isolate,
@@ -42296,17 +42272,17 @@ pub unsafe fn DummyOptimizedCode(isolate: *mut Isolate, kind: CodeKind) -> Direc
     );
     MacroAssembler::Drop_(masm, 2);
     Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-    let mut builder = rt::room!(Factory_CodeBuilder);
-    Factory_CodeBuilder::ctor(&raw mut builder, isolate, &raw const desc, kind);
+    rt::local!(builder, Factory_CodeBuilder);
+    Factory_CodeBuilder::ctor(builder, isolate, &raw const desc, kind);
     Factory_CodeBuilder::set_empty_source_position_table(Factory_CodeBuilder::set_self_reference(
-        &raw mut builder,
+        builder,
         Handle_Object::new_HeapObject(MacroAssemblerBase::CodeObject(masm as *const MacroAssemblerBase)),
     ));
     if CodeKindUsesDeoptimizationData(kind) {
-        Factory_CodeBuilder::set_deoptimization_data(&raw mut builder, DeoptimizationData::Empty(isolate));
+        Factory_CodeBuilder::set_deoptimization_data(builder, DeoptimizationData::Empty(isolate));
     }
     let code = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
-        Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut builder).op_arrow().op_arrow()),
+        Code::instruction_stream(Factory_CodeBuilder::Build(builder).op_arrow().op_arrow()),
         isolate,
     );
     {
@@ -42695,12 +42671,12 @@ pub static TestWithHeapInternals_Regress9701_Test_VTABLE: rt::Const<(
 
 impl TestWithHeapInternals_Regress9701_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
@@ -42719,9 +42695,9 @@ impl TestWithHeapInternals_Regress9701_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Start with an empty new space.
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
         let mark_sweep_count_before = Heap::ms_count(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
@@ -42864,7 +42840,7 @@ pub static TestWithPlatform_HugeHeapLimit_Test_VTABLE: rt::Const<(
 impl TestWithPlatform_HugeHeapLimit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kMemoryGB: usize = 16;
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -43032,15 +43008,15 @@ pub static TestWithPlatform_HeapLimit_Test_VTABLE: rt::Const<(rt::VTable<TestWit
 impl TestWithPlatform_HeapLimit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kMemoryGB: usize = 16;
-        let mut scope_high_end_android_physical_memory_threshold4 = rt::room!(FlagScope_u32);
+        rt::local!(scope_high_end_android_physical_memory_threshold4, FlagScope_u32);
         FlagScope_u32::ctor(
-            &raw mut scope_high_end_android_physical_memory_threshold4,
+            scope_high_end_android_physical_memory_threshold4,
             &raw mut (*v8_flags.p()).high_end_android_physical_memory_threshold,
             kMemoryGB as u32,
         );
         let ___scope_high_end_android_physical_memory_threshold4 =
-            rt::guard(&raw mut scope_high_end_android_physical_memory_threshold4);
-        rt::large!(create_params, Isolate_CreateParams);
+            rt::guard(scope_high_end_android_physical_memory_threshold4);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -43326,12 +43302,12 @@ pub static TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_VTABLE: rt:
 
 impl TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let local_heap = Isolate::main_thread_local_heap(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,
         ));
@@ -43886,12 +43862,12 @@ pub static TestWithPlatform_CodeLargeObjectSpace64k_Test_VTABLE: rt::Const<(
 
 impl TestWithPlatform_CodeLargeObjectSpace64k_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_v8_os_page_size5 = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut scope_v8_os_page_size5, &raw mut (*v8_flags.p()).v8_os_page_size, 64);
-        let ___scope_v8_os_page_size5 = rt::guard(&raw mut scope_v8_os_page_size5);
+        rt::local!(scope_v8_os_page_size5, FlagScope_i32);
+        FlagScope_i32::ctor(scope_v8_os_page_size5, &raw mut (*v8_flags.p()).v8_os_page_size, 64);
+        let ___scope_v8_os_page_size5 = rt::guard(scope_v8_os_page_size5);
         // Initialize the isolate manually to make sure --v8-os-page-size is taken
         // into account.
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -45240,12 +45216,12 @@ impl HeapTest_LongTaskStatsFullAtomic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
@@ -45442,12 +45418,12 @@ impl HeapTest_LongTaskStatsFullIncremental_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
@@ -45645,12 +45621,12 @@ impl HeapTest_LongTaskStatsYoung_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
@@ -46101,14 +46077,14 @@ impl HeapTest_StressJS_Test {
         ));
         SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
         let function: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 info,
                 DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         rt::check!(
             !SharedFunctionInfo::construct_as_builtin(
@@ -46275,18 +46251,18 @@ impl HeapTest_ClearLeftTrimmedSlotPreservesCageBase_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_css = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_css,
+            no_css,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_css = rt::guard(&raw mut no_css);
+        let _no_css = rt::guard(no_css);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
             this as *const WithIsolateScopeMixin_0583,
         )));
@@ -46471,19 +46447,19 @@ impl HeapTest_ScavengerShortcutFlatConsToThinString_Test {
         if FlagValues::single_generation.to_bool() || (*v8_flags.p()).gc_global.to_bool() {
             return;
         }
-        let mut scope_shortcut_strings_with_stack6 = rt::room!(FlagScope_bool);
+        rt::local!(scope_shortcut_strings_with_stack6, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut scope_shortcut_strings_with_stack6,
+            scope_shortcut_strings_with_stack6,
             &raw mut (*v8_flags.p()).shortcut_strings_with_stack,
             true,
         );
-        let ___scope_shortcut_strings_with_stack6 = rt::guard(&raw mut scope_shortcut_strings_with_stack6);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        let ___scope_shortcut_strings_with_stack6 = rt::guard(scope_shortcut_strings_with_stack6);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
@@ -46859,12 +46835,12 @@ impl HeapTest_ScavengerShortcutFlatConsToThinString_Test {
             );
         }
         {
-            let mut no_css = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css,
+                no_css,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_css = rt::guard(&raw mut no_css);
+            let _no_css = rt::guard(no_css);
             TestWithHeapInternals::InvokeAtomicMinorGC(this as *mut TestWithHeapInternals);
         }
         {

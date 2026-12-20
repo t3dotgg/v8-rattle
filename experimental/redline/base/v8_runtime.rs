@@ -48,7 +48,7 @@ pub static g_initialized: rt::Global<bool> = rt::Global::new(false);
 pub static g_init_mutex: rt::Global<mutex> = rt::Global::zeroed();
 
 pub unsafe fn ExecutablePath(ret: *mut string) {
-    rt::large!(buffer, [i8; 4096]);
+    rt::local!(buffer, [i8; 4096]);
     let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, size_of::<[i8; 4096]>() - 1);
     if n <= 0 {
         string::ctor_0(ret, c"redline".as_ptr(), rt::zeroed!(allocator_i8));
@@ -63,42 +63,42 @@ pub unsafe fn ToStdString(ret: *mut string, isolate: *mut Isolate, value: Local_
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
         return;
     }
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, isolate, value);
-    let _utf8 = rt::guard(&raw mut utf8);
-    if String__Utf8Value::op_deref(&raw mut utf8).is_null() {
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, isolate, value);
+    let _utf8 = rt::guard(utf8);
+    if String__Utf8Value::op_deref(utf8).is_null() {
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
     } else {
         string::ctor_i8_ptr(
             ret,
-            String__Utf8Value::op_deref(&raw mut utf8),
-            String__Utf8Value::length(&raw const utf8),
+            String__Utf8Value::op_deref(utf8),
+            String__Utf8Value::length(utf8),
             rt::zeroed!(allocator_i8),
         );
     }
 }
 
 pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
-    let mut lock = rt::room!(scoped_lock_mutex);
-    scoped_lock_mutex::ctor(&raw mut lock, g_init_mutex.p());
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, scoped_lock_mutex);
+    scoped_lock_mutex::ctor(lock, g_init_mutex.p());
+    let _lock = rt::guard(lock);
     if *g_initialized.p() {
         return true;
     }
-    let mut exe = rt::room!(string);
-    ExecutablePath(&raw mut exe);
-    let _exe = rt::guard(&raw mut exe);
+    rt::local!(exe, string);
+    ExecutablePath(exe);
+    let _exe = rt::guard(exe);
     // ICU data and the startup snapshot live next to the executable (as for
     // d8). Failing to find ICU is not fatal for parsing.
-    if !V8::InitializeICUDefaultLocation(string::c_str(&raw const exe), std::ptr::null::<i8>()) {
+    if !V8::InitializeICUDefaultLocation(string::c_str(exe), std::ptr::null::<i8>()) {
         Log(
             log_level::kVerbose,
             *kLog.p(),
             c"ICU data not found next to %s; continuing without it".as_ptr(),
-            rt::va!(string::c_str(&raw const exe)),
+            rt::va!(string::c_str(exe)),
         );
     }
-    V8::InitializeExternalStartupData(string::c_str(&raw const exe));
+    V8::InitializeExternalStartupData(string::c_str(exe));
     if !string::empty(flags) {
         V8::SetFlagsFromString(string::c_str(flags));
     }
@@ -164,7 +164,7 @@ impl SyntaxChecker {
             &raw mut (*(*this).impl_.op_arrow()).allocator,
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
-        rt::large!(params, Isolate_CreateParams);
+        rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
         (*params).array_buffer_allocator = (*(*this).impl_.op_arrow()).allocator.get();
@@ -217,13 +217,13 @@ impl SyntaxChecker {
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = PersistentBase_Context::Get(&raw const (*(*this).impl_.op_arrow()).context.base, isolate);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
-        TryCatch::SetVerbose(&raw mut try_catch, false);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
+        TryCatch::SetVerbose(try_catch, false);
         let mut text = Local_String_::new();
         if !MaybeLocal_String_::ToLocal_String_(
             &String_::NewFromUtf8(
@@ -239,9 +239,9 @@ impl SyntaxChecker {
             }
             return false;
         }
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(String_::NewFromUtf8Literal_24(
                 isolate,
                 c"redline-syntax-check.js".as_ptr() as *const [i8; 24],
@@ -259,7 +259,7 @@ impl SyntaxChecker {
         );
         let mut compiler_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             text,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -282,15 +282,15 @@ impl SyntaxChecker {
             return true;
         }
         if !message.is_null() {
-            let mut text_message = rt::room!(string);
-            string::ctor_0(&raw mut text_message, c"SyntaxError".as_ptr(), rt::zeroed!(allocator_i8));
-            let _text_message = rt::guard(&raw mut text_message);
-            if TryCatch::HasCaught(&raw const try_catch) {
-                let v8_message = TryCatch::Message(&raw const try_catch);
+            rt::local!(text_message, string);
+            string::ctor_0(text_message, c"SyntaxError".as_ptr(), rt::zeroed!(allocator_i8));
+            let _text_message = rt::guard(text_message);
+            if TryCatch::HasCaught(try_catch) {
+                let v8_message = TryCatch::Message(try_catch);
                 {
                     rt::temp!(t_2, string);
-                    ToStdString(t_2.p(), isolate, TryCatch::Exception(&raw const try_catch));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut text_message, t_2.live())
+                    ToStdString(t_2.p(), isolate, TryCatch::Exception(try_catch));
+                    string::__Cr_op_assign_string_ref_7549b(text_message, t_2.live())
                 };
                 if !v8_message.base.base.IsEmpty() {
                     let line: i32 =
@@ -304,13 +304,13 @@ impl SyntaxChecker {
                         StringPrintf(
                             t_3.p(),
                             c"%d:%d: %s".as_ptr(),
-                            rt::va!(line, column, string::c_str(&raw const text_message)),
+                            rt::va!(line, column, string::c_str(text_message)),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut text_message, t_3.live())
+                        string::__Cr_op_assign_string_ref_7549b(text_message, t_3.live())
                     };
                 }
             }
-            string::__Cr_op_assign_string_ref_d0e05(message, &raw const text_message);
+            string::__Cr_op_assign_string_ref_d0e05(message, text_message);
         }
         false
     }

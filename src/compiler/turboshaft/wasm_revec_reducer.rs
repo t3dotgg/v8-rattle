@@ -328,7 +328,7 @@ pub unsafe fn IsExtensionOp(op: *const Operation) -> bool {
 }
 
 pub unsafe fn GetSimdOpcodeName(ret: *mut string, op: *const Operation) {
-    rt::large!(oss, ostringstream);
+    rt::local!(oss, ostringstream);
     ostringstream::ctor(oss);
     let _oss = rt::guard(oss);
     op_shl_char_traits_i8_i8_ptr(oss as *mut ostream, OpcodeName((*op).opcode));
@@ -1537,8 +1537,8 @@ impl SLPTree {
         shuffle0: *const u8,
         shuffle1: *const u8,
     ) -> *mut ShufflePackNode {
-        rt::large!(shuffle_copy0, [u8; 16]);
-        rt::large!(shuffle_copy1, [u8; 16]);
+        rt::local!(shuffle_copy0, [u8; 16]);
+        rt::local!(shuffle_copy1, [u8; 16]);
         let op_idx0 = V_Simd128::new_OpIndex((*node_group).op_index(0));
         let op_idx1 = V_Simd128::new_OpIndex((*node_group).op_index(1));
         let op0: *const Simd128ShuffleOp = Operation::Cast_Simd128ShuffleOp(Graph::Get((*this).graph_, op_idx0.base));
@@ -1691,7 +1691,7 @@ impl SLPTree {
         let op_idx1: OpIndex = (*node_group).op_index(1);
         let op0: *const Simd128ShuffleOp = Operation::Cast_Simd128ShuffleOp(Graph::Get((*this).graph_, op_idx0));
         let op1: *const Simd128ShuffleOp = Operation::Cast_Simd128ShuffleOp(Graph::Get((*this).graph_, op_idx1));
-        rt::large!(shuffle8x32, [u8; 32]);
+        rt::local!(shuffle8x32, [u8; 32]);
         if Simd128ShuffleOp::left(op0).base.op_eq(Simd128ShuffleOp::right(op0).base)
             && Simd128ShuffleOp::left(op1).base.op_eq(Simd128ShuffleOp::right(op1).base)
         {
@@ -1702,7 +1702,7 @@ impl SLPTree {
                     16i32.wrapping_add(*shuffle1.offset(i as isize) as i32 % 16) as u8;
             }
             {
-                rt::large!(shuffle32x8, [u8; 8]);
+                rt::local!(shuffle32x8, [u8; 8]);
                 if SimdShuffle::TryMatch32x8Shuffle(shuffle8x32 as *const u8, shuffle32x8 as *mut u8) {
                     let mut control: u8 = 0;
                     if SimdShuffle::TryMatchVpshufd(shuffle32x8 as *const u8, &raw mut control) {
@@ -1750,7 +1750,7 @@ impl SLPTree {
                 return pnode;
             } else {
                 {
-                    rt::large!(shuffle32x8, [u8; 8]);
+                    rt::local!(shuffle32x8, [u8; 8]);
                     if SimdShuffle::TryMatch32x8Shuffle(shuffle8x32 as *const u8, shuffle32x8 as *mut u8) {
                         let mut control: u8 = 0;
                         if SimdShuffle::TryMatchShufps256(shuffle32x8 as *const u8, &raw mut control) {
@@ -3358,9 +3358,9 @@ impl WasmRevecAnalyzer {
     }
 
     pub unsafe fn ProcessBlock(this: *mut Self, block: *const Block) {
-        let mut simd128_stores = rt::room!(StoreInfoSet);
-        StoreInfoSet::ctor(&raw mut simd128_stores, (*this).phase_zone_);
-        let _simd128_stores = rt::guard(&raw mut simd128_stores);
+        rt::local!(simd128_stores, StoreInfoSet);
+        StoreInfoSet::ctor(simd128_stores, (*this).phase_zone_);
+        let _simd128_stores = rt::guard(simd128_stores);
         let range_1 = Reversed_96f3(&Graph::operations((*this).graph_, block));
         let mut begin_1 = iterator_range_94fc::begin(&raw const range_1);
         let end_1 = iterator_range_94fc::end(&raw const range_1);
@@ -3374,7 +3374,7 @@ impl WasmRevecAnalyzer {
                 if op_eq((*store_op).stored_rep, MemoryRepresentation::Simd128()) {
                     let info = StoreLoadInfo_StoreOp::new((*this).graph_, store_op);
                     if StoreLoadInfo_StoreOp::is_valid(&raw const info) {
-                        set_9a49::insert(&raw mut simd128_stores.base, &raw const info);
+                        set_9a49::insert(simd128_stores as *mut set_9a49, &raw const info);
                     }
                 }
             }
@@ -3397,9 +3397,9 @@ impl WasmRevecAnalyzer {
             }
             reverse_iterator_21fe::op_inc(&raw mut begin_1);
         }
-        if set_9a49::size(&raw const simd128_stores.base) >= 2 {
-            let mut it = next_d044(set_9a49::cbegin(&raw const simd128_stores.base), 1);
-            let end = set_9a49::cend(&raw const simd128_stores.base);
+        if set_9a49::size(simd128_stores as *const set_9a49) >= 2 {
+            let mut it = next_d044(set_9a49::cbegin(simd128_stores as *const set_9a49), 1);
+            let end = set_9a49::cend(simd128_stores as *const set_9a49);
             while op_ne___tree_const_iterator_3e30_ref(it, end) {
                 let info0: *const StoreLoadInfo_StoreOp = __tree_const_iterator_3e30::op_deref(&prev_2cf7(it));
                 let info1: *const StoreLoadInfo_StoreOp = __tree_const_iterator_3e30::op_deref(&raw const it);
@@ -3484,7 +3484,7 @@ impl WasmRevecAnalyzer {
             ZoneVector_pair_OpIndex_OpIndex::end(&raw mut all_seeds),
         ) {
             let roots = NodeGroup::new(pair.first, pair.second);
-            rt::large!(slp_tree, SLPTree);
+            rt::local!(slp_tree, SLPTree);
             SLPTree::ctor(slp_tree, (*this).graph_, this, (*this).phase_zone_);
             let _slp_tree = rt::guard(slp_tree);
             let root = SLPTree::BuildTree(slp_tree, &raw const roots);
@@ -4398,7 +4398,7 @@ impl WasmRevecReducer_77c2 {
                 Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                 inputs.op_index(1),
             ));
-            rt::large!(value, [u8; 32]);
+            rt::local!(value, [u8; 32]);
             rt::memcpy_inline(
                 value as *mut rt::c_void,
                 array_u8_16::data_const(&raw const (*op0).value) as *const rt::c_void,

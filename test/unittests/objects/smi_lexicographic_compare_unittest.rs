@@ -40,23 +40,23 @@ pub unsafe fn AddSigned(smis: *mut set_Tagged_Smi, x: isize) {
 
 // Uses std::lexicographical_compare twice to convert the result to -1, 0 or 1.
 pub unsafe fn ExpectedCompareResult(a: Tagged_Smi, b: Tagged_Smi) -> i32 {
-    let mut str_a = rt::room!(string);
-    to_string_i32(&raw mut str_a, a.value());
-    let _str_a = rt::guard(&raw mut str_a);
-    let mut str_b = rt::room!(string);
-    to_string_i32(&raw mut str_b, b.value());
-    let _str_b = rt::guard(&raw mut str_b);
+    rt::local!(str_a, string);
+    to_string_i32(str_a, a.value());
+    let _str_a = rt::guard(str_a);
+    rt::local!(str_b, string);
+    to_string_i32(str_b, b.value());
+    let _str_b = rt::guard(str_b);
     let expected_a_lt_b = lexicographical_compare_5cce(
-        string::begin(&raw mut str_a),
-        string::end(&raw mut str_a),
-        string::begin(&raw mut str_b),
-        string::end(&raw mut str_b),
+        string::begin(str_a),
+        string::end(str_a),
+        string::begin(str_b),
+        string::end(str_b),
     );
     let expected_b_lt_a = lexicographical_compare_5cce(
-        string::begin(&raw mut str_b),
-        string::end(&raw mut str_b),
-        string::begin(&raw mut str_a),
-        string::end(&raw mut str_a),
+        string::begin(str_b),
+        string::end(str_b),
+        string::begin(str_a),
+        string::end(str_a),
     );
     if !expected_a_lt_b && !expected_b_lt_a {
         0
@@ -123,16 +123,16 @@ impl SmiLexicographicCompareTest_TestSmiLexicographicCompare_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut smis = rt::room!(set_Tagged_Smi);
-        set_Tagged_Smi::ctor(&raw mut smis);
-        let _smis = rt::guard(&raw mut smis);
+        rt::local!(smis, set_Tagged_Smi);
+        set_Tagged_Smi::ctor(smis);
+        let _smis = rt::guard(smis);
         let mut xb: isize = 1;
         while xb <= Smi::kMaxValue as isize {
             let mut xf: isize = 0;
             while xf <= 9 {
                 let mut xo: isize = -1;
                 while xo <= 1 {
-                    AddSigned(&raw mut smis, xb.wrapping_mul(xf).wrapping_add(xo));
+                    AddSigned(smis, xb.wrapping_mul(xf).wrapping_add(xo));
                     xo = xo.wrapping_add(1);
                 }
                 xf = xf.wrapping_add(1);
@@ -143,17 +143,17 @@ impl SmiLexicographicCompareTest_TestSmiLexicographicCompare_Test {
         while yb <= Smi::kMaxValue as isize {
             let mut yo: isize = -2;
             while yo <= 2 {
-                AddSigned(&raw mut smis, yb.wrapping_add(yo));
+                AddSigned(smis, yb.wrapping_add(yo));
                 yo = yo.wrapping_add(1);
             }
             yb = yb.wrapping_mul(2);
         }
-        let mut begin_1 = set_Tagged_Smi::begin(&raw mut smis);
-        let end_1 = set_Tagged_Smi::end(&raw mut smis);
+        let mut begin_1 = set_Tagged_Smi::begin(smis);
+        let end_1 = set_Tagged_Smi::end(smis);
         while op_ne___tree_const_iterator_Tagged_Smi_9902_ref(begin_1, end_1) {
             let a = *__tree_const_iterator_Tagged_Smi_9902::op_deref(&raw const begin_1);
-            let mut begin_2 = set_Tagged_Smi::begin(&raw mut smis);
-            let end_2 = set_Tagged_Smi::end(&raw mut smis);
+            let mut begin_2 = set_Tagged_Smi::begin(smis);
+            let end_2 = set_Tagged_Smi::end(smis);
             while op_ne___tree_const_iterator_Tagged_Smi_9902_ref(begin_2, end_2) {
                 let b = *__tree_const_iterator_Tagged_Smi_9902::op_deref(&raw const begin_2);
                 rt::check!(

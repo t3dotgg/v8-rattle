@@ -5825,7 +5825,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_AllocationSite(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_AllocationSite {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -5875,7 +5875,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_ArrayBoilerplateDescription {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -5919,7 +5919,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Boolean(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Boolean {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -5965,7 +5965,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_BytecodeArray(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_BytecodeArray {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6012,7 +6012,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_DataHandler(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_DataHandler {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6062,7 +6062,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_EphemeronHashTable {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6108,7 +6108,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_FeedbackCell(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_FeedbackCell {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6154,7 +6154,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_FeedbackVector(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_FeedbackVector {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6200,7 +6200,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_FixedArray(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_FixedArray {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6246,7 +6246,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_FixedArrayBase(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_FixedArrayBase {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6292,7 +6292,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_HeapObject(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_HeapObject {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6338,7 +6338,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSArray(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSArray {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6388,7 +6388,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSAsyncFunctionObject {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6438,7 +6438,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSAsyncGeneratorObject {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6484,7 +6484,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSFunction(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSFunction {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6534,7 +6534,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSGeneratorObject {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6580,7 +6580,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSMapIterator(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSMapIterator {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6626,7 +6626,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSObject(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSObject {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6676,7 +6676,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSPrimitiveWrapper {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6722,7 +6722,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSPromise(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSPromise {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6768,7 +6768,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSProxy(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSProxy {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6814,7 +6814,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSReceiver(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSReceiver {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6860,7 +6860,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSRegExp(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSRegExp {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6910,7 +6910,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSWeakCollection {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -6960,7 +6960,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_JSWrappedFunction {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7006,7 +7006,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Map(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Map {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7052,7 +7052,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Microtask(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Microtask {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7098,7 +7098,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Name(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Name {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7144,7 +7144,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_NativeContext(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_NativeContext {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7190,7 +7190,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Object(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Object {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7240,7 +7240,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_ObjectBoilerplateDescription {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7284,7 +7284,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_OrderedHashMap(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_OrderedHashMap {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7330,7 +7330,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_OrderedHashSet(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_OrderedHashSet {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7376,7 +7376,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_RegExpMatchInfo(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_RegExpMatchInfo {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7426,7 +7426,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_SharedFunctionInfo {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7472,7 +7472,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Smi(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Smi {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7519,7 +7519,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_String_(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_String_ {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7565,7 +7565,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Symbol(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Symbol {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7611,7 +7611,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_TaggedIndex(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_TaggedIndex {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7661,7 +7661,7 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode_Union_FeedbackVector_Undefined {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7705,7 +7705,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSAnyNotSmi(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSAnyNotSmi {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7751,7 +7751,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_JSAny(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_JSAny {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7797,7 +7797,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn Parameter_Number(this: *mut Self, value: i32, loc: SourceLocation) -> TNode_Number {
-        rt::large!(message, stringstream);
+        rt::local!(message, stringstream);
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
@@ -7931,7 +7931,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -7968,7 +7968,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -8007,7 +8007,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -8044,7 +8044,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -8083,7 +8083,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {
@@ -8122,7 +8122,7 @@ impl CodeAssembler {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
-        rt::large!(s, ostringstream);
+        rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         {

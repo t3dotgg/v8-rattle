@@ -150,14 +150,9 @@ impl PendingCompilationErrorHandler_MessageDetails {
     }
 
     pub unsafe fn GetLocation(this: *const Self, script: Handle_Script) -> MessageLocation {
-        let mut v_1 = rt::room!(MessageLocation);
-        MessageLocation::ctor_Handle_Script_i32_i32(
-            &raw mut v_1,
-            script,
-            (*this).start_position_,
-            (*this).end_position_,
-        );
-        v_1
+        rt::local!(v_1, MessageLocation);
+        MessageLocation::ctor_Handle_Script_i32_i32(v_1, script, (*this).start_position_, (*this).end_position_);
+        *v_1
     }
 }
 
@@ -223,16 +218,9 @@ impl PendingCompilationErrorHandler {
         }
         (*this).has_pending_error_ = true;
         {
-            let mut t_1 = rt::room!(PendingCompilationErrorHandler_MessageDetails);
-            PendingCompilationErrorHandler_MessageDetails::ctor(
-                &raw mut t_1,
-                start_position,
-                end_position,
-                message,
-                arg0,
-                arg1,
-            );
-            (*this).error_details_ = t_1;
+            rt::local!(t_1, PendingCompilationErrorHandler_MessageDetails);
+            PendingCompilationErrorHandler_MessageDetails::ctor(t_1, start_position, end_position, message, arg0, arg1);
+            (*this).error_details_ = *t_1;
         }
     }
 
@@ -253,9 +241,9 @@ impl PendingCompilationErrorHandler {
         }
         (*this).has_pending_error_ = true;
         {
-            let mut t_1 = rt::room!(PendingCompilationErrorHandler_MessageDetails);
+            rt::local!(t_1, PendingCompilationErrorHandler_MessageDetails);
             PendingCompilationErrorHandler_MessageDetails::ctor_AstRawString_ptr(
-                &raw mut t_1,
+                t_1,
                 start_position,
                 end_position,
                 message,
@@ -263,7 +251,7 @@ impl PendingCompilationErrorHandler {
                 arg1,
                 arg2,
             );
-            (*this).error_details_ = t_1;
+            (*this).error_details_ = *t_1;
         }
     }
 

@@ -54,9 +54,9 @@ impl KytheData {
             return (*it.op_arrow()).second;
         }
         // Register this constant.
-        let mut pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut pos, &raw const (*Value::name(constant)).base.pos);
-        let _pos = rt::guard(&raw mut pos);
+        rt::local!(pos, KythePosition);
+        MakeKythePosition(pos, &raw const (*Value::name(constant)).base.pos);
+        let _pos = rt::guard(pos);
         let constant_id: usize = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, KythePosition);
@@ -68,7 +68,7 @@ impl KytheData {
                     t_1.live()
                 },
                 {
-                    KythePosition::ctor_KythePosition_ref(t_2.p(), &raw const pos);
+                    KythePosition::ctor_KythePosition_ref(t_2.p(), pos);
                     t_2.live()
                 },
             )
@@ -84,9 +84,9 @@ impl KytheData {
     pub unsafe fn AddConstantUse(use_position: SourcePosition, constant: *const Value) {
         let that = ContextualVariable_KytheData_KytheData::Get();
         let constant_id = Self::AddConstantDefinition(constant);
-        let mut use_pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut use_pos, &raw const use_position);
-        let _use_pos = rt::guard(&raw mut use_pos);
+        rt::local!(use_pos, KythePosition);
+        MakeKythePosition(use_pos, &raw const use_position);
+        let _use_pos = rt::guard(use_pos);
         {
             rt::temp!(t_1, KythePosition);
             ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddUse)(
@@ -94,7 +94,7 @@ impl KytheData {
                 kythe_consumer_kind::Constant,
                 constant_id,
                 {
-                    KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const use_pos);
+                    KythePosition::ctor_KythePosition_ref(t_1.p(), use_pos);
                     t_1.live()
                 },
             );
@@ -149,9 +149,9 @@ impl KytheData {
         if call_position.source.IsValid() {
             let caller_id = Self::AddFunctionDefinition(caller);
             let callee_id = Self::AddFunctionDefinition(callee);
-            let mut call_pos = rt::room!(KythePosition);
-            MakeKythePosition(&raw mut call_pos, &raw const call_position);
-            let _call_pos = rt::guard(&raw mut call_pos);
+            rt::local!(call_pos, KythePosition);
+            MakeKythePosition(call_pos, &raw const call_position);
+            let _call_pos = rt::guard(call_pos);
             {
                 rt::temp!(t_1, KythePosition);
                 ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddCall)(
@@ -159,7 +159,7 @@ impl KytheData {
                     kythe_consumer_kind::Function,
                     caller_id,
                     {
-                        KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const call_pos);
+                        KythePosition::ctor_KythePosition_ref(t_1.p(), call_pos);
                         t_1.live()
                     },
                     callee_id,
@@ -180,9 +180,9 @@ impl KytheData {
             return (*it.op_arrow()).second;
         }
         // Register this field.
-        let mut pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut pos, &raw const (*field).pos);
-        let _pos = rt::guard(&raw mut pos);
+        rt::local!(pos, KythePosition);
+        MakeKythePosition(pos, &raw const (*field).pos);
+        let _pos = rt::guard(pos);
         let field_id: usize = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, KythePosition);
@@ -194,7 +194,7 @@ impl KytheData {
                     t_1.live()
                 },
                 {
-                    KythePosition::ctor_KythePosition_ref(t_2.p(), &raw const pos);
+                    KythePosition::ctor_KythePosition_ref(t_2.p(), pos);
                     t_2.live()
                 },
             )
@@ -210,9 +210,9 @@ impl KytheData {
     pub unsafe fn AddClassFieldUse(use_position: SourcePosition, field: *const Field) {
         let that = ContextualVariable_KytheData_KytheData::Get();
         let field_id = Self::AddClassFieldDefinition(field);
-        let mut use_pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut use_pos, &raw const use_position);
-        let _use_pos = rt::guard(&raw mut use_pos);
+        rt::local!(use_pos, KythePosition);
+        MakeKythePosition(use_pos, &raw const use_position);
+        let _use_pos = rt::guard(use_pos);
         {
             rt::temp!(t_1, KythePosition);
             ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddUse)(
@@ -220,7 +220,7 @@ impl KytheData {
                 kythe_consumer_kind::ClassField,
                 field_id,
                 {
-                    KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const use_pos);
+                    KythePosition::ctor_KythePosition_ref(t_1.p(), use_pos);
                     t_1.live()
                 },
             );
@@ -294,9 +294,9 @@ impl KytheData {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
         let that = ContextualVariable_KytheData_KytheData::Get();
         let binding_id = Self::AddBindingDefinition_Binding_LocalValue_ptr(binding);
-        let mut use_pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut use_pos, &raw const use_position);
-        let _use_pos = rt::guard(&raw mut use_pos);
+        rt::local!(use_pos, KythePosition);
+        MakeKythePosition(use_pos, &raw const use_position);
+        let _use_pos = rt::guard(use_pos);
         {
             rt::temp!(t_1, KythePosition);
             ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddUse)(
@@ -304,7 +304,7 @@ impl KytheData {
                 kythe_consumer_kind::Variable,
                 binding_id,
                 {
-                    KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const use_pos);
+                    KythePosition::ctor_KythePosition_ref(t_1.p(), use_pos);
                     t_1.live()
                 },
             );
@@ -315,9 +315,9 @@ impl KytheData {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
         let that = ContextualVariable_KytheData_KytheData::Get();
         let binding_id = Self::AddBindingDefinition(binding);
-        let mut use_pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut use_pos, &raw const use_position);
-        let _use_pos = rt::guard(&raw mut use_pos);
+        rt::local!(use_pos, KythePosition);
+        MakeKythePosition(use_pos, &raw const use_position);
+        let _use_pos = rt::guard(use_pos);
         {
             rt::temp!(t_1, KythePosition);
             ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddUse)(
@@ -325,7 +325,7 @@ impl KytheData {
                 kythe_consumer_kind::Variable,
                 binding_id,
                 {
-                    KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const use_pos);
+                    KythePosition::ctor_KythePosition_ref(t_1.p(), use_pos);
                     t_1.live()
                 },
             );
@@ -345,9 +345,9 @@ impl KytheData {
             return (*it.op_arrow()).second;
         }
         // Register this type.
-        let mut pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut pos, &Declarable::IdentifierPosition(type_decl));
-        let _pos = rt::guard(&raw mut pos);
+        rt::local!(pos, KythePosition);
+        MakeKythePosition(pos, &Declarable::IdentifierPosition(type_decl));
+        let _pos = rt::guard(pos);
         let type_id: usize = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, KythePosition);
@@ -363,7 +363,7 @@ impl KytheData {
                     t_1.live()
                 },
                 {
-                    KythePosition::ctor_KythePosition_ref(t_2.p(), &raw const pos);
+                    KythePosition::ctor_KythePosition_ref(t_2.p(), pos);
                     t_2.live()
                 },
             )
@@ -380,9 +380,9 @@ impl KytheData {
         rt::check!(!type_decl.is_null(), V8_Fatal, c"type_decl");
         let that = ContextualVariable_KytheData_KytheData::Get();
         let type_id = Self::AddTypeDefinition(type_decl);
-        let mut use_pos = rt::room!(KythePosition);
-        MakeKythePosition(&raw mut use_pos, &raw const use_position);
-        let _use_pos = rt::guard(&raw mut use_pos);
+        rt::local!(use_pos, KythePosition);
+        MakeKythePosition(use_pos, &raw const use_position);
+        let _use_pos = rt::guard(use_pos);
         {
             rt::temp!(t_1, KythePosition);
             ((**((*that).consumer_ as *const *const KytheConsumer_vtable)).AddUse)(
@@ -390,7 +390,7 @@ impl KytheData {
                 kythe_consumer_kind::Type,
                 type_id,
                 {
-                    KythePosition::ctor_KythePosition_ref(t_1.p(), &raw const use_pos);
+                    KythePosition::ctor_KythePosition_ref(t_1.p(), use_pos);
                     t_1.live()
                 },
             );

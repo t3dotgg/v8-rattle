@@ -34,7 +34,7 @@ pub unsafe fn ErrorPrefixFor(ret: *mut string, kind: TorqueMessage_Kind) {
 }
 
 pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
-    rt::large!(options, TorqueCompilerOptions);
+    rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
     (*options).collect_language_server_data = false;
@@ -45,13 +45,13 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     while i < argc {
         {
             // Check for options
-            let mut argument = rt::room!(string);
-            string::ctor_0(&raw mut argument, *argv.offset(i as isize), rt::zeroed!(allocator_i8));
-            let _argument = rt::guard(&raw mut argument);
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-o".as_ptr()) {
+            rt::local!(argument, string);
+            string::ctor_0(argument, *argv.offset(i as isize), rt::zeroed!(allocator_i8));
+            let _argument = rt::guard(argument);
+            if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-o".as_ptr()) {
                 i = i.wrapping_add(1);
                 string::op_assign_i8_ptr(&raw mut (*options).output_directory, *argv.offset(i as isize));
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-v8-root".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-v8-root".as_ptr()) {
                 i = i.wrapping_add(1);
                 {
                     rt::temp!(t_1, string);
@@ -60,28 +60,28 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                         t_1.live()
                     })
                 };
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-m32".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-m32".as_ptr()) {
                 op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Pointer compression is incompatible with -m32.\n".as_ptr());
                 OS::Abort();
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-layout-json".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-layout-json".as_ptr()) {
                 i = i.wrapping_add(1);
                 string::op_assign_i8_ptr(&raw mut (*options).layout_json_path, *argv.offset(i as isize));
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-layout-positions".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-layout-positions".as_ptr()) {
                 i = i.wrapping_add(1);
                 string::op_assign_i8_ptr(&raw mut (*options).layout_positions_path, *argv.offset(i as isize));
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-use-cpp-layouts".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-use-cpp-layouts".as_ptr()) {
                 (*options).use_cpp_layouts = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-annotate-ir".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-annotate-ir".as_ptr()) {
                 (*options).annotate_ir = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-output-rust".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-output-rust".as_ptr()) {
                 (*options).output_rust = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-torque-dwarf".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-torque-dwarf".as_ptr()) {
                 (*options).torque_dwarf = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-strip-v8-root".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-strip-v8-root".as_ptr()) {
                 (*options).strip_v8_root = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-kythe-inline-metadata".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-kythe-inline-metadata".as_ptr()) {
                 (*options).kythe_inline_metadata = true;
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const argument, c"-kythe-default-corpus".as_ptr())
+            } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-kythe-default-corpus".as_ptr())
                 && i.wrapping_add(1) < argc
             {
                 i = i.wrapping_add(1);
@@ -100,12 +100,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     (*options).strip_v8_root
                         && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                             {
-                                string::substr(
-                                    t_3.p(),
-                                    &raw const argument,
-                                    0,
-                                    string::size(&raw const (*options).v8_root),
-                                );
+                                string::substr(t_3.p(), argument, 0, string::size(&raw const (*options).v8_root));
                                 t_3.live()
                             },
                             &raw const (*options).v8_root,
@@ -113,10 +108,10 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                 } {
                     {
                         rt::temp!(t_4, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut argument, {
+                        string::__Cr_op_assign_string_ref_7549b(argument, {
                             string::substr(
                                 t_4.p(),
-                                &raw const argument,
+                                argument,
                                 string::size(&raw const (*options).v8_root).wrapping_add(1),
                                 usize::MAX,
                             );
@@ -125,7 +120,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     };
                 }
                 // Otherwise it's a .tq file. Remember it for compilation.
-                vector_string::__Cr_emplace_back_string_string_ref_1084_b6829(&raw mut files, &raw mut argument);
+                vector_string::__Cr_emplace_back_string_string_ref_1084_b6829(&raw mut files, argument);
                 if {
                     rt::temp!(t_5, string);
                     !StringEndsWith(vector_string::__Cr_back_1f0c5(&raw mut files), {
@@ -146,9 +141,9 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
         }
         i = i.wrapping_add(1);
     }
-    rt::large!(result, TorqueCompilerResult);
+    rt::local!(result, TorqueCompilerResult);
     {
-        rt::large_temp!(t_6, TorqueCompilerOptions);
+        rt::temp!(t_6, TorqueCompilerOptions);
         CompileTorque_vector_string_ref(result, &raw const files, {
             TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_6.p(), options);
             t_6.live()
@@ -157,12 +152,12 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     let _result = rt::guard(result);
     // PositionAsString requires the SourceFileMap to be set to
     // resolve the file name. Needed to report errors and lint warnings.
-    let mut source_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_SourceFileMap_ref(
-        &raw mut source_file_map_scope,
+        source_file_map_scope,
         optional_SourceFileMap::__Cr_op_deref_e99a0(&raw mut (*result).source_file_map),
     );
-    let _source_file_map_scope = rt::guard(&raw mut source_file_map_scope);
+    let _source_file_map_scope = rt::guard(source_file_map_scope);
     for message in rt::each(
         vector_TorqueMessage::__Cr_begin_4dd73(&raw mut (*result).messages).__i_,
         vector_TorqueMessage::__Cr_end_b1571(&raw mut (*result).messages).__i_,

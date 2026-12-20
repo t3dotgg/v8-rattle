@@ -41,7 +41,7 @@ use crate::src::utils::utils::PrintF;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, TypeIndex};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_constants::kInvalidCanonicalIndex;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -363,17 +363,17 @@ impl StackMemory_IterateWasmFXRoots_Lambda {
 impl StackMemory {
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor, isolate: *mut Isolate, thread: *mut ThreadLocalTop) {
         if Self::IsActive(this) {
-            let mut it = rt::room!(StackFrameIterator);
+            rt::local!(it, StackFrameIterator);
             StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr_FirstStackOnly(
-                &raw mut it,
+                it,
                 isolate,
                 thread,
                 StackFrameIterator_FirstStackOnly { _empty: 0 },
             );
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                let this_1 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
                 ((**(this_1 as *const *const StackFrame_vtable)).Iterate)(this_1, v);
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
             Self::IterateWasmFXRoots(this, v);
         } else if Heap::IsYoungGenerationCollector(((**(v as *const *const RootVisitor_vtable)).collector)(v)) {
@@ -381,29 +381,29 @@ impl StackMemory {
                 return;
             }
             let mut tracking_visitor = YoungPointerTrackingVisitor::new();
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor_StackMemory_ptr(&raw mut it, isolate, this);
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                let this_2 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor_StackMemory_ptr(it, isolate, this);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                let this_2 = StackFrameIterator::frame(it) as *const StackFrame;
                 ((**(this_2 as *const *const StackFrame_vtable)).Iterate)(this_2, v);
-                let this_3 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+                let this_3 = StackFrameIterator::frame(it) as *const StackFrame;
                 ((**(this_3 as *const *const StackFrame_vtable)).Iterate)(
                     this_3,
                     &raw mut tracking_visitor as *mut RootVisitor,
                 );
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
             Self::IterateWasmFXRoots(this, v);
             Self::IterateWasmFXRoots(this, &raw mut tracking_visitor as *mut RootVisitor);
             (*this).contains_only_old_pointers_ =
                 !YoungPointerTrackingVisitor::found_young(&raw const tracking_visitor);
         } else {
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor_StackMemory_ptr(&raw mut it, isolate, this);
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                let this_4 = StackFrameIterator::frame(&raw const it) as *const StackFrame;
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor_StackMemory_ptr(it, isolate, this);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                let this_4 = StackFrameIterator::frame(it) as *const StackFrame;
                 ((**(this_4 as *const *const StackFrame_vtable)).Iterate)(this_4, v);
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
             Self::IterateWasmFXRoots(this, v);
             // Non-GC passes (e.g. Heap::Verify under --verify-heap) also use

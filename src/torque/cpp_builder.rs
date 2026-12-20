@@ -179,13 +179,13 @@ impl Function {
                 c"\n".as_ptr(),
             )
         };
-        let mut scope = rt::room!(string);
-        string::ctor(&raw mut scope);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, string);
+        string::ctor(scope);
+        let _scope = rt::guard(scope);
         if !(*this).owning_class_.is_null() {
             {
                 rt::temp!(t_2, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut scope, {
+                string::__Cr_op_assign_string_ref_7549b(scope, {
                     Class::GetName(t_2.p(), (*this).owning_class_);
                     t_2.live()
                 })
@@ -202,7 +202,7 @@ impl Function {
                     })
                 };
                 op_shl_char_traits_i8_i8_ptr(stream, c"template<".as_ptr());
-                string::op_add_assign(&raw mut scope, b'<' as i8);
+                string::op_add_assign(scope, b'<' as i8);
                 let mut first: bool = true;
                 for p in rt::each(
                     vector_TemplateParameter::begin(&raw const class_template_parameters).__i_,
@@ -210,7 +210,7 @@ impl Function {
                 ) {
                     if !first {
                         op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
-                        string::op_add_assign_i8_ptr(&raw mut scope, c", ".as_ptr());
+                        string::op_add_assign_i8_ptr(scope, c", ".as_ptr());
                     }
                     if string::empty(&raw const (*p).type_) {
                         op_shl_i8_char_traits_i8_allocator_i8(
@@ -226,13 +226,13 @@ impl Function {
                             &raw const (*p).name,
                         );
                     }
-                    string::op_add_assign_string_ref(&raw mut scope, &raw const (*p).name);
+                    string::op_add_assign_string_ref(scope, &raw const (*p).name);
                     first = false;
                 }
                 op_shl_char_traits_i8_i8_ptr(stream, c">\n".as_ptr());
-                string::op_add_assign(&raw mut scope, b'>' as i8);
+                string::op_add_assign(scope, b'>' as i8);
             }
-            string::op_add_assign_i8_ptr(&raw mut scope, c"::".as_ptr());
+            string::op_add_assign_i8_ptr(scope, c"::".as_ptr());
         }
         {
             rt::temp!(t_4, string);
@@ -247,7 +247,7 @@ impl Function {
                     ),
                     c" ".as_ptr(),
                 ),
-                &raw const scope,
+                scope,
             )
         };
         let begin = ostream::tellp(stream);

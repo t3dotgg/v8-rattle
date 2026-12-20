@@ -901,13 +901,13 @@ impl TransitionsAccessor {
                 return;
             }
             Self::kFullTransitionArray => {
-                let mut scope = rt::room!(MutexGuardIf);
+                rt::local!(scope, MutexGuardIf);
                 MutexGuardIf::ctor(
-                    &raw mut scope,
+                    scope,
                     Isolate::full_transition_array_access((*this).isolate_),
                     (*this).concurrent_access_,
                 );
-                let _scope = rt::guard(&raw mut scope);
+                let _scope = rt::guard(scope);
                 let transition_array = Self::transitions(this);
                 let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
@@ -976,13 +976,13 @@ impl TransitionsAccessor {
                 return;
             }
             Self::kFullTransitionArray => {
-                let mut scope = rt::room!(MutexGuardIf);
+                rt::local!(scope, MutexGuardIf);
                 MutexGuardIf::ctor(
-                    &raw mut scope,
+                    scope,
                     Isolate::full_transition_array_access((*this).isolate_),
                     (*this).concurrent_access_,
                 );
-                let _scope = rt::guard(&raw mut scope);
+                let _scope = rt::guard(scope);
                 let transition_array = Self::transitions(this);
                 let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
@@ -1313,13 +1313,13 @@ impl TransitionsAccessor {
                 return map;
             }
             Self::kFullTransitionArray => {
-                let mut guard = rt::room!(MutexGuardIf);
+                rt::local!(guard, MutexGuardIf);
                 MutexGuardIf::ctor(
-                    &raw mut guard,
+                    guard,
                     Isolate::full_transition_array_access((*this).isolate_),
                     (*this).concurrent_access_,
                 );
-                let _guard = rt::guard(&raw mut guard);
+                let _guard = rt::guard(guard);
                 return TransitionArray::SearchAndGetTarget(Self::transitions(this).op_arrow(), kind, name, attributes);
             }
             _ => {}
@@ -1331,13 +1331,9 @@ impl TransitionsAccessor {
         if Self::encoding(this) != Self::kFullTransitionArray {
             return Tagged_Map::new();
         }
-        let mut guard = rt::room!(MutexGuardIf);
-        MutexGuardIf::ctor(
-            &raw mut guard,
-            Isolate::full_transition_array_access((*this).isolate_),
-            (*this).concurrent_access_,
-        );
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, MutexGuardIf);
+        MutexGuardIf::ctor(guard, Isolate::full_transition_array_access((*this).isolate_), (*this).concurrent_access_);
+        let _guard = rt::guard(guard);
         let transition = TransitionArray::SearchSpecial(
             Self::transitions(this).op_arrow(),
             name,
@@ -1396,13 +1392,13 @@ impl TransitionsAccessor {
                 return;
             }
             Self::kFullTransitionArray => {
-                let mut guard = rt::room!(MutexGuardIf);
+                rt::local!(guard, MutexGuardIf);
                 MutexGuardIf::ctor(
-                    &raw mut guard,
+                    guard,
                     Isolate::full_transition_array_access((*this).isolate_),
                     (*this).concurrent_access_,
                 );
-                let _guard = rt::guard(&raw mut guard);
+                let _guard = rt::guard(guard);
                 TransitionArray::ForEachTransitionTo(Self::transitions(this).op_arrow(), name, callback);
                 return;
             }
@@ -1590,13 +1586,9 @@ impl TransitionsAccessor {
         if Self::encoding(this) != Self::kFullTransitionArray {
             return optional_Tagged_Map::new();
         }
-        let mut guard = rt::room!(MutexGuardIf);
-        MutexGuardIf::ctor(
-            &raw mut guard,
-            Isolate::full_transition_array_access((*this).isolate_),
-            (*this).concurrent_access_,
-        );
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, MutexGuardIf);
+        MutexGuardIf::ctor(guard, Isolate::full_transition_array_access((*this).isolate_), (*this).concurrent_access_);
+        let _guard = rt::guard(guard);
         let cache = Self::GetPrototypeTransitions(this);
         let length = TransitionArray::NumberOfPrototypeTransitions(cache);
         for i in 0..length {
@@ -1782,7 +1774,7 @@ impl TransitionsAccessor {
     ) {
         // Mostly arbitrary but more than enough to run the test suite in static
         // memory.
-        rt::large!(stack, SmallVector_Tagged_Map_16);
+        rt::local!(stack, SmallVector_Tagged_Map_16);
         SmallVector_Tagged_Map_16::ctor(stack);
         let _stack = rt::guard(stack);
         SmallVector_Tagged_Map_16::emplace_back_Tagged_Map_ref(stack, &raw mut (*this).map_);
@@ -2200,13 +2192,13 @@ impl TransitionsAccessor {
     pub unsafe fn TraverseTransitionTree(this: *mut Self, callback: *const __Cr_function_fn_4630d) {
         // Make sure that we do not allocate in the callback.
         let mut no_gc = DisallowGarbageCollection::new();
-        let mut mutex_guard = rt::room!(MutexGuardIf);
+        rt::local!(mutex_guard, MutexGuardIf);
         MutexGuardIf::ctor(
-            &raw mut mutex_guard,
+            mutex_guard,
             Isolate::full_transition_array_access((*this).isolate_),
             (*this).concurrent_access_,
         );
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        let _mutex_guard = rt::guard(mutex_guard);
         Self::TraverseTransitionTreeInternal(this, callback, &raw mut no_gc);
     }
 }

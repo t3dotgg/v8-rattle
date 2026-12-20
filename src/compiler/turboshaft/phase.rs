@@ -101,29 +101,29 @@ impl PipelineData {
 
 pub unsafe fn PrintTurboshaftGraph(data: *mut PipelineData, code_tracer: *mut CodeTracer, phase_name: *const i8) {
     if OptimizedCompilationInfo::trace_turbo_json(PipelineData::info(data)) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         let graph: *mut Graph = PipelineData::graph(data);
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, PipelineData::info(data), ios_base::app);
         let _json_of = rt::guard(json_of);
-        let mut temp_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut temp_zone, PipelineData::allocator(data), c"PrintTurboshaftGraph".as_ptr());
-        let _temp_zone = rt::guard(&raw mut temp_zone);
+        rt::local!(temp_zone, Zone);
+        Zone::ctor(temp_zone, PipelineData::allocator(data), c"PrintTurboshaftGraph".as_ptr());
+        let _temp_zone = rt::guard(temp_zone);
         PrintTurboshaftGraphForTurbolizer(
             json_of as *mut ofstream,
             graph,
             phase_name,
             PipelineData::node_origins(data),
-            &raw mut temp_zone,
+            temp_zone,
         );
     }
     if OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info(data)) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope_2 = rt::guard(&raw mut scope);
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope_2 = rt::guard(scope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, code_tracer);
         let _tracing_scope = rt::guard(tracing_scope);
         op_shl_Graph_ref(
@@ -160,7 +160,7 @@ pub unsafe fn PrintTurboshaftGraphForTurbolizer(
         c"},\n".as_ptr(),
     );
     {
-        rt::large_temp!(t_1, __Cr_function_fn_6139c);
+        rt::temp!(t_1, __Cr_function_fn_6139c);
         PrintTurboshaftCustomDataPerOperation(stream, c"Properties".as_ptr(), graph, {
             __Cr_function_fn_6139c::__Cr_ctor_Lambda_void_Lambda_647_ada76(
                 t_1.p(),
@@ -170,7 +170,7 @@ pub unsafe fn PrintTurboshaftGraphForTurbolizer(
         });
     }
     {
-        rt::large_temp!(t_2, __Cr_function_fn_6139c);
+        rt::temp!(t_2, __Cr_function_fn_6139c);
         PrintTurboshaftCustomDataPerOperation(stream, c"Types".as_ptr(), graph, {
             __Cr_function_fn_6139c::__Cr_ctor_Lambda_void_Lambda_647_66c99(
                 t_2.p(),
@@ -180,7 +180,7 @@ pub unsafe fn PrintTurboshaftGraphForTurbolizer(
         });
     }
     {
-        rt::large_temp!(t_3, __Cr_function_fn_6139c);
+        rt::temp!(t_3, __Cr_function_fn_6139c);
         PrintTurboshaftCustomDataPerOperation(stream, c"Representations".as_ptr(), graph, {
             __Cr_function_fn_6139c::__Cr_ctor_Lambda_void_Lambda_647_0b828(
                 t_3.p(),
@@ -190,7 +190,7 @@ pub unsafe fn PrintTurboshaftGraphForTurbolizer(
         });
     }
     {
-        rt::large_temp!(t_4, __Cr_function_fn_6139c);
+        rt::temp!(t_4, __Cr_function_fn_6139c);
         PrintTurboshaftCustomDataPerOperation(stream, c"Use Count (saturated)".as_ptr(), graph, {
             __Cr_function_fn_6139c::__Cr_ctor_Lambda_void_Lambda_647_9b1f2(
                 t_4.p(),

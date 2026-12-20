@@ -152,16 +152,16 @@ impl temporal_rs_TimeZone {
         this: *const Self,
         p: *const Provider,
     ) {
-        let mut output = rt::room!(string);
-        string::ctor(&raw mut output);
-        let _output = rt::guard(&raw mut output);
-        let mut write = WriteFromString(&raw mut output);
+        rt::local!(output, string);
+        string::ctor(output);
+        let _output = rt::guard(output);
+        let mut write = WriteFromString(output);
         let result =
             temporal_rs_TimeZone_identifier_with_provider(Self::AsFFI(this), Provider::AsFFI(p), &raw mut write);
         {
             rt::temp!(t_1, Ok__string);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), &raw mut output);
+                Ok__string::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
                 *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(

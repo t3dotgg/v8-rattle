@@ -88,7 +88,7 @@ use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTable;
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTagFromInstanceType, kCodeTrustedPointerTag};
 use crate::src::utils::ostreams::{AsHex, op_shl};
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn Contains_unordered_set_21b2_ref(s: *const unordered_set_21b2, o: Tagged_HeapObject) -> bool {
     unordered_set_21b2::count(s, &raw const o) != 0
@@ -136,7 +136,7 @@ impl Committee {
         safepoint_scope: *const SafepointScope,
     ) {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::ctor(t_1.p(), isolate);
             Self::DeterminePromotees(ret, t_1.live(), safepoint_scope);
         }
@@ -169,15 +169,15 @@ impl Committee {
         let _promo_accepted_list = rt::guard(&raw mut promo_accepted_list);
         // We assume that a full and precise GC has reclaimed all dead objects
         // and therefore that no filtering of unreachable objects is required here.
-        let mut it = rt::room!(HeapObjectIterator);
+        rt::local!(it, HeapObjectIterator);
         HeapObjectIterator::ctor_SafepointScope_ref(
-            &raw mut it,
+            it,
             Isolate::heap((*this).isolate_),
             safepoint_scope,
             HeapObjectIterator::kNoFiltering,
         );
-        let _it = rt::guard(&raw mut it);
-        let mut o = HeapObjectIterator::Next(&raw mut it);
+        let _it = rt::guard(it);
+        let mut o = HeapObjectIterator::Next(it);
         while !o.is_null() {
             'next: {
                 // Note that cycles prevent us from promoting/rejecting each subgraph as
@@ -221,7 +221,7 @@ impl Committee {
                     vector_Tagged_HeapObject::end(&raw mut accepted_subgraph_list),
                 );
             }
-            o = HeapObjectIterator::Next(&raw mut it);
+            o = HeapObjectIterator::Next(it);
         }
         if (*v8_flags.p()).trace_read_only_promotion.to_bool() {
             let mut begin_1 = unordered_set_21b2::begin(&raw mut (*this).promo_deferred_);
@@ -1028,18 +1028,18 @@ impl ReadOnlyPromotionImpl {
         let _unseal_scope = rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(
             &raw mut (*Isolate::external_pointer_table(isolate)).base.base.base.base,
         ));
-        rt::large!(v, ReadOnlyPromotionImpl_UpdatePointersVisitor);
+        rt::local!(v, ReadOnlyPromotionImpl_UpdatePointersVisitor);
         ReadOnlyPromotionImpl_UpdatePointersVisitor::ctor(v, isolate, moves);
         let _v = rt::guard(v);
         // Iterate all roots.
-        let mut stack_scope = rt::room!(EmbedderStackStateScope);
+        rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
-            &raw mut stack_scope,
+            stack_scope,
             Isolate::heap(isolate),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kNoHeapPointers,
         );
-        let _stack_scope = rt::guard(&raw mut stack_scope);
+        let _stack_scope = rt::guard(stack_scope);
         Heap::IterateRoots(
             heap,
             &raw mut (*v).base_RootVisitor,
@@ -1049,18 +1049,13 @@ impl ReadOnlyPromotionImpl {
         // Iterate all objects on the mutable heap.
         // We assume that a full and precise GC has reclaimed all dead objects
         // and therefore that no filtering of unreachable objects is required here.
-        let mut it = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor_SafepointScope_ref(
-            &raw mut it,
-            heap,
-            safepoint_scope,
-            HeapObjectIterator::kNoFiltering,
-        );
-        let _it = rt::guard(&raw mut it);
-        let mut o = HeapObjectIterator::Next(&raw mut it);
+        rt::local!(it, HeapObjectIterator);
+        HeapObjectIterator::ctor_SafepointScope_ref(it, heap, safepoint_scope, HeapObjectIterator::kNoFiltering);
+        let _it = rt::guard(it);
+        let mut o = HeapObjectIterator::Next(it);
         while !o.is_null() {
             VisitObject(isolate, o, v as *mut ObjectVisitor);
-            o = HeapObjectIterator::Next(&raw mut it);
+            o = HeapObjectIterator::Next(it);
         }
         // Iterate all objects we just copied into RO space.
         let mut begin_1 = unordered_map_b4e5::begin(moves);
@@ -1684,17 +1679,17 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
             TrustedPointerTagRange::new(tag),
             slot.base.address(),
         );
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, (*this).isolate_);
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut scope = rt::room!(TrustedPointerPublishingScope);
-        TrustedPointerPublishingScope::ctor(&raw mut scope, (*this).isolate_, &raw const no_js);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, (*this).isolate_);
+        let _no_js = rt::guard(no_js);
+        rt::local!(scope, TrustedPointerPublishingScope);
+        TrustedPointerPublishingScope::ctor(scope, (*this).isolate_, no_js);
+        let _scope = rt::guard(scope);
         let _unseal_scope =
             rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(&raw mut (*tpt).base.base.base));
         let mut new_handle =
-            TrustedPointerTable::AllocateAndInitializeEntry(tpt, space, obj.base.base.ptr(), tag, &raw mut scope);
-        TrustedPointerPublishingScope::MarkSuccess(&raw mut scope);
+            TrustedPointerTable::AllocateAndInitializeEntry(tpt, space, obj.base.base.ptr(), tag, scope);
+        TrustedPointerPublishingScope::MarkSuccess(scope);
         unordered_map_u32_u32::emplace_u32_ref_u32_ref(
             &raw mut (*this).code_pointer_moves_,
             &raw mut old_handle,

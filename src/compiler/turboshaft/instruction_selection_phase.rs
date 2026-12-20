@@ -48,10 +48,10 @@ pub unsafe fn TraceSequence(
     phase_name: *const i8,
 ) {
     if OptimizedCompilationInfo::trace_turbo_json(info) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, broker, true);
-        let _scope = rt::guard(&raw mut scope);
-        rt::large!(json_of, TurboJsonFile);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, broker, true);
+        let _scope = rt::guard(scope);
+        rt::local!(json_of, TurboJsonFile);
         TurboJsonFile::ctor(json_of, info, ios_base::app);
         let _json_of = rt::guard(json_of);
         op_shl_char_traits_i8_i8_ptr(
@@ -87,10 +87,10 @@ pub unsafe fn TraceSequence(
         );
     }
     if OptimizedCompilationInfo::trace_turbo_graph(info) {
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, broker, true);
-        let _scope_2 = rt::guard(&raw mut scope);
-        rt::large!(tracing_scope, CodeTracer_StreamScope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, broker, true);
+        let _scope_2 = rt::guard(scope);
+        rt::local!(tracing_scope, CodeTracer_StreamScope);
         CodeTracer_StreamScope::ctor(tracing_scope, code_tracer);
         let _tracing_scope = rt::guard(tracing_scope);
         op_shl_InstructionSequence_ref(
@@ -279,7 +279,7 @@ pub struct TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
 impl TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut block: *const Block) {
-        rt::large!(succs, SmallVector_Block_ptr_4);
+        rt::local!(succs, SmallVector_Block_ptr_4);
         SuccessorBlocks_Block_ref(succs, block, (*(*this).this_).graph_);
         let _succs = rt::guard(succs);
         internal_ZoneVector_SpecialRPOStackFrame_17c42::emplace_back_Block_ptr_ref_41c2(
@@ -302,7 +302,7 @@ impl TurboshaftSpecialRPONumberer {
         let mut stack = ZoneVector_const_Block_ptr::new(Self::zone(this));
         // Extend loop information vector.
         {
-            rt::large_temp!(t_1, TurboshaftSpecialRPONumberer_LoopInfo);
+            rt::temp!(t_1, TurboshaftSpecialRPONumberer_LoopInfo);
             let v_2 = t_1.p();
             (*v_2).header = std::ptr::null::<Block>();
             (*v_2).outgoing = rt::zeroed!(SmallVector_const_Block_ptr_4);
@@ -323,7 +323,7 @@ impl TurboshaftSpecialRPONumberer {
             let backedge: *mut *const Block = get_0_const_Block_ptr_usize(&raw mut parts);
             let header_index: *mut usize = get_1_const_Block_ptr_usize(&raw mut parts);
             let header: *const Block = {
-                rt::large_temp!(t_3, SmallVector_Block_ptr_4);
+                rt::temp!(t_3, SmallVector_Block_ptr_4);
                 SuccessorBlocks_Block_ref(t_3.p(), *backedge, (*this).graph_);
                 *SmallVector_Block_ptr_4::op_index(t_3.live(), *header_index)
             };
@@ -486,9 +486,9 @@ impl SpecialRPOSchedulingPhase {
         let mut numberer = TurboshaftSpecialRPONumberer::new(graph, temp_zone);
         let _numberer = rt::guard(&raw mut numberer);
         if !PipelineData::graph_has_special_rpo(data) {
-            let mut schedule = rt::room!(ZoneVector_u32);
-            TurboshaftSpecialRPONumberer::ComputeSpecialRPO(&raw mut schedule, &raw mut numberer);
-            Graph::ReorderBlocks(graph, VectorOf_ZoneVector_u32_ref(&raw mut schedule));
+            rt::local!(schedule, ZoneVector_u32);
+            TurboshaftSpecialRPONumberer::ComputeSpecialRPO(schedule, &raw mut numberer);
+            Graph::ReorderBlocks(graph, VectorOf_ZoneVector_u32_ref(schedule));
             PipelineData::set_graph_has_special_rpo(data);
         }
         // Determine deferred blocks.
@@ -509,7 +509,7 @@ impl InstructionSelectionPhase {
         // Initialize an instruction sequence.
         PipelineData::InitializeInstructionComponent(data, call_descriptor);
         // Run the actual instruction selection.
-        rt::large!(selector, InstructionSelector);
+        rt::local!(selector, InstructionSelector);
         InstructionSelector::ForTurboshaft(
             selector,
             temp_zone,

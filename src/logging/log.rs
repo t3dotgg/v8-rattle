@@ -1695,9 +1695,9 @@ impl JitLogger {
             let code_end_offset: u32 = code_ref.end_offset();
             let mut mapping_info = vector_line_info_t::new();
             let _mapping_info = rt::guard(&raw mut mapping_info);
-            let mut filename = rt::room!(string);
-            string::ctor(&raw mut filename);
-            let _filename = rt::guard(&raw mut filename);
+            rt::local!(filename, string);
+            string::ctor(filename);
+            let _filename = rt::guard(filename);
             let mut wasm_source_info = unique_ptr_wasm_source_info_t::new_8b40();
             let _wasm_source_info = rt::guard(&raw mut wasm_source_info);
             if !source_map.is_null()
@@ -1706,32 +1706,32 @@ impl JitLogger {
             {
                 let mut last_line_number: usize = 0;
                 {
-                    let mut iterator = rt::room!(SourcePositionTableIterator);
+                    rt::local!(iterator, SourcePositionTableIterator);
                     SourcePositionTableIterator::ctor(
-                        &raw mut iterator,
+                        iterator,
                         WasmCode::source_positions(code),
                         SourcePositionTableIterator::kJavaScriptOnly,
                         SourcePositionTableIterator::kSkipFunctionEntry,
                     );
-                    while !SourcePositionTableIterator::done(&raw const iterator) {
+                    while !SourcePositionTableIterator::done(iterator) {
                         'next: {
-                            let offset: u32 = (SourcePositionTableIterator::source_position(&raw const iterator)
-                                .ScriptOffset() as u32)
+                            let offset: u32 = (SourcePositionTableIterator::source_position(iterator).ScriptOffset()
+                                as u32)
                                 .wrapping_add(code_offset);
                             if !WasmModuleSourceMap::HasValidEntry(source_map, code_offset as usize, offset as usize) {
                                 break 'next;
                             }
-                            if string::empty(&raw const filename) {
+                            if string::empty(filename) {
                                 {
                                     rt::temp!(t_1, string);
                                     WasmModuleSourceMap::GetFilename(t_1.p(), source_map, offset as usize);
-                                    string::__Cr_op_assign_string_ref_7549b(&raw mut filename, t_1.live())
+                                    string::__Cr_op_assign_string_ref_7549b(filename, t_1.live())
                                 };
                             }
                             vector_line_info_t::push_back(
                                 &raw mut mapping_info,
                                 &mut JitCodeEvent_line_info_t {
-                                    offset: SourcePositionTableIterator::code_offset(&raw const iterator) as usize,
+                                    offset: SourcePositionTableIterator::code_offset(iterator) as usize,
                                     pos: last_line_number,
                                     position_type: JitCodeEvent::POSITION,
                                 },
@@ -1739,15 +1739,15 @@ impl JitLogger {
                             last_line_number =
                                 WasmModuleSourceMap::GetSourceLine(source_map, offset as usize).wrapping_add(1);
                         }
-                        SourcePositionTableIterator::Advance(&raw mut iterator);
+                        SourcePositionTableIterator::Advance(iterator);
                     }
                 }
                 unique_ptr_wasm_source_info_t::op_assign(
                     &raw mut wasm_source_info,
                     &mut rt::scoped(make_unique_wasm_source_info_t_0()).0,
                 );
-                (*wasm_source_info.op_arrow()).filename = string::c_str(&raw const filename);
-                (*wasm_source_info.op_arrow()).filename_size = string::size(&raw const filename);
+                (*wasm_source_info.op_arrow()).filename = string::c_str(filename);
+                (*wasm_source_info.op_arrow()).filename_size = string::size(filename);
                 (*wasm_source_info.op_arrow()).line_number_table_size =
                     vector_line_info_t::size(&raw const mapping_info);
                 (*wasm_source_info.op_arrow()).line_number_table = vector_line_info_t::data(&raw mut mapping_info);
@@ -2080,7 +2080,7 @@ impl Ticker {
         if !(*v8_flags.p()).prof_include_idle.to_bool() && IsIdle(Isolate::current_vm_state(isolate)) {
             return;
         }
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TickSample::Init(
             sample,
@@ -2114,12 +2114,12 @@ impl Profiler {
     }
 
     pub unsafe fn Engage(this: *mut Self) {
-        let mut addresses = rt::room!(vector_SharedLibraryAddress);
-        OS::GetSharedLibraryAddresses(&raw mut addresses);
-        let _addresses = rt::guard(&raw mut addresses);
+        rt::local!(addresses, vector_SharedLibraryAddress);
+        OS::GetSharedLibraryAddresses(addresses);
+        let _addresses = rt::guard(addresses);
         for address in rt::each(
-            vector_SharedLibraryAddress::begin(&raw mut addresses).__i_,
-            vector_SharedLibraryAddress::end(&raw mut addresses).__i_,
+            vector_SharedLibraryAddress::begin(addresses).__i_,
+            vector_SharedLibraryAddress::end(addresses).__i_,
         ) {
             if (*v8_flags.p()).log.to_bool() {
                 V8FileLogger::SharedLibraryEvent(
@@ -2152,7 +2152,7 @@ impl Profiler {
         // inserting a fake element in the queue and then wait for
         // the thread to terminate.
         Relaxed_Store_i32(&raw mut (*this).running_, 0);
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         Self::Insert(this, sample);
         Thread::Join(this as *mut Thread);
@@ -2166,7 +2166,7 @@ impl Profiler {
     }
 
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(sample, TickSample);
+        rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         let mut overflow = Self::Remove(this, sample);
         while Relaxed_Load_i32(&raw const (*this).running_) != 0 {
@@ -2251,9 +2251,9 @@ impl VMStateIfMainThread_9 {
 
 impl V8FileLogger {
     pub unsafe fn ProfilerBeginEvent(this: *mut Self) {
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2283,9 +2283,9 @@ impl V8FileLogger {
     }
 
     pub unsafe fn UncheckedStringEvent(this: *mut Self, name: *const i8, value: *const i8) {
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2306,9 +2306,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2333,9 +2333,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).prof_cpp.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2374,9 +2374,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).prof_cpp.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2388,9 +2388,9 @@ impl V8FileLogger {
     }
 
     pub unsafe fn CurrentTimeEvent(this: *mut Self) {
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2408,9 +2408,9 @@ impl V8FileLogger {
     }
 
     pub unsafe fn TimerEvent(this: *mut Self, se: LogEventStatus, name: *const i8) {
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2454,9 +2454,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2489,9 +2489,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2596,9 +2596,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_source_position.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2664,16 +2664,16 @@ impl V8FileLogger {
             ),
             (*this).isolate_,
         );
-        let mut iterator = rt::room!(SourcePositionTableIterator);
+        rt::local!(iterator, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Handle_TrustedByteArray(
-            &raw mut iterator,
+            iterator,
             source_position_table,
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        while !SourcePositionTableIterator::done(&raw const iterator) {
-            let pos = SourcePositionTableIterator::source_position(&raw const iterator);
-            let mut code_offset = SourcePositionTableIterator::code_offset(&raw const iterator);
+        while !SourcePositionTableIterator::done(iterator) {
+            let pos = SourcePositionTableIterator::source_position(iterator);
+            let mut code_offset = SourcePositionTableIterator::code_offset(iterator);
             if isBaseline {
                 // Use the bytecode offset to calculate pc offset for baseline code.
                 BytecodeOffsetIterator::AdvanceToBytecodeOffset(
@@ -2701,7 +2701,7 @@ impl V8FileLogger {
                 );
                 hasInlined = true;
             }
-            SourcePositionTableIterator::Advance(&raw mut iterator);
+            SourcePositionTableIterator::Advance(iterator);
         }
         LogFile_MessageBuilder::op_shl_LogSeparator(msg, *V8FileLogger_kNext.p());
         let mut maxInlinedId: i32 = -1;
@@ -2764,9 +2764,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code_disassemble.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2790,7 +2790,7 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         {
-            rt::large!(stream, ostringstream);
+            rt::local!(stream, ostringstream);
             ostringstream::ctor(stream);
             let _stream = rt::guard(stream);
             if !IsCode_Tagged_HeapObject(code.op_deref().base) {
@@ -2825,9 +2825,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         {
             let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
             let _msg_ptr = rt::guard(&raw mut msg_ptr);
@@ -2854,9 +2854,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         {
             let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
             let _msg_ptr = rt::guard(&raw mut msg_ptr);
@@ -2885,9 +2885,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         if op_eq(
             code.op_deref(),
             Cast_AbstractCode_Code_Tagged(
@@ -2929,9 +2929,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_feedback_vector.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -2986,9 +2986,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         {
             let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
             let _msg_ptr = rt::guard(&raw mut msg_ptr);
@@ -3057,9 +3057,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3108,9 +3108,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3187,9 +3187,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3259,9 +3259,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3291,9 +3291,9 @@ impl V8FileLogger {
         kind: *const i8,
         reason: *const i8,
     ) {
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3319,7 +3319,7 @@ impl V8FileLogger {
             ),
             Code::instruction_start(code.op_arrow()) as *mut rt::c_void,
         );
-        rt::large!(deopt_location, ostringstream);
+        rt::local!(deopt_location, ostringstream);
         ostringstream::ctor(deopt_location);
         let _deopt_location = rt::guard(deopt_location);
         let mut inlining_id: i32 = -1;
@@ -3372,9 +3372,9 @@ impl V8FileLogger {
         if !Self::is_logging(this) || !(*v8_flags.p()).log_deopt.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let info = Deoptimizer::ComputeDeoptInfo(code.op_deref(), pc);
         Self::ProcessDeoptEvent(
             this,
@@ -3394,9 +3394,9 @@ impl V8FileLogger {
         if !Self::is_logging(this) || !(*v8_flags.p()).log_deopt.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let position = SourcePosition::new(SharedFunctionInfo::StartPosition(sfi.op_arrow()), -1);
         Self::ProcessDeoptEvent(this, code, position, c"dependency-change".as_ptr(), reason);
     }
@@ -3450,18 +3450,18 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Vector_const_u8(
     if jit_logger.is_null() {
         return;
     }
-    let mut state = rt::room!(VMStateIfMainThread_9);
-    VMStateIfMainThread_9::ctor(&raw mut state, isolate);
-    let _state = rt::guard(&raw mut state);
+    rt::local!(state, VMStateIfMainThread_9);
+    VMStateIfMainThread_9::ctor(state, isolate);
+    let _state = rt::guard(state);
     if !jit_logger.is_null() {
-        let mut iter = rt::room!(SourcePositionTableIterator);
+        rt::local!(iter, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor(
-            &raw mut iter,
+            iter,
             source_position_table,
             filter,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        CodeLinePosEvent(jit_logger, code_start, &raw mut iter, code_type);
+        CodeLinePosEvent(jit_logger, code_start, iter, code_type);
     }
 }
 
@@ -3477,18 +3477,18 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Tagged_TrustedByteArray(
     if jit_logger.is_null() {
         return;
     }
-    let mut state = rt::room!(VMStateIfMainThread_9);
-    VMStateIfMainThread_9::ctor(&raw mut state, isolate);
-    let _state = rt::guard(&raw mut state);
+    rt::local!(state, VMStateIfMainThread_9);
+    VMStateIfMainThread_9::ctor(state, isolate);
+    let _state = rt::guard(state);
     if !jit_logger.is_null() {
-        let mut iter = rt::room!(SourcePositionTableIterator);
+        rt::local!(iter, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut iter,
+            iter,
             source_position_table,
             filter,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        CodeLinePosEvent(jit_logger, code_start, &raw mut iter, code_type);
+        CodeLinePosEvent(jit_logger, code_start, iter, code_type);
     }
 }
 
@@ -3535,9 +3535,9 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3564,9 +3564,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3654,9 +3654,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3692,9 +3692,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3725,9 +3725,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3791,9 +3791,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -3842,9 +3842,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         {
             let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
             let _msg_ptr = rt::guard(&raw mut msg_ptr);
@@ -3899,9 +3899,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_source_code.to_bool() {
             return true;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         // Make sure the script is written to the log file.
         let script_id = Script::id(script.op_arrow());
         if op_ne___tree_const_iterator_i32_50d3_ref(
@@ -3966,9 +3966,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).prof_include_idle.to_bool() && IsIdle((*sample).state) {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         if __atomic_base_u32_0::load(&raw const (*TracingFlags_runtime_stats.p()).base.base, memory_order_relaxed)
             == TracingCategoryObserver::ENABLED_BY_NATIVE
         {
@@ -4051,9 +4051,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_ic.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut line: i32 = 0;
         let mut column: i32 = 0;
         // GetAbstractPC must come before MSG_BUILDER(), as it can GC, which might
@@ -4154,9 +4154,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         if !to.is_null() {
             Self::MapDetails(this, to.op_deref());
         }
@@ -4271,9 +4271,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         if !to.base.is_null() {
             Self::MapDetails(this, to);
         }
@@ -4377,9 +4377,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -4406,9 +4406,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -4432,7 +4432,7 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         if (*v8_flags.p()).log_maps_details.to_bool() {
-            rt::large!(buffer, ostringstream);
+            rt::local!(buffer, ostringstream);
             ostringstream::ctor(buffer);
             let _buffer = rt::guard(buffer);
             Map::PrintMapDetails(map.op_arrow(), buffer as *mut ostream);
@@ -4449,9 +4449,9 @@ impl V8FileLogger {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
-        let mut state = rt::room!(VMStateIfMainThread_9);
-        VMStateIfMainThread_9::ctor(&raw mut state, (*this).isolate_);
-        let _state = rt::guard(&raw mut state);
+        rt::local!(state, VMStateIfMainThread_9);
+        VMStateIfMainThread_9::ctor(state, (*this).isolate_);
+        let _state = rt::guard(state);
         let mut msg_ptr = LogFile::NewMessageBuilder((*this).log_file_.op_arrow());
         let _msg_ptr = rt::guard(&raw mut msg_ptr);
         if !msg_ptr.to_bool() {
@@ -4482,20 +4482,19 @@ impl V8FileLogger {
 }
 
 pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap) {
-    let mut iterator = rt::room!(HeapObjectIterator);
-    HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-    let _iterator = rt::guard(&raw mut iterator);
+    rt::local!(iterator, HeapObjectIterator);
+    HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+    let _iterator = rt::guard(iterator);
     *ret = vector_61ba::new();
     let _compiled_funcs = rt::guard(ret);
     let mut isolate = Heap::isolate(heap);
     let hash = EnumerateCompiledFunctions_Lambda_2173 { _empty: 0 };
-    let mut seen = rt::room!(unordered_set_b965);
-    unordered_set_b965::ctor(&raw mut seen, 8, &raw const hash, &rt::zeroed!(equal_to_18ea));
-    let _seen = rt::guard(&raw mut seen);
-    let record =
-        EnumerateCompiledFunctions_Lambda_2181 { seen: &raw mut seen, compiled_funcs: ret, isolate: &raw mut isolate };
+    rt::local!(seen, unordered_set_b965);
+    unordered_set_b965::ctor(seen, 8, &raw const hash, &rt::zeroed!(equal_to_18ea));
+    let _seen = rt::guard(seen);
+    let record = EnumerateCompiledFunctions_Lambda_2181 { seen, compiled_funcs: ret, isolate: &raw mut isolate };
     // Iterate the heap to find JSFunctions and record their optimized code.
-    let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+    let mut obj = HeapObjectIterator::Next(iterator);
     while !obj.is_null() {
         'next: {
             if IsSharedFunctionInfo_Tagged_HeapObject(obj) {
@@ -4560,9 +4559,9 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                 }
             }
         }
-        obj = HeapObjectIterator::Next(&raw mut iterator);
+        obj = HeapObjectIterator::Next(iterator);
     }
-    rt::large!(script_iterator, Script_Iterator_);
+    rt::local!(script_iterator, Script_Iterator_);
     Script_Iterator_::ctor(script_iterator, Heap::isolate(heap));
     let mut script = Script_Iterator_::Next(script_iterator);
     while !script.base.is_null() {
@@ -4570,9 +4569,9 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
             if !Script::HasValidSource(script.op_arrow()) {
                 break 'next;
             }
-            let mut sfi_iterator = rt::room!(SharedFunctionInfo_ScriptIterator);
-            SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut sfi_iterator, Heap::isolate(heap), script);
-            let mut sfi = SharedFunctionInfo_ScriptIterator::Next(&raw mut sfi_iterator);
+            rt::local!(sfi_iterator, SharedFunctionInfo_ScriptIterator);
+            SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(sfi_iterator, Heap::isolate(heap), script);
+            let mut sfi = SharedFunctionInfo_ScriptIterator::Next(sfi_iterator);
             while !sfi.base.is_null() {
                 if SharedFunctionInfo::is_compiled(sfi.op_arrow()) {
                     EnumerateCompiledFunctions_Lambda_2181::call(
@@ -4584,7 +4583,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                         ),
                     );
                 }
-                sfi = SharedFunctionInfo_ScriptIterator::Next(&raw mut sfi_iterator);
+                sfi = SharedFunctionInfo_ScriptIterator::Next(sfi_iterator);
             }
         }
         script = Script_Iterator_::Next(script_iterator);
@@ -4660,10 +4659,10 @@ impl V8FileLogger {
 
     pub unsafe fn LogAccessorCallbacks(this: *mut Self) {
         let heap = Isolate::heap((*this).isolate_);
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 if !IsAccessorInfo_Tagged_HeapObject(obj) {
@@ -4689,16 +4688,16 @@ impl V8FileLogger {
                     Logger::SetterCallbackEvent(Isolate::logger((*this).isolate_), name, setter_entry);
                 }
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
     }
 
     pub unsafe fn LogAllMaps(this: *mut Self) {
         let heap = Isolate::heap((*this).isolate_);
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 if IsInaccessible(obj) {
@@ -4711,7 +4710,7 @@ impl V8FileLogger {
                 Self::MapCreate(this, map);
                 Self::MapDetails(this, map);
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
         }
     }
 }
@@ -4792,7 +4791,7 @@ impl V8FileLogger {
             return true;
         }
         (*this).is_initialized_ = true;
-        rt::large!(log_file_name, ostringstream);
+        rt::local!(log_file_name, ostringstream);
         ostringstream::ctor(log_file_name);
         let _log_file_name = rt::guard(log_file_name);
         PrepareLogFileName(log_file_name as *mut ostream, isolate, (*v8_flags.p()).logfile.to_i8_ptr());
@@ -5061,10 +5060,10 @@ impl ExistingCodeLogger {
 
     pub unsafe fn LogCodeObjects(this: *mut Self) {
         let heap = Isolate::heap((*this).isolate_);
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 if IsInaccessible(obj) {
@@ -5078,7 +5077,7 @@ impl ExistingCodeLogger {
                     );
                 }
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
         }
     }
 
@@ -5087,14 +5086,12 @@ impl ExistingCodeLogger {
     pub unsafe fn LogCompiledFunctions(this: *mut Self, ensure_source_positions_available: bool) {
         let heap = Isolate::heap((*this).isolate_);
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut compiled_funcs = rt::room!(vector_61ba);
-        EnumerateCompiledFunctions(&raw mut compiled_funcs, heap);
-        let _compiled_funcs = rt::guard(&raw mut compiled_funcs);
+        rt::local!(compiled_funcs, vector_61ba);
+        EnumerateCompiledFunctions(compiled_funcs, heap);
+        let _compiled_funcs = rt::guard(compiled_funcs);
         // During iteration, there can be heap allocation due to
         // GetScriptLineNumber call.
-        for pair in
-            rt::each(vector_61ba::begin(&raw mut compiled_funcs).__i_, vector_61ba::end(&raw mut compiled_funcs).__i_)
-        {
+        for pair in rt::each(vector_61ba::begin(compiled_funcs).__i_, vector_61ba::end(compiled_funcs).__i_) {
             let shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo((*pair).first);
             // If the script is a Smi, then the SharedFunctionInfo is in
             // the process of being deserialized.
@@ -5158,10 +5155,10 @@ impl ExistingCodeLogger {
         let mut module_objects = DirectHandleVector_WasmModuleObject::new_Isolate((*this).isolate_);
         let _module_objects = rt::guard(&raw mut module_objects);
         {
-            let mut iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+            rt::local!(iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+            let _iterator = rt::guard(iterator);
+            let mut obj = HeapObjectIterator::Next(iterator);
             while !obj.is_null() {
                 'next: {
                     if !IsWasmModuleObject_Tagged_HeapObject(obj) {
@@ -5173,7 +5170,7 @@ impl ExistingCodeLogger {
                         (*this).isolate_,
                     );
                 }
-                obj = HeapObjectIterator::Next(&raw mut iterator);
+                obj = HeapObjectIterator::Next(iterator);
             }
         }
         let mut begin_2 = DirectHandleVector_WasmModuleObject::begin(&raw mut module_objects);

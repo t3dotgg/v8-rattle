@@ -18,24 +18,24 @@ use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::message_handler::{HandleMessage, ReadMessage, WriteMessage};
 
 pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
-    rt::large!(log_scope, ContextualVariable_Logger_Logger_Scope);
+    rt::local!(log_scope, ContextualVariable_Logger_Logger_Scope);
     ContextualVariable_Logger_Logger_Scope::ctor(log_scope);
     let _log_scope = rt::guard(log_scope);
-    let mut files_scope = rt::room!(ContextualVariable_TorqueFileList_vector_string_Scope);
-    ContextualVariable_TorqueFileList_vector_string_Scope::ctor(&raw mut files_scope);
-    let _files_scope = rt::guard(&raw mut files_scope);
-    let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-    ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-    let _server_data_scope = rt::guard(&raw mut server_data_scope);
-    let mut source_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(files_scope, ContextualVariable_TorqueFileList_vector_string_Scope);
+    ContextualVariable_TorqueFileList_vector_string_Scope::ctor(files_scope);
+    let _files_scope = rt::guard(files_scope);
+    rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+    ContextualVariable_e067_Scope::ctor(server_data_scope);
+    let _server_data_scope = rt::guard(server_data_scope);
+    rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-        &raw mut source_file_map_scope,
+        source_file_map_scope,
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
-    let _source_file_map_scope = rt::guard(&raw mut source_file_map_scope);
-    let mut diagnostics_files_scope = rt::room!(ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
-    ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(&raw mut diagnostics_files_scope);
-    let _diagnostics_files_scope = rt::guard(&raw mut diagnostics_files_scope);
+    let _source_file_map_scope = rt::guard(source_file_map_scope);
+    rt::local!(diagnostics_files_scope, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
+    ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(diagnostics_files_scope);
+    let _diagnostics_files_scope = rt::guard(diagnostics_files_scope);
     let mut i: i32 = 1;
     while i < argc {
         if strcmp(c"-l".as_ptr(), *argv.offset(i as isize)) == 0 {
@@ -52,19 +52,19 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
         i = i.wrapping_add(1);
     }
     loop {
-        let mut message = rt::room!(JsonValue);
-        ReadMessage(&raw mut message);
-        let _message = rt::guard(&raw mut message);
+        rt::local!(message, JsonValue);
+        ReadMessage(message);
+        let _message = rt::guard(message);
         // TODO(szuend): We should probably offload the actual message handling
         //               (even the parsing) to a background thread, so we can
         //               keep receiving messages. We might also receive
         //               $/cancelRequests or contet updates, that require restarts.
         {
             rt::temp!(t_2, JsonValue);
-            rt::large_temp!(t_3, __Cr_function_fn_b67cf);
+            rt::temp!(t_3, __Cr_function_fn_b67cf);
             HandleMessage(
                 {
-                    JsonValue::ctor_JsonValue_ref(t_2.p(), &raw mut message);
+                    JsonValue::ctor_JsonValue_ref(t_2.p(), message);
                     t_2.live()
                 },
                 {

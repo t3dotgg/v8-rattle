@@ -118,13 +118,13 @@ impl WasmImportWrapperCache {
             }
         }
         // Fall back to compile a new wrapper.
-        rt::large!(parts, pair_WasmCompilationResult_Kind);
+        rt::local!(parts, pair_WasmCompilationResult_Kind);
         Self::CompileWrapper(parts, this, isolate, cache_key);
         let unused_ = rt::guard(parts);
         let result: *mut WasmCompilationResult = get_0_WasmCompilationResult_Kind(parts);
         let code_kind: *mut WasmCode_Kind = get_1_WasmCompilationResult_Kind(parts);
         {
-            rt::large_temp!(t_1, WasmCompilationResult);
+            rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
             WasmWrapperCache_ImportWrapperCacheKey::CacheCompiledWrapper(
                 this as *mut WasmWrapperCache_ImportWrapperCacheKey,
@@ -164,7 +164,7 @@ impl WasmImportWrapperCache {
         isolate: *mut Isolate,
         cache_key: *const ImportWrapperCacheKey,
     ) {
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         WasmCompilationResult::ctor(result);
         let _result = rt::guard(result);
         let mut code_kind: WasmCode_Kind = 0;
@@ -177,7 +177,7 @@ impl WasmImportWrapperCache {
             }
             import_call_kind::kJSFunction | import_call_kind::kUseCallBuiltin | import_call_kind::kRuntimeTypeError => {
                 {
-                    rt::large_temp!(t_1, WasmCompilationResult);
+                    rt::temp!(t_1, WasmCompilationResult);
                     CompileWasmImportCallWrapper(
                         t_1.p(),
                         (*cache_key).kind,
@@ -191,7 +191,7 @@ impl WasmImportWrapperCache {
             }
             import_call_kind::kWasmToCapi => {
                 {
-                    rt::large_temp!(t_2, WasmCompilationResult);
+                    rt::temp!(t_2, WasmCompilationResult);
                     CompileWasmCapiCallWrapper(t_2.p(), (*cache_key).sig);
                     WasmCompilationResult::op_assign(result, t_2.live())
                 };
@@ -210,7 +210,7 @@ impl WasmImportWrapperCache {
     ) -> shared_ptr_WasmWrapperHandle {
         // Note: the wrapper we're about to compile is specific to this
         // instantiation, so it cannot be shared.
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         CompileWasmJSFastCallWrapper(result, sig, callable);
         let _result = rt::guard(result);
         let mut wrapper_handle = make_shared_6fcd(kNullAddress, CanonicalSig::signature_hash(sig));
@@ -222,7 +222,7 @@ impl WasmImportWrapperCache {
             );
             let _cache_scope = rt::guard(&raw mut cache_scope);
             {
-                rt::large_temp!(t_1, WasmCompilationResult);
+                rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
                 wasm_code = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,

@@ -1151,9 +1151,9 @@ impl SwissNameDictionary {
             value: Tagged_Object::new(),
             details: PropertyDetails::Empty(property_cell_type::kNoCell),
         };
-        let mut data = rt::room!(__Cr_vector_Entry_ee66f);
-        __Cr_vector_Entry_ee66f::ctor(&raw mut data, Self::NumberOfElements(this) as usize, &raw const dummy);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, __Cr_vector_Entry_ee66f);
+        __Cr_vector_Entry_ee66f::ctor(data, Self::NumberOfElements(this) as usize, &raw const dummy);
+        let _data = rt::guard(data);
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut data_index: u32 = 0;
         let mut enum_index: u32 = 0;
@@ -1170,7 +1170,7 @@ impl SwissNameDictionary {
                     details: Self::DetailsAt(this, entry),
                 };
                 SwissNameDictionary_Rehash_Isolate_Entry::op_assign(
-                    __Cr_vector_Entry_ee66f::op_index(&raw mut data, data_index as usize),
+                    __Cr_vector_Entry_ee66f::op_index(data, data_index as usize),
                     &raw mut t_2,
                 );
                 data_index = data_index.wrapping_add(1);
@@ -1179,11 +1179,8 @@ impl SwissNameDictionary {
         }
         Self::Initialize_Isolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(this, __Cr_vector_Entry_ee66f::size(&raw const data) as u32);
-        for e in rt::each(
-            __Cr_vector_Entry_ee66f::begin(&raw mut data).__i_,
-            __Cr_vector_Entry_ee66f::end(&raw mut data).__i_,
-        ) {
+        Self::SetNumberOfElements(this, __Cr_vector_Entry_ee66f::size(data) as u32);
+        for e in rt::each(__Cr_vector_Entry_ee66f::begin(data).__i_, __Cr_vector_Entry_ee66f::end(data).__i_) {
             let new_entry = Self::AddInternal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the
@@ -1202,9 +1199,9 @@ impl SwissNameDictionary {
             value: Tagged_Object::new(),
             details: PropertyDetails::Empty(property_cell_type::kNoCell),
         };
-        let mut data = rt::room!(__Cr_vector_Entry_489b9);
-        __Cr_vector_Entry_489b9::ctor(&raw mut data, Self::NumberOfElements(this) as usize, &raw const dummy);
-        let _data = rt::guard(&raw mut data);
+        rt::local!(data, __Cr_vector_Entry_489b9);
+        __Cr_vector_Entry_489b9::ctor(data, Self::NumberOfElements(this) as usize, &raw const dummy);
+        let _data = rt::guard(data);
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let mut data_index: u32 = 0;
         let mut enum_index: u32 = 0;
@@ -1222,7 +1219,7 @@ impl SwissNameDictionary {
                         details: Self::DetailsAt(this, entry),
                     };
                 SwissNameDictionary_Rehash_LocalIsolate_Entry::op_assign(
-                    __Cr_vector_Entry_489b9::op_index(&raw mut data, data_index as usize),
+                    __Cr_vector_Entry_489b9::op_index(data, data_index as usize),
                     &raw mut t_2,
                 );
                 data_index = data_index.wrapping_add(1);
@@ -1231,11 +1228,8 @@ impl SwissNameDictionary {
         }
         Self::Initialize_LocalIsolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(this, __Cr_vector_Entry_489b9::size(&raw const data) as u32);
-        for e in rt::each(
-            __Cr_vector_Entry_489b9::begin(&raw mut data).__i_,
-            __Cr_vector_Entry_489b9::end(&raw mut data).__i_,
-        ) {
+        Self::SetNumberOfElements(this, __Cr_vector_Entry_489b9::size(data) as u32);
+        for e in rt::each(__Cr_vector_Entry_489b9::begin(data).__i_, __Cr_vector_Entry_489b9::end(data).__i_) {
             let new_entry = Self::AddInternal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the

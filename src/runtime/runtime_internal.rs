@@ -792,15 +792,15 @@ pub unsafe fn __RT_impl_Runtime_ThrowNoAccess(args: RuntimeArguments, isolate: *
     // TODO(verwaest): We would like to throw using the calling context instead
     // of the entered context but we don't currently have access to that.
     let impl_ = Isolate::handle_scope_implementer(isolate);
-    let mut save = rt::room!(SaveAndSwitchContext);
+    rt::local!(save, SaveAndSwitchContext);
     SaveAndSwitchContext::ctor(
-        &raw mut save,
+        save,
         isolate,
         Tagged_Context::new_NativeContext(Context::native_context(
             HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().op_arrow().op_arrow() as *const Context,
         )),
     );
-    let _save = rt::guard(&raw mut save);
+    let _save = rt::guard(save);
     let isolate__ = isolate;
     Isolate::Throw(
         isolate__,
@@ -1458,7 +1458,7 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
             false,
         );
     }
-    rt::large!(stats_stream, stringstream);
+    rt::local!(stats_stream, stringstream);
     stringstream::ctor(stats_stream);
     let _stats_stream = rt::guard(stats_stream);
     BasicBlockProfiler::Log(BasicBlockProfiler::Get(), isolate, (stats_stream as *mut u8).add(16) as *mut ostream);
@@ -1728,7 +1728,7 @@ pub unsafe fn __RT_impl_Runtime_DoubleToStringWithRadix(
         V8_Fatal,
         c"Object::ToInt32(args[1], &radix)"
     );
-    rt::large!(chars, [i8; 2200]);
+    rt::local!(chars, [i8; 2200]);
     let buffer = ArrayVector_i8_2200(chars);
     let str_ = DoubleToRadixStringView(number, radix, buffer);
     let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked_string_view(

@@ -2019,12 +2019,12 @@ pub unsafe fn __sift_up_12f4(__first: *mut string, mut __last: *mut string, __co
         __last = __last.sub(1);
         let a_2 = __last as *const string;
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, a_2) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_57e0b(__last),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     __last,
@@ -2036,11 +2036,11 @@ pub unsafe fn __sift_up_12f4(__first: *mut string, mut __last: *mut string, __co
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(ptr, &raw const t) {
+                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(ptr, t) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(__last, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(__last, t);
         }
     }
 }
@@ -2797,8 +2797,8 @@ pub unsafe fn __sift_up__RangeAlgPolicy_157e(
             __last = __last.sub(1);
             __last
         }) {
-            let mut t = rt::room!(LoopInfo);
-            LoopInfo::ctor(&raw mut t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__last));
+            rt::local!(t, LoopInfo);
+            LoopInfo::ctor(t, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(__last));
             loop {
                 LoopInfo::op_assign(__last, _IterOps__RangeAlgPolicy::__iter_move.call_LoopInfo_ptr_ref(ptr));
                 __last = ptr;
@@ -2807,11 +2807,11 @@ pub unsafe fn __sift_up__RangeAlgPolicy_157e(
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, ptr, &raw mut t) {
+                if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, ptr, t) {
                     break;
                 }
             }
-            LoopInfo::op_assign(__last, &raw mut t);
+            LoopInfo::op_assign(__last, t);
         }
     }
 }

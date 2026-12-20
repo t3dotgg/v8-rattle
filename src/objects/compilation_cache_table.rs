@@ -892,12 +892,12 @@ impl CompilationCacheTable {
         isolate: *mut Isolate,
     ) -> CompilationCacheScriptLookupResult {
         src = String_::Flatten_String__Handle(isolate, src, allocation_type::kYoung);
-        let mut key = rt::room!(ScriptCacheKey);
-        ScriptCacheKey::ctor(&raw mut key, src, script_details, isolate);
+        rt::local!(key, ScriptCacheKey);
+        ScriptCacheKey::ctor(key, src, script_details, isolate);
         let entry = HashTable_88c7::FindEntry_Isolate(
             table.op_arrow().op_arrow().op_arrow() as *mut HashTable_88c7,
             isolate,
-            &raw mut key as *mut HashTableKey,
+            key as *mut HashTableKey,
         );
         if entry.is_not_found() {
             return CompilationCacheScriptLookupResult::new();
@@ -1035,9 +1035,9 @@ impl CompilationCacheTable {
             Script::host_defined_options(script.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut key = rt::room!(ScriptCacheKey);
+        rt::local!(key, ScriptCacheKey);
         ScriptCacheKey::ctor_MaybeHandle_Object(
-            &raw mut key,
+            key,
             src,
             script_name,
             Script::line_offset(script.op_arrow().op_arrow().op_arrow()),
@@ -1047,14 +1047,14 @@ impl CompilationCacheTable {
             maybe_wrapped_arguments,
             isolate,
         );
-        let k = ScriptCacheKey::AsHandle(&raw mut key, isolate, value);
+        let k = ScriptCacheKey::AsHandle(key, isolate, value);
         // Check whether there is already a matching entry. If so, we must overwrite
         // it. This allows an entry whose value is undefined to upgrade to contain a
         // SharedFunctionInfo.
         let mut entry = HashTable_88c7::FindEntry_Isolate(
             cache.op_arrow().op_arrow() as *mut HashTable_88c7,
             isolate,
-            &raw mut key as *mut HashTableKey,
+            key as *mut HashTableKey,
         );
         let found_existing: bool = entry.is_found();
         if !found_existing {
@@ -1062,7 +1062,7 @@ impl CompilationCacheTable {
             entry = HashTable_88c7::FindInsertionEntry_Isolate(
                 cache.op_arrow().op_arrow() as *mut HashTable_88c7,
                 isolate,
-                HashTableKey::Hash(&raw const key.base),
+                HashTableKey::Hash(key as *const HashTableKey),
             );
         }
         // We might be tempted to DCHECK here that the Script in the existing entry

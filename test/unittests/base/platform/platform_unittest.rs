@@ -497,10 +497,10 @@ impl OS_GetRandomMmapAddr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(PageAllocator);
-        PageAllocator::ctor(&raw mut allocator);
-        let commit_page_size = PageAllocator::CommitPageSize(&raw mut allocator);
-        let alloc_page_size = PageAllocator::AllocatePageSize(&raw mut allocator);
+        rt::local!(allocator, PageAllocator);
+        PageAllocator::ctor(allocator);
+        let commit_page_size = PageAllocator::CommitPageSize(allocator);
+        let alloc_page_size = PageAllocator::AllocatePageSize(allocator);
         // Large enough (> 10 MB icudtl.dat) that a hint near UINTPTR_MAX on 32-bit
         // builds would overflow TASK_SIZE and cause mmap() to fail with EINVAL.
         let kLargeAllocSize: usize = 64 * 1024 * 1024;
@@ -534,7 +534,7 @@ impl OS_GetRandomMmapAddr_Test {
             }
         }
         for _ in 0..256i32 {
-            let hint = PageAllocator::GetRandomMmapAddr(&raw mut allocator);
+            let hint = PageAllocator::GetRandomMmapAddr(allocator);
             let addr = hint as usize;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -591,7 +591,7 @@ impl OS_GetRandomMmapAddr_Test {
                 }
             }
             let pages = PageAllocator::AllocatePages(
-                &raw mut allocator,
+                allocator,
                 hint,
                 kLargeAllocSize,
                 alloc_page_size,
@@ -628,7 +628,7 @@ impl OS_GetRandomMmapAddr_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(PageAllocator::FreePages(
-                        &raw mut allocator,
+                        allocator,
                         pages,
                         kLargeAllocSize,
                     )),
@@ -832,16 +832,16 @@ impl OS_GetSharedLibraryAddresses_Test {
             }
         }
         rewind(fp);
-        let mut shared_library_addresses = rt::room!(vector_SharedLibraryAddress);
-        GetSharedLibraryAddresses(&raw mut shared_library_addresses, fp);
-        let _shared_library_addresses = rt::guard(&raw mut shared_library_addresses);
+        rt::local!(shared_library_addresses, vector_SharedLibraryAddress);
+        GetSharedLibraryAddresses(shared_library_addresses, fp);
+        let _shared_library_addresses = rt::guard(shared_library_addresses);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"shared_library_addresses.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector_SharedLibraryAddress::size(&raw const shared_library_addresses),
+                &vector_SharedLibraryAddress::size(shared_library_addresses),
                 &2,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -868,7 +868,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 &raw mut gtest_ar,
                 c"shared_library_addresses[0].library_path".as_ptr(),
                 c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
-                &raw const (*vector_SharedLibraryAddress::op_index(&raw mut shared_library_addresses, 0)).library_path,
+                &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 0)).library_path,
                 c"/lib/x86_64-linux-gnu/libc-2.33.so".as_ptr() as *const [i8; 35],
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -895,7 +895,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 &raw mut gtest_ar,
                 c"shared_library_addresses[0].start".as_ptr(),
                 c"0x12340000u - 0x26000".as_ptr(),
-                &raw const (*vector_SharedLibraryAddress::op_index(&raw mut shared_library_addresses, 0)).start,
+                &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 0)).start,
                 &(0x12340000 - 0x26000),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -922,7 +922,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 &raw mut gtest_ar,
                 c"shared_library_addresses[1].library_path".as_ptr(),
                 c"\"/path/to/SomeApplication.apk\"".as_ptr(),
-                &raw const (*vector_SharedLibraryAddress::op_index(&raw mut shared_library_addresses, 1)).library_path,
+                &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 1)).library_path,
                 c"/path/to/SomeApplication.apk".as_ptr() as *const [i8; 29],
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -949,7 +949,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 &raw mut gtest_ar,
                 c"shared_library_addresses[1].start".as_ptr(),
                 c"0x12430000u - 0x62000".as_ptr(),
-                &raw const (*vector_SharedLibraryAddress::op_index(&raw mut shared_library_addresses, 1)).start,
+                &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 1)).start,
                 &(0x12430000 - 0x62000),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1068,7 +1068,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
         {
@@ -1487,7 +1487,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         // Add a truncated line at the end.
         rt::fprintf(fp, c"00000000-12345678 r--p".as_ptr(), rt::va!());
         rewind(fp);
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, fileno(fp), false);
         let _parser = rt::guard(parser);
         // 1. File backed (4KB)
@@ -2903,18 +2903,18 @@ impl OS_SignalSafeMapsParserCustomName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vas = rt::room!(VirtualAddressSpace);
-        VirtualAddressSpace::ctor(&raw mut vas);
+        rt::local!(vas, VirtualAddressSpace);
+        VirtualAddressSpace::ctor(vas);
         // This test only works if virtual memory subspaces can be allocated.
-        if !VirtualAddressSpace::CanAllocateSubspaces(&raw mut vas) {
+        if !VirtualAddressSpace::CanAllocateSubspaces(vas) {
             return;
         }
         let kName: *const i8 = c"v8-test-name".as_ptr();
         let mut subspace = VirtualAddressSpace::AllocateSubspace(
-            &raw mut vas,
+            vas,
             0,
-            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const vas.base.base),
-            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const vas.base.base),
+            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
+            crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             page_permissions::kReadWrite,
             optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
             PlatformSharedMemoryHandle::new(nullopt),
@@ -2936,7 +2936,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
         } {
             return;
         }
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
         {
@@ -4160,9 +4160,9 @@ impl PlatformTest_StackAlignment_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"function foo() {  return get_stack_pointer();}".as_ptr(),

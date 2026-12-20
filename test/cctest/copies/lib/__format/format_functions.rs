@@ -22,27 +22,27 @@ pub unsafe fn make_format_args_format_context_6f38(
     __args: *mut *const i8,
     __args_2: *mut *const i8,
 ) -> __format_arg_store_format_context_f656 {
-    let mut v_1 = rt::room!(__format_arg_store_format_context_f656);
-    __format_arg_store_format_context_f656::ctor(&raw mut v_1, __args, __args_2);
-    v_1
+    rt::local!(v_1, __format_arg_store_format_context_f656);
+    __format_arg_store_format_context_f656::ctor(v_1, __args, __args_2);
+    *v_1
 }
 
 pub unsafe fn make_format_args_format_context_string_string(
     __args: *mut string,
     __args_2: *mut string,
 ) -> __format_arg_store_format_context_string_string {
-    let mut v_1 = rt::room!(__format_arg_store_format_context_string_string);
-    __format_arg_store_format_context_string_string::ctor(&raw mut v_1, __args, __args_2);
-    v_1
+    rt::local!(v_1, __format_arg_store_format_context_string_string);
+    __format_arg_store_format_context_string_string::ctor(v_1, __args, __args_2);
+    *v_1
 }
 
 pub unsafe fn make_format_args_format_context_2cd1(
     __args: *mut string_view,
     __args_2: *mut string_view,
 ) -> __format_arg_store_format_context_de11 {
-    let mut v_1 = rt::room!(__format_arg_store_format_context_de11);
-    __format_arg_store_format_context_de11::ctor(&raw mut v_1, __args, __args_2);
-    v_1
+    rt::local!(v_1, __format_arg_store_format_context_de11);
+    __format_arg_store_format_context_de11::ctor(v_1, __args, __args_2);
+    *v_1
 }
 
 #[repr(C)]

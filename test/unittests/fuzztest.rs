@@ -92,9 +92,9 @@ pub unsafe fn start_fuzztest_reg___SmokeTest___ManyConditions() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_NoFixture_fn_3dd7);
-        rt::large_temp!(t_7, InRangeImpl_i32);
-        rt::large_temp!(t_6, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
-        rt::large_temp!(t_8, InRangeImpl_i32);
+        rt::temp!(t_7, InRangeImpl_i32);
+        rt::temp!(t_6, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
+        rt::temp!(t_8, InRangeImpl_i32);
         rt::temp!(t_1, Registration_NoFixture_fn_204e);
         *RegistrationToken::op_assign_b818(&mut RegistrationToken { _empty: 0 }, {
             Registration_NoFixture_fn_3dd7::WithDomains_fd05(

@@ -154,7 +154,7 @@ impl CSAGenerator {
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
             // Redirect the output of non-declarations into a buffer and only output
             // declarations right away.
-            rt::large!(out_buffer, stringstream);
+            rt::local!(out_buffer, stringstream);
             stringstream::ctor(out_buffer);
             let _out_buffer = rt::guard(out_buffer);
             let old_out = (*this).base.out_;
@@ -217,7 +217,7 @@ impl CSAGenerator {
     pub unsafe fn EmitBlock(ret: *mut Stack_string, this: *mut Self, block: *const Block) {
         *ret = Stack_string::new();
         let _stack = rt::guard(ret);
-        rt::large!(phi_names, stringstream);
+        rt::local!(phi_names, stringstream);
         stringstream::ctor(phi_names);
         let _phi_names = rt::guard(phi_names);
         let mut i = BottomOffset { offset: 0 };
@@ -296,9 +296,9 @@ impl CSAGenerator {
     }
 
     pub unsafe fn EmitSourcePosition(this: *mut Self, pos: SourcePosition, always_emit: bool) {
-        let mut file = rt::room!(string);
-        SourceFileMap::AbsolutePath(&raw mut file, pos.source);
-        let _file = rt::guard(&raw mut file);
+        rt::local!(file, string);
+        SourceFileMap::AbsolutePath(file, pos.source);
+        let _file = rt::guard(file);
         if always_emit
             || !SourcePosition::CompareStartIgnoreColumn(&raw const (*this).base.previous_position_, &raw const pos)
         {
@@ -312,7 +312,7 @@ impl CSAGenerator {
                                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                 c"    ca_.SetSourcePosition(\"".as_ptr(),
                             ),
-                            &raw const file,
+                            file,
                         ),
                         c"\", ".as_ptr(),
                     ),
@@ -407,11 +407,11 @@ impl CSAGenerator {
         let type_ = Value::type_((*instruction).constant as *const Value);
         let mut results = vector_string::__Cr_new_47bef();
         let _results = rt::guard(&raw mut results);
-        let mut lowered = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(&raw mut lowered, type_));
-        let _lowered = rt::guard(&raw mut lowered);
+        rt::local!(lowered, vector_const_Type_ptr);
+        rt::ok!(LowerType(lowered, type_));
+        let _lowered = rt::guard(lowered);
         let mut i: usize = 0;
-        while i < vector_const_Type_ptr::size(&raw const lowered) {
+        while i < vector_const_Type_ptr::size(lowered) {
             {
                 let mut t_2 = rt::room!(DefinitionLocation);
                 rt::temp!(t_1, string);
@@ -443,7 +443,7 @@ impl CSAGenerator {
                                 {
                                     rt::ok!(Type::GetGeneratedTNodeTypeName(
                                         t_4.p(),
-                                        *vector_const_Type_ptr::op_index_const(&raw const lowered, i)
+                                        *vector_const_Type_ptr::op_index_const(lowered, i)
                                     ));
                                     t_4.live()
                                 },
@@ -515,18 +515,18 @@ impl CSAGenerator {
                 );
                 vector_string::__Cr_pop_back_2b21e(constexpr_arguments);
             } else {
-                rt::large!(s, stringstream);
+                rt::local!(s, stringstream);
                 stringstream::ctor(s);
                 let _s = rt::guard(s);
                 let slot_count = rt::ok!(LoweredSlotCount(type_));
-                let mut arg = rt::room!(VisitResult);
-                VisitResult::ctor_Type_ptr_StackRange(&raw mut arg, type_, Stack_string::TopRange(stack, slot_count));
-                let _arg = rt::guard(&raw mut arg);
+                rt::local!(arg, VisitResult);
+                VisitResult::ctor_Type_ptr_StackRange(arg, type_, Stack_string::TopRange(stack, slot_count));
+                let _arg = rt::guard(arg);
                 {
                     rt::temp!(t_1, VisitResult);
                     rt::ok!(Self::EmitCSAValue(
                         {
-                            VisitResult::torque_ctor_VisitResult_ref_dcf38(t_1.p(), &raw const arg);
+                            VisitResult::torque_ctor_VisitResult_ref_dcf38(t_1.p(), arg);
                             t_1.live()
                         },
                         stack,
@@ -557,19 +557,19 @@ impl CSAGenerator {
         instruction: *const CallIntrinsicInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*instruction).intrinsic as *const Callable)).parameter_types.types,
         );
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut args = rt::room!(vector_string);
+        let _parameter_types = rt::guard(parameter_types);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArgumentsCommon(
-                &raw mut args,
+                args,
                 this,
-                &raw const parameter_types,
+                parameter_types,
                 {
                     vector_string::__Cr_ctor_vector_string_ref_d842b(
                         t_1.p(),
@@ -580,18 +580,18 @@ impl CSAGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        let _args = rt::guard(args);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         let return_type = (*Callable::signature((*instruction).intrinsic as *const Callable)).return_type;
         let mut results = vector_string::__Cr_new_47bef();
         let _results = rt::guard(&raw mut results);
-        let mut lowered = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(&raw mut lowered, return_type));
-        let _lowered = rt::guard(&raw mut lowered);
+        rt::local!(lowered, vector_const_Type_ptr);
+        rt::ok!(LowerType(lowered, return_type));
+        let _lowered = rt::guard(lowered);
         let mut i: usize = 0;
-        while i < vector_const_Type_ptr::size(&raw const lowered) {
+        while i < vector_const_Type_ptr::size(lowered) {
             {
                 let mut t_3 = rt::room!(DefinitionLocation);
                 rt::temp!(t_2, string);
@@ -623,7 +623,7 @@ impl CSAGenerator {
                                 {
                                     rt::ok!(Type::GetGeneratedTNodeTypeName(
                                         t_5.p(),
-                                        *vector_const_Type_ptr::op_index_const(&raw const lowered, i)
+                                        *vector_const_Type_ptr::op_index_const(lowered, i)
                                     ));
                                     t_5.live()
                                 },
@@ -661,7 +661,7 @@ impl CSAGenerator {
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
             c"%RawDownCast".as_ptr(),
         ) {
-            if vector_const_Type_ptr::size(&raw const parameter_types) != 1 {
+            if vector_const_Type_ptr::size(parameter_types) != 1 {
                 {
                     torque_ReportError_i8_array_ref_i8_array_ref_95_8d569(
                         c"%RawDownCast must take a single parameter".as_ptr() as *const [i8; 42],
@@ -669,7 +669,7 @@ impl CSAGenerator {
                     return rt::nothing();
                 };
             }
-            let original_type = *vector_const_Type_ptr::op_index(&raw mut parameter_types, 0);
+            let original_type = *vector_const_Type_ptr::op_index(parameter_types, 0);
             let is_subtype: bool =
                 ((**(return_type as *const *const Type_vtable)).IsSubtypeOf)(return_type, original_type)
                     || (original_type == rt::ok!(TypeOracle::GetUninitializedHeapObjectType())
@@ -734,7 +734,7 @@ impl CSAGenerator {
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
             c"%GetClassMapConstant".as_ptr(),
         ) {
-            if !vector_const_Type_ptr::empty(&raw const parameter_types) {
+            if !vector_const_Type_ptr::empty(parameter_types) {
                 {
                     torque_ReportError_i8_array_ref_i8_array_ref_95_8adac(
                         c"%GetClassMapConstant must not take parameters".as_ptr() as *const [i8; 46],
@@ -817,9 +817,9 @@ impl CSAGenerator {
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
             c"%FromConstexpr".as_ptr(),
         ) {
-            if vector_const_Type_ptr::size(&raw const parameter_types) != 1
+            if vector_const_Type_ptr::size(parameter_types) != 1
                 || !{
-                    let this_13 = *vector_const_Type_ptr::op_index(&raw mut parameter_types, 0);
+                    let this_13 = *vector_const_Type_ptr::op_index(parameter_types, 0);
                     ((**(this_13 as *const *const Type_vtable)).IsConstexpr)(this_13)
                 }
             {
@@ -938,7 +938,7 @@ impl CSAGenerator {
                     c"ca_.BoolConstant".as_ptr(),
                 );
             } else {
-                rt::large!(s, stringstream);
+                rt::local!(s, stringstream);
                 stringstream::ctor(s);
                 let _s = rt::guard(s);
                 rt::ok!(op_shl(
@@ -982,10 +982,7 @@ impl CSAGenerator {
             }
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"(".as_ptr());
-        PrintCommaSeparatedList_vector_string(
-            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            &raw const args,
-        );
+        PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
         if op_eq_i8_char_traits_i8_allocator_i8(
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
             c"%FromConstexpr".as_ptr(),
@@ -1013,19 +1010,19 @@ impl CSAGenerator {
         instruction: *const CallCsaMacroInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
         );
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut args = rt::room!(vector_string);
+        let _parameter_types = rt::guard(parameter_types);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArgumentsCommon(
-                &raw mut args,
+                args,
                 this,
-                &raw const parameter_types,
+                parameter_types,
                 {
                     vector_string::__Cr_ctor_vector_string_ref_d842b(
                         t_1.p(),
@@ -1036,18 +1033,18 @@ impl CSAGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        let _args = rt::guard(args);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         let return_type = (*Callable::signature((*instruction).macro_ as *const Callable)).return_type;
         let mut results = vector_string::__Cr_new_47bef();
         let _results = rt::guard(&raw mut results);
-        let mut lowered = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(&raw mut lowered, return_type));
-        let _lowered = rt::guard(&raw mut lowered);
+        rt::local!(lowered, vector_const_Type_ptr);
+        rt::ok!(LowerType(lowered, return_type));
+        let _lowered = rt::guard(lowered);
         let mut i: usize = 0;
-        while i < vector_const_Type_ptr::size(&raw const lowered) {
+        while i < vector_const_Type_ptr::size(lowered) {
             {
                 let mut t_3 = rt::room!(DefinitionLocation);
                 rt::temp!(t_2, string);
@@ -1079,7 +1076,7 @@ impl CSAGenerator {
                                 {
                                     rt::ok!(Type::GetGeneratedTNodeTypeName(
                                         t_5.p(),
-                                        *vector_const_Type_ptr::op_index_const(&raw const lowered, i)
+                                        *vector_const_Type_ptr::op_index_const(lowered, i)
                                     ));
                                     t_5.live()
                                 },
@@ -1093,9 +1090,9 @@ impl CSAGenerator {
             };
             i = i.wrapping_add(1);
         }
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
         let needs_flattening: bool = Type::StructSupertype(return_type).base.base.base.base.base.has_value();
         if needs_flattening {
@@ -1131,9 +1128,9 @@ impl CSAGenerator {
             {
                 rt::temp!(t_6, string);
                 vector_string::__Cr_insert___wrap_iter_const_string_ptr_string_ref_4acb0(
-                    &raw mut args,
+                    args,
                     __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_796d6(
-                        vector_string::__Cr_begin_723fd(&raw mut args),
+                        vector_string::__Cr_begin_723fd(args),
                     ),
                     {
                         string::ctor_0(t_6.p(), c"state_".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1149,10 +1146,7 @@ impl CSAGenerator {
             ),
             c"(".as_ptr(),
         );
-        PrintCommaSeparatedList_vector_string(
-            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            &raw const args,
-        );
+        PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
         if needs_flattening {
             op_shl_char_traits_i8_i8_ptr(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -1163,10 +1157,10 @@ impl CSAGenerator {
         }
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
+            catch_name,
             return_type,
             (*instruction).catch_block,
-            &raw mut pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallCsaMacroInstruction::GetExceptionObjectDefinition(instruction)),
         );
     }
@@ -1176,19 +1170,19 @@ impl CSAGenerator {
         instruction: *const CallCsaMacroAndBranchInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
         );
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut args = rt::room!(vector_string);
+        let _parameter_types = rt::guard(parameter_types);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArgumentsCommon(
-                &raw mut args,
+                args,
                 this,
-                &raw const parameter_types,
+                parameter_types,
                 {
                     vector_string::__Cr_ctor_vector_string_ref_d842b(
                         t_1.p(),
@@ -1199,19 +1193,19 @@ impl CSAGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
-        let mut pre_call_stack = rt::room!(Stack_string);
-        Stack_string::ctor(&raw mut pre_call_stack, stack);
-        let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+        let _args = rt::guard(args);
+        rt::local!(pre_call_stack, Stack_string);
+        Stack_string::ctor(pre_call_stack, stack);
+        let _pre_call_stack = rt::guard(pre_call_stack);
         let mut results = vector_string::__Cr_new_47bef();
         let _results = rt::guard(&raw mut results);
         let return_type = (*Callable::signature((*instruction).macro_ as *const Callable)).return_type;
         if return_type != rt::ok!(TypeOracle::GetNeverType()) {
-            let mut lowered = rt::room!(vector_const_Type_ptr);
-            rt::ok!(LowerType(&raw mut lowered, return_type));
-            let _lowered = rt::guard(&raw mut lowered);
+            rt::local!(lowered, vector_const_Type_ptr);
+            rt::ok!(LowerType(lowered, return_type));
+            let _lowered = rt::guard(lowered);
             let mut i: usize = 0;
-            while i < vector_const_Type_ptr::size(&raw const lowered) {
+            while i < vector_const_Type_ptr::size(lowered) {
                 {
                     let mut t_3 = rt::room!(DefinitionLocation);
                     rt::temp!(t_2, string);
@@ -1236,7 +1230,7 @@ impl CSAGenerator {
                                     {
                                         rt::ok!(Type::GetGeneratedTNodeTypeName(
                                             t_4.p(),
-                                            *vector_const_Type_ptr::op_index_const(&raw const lowered, i)
+                                            *vector_const_Type_ptr::op_index_const(lowered, i)
                                         ));
                                         t_4.live()
                                     },
@@ -1260,12 +1254,12 @@ impl CSAGenerator {
         let mut i: usize = 0;
         while i < LabelDeclarationVector::size(labels) {
             {
-                let mut label_parameters = rt::room!(vector_const_Type_ptr);
+                rt::local!(label_parameters, vector_const_Type_ptr);
                 vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
-                    &raw mut label_parameters,
+                    label_parameters,
                     &raw const (*LabelDeclarationVector::op_index(labels, i)).types,
                 );
-                let _label_parameters = rt::guard(&raw mut label_parameters);
+                let _label_parameters = rt::guard(label_parameters);
                 {
                     rt::temp!(t_5, string);
                     vector_string::__Cr_push_back_string_ref_dcb97(&raw mut label_names, {
@@ -1275,7 +1269,7 @@ impl CSAGenerator {
                 }
                 vector_vector_string::push_back(&raw mut var_names, &mut rt::scoped(vector_string::__Cr_new_47bef()).0);
                 let mut j: usize = 0;
-                while j < vector_const_Type_ptr::size(&raw const label_parameters) {
+                while j < vector_const_Type_ptr::size(label_parameters) {
                     {
                         rt::temp!(t_6, string);
                         vector_string::__Cr_push_back_string_ref_dcb97(
@@ -1311,7 +1305,7 @@ impl CSAGenerator {
                                         {
                                             rt::ok!(Type::GetGeneratedTNodeTypeName(
                                                 t_8.p(),
-                                                *vector_const_Type_ptr::op_index(&raw mut label_parameters, j)
+                                                *vector_const_Type_ptr::op_index(label_parameters, j)
                                             ));
                                             t_8.live()
                                         },
@@ -1341,9 +1335,9 @@ impl CSAGenerator {
             }
             i = i.wrapping_add(1);
         }
-        let mut catch_name = rt::room!(string);
-        Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-        let _catch_name = rt::guard(&raw mut catch_name);
+        rt::local!(catch_name, string);
+        Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+        let _catch_name = rt::guard(catch_name);
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
         if vector_string::__Cr_size_const_63bba(&raw const results) == 1 {
             op_shl_char_traits_i8_i8_ptr(
@@ -1378,9 +1372,9 @@ impl CSAGenerator {
             {
                 rt::temp!(t_9, string);
                 vector_string::__Cr_insert___wrap_iter_const_string_ptr_string_ref_4acb0(
-                    &raw mut args,
+                    args,
                     __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_796d6(
-                        vector_string::__Cr_begin_723fd(&raw mut args),
+                        vector_string::__Cr_begin_723fd(args),
                     ),
                     {
                         string::ctor_0(t_9.p(), c"state_".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1396,11 +1390,8 @@ impl CSAGenerator {
             ),
             c"(".as_ptr(),
         );
-        PrintCommaSeparatedList_vector_string(
-            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            &raw const args,
-        );
-        let mut first = vector_string::__Cr_empty_const_5d452(&raw const args);
+        PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
+        let mut first = vector_string::__Cr_empty_const_5d452(args);
         let mut i: usize = 0;
         while i < vector_string::__Cr_size_const_63bba(&raw const label_names) {
             if !first {
@@ -1437,10 +1428,10 @@ impl CSAGenerator {
         }
         Self::PostCallableExceptionPreparation(
             this,
-            &raw const catch_name,
+            catch_name,
             return_type,
             (*instruction).catch_block,
-            &raw mut pre_call_stack,
+            pre_call_stack,
             &rt::ok!(CallCsaMacroAndBranchInstruction::GetExceptionObjectDefinition(instruction)),
         );
         if (*instruction).return_continuation.to_bool() {
@@ -1580,19 +1571,19 @@ impl CSAGenerator {
         instruction: *const MakeLazyNodeInstruction,
         stack: *mut Stack_string,
     ) {
-        let mut parameter_types = rt::room!(vector_const_Type_ptr);
+        rt::local!(parameter_types, vector_const_Type_ptr);
         vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
-            &raw mut parameter_types,
+            parameter_types,
             &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
         );
-        let _parameter_types = rt::guard(&raw mut parameter_types);
-        let mut args = rt::room!(vector_string);
+        let _parameter_types = rt::guard(parameter_types);
+        rt::local!(args, vector_string);
         {
             rt::temp!(t_1, vector_string);
             rt::ok!(Self::ProcessArgumentsCommon(
-                &raw mut args,
+                args,
                 this,
-                &raw const parameter_types,
+                parameter_types,
                 {
                     vector_string::__Cr_ctor_vector_string_ref_d842b(
                         t_1.p(),
@@ -1603,7 +1594,7 @@ impl CSAGenerator {
                 stack
             ));
         }
-        let _args = rt::guard(&raw mut args);
+        let _args = rt::guard(args);
         let mut result_name = rt::room!(string);
         TorqueCodeGenerator::DefinitionToVariable(
             &raw mut result_name,
@@ -1681,17 +1672,14 @@ impl CSAGenerator {
             );
             first = false;
         }
-        if !vector_string::__Cr_empty_const_5d452(&raw const args) {
+        if !vector_string::__Cr_empty_const_5d452(args) {
             if !first {
                 op_shl_char_traits_i8_i8_ptr(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                     c", ".as_ptr(),
                 );
             }
-            PrintCommaSeparatedList_vector_string(
-                TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                &raw const args,
-            );
+            PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"); };\n".as_ptr());
     }
@@ -1704,12 +1692,9 @@ impl CSAGenerator {
         let mut arguments = rt::room!(vector_string);
         Stack_string::PopMany(&raw mut arguments, stack, (*instruction).argc);
         let _arguments = rt::guard(&raw mut arguments);
-        let mut result_types = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(
-            &raw mut result_types,
-            (*Callable::signature((*instruction).builtin as *const Callable)).return_type
-        ));
-        let _result_types = rt::guard(&raw mut result_types);
+        rt::local!(result_types, vector_const_Type_ptr);
+        rt::ok!(LowerType(result_types, (*Callable::signature((*instruction).builtin as *const Callable)).return_type));
+        let _result_types = rt::guard(result_types);
         if (*instruction).is_tailcall {
             if Builtin::IsJavaScript((*instruction).builtin) {
                 op_shl_i8_char_traits_i8_allocator_i8(
@@ -1750,14 +1735,11 @@ impl CSAGenerator {
             }
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
         } else {
-            let mut result_names = rt::room!(vector_string);
-            vector_string::__Cr_ctor_usize_18c1d(
-                &raw mut result_names,
-                vector_const_Type_ptr::size(&raw const result_types),
-            );
-            let _result_names = rt::guard(&raw mut result_names);
+            rt::local!(result_names, vector_string);
+            vector_string::__Cr_ctor_usize_18c1d(result_names, vector_const_Type_ptr::size(result_types));
+            let _result_names = rt::guard(result_names);
             let mut i: usize = 0;
-            while i < vector_const_Type_ptr::size(&raw const result_types) {
+            while i < vector_const_Type_ptr::size(result_types) {
                 {
                     let mut t_3 = rt::room!(DefinitionLocation);
                     rt::temp!(t_1, string);
@@ -1767,7 +1749,7 @@ impl CSAGenerator {
                     });
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_17402(&raw mut result_names, i),
+                        vector_string::__Cr_op_index_usize_17402(result_names, i),
                         a_2,
                     )
                 };
@@ -1784,42 +1766,42 @@ impl CSAGenerator {
                                     {
                                         rt::ok!(Type::GetGeneratedTNodeTypeName(
                                             t_4.p(),
-                                            *vector_const_Type_ptr::op_index(&raw mut result_types, i)
+                                            *vector_const_Type_ptr::op_index(result_types, i)
                                         ));
                                         t_4.live()
                                     },
                                 ),
                                 c"> ".as_ptr(),
                             ),
-                            vector_string::__Cr_op_index_usize_17402(&raw mut result_names, i),
+                            vector_string::__Cr_op_index_usize_17402(result_names, i),
                         ),
                         c";\n".as_ptr(),
                     )
                 };
                 i = i.wrapping_add(1);
             }
-            let mut lhs_name = rt::room!(string);
-            string::ctor(&raw mut lhs_name);
-            let _lhs_name = rt::guard(&raw mut lhs_name);
-            let mut lhs_type = rt::room!(string);
-            string::ctor(&raw mut lhs_type);
-            let _lhs_type = rt::guard(&raw mut lhs_type);
-            match vector_const_Type_ptr::size(&raw const result_types) {
+            rt::local!(lhs_name, string);
+            string::ctor(lhs_name);
+            let _lhs_name = rt::guard(lhs_name);
+            rt::local!(lhs_type, string);
+            string::ctor(lhs_type);
+            let _lhs_type = rt::guard(lhs_type);
+            match vector_const_Type_ptr::size(result_types) {
                 0 => {
                     // If a builtin call is annotated to never return, it has 0 return
                     // types (defining true void builtins is not allowed).
                 }
                 1 => {
                     string::__Cr_op_assign_string_ref_d0e05(
-                        &raw mut lhs_name,
-                        vector_string::__Cr_op_index_usize_17402(&raw mut result_names, 0),
+                        lhs_name,
+                        vector_string::__Cr_op_index_usize_17402(result_names, 0),
                     );
                     {
                         rt::temp!(t_5, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut lhs_type, {
+                        string::__Cr_op_assign_string_ref_7549b(lhs_type, {
                             rt::ok!(Type::GetGeneratedTNodeTypeName(
                                 t_5.p(),
-                                *vector_const_Type_ptr::op_index(&raw mut result_types, 0)
+                                *vector_const_Type_ptr::op_index(result_types, 0)
                             ));
                             t_5.live()
                         })
@@ -1832,18 +1814,18 @@ impl CSAGenerator {
                     {
                         rt::temp!(t_7, string);
                         rt::temp!(t_6, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut lhs_name, {
+                        string::__Cr_op_assign_string_ref_7549b(lhs_name, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                                 t_6.p(),
                                 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                         t_7.p(),
-                                        vector_string::__Cr_op_index_usize_17402(&raw mut result_names, 0),
+                                        vector_string::__Cr_op_index_usize_17402(result_names, 0),
                                         c"_and_".as_ptr(),
                                     );
                                     t_7.live()
                                 },
-                                vector_string::__Cr_op_index_usize_17402(&raw mut result_names, 1),
+                                vector_string::__Cr_op_index_usize_17402(result_names, 1),
                             );
                             t_6.live()
                         })
@@ -1855,7 +1837,7 @@ impl CSAGenerator {
                         rt::temp!(t_13, string);
                         rt::temp!(t_9, string);
                         rt::temp!(t_8, string);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut lhs_type, {
+                        string::__Cr_op_assign_string_ref_7549b(lhs_type, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_8.p(),
                                 {
@@ -1871,10 +1853,7 @@ impl CSAGenerator {
                                                         {
                                                             rt::ok!(Type::GetGeneratedTNodeTypeName(
                                                                 t_12.p(),
-                                                                *vector_const_Type_ptr::op_index(
-                                                                    &raw mut result_types,
-                                                                    0
-                                                                )
+                                                                *vector_const_Type_ptr::op_index(result_types, 0)
                                                             ));
                                                             t_12.live()
                                                         },
@@ -1888,7 +1867,7 @@ impl CSAGenerator {
                                         {
                                             rt::ok!(Type::GetGeneratedTNodeTypeName(
                                                 t_13.p(),
-                                                *vector_const_Type_ptr::op_index(&raw mut result_types, 1)
+                                                *vector_const_Type_ptr::op_index(result_types, 1)
                                             ));
                                             t_13.live()
                                         },
@@ -1908,11 +1887,11 @@ impl CSAGenerator {
                                         TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                         c"  TNode<".as_ptr(),
                                     ),
-                                    &raw const lhs_type,
+                                    lhs_type,
                                 ),
                                 c"> ".as_ptr(),
                             ),
-                            &raw const lhs_name,
+                            lhs_name,
                         ),
                         c";\n".as_ptr(),
                     );
@@ -1922,21 +1901,21 @@ impl CSAGenerator {
                         ReportError_i8_array_ref_usize(
                             c"Torque can only call builtins that return one or two values, not ".as_ptr()
                                 as *const [i8; 66],
-                            &mut vector_const_Type_ptr::size(&raw const result_types),
+                            &mut vector_const_Type_ptr::size(result_types),
                         );
                         return rt::nothing();
                     };
                 }
             }
-            let mut catch_name = rt::room!(string);
-            Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-            let _catch_name = rt::guard(&raw mut catch_name);
-            let mut pre_call_stack = rt::room!(Stack_string);
-            Stack_string::ctor(&raw mut pre_call_stack, stack);
-            let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+            rt::local!(catch_name, string);
+            Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+            let _catch_name = rt::guard(catch_name);
+            rt::local!(pre_call_stack, Stack_string);
+            Stack_string::ctor(pre_call_stack, stack);
+            let _pre_call_stack = rt::guard(pre_call_stack);
             for name in rt::each(
-                vector_string::__Cr_begin_723fd(&raw mut result_names).__i_,
-                vector_string::__Cr_end_98c2f(&raw mut result_names).__i_,
+                vector_string::__Cr_begin_723fd(result_names).__i_,
+                vector_string::__Cr_end_98c2f(result_names).__i_,
             ) {
                 {
                     rt::temp!(t_14, string);
@@ -1946,7 +1925,7 @@ impl CSAGenerator {
                     });
                 }
             }
-            if vector_const_Type_ptr::empty(&raw const result_types) {
+            if vector_const_Type_ptr::empty(result_types) {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -1961,7 +1940,7 @@ impl CSAGenerator {
                             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                             c"    ".as_ptr(),
                         ),
-                        &raw const lhs_name,
+                        lhs_name,
                     ),
                     c" = ".as_ptr(),
                 );
@@ -1972,7 +1951,7 @@ impl CSAGenerator {
                                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                 c"ca_.CallBuiltin<".as_ptr(),
                             ),
-                            &raw const lhs_type,
+                            lhs_type,
                         ),
                         c">(Builtin::k".as_ptr(),
                     ),
@@ -2000,9 +1979,9 @@ impl CSAGenerator {
                 );
             }
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
-            if vector_const_Type_ptr::size(&raw const result_types) > 1 {
+            if vector_const_Type_ptr::size(result_types) > 1 {
                 let mut i: usize = 0;
-                while i < vector_const_Type_ptr::size(&raw const result_types) {
+                while i < vector_const_Type_ptr::size(result_types) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -2013,7 +1992,7 @@ impl CSAGenerator {
                                                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                                 c"    ".as_ptr(),
                                             ),
-                                            vector_string::__Cr_op_index_usize_17402(&raw mut result_names, i),
+                                            vector_string::__Cr_op_index_usize_17402(result_names, i),
                                         ),
                                         c" = ca_.Projection<".as_ptr(),
                                     ),
@@ -2021,7 +2000,7 @@ impl CSAGenerator {
                                 ),
                                 c">(".as_ptr(),
                             ),
-                            &raw const lhs_name,
+                            lhs_name,
                         ),
                         c");\n".as_ptr(),
                     );
@@ -2030,14 +2009,14 @@ impl CSAGenerator {
             }
             Self::PostCallableExceptionPreparation(
                 this,
-                &raw const catch_name,
-                if vector_const_Type_ptr::empty(&raw const result_types) {
+                catch_name,
+                if vector_const_Type_ptr::empty(result_types) {
                     rt::ok!(TypeOracle::GetVoidType())
                 } else {
-                    *vector_const_Type_ptr::op_index(&raw mut result_types, 0)
+                    *vector_const_Type_ptr::op_index(result_types, 0)
                 },
                 (*instruction).catch_block,
-                &raw mut pre_call_stack,
+                pre_call_stack,
                 &rt::ok!(CallBuiltinInstruction::GetExceptionObjectDefinition(instruction)),
             );
         }
@@ -2054,10 +2033,10 @@ impl CSAGenerator {
         let mut function = rt::room!(string);
         Stack_string::Pop(&raw mut function, stack);
         let _function = rt::guard(&raw mut function);
-        let mut result_types = rt::room!(vector_const_Type_ptr);
-        rt::ok!(LowerType(&raw mut result_types, BuiltinPointerType::return_type((*instruction).type_)));
-        let _result_types = rt::guard(&raw mut result_types);
-        if vector_const_Type_ptr::size(&raw const result_types) != 1 {
+        rt::local!(result_types, vector_const_Type_ptr);
+        rt::ok!(LowerType(result_types, BuiltinPointerType::return_type((*instruction).type_)));
+        let _result_types = rt::guard(result_types);
+        if vector_const_Type_ptr::size(result_types) != 1 {
             {
                 torque_ReportError_i8_array_ref_i8_array_ref_95_b411e(
                     c"builtins must have exactly one result".as_ptr() as *const [i8; 38],
@@ -2084,12 +2063,9 @@ impl CSAGenerator {
                 t_1.live()
             });
         }
-        let mut generated_type = rt::room!(string);
-        rt::ok!(Type::GetGeneratedTNodeTypeName(
-            &raw mut generated_type,
-            *vector_const_Type_ptr::op_index(&raw mut result_types, 0)
-        ));
-        let _generated_type = rt::guard(&raw mut generated_type);
+        rt::local!(generated_type, string);
+        rt::ok!(Type::GetGeneratedTNodeTypeName(generated_type, *vector_const_Type_ptr::op_index(result_types, 0)));
+        let _generated_type = rt::guard(generated_type);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
@@ -2098,7 +2074,7 @@ impl CSAGenerator {
                             TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                             c"  TNode<".as_ptr(),
                         ),
-                        &raw const generated_type,
+                        generated_type,
                     ),
                     c"> ".as_ptr(),
                 ),
@@ -2113,7 +2089,7 @@ impl CSAGenerator {
             ),
             c" = ".as_ptr(),
         );
-        if !op_eq_i8_char_traits_i8_allocator_i8(&raw const generated_type, c"Object".as_ptr()) {
+        if !op_eq_i8_char_traits_i8_allocator_i8(generated_type, c"Object".as_ptr()) {
             op_shl_char_traits_i8_i8_ptr(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 c"TORQUE_CAST(".as_ptr(),
@@ -2140,7 +2116,7 @@ impl CSAGenerator {
             );
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c")".as_ptr());
-        if !op_eq_i8_char_traits_i8_allocator_i8(&raw const generated_type, c"Object".as_ptr()) {
+        if !op_eq_i8_char_traits_i8_allocator_i8(generated_type, c"Object".as_ptr()) {
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c")".as_ptr());
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c";\n".as_ptr());
@@ -2389,14 +2365,14 @@ impl CSAGenerator {
             );
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
         } else {
-            let mut result_name = rt::room!(string);
-            string::ctor(&raw mut result_name);
-            let _result_name = rt::guard(&raw mut result_name);
+            rt::local!(result_name, string);
+            string::ctor(result_name);
+            let _result_name = rt::guard(result_name);
             if vector_const_Type_ptr::size(&raw const result_types) == 1 {
                 {
                     let mut t_3 = rt::room!(DefinitionLocation);
                     rt::temp!(t_2, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut result_name, {
+                    string::__Cr_op_assign_string_ref_7549b(result_name, {
                         TorqueCodeGenerator::DefinitionToVariable(t_2.p(), this as *mut TorqueCodeGenerator, {
                             t_3 = CallRuntimeInstruction::GetValueDefinition(instruction, 0);
                             &raw const t_3
@@ -2424,29 +2400,29 @@ impl CSAGenerator {
                                 ),
                                 c"> ".as_ptr(),
                             ),
-                            &raw const result_name,
+                            result_name,
                         ),
                         c";\n".as_ptr(),
                     )
                 };
             }
-            let mut catch_name = rt::room!(string);
-            Self::PreCallableExceptionPreparation(&raw mut catch_name, this, (*instruction).catch_block);
-            let _catch_name = rt::guard(&raw mut catch_name);
-            let mut pre_call_stack = rt::room!(Stack_string);
-            Stack_string::ctor(&raw mut pre_call_stack, stack);
-            let _pre_call_stack = rt::guard(&raw mut pre_call_stack);
+            rt::local!(catch_name, string);
+            Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
+            let _catch_name = rt::guard(catch_name);
+            rt::local!(pre_call_stack, Stack_string);
+            Stack_string::ctor(pre_call_stack, stack);
+            let _pre_call_stack = rt::guard(pre_call_stack);
             if vector_const_Type_ptr::size(&raw const result_types) == 1 {
-                let mut generated_type = rt::room!(string);
+                rt::local!(generated_type, string);
                 rt::ok!(Type::GetGeneratedTNodeTypeName(
-                    &raw mut generated_type,
+                    generated_type,
                     *vector_const_Type_ptr::op_index(&raw mut result_types, 0)
                 ));
-                let _generated_type = rt::guard(&raw mut generated_type);
+                let _generated_type = rt::guard(generated_type);
                 {
                     rt::temp!(t_5, string);
                     Stack_string::Push(stack, {
-                        string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const result_name);
+                        string::__Cr_ctor_string_ref_366d5(t_5.p(), result_name);
                         t_5.live()
                     });
                 }
@@ -2456,11 +2432,11 @@ impl CSAGenerator {
                             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                             c"    ".as_ptr(),
                         ),
-                        &raw const result_name,
+                        result_name,
                     ),
                     c" = ".as_ptr(),
                 );
-                if !op_eq_i8_char_traits_i8_allocator_i8(&raw const generated_type, c"Object".as_ptr()) {
+                if !op_eq_i8_char_traits_i8_allocator_i8(generated_type, c"Object".as_ptr()) {
                     op_shl_char_traits_i8_i8_ptr(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         c"TORQUE_CAST(".as_ptr(),
@@ -2481,7 +2457,7 @@ impl CSAGenerator {
                     &raw const arguments,
                 );
                 op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c")".as_ptr());
-                if !op_eq_i8_char_traits_i8_allocator_i8(&raw const generated_type, c"Object".as_ptr()) {
+                if !op_eq_i8_char_traits_i8_allocator_i8(generated_type, c"Object".as_ptr()) {
                     op_shl_char_traits_i8_i8_ptr(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         c")".as_ptr(),
@@ -2519,10 +2495,10 @@ impl CSAGenerator {
             }
             Self::PostCallableExceptionPreparation(
                 this,
-                &raw const catch_name,
+                catch_name,
                 return_type,
                 (*instruction).catch_block,
-                &raw mut pre_call_stack,
+                pre_call_stack,
                 &rt::ok!(CallRuntimeInstruction::GetExceptionObjectDefinition(instruction)),
             );
         }
@@ -2870,9 +2846,9 @@ impl CSAGenerator {
                 );
             }
             abort_instruction_kind::kAssertionFailure => {
-                let mut file = rt::room!(string);
-                StringLiteralQuote(&raw mut file, SourceFileMap::PathFromV8Root((*instruction).pos.source));
-                let _file = rt::guard(&raw mut file);
+                rt::local!(file, string);
+                StringLiteralQuote(file, SourceFileMap::PathFromV8Root((*instruction).pos.source));
+                let _file = rt::guard(file);
                 op_shl_char_traits_i8_i8_ptr(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                     c"    {\n".as_ptr(),
@@ -2889,7 +2865,7 @@ impl CSAGenerator {
                                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                     c"      pos_stack.push_back({".as_ptr(),
                                 ),
-                                &raw const file,
+                                file,
                             ),
                             c", ".as_ptr(),
                         ),
@@ -3142,7 +3118,7 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut string, container: *const Type
     } else {
         (*field).offset
     };
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3213,16 +3189,16 @@ impl CSAGenerator {
         let smi_tagged_type = Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
         let struct_is_pointer_size: bool = rt::ok!(IsPointerSizeIntegralType(struct_type)) || smi_tagged_type.to_bool();
         let field_is_pointer_size = rt::ok!(IsPointerSizeIntegralType(field_type));
-        let mut struct_word_type = rt::room!(string);
+        rt::local!(struct_word_type, string);
         string::ctor_0(
-            &raw mut struct_word_type,
+            struct_word_type,
             if struct_is_pointer_size { c"WordT".as_ptr() } else { c"Word32T".as_ptr() },
             rt::zeroed!(allocator_i8),
         );
-        let _struct_word_type = rt::guard(&raw mut struct_word_type);
-        let mut decoder = rt::room!(string);
+        let _struct_word_type = rt::guard(struct_word_type);
+        rt::local!(decoder, string);
         string::ctor_0(
-            &raw mut decoder,
+            decoder,
             if struct_is_pointer_size {
                 if field_is_pointer_size { c"DecodeWord".as_ptr() } else { c"DecodeWord32FromWord".as_ptr() }
             } else if field_is_pointer_size {
@@ -3232,7 +3208,7 @@ impl CSAGenerator {
             },
             rt::zeroed!(allocator_i8),
         );
-        let _decoder = rt::guard(&raw mut decoder);
+        let _decoder = rt::guard(decoder);
         {
             rt::temp!(t_2, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -3310,7 +3286,7 @@ impl CSAGenerator {
                                                 ),
                                                 c">(CodeStubAssembler(state_).".as_ptr(),
                                             ),
-                                            &raw const decoder,
+                                            decoder,
                                         ),
                                         c"<".as_ptr(),
                                     ),
@@ -3325,7 +3301,7 @@ impl CSAGenerator {
                                 ),
                                 c">(ca_.UncheckedCast<".as_ptr(),
                             ),
-                            &raw const struct_word_type,
+                            struct_word_type,
                         ),
                         c">(".as_ptr(),
                     ),
@@ -3366,23 +3342,23 @@ impl CSAGenerator {
         let smi_tagged_type = Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
         let struct_is_pointer_size: bool = rt::ok!(IsPointerSizeIntegralType(struct_type)) || smi_tagged_type.to_bool();
         let field_is_pointer_size = rt::ok!(IsPointerSizeIntegralType(field_type));
-        let mut struct_word_type = rt::room!(string);
+        rt::local!(struct_word_type, string);
         string::ctor_0(
-            &raw mut struct_word_type,
+            struct_word_type,
             if struct_is_pointer_size { c"WordT".as_ptr() } else { c"Word32T".as_ptr() },
             rt::zeroed!(allocator_i8),
         );
-        let _struct_word_type = rt::guard(&raw mut struct_word_type);
-        let mut field_word_type = rt::room!(string);
+        let _struct_word_type = rt::guard(struct_word_type);
+        rt::local!(field_word_type, string);
         string::ctor_0(
-            &raw mut field_word_type,
+            field_word_type,
             if field_is_pointer_size { c"UintPtrT".as_ptr() } else { c"Uint32T".as_ptr() },
             rt::zeroed!(allocator_i8),
         );
-        let _field_word_type = rt::guard(&raw mut field_word_type);
-        let mut encoder = rt::room!(string);
+        let _field_word_type = rt::guard(field_word_type);
+        rt::local!(encoder, string);
         string::ctor_0(
-            &raw mut encoder,
+            encoder,
             if struct_is_pointer_size {
                 if field_is_pointer_size { c"UpdateWord".as_ptr() } else { c"UpdateWord32InWord".as_ptr() }
             } else if field_is_pointer_size {
@@ -3392,7 +3368,7 @@ impl CSAGenerator {
             },
             rt::zeroed!(allocator_i8),
         );
-        let _encoder = rt::guard(&raw mut encoder);
+        let _encoder = rt::guard(encoder);
         {
             rt::temp!(t_2, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -3479,7 +3455,7 @@ impl CSAGenerator {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_14.p(), {
                                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(t_15.p(), {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_16.p(), {
-                                                                op_add_i8_char_traits_i8_allocator_i8(t_17.p(), c"CodeStubAssembler(state_).".as_ptr(), &raw const encoder);
+                                                                op_add_i8_char_traits_i8_allocator_i8(t_17.p(), c"CodeStubAssembler(state_).".as_ptr(), encoder);
                                                                 t_17.live()
                                                             }, c"<".as_ptr());
                                                             t_16.live()
@@ -3490,7 +3466,7 @@ impl CSAGenerator {
                                                         t_15.live()
                                                     }, c">(ca_.UncheckedCast<".as_ptr());
                                                     t_14.live()
-                                                }, &raw const struct_word_type);
+                                                }, struct_word_type);
                                                 t_13.live()
                                             }, c">(".as_ptr());
                                             t_12.live()
@@ -3499,7 +3475,7 @@ impl CSAGenerator {
                                     }, c"), ca_.UncheckedCast<".as_ptr());
                                                             t_10.live()
                                                         },
-                                                        &raw const field_word_type,
+                                                        field_word_type,
                                                     );
                                                     t_9.live()
                                                 },

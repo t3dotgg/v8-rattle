@@ -2266,17 +2266,14 @@ impl MicrotaskQueueTest_VisitRoot_Test {
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
             &raw mut visitor as *mut RootVisitor,
         );
-        let mut actual = rt::room!(vector_Tagged_Object);
-        vector_Tagged_Object::ctor(&raw mut actual, RecordingVisitor::visited(&raw const visitor));
-        let _actual = rt::guard(&raw mut actual);
+        rt::local!(actual, vector_Tagged_Object);
+        vector_Tagged_Object::ctor(actual, RecordingVisitor::visited(&raw const visitor));
+        let _actual = rt::guard(actual);
         sort___wrap_iter_Tagged_Object_ptr(
             vector_Tagged_Object::begin(&raw mut expected),
             vector_Tagged_Object::end(&raw mut expected),
         );
-        sort___wrap_iter_Tagged_Object_ptr(
-            vector_Tagged_Object::begin(&raw mut actual),
-            vector_Tagged_Object::end(&raw mut actual),
-        );
+        sort___wrap_iter_Tagged_Object_ptr(vector_Tagged_Object::begin(actual), vector_Tagged_Object::end(actual));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_cf4b(
@@ -2284,7 +2281,7 @@ impl MicrotaskQueueTest_VisitRoot_Test {
                 c"expected".as_ptr(),
                 c"actual".as_ptr(),
                 &raw const expected,
-                &raw const actual,
+                actual,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2533,9 +2530,9 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
         let mut bound = DirectHandle_JSBoundFunction::new();
         // Create a JSFunction on |context2|
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, v8_context2);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, v8_context2);
+            let _scope = rt::guard(scope);
             handler = DirectHandle_JSFunction::new_JSFunction(WithInternalIsolateMixin_1626::RunJS_JSFunction(
                 this as *mut WithInternalIsolateMixin_1626,
                 c"()=>{}".as_ptr(),
@@ -2574,9 +2571,9 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
         }
         // Create a JSProxy on |context3|.
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, v8_context3);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, v8_context3);
+            let _scope_2 = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
@@ -2703,9 +2700,9 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
         // Create a JSBoundFunction on |context4|.
         // Note that its CreationContext and ContextForTaskCancellation is |context2|.
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, v8_context4);
-            let _scope_3 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, v8_context4);
+            let _scope_3 = rt::guard(scope);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
@@ -4103,17 +4100,17 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
         let mut stale_promise = DirectHandle_JSPromise::new();
         {
             // Create a context with its own microtask queue.
-            let mut sub_microtask_queue = rt::room!(BasicPersistent_MicrotaskQueue_8722);
+            rt::local!(sub_microtask_queue, BasicPersistent_MicrotaskQueue_8722);
             BasicPersistent_MicrotaskQueue_8722::ctor(
-                &raw mut sub_microtask_queue,
+                sub_microtask_queue,
                 MicrotaskQueue::New(WithInternalIsolateMixin_1626::isolate(
                     this as *const WithInternalIsolateMixin_1626,
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c9879.p() }),
             );
-            let _sub_microtask_queue = rt::guard(&raw mut sub_microtask_queue);
+            let _sub_microtask_queue = rt::guard(sub_microtask_queue);
             MicrotaskQueue::set_microtasks_policy(
-                BasicPersistent_MicrotaskQueue_8722::op_arrow(&raw const sub_microtask_queue),
+                BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue),
                 microtasks_policy::kExplicit,
             );
             let sub_context = Context::New(
@@ -4122,15 +4119,14 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
                 MaybeLocal_ObjectTemplate::new(),
                 MaybeLocal_Value::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                GetRaw_MicrotaskQueue(&raw const sub_microtask_queue)
-                    as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
+                GetRaw_MicrotaskQueue(sub_microtask_queue) as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             {
-                let mut scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut scope, sub_context);
-                let _scope = rt::guard(&raw mut scope);
+                rt::local!(scope, Context_Scope);
+                Context_Scope::ctor(scope, sub_context);
+                let _scope = rt::guard(scope);
                 rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const sub_context))), sub_context, Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"then".as_ptr())), Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSReceiver(Cast_JSReceiver_6bbe(then, SourceLocation::CurrentIfDebug()))))), V8_Fatal, c"sub_context->Global() ->Set(sub_context, NewString(\"then\"), Utils::ToLocal(Cast<JSReceiver>(then))) .FromJust()");
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -4167,9 +4163,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
                         c"0".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &0,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4275,9 +4269,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
                         c"1".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &1,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4382,9 +4374,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
                         c"1".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &1,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4778,17 +4768,17 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
         ));
         {
             // Create a context with its own microtask queue.
-            let mut sub_microtask_queue = rt::room!(BasicPersistent_MicrotaskQueue_8722);
+            rt::local!(sub_microtask_queue, BasicPersistent_MicrotaskQueue_8722);
             BasicPersistent_MicrotaskQueue_8722::ctor(
-                &raw mut sub_microtask_queue,
+                sub_microtask_queue,
                 MicrotaskQueue::New(WithInternalIsolateMixin_1626::isolate(
                     this as *const WithInternalIsolateMixin_1626,
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_541fa.p() }),
             );
-            let _sub_microtask_queue = rt::guard(&raw mut sub_microtask_queue);
+            let _sub_microtask_queue = rt::guard(sub_microtask_queue);
             MicrotaskQueue::set_microtasks_policy(
-                BasicPersistent_MicrotaskQueue_8722::op_arrow(&raw const sub_microtask_queue),
+                BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue),
                 microtasks_policy::kExplicit,
             );
             let sub_context = Context::New(
@@ -4797,15 +4787,14 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
                 MaybeLocal_ObjectTemplate::new(),
                 MaybeLocal_Value::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                GetRaw_MicrotaskQueue(&raw const sub_microtask_queue)
-                    as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
+                GetRaw_MicrotaskQueue(sub_microtask_queue) as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             {
-                let mut scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut scope, sub_context);
-                let _scope = rt::guard(&raw mut scope);
+                rt::local!(scope, Context_Scope);
+                Context_Scope::ctor(scope, sub_context);
+                let _scope = rt::guard(scope);
                 rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const sub_context))), sub_context, Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"resolution".as_ptr())), Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSReceiver(Cast_JSReceiver_7f5c(resolution, SourceLocation::CurrentIfDebug()))))), V8_Fatal, c"sub_context->Global() ->Set(sub_context, NewString(\"resolution\"), Utils::ToLocal(Cast<JSReceiver>(resolution))) .FromJust()");
                 // A native promise object built in the sub-context.
                 let sub_resolution =
@@ -4849,9 +4838,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
                         c"0".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &0,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4912,9 +4899,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
                         c"1".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &1,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4974,9 +4959,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
                         c"1".as_ptr(),
                         c"sub_microtask_queue->size()".as_ptr(),
                         &1,
-                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(
-                            &raw const sub_microtask_queue,
-                        )),
+                        &MicrotaskQueue::size(BasicPersistent_MicrotaskQueue_8722::op_arrow(sub_microtask_queue)),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5159,9 +5142,9 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, sub_context);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, sub_context);
+            let _scope = rt::guard(scope);
             stale_resolved_promise =
                 DirectHandle_JSPromise::new_JSPromise(WithInternalIsolateMixin_1626::RunJS_JSPromise(
                     this as *mut WithInternalIsolateMixin_1626,
@@ -5539,9 +5522,9 @@ impl MicrotaskQueueTest_DetachGlobal_Chain_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, sub_context);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, sub_context);
+            let _scope = rt::guard(scope);
             stale_rejected_promise =
                 DirectHandle_JSPromise::new_JSPromise(WithInternalIsolateMixin_1626::RunJS_JSPromise(
                     this as *mut WithInternalIsolateMixin_1626,
@@ -5773,9 +5756,9 @@ impl MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test {
         let mut stale_handler = DirectHandle_JSFunction::new();
         let mut stale_promise = DirectHandle_JSPromise::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, sub_context);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, sub_context);
+            let _scope = rt::guard(scope);
             result = DirectHandle_JSArray::new_JSArray(WithInternalIsolateMixin_1626::RunJS_JSArray(
                 this as *mut WithInternalIsolateMixin_1626,
                 c"var result = [false, false]; result".as_ptr(),
@@ -6081,15 +6064,15 @@ impl MicrotaskQueueTest_MicrotasksScope_Test {
         );
         let mut ran: bool = false;
         {
-            let mut scope = rt::room!(MicrotasksScope);
+            rt::local!(scope, MicrotasksScope);
             MicrotasksScope::ctor_Isolate_ptr(
-                &raw mut scope,
+                scope,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest)
                     as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
                 MicrotasksScope::kRunMicrotasks,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             MicrotaskQueueTest::internal_Enqueue_Lambda_Lambda_ref_126_fb344(
                 this as *mut MicrotaskQueueTest,
                 &mut MicrotaskQueueTest_MicrotasksScope_Test_TestBody_Lambda { ran: &raw mut ran },

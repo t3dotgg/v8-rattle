@@ -77,23 +77,23 @@ impl RunJSExceptionsTest_Throw_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"(function(a,b) { if (a) { throw b; } else { return b; }})".as_ptr(),
             0,
         );
         FunctionTester::CheckThrows_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(&raw mut T, c"new Error".as_ptr())),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"new Error".as_ptr())),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 23.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 23.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
         );
     }
 }
@@ -193,9 +193,9 @@ impl RunJSExceptionsTest_ThrowMessagePosition_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             *RunJSExceptionsTest_ThrowMessagePosition_Test_TestBody_src.p(),
             0,
@@ -203,9 +203,9 @@ impl RunJSExceptionsTest_ThrowMessagePosition_Test {
         let mut message = Local_Message::new();
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(&raw mut T)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
         );
         let _cmp = CmpEQImpl_i32_i32(
             2,
@@ -215,9 +215,9 @@ impl RunJSExceptionsTest_ThrowMessagePosition_Test {
         let _cmp = CmpEQImpl_i32_i32(40, Message::GetStartPosition(Local_Message::op_arrow(&raw const message)));
         rt::check!(_cmp, V8_Fatal, c"40 == message->GetStartPosition()");
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(&raw mut T)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
         );
         let _cmp = CmpEQImpl_i32_i32(
             3,
@@ -227,9 +227,9 @@ impl RunJSExceptionsTest_ThrowMessagePosition_Test {
         let _cmp = CmpEQImpl_i32_i32(67, Message::GetStartPosition(Local_Message::op_arrow(&raw const message)));
         rt::check!(_cmp, V8_Fatal, c"67 == message->GetStartPosition()");
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 3.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(&raw mut T)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
+            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
         );
         let _cmp = CmpEQImpl_i32_i32(
             4,
@@ -338,9 +338,9 @@ impl RunJSExceptionsTest_ThrowMessageDirectly_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             *RunJSExceptionsTest_ThrowMessageDirectly_Test_TestBody_src.p(),
             0,
@@ -349,9 +349,9 @@ impl RunJSExceptionsTest_ThrowMessageDirectly_Test {
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let t = Just_bool_148(true);
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"Wat?".as_ptr())),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Wat?".as_ptr())),
         );
         rt::check!(
             Maybe_bool::op_eq(
@@ -369,9 +369,9 @@ impl RunJSExceptionsTest_ThrowMessageDirectly_Test {
             c"t == message->Get()->Equals(context, NewString(\"Uncaught Error: Wat?\"))"
         );
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"Kaboom!".as_ptr())),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Kaboom!".as_ptr())),
         );
         rt::check!(
             Maybe_bool::op_eq(
@@ -490,9 +490,9 @@ impl RunJSExceptionsTest_ThrowMessageIndirectly_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut T = rt::room!(FunctionTester);
+        rt::local!(T, FunctionTester);
         FunctionTester::ctor(
-            &raw mut T,
+            T,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             *RunJSExceptionsTest_ThrowMessageIndirectly_Test_TestBody_src.p(),
             0,
@@ -501,9 +501,9 @@ impl RunJSExceptionsTest_ThrowMessageIndirectly_Test {
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let t = Just_bool_148(true);
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"Wat?".as_ptr())),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Wat?".as_ptr())),
         );
         rt::check!(
             Maybe_bool::op_eq(
@@ -521,9 +521,9 @@ impl RunJSExceptionsTest_ThrowMessageIndirectly_Test {
             c"t == message->Get()->Equals(context, NewString(\"Uncaught Error: Wat?\"))"
         );
         message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"Kaboom!".as_ptr())),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Kaboom!".as_ptr())),
         );
         rt::check!(
             Maybe_bool::op_eq(
@@ -640,12 +640,9 @@ impl RunJSExceptionsTest_Catch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  try {    r += 'A-';    throw 'B-';  } catch (e) {    r += e;  }  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::CheckCall(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-".as_ptr())),
-        );
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-".as_ptr())));
     }
 }
 
@@ -745,11 +742,11 @@ impl RunJSExceptionsTest_CatchNested_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  try {    r += 'A-';    throw 'C-';  } catch (e) {    try {      throw 'B-';    } catch (e) {      r += e;    }    r += e;  }  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::CheckCall(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-C-".as_ptr())),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-C-".as_ptr())),
         );
     }
 }
@@ -850,25 +847,25 @@ impl RunJSExceptionsTest_CatchBreak_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) break L;    r += 'B-';    throw 'C-';  } catch (e) {    if (b) break L;    r += e;  }  r += 'D-';  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-D-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-D-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-D-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-D-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-C-D-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-C-D-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
         );
     }
 }
@@ -969,19 +966,19 @@ impl RunJSExceptionsTest_CatchCall_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(fun) {  var r = '-';  try {    r += 'A-';    return r + 'B-' + fun();  } catch (e) {    r += e;  }  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function thrower() { throw 'T-'; }".as_ptr());
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-T-".as_ptr())),
-            DirectHandle_Object::new_JSFunction(FunctionTester::NewFunction(&raw mut T, c"thrower".as_ptr())),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-T-".as_ptr())),
+            DirectHandle_Object::new_JSFunction(FunctionTester::NewFunction(T, c"thrower".as_ptr())),
         );
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function returner() { return 'R-'; }".as_ptr());
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-R-".as_ptr())),
-            DirectHandle_Object::new_JSFunction(FunctionTester::NewFunction(&raw mut T, c"returner".as_ptr())),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-R-".as_ptr())),
+            DirectHandle_Object::new_JSFunction(FunctionTester::NewFunction(T, c"returner".as_ptr())),
         );
     }
 }
@@ -1082,12 +1079,9 @@ impl RunJSExceptionsTest_Finally_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 =
             c"(function(a,b) {  var r = '-';  try {    r += 'A-';  } finally {    r += 'B-';  }  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::CheckCall(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-".as_ptr())),
-        );
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        FunctionTester::CheckCall(T, DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-".as_ptr())));
     }
 }
 
@@ -1187,25 +1181,25 @@ impl RunJSExceptionsTest_FinallyBreak_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) return r;    r += 'B-';    if (b) break L;    r += 'C-';  } finally {    r += 'D-';  }  return r;})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-D-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-D-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
-            &raw mut T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(&raw mut T, c"-A-B-C-D-".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(&raw mut T)),
+            T,
+            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-A-B-C-D-".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
         );
     }
 }
@@ -1308,12 +1302,12 @@ impl RunJSExceptionsTest_DeoptTry_Test {
         let src: *const i8 =
             c"(function f(a) {  try {    %DeoptimizeFunction(f);    throw a;  } catch (e) {    return e + 1;  }})"
                 .as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }
@@ -1416,12 +1410,12 @@ impl RunJSExceptionsTest_DeoptCatch_Test {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } catch (e) {    %DeoptimizeFunction(f);    return e + 1;  }})"
                 .as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }
@@ -1524,12 +1518,12 @@ impl RunJSExceptionsTest_DeoptFinallyReturn_Test {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);    return a + 1;  }})"
                 .as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
+            T,
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }
@@ -1631,12 +1625,12 @@ impl RunJSExceptionsTest_DeoptFinallyReThrow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);  }})".as_ptr();
-        let mut T = rt::room!(FunctionTester);
-        FunctionTester::ctor(&raw mut T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
+        rt::local!(T, FunctionTester);
+        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
         FunctionTester::CheckThrows_DirectHandle_Object(
-            &raw mut T,
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(&raw mut T, c"new Error".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(&raw mut T, 1.0)),
+            T,
+            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"new Error".as_ptr())),
+            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }

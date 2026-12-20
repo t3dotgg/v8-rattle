@@ -736,7 +736,7 @@ pub unsafe fn GetValueTypeHelper(
     include_s128: IncludeS128,
 ) -> ValueType {
     // Create and fill a vector of potential types to choose from.
-    rt::large!(types, SmallVector_ValueType_32);
+    rt::local!(types, SmallVector_ValueType_32);
     SmallVector_ValueType_32::ctor(types);
     let _types = rt::guard(types);
     // Numeric non-wasmGC types.
@@ -880,7 +880,7 @@ pub unsafe fn GenerateRefTypeElementSegment(
     builder: *mut WasmModuleBuilder,
     element_type: ValueType,
 ) -> u32 {
-    rt::large!(segment, WasmModuleBuilder_WasmElemSegment);
+    rt::local!(segment, WasmModuleBuilder_WasmElemSegment);
     WasmModuleBuilder_WasmElemSegment::ctor_Zone_ptr_ValueType_bool_WasmInitExpr(
         segment,
         WasmModuleBuilder::zone(builder),
@@ -897,7 +897,7 @@ pub unsafe fn GenerateRefTypeElementSegment(
         );
     }
     {
-        rt::large!(t_1, WasmModuleBuilder_WasmElemSegment);
+        rt::local!(t_1, WasmModuleBuilder_WasmElemSegment);
         WasmModuleBuilder_WasmElemSegment::ctor(t_1, segment);
         WasmModuleBuilder::AddElementSegment(builder, t_1)
     }
@@ -14241,7 +14241,7 @@ impl BodyGen {
         let mut opcode: WasmOpcode = 0;
         let mut source_type = HeapType::new();
         let mut target_type = HeapType::new();
-        rt::large!(fallthrough_types, SmallVector_ValueType_32);
+        rt::local!(fallthrough_types, SmallVector_ValueType_32);
         SmallVector_ValueType_32::ctor_span_const_ValueType(
             fallthrough_types,
             span_const_ValueType::new_Vector_ValueType_ref(break_types),
@@ -14949,17 +14949,17 @@ impl BodyGen {
         }
         vector_ValueType::resize(&raw mut (*this).locals_, (DataRange::get_u8(data) as u32 % kMaxLocals) as usize);
         // Deduplicate function types to get an accurate count of available types.
-        let mut function_types = rt::room!(set_u32);
-        set_u32::ctor(&raw mut function_types);
-        let _function_types = rt::guard(&raw mut function_types);
+        rt::local!(function_types, set_u32);
+        set_u32::ctor(function_types);
+        let _function_types = rt::guard(function_types);
         let range_1: *const vector_ModuleTypeIndex = (*this).functions_;
         for type_ in
             rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
         {
-            set_u32::__Cr_insert_u32_ref_cc683(&raw mut function_types, &raw const type_.base.index);
+            set_u32::__Cr_insert_u32_ref_cc683(function_types, &raw const type_.base.index);
         }
-        let mut begin_2 = set_u32::begin(&raw mut function_types);
-        let end_2 = set_u32::end(&raw mut function_types);
+        let mut begin_2 = set_u32::begin(function_types);
+        let end_2 = set_u32::end(function_types);
         while op_ne___tree_const_iterator_u32_9018_ref(begin_2, end_2) {
             let type_ = *__tree_const_iterator_u32_9018::op_deref(&raw const begin_2);
             vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
@@ -19265,7 +19265,7 @@ impl ModuleGen {
                 } else {
                     WasmInitExpr::new_i32(0)
                 };
-                rt::large!(segment, WasmModuleBuilder_WasmElemSegment);
+                rt::local!(segment, WasmModuleBuilder_WasmElemSegment);
                 WasmModuleBuilder_WasmElemSegment::ctor_Zone_ptr_ValueType_u32_WasmInitExpr(
                     segment,
                     (*this).zone_,
@@ -19282,7 +19282,7 @@ impl ModuleGen {
                     );
                 }
                 {
-                    rt::large!(t_1, WasmModuleBuilder_WasmElemSegment);
+                    rt::local!(t_1, WasmModuleBuilder_WasmElemSegment);
                     WasmModuleBuilder::AddElementSegment((*this).builder_, {
                         WasmModuleBuilder_WasmElemSegment::ctor(t_1, segment);
                         t_1
@@ -19573,7 +19573,7 @@ pub unsafe fn GenerateInitExpr(
         kS128 => {
             let mut s128_const: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
             return {
-                rt::large!(v_1, WasmInitExpr);
+                rt::local!(v_1, WasmInitExpr);
                 WasmInitExpr::ctor(v_1, &raw mut s128_const as *mut u8);
                 *v_1
             };
@@ -19758,7 +19758,7 @@ pub unsafe fn GenerateRandomWasmModule(
     module_exports: *mut vector_ExportData,
     module_imports: *mut vector_ExportData,
 ) -> Vector_u8 {
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
     // Split input data in two parts:
@@ -19766,18 +19766,17 @@ pub unsafe fn GenerateRandomWasmModule(
     // - One for all the function bodies
     // This prevents using a too large portion on the module resulting in
     // uninteresting function bodies.
-    let mut module_range = rt::room!(DataRange);
-    DataRange::ctor(&raw mut module_range, data, -1);
+    rt::local!(module_range, DataRange);
+    DataRange::ctor(module_range, data, -1);
     let mut functions_range = rt::room!(DataRange);
-    DataRange::split(&raw mut functions_range, &raw mut module_range);
+    DataRange::split(&raw mut functions_range, module_range);
     let mut function_signatures = vector_ModuleTypeIndex::new();
     let _function_signatures = rt::guard(&raw mut function_signatures);
     // At least 1 function is needed.
     let max_num_functions = MaxNumOfFunctions();
     let _cmp = CmpGEImpl_i32_i32(max_num_functions, 1);
     rt::check!(_cmp, V8_Fatal, c"max_num_functions >= 1");
-    let num_functions: i32 =
-        1i32.wrapping_add(rt::rem(DataRange::get_u8(&raw mut module_range) as i32, max_num_functions));
+    let num_functions: i32 = 1i32.wrapping_add(rt::rem(DataRange::get_u8(module_range) as i32, max_num_functions));
     // In case of WasmGC expressions:
     // Add struct and array types first so that we get a chance to generate
     // these types in function signatures.
@@ -19797,30 +19796,22 @@ pub unsafe fn GenerateRandomWasmModule(
     if options.generate_wasm_gc() {
         // We need at least one struct and one array in order to support
         // WasmInitExpr for abstract types.
-        num_structs = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxStructs);
-        num_arrays = (kNumDefaultArrayTypesForWasmGC as i32)
-            .wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxArrays);
+        num_structs = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxStructs);
+        num_arrays =
+            (kNumDefaultArrayTypesForWasmGC as i32).wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxArrays);
     }
     let num_signatures = num_functions;
-    let mut gen_module = ModuleGen::new(
-        zone,
-        options,
-        builder,
-        &raw mut module_range,
-        num_functions,
-        num_structs,
-        num_arrays,
-        num_signatures,
-    );
+    let mut gen_module =
+        ModuleGen::new(zone, options, builder, module_range, num_functions, num_structs, num_arrays, num_signatures);
     // Add random number of memories.
     // TODO(v8:14674): Add a mode without declaring any memory or memory
     // instructions.
     ModuleGen::GenerateRandomMemories(&raw mut gen_module);
     // In case of WasmGC expressions, we create recursive groups for the recursive
     // types.
-    let mut explicit_rec_groups = rt::room!(map_u8_u8);
-    map_u8_u8::ctor(&raw mut explicit_rec_groups);
-    let _explicit_rec_groups = rt::guard(&raw mut explicit_rec_groups);
+    rt::local!(explicit_rec_groups, map_u8_u8);
+    map_u8_u8::ctor(explicit_rec_groups);
+    let _explicit_rec_groups = rt::guard(explicit_rec_groups);
     if options.generate_wasm_gc() {
         // Add default array types.
         let a8 = Zone::New_ArrayType_83cd(zone, kWasmI8_.p(), &mut 1, &mut SharedFlag::base_new_bool_ref_758fd(false));
@@ -19848,12 +19839,12 @@ pub unsafe fn GenerateRandomWasmModule(
         {
             rt::temp!(t_1, map_u8_u8);
             ModuleGen::GenerateRandomRecursiveGroups(t_1.p(), &raw mut gen_module);
-            map_u8_u8::op_assign(&raw mut explicit_rec_groups, t_1.live())
+            map_u8_u8::op_assign(explicit_rec_groups, t_1.live())
         };
         // Add randomly generated structs.
-        ModuleGen::GenerateRandomStructs(&raw mut gen_module, &raw const explicit_rec_groups, &raw mut struct_types);
+        ModuleGen::GenerateRandomStructs(&raw mut gen_module, explicit_rec_groups, &raw mut struct_types);
         // Add randomly generated arrays.
-        ModuleGen::GenerateRandomArrays(&raw mut gen_module, &raw const explicit_rec_groups, &raw mut array_types);
+        ModuleGen::GenerateRandomArrays(&raw mut gen_module, explicit_rec_groups, &raw mut array_types);
     }
     // We keep the signature for the first (main) function constant.
     let kIsFinal: bool = true;
@@ -19880,13 +19871,13 @@ pub unsafe fn GenerateRandomWasmModule(
     let reference_existing_types: bool = module_exports.is_null() || !vector_ExportData::empty(module_exports);
     ModuleGen::GenerateRandomFunctionSigs(
         &raw mut gen_module,
-        &raw const explicit_rec_groups,
+        explicit_rec_groups,
         &raw mut function_signatures,
         kIsFinal,
         reference_existing_types,
     );
     // Add exceptions.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxExceptions);
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     // In case of WasmGC expressions:
     // Add the "wasm:js-string" imports to the module. They may or may not be
@@ -19978,9 +19969,9 @@ pub unsafe fn GenerateRandomWasmModule(
     let globals: *mut vector_ValueType = get_0_vector_ValueType_vector_u8(&raw mut parts);
     let mutable_globals: *mut vector_u8 = get_1_vector_ValueType_vector_u8(&raw mut parts);
     // Add passive data segments.
-    let num_data_segments: i32 = DataRange::get_u8(&raw mut module_range) as i32 % kMaxPassiveDataSegments;
+    let num_data_segments: i32 = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
-        GeneratePassiveDataSegment(&raw mut module_range, builder);
+        GeneratePassiveDataSegment(module_range, builder);
     }
     // Generate function bodies.
     for i in 0..num_functions {
@@ -19993,7 +19984,7 @@ pub unsafe fn GenerateRandomWasmModule(
         } else {
             function_range = DataRange::new(&raw mut functions_range);
         }
-        rt::large!(gen_body, BodyGen);
+        rt::local!(gen_body, BodyGen);
         BodyGen::ctor_WasmModuleGenerationOptions(
             gen_body,
             options,
@@ -20051,37 +20042,35 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
 ) -> Vector_u8 {
     // Don't limit expressions for the initializer expression fuzzer.
     let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 3 } };
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
-    let mut module_range = rt::room!(DataRange);
-    DataRange::ctor(&raw mut module_range, data, -1);
+    rt::local!(module_range, DataRange);
+    DataRange::ctor(module_range, data, -1);
     let mut function_signatures = vector_ModuleTypeIndex::new();
     let _function_signatures = rt::guard(&raw mut function_signatures);
     let mut array_types = vector_ModuleTypeIndex::new();
     let _array_types = rt::guard(&raw mut array_types);
     let mut struct_types = vector_ModuleTypeIndex::new();
     let _struct_types = rt::guard(&raw mut struct_types);
-    let num_globals: i32 = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % (kMaxGlobals + 1));
+    let num_globals: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % (kMaxGlobals + 1));
     let num_functions = num_globals as u8;
     *count = num_functions as usize;
     // We need at least one struct and one array in order to support
     // WasmInitExpr for abstract types.
-    let num_structs = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxStructs) as u8;
-    let num_arrays = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxArrays) as u8;
+    let num_structs = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxStructs) as u8;
+    let num_arrays = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxArrays) as u8;
     let num_types: u16 = (num_functions as u16).wrapping_add(num_structs as u16).wrapping_add(num_arrays as u16);
     let mut current_type_index: u8 = 0;
     // Add random-generated types.
     let last_struct_type: u8 = current_type_index.wrapping_add(num_structs);
     while current_type_index < last_struct_type {
         let mut supertype: ModuleTypeIndex = kNoSuperType;
-        let mut num_fields = (DataRange::get_u8(&raw mut module_range) as i32 % (kMaxStructFields + 1)) as u8;
+        let mut num_fields = (DataRange::get_u8(module_range) as i32 % (kMaxStructFields + 1)) as u8;
         let existing_struct_types = current_type_index as u32;
-        if existing_struct_types > 0 && DataRange::get_bool(&raw mut module_range) {
+        if existing_struct_types > 0 && DataRange::get_bool(module_range) {
             supertype = ModuleTypeIndex {
-                base: TypeIndex {
-                    index: rt::rem(DataRange::get_u8(&raw mut module_range) as u32, existing_struct_types),
-                },
+                base: TypeIndex { index: rt::rem(DataRange::get_u8(module_range) as u32, existing_struct_types) },
             };
             num_fields = num_fields.wrapping_add(StructTypeBase::field_count(
                 WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, supertype) as *const StructTypeBase,
@@ -20112,7 +20101,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         while field_index < num_fields as u32 {
             let mut type_ = GetValueTypeHelper(
                 options,
-                &raw mut module_range,
+                module_range,
                 current_type_index as u32,
                 current_type_index as u32,
                 kIncludeNumericTypes,
@@ -20126,7 +20115,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             if current_type_index >= 2 && type_.base.is_non_nullable() {
                 type_ = type_.AsNullable(kNullable);
             }
-            let mutability = DataRange::get_bool(&raw mut module_range);
+            let mutability = DataRange::get_bool(module_range);
             StructTypeBase_BuilderImpl_StructType_ValueType_Zone::AddField(
                 &raw mut struct_builder,
                 type_,
@@ -20146,7 +20135,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     while (current_type_index as i32) < (num_structs as i32).wrapping_add(num_arrays as i32) {
         let mut type_ = GetValueTypeHelper(
             options,
-            &raw mut module_range,
+            module_range,
             current_type_index as u32,
             current_type_index as u32,
             kIncludeNumericTypes,
@@ -20155,12 +20144,12 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             kIncludeS128,
         );
         let mut supertype: ModuleTypeIndex = kNoSuperType;
-        if current_type_index > last_struct_type && DataRange::get_bool(&raw mut module_range) {
+        if current_type_index > last_struct_type && DataRange::get_bool(module_range) {
             let existing_array_types = (current_type_index as i32).wrapping_sub(last_struct_type as i32) as u32;
             supertype = ModuleTypeIndex {
                 base: TypeIndex {
                     index: (last_struct_type as u32)
-                        .wrapping_add(rt::rem(DataRange::get_u8(&raw mut module_range) as u32, existing_array_types)),
+                        .wrapping_add(rt::rem(DataRange::get_u8(module_range) as u32, existing_array_types)),
                 },
             };
             type_ = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, supertype)).element_type();
@@ -20190,7 +20179,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     while (current_type_index as i32) < num_types as i32 {
         let mut return_type = GetValueTypeHelper(
             options,
-            &raw mut module_range,
+            module_range,
             (num_types as i32).wrapping_sub(num_globals) as u32,
             (num_types as i32).wrapping_sub(num_globals) as u32,
             kIncludeNumericTypes,
@@ -20237,21 +20226,14 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     vector_u8::reserve(&raw mut mutable_globals, num_globals as usize);
     let _cmp = CmpEQImpl_usize_i32(vector_ValueType::size(&raw const globals), num_globals);
     rt::check!(_cmp, V8_Fatal, c"globals.size() == num_globals");
-    let mut mutabilities = DataRange::get_usize(&raw mut module_range);
+    let mut mutabilities = DataRange::get_usize(module_range);
     for i in 0..num_globals {
         let mut type_ = *vector_ValueType::op_index(&raw mut globals, i as usize);
         // 50% of globals are immutable.
         let mutability: bool = (mutabilities & 1) != 0;
         mutabilities >>= 1;
-        let init_expr = GenerateInitExpr(
-            zone,
-            &raw mut module_range,
-            builder,
-            type_,
-            &raw const struct_types,
-            &raw const array_types,
-            0,
-        );
+        let init_expr =
+            GenerateInitExpr(zone, module_range, builder, type_, &raw const struct_types, &raw const array_types, 0);
         vector_WasmInitExpr::push_back(&raw mut init_exprs, &raw const init_expr);
         let mut buffer = Zone::AllocateVector_i8_i8_array(zone, 8);
         let len = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
@@ -20454,11 +20436,11 @@ pub unsafe fn GenerateWasmModuleForDeopt(
 ) -> Vector_u8 {
     // Don't limit the features for the deopt fuzzer.
     let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 3 } };
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
-    let mut range = rt::room!(DataRange);
-    DataRange::ctor(&raw mut range, data, -1);
+    rt::local!(range, DataRange);
+    DataRange::ctor(range, data, -1);
     let mut function_signatures = vector_ModuleTypeIndex::new();
     let _function_signatures = rt::guard(&raw mut function_signatures);
     let mut array_types = vector_ModuleTypeIndex::new();
@@ -20468,28 +20450,27 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     let kMaxCallTargets: i32 = 5;
     let kMaxInlinees: i32 = 3;
     // We need at least 2 call targets to be able to trigger a deopt.
-    let num_call_targets: i32 =
-        2i32.wrapping_add(DataRange::get_u8(&raw mut range) as i32 % kMaxCallTargets.wrapping_sub(1));
-    let num_inlinees: i32 = DataRange::get_u8(&raw mut range) as i32 % kMaxInlinees.wrapping_add(1);
+    let num_call_targets: i32 = 2i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxCallTargets.wrapping_sub(1));
+    let num_inlinees: i32 = DataRange::get_u8(range) as i32 % kMaxInlinees.wrapping_add(1);
     // 1 main function + x inlinees + x callees.
     let num_functions = 1i32.wrapping_add(num_inlinees).wrapping_add(num_call_targets) as u8;
     // 1 signature for all the callees, 1 signature for the main function +
     // 1 signature per inlinee.
     let num_signatures = 2i32.wrapping_add(num_inlinees) as u8;
-    let num_structs = 1i32.wrapping_add(DataRange::get_u8(&raw mut range) as i32 % kMaxStructs) as u8;
+    let num_structs = 1i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxStructs) as u8;
     // In case of WasmGC expressions:
     // We always add two default array types with mutable i8 and i16 elements,
     // respectively.
     let kNumDefaultArrayTypesForWasmGC: u8 = 2;
     let num_arrays: u8 =
-        ((DataRange::get_u8(&raw mut range) as i32 % kMaxArrays) as u8).wrapping_add(kNumDefaultArrayTypesForWasmGC);
+        ((DataRange::get_u8(range) as i32 % kMaxArrays) as u8).wrapping_add(kNumDefaultArrayTypesForWasmGC);
     // Just ignoring user-defined signature types in the signatures.
     let num_types: u16 = (num_structs as u16).wrapping_add(num_arrays as u16);
     let mut gen_module = ModuleGen::new(
         zone,
         options,
         builder,
-        &raw mut range,
+        range,
         num_functions as i32,
         num_structs as i32,
         num_arrays as i32,
@@ -20524,20 +20505,20 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     ModuleGen::GenerateRandomStructs(&raw mut gen_module, &raw const explicit_rec_groups, &raw mut struct_types);
     ModuleGen::GenerateRandomArrays(&raw mut gen_module, &raw const explicit_rec_groups, &raw mut array_types);
     // Create signature for call target.
-    let mut return_types = rt::room!(vector_ValueType);
-    GenerateTypes(&raw mut return_types, options, &raw mut range, num_types as u32);
-    let _return_types = rt::guard(&raw mut return_types);
+    rt::local!(return_types, vector_ValueType);
+    GenerateTypes(return_types, options, range, num_types as u32);
+    let _return_types = rt::guard(return_types);
     let kIsFinal: bool = true;
     let target_sig: *const FunctionSig = {
         rt::temp!(t_1, vector_ValueType);
         CreateSignature(
             WasmModuleBuilder::zone(builder),
             VectorOf_vector_ValueType({
-                GenerateTypes(t_1.p(), options, &raw mut range, num_types as u32);
+                GenerateTypes(t_1.p(), options, range, num_types as u32);
                 t_1.live()
             })
             .to_Vector_const_ValueType_ValueType(),
-            VectorOf_vector_ValueType_ref(&raw mut return_types).to_Vector_const_ValueType_ValueType(),
+            VectorOf_vector_ValueType_ref(return_types).to_Vector_const_ValueType_ValueType(),
         )
     };
     let target_sig_index = WasmModuleBuilder::ForceAddSignature(builder, target_sig, kIsFinal, kNoSuperType);
@@ -20553,13 +20534,13 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     // Create signatures for inlinees.
     // Use the same return types with a certain chance. This increases the chance
     // to emit return calls.
-    let use_same_return = DataRange::get_u8(&raw mut range);
+    let use_same_return = DataRange::get_u8(range);
     for i in 0..num_inlinees {
         if (use_same_return as i32 & 1i32.wrapping_shl(i as u32)) == 0 {
             {
                 rt::temp!(t_2, vector_ValueType);
-                GenerateTypes(t_2.p(), options, &raw mut range, num_types as u32);
-                vector_ValueType::op_assign(&raw mut return_types, t_2.live())
+                GenerateTypes(t_2.p(), options, range, num_types as u32);
+                vector_ValueType::op_assign(return_types, t_2.live())
             };
         }
         let inlinee_sig: *const FunctionSig = {
@@ -20567,11 +20548,11 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             CreateSignature(
                 WasmModuleBuilder::zone(builder),
                 VectorOf_vector_ValueType({
-                    GenerateTypes(t_3.p(), options, &raw mut range, num_types as u32);
+                    GenerateTypes(t_3.p(), options, range, num_types as u32);
                     t_3.live()
                 })
                 .to_Vector_const_ValueType_ValueType(),
-                VectorOf_vector_ValueType_ref(&raw mut return_types).to_Vector_const_ValueType_ValueType(),
+                VectorOf_vector_ValueType_ref(return_types).to_Vector_const_ValueType_ValueType(),
             )
         };
         vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
@@ -20596,7 +20577,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         &mut WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
     );
     // This needs to be done after the signatures are added.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(&raw mut range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxExceptions);
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     let strings = ModuleGen::AddImportedStringImports(&raw mut gen_module);
     let mut types_fixer = TypesFixer::new();
@@ -20616,7 +20597,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         );
     }
     let num_entries = num_call_targets.wrapping_add(num_inlinees) as u32;
-    let use_table64 = DataRange::get_bool(&raw mut range);
+    let use_table64 = DataRange::get_bool(range);
     let address_type: AddressType = if use_table64 { address_type::kI64 } else { address_type::kI32 };
     let table_index = WasmModuleBuilder::AddTable_ValueType_u32_u32_AddressType(
         builder,
@@ -20625,7 +20606,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         num_entries,
         address_type,
     );
-    rt::large!(segment, WasmModuleBuilder_WasmElemSegment);
+    rt::local!(segment, WasmModuleBuilder_WasmElemSegment);
     WasmModuleBuilder_WasmElemSegment::ctor_Zone_ptr_ValueType_u32_WasmInitExpr(
         segment,
         zone,
@@ -20641,7 +20622,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         );
     }
     {
-        rt::large!(t_4, WasmModuleBuilder_WasmElemSegment);
+        rt::local!(t_4, WasmModuleBuilder_WasmElemSegment);
         WasmModuleBuilder_WasmElemSegment::ctor(t_4, segment);
         WasmModuleBuilder::AddElementSegment(builder, t_4)
     };
@@ -20666,8 +20647,8 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         let declared_func_index = i.wrapping_add(num_call_targets) as u32;
         let f = *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
-        DataRange::split(&raw mut function_range, &raw mut range);
-        rt::large!(gen_body, BodyGen);
+        DataRange::split(&raw mut function_range, range);
+        rt::local!(gen_body, BodyGen);
         BodyGen::ctor_WasmModuleGenerationOptions(
             gen_body,
             options,
@@ -20687,7 +20668,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         if i == 0 {
             // For the inner-most inlinee, emit the deopt point (e.g. a call_ref).
             {
-                rt::large_temp!(t_5, BodyGen);
+                rt::temp!(t_5, BodyGen);
                 BodyGen::ctor(t_5.p(), gen_body);
                 EmitDeoptAndReturnValues(
                     t_5.live(),
@@ -20704,7 +20685,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             // All other inlinees call the previous inlinee.
             let callee_declared_index: u32 = declared_func_index.wrapping_sub(1);
             {
-                rt::large_temp!(t_6, BodyGen);
+                rt::temp!(t_6, BodyGen);
                 BodyGen::ctor(t_6.p(), gen_body);
                 EmitCallAndReturnValues(
                     t_6.live(),
@@ -20727,8 +20708,8 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         let declared_func_index = (num_functions as i32).wrapping_sub(1) as u32;
         let f = *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
-        DataRange::split(&raw mut function_range, &raw mut range);
-        rt::large!(gen_body, BodyGen);
+        DataRange::split(&raw mut function_range, range);
+        rt::local!(gen_body, BodyGen);
         BodyGen::ctor_WasmModuleGenerationOptions(
             gen_body,
             options,
@@ -20752,7 +20733,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         if num_inlinees == 0 {
             // If we don't have any inlinees, directly emit the deopt point.
             {
-                rt::large_temp!(t_7, BodyGen);
+                rt::temp!(t_7, BodyGen);
                 BodyGen::ctor(t_7.p(), gen_body);
                 EmitDeoptAndReturnValues(
                     t_7.live(),
@@ -20769,7 +20750,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             // Otherwise call the "outer-most" inlinee.
             let callee_declared_index: u32 = declared_func_index.wrapping_sub(1);
             {
-                rt::large_temp!(t_8, BodyGen);
+                rt::temp!(t_8, BodyGen);
                 BodyGen::ctor(t_8.p(), gen_body);
                 EmitCallAndReturnValues(
                     t_8.live(),
@@ -20791,8 +20772,8 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     for i in 0..num_call_targets {
         let f = *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, i as usize);
         let mut function_range = rt::room!(DataRange);
-        DataRange::split(&raw mut function_range, &raw mut range);
-        rt::large!(gen_body, BodyGen);
+        DataRange::split(&raw mut function_range, range);
+        rt::local!(gen_body, BodyGen);
         BodyGen::ctor_WasmModuleGenerationOptions(
             gen_body,
             options,
@@ -20839,7 +20820,7 @@ pub static GenerateWasmModuleForDeopt_kArrayI16_: rt::Const<ModuleTypeIndex> =
 
 pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8) -> Vector_u8 {
     let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 1 } };
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
     // Split input data in two parts:
@@ -20847,18 +20828,17 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
     // - One for all the function bodies
     // This prevents using a too large portion on the module resulting in
     // uninteresting function bodies.
-    let mut module_range = rt::room!(DataRange);
-    DataRange::ctor(&raw mut module_range, data, -1);
+    rt::local!(module_range, DataRange);
+    DataRange::ctor(module_range, data, -1);
     let mut functions_range = rt::room!(DataRange);
-    DataRange::split(&raw mut functions_range, &raw mut module_range);
+    DataRange::split(&raw mut functions_range, module_range);
     let mut function_signatures = vector_ModuleTypeIndex::new();
     let _function_signatures = rt::guard(&raw mut function_signatures);
     // At least 1 function is needed.
     let max_num_functions = MaxNumOfFunctions();
     let _cmp = CmpGEImpl_i32_i32(max_num_functions, 1);
     rt::check!(_cmp, V8_Fatal, c"max_num_functions >= 1");
-    let num_functions =
-        1i32.wrapping_add(rt::rem(DataRange::get_u8(&raw mut module_range) as i32, max_num_functions)) as u8;
+    let num_functions = 1i32.wrapping_add(rt::rem(DataRange::get_u8(module_range) as i32, max_num_functions)) as u8;
     let kNumStructs: u8 = 0;
     let kNumArrays: u8 = 0;
     let kNumTypes: u16 = 0;
@@ -20871,7 +20851,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         zone,
         options,
         builder,
-        &raw mut module_range,
+        module_range,
         num_functions as i32,
         kNumStructs as i32,
         kNumArrays as i32,
@@ -20902,7 +20882,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
             CreateSignature(
                 WasmModuleBuilder::zone(builder),
                 VectorOf_vector_ValueType({
-                    GenerateTypes(t_2.p(), options, &raw mut module_range, kNumTypes as u32);
+                    GenerateTypes(t_2.p(), options, module_range, kNumTypes as u32);
                     t_2.live()
                 })
                 .to_Vector_const_ValueType_ValueType(),
@@ -20915,7 +20895,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         );
     }
     // Add exceptions.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(&raw mut module_range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxExceptions);
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     let strings: StringImports = rt::zeroed!(StringImports);
     let mut types_fixer = TypesFixer::new();
@@ -20954,9 +20934,9 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
     let globals: *mut vector_ValueType = get_0_vector_ValueType_vector_u8(&raw mut parts);
     let mutable_globals: *mut vector_u8 = get_1_vector_ValueType_vector_u8(&raw mut parts);
     // Add passive data segments.
-    let num_data_segments: i32 = DataRange::get_u8(&raw mut module_range) as i32 % kMaxPassiveDataSegments;
+    let num_data_segments: i32 = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
-        GeneratePassiveDataSegment(&raw mut module_range, builder);
+        GeneratePassiveDataSegment(module_range, builder);
     }
     // Generate function bodies.
     // Revec uses two contiguous S128Store instructions as seeds, the two
@@ -20973,7 +20953,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         } else {
             function_range = DataRange::new(&raw mut functions_range);
         }
-        rt::large!(gen_body, BodyGen);
+        rt::local!(gen_body, BodyGen);
         BodyGen::ctor_WasmModuleGenerationOptions(
             gen_body,
             options,

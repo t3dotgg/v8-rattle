@@ -382,7 +382,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn CheckResult(this: *mut Self, function_index: u32, expected: i32) {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         Self::CheckResultImpl(this, function_index, sig, packer, expected);
@@ -391,7 +391,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn CheckResult_i32(this: *mut Self, function_index: u32, expected: i32, arg: i32) {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         CWasmArgumentsPacker::Push_i32(packer, arg);
@@ -401,7 +401,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn GetResultObject(this: *mut Self, function_index: u32) -> MaybeDirectHandle_Object {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         Self::CallFunctionImpl(this, function_index, sig, packer);
@@ -416,7 +416,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn GetResultObject_i32(this: *mut Self, function_index: u32, arg: i32) -> MaybeDirectHandle_Object {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         CWasmArgumentsPacker::Push_i32(packer, arg);
@@ -432,7 +432,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn CheckHasThrown(this: *mut Self, function_index: u32, expected: *const i8) {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         Self::CheckHasThrownImpl(this, function_index, sig, packer, expected);
@@ -441,7 +441,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn CheckHasThrown_i32(this: *mut Self, function_index: u32, arg: i32, expected: *const i8) {
         let sig = Self::LookupCanonicalSigFor(this, function_index);
-        rt::large!(packer, CWasmArgumentsPacker);
+        rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
         CWasmArgumentsPacker::Push_i32(packer, arg);
@@ -555,17 +555,16 @@ impl WasmGCTester {
             )
             .ToHandleChecked(),
         );
-        let mut message_str = rt::room!(string);
+        rt::local!(message_str, string);
         string::ctor_0(
-            &raw mut message_str,
+            message_str,
             rt::scoped(String_::ToCString(message.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>()))
                 .0
                 .get(),
             rt::zeroed!(allocator_i8),
         );
-        let _message_str = rt::guard(&raw mut message_str);
-        let _cmp =
-            CmpNEImpl_usize_usize(string::find_i8_ptr_usize_const(&raw const message_str, expected, 0), usize::MAX);
+        let _message_str = rt::guard(message_str);
+        let _cmp = CmpNEImpl_usize_usize(string::find_i8_ptr_usize_const(message_str, expected, 0), usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"message_str.find(expected) != std::string::npos");
         Isolate::clear_exception((*this).isolate_);
     }
@@ -577,9 +576,9 @@ impl WasmGCTester {
         sig: *const CanonicalSig,
         packer: *mut CWasmArgumentsPacker,
     ) {
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         let wasm_call_target = WasmTrustedInstanceData::GetCallTarget(
             (*this).trusted_instance_data_.op_arrow().op_arrow().op_arrow(),
             function_index,
@@ -601,7 +600,7 @@ pub unsafe fn ref_(type_index: HeapType) -> ValueType { ValueType::Ref(type_inde
 pub unsafe fn refNull(type_index: HeapType) -> ValueType { ValueType::RefNull(type_index) }
 
 pub unsafe fn RunWasm_WasmBasicStruct(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -1047,7 +1046,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmBasicStruct_Test {
 }
 
 pub unsafe fn RunWasm_WasmRefAsNonNull(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -1327,10 +1326,10 @@ impl WasmGCTest_RunWasmTurbofan_WasmRefAsNonNull_Test {
 }
 
 pub unsafe fn RunWasm_WasmRefAsNonNullSkipCheck(execution_tier: TestExecutionTier) {
-    let mut no_check = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_check, &raw mut (*v8_flags.p()).wasm_skip_null_checks, true);
-    let _no_check = rt::guard(&raw mut no_check);
-    rt::large!(tester, WasmGCTester);
+    rt::local!(no_check, FlagScope_bool);
+    FlagScope_bool::ctor(no_check, &raw mut (*v8_flags.p()).wasm_skip_null_checks, true);
+    let _no_check = rt::guard(no_check);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -1573,7 +1572,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmRefAsNonNullSkipCheck_Test {
 }
 
 pub unsafe fn RunWasm_WasmBrOnNull(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -1872,7 +1871,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmBrOnNull_Test {
 }
 
 pub unsafe fn RunWasm_WasmBrOnNonNull(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -2207,7 +2206,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmBrOnNonNull_Test {
 }
 
 pub unsafe fn RunWasm_RefCast(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let supertype = WasmGCTester::DefineStruct(
@@ -2689,10 +2688,10 @@ impl WasmGCTest_RunWasmTurbofan_RefCast_Test {
 }
 
 pub unsafe fn RunWasm_RefCastNoChecks(execution_tier: TestExecutionTier) {
-    let mut scope = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope, &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds, true);
-    let _scope = rt::guard(&raw mut scope);
-    rt::large!(tester, WasmGCTester);
+    rt::local!(scope, FlagScope_bool);
+    FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds, true);
+    let _scope = rt::guard(scope);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let supertype = WasmGCTester::DefineStruct(
@@ -2948,10 +2947,10 @@ impl WasmGCTest_RunWasmTurbofan_RefCastNoChecks_Test {
 }
 
 pub unsafe fn RunWasm_RefCastAbstractNoChecks(execution_tier: TestExecutionTier) {
-    let mut scope = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope, &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds, true);
-    let _scope = rt::guard(&raw mut scope);
-    rt::large!(tester, WasmGCTester);
+    rt::local!(scope, FlagScope_bool);
+    FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds, true);
+    let _scope = rt::guard(scope);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let struct_type = WasmGCTester::DefineStruct(
@@ -3201,7 +3200,7 @@ impl WasmGCTest_RunWasmTurbofan_RefCastAbstractNoChecks_Test {
 }
 
 pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -3747,7 +3746,7 @@ impl WasmGCTest_RunWasmTurbofan_BrOnCast_Test {
 }
 
 pub unsafe fn RunWasm_BrOnCastFail(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let heaptype0 = WasmGCTester::DefineStruct(
@@ -4311,7 +4310,7 @@ impl WasmGCTest_RunWasmTurbofan_BrOnCastFail_Test {
 }
 
 pub unsafe fn RunWasm_WasmRefEq(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -4625,7 +4624,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmRefEq_Test {
 }
 
 pub unsafe fn RunWasm_WasmPackedStructU(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -4934,7 +4933,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmPackedStructU_Test {
 }
 
 pub unsafe fn RunWasm_WasmPackedStructS(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -5243,7 +5242,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmPackedStructS_Test {
 }
 
 pub unsafe fn RunWasm_WasmBasicArray(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     if !WasmGCTester::HasSimdSupport(tester, execution_tier) {
@@ -5881,7 +5880,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmBasicArray_Test {
 }
 
 pub unsafe fn RunWasm_WasmPackedArrayU(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let array = WasmGCTester::DefineArray(tester, kWasmI8.to_ValueType(), true, kNoSuperType, false);
@@ -6198,7 +6197,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmPackedArrayU_Test {
 }
 
 pub unsafe fn RunWasm_WasmPackedArrayS(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let array = WasmGCTester::DefineArray(tester, kWasmI16.to_ValueType(), true, kNoSuperType, false);
@@ -6500,7 +6499,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmPackedArrayS_Test {
 }
 
 pub unsafe fn RunWasm_WasmArrayCopy(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let array32 = WasmGCTester::DefineArray(tester, kWasmI32.to_ValueType(), true, kNoSuperType, false);
@@ -7549,7 +7548,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmArrayCopy_Test {
 }
 
 pub unsafe fn RunWasm_NewDefault(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     if !WasmGCTester::HasSimdSupport(tester, execution_tier) {
@@ -7877,7 +7876,7 @@ impl WasmGCTest_RunWasmTurbofan_NewDefault_Test {
 }
 
 pub unsafe fn RunWasm_RefTrivialCastsStatic(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -8528,7 +8527,7 @@ impl WasmGCTest_RunWasmTurbofan_RefTrivialCastsStatic_Test {
 }
 
 pub unsafe fn RunWasm_TrivialAbstractCasts(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineArray(tester, kWasmI32.to_ValueType(), true, kNoSuperType, false);
@@ -9062,7 +9061,7 @@ impl WasmGCTest_RunWasmTurbofan_TrivialAbstractCasts_Test {
 }
 
 pub unsafe fn RunWasm_ArrayNewMap(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineArray(tester, kWasmI32.to_ValueType(), true, kNoSuperType, false);
@@ -9314,7 +9313,7 @@ impl WasmGCTest_RunWasmTurbofan_ArrayNewMap_Test {
 }
 
 pub unsafe fn RunWasm_FunctionRefs(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let func_index = WasmGCTester::DefineFunction(
@@ -9658,7 +9657,7 @@ impl WasmGCTest_RunWasmTurbofan_FunctionRefs_Test {
 }
 
 pub unsafe fn RunWasm_CallRef(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let sig = WasmGCTester::DefineSignature(tester, TestSignatures::i_ii(), kNoSuperType, false);
@@ -9961,7 +9960,7 @@ pub unsafe fn RunWasm_CallAbstractNullTypeImplicitConversion(execution_tier: Tes
     for at_1 in rt::each_in(&raw const null_ref_types) {
         let parts = *at_1;
         rt::check!(parts.super_type.base.is_nullable(), V8_Fatal, c"super_type.is_nullable()");
-        rt::large!(tester, WasmGCTester);
+        rt::local!(tester, WasmGCTester);
         WasmGCTester::ctor(tester, execution_tier);
         let _tester = rt::guard(tester);
         let struct_type = WasmGCTester::DefineStruct(
@@ -10230,7 +10229,7 @@ pub struct RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
 }
 
 pub unsafe fn RunWasm_CastNullRef(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let to_non_null = WasmGCTester::DefineFunction(
@@ -10531,7 +10530,7 @@ impl WasmGCTest_RunWasmTurbofan_CastNullRef_Test {
 }
 
 pub unsafe fn RunWasm_CallReftypeParameters(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -10885,7 +10884,7 @@ impl WasmGCTest_RunWasmTurbofan_CallReftypeParameters_Test {
 }
 
 pub unsafe fn RunWasm_AbstractTypeChecks(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let array = WasmGCTester::DefineArray(tester, kWasmI32.to_ValueType(), true, kNoSuperType, false);
@@ -12172,7 +12171,7 @@ impl WasmGCTest_RunWasmTurbofan_AbstractTypeChecks_Test {
 }
 
 pub unsafe fn RunWasm_CastsBenchmark(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let super_type = WasmGCTester::DefineStruct(
@@ -12578,7 +12577,7 @@ impl WasmGCTest_RunWasmTurbofan_CastsBenchmark_Test {
 }
 
 pub unsafe fn RunWasm_GlobalInitReferencingGlobal(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let from = WasmGCTester::AddGlobal(tester, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(42));
@@ -12797,7 +12796,7 @@ impl WasmGCTest_RunWasmTurbofan_GlobalInitReferencingGlobal_Test {
 }
 
 pub unsafe fn RunWasm_GCTables(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     WasmModuleBuilder::StartRecursiveTypeGroup(WasmGCTester::builder(tester));
@@ -13354,7 +13353,7 @@ impl WasmGCTest_RunWasmTurbofan_GCTables_Test {
 }
 
 pub unsafe fn RunWasm_JsAccess(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let type_ = WasmGCTester::DefineStruct(
@@ -13437,9 +13436,9 @@ pub unsafe fn RunWasm_JsAccess(execution_tier: TestExecutionTier) {
     );
     WasmGCTester::CompileModule(tester);
     let isolate = WasmGCTester::isolate(tester);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+    let _try_catch = rt::guard(try_catch);
     {
         let mut t_1 = rt::room!([*const i8; 2]);
         *(&raw mut t_1 as *mut *const i8) = c"typed_producer".as_ptr();
@@ -13461,7 +13460,7 @@ pub unsafe fn RunWasm_JsAccess(execution_tier: TestExecutionTier) {
                                     t_2.p(),
                                     isolate as *mut crate::include::v8_isolate::Isolate,
                                     Local_Value::new_String_(Message::Get(Local_Message::op_arrow({
-                                        t_3 = TryCatch::Message(&raw const try_catch);
+                                        t_3 = TryCatch::Message(try_catch);
                                         &raw const t_3
                                     }))),
                                 );
@@ -13491,7 +13490,7 @@ pub unsafe fn RunWasm_JsAccess(execution_tier: TestExecutionTier) {
                                 t_4.p(),
                                 isolate as *mut crate::include::v8_isolate::Isolate,
                                 Local_Value::new_String_(Message::Get(Local_Message::op_arrow({
-                                    t_5 = TryCatch::Message(&raw const try_catch);
+                                    t_5 = TryCatch::Message(try_catch);
                                     &raw const t_5
                                 }))),
                             );
@@ -13519,8 +13518,8 @@ pub unsafe fn RunWasm_JsAccess(execution_tier: TestExecutionTier) {
                 );
             }
             rt::check!(maybe_result.is_null(), V8_Fatal, c"maybe_result.is_null()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            TryCatch::Reset(&raw mut try_catch);
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            TryCatch::Reset(try_catch);
             Isolate::clear_exception(isolate);
         }
     }
@@ -13721,7 +13720,7 @@ impl WasmGCTest_RunWasmTurbofan_JsAccess_Test {
 }
 
 pub unsafe fn RunWasm_WasmAnyConvertExtern(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let kNull = WasmGCTester::DefineFunction(
@@ -13942,7 +13941,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmAnyConvertExtern_Test {
 }
 
 pub unsafe fn RunWasm_WasmExternConvertAny(execution_tier: TestExecutionTier) {
-    rt::large!(tester, WasmGCTester);
+    rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
     let _tester = rt::guard(tester);
     let kNull = WasmGCTester::DefineFunction(

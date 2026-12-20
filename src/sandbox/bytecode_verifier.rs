@@ -40,19 +40,19 @@ impl BytecodeVerifier {
     // static
     pub unsafe fn VerifyLight(isolate: IsolateForSandbox, bytecode: Handle_BytecodeArray, zone: *mut Zone) {
         let bytecode_length = BytecodeArray::length(bytecode.op_arrow().op_arrow()) as u32;
-        let mut valid_offsets = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut valid_offsets, bytecode_length as i32, zone);
-        let mut seen_jumps = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut seen_jumps, bytecode_length as i32, zone);
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, bytecode, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        while !BytecodeArrayIterator::done(&raw const iterator) {
-            let current_offset = BytecodeArrayIterator::current_offset(&raw const iterator) as u32;
-            BitVector::Add(&raw mut valid_offsets, current_offset as i32);
-            let current_bytecode = BytecodeArrayIterator::current_bytecode(&raw const iterator);
+        rt::local!(valid_offsets, BitVector);
+        BitVector::ctor_i32(valid_offsets, bytecode_length as i32, zone);
+        rt::local!(seen_jumps, BitVector);
+        BitVector::ctor_i32(seen_jumps, bytecode_length as i32, zone);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, bytecode, 0);
+        let _iterator = rt::guard(iterator);
+        while !BytecodeArrayIterator::done(iterator) {
+            let current_offset = BytecodeArrayIterator::current_offset(iterator) as u32;
+            BitVector::Add(valid_offsets, current_offset as i32);
+            let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
             if Bytecodes::IsJump(current_bytecode) {
-                let target_offset = BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as u32;
+                let target_offset = BytecodeArrayIterator::GetJumpTargetOffset(iterator) as u32;
                 Self::Check(target_offset < bytecode_length, c"Invalid jump offset".as_ptr());
                 if Bytecodes::IsForwardJump(current_bytecode) {
                     // We're specifically disallowing a forward jump with offset zero (i.e.
@@ -61,9 +61,9 @@ impl BytecodeVerifier {
                 } else {
                     Self::Check(target_offset <= current_offset, c"Invalid jump offset".as_ptr());
                 }
-                BitVector::Add(&raw mut seen_jumps, target_offset as i32);
+                BitVector::Add(seen_jumps, target_offset as i32);
             } else if Bytecodes::IsSwitch(current_bytecode) {
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
                 let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
                 let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
                 while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -71,30 +71,27 @@ impl BytecodeVerifier {
                     let target_offset = entry.target_offset as u32;
                     Self::Check(target_offset < bytecode_length, c"Invalid switch offset".as_ptr());
                     Self::Check(target_offset > current_offset, c"Invalid switch offset".as_ptr());
-                    BitVector::Add(&raw mut seen_jumps, target_offset as i32);
+                    BitVector::Add(seen_jumps, target_offset as i32);
                     JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
-        Self::Check(
-            BitVector::IsSubsetOf(&raw const seen_jumps, &raw const valid_offsets),
-            c"Invalid control-flow".as_ptr(),
-        );
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, bytecode.op_deref());
+        Self::Check(BitVector::IsSubsetOf(seen_jumps, valid_offsets), c"Invalid control-flow".as_ptr());
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode.op_deref());
         let mut i: u32 = 0;
-        while i < HandlerTable::NumberOfRangeEntries(&raw const table) {
-            let start = HandlerTable::GetRangeStart(&raw const table, i) as u32;
-            let end = HandlerTable::GetRangeEnd(&raw const table, i) as u32;
-            let handler = HandlerTable::GetRangeHandler(&raw const table, i) as u32;
+        while i < HandlerTable::NumberOfRangeEntries(table) {
+            let start = HandlerTable::GetRangeStart(table, i) as u32;
+            let end = HandlerTable::GetRangeEnd(table, i) as u32;
+            let handler = HandlerTable::GetRangeHandler(table, i) as u32;
             Self::Check(end <= bytecode_length && start <= end, c"Invalid exception handler range".as_ptr());
             Self::Check(handler >= end, c"Exception handler must be after the try-range".as_ptr());
             Self::Check(
-                handler < bytecode_length && BitVector::Contains(&raw const valid_offsets, handler as i32),
+                handler < bytecode_length && BitVector::Contains(valid_offsets, handler as i32),
                 c"Invalid exception handler offset".as_ptr(),
             );
-            let data = HandlerTable::GetRangeData(&raw const table, i);
+            let data = HandlerTable::GetRangeData(table, i);
             Self::Check(
                 data >= 0 && data < BytecodeArray::register_count(bytecode.op_arrow().op_arrow()),
                 c"Invalid exception handler data".as_ptr(),
@@ -114,24 +111,24 @@ impl BytecodeVerifier {
         let constant_pool_length = *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
             &raw const (*BytecodeArray::constant_pool(bytecode.op_arrow().op_arrow()).op_arrow()).base.base,
         ));
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, bytecode, 0);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, bytecode, 0);
+        let _iterator = rt::guard(iterator);
         let mut previous_bytecode: Bytecode = bytecode::kIllegal;
         let mut previous_bytecode_end: i32 = 0;
-        while !BytecodeArrayIterator::done(&raw const iterator) {
-            let current_bytecode = BytecodeArrayIterator::current_bytecode(&raw const iterator);
+        while !BytecodeArrayIterator::done(iterator) {
+            let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
             previous_bytecode = current_bytecode;
             Self::Check(current_bytecode <= bytecode::kLast, c"Invalid bytecode".as_ptr());
             // We don't really care about this one as it will terminate the process
             // upon execution, but it will terminate it in a way that we detect as
             // a bug, so we have to disallow it here for fuzzer cleanliness.
             Self::Check(current_bytecode != bytecode::kIllegal, c"Illegal bytecode".as_ptr());
-            let current_bytecode_start = BytecodeArrayIterator::current_offset(&raw const iterator);
+            let current_bytecode_start = BytecodeArrayIterator::current_offset(iterator);
             let current_bytecode_end: i32 =
-                current_bytecode_start.wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const iterator));
+                current_bytecode_start.wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
             previous_bytecode_end = current_bytecode_end;
-            if BytecodeArrayIterator::current_operand_scale(&raw const iterator) > operand_scale::kSingle {
+            if BytecodeArrayIterator::current_operand_scale(iterator) > operand_scale::kSingle {
                 let bytecode_can_be_scaled = Bytecodes::IsBytecodeWithScalableOperands(current_bytecode);
                 Self::Check(bytecode_can_be_scaled, c"Invalid scaled bytecode".as_ptr());
             }
@@ -141,7 +138,7 @@ impl BytecodeVerifier {
                 let operand_type = *operand_types.offset(i as isize);
                 match operand_type {
                     operand_type::kReg | operand_type::kRegOut | operand_type::kRegInOut => {
-                        let reg = BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, i);
+                        let reg = BytecodeArrayIterator::GetRegisterOperand(iterator, i);
                         let is_output = Bytecodes::IsRegisterOutputOperandType(operand_type);
                         BytecodeVerifier_VerifyFull_Lambda::call(&raw const VerifyRegister, reg, is_output);
                     }
@@ -151,8 +148,8 @@ impl BytecodeVerifier {
                     | operand_type::kRegList
                     | operand_type::kRegOutList => {
                         let is_output = Bytecodes::IsRegisterOutputOperandType(operand_type);
-                        let count = BytecodeArrayIterator::GetRegisterOperandRange(&raw const iterator, i);
-                        let start = BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, i);
+                        let count = BytecodeArrayIterator::GetRegisterOperandRange(iterator, i);
+                        let start = BytecodeArrayIterator::GetRegisterOperand(iterator, i);
                         if count == 0 {
                             Self::Check(start.op_eq(Register::new(0)), c"Invalid empty register list".as_ptr());
                         } else {
@@ -173,18 +170,18 @@ impl BytecodeVerifier {
                         }
                     }
                     operand_type::kConstantPoolIndex => {
-                        let index = BytecodeArrayIterator::GetConstantPoolIndexOperand(&raw const iterator, i);
+                        let index = BytecodeArrayIterator::GetConstantPoolIndexOperand(iterator, i);
                         Self::Check(index < constant_pool_length, c"Constant pool index out of bounds".as_ptr());
                     }
                     operand_type::kRuntimeId => {
-                        let id = BytecodeArrayIterator::GetRuntimeIdOperand(&raw const iterator, i);
+                        let id = BytecodeArrayIterator::GetRuntimeIdOperand(iterator, i);
                         Self::Check(id < Runtime::kNumFunctions, c"Invalid runtime function id".as_ptr());
                         Self::Check(Self::IsAllowedRuntimeFunction(id), c"Disallowed runtime function".as_ptr());
                     }
                     operand_type::kAbortReason => {
                         // This is mostly just needed for fuzzer cleanliness. Otherwise we'll
                         // perform some OOB memory reads in the abort handler.
-                        let reason = BytecodeArrayIterator::GetAbortReasonOperand(&raw const iterator, i) as i32;
+                        let reason = BytecodeArrayIterator::GetAbortReasonOperand(iterator, i) as i32;
                         Self::Check(IsValidAbortReason(reason), c"Invalid abort reason".as_ptr());
                     }
                     operand_type::kFlag8
@@ -205,17 +202,17 @@ impl BytecodeVerifier {
                 }
             }
             if Bytecodes::WritesImplicitRegister(current_bytecode) {
-                let reg = BytecodeArrayIterator::GetStarTargetRegister(&raw const iterator);
+                let reg = BytecodeArrayIterator::GetStarTargetRegister(iterator);
                 BytecodeVerifier_VerifyFull_Lambda::call(&raw const VerifyRegister, reg, true);
             }
             if current_bytecode == bytecode::kSuspendGenerator
                 || current_bytecode == bytecode::kResumeGenerator
                 || current_bytecode == bytecode::kSwitchOnGeneratorState
             {
-                let generator = BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 0);
+                let generator = BytecodeArrayIterator::GetRegisterOperand(iterator, 0);
                 Self::Check(!generator.is_parameter(), c"Generator register cannot be a parameter".as_ptr());
             }
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         Self::Check(
             previous_bytecode_end == BytecodeArray::length(bytecode.op_arrow().op_arrow()),

@@ -510,9 +510,9 @@ pub unsafe fn TestToString() {
         rt::at_exit(TestToString_kDescriptor.start());
         TestToString_kDescriptor_guard.end();
     }
-    let mut string = rt::room!(string);
-    SourceLocation::ToString(&raw mut string, TestToString_loc.p());
-    let _string = rt::guard(&raw mut string);
+    rt::local!(string, string);
+    SourceLocation::ToString(string, TestToString_loc.p());
+    let _string = rt::guard(string);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_string_string(
@@ -520,7 +520,7 @@ pub unsafe fn TestToString() {
             c"kDescriptor".as_ptr(),
             c"string".as_ptr(),
             TestToString_kDescriptor.p(),
-            &raw const string,
+            string,
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {

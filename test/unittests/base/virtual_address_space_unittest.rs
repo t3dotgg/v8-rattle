@@ -1697,12 +1697,12 @@ pub static VirtualAddressSpaceTest_TestRootSpace_Test_VTABLE: rt::Const<(
 
 impl VirtualAddressSpaceTest_TestRootSpace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rootspace = rt::room!(crate::src::base::virtual_address_space::VirtualAddressSpace);
-        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(&raw mut rootspace);
-        TestRandomPageAddressGeneration(&raw mut rootspace.base.base);
-        TestBasicPageAllocation(&raw mut rootspace.base.base);
-        TestPageAllocationAlignment(&raw mut rootspace.base.base);
-        TestSharedPageAllocation(&raw mut rootspace.base.base);
+        rt::local!(rootspace, crate::src::base::virtual_address_space::VirtualAddressSpace);
+        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(rootspace);
+        TestRandomPageAddressGeneration(&raw mut (*rootspace).base.base);
+        TestBasicPageAllocation(&raw mut (*rootspace).base.base);
+        TestPageAllocationAlignment(&raw mut (*rootspace).base.base);
+        TestSharedPageAllocation(&raw mut (*rootspace).base.base);
     }
 
     #[inline]
@@ -1802,14 +1802,14 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kSubspaceSize: usize = 32 * MB;
         let kSubSubspaceSize: usize = 16 * MB;
-        let mut rootspace = rt::room!(crate::src::base::virtual_address_space::VirtualAddressSpace);
-        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(&raw mut rootspace);
-        if !crate::src::base::virtual_address_space::VirtualAddressSpace::CanAllocateSubspaces(&raw mut rootspace) {
+        rt::local!(rootspace, crate::src::base::virtual_address_space::VirtualAddressSpace);
+        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(rootspace);
+        if !crate::src::base::virtual_address_space::VirtualAddressSpace::CanAllocateSubspaces(rootspace) {
             return;
         }
-        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const rootspace.base.base);
+        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base);
         let mut subspace = crate::src::base::virtual_address_space::VirtualAddressSpace::AllocateSubspace(
-            &raw mut rootspace,
+            rootspace,
             VirtualAddressSpace::kNoHint,
             kSubspaceSize,
             subspace_alignment,
@@ -1939,7 +1939,7 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
         TestRandomPageAddressGeneration(subspace.get());
         TestBasicPageAllocation(subspace.get());
         TestPageAllocationAlignment(subspace.get());
-        TestParentSpaceCannotAllocateInChildSpace(&raw mut rootspace.base.base, subspace.get());
+        TestParentSpaceCannotAllocateInChildSpace(&raw mut (*rootspace).base.base, subspace.get());
         TestSharedPageAllocation(subspace.get());
         // Test sub-subspaces
         let this_14 = subspace.op_arrow();
@@ -2184,14 +2184,14 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
         // Size chosen so page allocation tests will obtain pages in both the mapped
         // and the unmapped region.
         let kSubspaceMappedSize: usize = 1 * MB;
-        let mut rootspace = rt::room!(crate::src::base::virtual_address_space::VirtualAddressSpace);
-        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(&raw mut rootspace);
-        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const rootspace.base.base);
+        rt::local!(rootspace, crate::src::base::virtual_address_space::VirtualAddressSpace);
+        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(rootspace);
+        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsAligned_usize_usize(
                     kSubspaceMappedSize,
-                    VirtualAddressSpace::allocation_granularity(&raw const rootspace.base.base),
+                    VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base),
                 )),
                 expected_result: true,
             };
@@ -2231,13 +2231,12 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
         for _ in 0..10i32 {
             // Reserve the full size first at a random address, then free it again to
             // ensure that there's enough free space behind the final reservation.
-            let mut hint =
-                crate::src::base::virtual_address_space::VirtualAddressSpace::RandomPageAddress(&raw mut rootspace);
+            let mut hint = crate::src::base::virtual_address_space::VirtualAddressSpace::RandomPageAddress(rootspace);
             reservation = crate::src::base::virtual_address_space::VirtualAddressSpace::AllocatePages(
-                &raw mut rootspace,
+                rootspace,
                 hint,
                 kSubspaceSize,
-                VirtualAddressSpace::allocation_granularity(&raw const rootspace.base.base),
+                VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base),
                 page_permissions::kNoAccess,
             );
             {
@@ -2270,12 +2269,12 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
             }
             hint = reservation;
             crate::src::base::virtual_address_space::VirtualAddressSpace::FreePages(
-                &raw mut rootspace,
+                rootspace,
                 reservation,
                 kSubspaceSize,
             );
             reservation = crate::src::base::virtual_address_space::VirtualAddressSpace::AllocatePages(
-                &raw mut rootspace,
+                rootspace,
                 hint,
                 kSubspaceMappedSize,
                 subspace_alignment,
@@ -2285,7 +2284,7 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
                 break;
             } else {
                 crate::src::base::virtual_address_space::VirtualAddressSpace::FreePages(
-                    &raw mut rootspace,
+                    rootspace,
                     reservation,
                     kSubspaceMappedSize,
                 );
@@ -2320,10 +2319,10 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
                 return;
             }
         }
-        rt::large!(subspace, EmulatedVirtualAddressSubspace);
+        rt::local!(subspace, EmulatedVirtualAddressSubspace);
         EmulatedVirtualAddressSubspace::ctor(
             subspace,
-            &raw mut rootspace.base.base,
+            &raw mut (*rootspace).base.base,
             reservation,
             kSubspaceMappedSize,
             kSubspaceSize,
@@ -2389,7 +2388,7 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
                 &raw mut gtest_ar,
                 c"rootspace.max_page_permissions()".as_ptr(),
                 c"subspace.max_page_permissions()".as_ptr(),
-                &VirtualAddressSpace::max_page_permissions(&raw const rootspace.base.base),
+                &VirtualAddressSpace::max_page_permissions(&raw const (*rootspace).base.base),
                 &VirtualAddressSpace::max_page_permissions(subspace as *const VirtualAddressSpace),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -2516,9 +2515,9 @@ pub static VirtualAddressSpaceTest_TestSubspaceNaming_Test_VTABLE: rt::Const<(
 impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kSubspaceSize: usize = 32 * MB;
-        let mut rootspace = rt::room!(crate::src::base::virtual_address_space::VirtualAddressSpace);
-        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(&raw mut rootspace);
-        if !crate::src::base::virtual_address_space::VirtualAddressSpace::CanAllocateSubspaces(&raw mut rootspace) {
+        rt::local!(rootspace, crate::src::base::virtual_address_space::VirtualAddressSpace);
+        crate::src::base::virtual_address_space::VirtualAddressSpace::ctor(rootspace);
+        if !crate::src::base::virtual_address_space::VirtualAddressSpace::CanAllocateSubspaces(rootspace) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -2535,9 +2534,9 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             }
             return;
         }
-        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const rootspace.base.base);
+        let subspace_alignment = VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base);
         let mut subspace = crate::src::base::virtual_address_space::VirtualAddressSpace::AllocateSubspace(
-            &raw mut rootspace,
+            rootspace,
             VirtualAddressSpace::kNoHint,
             kSubspaceSize,
             subspace_alignment,
@@ -2583,11 +2582,11 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                 return;
             }
         }
-        let mut kName = rt::room!(string);
-        string::ctor_0(&raw mut kName, c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator_i8));
-        let _kName = rt::guard(&raw mut kName);
+        rt::local!(kName, string);
+        string::ctor_0(kName, c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator_i8));
+        let _kName = rt::guard(kName);
         let this_8 = subspace.op_arrow();
-        if !((**(this_8 as *const *const VirtualAddressSpace_vtable)).SetName)(this_8, &raw const kName) {
+        if !((**(this_8 as *const *const VirtualAddressSpace_vtable)).SetName)(this_8, kName) {
             {
                 rt::temp!(t_9, Message);
                 rt::temp!(t_11, AssertHelper);
@@ -2615,7 +2614,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                     VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda::call(
                         &raw const has_name,
                         VirtualAddressSpace::base(subspace.op_arrow()),
-                        &raw const kName,
+                        kName,
                     ),
                 ),
                 expected_result: true,
@@ -2659,7 +2658,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                         VirtualAddressSpace::base(subspace.op_arrow())
                             .wrapping_add(VirtualAddressSpace::size(subspace.op_arrow()))
                             .wrapping_sub(1),
-                        &raw const kName,
+                        kName,
                     ),
                 ),
                 expected_result: true,
@@ -2738,7 +2737,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                     VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda::call(
                         &raw const has_name,
                         page,
-                        &raw const kName,
+                        kName,
                     ),
                 ),
                 expected_result: true,
@@ -2783,7 +2782,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                     VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda::call(
                         &raw const has_name,
                         page,
-                        &raw const kName,
+                        kName,
                     ),
                 ),
                 expected_result: true,
@@ -2862,7 +2861,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                     VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda::call(
                         &raw const has_name,
                         reallocated_page,
-                        &raw const kName,
+                        kName,
                     ),
                 ),
                 expected_result: true,
@@ -2968,7 +2967,7 @@ pub struct VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
 impl VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, addr: usize, expected_name: *const string) -> bool {
-        rt::large!(parser, SignalSafeMapsParser);
+        rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
         {

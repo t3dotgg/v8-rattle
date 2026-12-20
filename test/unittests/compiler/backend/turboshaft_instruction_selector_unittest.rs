@@ -217,7 +217,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
     ) {
         if (*v8_flags.p()).trace_turbo.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_Graph_ref(
                     ostream::__Cr_op_shl_fn_54236(
@@ -262,9 +262,9 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
             TestWithNativeContextAndZone::zone((*this).test_ as *mut TestWithNativeContextAndZone),
         );
         let _numberer = rt::guard(&raw mut numberer);
-        let mut schedule = rt::room!(ZoneVector_u32);
-        TurboshaftSpecialRPONumberer::ComputeSpecialRPO(&raw mut schedule, &raw mut numberer);
-        Graph::ReorderBlocks(graph, VectorOf_ZoneVector_u32_ref(&raw mut schedule));
+        rt::local!(schedule, ZoneVector_u32);
+        TurboshaftSpecialRPONumberer::ComputeSpecialRPO(schedule, &raw mut numberer);
+        Graph::ReorderBlocks(graph, VectorOf_ZoneVector_u32_ref(schedule));
         // Determine deferred blocks.
         PropagateDeferred(graph);
         // Initialize an instruction sequence.
@@ -273,7 +273,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
             graph,
         );
         let is_wasm: bool = CallDescriptor::IsAnyWasmFunctionCall(Self::call_descriptor(this));
-        rt::large!(sequence, InstructionSequence);
+        rt::local!(sequence, InstructionSequence);
         InstructionSequence::ctor(
             sequence,
             if is_wasm {
@@ -288,7 +288,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         let mut tick_counter = TickCounter::new();
         let mut max_unoptimized_frame_height: usize = 0;
         let mut max_pushed_argument_count: usize = 0;
-        rt::large!(selector, InstructionSelector);
+        rt::local!(selector, InstructionSelector);
         InstructionSelector::ForTurboshaft(
             selector,
             TestWithNativeContextAndZone::zone((*this).test_ as *mut TestWithNativeContextAndZone),
@@ -317,7 +317,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         InstructionSelector::SelectInstructions(selector);
         if (*v8_flags.p()).trace_turbo.to_bool() {
             {
-                rt::large_temp!(t_5, StdoutStream);
+                rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
                 op_shl_InstructionSequence_ref(
                     ostream::__Cr_op_shl_fn_54236(
@@ -1015,7 +1015,7 @@ pub static TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test_VTABLE: 
 impl TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kValue: f32 = 4.2;
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::ctor(
             m,
             this as *mut TurboshaftInstructionSelectorTest,
@@ -1030,7 +1030,7 @@ impl TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test {
             )
             .base,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -1311,14 +1311,14 @@ pub static TurboshaftInstructionSelectorTest_ReturnParameter_Test_VTABLE: rt::Co
 
 impl TurboshaftInstructionSelectorTest_ReturnParameter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_92d4d(m, this as *mut TurboshaftInstructionSelectorTest, MachineType::Int32(), MachineType::Int32());
         let _m = rt::guard(m);
         AssemblerOpInterface_c5ae::Return(
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0),
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -1567,7 +1567,7 @@ pub static TurboshaftInstructionSelectorTest_ReturnZero_Test_VTABLE: rt::Const<(
 
 impl TurboshaftInstructionSelectorTest_ReturnZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::ctor(
             m,
             this as *mut TurboshaftInstructionSelectorTest,
@@ -1578,7 +1578,7 @@ impl TurboshaftInstructionSelectorTest_ReturnZero_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             TurboshaftInstructionSelectorTest_StreamBuilder::Int32Constant(m, 0).base,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -1884,7 +1884,7 @@ pub static TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParamete
 
 impl TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_92d4d(m, this as *mut TurboshaftInstructionSelectorTest, MachineType::Int32(), MachineType::Float64());
         let _m = rt::guard(m);
         AssemblerOpInterface_c5ae::Return(
@@ -1895,7 +1895,7 @@ impl TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test
             )
             .base,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -2173,7 +2173,7 @@ pub static TurboshaftInstructionSelectorTest_DoubleParameter_Test_VTABLE: rt::Co
 
 impl TurboshaftInstructionSelectorTest_DoubleParameter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_92d4d(m, this as *mut TurboshaftInstructionSelectorTest, MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         let param = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0);
@@ -2181,7 +2181,7 @@ impl TurboshaftInstructionSelectorTest_DoubleParameter_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             param,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -2334,7 +2334,7 @@ pub static TurboshaftInstructionSelectorTest_ReferenceParameter_Test_VTABLE: rt:
 
 impl TurboshaftInstructionSelectorTest_ReferenceParameter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_92d4d(m, this as *mut TurboshaftInstructionSelectorTest, MachineType::AnyTagged(), MachineType::AnyTagged());
         let _m = rt::guard(m);
         let param = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0);
@@ -2342,7 +2342,7 @@ impl TurboshaftInstructionSelectorTest_ReferenceParameter_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             param,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -2575,7 +2575,7 @@ impl TurboshaftInstructionSelectorPhiTest_Doubleness_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let type_ = *WithParamInterface_MachineType::GetParam();
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_ba54e(m, this as *mut TurboshaftInstructionSelectorTest, type_, type_, type_);
         let _m = rt::guard(m);
         let param0 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0);
@@ -2611,7 +2611,7 @@ impl TurboshaftInstructionSelectorPhiTest_Doubleness_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             phi,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -2825,7 +2825,7 @@ impl TurboshaftInstructionSelectorPhiTest_Referenceness_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let type_ = *WithParamInterface_MachineType::GetParam();
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_ba54e(m, this as *mut TurboshaftInstructionSelectorTest, type_, type_, type_);
         let _m = rt::guard(m);
         let param0 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0);
@@ -2861,7 +2861,7 @@ impl TurboshaftInstructionSelectorPhiTest_Referenceness_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             phi,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -3075,7 +3075,7 @@ impl TurboshaftInstructionSelectorPhiTest_SingleInput_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let type_ = *WithParamInterface_MachineType::GetParam();
-        rt::large!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
+        rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
         TurboshaftInstructionSelectorTest_StreamBuilder::turboshaft_ctor_TurboshaftInstructionSelectorTest_ptr_MachineTy_92d4d(m, this as *mut TurboshaftInstructionSelectorTest, type_, type_);
         let _m = rt::guard(m);
         let param0 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter(m, 0);
@@ -3090,7 +3090,7 @@ impl TurboshaftInstructionSelectorPhiTest_SingleInput_Test {
             &raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base,
             phi,
         );
-        rt::large!(s, TurboshaftInstructionSelectorTest_Stream);
+        rt::local!(s, TurboshaftInstructionSelectorTest_Stream);
         TurboshaftInstructionSelectorTest_StreamBuilder::Build_StreamBuilderMode(
             s,
             m,
@@ -7047,9 +7047,9 @@ impl TurboshaftInstructionSelectorTest_Stream {
             let imm = ImmediateOperand::compiler_cast_InstructionOperand_ptr_888c7(operand);
             if (*imm).type_() == ImmediateOperand::INLINE_INT32 {
                 return {
-                    let mut v_11 = rt::room!(Constant);
-                    Constant::ctor(&raw mut v_11, (*imm).inline_int32_value());
-                    v_11
+                    rt::local!(v_11, Constant);
+                    Constant::ctor(v_11, (*imm).inline_int32_value());
+                    *v_11
                 };
             } else if (*imm).type_() == ImmediateOperand::INLINE_INT64 {
                 return Constant::new_isize((*imm).inline_int64_value());

@@ -284,16 +284,16 @@ pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initia
         }
         vector_SnapshotScopeId::push_back(&raw mut expected_ids, &raw const (*scope).id);
     }
-    let mut actual_ids = rt::room!(vector_SnapshotScopeId);
-    vector_SnapshotScopeId::ctor(&raw mut actual_ids, &raw const (*var).uses);
-    let _actual_ids = rt::guard(&raw mut actual_ids);
+    rt::local!(actual_ids, vector_SnapshotScopeId);
+    vector_SnapshotScopeId::ctor(actual_ids, &raw const (*var).uses);
+    let _actual_ids = rt::guard(actual_ids);
     sort___wrap_iter_SnapshotScopeId_ptr(
         vector_SnapshotScopeId::begin(&raw mut expected_ids),
         vector_SnapshotScopeId::end(&raw mut expected_ids),
     );
     sort___wrap_iter_SnapshotScopeId_ptr(
-        vector_SnapshotScopeId::begin(&raw mut actual_ids),
-        vector_SnapshotScopeId::end(&raw mut actual_ids),
+        vector_SnapshotScopeId::begin(actual_ids),
+        vector_SnapshotScopeId::end(actual_ids),
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -301,7 +301,7 @@ pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initia
             &raw mut gtest_ar,
             c"actual_ids".as_ptr(),
             c"expected_ids".as_ptr(),
-            &raw const actual_ids,
+            actual_ids,
             &raw const expected_ids,
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -550,9 +550,9 @@ impl HeapSnapshotScopesTest {
             new_string_type::kNormal,
             -1,
         ));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 c"module.js".as_ptr(),
@@ -571,7 +571,7 @@ impl HeapSnapshotScopesTest {
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_string,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -6776,16 +6776,16 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         // generation without deserializing the outer ScopeInfo chain, inner only
         // resolves uses of variables declared within the eval script (evalVar).
         // References to outerVar are unresolved / treated as dynamic globals.
-        let mut expected_uses = rt::room!(vector_pair_i32_i32);
+        rt::local!(expected_uses, vector_pair_i32_i32);
         vector_pair_i32_i32::ctor(
-            &raw mut expected_uses,
+            expected_uses,
             initializer_list_pair_i32_i32 {
                 __begin_: &[pair_i32_i32::new_6aa2((*eval_scope).scope_id, (*eval_var).slot_index)]
                     as *const [pair_i32_i32; 1] as *const pair_i32_i32,
                 __size_: 1,
             },
         );
-        let _expected_uses = rt::guard(&raw mut expected_uses);
+        let _expected_uses = rt::guard(expected_uses);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_4cf9(
@@ -6793,7 +6793,7 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
                 c"inner_scope->uses".as_ptr(),
                 c"expected_uses".as_ptr(),
                 &raw const (*inner_scope).uses,
-                &raw const expected_uses,
+                expected_uses,
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

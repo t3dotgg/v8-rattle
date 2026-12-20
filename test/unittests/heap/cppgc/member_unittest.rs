@@ -924,9 +924,9 @@ impl MemberTest_Empty_Test {
 pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor_AtomicInitializerTag(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -937,7 +937,7 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -960,9 +960,9 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
     }
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor_GCed_ref(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -973,7 +973,7 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -995,16 +995,16 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor_mutrtcvoid(
-            &raw mut member,
+            member,
             std::ptr::null_mut::<rt::c_void>(),
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_11298(
-                    BasicMember_GCed_990e::Get(&raw const member),
+                    BasicMember_GCed_990e::Get(member),
                 ),
                 expected_result: false,
             };
@@ -1042,9 +1042,9 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
     }
     {
         let s = rt::room!(SentinelPointer);
-        let mut member = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor_SentinelPointer(
-            &raw mut member,
+            member,
             s,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1055,7 +1055,7 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
                 c"s".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const s,
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1081,9 +1081,9 @@ pub unsafe fn AtomicCtorTest_Member(heap: *mut Heap) {
 pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor_AtomicInitializerTag(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1094,7 +1094,7 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1117,9 +1117,9 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
     }
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor_GCed_ref(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1130,7 +1130,7 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1152,16 +1152,16 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor_mutrtcvoid(
-            &raw mut member,
+            member,
             std::ptr::null_mut::<rt::c_void>(),
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_11298(
-                    BasicMember_GCed_50b4::Get(&raw const member),
+                    BasicMember_GCed_50b4::Get(member),
                 ),
                 expected_result: false,
             };
@@ -1199,9 +1199,9 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
     }
     {
         let s = rt::room!(SentinelPointer);
-        let mut member = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor_SentinelPointer(
-            &raw mut member,
+            member,
             s,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1212,7 +1212,7 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
                 c"s".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const s,
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1238,9 +1238,9 @@ pub unsafe fn AtomicCtorTest_UntracedMember(heap: *mut Heap) {
 pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor_AtomicInitializerTag(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1251,7 +1251,7 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1274,9 +1274,9 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
     }
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor_GCed_ref(
-            &raw mut member,
+            member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1287,7 +1287,7 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1309,16 +1309,16 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor_mutrtcvoid(
-            &raw mut member,
+            member,
             std::ptr::null_mut::<rt::c_void>(),
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_11298(
-                    BasicMember_GCed_4afd::Get(&raw const member),
+                    BasicMember_GCed_4afd::Get(member),
                 ),
                 expected_result: false,
             };
@@ -1356,9 +1356,9 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
     }
     {
         let s = rt::room!(SentinelPointer);
-        let mut member = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor_SentinelPointer(
-            &raw mut member,
+            member,
             s,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
@@ -1369,7 +1369,7 @@ pub unsafe fn AtomicCtorTest_WeakMember(heap: *mut Heap) {
                 c"s".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const s,
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1493,9 +1493,9 @@ impl MemberTest_AtomicCtor_Test {
 }
 
 pub unsafe fn ClearTest_Member(heap: *mut Heap) {
-    let mut member = rt::room!(BasicMember_GCed_990e);
+    rt::local!(member, BasicMember_GCed_990e);
     BasicMember_GCed_990e::ctor(
-        &raw mut member,
+        member,
         cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
     );
     {
@@ -1505,7 +1505,7 @@ pub unsafe fn ClearTest_Member(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_990e::Get(&raw const member),
+            &BasicMember_GCed_990e::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1525,7 +1525,7 @@ pub unsafe fn ClearTest_Member(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_990e::Clear(&raw mut member);
+    BasicMember_GCed_990e::Clear(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_i8_ptr_i8_ptr_mutrtcvoid_GCed_ptr_1434_a2f08(
@@ -1533,7 +1533,7 @@ pub unsafe fn ClearTest_Member(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_990e::Get(&raw const member),
+            BasicMember_GCed_990e::Get(member),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1556,9 +1556,9 @@ pub unsafe fn ClearTest_Member(heap: *mut Heap) {
 }
 
 pub unsafe fn ClearTest_UntracedMember(heap: *mut Heap) {
-    let mut member = rt::room!(BasicMember_GCed_50b4);
+    rt::local!(member, BasicMember_GCed_50b4);
     BasicMember_GCed_50b4::ctor(
-        &raw mut member,
+        member,
         cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
     );
     {
@@ -1568,7 +1568,7 @@ pub unsafe fn ClearTest_UntracedMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_50b4::Get(&raw const member),
+            &BasicMember_GCed_50b4::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1588,7 +1588,7 @@ pub unsafe fn ClearTest_UntracedMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_50b4::Clear(&raw mut member);
+    BasicMember_GCed_50b4::Clear(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_i8_ptr_i8_ptr_mutrtcvoid_GCed_ptr_1434_a2f08(
@@ -1596,7 +1596,7 @@ pub unsafe fn ClearTest_UntracedMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_50b4::Get(&raw const member),
+            BasicMember_GCed_50b4::Get(member),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1619,9 +1619,9 @@ pub unsafe fn ClearTest_UntracedMember(heap: *mut Heap) {
 }
 
 pub unsafe fn ClearTest_WeakMember(heap: *mut Heap) {
-    let mut member = rt::room!(BasicMember_GCed_4afd);
+    rt::local!(member, BasicMember_GCed_4afd);
     BasicMember_GCed_4afd::ctor(
-        &raw mut member,
+        member,
         cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
     );
     {
@@ -1631,7 +1631,7 @@ pub unsafe fn ClearTest_WeakMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_4afd::Get(&raw const member),
+            &BasicMember_GCed_4afd::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1651,7 +1651,7 @@ pub unsafe fn ClearTest_WeakMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_4afd::Clear(&raw mut member);
+    BasicMember_GCed_4afd::Clear(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_i8_ptr_i8_ptr_mutrtcvoid_GCed_ptr_1434_a2f08(
@@ -1659,7 +1659,7 @@ pub unsafe fn ClearTest_WeakMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_4afd::Get(&raw const member),
+            BasicMember_GCed_4afd::Get(member),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1783,8 +1783,8 @@ impl MemberTest_Clear_Test {
 
 pub unsafe fn ReleaseTest_Member(heap: *mut Heap) {
     let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member, gced);
+    rt::local!(member, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member, gced);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         internal_CmpHelperNE_mutrtcvoid_GCed_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_GCed_ptr_ref_1477_16a53(
@@ -1792,7 +1792,7 @@ pub unsafe fn ReleaseTest_Member(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_990e::Get(&raw const member),
+            &BasicMember_GCed_990e::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1812,7 +1812,7 @@ pub unsafe fn ReleaseTest_Member(heap: *mut Heap) {
             }
         }
     }
-    let raw = BasicMember_GCed_990e::Release(&raw mut member);
+    let raw = BasicMember_GCed_990e::Release(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -1847,7 +1847,7 @@ pub unsafe fn ReleaseTest_Member(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_990e::Get(&raw const member),
+            BasicMember_GCed_990e::Get(member),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1871,8 +1871,8 @@ pub unsafe fn ReleaseTest_Member(heap: *mut Heap) {
 
 pub unsafe fn ReleaseTest_UntracedMember(heap: *mut Heap) {
     let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member, gced);
+    rt::local!(member, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member, gced);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         internal_CmpHelperNE_mutrtcvoid_GCed_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_GCed_ptr_ref_1477_16a53(
@@ -1880,7 +1880,7 @@ pub unsafe fn ReleaseTest_UntracedMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_50b4::Get(&raw const member),
+            &BasicMember_GCed_50b4::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1900,7 +1900,7 @@ pub unsafe fn ReleaseTest_UntracedMember(heap: *mut Heap) {
             }
         }
     }
-    let raw = BasicMember_GCed_50b4::Release(&raw mut member);
+    let raw = BasicMember_GCed_50b4::Release(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -1935,7 +1935,7 @@ pub unsafe fn ReleaseTest_UntracedMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_50b4::Get(&raw const member),
+            BasicMember_GCed_50b4::Get(member),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1959,8 +1959,8 @@ pub unsafe fn ReleaseTest_UntracedMember(heap: *mut Heap) {
 
 pub unsafe fn ReleaseTest_WeakMember(heap: *mut Heap) {
     let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member, gced);
+    rt::local!(member, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member, gced);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         internal_CmpHelperNE_mutrtcvoid_GCed_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_GCed_ptr_ref_1477_16a53(
@@ -1968,7 +1968,7 @@ pub unsafe fn ReleaseTest_WeakMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember_GCed_4afd::Get(&raw const member),
+            &BasicMember_GCed_4afd::Get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1988,7 +1988,7 @@ pub unsafe fn ReleaseTest_WeakMember(heap: *mut Heap) {
             }
         }
     }
-    let raw = BasicMember_GCed_4afd::Release(&raw mut member);
+    let raw = BasicMember_GCed_4afd::Release(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2023,7 +2023,7 @@ pub unsafe fn ReleaseTest_WeakMember(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember_GCed_4afd::Get(&raw const member),
+            BasicMember_GCed_4afd::Get(member),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2148,10 +2148,10 @@ impl MemberTest_Release_Test {
 pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2159,7 +2159,7 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2186,7 +2186,7 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2206,7 +2206,7 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_990e::Swap_StrongMemberTag_d07b(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_990e::Swap_StrongMemberTag_d07b(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2214,7 +2214,7 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2241,7 +2241,7 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2266,10 +2266,10 @@ pub unsafe fn SwapTest_Member_Member(heap: *mut Heap) {
 pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2277,7 +2277,7 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2304,7 +2304,7 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2324,7 +2324,7 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_990e::Swap_3f04(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_990e::Swap_3f04(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2332,7 +2332,7 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2359,7 +2359,7 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2384,10 +2384,10 @@ pub unsafe fn SwapTest_Member_UntracedMember(heap: *mut Heap) {
 pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2395,7 +2395,7 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2422,7 +2422,7 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2442,7 +2442,7 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_990e::Swap_WeakMemberTag_91cc(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_990e::Swap_WeakMemberTag_91cc(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2450,7 +2450,7 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member1),
+            &BasicMember_GCed_990e::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2477,7 +2477,7 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2502,10 +2502,10 @@ pub unsafe fn SwapTest_Member_WeakMember(heap: *mut Heap) {
 pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2513,7 +2513,7 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2540,7 +2540,7 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2560,7 +2560,7 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_50b4::Swap_StrongMemberTag_89c7(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_50b4::Swap_StrongMemberTag_89c7(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2568,7 +2568,7 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2595,7 +2595,7 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2620,10 +2620,10 @@ pub unsafe fn SwapTest_UntracedMember_Member(heap: *mut Heap) {
 pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2631,7 +2631,7 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2658,7 +2658,7 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2678,7 +2678,7 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_50b4::Swap_bb04(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_50b4::Swap_bb04(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2686,7 +2686,7 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2713,7 +2713,7 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2738,10 +2738,10 @@ pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2749,7 +2749,7 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2776,7 +2776,7 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2796,7 +2796,7 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_50b4::Swap_WeakMemberTag_0b79(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_50b4::Swap_WeakMemberTag_0b79(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2804,7 +2804,7 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member1),
+            &BasicMember_GCed_50b4::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2831,7 +2831,7 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2856,10 +2856,10 @@ pub unsafe fn SwapTest_UntracedMember_WeakMember(heap: *mut Heap) {
 pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_990e);
-    BasicMember_GCed_990e::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_990e);
+    BasicMember_GCed_990e::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2867,7 +2867,7 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2894,7 +2894,7 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2914,7 +2914,7 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_4afd::Swap_StrongMemberTag_1937(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_4afd::Swap_StrongMemberTag_1937(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2922,7 +2922,7 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2949,7 +2949,7 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_990e::Get(&raw const member2),
+            &BasicMember_GCed_990e::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2974,10 +2974,10 @@ pub unsafe fn SwapTest_WeakMember_Member(heap: *mut Heap) {
 pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_50b4);
-    BasicMember_GCed_50b4::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_50b4);
+    BasicMember_GCed_50b4::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -2985,7 +2985,7 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3012,7 +3012,7 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3032,7 +3032,7 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_4afd::Swap_f1f1(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_4afd::Swap_f1f1(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -3040,7 +3040,7 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3067,7 +3067,7 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_50b4::Get(&raw const member2),
+            &BasicMember_GCed_50b4::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3092,10 +3092,10 @@ pub unsafe fn SwapTest_WeakMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let mut member1 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-    let mut member2 = rt::room!(BasicMember_GCed_4afd);
-    BasicMember_GCed_4afd::ctor(&raw mut member2, gced2);
+    rt::local!(member1, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member1, gced1);
+    rt::local!(member2, BasicMember_GCed_4afd);
+    BasicMember_GCed_4afd::ctor(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -3103,7 +3103,7 @@ pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3130,7 +3130,7 @@ pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3150,7 +3150,7 @@ pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
             }
         }
     }
-    BasicMember_GCed_4afd::Swap_WeakMemberTag_e0d5(&raw mut member1, &raw mut member2);
+    BasicMember_GCed_4afd::Swap_WeakMemberTag_e0d5(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -3158,7 +3158,7 @@ pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
             c"gced2".as_ptr(),
             c"member1.Get()".as_ptr(),
             &raw const gced2,
-            &BasicMember_GCed_4afd::Get(&raw const member1),
+            &BasicMember_GCed_4afd::Get(member1),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3185,7 +3185,7 @@ pub unsafe fn SwapTest_WeakMember_WeakMember(heap: *mut Heap) {
             c"gced1".as_ptr(),
             c"member2.Get()".as_ptr(),
             &raw const gced1,
-            &BasicMember_GCed_4afd::Get(&raw const member2),
+            &BasicMember_GCed_4afd::Get(member2),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3316,13 +3316,13 @@ impl MemberTest_Swap_Test {
 pub unsafe fn MoveTest_Member_Member(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::internal_ctor_BasicMember_GCed_990e_ref_c9c2c(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::internal_ctor_BasicMember_GCed_990e_ref_c9c2c(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3363,7 +3363,7 @@ pub unsafe fn MoveTest_Member_Member(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3386,13 +3386,13 @@ pub unsafe fn MoveTest_Member_Member(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_657a7(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_657a7(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3459,13 +3459,13 @@ pub unsafe fn MoveTest_Member_Member(heap: *mut Heap) {
 pub unsafe fn MoveTest_Member_UntracedMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_b97d(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_b97d(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3506,7 +3506,7 @@ pub unsafe fn MoveTest_Member_UntracedMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3529,13 +3529,13 @@ pub unsafe fn MoveTest_Member_UntracedMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_1960(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_50b4::op_assign_GCed_1960(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3602,13 +3602,13 @@ pub unsafe fn MoveTest_Member_UntracedMember(heap: *mut Heap) {
 pub unsafe fn MoveTest_Member_WeakMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_7b81(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_7b81(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3649,7 +3649,7 @@ pub unsafe fn MoveTest_Member_WeakMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3672,13 +3672,13 @@ pub unsafe fn MoveTest_Member_WeakMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_4a32(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_4afd::op_assign_GCed_4a32(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_80b6(&raw mut member1),
+                assertion_result: AssertionResult::new_80b6(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3745,13 +3745,13 @@ pub unsafe fn MoveTest_Member_WeakMember(heap: *mut Heap) {
 pub unsafe fn MoveTest_UntracedMember_Member(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_9dc0(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_9dc0(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3792,7 +3792,7 @@ pub unsafe fn MoveTest_UntracedMember_Member(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3815,13 +3815,13 @@ pub unsafe fn MoveTest_UntracedMember_Member(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_e86b(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_990e::op_assign_GCed_e86b(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3888,13 +3888,13 @@ pub unsafe fn MoveTest_UntracedMember_Member(heap: *mut Heap) {
 pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::internal_ctor_BasicMember_GCed_50b4_ref_cb6a9(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::internal_ctor_BasicMember_GCed_50b4_ref_cb6a9(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3935,7 +3935,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3958,13 +3958,13 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_bd141(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_bd141(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4031,13 +4031,13 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn MoveTest_UntracedMember_WeakMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_d458(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_d458(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4078,7 +4078,7 @@ pub unsafe fn MoveTest_UntracedMember_WeakMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4101,13 +4101,13 @@ pub unsafe fn MoveTest_UntracedMember_WeakMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_de07(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_4afd::op_assign_GCed_de07(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_8128(&raw mut member1),
+                assertion_result: AssertionResult::new_8128(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4174,13 +4174,13 @@ pub unsafe fn MoveTest_UntracedMember_WeakMember(heap: *mut Heap) {
 pub unsafe fn MoveTest_WeakMember_Member(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_400a(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_400a(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4221,7 +4221,7 @@ pub unsafe fn MoveTest_WeakMember_Member(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4244,13 +4244,13 @@ pub unsafe fn MoveTest_WeakMember_Member(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_a18b(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_990e::op_assign_GCed_a18b(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4317,13 +4317,13 @@ pub unsafe fn MoveTest_WeakMember_Member(heap: *mut Heap) {
 pub unsafe fn MoveTest_WeakMember_UntracedMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_d37d(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_d37d(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4364,7 +4364,7 @@ pub unsafe fn MoveTest_WeakMember_UntracedMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4387,13 +4387,13 @@ pub unsafe fn MoveTest_WeakMember_UntracedMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_773b(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_50b4::op_assign_GCed_773b(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4460,13 +4460,13 @@ pub unsafe fn MoveTest_WeakMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn MoveTest_WeakMember_WeakMember(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::internal_ctor_BasicMember_GCed_4afd_ref_54f95(&raw mut member2, &raw mut member1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::internal_ctor_BasicMember_GCed_4afd_ref_54f95(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4507,7 +4507,7 @@ pub unsafe fn MoveTest_WeakMember_WeakMember(heap: *mut Heap) {
                 c"gced1".as_ptr(),
                 c"member2.Get()".as_ptr(),
                 &raw const gced1,
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4530,13 +4530,13 @@ pub unsafe fn MoveTest_WeakMember_WeakMember(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced1);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced1);
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_4e7f2(&raw mut member2, &raw mut member1);
+        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_4e7f2(&raw mut member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a3f8(&raw mut member1),
+                assertion_result: AssertionResult::new_a3f8(member1),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4708,21 +4708,21 @@ impl MemberTest_Move_Test {
 
 pub unsafe fn HeterogeneousConversionTest_Member_Member(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::internal_ctor_BasicMember_GCed_990e_ref_27c49(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::internal_ctor_BasicMember_GCed_990e_ref_27c49(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4744,21 +4744,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_DerivedGCed_63ca(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_DerivedGCed_63ca(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_DerivedGCed_3618::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4780,20 +4780,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_31e7a(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_31e7a(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
+                &BasicMember_GCed_990e::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4816,20 +4816,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_DerivedGCed_6de8(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_DerivedGCed_6de8(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
+                &BasicMember_DerivedGCed_3618::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -4855,21 +4855,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_Member(heap: *mut Heap) {
 
 pub unsafe fn HeterogeneousConversionTest_Member_UntracedMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_d7ea(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_d7ea(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4891,21 +4891,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_UntracedMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_DerivedGCed_ebbe(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_DerivedGCed_ebbe(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_DerivedGCed_3618::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4927,20 +4927,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_UntracedMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_ba90(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_GCed_ba90(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
+                &BasicMember_GCed_990e::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4963,20 +4963,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_UntracedMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_DerivedGCed_639f(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_DerivedGCed_639f(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
+                &BasicMember_DerivedGCed_3618::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5002,21 +5002,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_UntracedMember(heap: *mut Heap)
 
 pub unsafe fn HeterogeneousConversionTest_Member_WeakMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_13e8(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_13e8(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_990e::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5038,21 +5038,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_DerivedGCed_5ac0(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_DerivedGCed_5ac0(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_DerivedGCed_3618::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5074,20 +5074,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_4d00(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_GCed_4d00(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_990e::Get(&raw const member1),
+                &BasicMember_GCed_990e::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5110,20 +5110,20 @@ pub unsafe fn HeterogeneousConversionTest_Member_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_3618);
+        rt::local!(member1, BasicMember_DerivedGCed_3618);
         BasicMember_DerivedGCed_3618::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_DerivedGCed_a9fa(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_DerivedGCed_a9fa(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_3618::Get(&raw const member1),
+                &BasicMember_DerivedGCed_3618::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5149,21 +5149,21 @@ pub unsafe fn HeterogeneousConversionTest_Member_WeakMember(heap: *mut Heap) {
 
 pub unsafe fn HeterogeneousConversionTest_UntracedMember_Member(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_410b(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_410b(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5185,21 +5185,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_Member(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_DerivedGCed_e113(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_DerivedGCed_e113(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5221,20 +5221,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_Member(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_9690(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_GCed_9690(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
+                &BasicMember_GCed_50b4::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5257,20 +5257,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_Member(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_DerivedGCed_4a7f(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_DerivedGCed_4a7f(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5296,21 +5296,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_Member(heap: *mut Heap)
 
 pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::internal_ctor_BasicMember_GCed_50b4_ref_87ff8(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::internal_ctor_BasicMember_GCed_50b4_ref_87ff8(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5332,21 +5332,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *m
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_DerivedGCed_1d48(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_DerivedGCed_1d48(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5368,20 +5368,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *m
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
+                &BasicMember_GCed_50b4::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5404,20 +5404,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *m
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_DerivedGCed_e5f8(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_DerivedGCed_e5f8(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5443,21 +5443,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *m
 
 pub unsafe fn HeterogeneousConversionTest_UntracedMember_WeakMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_7918(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_7918(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_50b4::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5479,21 +5479,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_WeakMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_DerivedGCed_3664(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_DerivedGCed_3664(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5515,20 +5515,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_WeakMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_7651(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_GCed_7651(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_50b4::Get(&raw const member1),
+                &BasicMember_GCed_50b4::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5551,20 +5551,20 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_WeakMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_fc00);
+        rt::local!(member1, BasicMember_DerivedGCed_fc00);
         BasicMember_DerivedGCed_fc00::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_DerivedGCed_ab24(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_DerivedGCed_ab24(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::Get(&raw const member1),
+                &BasicMember_DerivedGCed_fc00::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5590,21 +5590,21 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_WeakMember(heap: *mut H
 
 pub unsafe fn HeterogeneousConversionTest_WeakMember_Member(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_1b41(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_1b41(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5626,21 +5626,21 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_DerivedGCed_bea3(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_DerivedGCed_bea3(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
-                &BasicMember_GCed_990e::Get(&raw const member2),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
+                &BasicMember_GCed_990e::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5662,20 +5662,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_21e0(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_GCed_21e0(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
+                &BasicMember_GCed_4afd::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5698,20 +5698,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_DerivedGCed_7724(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_DerivedGCed_7724(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
                 &BasicMember_GCed_990e::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5737,21 +5737,21 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_Member(heap: *mut Heap) {
 
 pub unsafe fn HeterogeneousConversionTest_WeakMember_UntracedMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_1a63(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_1a63(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5773,21 +5773,21 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_UntracedMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_DerivedGCed_d09c(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_DerivedGCed_d09c(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
-                &BasicMember_GCed_50b4::Get(&raw const member2),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
+                &BasicMember_GCed_50b4::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5809,20 +5809,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_UntracedMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_b4c0(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_GCed_b4c0(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
+                &BasicMember_GCed_4afd::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5845,20 +5845,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_UntracedMember(heap: *mut H
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_DerivedGCed_5ac7(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_DerivedGCed_5ac7(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
                 &BasicMember_GCed_50b4::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5884,21 +5884,21 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_UntracedMember(heap: *mut H
 
 pub unsafe fn HeterogeneousConversionTest_WeakMember_WeakMember(heap: *mut Heap) {
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::internal_ctor_BasicMember_GCed_4afd_ref_1c81e(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::internal_ctor_BasicMember_GCed_4afd_ref_1c81e(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_GCed_4afd::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5920,21 +5920,21 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_WeakMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_DerivedGCed_ecef(&raw mut member2, &raw const member1);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_DerivedGCed_ecef(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
-                &BasicMember_GCed_4afd::Get(&raw const member2),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
+                &BasicMember_GCed_4afd::Get(member2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5956,20 +5956,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_WeakMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_2a42c(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_2a42c(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_GCed_4afd::Get(&raw const member1),
+                &BasicMember_GCed_4afd::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5992,20 +5992,20 @@ pub unsafe fn HeterogeneousConversionTest_WeakMember_WeakMember(heap: *mut Heap)
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_DerivedGCed_b3a2);
+        rt::local!(member1, BasicMember_DerivedGCed_b3a2);
         BasicMember_DerivedGCed_b3a2::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
         let mut member2 = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_DerivedGCed_9da9(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_DerivedGCed_9da9(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_b3a2::Get(&raw const member1),
+                &BasicMember_DerivedGCed_b3a2::Get(member1),
                 &BasicMember_GCed_4afd::Get(&raw const member2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6139,23 +6139,23 @@ impl MemberTest_HeterogeneousInterface_Test {
 
 pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8b1ed.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_3172(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_3172(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6177,23 +6177,23 @@ pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8d420.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_DerivedGCed_c06b(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_DerivedGCed_c06b(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6215,22 +6215,22 @@ pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f3945.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_36bd(&raw mut member, &raw const persistent);
+        BasicMember_GCed_990e::op_assign_GCed_36bd(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
                 &BasicMember_GCed_990e::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6253,22 +6253,22 @@ pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_21897.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_DerivedGCed_fbd0(&raw mut member, &raw const persistent);
+        BasicMember_GCed_990e::op_assign_DerivedGCed_fbd0(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
                 &BasicMember_GCed_990e::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6294,23 +6294,23 @@ pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
 
 pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_21d0c.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_GCed_9c87(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_GCed_9c87(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6332,23 +6332,23 @@ pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1b26d.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor_DerivedGCed_a798(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor_DerivedGCed_a798(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
-                &BasicMember_GCed_990e::Get(&raw const member),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
+                &BasicMember_GCed_990e::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6370,22 +6370,22 @@ pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fd12f.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_GCed_8b87(&raw mut member, &raw const persistent);
+        BasicMember_GCed_990e::op_assign_GCed_8b87(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
                 &BasicMember_GCed_990e::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6408,22 +6408,22 @@ pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b4d6a.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_990e::new();
-        BasicMember_GCed_990e::op_assign_DerivedGCed_3a97(&raw mut member, &raw const persistent);
+        BasicMember_GCed_990e::op_assign_DerivedGCed_3a97(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
                 &BasicMember_GCed_990e::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6449,23 +6449,23 @@ pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
 
 pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99575.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_8e59(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_8e59(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6487,23 +6487,23 @@ pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dd049.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_DerivedGCed_1875(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_DerivedGCed_1875(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6525,22 +6525,22 @@ pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d5091.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_8d59(&raw mut member, &raw const persistent);
+        BasicMember_GCed_50b4::op_assign_GCed_8d59(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
                 &BasicMember_GCed_50b4::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6563,22 +6563,22 @@ pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dde0f.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_DerivedGCed_7aed(&raw mut member, &raw const persistent);
+        BasicMember_GCed_50b4::op_assign_DerivedGCed_7aed(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
                 &BasicMember_GCed_50b4::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6604,23 +6604,23 @@ pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap
 
 pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6f01b.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_GCed_2721(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_GCed_2721(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6642,23 +6642,23 @@ pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut 
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d53c8.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor_DerivedGCed_c0de(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor_DerivedGCed_c0de(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
-                &BasicMember_GCed_50b4::Get(&raw const member),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
+                &BasicMember_GCed_50b4::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6680,22 +6680,22 @@ pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut 
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a0f13.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_GCed_ae9c(&raw mut member, &raw const persistent);
+        BasicMember_GCed_50b4::op_assign_GCed_ae9c(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
                 &BasicMember_GCed_50b4::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6718,22 +6718,22 @@ pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut 
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_75859.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_50b4::new();
-        BasicMember_GCed_50b4::op_assign_DerivedGCed_49d3(&raw mut member, &raw const persistent);
+        BasicMember_GCed_50b4::op_assign_DerivedGCed_49d3(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
                 &BasicMember_GCed_50b4::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6759,23 +6759,23 @@ pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut 
 
 pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78a24.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_ffe6(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_ffe6(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6797,23 +6797,23 @@ pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7c814.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_DerivedGCed_2991(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_DerivedGCed_2991(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6835,22 +6835,22 @@ pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
+        rt::local!(persistent, internal_BasicPersistent_GCed_StrongPersistentPolicy_57466);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6740c.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_78c6(&raw mut member, &raw const persistent);
+        BasicMember_GCed_4afd::op_assign_GCed_78c6(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_StrongPersistentPolicy_57466::Get(persistent),
                 &BasicMember_GCed_4afd::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6873,22 +6873,22 @@ pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
         }
     }
     {
-        let mut persistent = rt::room!(BasicPersistent_DerivedGCed_56c6);
+        rt::local!(persistent, BasicPersistent_DerivedGCed_56c6);
         BasicPersistent_DerivedGCed_56c6::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d055d.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_DerivedGCed_47c7(&raw mut member, &raw const persistent);
+        BasicMember_GCed_4afd::op_assign_DerivedGCed_47c7(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &BasicPersistent_DerivedGCed_56c6::Get(&raw const persistent),
+                &BasicPersistent_DerivedGCed_56c6::Get(persistent),
                 &BasicMember_GCed_4afd::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6914,23 +6914,23 @@ pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
 
 pub unsafe fn PersistentConversionTest_WeakMember_WeakPersistent(heap: *mut Heap) {
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c4f3f.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_GCed_6424(&raw mut member, &raw const persistent);
+        let _persistent = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_GCed_6424(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6952,23 +6952,23 @@ pub unsafe fn PersistentConversionTest_WeakMember_WeakPersistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d26ab.p() }),
         );
-        let _persistent_2 = rt::guard(&raw mut persistent);
-        let mut member = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor_DerivedGCed_51b3(&raw mut member, &raw const persistent);
+        let _persistent_2 = rt::guard(persistent);
+        rt::local!(member, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor_DerivedGCed_51b3(member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
-                &BasicMember_GCed_4afd::Get(&raw const member),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
+                &BasicMember_GCed_4afd::Get(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6990,22 +6990,22 @@ pub unsafe fn PersistentConversionTest_WeakMember_WeakPersistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
+        rt::local!(persistent, internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8);
         internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_889e1.p() }),
         );
-        let _persistent_3 = rt::guard(&raw mut persistent);
+        let _persistent_3 = rt::guard(persistent);
         let mut member = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_GCed_98d2(&raw mut member, &raw const persistent);
+        BasicMember_GCed_4afd::op_assign_GCed_98d2(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(&raw const persistent),
+                &internal_BasicPersistent_GCed_WeakPersistentPolicy_aa0c8::Get(persistent),
                 &BasicMember_GCed_4afd::Get(&raw const member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -7028,22 +7028,22 @@ pub unsafe fn PersistentConversionTest_WeakMember_WeakPersistent(heap: *mut Heap
         }
     }
     {
-        let mut persistent = rt::room!(internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
+        rt::local!(persistent, internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23);
         internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::ctor(
-            &raw mut persistent,
+            persistent,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dc662.p() }),
         );
-        let _persistent_4 = rt::guard(&raw mut persistent);
+        let _persistent_4 = rt::guard(persistent);
         let mut member = BasicMember_GCed_4afd::new();
-        BasicMember_GCed_4afd::op_assign_DerivedGCed_92ba(&raw mut member, &raw const persistent);
+        BasicMember_GCed_4afd::op_assign_DerivedGCed_92ba(&raw mut member, persistent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_DerivedGCed_ptr_GCed_ptr_i8_ptr_i8_ptr_DerivedGCed_ptr_ref_GCed_ptr_ref__a4974(
                 &raw mut gtest_ar,
                 c"persistent.Get()".as_ptr(),
                 c"member.Get()".as_ptr(),
-                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(&raw const persistent),
+                &internal_BasicPersistent_DerivedGCed_WeakPersistentPolicy_63f23::Get(persistent),
                 &BasicMember_GCed_4afd::Get(&raw const member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7175,13 +7175,13 @@ impl MemberTest_PersistentConversion_Test {
 pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7217,7 +7217,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7253,7 +7253,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -7289,7 +7289,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -7325,7 +7325,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -7361,7 +7361,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -7395,10 +7395,10 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_31e7a(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::internal_op_assign_BasicMember_GCed_990e_ref_31e7a(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -7434,7 +7434,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -7470,7 +7470,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -7506,7 +7506,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -7542,7 +7542,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -7578,7 +7578,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -7614,19 +7614,19 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member2, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1ce4(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -7663,8 +7663,8 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -7701,7 +7701,7 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_83f0(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -7738,8 +7738,8 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -7780,13 +7780,13 @@ pub unsafe fn EqualityTest_Member_Member(heap: *mut Heap) {
 pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -7822,7 +7822,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -7858,7 +7858,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -7894,7 +7894,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -7930,7 +7930,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -7966,7 +7966,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -8000,10 +8000,10 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_50b4::op_assign_GCed_ba90(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_GCed_ba90(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -8039,7 +8039,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -8075,7 +8075,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -8111,7 +8111,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -8147,7 +8147,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -8183,7 +8183,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -8219,19 +8219,19 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member2, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_4823(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -8268,8 +8268,8 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -8306,7 +8306,7 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_96e9(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -8343,8 +8343,8 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -8385,13 +8385,13 @@ pub unsafe fn EqualityTest_Member_UntracedMember(heap: *mut Heap) {
 pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -8427,7 +8427,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -8463,7 +8463,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -8499,7 +8499,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -8535,7 +8535,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -8571,7 +8571,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -8605,10 +8605,10 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_4afd::op_assign_GCed_4d00(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_GCed_4d00(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -8644,7 +8644,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -8680,7 +8680,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -8716,7 +8716,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -8752,7 +8752,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -8788,7 +8788,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -8824,19 +8824,19 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member1, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member2, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_1cef(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -8873,8 +8873,8 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -8911,7 +8911,7 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_f12c(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -8948,8 +8948,8 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -8990,13 +8990,13 @@ pub unsafe fn EqualityTest_Member_WeakMember(heap: *mut Heap) {
 pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -9032,7 +9032,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -9068,7 +9068,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -9104,7 +9104,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -9140,7 +9140,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -9176,7 +9176,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -9210,10 +9210,10 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_990e::op_assign_GCed_9690(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_GCed_9690(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -9249,7 +9249,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -9285,7 +9285,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -9321,7 +9321,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -9357,7 +9357,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -9393,7 +9393,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -9429,19 +9429,19 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member2, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_018f(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -9478,8 +9478,8 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -9516,7 +9516,7 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_66f9(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -9553,8 +9553,8 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -9595,13 +9595,13 @@ pub unsafe fn EqualityTest_UntracedMember_Member(heap: *mut Heap) {
 pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -9637,7 +9637,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -9673,7 +9673,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -9709,7 +9709,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -9745,7 +9745,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -9781,7 +9781,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -9815,10 +9815,10 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -9854,7 +9854,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -9890,7 +9890,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -9926,7 +9926,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -9962,7 +9962,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -9998,7 +9998,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -10034,19 +10034,19 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member2, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_3931(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -10083,8 +10083,8 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -10121,7 +10121,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8276(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -10158,8 +10158,8 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -10200,13 +10200,13 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -10242,7 +10242,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -10278,7 +10278,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -10314,7 +10314,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -10350,7 +10350,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -10386,7 +10386,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -10420,10 +10420,10 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_4afd::op_assign_GCed_7651(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::op_assign_GCed_7651(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -10459,7 +10459,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -10495,7 +10495,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -10531,7 +10531,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -10567,7 +10567,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -10603,7 +10603,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -10639,19 +10639,19 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member1, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member2, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_2cce(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -10688,8 +10688,8 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -10726,7 +10726,7 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_c6d0(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -10763,8 +10763,8 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -10805,13 +10805,13 @@ pub unsafe fn EqualityTest_UntracedMember_WeakMember(heap: *mut Heap) {
 pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
-        BasicMember_GCed_990e::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_990e);
+        BasicMember_GCed_990e::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -10847,7 +10847,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -10883,7 +10883,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -10919,7 +10919,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -10955,7 +10955,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -10991,7 +10991,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -11025,10 +11025,10 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_990e::op_assign_GCed_21e0(&raw mut member2, &raw const member1);
+        BasicMember_GCed_990e::op_assign_GCed_21e0(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -11064,7 +11064,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -11100,7 +11100,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_0eb9(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -11136,7 +11136,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -11172,7 +11172,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -11208,7 +11208,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_5a35(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -11244,19 +11244,19 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_990e);
+        rt::local!(member2, BasicMember_GCed_990e);
         BasicMember_GCed_990e::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_e64c(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -11293,8 +11293,8 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -11331,7 +11331,7 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_31bb(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -11368,8 +11368,8 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(
-                    &raw const member1,
-                    BasicMember_GCed_990e::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_990e::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -11410,13 +11410,13 @@ pub unsafe fn EqualityTest_WeakMember_Member(heap: *mut Heap) {
 pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
-        BasicMember_GCed_50b4::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_50b4);
+        BasicMember_GCed_50b4::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -11452,7 +11452,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -11488,7 +11488,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -11524,7 +11524,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -11560,7 +11560,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -11596,7 +11596,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -11630,10 +11630,10 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_50b4::op_assign_GCed_b4c0(&raw mut member2, &raw const member1);
+        BasicMember_GCed_50b4::op_assign_GCed_b4c0(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -11669,7 +11669,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -11705,7 +11705,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_bd47(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -11741,7 +11741,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -11777,7 +11777,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -11813,7 +11813,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_b2df(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -11849,19 +11849,19 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_50b4);
+        rt::local!(member2, BasicMember_GCed_50b4);
         BasicMember_GCed_50b4::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_a395(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -11898,8 +11898,8 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -11936,7 +11936,7 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_27a0(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -11973,8 +11973,8 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(
-                    &raw const member1,
-                    BasicMember_GCed_50b4::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_50b4::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -12015,13 +12015,13 @@ pub unsafe fn EqualityTest_WeakMember_UntracedMember(heap: *mut Heap) {
 pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member1, gced);
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
-        BasicMember_GCed_4afd::ctor(&raw mut member2, gced);
+        rt::local!(member1, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member1, gced);
+        rt::local!(member2, BasicMember_GCed_4afd);
+        BasicMember_GCed_4afd::ctor(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -12057,7 +12057,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -12093,7 +12093,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -12129,7 +12129,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -12165,7 +12165,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -12201,7 +12201,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -12235,10 +12235,10 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
                 }
             }
         }
-        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_2a42c(&raw mut member2, &raw const member1);
+        BasicMember_GCed_4afd::internal_op_assign_BasicMember_GCed_4afd_ref_2a42c(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -12274,7 +12274,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member1, gced)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -12310,7 +12310,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(member2, gced)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -12346,7 +12346,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -12382,7 +12382,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member1, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member1, gced)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -12418,7 +12418,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(&raw const member2, gced)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(member2, gced)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -12454,19 +12454,19 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
     }
     {
-        let mut member1 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member1, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member1,
+            member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = rt::room!(BasicMember_GCed_4afd);
+        rt::local!(member2, BasicMember_GCed_4afd);
         BasicMember_GCed_4afd::ctor(
-            &raw mut member2,
+            member2,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_ne_GCed_91cb(member1, member2)),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -12503,8 +12503,8 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne_GCed_060a(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: true,
             };
@@ -12541,7 +12541,7 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(&raw const member1, &raw const member2)),
+                assertion_result: AssertionResult::new_bool_0(op_eq_GCed_6150(member1, member2)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -12578,8 +12578,8 @@ pub unsafe fn EqualityTest_WeakMember_WeakMember(heap: *mut Heap) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq_GCed_8da3(
-                    &raw const member1,
-                    BasicMember_GCed_4afd::Get(&raw const member2),
+                    member1,
+                    BasicMember_GCed_4afd::Get(member2),
                 )),
                 expected_result: false,
             };
@@ -12803,13 +12803,13 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
         {
             let gced =
                 cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap));
-            let mut member = rt::room!(BasicMember_DerivedGCed_3618);
-            BasicMember_DerivedGCed_3618::ctor(&raw mut member, gced);
+            rt::local!(member, BasicMember_DerivedGCed_3618);
+            BasicMember_DerivedGCed_3618::ctor(member, gced);
             {
                 // Construct from raw.
-                let mut mixin = rt::room!(BasicMember_DerivedMixin_78f8);
+                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
                 BasicMember_DerivedMixin_78f8::ctor(
-                    &raw mut mixin,
+                    mixin,
                     if gced.is_null() {
                         std::ptr::null_mut::<DerivedMixin>()
                     } else {
@@ -12818,10 +12818,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
                         expected_result: true,
                     };
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -12857,7 +12854,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(member, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -12893,7 +12890,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -12929,10 +12926,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
                         expected_result: false,
                     };
                     let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -12968,7 +12962,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(member, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -13004,7 +12998,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -13041,14 +13035,11 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 // Copy construct from member.
-                let mut mixin = rt::room!(BasicMember_DerivedMixin_78f8);
-                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_4b62(&raw mut mixin, &raw const member);
+                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
+                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_4b62(mixin, member);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
                         expected_result: true,
                     };
                     let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -13084,7 +13075,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(member, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -13120,7 +13111,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -13156,10 +13147,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
                         expected_result: false,
                     };
                     let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -13195,7 +13183,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(member, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -13231,7 +13219,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -13268,15 +13256,12 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 // Move construct from member.
-                let mut mixin = rt::room!(BasicMember_DerivedMixin_78f8);
-                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_64d6(&raw mut mixin, &raw mut member);
-                BasicMember_DerivedGCed_3618::op_assign(&raw mut member, gced);
+                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
+                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_64d6(mixin, member);
+                BasicMember_DerivedGCed_3618::op_assign(member, gced);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
                         expected_result: true,
                     };
                     let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -13312,7 +13297,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(member, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -13348,7 +13333,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
                         expected_result: true,
                     };
                     let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -13384,10 +13369,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(
-                            &raw const member,
-                            &raw const mixin,
-                        )),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
                         expected_result: false,
                     };
                     let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
@@ -13423,7 +13405,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(&raw const member, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(member, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
@@ -13459,7 +13441,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(&raw const mixin, gced)),
+                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
                         expected_result: false,
                     };
                     let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
@@ -13496,13 +13478,10 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             // Copy assign from member.
             let mut mixin = BasicMember_DerivedMixin_78f8::new();
-            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_01d9(&raw mut mixin, &raw const member);
+            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_01d9(&raw mut mixin, member);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(
-                        &raw const member,
-                        &raw const mixin,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, &raw const mixin)),
                     expected_result: true,
                 };
                 let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
@@ -13538,7 +13517,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(&raw const member, gced)),
+                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(member, gced)),
                     expected_result: true,
                 };
                 let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
@@ -13610,10 +13589,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(
-                        &raw const member,
-                        &raw const mixin,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, &raw const mixin)),
                     expected_result: false,
                 };
                 let _gtest_are__22 = rt::guard(&raw mut gtest_are_);
@@ -13649,7 +13625,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(&raw const member, gced)),
+                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(member, gced)),
                     expected_result: false,
                 };
                 let _gtest_are__23 = rt::guard(&raw mut gtest_are_);
@@ -13721,14 +13697,11 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             // Move assign from member.
             let mut mixin = BasicMember_DerivedMixin_78f8::new();
-            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_9734(&raw mut mixin, &raw mut member);
-            BasicMember_DerivedGCed_3618::op_assign(&raw mut member, gced);
+            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_9734(&raw mut mixin, member);
+            BasicMember_DerivedGCed_3618::op_assign(member, gced);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(
-                        &raw const member,
-                        &raw const mixin,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, &raw const mixin)),
                     expected_result: true,
                 };
                 let _gtest_are__25 = rt::guard(&raw mut gtest_are_);
@@ -13764,7 +13737,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(&raw const member, gced)),
+                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_91b8(member, gced)),
                     expected_result: true,
                 };
                 let _gtest_are__26 = rt::guard(&raw mut gtest_are_);
@@ -13836,10 +13809,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(
-                        &raw const member,
-                        &raw const mixin,
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, &raw const mixin)),
                     expected_result: false,
                 };
                 let _gtest_are__28 = rt::guard(&raw mut gtest_are_);
@@ -13875,7 +13845,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(&raw const member, gced)),
+                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_1840(member, gced)),
                     expected_result: false,
                 };
                 let _gtest_are__29 = rt::guard(&raw mut gtest_are_);
@@ -14049,8 +14019,8 @@ impl MemberTest_WriteBarrierTriggered_Test {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base.base,
         ));
-        let mut member1 = rt::room!(MemberWithCustomBarrier);
-        MemberWithCustomBarrier::ctor(&raw mut member1, gced);
+        rt::local!(member1, MemberWithCustomBarrier);
+        MemberWithCustomBarrier::ctor(member1, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14105,7 +14075,7 @@ impl MemberTest_WriteBarrierTriggered_Test {
                 }
             }
         }
-        MemberWithCustomBarrier::op_assign(&raw mut member1, gced);
+        MemberWithCustomBarrier::op_assign(member1, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14160,7 +14130,7 @@ impl MemberTest_WriteBarrierTriggered_Test {
                 }
             }
         }
-        MemberWithCustomBarrier::op_assign_mutrtcvoid(&raw mut member1, std::ptr::null_mut::<rt::c_void>());
+        MemberWithCustomBarrier::op_assign_mutrtcvoid(member1, std::ptr::null_mut::<rt::c_void>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14379,7 +14349,7 @@ impl MemberTest_WriteBarrierTriggered_Test {
                 }
             }
         }
-        MemberWithCustomBarrier::Swap_StrongMemberTag_4111(&raw mut member2, &raw mut member1);
+        MemberWithCustomBarrier::Swap_StrongMemberTag_4111(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14507,14 +14477,14 @@ impl MemberTest_CheckingPolicy_Test {
         *CustomCheckingPolicy_ChecksTriggered.p() = 0;
         for _ in 0..MemberTest_CheckingPolicy_Test_TestBody_kElements {
             {
-                let mut t_1 = rt::room!(BasicMember_GCed_50b4);
+                rt::local!(t_1, BasicMember_GCed_50b4);
                 BasicMember_GCed_50b4::ctor(
-                    &raw mut t_1,
+                    t_1,
                     cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
                         &raw const (*this).base.base.base,
                     )),
                 );
-                vector_646c::push_back(CustomCheckingPolicy_Cached.p(), &raw mut t_1);
+                vector_646c::push_back(CustomCheckingPolicy_Cached.p(), t_1);
             }
         }
         let mut member = MemberWithCustomChecking::new();
@@ -14765,9 +14735,9 @@ impl MemberHeapTest_MemberRetainsObject_Test {
         {
             let mut nested_object =
                 MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-            let mut gced_with_members = rt::room!(BasicPersistent_GCedWithMembers_6f83);
+            rt::local!(gced_with_members, BasicPersistent_GCedWithMembers_6f83);
             BasicPersistent_GCedWithMembers_6f83::ctor(
-                &raw mut gced_with_members,
+                gced_with_members,
                 MakeGarbageCollected_GCedWithMembers_c3b6(
                     TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                     &raw mut nested_object,
@@ -14775,7 +14745,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
                 ),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f4a6c.p() }),
             );
-            let _gced_with_members = rt::guard(&raw mut gced_with_members);
+            let _gced_with_members = rt::guard(gced_with_members);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -14834,7 +14804,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(GCedWithMembers::WasNestedCleared(
-                        BasicPersistent_GCedWithMembers_6f83::op_arrow(&raw const gced_with_members),
+                        BasicPersistent_GCedWithMembers_6f83::op_arrow(gced_with_members),
                     )),
                     expected_result: false,
                 };
@@ -14900,7 +14870,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
         }
         let mut nested_object =
             MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        let mut gced_with_members = MakeGarbageCollected_GCedWithMembers_c3b6(
+        let gced_with_members = MakeGarbageCollected_GCedWithMembers_c3b6(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             &raw mut nested_object,
             &raw mut nested_object,
@@ -15152,9 +15122,9 @@ impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
         }
         let mut weak_nested =
             MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        let mut gced_with_members = rt::room!(BasicPersistent_GCedWithMembers_6f83);
+        rt::local!(gced_with_members, BasicPersistent_GCedWithMembers_6f83);
         BasicPersistent_GCedWithMembers_6f83::ctor(
-            &raw mut gced_with_members,
+            gced_with_members,
             MakeGarbageCollected_GCedWithMembers_129e(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &mut std::ptr::null_mut::<rt::c_void>(),
@@ -15162,7 +15132,7 @@ impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4b7c2.p() }),
         );
-        let _gced_with_members = rt::guard(&raw mut gced_with_members);
+        let _gced_with_members = rt::guard(gced_with_members);
         TestWithHeap::PreciseGC(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15194,7 +15164,7 @@ impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(GCedWithMembers::WasNestedCleared(
-                    BasicPersistent_GCedWithMembers_6f83::op_arrow(&raw const gced_with_members),
+                    BasicPersistent_GCedWithMembers_6f83::op_arrow(gced_with_members),
                 )),
                 expected_result: true,
             };
@@ -15350,27 +15320,24 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut weak_persistent = rt::room!(BasicPersistent_e05b);
+        rt::local!(weak_persistent, BasicPersistent_e05b);
         BasicPersistent_e05b::ctor(
-            &raw mut weak_persistent,
+            weak_persistent,
             MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94f93.p() }),
         );
-        let _weak_persistent = rt::guard(&raw mut weak_persistent);
-        let mut persistent = rt::room!(BasicPersistent_84ec);
+        let _weak_persistent = rt::guard(weak_persistent);
+        rt::local!(persistent, BasicPersistent_84ec);
         BasicPersistent_84ec::ctor(
-            &raw mut persistent,
-            MakeGarbageCollected_9ae0(
-                TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-                &raw const weak_persistent,
-            ),
+            persistent,
+            MakeGarbageCollected_9ae0(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), weak_persistent),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9c96c.p() }),
         );
-        let _persistent = rt::guard(&raw mut persistent);
+        let _persistent = rt::guard(persistent);
         TestWithHeap::PreciseGC(&raw mut (*this).base.base);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a365(&raw const weak_persistent),
+                assertion_result: AssertionResult::new_a365(weak_persistent),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -15407,7 +15374,7 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_const_GCedWithMembers_ptr_0(
-                    GCedWithConstWeakMember::weak_member(BasicPersistent_84ec::op_arrow(&raw const persistent)),
+                    GCedWithConstWeakMember::weak_member(BasicPersistent_84ec::op_arrow(persistent)),
                 ),
                 expected_result: false,
             };
@@ -16292,14 +16259,14 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
         let obj2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base.base,
         ));
-        let mut member = rt::room!(TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(&raw mut member, TestTag1 { _empty: 0 }, obj1);
+        rt::local!(member, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(member, TestTag1 { _empty: 0 }, obj1);
         // Change pointer, keep TestTag1.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(&raw mut member, obj2);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(member, obj2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(&raw const member),
+                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
                 ),
                 expected_result: true,
             };
@@ -16341,7 +16308,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                 c"obj2".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(&raw const member),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16368,7 +16335,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                 c"obj2".as_ptr(),
                 c"member.GetAs<TestTag1>()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag1(&raw const member),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag1(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16389,11 +16356,11 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             }
         }
         // Change to TestTag2 with obj1.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag2(&raw mut member, obj1);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag2(member, obj1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag2(&raw const member),
+                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag2(member),
                 ),
                 expected_result: true,
             };
@@ -16431,7 +16398,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(&raw const member),
+                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
                 ),
                 expected_result: false,
             };
@@ -16473,7 +16440,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                 c"obj1".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj1,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(&raw const member),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16500,7 +16467,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                 c"obj1".as_ptr(),
                 c"member.GetAs<TestTag2>()".as_ptr(),
                 &raw const obj1,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag2(&raw const member),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag2(member),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16521,11 +16488,11 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             }
         }
         // Change back to TestTag1 with obj2.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(&raw mut member, obj2);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(member, obj2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(&raw const member),
+                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
                 ),
                 expected_result: true,
             };
@@ -16567,7 +16534,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                 c"obj2".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(&raw const member),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16691,8 +16658,8 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
             &raw const (*this).base.base.base,
         ));
         // Constructed with TestTag1.
-        let mut member_t1 = rt::room!(TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(&raw mut member_t1, TestTag1 { _empty: 0 }, obj);
+        rt::local!(member_t1, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(member_t1, TestTag1 { _empty: 0 }, obj);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_c7d76(
@@ -16700,7 +16667,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"obj".as_ptr(),
                 c"member_t1.TryGetAs<TestTag1>()".as_ptr(),
                 &raw const obj,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(&raw const member_t1),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_t1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16727,7 +16694,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"nullptr".as_ptr(),
                 c"member_t1.TryGetAs<TestTag2>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(&raw const member_t1),
+                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_t1),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16748,8 +16715,8 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
             }
         }
         // Constructed with TestTag2.
-        let mut member_t2 = rt::room!(TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor_TestTag2(&raw mut member_t2, TestTag2 { _empty: 0 }, obj);
+        rt::local!(member_t2, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
+        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor_TestTag2(member_t2, TestTag2 { _empty: 0 }, obj);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_i8_ptr_i8_ptr_mutrtcvoid_GCed_ptr_1434_a2f08(
@@ -16757,7 +16724,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"nullptr".as_ptr(),
                 c"member_t2.TryGetAs<TestTag1>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(&raw const member_t2),
+                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_t2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16784,7 +16751,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"obj".as_ptr(),
                 c"member_t2.TryGetAs<TestTag2>()".as_ptr(),
                 &raw const obj,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(&raw const member_t2),
+                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_t2),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16805,9 +16772,9 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
             }
         }
         // Test with nullptr.
-        let mut member_null = rt::room!(TaggedUncompressedMember_GCed_TestTag1_TestTag2);
+        rt::local!(member_null, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
         TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(
-            &raw mut member_null,
+            member_null,
             TestTag1 { _empty: 0 },
             std::ptr::null_mut::<GCed>(),
         );
@@ -16818,7 +16785,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"nullptr".as_ptr(),
                 c"member_null.TryGetAs<TestTag1>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(&raw const member_null),
+                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_null),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16845,7 +16812,7 @@ impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
                 c"nullptr".as_ptr(),
                 c"member_null.TryGetAs<TestTag2>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(&raw const member_null),
+                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_null),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

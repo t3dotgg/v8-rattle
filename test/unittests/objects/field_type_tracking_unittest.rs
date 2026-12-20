@@ -256,7 +256,7 @@ impl Expectations {
 
     #[inline]
     pub unsafe fn Print(this: *const Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -1141,7 +1141,7 @@ pub unsafe fn ReconfigureProperty(
     new_representation: Representation,
     new_field_type: DirectHandle_FieldType,
 ) -> Handle_Map {
-    rt::large!(mu, MapUpdater);
+    rt::local!(mu, MapUpdater);
     MapUpdater::ctor(mu, isolate, map);
     MapUpdater::ReconfigureToDataField(
         mu,
@@ -1204,7 +1204,7 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataField_Test {
         let any_type = FieldType::Any_Isolate_ptr(isolate);
         let none_type = FieldType::None__Isolate_ptr(isolate);
         let pair = DirectHandle_AccessorPair::new_AccessorPair(CreateAccessorPair(isolate, true, true));
-        rt::large!(expectations, Expectations);
+        rt::local!(expectations, Expectations);
         Expectations::ctor(expectations, isolate);
         // Create a map, add required properties to it and initialize expectations.
         let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -1535,10 +1535,10 @@ pub unsafe fn CreateDummyOptimizedCode(isolate: *mut Isolate) -> Handle_Code {
     desc.buffer_size = size_of::<[i8; 1]>() as i32;
     desc.instr_size = size_of::<[i8; 1]>() as i32;
     {
-        let mut t_1 = rt::room!(Factory_CodeBuilder);
-        Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::TURBOFAN_JS);
+        rt::local!(t_1, Factory_CodeBuilder);
+        Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::TURBOFAN_JS);
         Factory_CodeBuilder::Build(Factory_CodeBuilder::set_deoptimization_data(
-            Factory_CodeBuilder::set_empty_source_position_table(Factory_CodeBuilder::set_is_turbofanned(&raw mut t_1)),
+            Factory_CodeBuilder::set_empty_source_position_table(Factory_CodeBuilder::set_is_turbofanned(t_1)),
             DeoptimizationData::Empty(isolate),
         ))
     }
@@ -1627,7 +1627,7 @@ pub unsafe fn TestGeneralizeField_i32(
     let _cmp = CmpNEImpl_i32_i32(detach_property_at_index, property_index);
     rt::check!(_cmp, V8_Fatal, c"detach_property_at_index != property_index");
     let is_detached_map: bool = detach_property_at_index >= 0;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -3027,7 +3027,7 @@ impl FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
         let any_type = FieldType::Any_Isolate_ptr(isolate);
         let pair = DirectHandle_AccessorPair::new_AccessorPair(CreateAccessorPair(isolate, true, true));
         let kAccessorProp: i32 = kPropCount / 2;
-        rt::large!(expectations, Expectations);
+        rt::local!(expectations, Expectations);
         Expectations::ctor(expectations, isolate);
         // Create a map, add required properties to it and initialize expectations.
         let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -3193,7 +3193,7 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
     expected: *const CRFTData,
     expected_alert: ChangeAlertMechanism,
 ) {
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -3214,7 +3214,7 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
     // Create another branch in transition tree (property at index |kSplitProp|
     // has different attributes), initialize expectations.
     let kSplitProp: i32 = kPropCount / 2;
-    rt::large!(expectations2, Expectations);
+    rt::local!(expectations2, Expectations);
     Expectations::ctor(expectations2, isolate);
     let mut map2 = initial_map;
     for _ in 0..kSplitProp {
@@ -4464,7 +4464,7 @@ pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_Ch
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -4576,7 +4576,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -4687,7 +4687,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -4798,7 +4798,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -4910,7 +4910,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -5022,7 +5022,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -5133,7 +5133,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
     let kCustomPropIndex: i32 = kPropCount - 2;
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     let kSplitProp: i32 = 2;
     let _cmp = CmpLTImpl_i32_i32(kSplitProp, kCustomPropIndex);
@@ -5541,26 +5541,24 @@ impl
         this.function_type_ = FieldType::Class_DirectHandle_Map(sloppy_map, isolate);
         rt::check!(Map::is_stable(sloppy_map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"sloppy_map->is_stable()");
         {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
-            this.js_func1_ =
-                Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(&raw mut t_1, sloppy_map));
+            this.js_func1_ = Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_1, sloppy_map));
         }
         {
-            let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_2, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 isolate,
                 info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
-            this.js_func2_ =
-                Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(&raw mut t_2, sloppy_map));
+            this.js_func2_ = Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_2, sloppy_map));
         }
         this
     }
@@ -6257,7 +6255,7 @@ pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
     to: *const CRFTData,
     expected: *const CRFTData,
 ) {
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor_ElementsKind(expectations, isolate, PACKED_SMI_ELEMENTS);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = Factory::NewContextfulMapForCurrentContext(
@@ -6291,7 +6289,7 @@ pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
     // Create another branch in transition tree (property at index |kDiffProp|
     // has different attributes), initialize expectations.
     let kDiffProp: i32 = kPropCount / 2;
-    rt::large!(expectations2, Expectations);
+    rt::local!(expectations2, Expectations);
     Expectations::ctor_ElementsKind(expectations2, isolate, PACKED_SMI_ELEMENTS);
     let mut map2 = DirectHandle_Map::new_Map(initial_map);
     for i in 0..kPropCount {
@@ -6363,7 +6361,7 @@ pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
     // Reconfigure elements kinds of |map2|, which should generalize
     // representations in |map|.
     let new_map: DirectHandle_Map = {
-        rt::large!(t_1, MapUpdater);
+        rt::local!(t_1, MapUpdater);
         MapUpdater::ctor(t_1, isolate, map2);
         MapUpdater::ReconfigureElementsKind(t_1, PACKED_ELEMENTS)
     };
@@ -7423,7 +7421,7 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let any_type = FieldType::Any_Isolate_ptr(isolate);
-        rt::large!(expectations, Expectations);
+        rt::local!(expectations, Expectations);
         Expectations::ctor(expectations, isolate);
         // Create a map, add required properties to it and initialize expectations.
         let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -7615,7 +7613,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     expected_alert: ChangeAlertMechanism,
     direction: UpdateDirectionCheck,
 ) {
-    rt::large!(expectations_a, Expectations);
+    rt::local!(expectations_a, Expectations);
     Expectations::ctor(expectations_a, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let mut map_a = Map::Create(isolate, 0);
@@ -7698,7 +7696,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     );
     // Create new maps by generalizing representation of propX field.
     let mut updated_maps: [DirectHandle_Map; 7] = {
-        rt::large!(v_1, [DirectHandle_Map; 7]);
+        rt::local!(v_1, [DirectHandle_Map; 7]);
         rt::construct_array(v_1 as *mut DirectHandle_Map, 7usize, |e_2| *e_2 = DirectHandle_Map::new());
         *v_1
     };
@@ -7917,7 +7915,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     expected_alert: ChangeAlertMechanism,
     direction: UpdateDirectionCheck,
 ) {
-    rt::large!(expectations_a, Expectations);
+    rt::local!(expectations_a, Expectations);
     Expectations::ctor(expectations_a, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let mut map_a = Map::Create(isolate, 0);
@@ -8000,7 +7998,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     );
     // Create new maps by generalizing representation of propX field.
     let mut updated_maps: [DirectHandle_Map; 7] = {
-        rt::large!(v_1, [DirectHandle_Map; 7]);
+        rt::local!(v_1, [DirectHandle_Map; 7]);
         rt::construct_array(v_1 as *mut DirectHandle_Map, 7usize, |e_2| *e_2 = DirectHandle_Map::new());
         *v_1
     };
@@ -8219,7 +8217,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     expected_alert: ChangeAlertMechanism,
     direction: UpdateDirectionCheck,
 ) {
-    rt::large!(expectations_a, Expectations);
+    rt::local!(expectations_a, Expectations);
     Expectations::ctor(expectations_a, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let mut map_a = Map::Create(isolate, 0);
@@ -8302,7 +8300,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     );
     // Create new maps by generalizing representation of propX field.
     let mut updated_maps: [DirectHandle_Map; 7] = {
-        rt::large!(v_1, [DirectHandle_Map; 7]);
+        rt::local!(v_1, [DirectHandle_Map; 7]);
         rt::construct_array(v_1 as *mut DirectHandle_Map, 7usize, |e_2| *e_2 = DirectHandle_Map::new());
         *v_1
     };
@@ -8521,7 +8519,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     expected_alert: ChangeAlertMechanism,
     direction: UpdateDirectionCheck,
 ) {
-    rt::large!(expectations_a, Expectations);
+    rt::local!(expectations_a, Expectations);
     Expectations::ctor(expectations_a, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let mut map_a = Map::Create(isolate, 0);
@@ -8604,7 +8602,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     );
     // Create new maps by generalizing representation of propX field.
     let mut updated_maps: [DirectHandle_Map; 7] = {
-        rt::large!(v_1, [DirectHandle_Map; 7]);
+        rt::local!(v_1, [DirectHandle_Map; 7]);
         rt::construct_array(v_1 as *mut DirectHandle_Map, 7usize, |e_2| *e_2 = DirectHandle_Map::new());
         *v_1
     };
@@ -9372,7 +9370,7 @@ impl FieldTypeTrackingTest_PrototypeTransitionFromMapOwningDescriptor_Test_TestB
 
     #[inline]
     pub unsafe fn Transition(this: *mut Self, map: DirectHandle_Map, expectations: *mut Expectations) -> Handle_Map {
-        rt::large!(update, MapUpdater);
+        rt::local!(update, MapUpdater);
         MapUpdater::ctor(update, (*this).isolate_, map);
         MapUpdater::ApplyPrototypeTransition(update, DirectHandle_JSPrototype::new_JSObject((*this).prototype_))
     }
@@ -9532,7 +9530,7 @@ impl FieldTypeTrackingTest_PrototypeTransitionFromMapNotOwningDescriptor_Test_Te
             .ToHandleChecked();
         }
         rt::check!(!Map::owns_descriptors(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!map->owns_descriptors()");
-        rt::large!(update, MapUpdater);
+        rt::local!(update, MapUpdater);
         MapUpdater::ctor(update, (*this).isolate_, map);
         MapUpdater::ApplyPrototypeTransition(update, DirectHandle_JSPrototype::new_JSObject((*this).prototype_))
     }
@@ -9742,7 +9740,7 @@ pub unsafe fn TestTransitionTo_ddb2(
     checker: *mut SameMapChecker,
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -9774,7 +9772,7 @@ pub unsafe fn TestTransitionTo_405a(
     checker: *mut SameMapChecker,
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -9806,7 +9804,7 @@ pub unsafe fn TestTransitionTo_35ea(
     checker: *mut SameMapChecker,
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -9838,7 +9836,7 @@ pub unsafe fn TestTransitionTo_f6b0(
     checker: *mut FieldGeneralizationChecker,
 ) {
     let any_type = FieldType::Any_Isolate_ptr(isolate);
-    rt::large!(expectations, Expectations);
+    rt::local!(expectations, Expectations);
     Expectations::ctor(expectations, isolate);
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
@@ -10175,25 +10173,25 @@ impl FieldTypeTrackingTest_TransitionDataConstantToAnotherDataConstant_Test {
         ));
         rt::check!(Map::is_stable(sloppy_map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"sloppy_map->is_stable()");
         let js_func1: Handle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
-            Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(&raw mut t_1, sloppy_map))
+            Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_1, sloppy_map))
         };
         let mut transition_op1 = TransitionToDataConstantOperator::new(js_func1, NONE);
         let js_func2: Handle_JSFunction = {
-            let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_2, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 isolate,
                 info,
                 DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
             );
-            Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(&raw mut t_2, sloppy_map))
+            Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_2, sloppy_map))
         };
         let mut transition_op2 = TransitionToDataConstantOperator::new(js_func2, NONE);
         let mut checker = rt::room!(SameMapChecker);
@@ -10668,9 +10666,9 @@ impl FieldTypeTrackingTest_StoreToConstantField_PlusMinusZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let store_func_source: *const i8 = c"function store(o, v) {  %SetNamedProperty(o, 'v', v);}".as_ptr();
         FieldTypeTrackingTest::TestStoreToConstantField_PlusMinusZero(
             this as *mut FieldTypeTrackingTest,

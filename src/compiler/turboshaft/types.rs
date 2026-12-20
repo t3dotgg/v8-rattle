@@ -134,7 +134,7 @@ impl Type {
     }
 
     pub unsafe fn Print(this: *const Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         Self::PrintTo(this, os as *mut ostream);
@@ -534,7 +534,7 @@ impl Word32Type {
                 );
             }
             // Both sides are sets. We try to construct the combined set.
-            rt::large!(result_elements, SmallVector_u32_16);
+            rt::local!(result_elements, SmallVector_u32_16);
             SmallVector_u32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             vector_append_25aa(result_elements, Self::set_elements(lhs));
@@ -600,7 +600,7 @@ impl Word64Type {
                 );
             }
             // Both sides are sets. We try to construct the combined set.
-            rt::large!(result_elements, SmallVector_usize_16);
+            rt::local!(result_elements, SmallVector_usize_16);
             SmallVector_usize_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             vector_append_be14(result_elements, Self::set_elements(lhs));
@@ -654,7 +654,7 @@ impl Word32Type {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::large!(result_elements, SmallVector_u32_16);
+            rt::local!(result_elements, SmallVector_u32_16);
             SmallVector_u32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -785,7 +785,7 @@ impl Word64Type {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::large!(result_elements, SmallVector_usize_16);
+            rt::local!(result_elements, SmallVector_usize_16);
             SmallVector_usize_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -1231,7 +1231,7 @@ impl Float32Type {
         let lhs_finite: bool = Self::is_set(lhs) || Self::is_only_special_values(lhs);
         let rhs_finite: bool = Self::is_set(rhs) || Self::is_only_special_values(rhs);
         if lhs_finite && rhs_finite {
-            rt::large!(result_elements, SmallVector_f32_16);
+            rt::local!(result_elements, SmallVector_f32_16);
             SmallVector_f32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             if Self::is_set(lhs) {
@@ -1280,7 +1280,7 @@ impl Float64Type {
         let lhs_finite: bool = Self::is_set(lhs) || Self::is_only_special_values(lhs);
         let rhs_finite: bool = Self::is_set(rhs) || Self::is_only_special_values(rhs);
         if lhs_finite && rhs_finite {
-            rt::large!(result_elements, SmallVector_f64_16);
+            rt::local!(result_elements, SmallVector_f64_16);
             SmallVector_f64_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             if Self::is_set(lhs) {
@@ -1335,7 +1335,7 @@ impl Float32Type {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::large!(result_elements, SmallVector_f32_16);
+            rt::local!(result_elements, SmallVector_f32_16);
             SmallVector_f32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -1382,7 +1382,7 @@ impl Float64Type {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::large!(result_elements, SmallVector_f64_16);
+            rt::local!(result_elements, SmallVector_f64_16);
             SmallVector_f64_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -1690,9 +1690,9 @@ impl TupleType {
             i = i.wrapping_add(1);
         }
         {
-            let mut t_1 = rt::room!(Self);
-            Self::ctor(&raw mut t_1, Self::size(lhs) as u8, &raw const p);
-            t_1.base
+            rt::local!(t_1, Self);
+            Self::ctor(t_1, Self::size(lhs) as u8, &raw const p);
+            (*t_1).base
         }
     }
 
@@ -1902,23 +1902,23 @@ impl Type {
     // Type constructors
     #[inline]
     pub unsafe fn Invalid() -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn None_() -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor_Kind(&raw mut v_1, type_kind::kNone);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor_Kind(v_1, type_kind::kNone);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn Any() -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor_Kind(&raw mut v_1, type_kind::kAny);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor_Kind(v_1, type_kind::kAny);
+        *v_1
     }
 
     // Checks and casts
@@ -1957,7 +1957,7 @@ impl Type {
 
     #[inline]
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
-        rt::large!(stream, stringstream);
+        rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
         Self::PrintTo(this, (stream as *mut u8).add(16) as *mut ostream);
@@ -2420,7 +2420,7 @@ impl Word32Type {
             // (to - from + 1) <= kMaxSetSize
             if to.wrapping_sub(from) <= (Self::kMaxSetSize - 1) as u32 {
                 // Normalizing non-wrapping ranges to a Set.
-                rt::large!(elements, SmallVector_u32_8);
+                rt::local!(elements, SmallVector_u32_8);
                 SmallVector_u32_8::ctor(elements);
                 let _elements = rt::guard(elements);
                 for i in from..to {
@@ -2433,7 +2433,7 @@ impl Word32Type {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
             if u32::MAX.wrapping_sub(from).wrapping_add(to) <= (Self::kMaxSetSize - 2) as u32 {
                 // Normalizing wrapping ranges to a Set.
-                rt::large!(elements, SmallVector_u32_8);
+                rt::local!(elements, SmallVector_u32_8);
                 SmallVector_u32_8::ctor(elements);
                 let _elements_2 = rt::guard(elements);
                 for i in from..u32::MAX {
@@ -2451,10 +2451,10 @@ impl Word32Type {
         {
             let mut t_2 = rt::room!(Payload_Range_u32);
             {
-                let mut v_1 = rt::room!(Self);
+                rt::local!(v_1, Self);
                 t_2 = Payload_Range_u32 { min: from, max: to };
-                Self::ctor_Payload_Range_u32(&raw mut v_1, word32_type_sub_kind::kRange, 0, &raw const t_2);
-                v_1
+                Self::ctor_Payload_Range_u32(v_1, word32_type_sub_kind::kRange, 0, &raw const t_2);
+                *v_1
             }
         }
     }
@@ -2468,7 +2468,7 @@ impl Word64Type {
             // (to - from + 1) <= kMaxSetSize
             if to.wrapping_sub(from) <= (Self::kMaxSetSize - 1) as usize {
                 // Normalizing non-wrapping ranges to a Set.
-                rt::large!(elements, SmallVector_usize_8);
+                rt::local!(elements, SmallVector_usize_8);
                 SmallVector_usize_8::ctor(elements);
                 let _elements = rt::guard(elements);
                 for i in from..to {
@@ -2481,7 +2481,7 @@ impl Word64Type {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
             if usize::MAX.wrapping_sub(from).wrapping_add(to) <= (Self::kMaxSetSize - 2) as usize {
                 // Normalizing wrapping ranges to a Set.
-                rt::large!(elements, SmallVector_usize_8);
+                rt::local!(elements, SmallVector_usize_8);
                 SmallVector_usize_8::ctor(elements);
                 let _elements_2 = rt::guard(elements);
                 for i in from..usize::MAX {
@@ -2569,14 +2569,9 @@ impl Word32Type {
                 p.elements[1] = *elements.op_index(1);
             }
             {
-                let mut v_1 = rt::room!(Self);
-                Self::ctor_Payload_InlineSet_u32(
-                    &raw mut v_1,
-                    word32_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    &raw const p,
-                );
-                v_1
+                rt::local!(v_1, Self);
+                Self::ctor_Payload_InlineSet_u32(v_1, word32_type_sub_kind::kSet, elements.size() as u8, &raw const p);
+                *v_1
             }
         } else {
             let mut p = rt::room!(Payload_OutlineSet_u32);
@@ -2585,14 +2580,9 @@ impl Word32Type {
                 *p.array.add(i) = *elements.op_index(i);
             }
             {
-                let mut v_2 = rt::room!(Self);
-                Self::ctor_Payload_OutlineSet_u32(
-                    &raw mut v_2,
-                    word32_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    &raw const p,
-                );
-                v_2
+                rt::local!(v_2, Self);
+                Self::ctor_Payload_OutlineSet_u32(v_2, word32_type_sub_kind::kSet, elements.size() as u8, &raw const p);
+                *v_2
             }
         }
     }
@@ -2616,14 +2606,14 @@ impl Word64Type {
                 *p.array.add(i) = *elements.op_index(i);
             }
             {
-                let mut v_1 = rt::room!(Self);
+                rt::local!(v_1, Self);
                 Self::ctor_Payload_OutlineSet_usize(
-                    &raw mut v_1,
+                    v_1,
                     word64_type_sub_kind::kSet,
                     elements.size() as u8,
                     &raw const p,
                 );
-                v_1
+                *v_1
             }
         }
     }
@@ -3046,16 +3036,10 @@ impl Float32Type {
     pub unsafe fn OnlySpecialValues(special_values: u32) -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
-                &raw mut v_1,
-                float32_type_sub_kind::kOnlySpecialValues,
-                0,
-                special_values,
-                &raw const t_2,
-            );
-            v_1
+            Self::ctor_Payload_Empty(v_1, float32_type_sub_kind::kOnlySpecialValues, 0, special_values, &raw const t_2);
+            *v_1
         }
     }
 }
@@ -3065,16 +3049,10 @@ impl Float64Type {
     pub unsafe fn OnlySpecialValues(special_values: u32) -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
-                &raw mut v_1,
-                float64_type_sub_kind::kOnlySpecialValues,
-                0,
-                special_values,
-                &raw const t_2,
-            );
-            v_1
+            Self::ctor_Payload_Empty(v_1, float64_type_sub_kind::kOnlySpecialValues, 0, special_values, &raw const t_2);
+            *v_1
         }
     }
 }
@@ -3084,16 +3062,10 @@ impl Float32Type {
     pub unsafe fn NaN() -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
-                &raw mut v_1,
-                float32_type_sub_kind::kOnlySpecialValues,
-                0,
-                Self::kNaN,
-                &raw const t_2,
-            );
-            v_1
+            Self::ctor_Payload_Empty(v_1, float32_type_sub_kind::kOnlySpecialValues, 0, Self::kNaN, &raw const t_2);
+            *v_1
         }
     }
 }
@@ -3103,16 +3075,10 @@ impl Float64Type {
     pub unsafe fn NaN() -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
-                &raw mut v_1,
-                float64_type_sub_kind::kOnlySpecialValues,
-                0,
-                Self::kNaN,
-                &raw const t_2,
-            );
-            v_1
+            Self::ctor_Payload_Empty(v_1, float64_type_sub_kind::kOnlySpecialValues, 0, Self::kNaN, &raw const t_2);
+            *v_1
         }
     }
 }
@@ -3122,16 +3088,16 @@ impl Float32Type {
     pub unsafe fn MinusZero() -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
             Self::ctor_Payload_Empty(
-                &raw mut v_1,
+                v_1,
                 float32_type_sub_kind::kOnlySpecialValues,
                 0,
                 Self::kMinusZero,
                 &raw const t_2,
             );
-            v_1
+            *v_1
         }
     }
 }
@@ -3141,16 +3107,16 @@ impl Float64Type {
     pub unsafe fn MinusZero() -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
             Self::ctor_Payload_Empty(
-                &raw mut v_1,
+                v_1,
                 float64_type_sub_kind::kOnlySpecialValues,
                 0,
                 Self::kMinusZero,
                 &raw const t_2,
             );
-            v_1
+            *v_1
         }
     }
 }
@@ -3198,12 +3164,12 @@ impl Float32Type {
         {
             let mut t_2 = rt::room!(Payload_Range_f32);
             {
-                let mut v_1 = rt::room!(Self);
-                Self::ctor_Payload_Range_f32(&raw mut v_1, float32_type_sub_kind::kRange, 0, special_values, {
+                rt::local!(v_1, Self);
+                Self::ctor_Payload_Range_f32(v_1, float32_type_sub_kind::kRange, 0, special_values, {
                     t_2 = Payload_Range_f32 { min, max };
                     &raw const t_2
                 });
-                v_1
+                *v_1
             }
         }
     }
@@ -3302,15 +3268,15 @@ impl Float32Type {
                 special_values |= Self::IdentifyMinusZero(&raw mut p.elements[1]);
             }
             {
-                let mut v_1 = rt::room!(Self);
+                rt::local!(v_1, Self);
                 Self::ctor_Payload_InlineSet_f32(
-                    &raw mut v_1,
+                    v_1,
                     float32_type_sub_kind::kSet,
                     elements.size() as u8,
                     special_values,
                     &raw const p,
                 );
-                v_1
+                *v_1
             }
         } else {
             // Allocate storage in the zone.
@@ -3321,15 +3287,15 @@ impl Float32Type {
                 special_values |= Self::IdentifyMinusZero(p.array.add(i));
             }
             {
-                let mut v_2 = rt::room!(Self);
+                rt::local!(v_2, Self);
                 Self::ctor_Payload_OutlineSet_f32(
-                    &raw mut v_2,
+                    v_2,
                     float32_type_sub_kind::kSet,
                     elements.size() as u8,
                     special_values,
                     &raw const p,
                 );
-                v_2
+                *v_2
             }
         }
     }
@@ -3362,15 +3328,15 @@ impl Float64Type {
                 special_values |= Self::IdentifyMinusZero(p.array.add(i));
             }
             {
-                let mut v_1 = rt::room!(Self);
+                rt::local!(v_1, Self);
                 Self::ctor_Payload_OutlineSet_f64(
-                    &raw mut v_1,
+                    v_1,
                     float64_type_sub_kind::kSet,
                     elements.size() as u8,
                     special_values,
                     &raw const p,
                 );
-                v_1
+                *v_1
             }
         }
     }
@@ -4076,9 +4042,9 @@ impl TupleType {
         *p.array.add(0) = *element0;
         *p.array.add(1) = *element1;
         {
-            let mut v_1 = rt::room!(Self);
-            Self::ctor(&raw mut v_1, 2, &raw const p);
-            v_1
+            rt::local!(v_1, Self);
+            Self::ctor(v_1, 2, &raw const p);
+            *v_1
         }
     }
 
@@ -4090,9 +4056,9 @@ impl TupleType {
             *p.array.add(i) = *elements.op_index(i);
         }
         {
-            let mut v_1 = rt::room!(Self);
-            Self::ctor(&raw mut v_1, elements.size() as u8, &raw const p);
-            v_1
+            rt::local!(v_1, Self);
+            Self::ctor(v_1, elements.size() as u8, &raw const p);
+            *v_1
         }
     }
 

@@ -177,18 +177,15 @@ impl LoopPeelingReducer_c5ed {
             return false;
         }
         // Emitting the peeled iteration.
-        let mut loop_body = rt::room!(ZoneSet_const_Block_ptr_BlockCmp);
-        LoopFinder::GetLoopBody(&raw mut loop_body, &raw mut (*this).loop_finder_, header);
-        let _loop_body = rt::guard(&raw mut loop_body);
+        rt::local!(loop_body, ZoneSet_const_Block_ptr_BlockCmp);
+        LoopFinder::GetLoopBody(loop_body, &raw mut (*this).loop_finder_, header);
+        let _loop_body = rt::guard(loop_body);
         {
             rt::temp!(t_1, ZoneSet_const_Block_ptr_BlockCmp);
             GraphVisitor_20bd::CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_20bd,
                 {
-                    ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(
-                        t_1.p(),
-                        &raw const loop_body,
-                    );
+                    ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_1.p(), loop_body);
                     t_1.live()
                 },
                 false,
@@ -205,10 +202,7 @@ impl LoopPeelingReducer_c5ed {
             GraphVisitor_20bd::CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_20bd,
                 {
-                    ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(
-                        t_2.p(),
-                        &raw const loop_body,
-                    );
+                    ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_2.p(), loop_body);
                     t_2.live()
                 },
                 true,

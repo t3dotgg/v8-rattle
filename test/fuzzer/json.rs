@@ -30,12 +30,12 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let isolate = FuzzerSupport::GetIsolate(support);
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, FuzzerSupport::GetContext(support));
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     if size > 2147483647 {
         return 0;
     }

@@ -174,7 +174,7 @@ impl AssemblerX64Test_AssemblerX64ReturnOperation_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -315,7 +315,7 @@ impl AssemblerX64Test_AssemblerX64StackOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -465,7 +465,7 @@ impl AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -607,7 +607,7 @@ impl AssemblerX64Test_AssemblerX64CmpbOperation_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -755,7 +755,7 @@ impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -903,7 +903,7 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1177,7 +1177,7 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1197,12 +1197,12 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
         );
         let _masm = rt::guard(masm);
         Assembler::movq_Register_Operand(masm, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, arg1, 0);
             *v_1
         });
         Assembler::movq_Register_Operand(masm, r11, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, arg2, 0);
             *v_2
         });
@@ -1210,7 +1210,7 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
         Assembler::movq_Operand_Register(
             masm,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, arg1, 0);
                 *v_3
             },
@@ -1219,7 +1219,7 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
         Assembler::movq_Operand_Register(
             masm,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, arg2, 0);
                 *v_4
             },
@@ -1349,7 +1349,7 @@ impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1369,14 +1369,14 @@ impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
         );
         let _masm = rt::guard(masm);
         Assembler::movq_Register_Operand(masm, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, arg2, 0);
             *v_1
         });
         Assembler::orl_Operand_Register(
             masm,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, arg1, 0);
                 *v_2
             },
@@ -1504,7 +1504,7 @@ impl AssemblerX64Test_AssemblerX64RollOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1644,7 +1644,7 @@ impl AssemblerX64Test_AssemblerX64SublOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1664,14 +1664,14 @@ impl AssemblerX64Test_AssemblerX64SublOperations_Test {
         );
         let _masm = rt::guard(masm);
         Assembler::movq_Register_Operand(masm, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, arg2, 0);
             *v_1
         });
         Assembler::subl_Operand_Register(
             masm,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, arg1, 0);
                 *v_2
             },
@@ -1799,7 +1799,7 @@ impl AssemblerX64Test_AssemblerX64TestlOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1822,14 +1822,14 @@ impl AssemblerX64Test_AssemblerX64TestlOperations_Test {
         let mut done = Label::new();
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(1));
         Assembler::movq_Register_Operand(masm, r11, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, arg2, 0);
             *v_1
         });
         Assembler::testl_Operand_Register(
             masm,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, arg1, 0);
                 *v_2
             },
@@ -1960,7 +1960,7 @@ impl AssemblerX64Test_AssemblerX64TestwOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -1985,7 +1985,7 @@ impl AssemblerX64Test_AssemblerX64TestwOperations_Test {
         Assembler::testw_Immediate(
             masm,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, arg1, 0);
                 *v_1
             },
@@ -2113,7 +2113,7 @@ impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -2133,14 +2133,14 @@ impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
         );
         let _masm = rt::guard(masm);
         Assembler::movq_Register_Operand(masm, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, arg2, 0);
             *v_1
         });
         Assembler::xorl_Operand_Register(
             masm,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, arg1, 0);
                 *v_2
             },
@@ -2268,7 +2268,7 @@ impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -2294,7 +2294,7 @@ impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
         Assembler::pushq_Register(masm, arg1);
         let kStackElementSize: i32 = 8;
         Assembler::movq_Register_Operand(masm, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, (-3i32).wrapping_mul(kStackElementSize));
             *v_1
         });
@@ -2422,7 +2422,7 @@ impl AssemblerX64Test_AssemblerX64ControlFlow_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -2569,7 +2569,7 @@ impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -2732,7 +2732,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             let offset = *(&raw mut offsets as *mut i32).offset(i as isize);
             rt::check!(
                 !{
-                    rt::large!(t_1, Operand);
+                    rt::local!(t_1, Operand);
                     Operand::ctor_Register_i32(t_1, rax, offset);
                     !Operand::AddressUsesRegister(t_1, rax)
                 },
@@ -2741,7 +2741,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_2, Operand);
+                    rt::local!(t_2, Operand);
                     Operand::ctor_Register_i32(t_2, rax, offset);
                     Operand::AddressUsesRegister(t_2, r8)
                 },
@@ -2750,7 +2750,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_3, Operand);
+                    rt::local!(t_3, Operand);
                     Operand::ctor_Register_i32(t_3, rax, offset);
                     Operand::AddressUsesRegister(t_3, rcx)
                 },
@@ -2759,7 +2759,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_4, Operand);
+                    rt::local!(t_4, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_4, rax, rax, times_1, offset);
                     !Operand::AddressUsesRegister(t_4, rax)
                 },
@@ -2768,7 +2768,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_5, Operand);
+                    rt::local!(t_5, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_5, rax, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_5, r8)
                 },
@@ -2777,7 +2777,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_6, Operand);
+                    rt::local!(t_6, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_6, rax, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_6, rcx)
                 },
@@ -2786,7 +2786,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_7, Operand);
+                    rt::local!(t_7, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_7, rax, rcx, times_1, offset);
                     !Operand::AddressUsesRegister(t_7, rax)
                 },
@@ -2795,7 +2795,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_8, Operand);
+                    rt::local!(t_8, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_8, rax, rcx, times_1, offset);
                     !Operand::AddressUsesRegister(t_8, rcx)
                 },
@@ -2804,7 +2804,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_9, Operand);
+                    rt::local!(t_9, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_9, rax, rcx, times_1, offset);
                     Operand::AddressUsesRegister(t_9, r8)
                 },
@@ -2813,7 +2813,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_10, Operand);
+                    rt::local!(t_10, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_10, rax, rcx, times_1, offset);
                     Operand::AddressUsesRegister(t_10, r9)
                 },
@@ -2822,7 +2822,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_11, Operand);
+                    rt::local!(t_11, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_11, rax, rcx, times_1, offset);
                     Operand::AddressUsesRegister(t_11, rdx)
                 },
@@ -2831,7 +2831,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_12, Operand);
+                    rt::local!(t_12, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_12, rax, rcx, times_1, offset);
                     Operand::AddressUsesRegister(t_12, rsp)
                 },
@@ -2840,7 +2840,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_13, Operand);
+                    rt::local!(t_13, Operand);
                     Operand::ctor_Register_i32(t_13, rsp, offset);
                     !Operand::AddressUsesRegister(t_13, rsp)
                 },
@@ -2849,7 +2849,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_14, Operand);
+                    rt::local!(t_14, Operand);
                     Operand::ctor_Register_i32(t_14, rsp, offset);
                     Operand::AddressUsesRegister(t_14, rax)
                 },
@@ -2858,7 +2858,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_15, Operand);
+                    rt::local!(t_15, Operand);
                     Operand::ctor_Register_i32(t_15, rsp, offset);
                     Operand::AddressUsesRegister(t_15, r15)
                 },
@@ -2867,7 +2867,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_16, Operand);
+                    rt::local!(t_16, Operand);
                     Operand::ctor_Register_i32(t_16, rbp, offset);
                     !Operand::AddressUsesRegister(t_16, rbp)
                 },
@@ -2876,7 +2876,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_17, Operand);
+                    rt::local!(t_17, Operand);
                     Operand::ctor_Register_i32(t_17, rbp, offset);
                     Operand::AddressUsesRegister(t_17, rax)
                 },
@@ -2885,7 +2885,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_18, Operand);
+                    rt::local!(t_18, Operand);
                     Operand::ctor_Register_i32(t_18, rbp, offset);
                     Operand::AddressUsesRegister(t_18, r13)
                 },
@@ -2894,7 +2894,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_19, Operand);
+                    rt::local!(t_19, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_19, rbp, rax, times_1, offset);
                     !Operand::AddressUsesRegister(t_19, rbp)
                 },
@@ -2903,7 +2903,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_20, Operand);
+                    rt::local!(t_20, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_20, rbp, rax, times_1, offset);
                     !Operand::AddressUsesRegister(t_20, rax)
                 },
@@ -2912,7 +2912,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_21, Operand);
+                    rt::local!(t_21, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_21, rbp, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_21, rcx)
                 },
@@ -2921,7 +2921,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_22, Operand);
+                    rt::local!(t_22, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_22, rbp, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_22, r13)
                 },
@@ -2930,7 +2930,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_23, Operand);
+                    rt::local!(t_23, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_23, rbp, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_23, r8)
                 },
@@ -2939,7 +2939,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_24, Operand);
+                    rt::local!(t_24, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_24, rbp, rax, times_1, offset);
                     Operand::AddressUsesRegister(t_24, rsp)
                 },
@@ -2948,7 +2948,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_25, Operand);
+                    rt::local!(t_25, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_25, rsp, rbp, times_1, offset);
                     !Operand::AddressUsesRegister(t_25, rsp)
                 },
@@ -2957,7 +2957,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_26, Operand);
+                    rt::local!(t_26, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_26, rsp, rbp, times_1, offset);
                     !Operand::AddressUsesRegister(t_26, rbp)
                 },
@@ -2966,7 +2966,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_27, Operand);
+                    rt::local!(t_27, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_27, rsp, rbp, times_1, offset);
                     Operand::AddressUsesRegister(t_27, rax)
                 },
@@ -2975,7 +2975,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_28, Operand);
+                    rt::local!(t_28, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_28, rsp, rbp, times_1, offset);
                     Operand::AddressUsesRegister(t_28, r15)
                 },
@@ -2984,7 +2984,7 @@ impl AssemblerX64Test_OperandRegisterDependency_Test {
             );
             rt::check!(
                 !{
-                    rt::large!(t_29, Operand);
+                    rt::local!(t_29, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(t_29, rsp, rbp, times_1, offset);
                     Operand::AddressUsesRegister(t_29, r13)
                 },
@@ -3091,7 +3091,7 @@ impl AssemblerX64Test_AssemblerX64LabelChaining_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -3213,9 +3213,9 @@ impl AssemblerX64Test_AssemblerMultiByteNop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer, [u8; 1024]);
+        rt::local!(buffer, [u8; 1024]);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -3283,9 +3283,9 @@ impl AssemblerX64Test_AssemblerMultiByteNop_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
         let res = GeneratedCode_i32::Call(&raw mut f);
@@ -3350,7 +3350,7 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
     let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::GetCurrentContext(isolate);
-    rt::large!(buffer, [u8; 1024]);
+    rt::local!(buffer, [u8; 1024]);
     rt::check!(
         Value::IsArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))),
         V8_Fatal,
@@ -3360,7 +3360,7 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
     let _cmp = CmpEQImpl_u32_u32(4, Array::Length(Local_Array::op_arrow(&raw const vec)));
     rt::check!(_cmp, V8_Fatal, c"4u == vec->Length()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::large!(masm, Assembler);
+    rt::local!(masm, Assembler);
     Assembler::ctor(
         masm,
         &AssemblerOptions {
@@ -3414,7 +3414,7 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
     }
     Assembler::xorps_XMMRegister(masm, xmm0, xmm0);
     Assembler::movdqa_XMMRegister_Operand(masm, xmm0, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rsp, 0);
         *v_1
     });
@@ -3425,9 +3425,9 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
     let mut desc = CodeDesc::new();
     Assembler::GetCode(masm, i_isolate, &raw mut desc);
     let code: DirectHandle_Code = {
-        let mut t_2 = rt::room!(Factory_CodeBuilder);
-        Factory_CodeBuilder::ctor(&raw mut t_2, i_isolate, &raw const desc, code_kind::FOR_TESTING);
-        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_2))
+        rt::local!(t_2, Factory_CodeBuilder);
+        Factory_CodeBuilder::ctor(t_2, i_isolate, &raw const desc, code_kind::FOR_TESTING);
+        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
     };
     let mut f = GeneratedCode_i32::FromCode(i_isolate, code.op_deref());
     let res = GeneratedCode_i32::Call(&raw mut f);
@@ -3512,9 +3512,9 @@ impl AssemblerX64Test_StackAlignmentForSSE2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"function foo(vec) {  return do_sse2(vec);}".as_ptr(),
@@ -3653,9 +3653,9 @@ impl AssemblerX64Test_AssemblerX64Extractps_Test {
         if !CpuFeatures::IsSupported(SSE4_1) {
             return;
         }
-        rt::large!(buffer, [u8; 256]);
+        rt::local!(buffer, [u8; 256]);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -3679,9 +3679,9 @@ impl AssemblerX64Test_AssemblerX64Extractps_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f = GeneratedCode_u32_f64::FromCode(isolate, code.op_deref());
         let value1: usize = 0x1234_5678_8765_4321;
@@ -3790,8 +3790,8 @@ impl AssemblerX64Test_AssemblerX64SSE_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 256]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 256]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -3811,9 +3811,9 @@ impl AssemblerX64Test_AssemblerX64SSE_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f = GeneratedCode_i32_f32_f32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(2, GeneratedCode_i32_f32_f32::Call(&raw mut f, 1.0f64 as f32, 2.0f64 as f32));
@@ -3921,8 +3921,8 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 256]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 256]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -3938,9 +3938,9 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f = GeneratedCode_i32_f32_f32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(4, GeneratedCode_i32_f32_f32::Call(&raw mut f, 1.0f64 as f32, 2.0f64 as f32));
@@ -4048,8 +4048,8 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -4082,14 +4082,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
             xmm1,
         );
         Assembler::vfmadd132sd(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -4100,14 +4100,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rsp, 0);
                 *v_3
             },
             xmm2,
         );
         Assembler::vfmadd213sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         });
@@ -4118,14 +4118,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_i32(v_5, rsp, 0);
                 *v_5
             },
             xmm1,
         );
         Assembler::vfmadd231sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
@@ -4154,14 +4154,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_7, Operand);
+                rt::local!(v_7, Operand);
                 Operand::ctor_Register_i32(v_7, rsp, 0);
                 *v_7
             },
             xmm1,
         );
         Assembler::vfmsub132sd(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
@@ -4172,14 +4172,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_9, Operand);
+                rt::local!(v_9, Operand);
                 Operand::ctor_Register_i32(v_9, rsp, 0);
                 *v_9
             },
             xmm2,
         );
         Assembler::vfmsub213sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         });
@@ -4190,14 +4190,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_11, Operand);
+                rt::local!(v_11, Operand);
                 Operand::ctor_Register_i32(v_11, rsp, 0);
                 *v_11
             },
             xmm1,
         );
         Assembler::vfmsub231sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor_Register_i32(v_12, rsp, 0);
             *v_12
         });
@@ -4228,14 +4228,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_13, Operand);
+                rt::local!(v_13, Operand);
                 Operand::ctor_Register_i32(v_13, rsp, 0);
                 *v_13
             },
             xmm1,
         );
         Assembler::vfnmadd132sd(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_14, Operand);
+            rt::local!(v_14, Operand);
             Operand::ctor_Register_i32(v_14, rsp, 0);
             *v_14
         });
@@ -4246,14 +4246,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_15, Operand);
+                rt::local!(v_15, Operand);
                 Operand::ctor_Register_i32(v_15, rsp, 0);
                 *v_15
             },
             xmm2,
         );
         Assembler::vfnmadd213sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_16, Operand);
+            rt::local!(v_16, Operand);
             Operand::ctor_Register_i32(v_16, rsp, 0);
             *v_16
         });
@@ -4264,14 +4264,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_17, Operand);
+                rt::local!(v_17, Operand);
                 Operand::ctor_Register_i32(v_17, rsp, 0);
                 *v_17
             },
             xmm1,
         );
         Assembler::vfnmadd231sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_18, Operand);
+            rt::local!(v_18, Operand);
             Operand::ctor_Register_i32(v_18, rsp, 0);
             *v_18
         });
@@ -4302,14 +4302,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_19, Operand);
+                rt::local!(v_19, Operand);
                 Operand::ctor_Register_i32(v_19, rsp, 0);
                 *v_19
             },
             xmm1,
         );
         Assembler::vfnmsub132sd(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_20, Operand);
+            rt::local!(v_20, Operand);
             Operand::ctor_Register_i32(v_20, rsp, 0);
             *v_20
         });
@@ -4320,14 +4320,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_21, Operand);
+                rt::local!(v_21, Operand);
                 Operand::ctor_Register_i32(v_21, rsp, 0);
                 *v_21
             },
             xmm2,
         );
         Assembler::vfnmsub213sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_22, Operand);
+            rt::local!(v_22, Operand);
             Operand::ctor_Register_i32(v_22, rsp, 0);
             *v_22
         });
@@ -4338,14 +4338,14 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::movsd(
             masm as *mut Assembler,
             {
-                rt::large!(v_23, Operand);
+                rt::local!(v_23, Operand);
                 Operand::ctor_Register_i32(v_23, rsp, 0);
                 *v_23
             },
             xmm1,
         );
         Assembler::vfnmsub231sd(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_24, Operand);
+            rt::local!(v_24, Operand);
             Operand::ctor_Register_i32(v_24, rsp, 0);
             *v_24
         });
@@ -4358,9 +4358,9 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_25 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_25))
+            rt::local!(t_25, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_25))
         };
         let mut f = GeneratedCode_i32_f64_f64_f64::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(
@@ -4476,8 +4476,8 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -4510,14 +4510,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
             xmm1,
         );
         Assembler::vfmadd132ss(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -4528,14 +4528,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rsp, 0);
                 *v_3
             },
             xmm2,
         );
         Assembler::vfmadd213ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         });
@@ -4546,14 +4546,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_i32(v_5, rsp, 0);
                 *v_5
             },
             xmm1,
         );
         Assembler::vfmadd231ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
@@ -4582,14 +4582,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_7, Operand);
+                rt::local!(v_7, Operand);
                 Operand::ctor_Register_i32(v_7, rsp, 0);
                 *v_7
             },
             xmm1,
         );
         Assembler::vfmsub132ss(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
@@ -4600,14 +4600,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_9, Operand);
+                rt::local!(v_9, Operand);
                 Operand::ctor_Register_i32(v_9, rsp, 0);
                 *v_9
             },
             xmm2,
         );
         Assembler::vfmsub213ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         });
@@ -4618,14 +4618,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_11, Operand);
+                rt::local!(v_11, Operand);
                 Operand::ctor_Register_i32(v_11, rsp, 0);
                 *v_11
             },
             xmm1,
         );
         Assembler::vfmsub231ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor_Register_i32(v_12, rsp, 0);
             *v_12
         });
@@ -4656,14 +4656,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_13, Operand);
+                rt::local!(v_13, Operand);
                 Operand::ctor_Register_i32(v_13, rsp, 0);
                 *v_13
             },
             xmm1,
         );
         Assembler::vfnmadd132ss(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_14, Operand);
+            rt::local!(v_14, Operand);
             Operand::ctor_Register_i32(v_14, rsp, 0);
             *v_14
         });
@@ -4674,14 +4674,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_15, Operand);
+                rt::local!(v_15, Operand);
                 Operand::ctor_Register_i32(v_15, rsp, 0);
                 *v_15
             },
             xmm2,
         );
         Assembler::vfnmadd213ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_16, Operand);
+            rt::local!(v_16, Operand);
             Operand::ctor_Register_i32(v_16, rsp, 0);
             *v_16
         });
@@ -4692,14 +4692,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_17, Operand);
+                rt::local!(v_17, Operand);
                 Operand::ctor_Register_i32(v_17, rsp, 0);
                 *v_17
             },
             xmm1,
         );
         Assembler::vfnmadd231ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_18, Operand);
+            rt::local!(v_18, Operand);
             Operand::ctor_Register_i32(v_18, rsp, 0);
             *v_18
         });
@@ -4730,14 +4730,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_19, Operand);
+                rt::local!(v_19, Operand);
                 Operand::ctor_Register_i32(v_19, rsp, 0);
                 *v_19
             },
             xmm1,
         );
         Assembler::vfnmsub132ss(masm as *mut Assembler, xmm8, xmm2, {
-            rt::large!(v_20, Operand);
+            rt::local!(v_20, Operand);
             Operand::ctor_Register_i32(v_20, rsp, 0);
             *v_20
         });
@@ -4748,14 +4748,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_21, Operand);
+                rt::local!(v_21, Operand);
                 Operand::ctor_Register_i32(v_21, rsp, 0);
                 *v_21
             },
             xmm2,
         );
         Assembler::vfnmsub213ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_22, Operand);
+            rt::local!(v_22, Operand);
             Operand::ctor_Register_i32(v_22, rsp, 0);
             *v_22
         });
@@ -4766,14 +4766,14 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::movss(
             masm as *mut Assembler,
             {
-                rt::large!(v_23, Operand);
+                rt::local!(v_23, Operand);
                 Operand::ctor_Register_i32(v_23, rsp, 0);
                 *v_23
             },
             xmm1,
         );
         Assembler::vfnmsub231ss(masm as *mut Assembler, xmm8, xmm0, {
-            rt::large!(v_24, Operand);
+            rt::local!(v_24, Operand);
             Operand::ctor_Register_i32(v_24, rsp, 0);
             *v_24
         });
@@ -4786,9 +4786,9 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_25 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_25))
+            rt::local!(t_25, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_25))
         };
         let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(
@@ -4896,8 +4896,8 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, Assembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -4961,9 +4961,9 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
         let res = GeneratedCode_i32_f32_f32_f32::Call(&raw mut f, 1.0, 2.0, 3.0);
@@ -5073,8 +5073,8 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, Assembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -5100,14 +5100,14 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         Assembler::vmovss(
             masm,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
             xmm4,
         );
         Assembler::vmovss_XMMRegister_Operand(masm, xmm5, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -5155,9 +5155,9 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_3 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_3))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
         let res = GeneratedCode_i32_f32_f32_f32::Call(&raw mut f, 1.0, 2.0, 3.0);
@@ -5267,8 +5267,8 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, Assembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -5294,14 +5294,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovsd(
             masm,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, kDoubleSize);
                 *v_1
             },
             xmm4,
         );
         Assembler::vmovsd_XMMRegister_Operand(masm, xmm5, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, kDoubleSize);
             *v_2
         });
@@ -5312,14 +5312,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::movq_Operand_Register(
             masm,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rsp, 0);
                 *v_3
             },
             rdx,
         );
         Assembler::vcvtsd2ss(masm, xmm6, xmm6, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         });
@@ -5328,14 +5328,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovss(
             masm,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_i32(v_5, rsp, 0);
                 *v_5
             },
             xmm8,
         );
         Assembler::vcvtss2sd(masm, xmm9, xmm8, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
@@ -5352,14 +5352,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovsd(
             masm,
             {
-                rt::large!(v_7, Operand);
+                rt::local!(v_7, Operand);
                 Operand::ctor_Register_i32(v_7, rsp, 0);
                 *v_7
             },
             xmm6,
         );
         Assembler::vcvttsd2si(masm, rcx, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
@@ -5376,14 +5376,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovsd(
             masm,
             {
-                rt::large!(v_9, Operand);
+                rt::local!(v_9, Operand);
                 Operand::ctor_Register_i32(v_9, rsp, 0);
                 *v_9
             },
             xmm6,
         );
         Assembler::vcvttsd2siq(masm, rcx, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         });
@@ -5445,7 +5445,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovsd(
             masm,
             {
-                rt::large!(v_11, Operand);
+                rt::local!(v_11, Operand);
                 Operand::ctor_Register_i32(v_11, rsp, 0);
                 *v_11
             },
@@ -5456,7 +5456,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::cmpq_Register_Register(masm, rcx, rdx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
         Assembler::vsqrtsd(masm, xmm7, xmm7, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor_Register_i32(v_12, rsp, 0);
             *v_12
         });
@@ -5481,14 +5481,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::movl_Operand_Register(
             masm,
             {
-                rt::large!(v_13, Operand);
+                rt::local!(v_13, Operand);
                 Operand::ctor_Register_i32(v_13, rsp, 0);
                 *v_13
             },
             rdx,
         );
         Assembler::vcvtlsi2sd(masm, xmm7, xmm7, {
-            rt::large!(v_14, Operand);
+            rt::local!(v_14, Operand);
             Operand::ctor_Register_i32(v_14, rsp, 0);
             *v_14
         });
@@ -5513,14 +5513,14 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::movq_Operand_Register(
             masm,
             {
-                rt::large!(v_15, Operand);
+                rt::local!(v_15, Operand);
                 Operand::ctor_Register_i32(v_15, rsp, 0);
                 *v_15
             },
             rdx,
         );
         Assembler::vmovq(masm, xmm6, {
-            rt::large!(v_16, Operand);
+            rt::local!(v_16, Operand);
             Operand::ctor_Register_i32(v_16, rsp, 0);
             *v_16
         });
@@ -5562,9 +5562,9 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_17 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_17))
+            rt::local!(t_17, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_17))
         };
         let mut f = GeneratedCode_i32_f64_f64_f64::FromCode(isolate, code.op_deref());
         let res = GeneratedCode_i32_f64_f64_f64::Call(&raw mut f, 1.0, 2.0, 3.0);
@@ -5674,8 +5674,8 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 1024]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 1024]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -5694,7 +5694,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::andnq(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
@@ -5708,7 +5708,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::andnl(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -5726,7 +5726,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rsp, 0);
                 *v_3
             },
@@ -5745,7 +5745,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rsp, 0);
                 *v_4
             },
@@ -5761,7 +5761,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsiq(masm as *mut Assembler, r8, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 0);
             *v_5
         });
@@ -5775,7 +5775,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsil(masm as *mut Assembler, r8, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
@@ -5789,7 +5789,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsmskq(masm as *mut Assembler, r8, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 0);
             *v_7
         });
@@ -5803,7 +5803,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsmskl(masm as *mut Assembler, r8, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
@@ -5817,7 +5817,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsrq(masm as *mut Assembler, r8, {
-            rt::large!(v_9, Operand);
+            rt::local!(v_9, Operand);
             Operand::ctor_Register_i32(v_9, rsp, 0);
             *v_9
         });
@@ -5831,7 +5831,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsrl(masm as *mut Assembler, r8, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         });
@@ -5845,7 +5845,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::tzcntq(masm as *mut Assembler, r8, {
-            rt::large!(v_11, Operand);
+            rt::local!(v_11, Operand);
             Operand::ctor_Register_i32(v_11, rsp, 0);
             *v_11
         });
@@ -5859,7 +5859,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::tzcntl(masm as *mut Assembler, r8, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor_Register_i32(v_12, rsp, 0);
             *v_12
         });
@@ -5873,9 +5873,9 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_13 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_13, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_13))
+            rt::local!(t_13, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_13, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_13))
         };
         let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
@@ -5983,8 +5983,8 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 256]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 256]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -6002,7 +6002,7 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::lzcntq(masm as *mut Assembler, r8, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
@@ -6016,7 +6016,7 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::lzcntl(masm as *mut Assembler, r8, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -6030,9 +6030,9 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_3 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_3))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
@@ -6140,8 +6140,8 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 256]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 256]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -6159,7 +6159,7 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::popcntq(masm as *mut Assembler, r8, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
@@ -6173,7 +6173,7 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::popcntl(masm as *mut Assembler, r8, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -6187,9 +6187,9 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_3 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_3))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
@@ -6297,8 +6297,8 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 2048]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 2048]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -6321,7 +6321,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
@@ -6340,7 +6340,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rsp, 0);
                 *v_2
             },
@@ -6360,7 +6360,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::mulxq(masm as *mut Assembler, r8, r9, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rsp, 0);
             *v_3
         });
@@ -6380,7 +6380,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::mulxl(masm as *mut Assembler, r8, r9, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         });
@@ -6398,7 +6398,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pdepq(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rsp, 0);
             *v_5
         });
@@ -6412,7 +6412,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pdepl(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
@@ -6427,7 +6427,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pextq(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rsp, 0);
             *v_7
         });
@@ -6441,7 +6441,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pextl(masm as *mut Assembler, r8, rdx, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
@@ -6459,7 +6459,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_9, Operand);
+                rt::local!(v_9, Operand);
                 Operand::ctor_Register_i32(v_9, rsp, 0);
                 *v_9
             },
@@ -6478,7 +6478,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_10, Operand);
+                rt::local!(v_10, Operand);
                 Operand::ctor_Register_i32(v_10, rsp, 0);
                 *v_10
             },
@@ -6498,7 +6498,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_11, Operand);
+                rt::local!(v_11, Operand);
                 Operand::ctor_Register_i32(v_11, rsp, 0);
                 *v_11
             },
@@ -6517,7 +6517,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_12, Operand);
+                rt::local!(v_12, Operand);
                 Operand::ctor_Register_i32(v_12, rsp, 0);
                 *v_12
             },
@@ -6537,7 +6537,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_13, Operand);
+                rt::local!(v_13, Operand);
                 Operand::ctor_Register_i32(v_13, rsp, 0);
                 *v_13
             },
@@ -6556,7 +6556,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_14, Operand);
+                rt::local!(v_14, Operand);
                 Operand::ctor_Register_i32(v_14, rsp, 0);
                 *v_14
             },
@@ -6575,7 +6575,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_15, Operand);
+                rt::local!(v_15, Operand);
                 Operand::ctor_Register_i32(v_15, rsp, 0);
                 *v_15
             },
@@ -6594,7 +6594,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             masm as *mut Assembler,
             r8,
             {
-                rt::large!(v_16, Operand);
+                rt::local!(v_16, Operand);
                 Operand::ctor_Register_i32(v_16, rsp, 0);
                 *v_16
             },
@@ -6611,9 +6611,9 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_17 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_17))
+            rt::local!(t_17, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_17))
         };
         let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
@@ -6718,7 +6718,7 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -6727,14 +6727,14 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
         );
         let _masm = rt::guard(masm);
         let kNumCases: i32 = 512;
-        rt::large!(values, [i32; 512]);
+        rt::local!(values, [i32; 512]);
         RandomNumberGenerator::NextBytes(
             crate::src::execution::isolate::Isolate::random_number_generator(isolate),
             values as *mut rt::c_void,
             size_of::<[i32; 512]>(),
         );
         let mut labels: [Label; 512] = {
-            rt::large!(v_1, [Label; 512]);
+            rt::local!(v_1, [Label; 512]);
             rt::construct_array(v_1 as *mut Label, 512usize, |e_2| *e_2 = Label::new());
             *v_1
         };
@@ -6744,7 +6744,7 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
         Assembler::jmp(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_3, arg2, arg1, times_8, 0);
                 *v_3
             },
@@ -6769,9 +6769,9 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_4 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_4))
+            rt::local!(t_4, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_4))
         };
         let mut f = GeneratedCode_i32_isize::FromCode(isolate, code.op_deref());
         for i in 0..kNumCases {
@@ -6880,7 +6880,7 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -6889,14 +6889,14 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
         );
         let _masm = rt::guard(masm);
         let kNumCases: i32 = 512;
-        rt::large!(values, [i32; 512]);
+        rt::local!(values, [i32; 512]);
         RandomNumberGenerator::NextBytes(
             crate::src::execution::isolate::Isolate::random_number_generator(isolate),
             values as *mut rt::c_void,
             size_of::<[i32; 512]>(),
         );
         let mut labels: [Label; 512] = {
-            rt::large!(v_1, [Label; 512]);
+            rt::local!(v_1, [Label; 512]);
             rt::construct_array(v_1 as *mut Label, 512usize, |e_2| *e_2 = Label::new());
             *v_1
         };
@@ -6906,7 +6906,7 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
         Assembler::jmp(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_3, arg2, arg1, times_8, 0);
                 *v_3
             },
@@ -6931,9 +6931,9 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_4 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_4))
+            rt::local!(t_4, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_4))
         };
         let mut f = GeneratedCode_i32_isize::FromCode(isolate, code.op_deref());
         for i in 0..kNumCases {
@@ -7047,7 +7047,7 @@ impl AssemblerX64Test_AssemblerX64PslldWithXmm15_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -7184,8 +7184,8 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
         }
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        rt::large!(buffer, [u8; 256]);
-        rt::large!(masm, MacroAssembler);
+        rt::local!(buffer, [u8; 256]);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
@@ -7199,14 +7199,14 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
         Assembler::vmovups(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, 0);
                 *v_1
             },
             xmm1,
         );
         Assembler::vmovups_XMMRegister_Operand(masm as *mut Assembler, xmm0, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
@@ -7215,9 +7215,9 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle_Code = {
-            let mut t_3 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_3))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_f32_f32_f32::FromCode(isolate, code.op_deref());
         let _cmp = CmpEQImpl_f64_f32(-1.5, GeneratedCode_f32_f32_f32::Call(&raw mut f, 1.5f64 as f32, -1.5f64 as f32));
@@ -7331,7 +7331,7 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -7352,20 +7352,20 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
         let _masm = rt::guard(masm);
         Assembler::vmovdqa_YMMRegister_YMMRegister(masm, ymm0, ymm1);
         Assembler::vmovdqa_YMMRegister_Operand(masm, ymm4, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rbx, rcx, times_4, 10000);
             *v_1
         });
         Assembler::vmovdqu_YMMRegister_YMMRegister(masm, ymm10, ymm11);
         Assembler::vmovdqu_YMMRegister_Operand(masm, ymm9, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rbx, rcx, times_4, 10000);
             *v_2
         });
         Assembler::vmovdqu_Operand_YMMRegister(
             masm,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rbx, rcx, times_4, 10000);
                 *v_3
             },
@@ -7375,7 +7375,7 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
         Assembler::vmovups_Operand_YMMRegister(
             masm,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_4, rcx, rdx, times_4, 10000);
                 *v_4
             },
@@ -7383,23 +7383,23 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
         );
         Assembler::vmovapd_YMMRegister(masm, ymm0, ymm5);
         Assembler::vmovupd_YMMRegister_Operand(masm, ymm6, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_5, r8, r9, times_4, 10000);
             *v_5
         });
         Assembler::vbroadcastss_YMMRegister_Operand(masm, ymm7, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_6, rbx, rcx, times_4, 10000);
             *v_6
         });
         Assembler::vbroadcastsd(masm, ymm6, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_7, rbx, rcx, times_4, 10000);
             *v_7
         });
         Assembler::vmovddup_YMMRegister_YMMRegister(masm, ymm3, ymm2);
         Assembler::vmovddup_YMMRegister_Operand(masm, ymm4, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_8, rbx, rcx, times_4, 10000);
             *v_8
         });
@@ -7532,7 +7532,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -7556,7 +7556,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             masm,
             ymm1,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rbx, rcx, times_4, 10000);
                 *v_1
             },
@@ -7567,7 +7567,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             masm,
             ymm9,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rbx, rcx, times_4, 10000);
                 *v_2
             },
@@ -7578,7 +7578,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             masm,
             ymm1,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rbx, rcx, times_4, 10000);
                 *v_3
             },
@@ -7590,7 +7590,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             ymm2,
             ymm3,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_4, rbx, rcx, times_4, 10000);
                 *v_4
             },
@@ -7603,7 +7603,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             ymm10,
             ymm11,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_5, rbx, rcx, times_4, 10000);
                 *v_5
             },
@@ -7613,31 +7613,31 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
         Assembler::vbroadcastsd_XMMRegister(masm, ymm6, xmm5);
         Assembler::vpbroadcastb_YMMRegister_XMMRegister(masm, ymm2, xmm1);
         Assembler::vpbroadcastb_YMMRegister_Operand(masm, ymm3, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_6, rbx, rcx, times_4, 10000);
             *v_6
         });
         Assembler::vpbroadcastw_YMMRegister_XMMRegister(masm, ymm15, xmm4);
         Assembler::vpbroadcastw_YMMRegister_Operand(masm, ymm5, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_7, rbx, rcx, times_4, 10000);
             *v_7
         });
         Assembler::vpmovsxbw_YMMRegister_XMMRegister(masm, ymm6, xmm5);
         Assembler::vpmovsxwd_YMMRegister_Operand(masm, ymm1, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_8, rbx, rcx, times_4, 10000);
             *v_8
         });
         Assembler::vpmovsxdq_YMMRegister_XMMRegister(masm, ymm14, xmm6);
         Assembler::vpmovzxbw_YMMRegister_Operand(masm, ymm0, {
-            rt::large!(v_9, Operand);
+            rt::local!(v_9, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_9, rbx, rcx, times_4, 10000);
             *v_9
         });
         Assembler::vpmovzxbd_YMMRegister_XMMRegister(masm, ymm14, xmm6);
         Assembler::vpmovzxwd_YMMRegister_Operand(masm, ymm7, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_10, rbx, rcx, times_4, 10000);
             *v_10
         });
@@ -7775,7 +7775,7 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -7796,7 +7796,7 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
         let _masm = rt::guard(masm);
         Assembler::vandpd_YMMRegister(masm, ymm1, ymm3, ymm5);
         Assembler::vminpd_YMMRegister_YMMRegister_Operand(masm, ymm2, ymm3, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, r8, r9, times_4, 10000);
             *v_1
         });
@@ -7807,7 +7807,7 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
         Assembler::vroundpd_YMMRegister(masm, ymm9, ymm2, kRoundToNearest);
         Assembler::vhaddps_YMMRegister_YMMRegister_YMMRegister(masm, ymm1, ymm2, ymm3);
         Assembler::vhaddps_YMMRegister_YMMRegister_Operand(masm, ymm0, ymm1, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rbx, rcx, times_4, 10000);
             *v_2
         });
@@ -7816,37 +7816,37 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
         Assembler::vshufps_YMMRegister(masm, ymm3, ymm1, ymm2, 0x75);
         Assembler::vsqrtpd_YMMRegister_YMMRegister(masm, ymm1, ymm2);
         Assembler::vsqrtpd_YMMRegister_Operand(masm, ymm1, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rbx, rcx, times_4, 10000);
             *v_3
         });
         Assembler::vcvtpd2ps_YMMRegister(masm, xmm1, ymm2);
         Assembler::vcvtpd2ps_Operand256(masm, xmm2, {
-            rt::large!(v_4, Operand256);
+            rt::local!(v_4, Operand256);
             Operand256::ctor(v_4, rbx, rcx, times_4, 10000);
             *v_4
         });
         Assembler::vcvtps2dq_YMMRegister_YMMRegister(masm, ymm3, ymm4);
         Assembler::vcvtps2dq_YMMRegister_Operand(masm, ymm5, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_5, rbx, rcx, times_4, 10000);
             *v_5
         });
         Assembler::vcvttpd2dq_YMMRegister(masm, xmm6, ymm8);
         Assembler::vcvttpd2dq_Operand256(masm, xmm10, {
-            rt::large!(v_6, Operand256);
+            rt::local!(v_6, Operand256);
             Operand256::ctor(v_6, rbx, rcx, times_4, 10000);
             *v_6
         });
         Assembler::vcvtdq2pd_YMMRegister_XMMRegister(masm, ymm1, xmm2);
         Assembler::vcvtdq2pd(masm, ymm1, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_7, rbx, rcx, times_4, 10000);
             *v_7
         });
         Assembler::vcvttps2dq_YMMRegister(masm, ymm3, ymm2);
         {
-            rt::large!(t_8, Operand256);
+            rt::local!(t_8, Operand256);
             Operand256::ctor(t_8, rbx, rcx, times_4, 10000);
             Assembler::vcvttps2dq(masm, ymm3, (*t_8).base);
         }
@@ -7983,7 +7983,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -8007,7 +8007,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpcmpgtw_YMMRegister(masm, ymm2, ymm7, ymm9);
         Assembler::vpand_YMMRegister(masm, ymm2, ymm3, ymm4);
         Assembler::vpmaxsw_YMMRegister_YMMRegister_Operand(masm, ymm10, ymm11, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rbx, rcx, times_4, 10000);
             *v_1
         });
@@ -8016,7 +8016,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpsllq_YMMRegister_YMMRegister_XMMRegister(masm, ymm3, ymm2, xmm1);
         Assembler::vpshufb_YMMRegister(masm, ymm1, ymm2, ymm3);
         Assembler::vphaddw_YMMRegister(masm, ymm8, ymm9, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rbx, rcx, times_4, 10000);
             *v_2
         });
@@ -8025,7 +8025,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpmulhrsw_YMMRegister(masm, ymm4, ymm3, ymm1);
         Assembler::vpabsb_YMMRegister_YMMRegister(masm, ymm1, ymm2);
         Assembler::vpabsb_YMMRegister_Operand(masm, ymm3, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rbx, rcx, times_4, 10000);
             *v_3
         });
@@ -8035,7 +8035,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpcmpeqq_YMMRegister(masm, ymm0, ymm2, ymm3);
         Assembler::vpackusdw_YMMRegister(masm, ymm4, ymm2, ymm0);
         Assembler::vpminud_YMMRegister_YMMRegister_Operand(masm, ymm8, ymm9, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_4, rbx, rcx, times_4, 10000);
             *v_4
         });
@@ -8046,7 +8046,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
             masm,
             ymm8,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_5, rbx, rcx, times_4, 10000);
                 *v_5
             },
@@ -8184,7 +8184,7 @@ impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -8205,31 +8205,31 @@ impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
         let _masm = rt::guard(masm);
         Assembler::vcmpeqps_YMMRegister(masm, ymm1, ymm2, ymm4);
         Assembler::vcmpltpd_YMMRegister_YMMRegister_Operand(masm, ymm4, ymm7, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rcx, rdx, times_4, 10000);
             *v_1
         });
         Assembler::vcmpleps_YMMRegister_YMMRegister_Operand(masm, ymm9, ymm8, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, r8, r11, times_8, 10000);
             *v_2
         });
         Assembler::vcmpunordpd_YMMRegister(masm, ymm3, ymm7, ymm8);
         Assembler::vcmpneqps_YMMRegister(masm, ymm3, ymm5, ymm9);
         Assembler::vcmpnltpd_YMMRegister(masm, ymm10, ymm12, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, r12, r11, times_4, 10000);
             *v_3
         });
         Assembler::vcmpnleps_YMMRegister(masm, ymm9, ymm11, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_4, r10, r9, times_8, 10000);
             *v_4
         });
         Assembler::vcmpgepd(masm, ymm13, ymm3, ymm12);
         Assembler::vptest_YMMRegister_YMMRegister(masm, ymm7, ymm1);
         Assembler::vptest_YMMRegister_Operand(masm, ymm10, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_5, rbx, rcx, times_4, 10000);
             *v_5
         });
@@ -8355,7 +8355,7 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -8381,32 +8381,32 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
         Assembler::vfnmadd213ps_YMMRegister_YMMRegister_YMMRegister(masm, ymm3, ymm5, ymm9);
         Assembler::vfnmadd231ps_YMMRegister_YMMRegister_YMMRegister(masm, ymm1, ymm3, ymm5);
         Assembler::vfmadd132ps_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm2, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rcx, rdx, times_4, 10000);
             *v_1
         });
         Assembler::vfmadd213ps_YMMRegister_YMMRegister_Operand(masm, ymm3, ymm5, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, r8, r11, times_8, 10000);
             *v_2
         });
         Assembler::vfmadd231ps_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm3, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, r12, r11, times_4, 10000);
             *v_3
         });
         Assembler::vfnmadd132ps_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm2, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_4, rcx, rdx, times_4, 10000);
             *v_4
         });
         Assembler::vfnmadd213ps_YMMRegister_YMMRegister_Operand(masm, ymm3, ymm5, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_5, r8, r11, times_8, 10000);
             *v_5
         });
         Assembler::vfnmadd231ps_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm3, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_6, r12, r11, times_4, 10000);
             *v_6
         });
@@ -8417,32 +8417,32 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
         Assembler::vfnmadd213pd_YMMRegister_YMMRegister_YMMRegister(masm, ymm3, ymm5, ymm9);
         Assembler::vfnmadd231pd_YMMRegister_YMMRegister_YMMRegister(masm, ymm1, ymm3, ymm5);
         Assembler::vfmadd132pd_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm2, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_7, rcx, rdx, times_4, 10000);
             *v_7
         });
         Assembler::vfmadd213pd_YMMRegister_YMMRegister_Operand(masm, ymm3, ymm5, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_8, r8, r11, times_8, 10000);
             *v_8
         });
         Assembler::vfmadd231pd_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm3, {
-            rt::large!(v_9, Operand);
+            rt::local!(v_9, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_9, r12, r11, times_4, 10000);
             *v_9
         });
         Assembler::vfnmadd132pd_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm2, {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_10, rcx, rdx, times_4, 10000);
             *v_10
         });
         Assembler::vfnmadd213pd_YMMRegister_YMMRegister_Operand(masm, ymm3, ymm5, {
-            rt::large!(v_11, Operand);
+            rt::local!(v_11, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_11, r8, r11, times_8, 10000);
             *v_11
         });
         Assembler::vfnmadd231pd_YMMRegister_YMMRegister_Operand(masm, ymm1, ymm3, {
-            rt::large!(v_12, Operand);
+            rt::local!(v_12, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_12, r12, r11, times_4, 10000);
             *v_12
         });
@@ -8578,7 +8578,7 @@ impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -8726,7 +8726,7 @@ impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -8874,7 +8874,7 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
             );
             let _buffer = rt::guard(&raw mut buffer);
             let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-            rt::large!(masm, Assembler);
+            rt::local!(masm, Assembler);
             Assembler::ctor(
                 masm,
                 &AssemblerOptions {
@@ -8928,7 +8928,7 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
             );
             let _buffer_2 = rt::guard(&raw mut buffer);
             let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-            rt::large!(masm, Assembler);
+            rt::local!(masm, Assembler);
             Assembler::ctor(
                 masm,
                 &AssemblerOptions {
@@ -9080,7 +9080,7 @@ impl AssemblerX64Test_F16C_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -9222,7 +9222,7 @@ impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {
@@ -9359,7 +9359,7 @@ impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
         );
         let _buffer = rt::guard(&raw mut buffer);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        rt::large!(masm, Assembler);
+        rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
             &AssemblerOptions {

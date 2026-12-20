@@ -19,9 +19,9 @@ pub unsafe fn make_format_args_format_context_0e73(
     __args: *mut string_view,
     __args_2: *mut string,
 ) -> __format_arg_store_format_context_ed64 {
-    let mut v_1 = rt::room!(__format_arg_store_format_context_ed64);
-    __format_arg_store_format_context_ed64::ctor(&raw mut v_1, __args, __args_2);
-    v_1
+    rt::local!(v_1, __format_arg_store_format_context_ed64);
+    __format_arg_store_format_context_ed64::ctor(v_1, __args, __args_2);
+    *v_1
 }
 
 #[repr(C)]

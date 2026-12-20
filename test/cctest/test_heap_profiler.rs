@@ -230,13 +230,13 @@ impl NamedEntriesDetector {
 
     #[inline]
     pub unsafe fn CheckAllReachables(this: *mut Self, root: *mut HeapEntry) {
-        let mut visited = rt::room!(HashMap);
+        rt::local!(visited, HashMap);
         HashMap::ctor(
-            &raw mut visited,
+            visited,
             TemplateHashMapImpl_void_ptr_9936::kDefaultHashMapCapacity,
             rt::zeroed!(DefaultAllocationPolicy),
         );
-        let _visited = rt::guard(&raw mut visited);
+        let _visited = rt::guard(visited);
         let mut list = vector_HeapEntry_ptr::new();
         let _list = rt::guard(&raw mut list);
         vector_HeapEntry_ptr::push_back(&raw mut list, &raw const root);
@@ -253,7 +253,7 @@ impl NamedEntriesDetector {
                     }
                     let child = HeapGraphEdge::to(edge);
                     let entry = TemplateHashMapImpl_void_ptr_9936::LookupOrInsert(
-                        &raw mut visited.base,
+                        visited as *mut TemplateHashMapImpl_void_ptr_9936,
                         &(child as *mut rt::c_void),
                         child as usize as u32,
                     );
@@ -332,20 +332,16 @@ pub unsafe fn GetNativeContext(snapshot: *const HeapSnapshot) -> *const HeapGrap
     while i < HeapSnapshot::GetNodesCount(snapshot) {
         {
             let node = HeapSnapshot::GetNode(snapshot, i);
-            let mut expected_name_prefix = rt::room!(string);
-            string::ctor_0(
-                &raw mut expected_name_prefix,
-                c"system / NativeContext".as_ptr(),
-                rt::zeroed!(allocator_i8),
-            );
-            let _expected_name_prefix = rt::guard(&raw mut expected_name_prefix);
-            let mut node_name = rt::room!(string);
-            string::ctor_0(&raw mut node_name, GetName_HeapGraphNode_ptr(node), rt::zeroed!(allocator_i8));
-            let _node_name = rt::guard(&raw mut node_name);
+            rt::local!(expected_name_prefix, string);
+            string::ctor_0(expected_name_prefix, c"system / NativeContext".as_ptr(), rt::zeroed!(allocator_i8));
+            let _expected_name_prefix = rt::guard(expected_name_prefix);
+            rt::local!(node_name, string);
+            string::ctor_0(node_name, GetName_HeapGraphNode_ptr(node), rt::zeroed!(allocator_i8));
+            let _node_name = rt::guard(node_name);
             if {
                 rt::temp!(t_1, string);
-                string::substr(t_1.p(), &raw const node_name, 0, string::length(&raw const expected_name_prefix));
-                op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_1.live(), &raw const expected_name_prefix)
+                string::substr(t_1.p(), node_name, 0, string::length(expected_name_prefix));
+                op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_1.live(), expected_name_prefix)
             } {
                 return node;
             }
@@ -410,15 +406,11 @@ pub unsafe fn GetProperty(
     while i < count {
         {
             let prop = HeapGraphNode::GetChild(node, i);
-            let mut prop_name = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(
-                &raw mut prop_name,
-                isolate,
-                crate::include::v8_profiler::HeapGraphEdge::GetName(prop),
-            );
-            let _prop_name = rt::guard(&raw mut prop_name);
+            rt::local!(prop_name, String__Utf8Value);
+            String__Utf8Value::ctor(prop_name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
+            let _prop_name = rt::guard(prop_name);
             if crate::include::v8_profiler::HeapGraphEdge::GetType(prop) == type_
-                && strcmp(name, String__Utf8Value::op_deref(&raw mut prop_name)) == 0
+                && strcmp(name, String__Utf8Value::op_deref(prop_name)) == 0
             {
                 return crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
             }
@@ -433,9 +425,9 @@ pub unsafe fn FindEphemeronEdge(
     table: *const HeapGraphNode,
     key: *const HeapGraphNode,
 ) -> *const crate::include::v8_profiler::HeapGraphEdge {
-    let mut key_name = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut key_name, isolate, Local_Value::new_String_(HeapGraphNode::GetName(key)));
-    let _key_name = rt::guard(&raw mut key_name);
+    rt::local!(key_name, String__Utf8Value);
+    String__Utf8Value::ctor(key_name, isolate, Local_Value::new_String_(HeapGraphNode::GetName(key)));
+    let _key_name = rt::guard(key_name);
     let mut prefix = rt::room!(string);
     {
         rt::temp!(t_4, string);
@@ -450,11 +442,7 @@ pub unsafe fn FindEphemeronEdge(
                     t_2.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"part of key (".as_ptr(), {
-                            string::ctor_0(
-                                t_4.p(),
-                                String__Utf8Value::op_deref(&raw mut key_name),
-                                rt::zeroed!(allocator_i8),
-                            );
+                            string::ctor_0(t_4.p(), String__Utf8Value::op_deref(key_name), rt::zeroed!(allocator_i8));
                             t_4.live()
                         });
                         t_3.live()
@@ -496,14 +484,14 @@ pub unsafe fn FindEphemeronEdge(
             {
                 break 'next;
             }
-            let mut name = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
-            let _name = rt::guard(&raw mut name);
-            let mut name_str = rt::room!(string);
-            string::ctor_0(&raw mut name_str, String__Utf8Value::op_deref(&raw mut name), rt::zeroed!(allocator_i8));
-            let _name_str = rt::guard(&raw mut name_str);
-            if string::find_string_ref(&raw const name_str, &raw const prefix, 0) != usize::MAX
-                && string::find_string_ref(&raw const name_str, &raw const suffix, 0) != usize::MAX
+            rt::local!(name, String__Utf8Value);
+            String__Utf8Value::ctor(name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
+            let _name = rt::guard(name);
+            rt::local!(name_str, string);
+            string::ctor_0(name_str, String__Utf8Value::op_deref(name), rt::zeroed!(allocator_i8));
+            let _name_str = rt::guard(name_str);
+            if string::find_string_ref(name_str, &raw const prefix, 0) != usize::MAX
+                && string::find_string_ref(name_str, &raw const suffix, 0) != usize::MAX
             {
                 return prop;
             }
@@ -519,12 +507,12 @@ pub unsafe fn GetProperties(ret: *mut vector_string, isolate: *mut Isolate, node
     let _properties = rt::guard(ret);
     for i in 0..num_children {
         let prop = HeapGraphNode::GetChild(node, i);
-        let mut prop_name = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut prop_name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
-        let _prop_name = rt::guard(&raw mut prop_name);
+        rt::local!(prop_name, String__Utf8Value);
+        String__Utf8Value::ctor(prop_name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
+        let _prop_name = rt::guard(prop_name);
         string::op_assign_i8_ptr(
             vector_string::__Cr_op_index_usize_63c67(ret, i as usize),
-            String__Utf8Value::op_deref(&raw mut prop_name),
+            String__Utf8Value::op_deref(prop_name),
         );
     }
     sort___wrap_iter_string_ptr(vector_string::__Cr_begin_03773(ret), vector_string::__Cr_end_a9b74(ret));
@@ -536,13 +524,13 @@ pub unsafe fn CheckProperties(
     node: *const HeapGraphNode,
     expected_properties: initializer_list_string,
 ) {
-    let mut properties = rt::room!(vector_string);
-    GetProperties(&raw mut properties, isolate, node);
-    let _properties = rt::guard(&raw mut properties);
-    if VectorOf_vector_string_ref(&raw mut properties).op_eq_string(VectorOf_string(expected_properties)) {
+    rt::local!(properties, vector_string);
+    GetProperties(properties, isolate, node);
+    let _properties = rt::guard(properties);
+    if VectorOf_vector_string_ref(properties).op_eq_string(VectorOf_string(expected_properties)) {
         return;
     }
-    rt::large!(full_error, ostringstream);
+    rt::local!(full_error, ostringstream);
     ostringstream::ctor(full_error);
     let _full_error = rt::guard(full_error);
     op_shl_char_traits_i8_i8_ptr(
@@ -555,7 +543,7 @@ pub unsafe fn CheckProperties(
     op_shl_char_traits_i8_i8_ptr(
         op_shl___wrap_iter_const_string_ptr(
             op_shl_char_traits_i8_i8_ptr(full_error as *mut ostream, c"Found properties:    ".as_ptr()),
-            &PrintCollection_vector_string(&raw const properties),
+            &PrintCollection_vector_string(properties),
         ),
         c"\n".as_ptr(),
     );
@@ -579,14 +567,10 @@ pub unsafe fn HasString(isolate: *mut Isolate, node: *const HeapGraphNode, conte
         let prop = HeapGraphNode::GetChild(node, i);
         let dest_node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
         if HeapGraphNode::GetType(dest_node) == HeapGraphNode::kString {
-            let mut node_name = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(
-                &raw mut node_name,
-                isolate,
-                Local_Value::new_String_(HeapGraphNode::GetName(dest_node)),
-            );
-            let _node_name = rt::guard(&raw mut node_name);
-            if strcmp(contents, String__Utf8Value::op_deref(&raw mut node_name)) == 0 {
+            rt::local!(node_name, String__Utf8Value);
+            String__Utf8Value::ctor(node_name, isolate, Local_Value::new_String_(HeapGraphNode::GetName(dest_node)));
+            let _node_name = rt::guard(node_name);
+            if strcmp(contents, String__Utf8Value::op_deref(node_name)) == 0 {
                 return true;
             }
         }
@@ -597,7 +581,7 @@ pub unsafe fn HasString(isolate: *mut Isolate, node: *const HeapGraphNode, conte
 
 pub unsafe fn EnsureNoUninstrumentedInternals(isolate: *mut Isolate, node: *const HeapGraphNode) {
     for i in 0..20i32 {
-        rt::large!(buffer, array_i8_10);
+        rt::local!(buffer, array_i8_10);
         let str_ = IntToStringView(i, Vector_i8::new_i8_10(buffer));
         // GetProperty requires a null-terminated string.
         let internal: *const HeapGraphNode = {
@@ -612,19 +596,19 @@ pub unsafe fn EnsureNoUninstrumentedInternals(isolate: *mut Isolate, node: *cons
 // Check that snapshot has no unretained entries except root.
 pub unsafe fn ValidateSnapshot(snapshot: *const HeapSnapshot, depth: i32) -> bool {
     let heap_snapshot = snapshot as *mut crate::src::profiler::heap_snapshot_generator::HeapSnapshot;
-    let mut visited = rt::room!(HashMap);
+    rt::local!(visited, HashMap);
     HashMap::ctor(
-        &raw mut visited,
+        visited,
         TemplateHashMapImpl_void_ptr_9936::kDefaultHashMapCapacity,
         rt::zeroed!(DefaultAllocationPolicy),
     );
-    let _visited = rt::guard(&raw mut visited);
+    let _visited = rt::guard(visited);
     let edges: *mut deque_HeapGraphEdge =
         crate::src::profiler::heap_snapshot_generator::HeapSnapshot::edges(heap_snapshot);
     let mut i: usize = 0;
     while i < deque_HeapGraphEdge::size(edges) {
         let entry = TemplateHashMapImpl_void_ptr_9936::LookupOrInsert(
-            &raw mut visited.base,
+            visited as *mut TemplateHashMapImpl_void_ptr_9936,
             &(HeapGraphEdge::to(deque_HeapGraphEdge::op_index(edges, i)) as *mut rt::c_void),
             HeapGraphEdge::to(deque_HeapGraphEdge::op_index(edges, i)) as usize as u32,
         );
@@ -640,7 +624,7 @@ pub unsafe fn ValidateSnapshot(snapshot: *const HeapSnapshot, depth: i32) -> boo
     while !op_eq___deque_iterator_HeapEntry_f72d_ref(begin_1, end_1) {
         let entry: *mut HeapEntry = begin_1.op_deref();
         let map_entry = TemplateHashMapImpl_void_ptr_9936::Lookup(
-            &raw const visited.base,
+            visited as *const TemplateHashMapImpl_void_ptr_9936,
             &(entry as *mut rt::c_void),
             entry as usize as u32,
         );
@@ -660,23 +644,23 @@ pub unsafe fn EndsWith(a: *const i8, b: *const i8) -> bool {
 }
 
 pub unsafe fn TestHeapSnapshot() {
-    let mut env2 = rt::room!(LocalContext);
+    rt::local!(env2, LocalContext);
     LocalContext::ctor(
-        &raw mut env2,
+        env2,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env2 = rt::guard(&raw mut env2);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env2)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env2));
+    let _env2 = rt::guard(env2);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env2)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env2));
     CompileRun(c"function A2() {}\nfunction B2(x) { return function() { return typeof x; }; }\nfunction C2(x) { this.x1 = x; this.x2 = x; this[1] = x; }\nvar a2 = new A2();\nvar b2_1 = new B2(a2), b2_2 = new B2(a2);\nvar c2 = new C2(a2);".as_ptr());
     let snapshot_env2 = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot_env2, 3), V8_Fatal, c"ValidateSnapshot(snapshot_env2)");
     let global_env2 = GetGlobalObject(snapshot_env2, true);
     // Verify, that JS global object of env2 has '..2' properties.
     let a2_node = GetProperty(
-        LocalContext::isolate(&raw const env2),
+        LocalContext::isolate(env2),
         global_env2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a2".as_ptr(),
@@ -684,7 +668,7 @@ pub unsafe fn TestHeapSnapshot() {
     rt::check!(!a2_node.is_null(), V8_Fatal, c"a2_node");
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env2),
+            LocalContext::isolate(env2),
             global_env2,
             crate::include::v8_profiler::HeapGraphEdge::kProperty,
             c"b2_1".as_ptr()
@@ -695,7 +679,7 @@ pub unsafe fn TestHeapSnapshot() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env2),
+            LocalContext::isolate(env2),
             global_env2,
             crate::include::v8_profiler::HeapGraphEdge::kProperty,
             c"b2_2".as_ptr()
@@ -706,7 +690,7 @@ pub unsafe fn TestHeapSnapshot() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env2),
+            LocalContext::isolate(env2),
             global_env2,
             crate::include::v8_profiler::HeapGraphEdge::kProperty,
             c"c2".as_ptr()
@@ -739,22 +723,22 @@ pub unsafe fn start_register_test_HeapSnapshot() {
 }
 
 pub unsafe fn TestHeapSnapshotLocations() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function X(a) { return function() { return a; } }\nfunction* getid() { yield 1; }\nclass A {}\nvar x = X(1);\nvar g = getid();\nvar o = new A();".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let x = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"x".as_ptr(),
@@ -767,7 +751,7 @@ pub unsafe fn TestHeapSnapshotLocations() {
     let _cmp = CmpEQImpl_i32_i32(31, (*optional_EntrySourceLocation::op_arrow(&raw mut x_loc)).col);
     rt::check!(_cmp, V8_Fatal, c"31 == x_loc->col");
     let g = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"g".as_ptr(),
@@ -780,7 +764,7 @@ pub unsafe fn TestHeapSnapshotLocations() {
     let _cmp = CmpEQImpl_i32_i32(15, (*optional_EntrySourceLocation::op_arrow(&raw mut g_loc)).col);
     rt::check!(_cmp, V8_Fatal, c"15 == g_loc->col");
     let o = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"o".as_ptr(),
@@ -811,16 +795,16 @@ pub unsafe fn start_register_test_HeapSnapshotLocations() {
 }
 
 pub unsafe fn TestHeapSnapshotObjectSizes() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     //   -a-> X1 --a
     // x -b-> X2 <-|
     CompileRun(c"function X(a, b) { this.a = a; this.b = b; }\nx = new X(new X(), new X());\ndummy = new X();\n(function() { x.a.a = x.b; })();".as_ptr());
@@ -828,21 +812,21 @@ pub unsafe fn TestHeapSnapshotObjectSizes() {
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let x = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"x".as_ptr(),
     );
     rt::check!(!x.is_null(), V8_Fatal, c"x");
     let x1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         x,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
     );
     rt::check!(!x1.is_null(), V8_Fatal, c"x1");
     let x2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         x,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
@@ -873,22 +857,22 @@ pub unsafe fn start_register_test_HeapSnapshotObjectSizes() {
 }
 
 pub unsafe fn TestBoundFunctionInSnapshot() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function myFunction(a, b) { this.a = a; this.b = b; }\nfunction AAAAA() {}\nboundFunction = myFunction.bind(new AAAAA(), 20, new Number(12)); \n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let f = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"boundFunction".as_ptr(),
@@ -897,14 +881,14 @@ pub unsafe fn TestBoundFunctionInSnapshot() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"native_bind".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(f))
         )),
         V8_Fatal,
         c"v8_str(\"native_bind\")->Equals(env.local(), f->GetName()).FromJust()"
     );
     let bindings = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         f,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"bindings".as_ptr(),
@@ -915,7 +899,7 @@ pub unsafe fn TestBoundFunctionInSnapshot() {
     let _cmp = CmpEQImpl_i32_i32(1, HeapGraphNode::GetChildrenCount(bindings));
     rt::check!(_cmp, V8_Fatal, c"1 == bindings->GetChildrenCount()");
     let bound_this = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         f,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"bound_this".as_ptr(),
@@ -924,7 +908,7 @@ pub unsafe fn TestBoundFunctionInSnapshot() {
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kObject, HeapGraphNode::GetType(bound_this));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kObject == bound_this->GetType()");
     let bound_function = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         f,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"bound_function".as_ptr(),
@@ -934,7 +918,7 @@ pub unsafe fn TestBoundFunctionInSnapshot() {
         base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kClosure, HeapGraphNode::GetType(bound_function));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kClosure == bound_function->GetType()");
     let bound_argument = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         f,
         crate::include::v8_profiler::HeapGraphEdge::kShortcut,
         c"bound_argument_1".as_ptr(),
@@ -962,16 +946,16 @@ pub unsafe fn start_register_test_BoundFunctionInSnapshot() {
 }
 
 pub unsafe fn TestHeapSnapshotEntryChildren() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function A() { }\na = new A;".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -985,7 +969,7 @@ pub unsafe fn TestHeapSnapshotEntryChildren() {
         i = i.wrapping_add(1);
     }
     let a = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -1018,22 +1002,22 @@ pub unsafe fn start_register_test_HeapSnapshotEntryChildren() {
 }
 
 pub unsafe fn TestHeapSnapshotCodeObjects() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function lazy(x) { return x - 1; }\nfunction compiled(x) { ()=>x; return x + 1; }\nvar anonymous = (function() { return function() { return 0; } })();\ncompiled(1)".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let compiled = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"compiled".as_ptr(),
@@ -1042,7 +1026,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kClosure, HeapGraphNode::GetType(compiled));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kClosure == compiled->GetType()");
     let lazy = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"lazy".as_ptr(),
@@ -1051,7 +1035,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kClosure, HeapGraphNode::GetType(lazy));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kClosure == lazy->GetType()");
     let anonymous = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"anonymous".as_ptr(),
@@ -1059,25 +1043,25 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
     rt::check!(!anonymous.is_null(), V8_Fatal, c"anonymous");
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kClosure, HeapGraphNode::GetType(anonymous));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kClosure == anonymous->GetType()");
-    let mut anonymous_name = rt::room!(String__Utf8Value);
+    rt::local!(anonymous_name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut anonymous_name,
-        LocalContext::isolate(&raw const env),
+        anonymous_name,
+        LocalContext::isolate(env),
         Local_Value::new_String_(HeapGraphNode::GetName(anonymous)),
     );
-    let _anonymous_name = rt::guard(&raw mut anonymous_name);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(rt::EMPTY.as_ptr(), String__Utf8Value::op_deref(&raw mut anonymous_name)));
+    let _anonymous_name = rt::guard(anonymous_name);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(rt::EMPTY.as_ptr(), String__Utf8Value::op_deref(anonymous_name)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\", *anonymous_name)");
     // Find references to shared function info.
     let compiled_sfi = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         compiled,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"shared".as_ptr(),
     );
     rt::check!(!compiled_sfi.is_null(), V8_Fatal, c"compiled_sfi");
     let lazy_sfi = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         lazy,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"shared".as_ptr(),
@@ -1096,7 +1080,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
         if HeapGraphNode::GetType(node) == HeapGraphNode::kCode
             && strcmp(c"system / ScopeInfo".as_ptr(), GetName_HeapGraphNode_ptr(node)) == 0
         {
-            if HasString(LocalContext::isolate(&raw const env), node, c"x".as_ptr()) {
+            if HasString(LocalContext::isolate(env), node, c"x".as_ptr()) {
                 compiled_references_x = true;
                 break;
             }
@@ -1111,7 +1095,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
         if HeapGraphNode::GetType(node) == HeapGraphNode::kCode
             && strcmp(c"system / ScopeInfo".as_ptr(), GetName_HeapGraphNode_ptr(node)) == 0
         {
-            if HasString(LocalContext::isolate(&raw const env), node, c"x".as_ptr()) {
+            if HasString(LocalContext::isolate(env), node, c"x".as_ptr()) {
                 lazy_references_x = true;
                 break;
             }
@@ -1141,22 +1125,22 @@ pub unsafe fn start_register_test_HeapSnapshotCodeObjects() {
 }
 
 pub unsafe fn TestHeapSnapshotHeapNumbers() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"a = 1;    // a is Smi\nb = 2.5;  // b is HeapNumber".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let a = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -1164,19 +1148,19 @@ pub unsafe fn TestHeapSnapshotHeapNumbers() {
     rt::check!(!a.is_null(), V8_Fatal, c"a");
     let _cmp = CmpEQImpl_i32_i32(1, HeapGraphNode::GetChildrenCount(a));
     rt::check!(_cmp, V8_Fatal, c"1 == a->GetChildrenCount()");
-    let mut value_a = rt::room!(String__Utf8Value);
+    rt::local!(value_a, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut value_a,
+        value_a,
         CcTest::isolate(),
         Local_Value::new_String_(HeapGraphNode::GetName(crate::include::v8_profiler::HeapGraphEdge::GetToNode(
             HeapGraphNode::GetChild(a, 0),
         ))),
     );
-    let _value_a = rt::guard(&raw mut value_a);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"1".as_ptr(), String__Utf8Value::op_deref(&raw mut value_a)));
+    let _value_a = rt::guard(value_a);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"1".as_ptr(), String__Utf8Value::op_deref(value_a)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", *value_a)");
     let b = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
@@ -1203,16 +1187,16 @@ pub unsafe fn start_register_test_HeapSnapshotHeapNumbers() {
 }
 
 pub unsafe fn TestHeapSnapshotHeapNumbersCaptureNumericValue() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"a = 1;    // a is Smi\nb = 2.5;  // b is HeapNumber".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
         heap_profiler,
@@ -1224,7 +1208,7 @@ pub unsafe fn TestHeapSnapshotHeapNumbersCaptureNumericValue() {
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let a = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -1232,19 +1216,19 @@ pub unsafe fn TestHeapSnapshotHeapNumbersCaptureNumericValue() {
     rt::check!(!a.is_null(), V8_Fatal, c"a");
     let _cmp = CmpEQImpl_i32_i32(1, HeapGraphNode::GetChildrenCount(a));
     rt::check!(_cmp, V8_Fatal, c"1 == a->GetChildrenCount()");
-    let mut value_a = rt::room!(String__Utf8Value);
+    rt::local!(value_a, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut value_a,
+        value_a,
         CcTest::isolate(),
         Local_Value::new_String_(HeapGraphNode::GetName(crate::include::v8_profiler::HeapGraphEdge::GetToNode(
             HeapGraphNode::GetChild(a, 0),
         ))),
     );
-    let _value_a = rt::guard(&raw mut value_a);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"1".as_ptr(), String__Utf8Value::op_deref(&raw mut value_a)));
+    let _value_a = rt::guard(value_a);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"1".as_ptr(), String__Utf8Value::op_deref(value_a)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", *value_a)");
     let b = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
@@ -1252,16 +1236,16 @@ pub unsafe fn TestHeapSnapshotHeapNumbersCaptureNumericValue() {
     rt::check!(!b.is_null(), V8_Fatal, c"b");
     let _cmp = CmpEQImpl_i32_i32(2, HeapGraphNode::GetChildrenCount(b));
     rt::check!(_cmp, V8_Fatal, c"2 == b->GetChildrenCount()");
-    let mut value_b = rt::room!(String__Utf8Value);
+    rt::local!(value_b, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut value_b,
+        value_b,
         CcTest::isolate(),
         Local_Value::new_String_(HeapGraphNode::GetName(crate::include::v8_profiler::HeapGraphEdge::GetToNode(
             HeapGraphNode::GetChild(b, 0),
         ))),
     );
-    let _value_b = rt::guard(&raw mut value_b);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"2.5".as_ptr(), String__Utf8Value::op_deref(&raw mut value_b)));
+    let _value_b = rt::guard(value_b);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"2.5".as_ptr(), String__Utf8Value::op_deref(value_b)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2.5\", *value_b)");
 }
 
@@ -1282,22 +1266,22 @@ pub unsafe fn start_register_test_HeapSnapshotHeapNumbersCaptureNumericValue() {
 }
 
 pub unsafe fn TestHeapSnapshotHeapBigInts() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"a = 1n;b = Object(BigInt(2))".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let a = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -1306,7 +1290,7 @@ pub unsafe fn TestHeapSnapshotHeapBigInts() {
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kBigInt, HeapGraphNode::GetType(a));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kBigInt == a->GetType()");
     let b = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
@@ -1336,29 +1320,29 @@ pub unsafe fn TestHeapSnapshotSlicedString() {
     if !FlagValues::string_slices.to_bool() {
         return;
     }
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"parent_string = \"123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.123456789.\";child_string = parent_string.slice(100);".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let parent_string = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"parent_string".as_ptr(),
     );
     rt::check!(!parent_string.is_null(), V8_Fatal, c"parent_string");
     let child_string = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"child_string".as_ptr(),
@@ -1370,7 +1354,7 @@ pub unsafe fn TestHeapSnapshotSlicedString() {
     );
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kSlicedString == child_string->GetType()");
     let parent = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         child_string,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"parent".as_ptr(),
@@ -1689,20 +1673,20 @@ impl StringResourceWithSecondaryStorage {
 }
 
 pub unsafe fn TestHeapSnapshotExternalString() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let mut f =
         Local_Function::Cast_Value(CompileRun(c"(function (name, value) { globalThis[name] = value; })".as_ptr()));
-    let add_global = TestHeapSnapshotExternalString_Lambda { f: &raw mut f, env: &raw mut env };
+    let add_global = TestHeapSnapshotExternalString_Lambda { f: &raw mut f, env };
     TestHeapSnapshotExternalString_Lambda::call(
         &raw const add_global,
         v8_str(TestHeapSnapshotExternalString_kPropertyName1.p() as *const i8),
@@ -1994,15 +1978,10 @@ pub unsafe fn TestHeapSnapshotConsString() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let global_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
     ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const global_template), 1);
-    let mut env = rt::room!(LocalContext);
-    LocalContext::ctor(
-        &raw mut env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        global_template,
-        Local_Value::new(),
-    );
-    let _env = rt::guard(&raw mut env);
-    let global_proxy = Context::Global(LocalContext::op_arrow(&raw mut env));
+    rt::local!(env, LocalContext);
+    LocalContext::ctor(env, std::ptr::null_mut::<ExtensionConfiguration>(), global_template, Local_Value::new());
+    let _env = rt::guard(env);
+    let global_proxy = Context::Global(LocalContext::op_arrow(env));
     let _cmp = CmpEQImpl_i32_i32(1, Object::InternalFieldCount(Local_Object::op_arrow(&raw const global_proxy)));
     rt::check!(_cmp, V8_Fatal, c"1 == global_proxy->InternalFieldCount()");
     let global = GetHiddenPrototype(isolate, global_proxy);
@@ -2081,22 +2060,22 @@ pub unsafe fn start_register_test_HeapSnapshotConsString() {
 }
 
 pub unsafe fn TestHeapSnapshotSymbol() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"a = Symbol('mySymbol');\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let a = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -2107,14 +2086,14 @@ pub unsafe fn TestHeapSnapshotSymbol() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"symbol".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(a))
         )),
         V8_Fatal,
         c"v8_str(\"symbol\")->Equals(env.local(), a->GetName()).FromJust()"
     );
     let name = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         a,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"name".as_ptr(),
@@ -2123,7 +2102,7 @@ pub unsafe fn TestHeapSnapshotSymbol() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"mySymbol".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(name))
         )),
         V8_Fatal,
@@ -2148,43 +2127,43 @@ pub unsafe fn start_register_test_HeapSnapshotSymbol() {
 }
 
 pub unsafe fn TestHeapSnapshotWeakCollection() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"k = {}; v = {}; s = 'str';\nws = new WeakSet(); ws.add(k); ws.add(v); ws[s] = s;\nwm = new WeakMap(); wm.set(k, v); wm[s] = s;\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let k = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"k".as_ptr(),
     );
     rt::check!(!k.is_null(), V8_Fatal, c"k");
     let v = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"v".as_ptr(),
     );
     rt::check!(!v.is_null(), V8_Fatal, c"v");
     let s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"s".as_ptr(),
     );
     rt::check!(!s.is_null(), V8_Fatal, c"s");
     let ws = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"ws".as_ptr(),
@@ -2195,14 +2174,14 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"WeakSet".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(ws))
         )),
         V8_Fatal,
         c"v8_str(\"WeakSet\")->Equals(env.local(), ws->GetName()).FromJust()"
     );
     let ws_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         ws,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
@@ -2223,8 +2202,8 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
         rt::check!(_cmp, V8_Fatal, c"k->GetId() != prop->GetToNode()->GetId()");
         i = i.wrapping_add(1);
     }
-    let edge_k = FindEphemeronEdge(LocalContext::isolate(&raw const env), ws_table, k);
-    let edge_v = FindEphemeronEdge(LocalContext::isolate(&raw const env), ws_table, v);
+    let edge_k = FindEphemeronEdge(LocalContext::isolate(env), ws_table, k);
+    let edge_v = FindEphemeronEdge(LocalContext::isolate(env), ws_table, v);
     rt::check!(!edge_k.is_null(), V8_Fatal, c"(edge_k) != nullptr");
     rt::check!(!edge_v.is_null(), V8_Fatal, c"(edge_v) != nullptr");
     let _cmp = CmpEQImpl_u32_u32(
@@ -2233,7 +2212,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     );
     rt::check!(_cmp, V8_Fatal, c"edge_k->GetToNode()->GetId() == edge_v->GetToNode()->GetId()");
     let ws_s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         ws,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"str".as_ptr(),
@@ -2242,7 +2221,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(s), HeapGraphNode::GetId(ws_s));
     rt::check!(_cmp, V8_Fatal, c"s->GetId() == ws_s->GetId()");
     let wm = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"wm".as_ptr(),
@@ -2253,14 +2232,14 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"WeakMap".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(wm))
         )),
         V8_Fatal,
         c"v8_str(\"WeakMap\")->Equals(env.local(), wm->GetName()).FromJust()"
     );
     let wm_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         wm,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
@@ -2286,19 +2265,16 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
                 crate::include::v8_profiler::HeapGraphEdge::GetType(prop),
             );
             rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphEdge::kInternal == prop->GetType()");
-            let mut prop_name = rt::room!(String__Utf8Value);
+            rt::local!(prop_name, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut prop_name,
-                LocalContext::isolate(&raw const env),
+                prop_name,
+                LocalContext::isolate(env),
                 crate::include::v8_profiler::HeapGraphEdge::GetName(prop),
             );
-            let _prop_name = rt::guard(&raw mut prop_name);
+            let _prop_name = rt::guard(prop_name);
             rt::check!(
-                !strstr_i8_ptr_i8_ptr_f5909(
-                    String__Utf8Value::op_deref(&raw mut prop_name),
-                    c"pair in WeakMap".as_ptr()
-                )
-                .is_null(),
+                !strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(prop_name), c"pair in WeakMap".as_ptr())
+                    .is_null(),
                 V8_Fatal,
                 c"(strstr(*prop_name, \"pair in WeakMap\")) != nullptr"
             );
@@ -2321,19 +2297,16 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
                 crate::include::v8_profiler::HeapGraphEdge::GetType(prop),
             );
             rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphEdge::kInternal == prop->GetType()");
-            let mut prop_name = rt::room!(String__Utf8Value);
+            rt::local!(prop_name, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut prop_name,
-                LocalContext::isolate(&raw const env),
+                prop_name,
+                LocalContext::isolate(env),
                 crate::include::v8_profiler::HeapGraphEdge::GetName(prop),
             );
-            let _prop_name_2 = rt::guard(&raw mut prop_name);
+            let _prop_name_2 = rt::guard(prop_name);
             rt::check!(
-                !strstr_i8_ptr_i8_ptr_f5909(
-                    String__Utf8Value::op_deref(&raw mut prop_name),
-                    c"pair in WeakMap".as_ptr()
-                )
-                .is_null(),
+                !strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(prop_name), c"pair in WeakMap".as_ptr())
+                    .is_null(),
                 V8_Fatal,
                 c"(strstr(*prop_name, \"pair in WeakMap\")) != nullptr"
             );
@@ -2344,7 +2317,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     let _cmp = CmpEQImpl_i32_i32(1, k_ephemeron_edges_to_v);
     rt::check!(_cmp, V8_Fatal, c"1 == k_ephemeron_edges_to_v");
     let wm_s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         wm,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"str".as_ptr(),
@@ -2371,43 +2344,43 @@ pub unsafe fn start_register_test_HeapSnapshotWeakCollection() {
 }
 
 pub unsafe fn TestHeapSnapshotCollection() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"k = {}; v = {}; s = 'str';\nset = new Set(); set.add(k); set.add(v); set[s] = s;\nmap = new Map(); map.set(k, v); map[s] = s;\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let k = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"k".as_ptr(),
     );
     rt::check!(!k.is_null(), V8_Fatal, c"k");
     let v = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"v".as_ptr(),
     );
     rt::check!(!v.is_null(), V8_Fatal, c"v");
     let s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"s".as_ptr(),
     );
     rt::check!(!s.is_null(), V8_Fatal, c"s");
     let set = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set".as_ptr(),
@@ -2418,14 +2391,14 @@ pub unsafe fn TestHeapSnapshotCollection() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"Set".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(set))
         )),
         V8_Fatal,
         c"v8_str(\"Set\")->Equals(env.local(), set->GetName()).FromJust()"
     );
     let set_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         set,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
@@ -2448,7 +2421,7 @@ pub unsafe fn TestHeapSnapshotCollection() {
     let _cmp = CmpEQImpl_i32_i32(2, entries);
     rt::check!(_cmp, V8_Fatal, c"2 == entries");
     let set_s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         set,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"str".as_ptr(),
@@ -2457,7 +2430,7 @@ pub unsafe fn TestHeapSnapshotCollection() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(s), HeapGraphNode::GetId(set_s));
     rt::check!(_cmp, V8_Fatal, c"s->GetId() == set_s->GetId()");
     let map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"map".as_ptr(),
@@ -2468,14 +2441,14 @@ pub unsafe fn TestHeapSnapshotCollection() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"Map".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(HeapGraphNode::GetName(map))
         )),
         V8_Fatal,
         c"v8_str(\"Map\")->Equals(env.local(), map->GetName()).FromJust()"
     );
     let map_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
@@ -2498,7 +2471,7 @@ pub unsafe fn TestHeapSnapshotCollection() {
     let _cmp = CmpEQImpl_i32_i32(2, entries);
     rt::check!(_cmp, V8_Fatal, c"2 == entries");
     let map_s = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"str".as_ptr(),
@@ -2545,9 +2518,9 @@ pub unsafe fn DeferredModuleResolveCallback_plain(p0: usize, p1: usize, p2: usiz
 }
 
 pub unsafe fn CompileModuleForSnapshot(isolate: *mut Isolate, name: *const i8, source: *const i8) -> Local_Module {
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(v8_str(name)),
         0,
         0,
@@ -2561,7 +2534,7 @@ pub unsafe fn CompileModuleForSnapshot(isolate: *mut Isolate, name: *const i8, s
     );
     let mut compiler_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         v8_str(source),
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -2616,17 +2589,17 @@ pub unsafe fn IsReachable(from: *const HeapGraphNode, to: *const HeapGraphNode, 
 
 pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_defer_import_eval, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
+    let context = LocalContext::local(env);
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     PersistentBase_Module::Reset_Module(
         deferred_module_dependency.p() as *mut PersistentBase_Module,
@@ -2645,20 +2618,20 @@ pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
     let mut snapshot = std::ptr::null::<HeapSnapshot>();
     {
         // Evaluating the deferred module while taking the snapshot would be fatal.
-        let mut no_js = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+        rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
-            &raw mut no_js,
+            no_js,
             isolate,
             Isolate_DisallowJavascriptExecutionScope::CRASH_ON_FAILURE,
         );
-        let _no_js = rt::guard(&raw mut no_js);
+        let _no_js = rt::guard(no_js);
         snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     }
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     rt::check!(
         Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
                 Local_Value::new_String_(v8_str(c"evaluated".as_ptr()))
             )
@@ -2689,7 +2662,7 @@ pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
     rt::check!(
         Value::IsTrue(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
                 Local_Value::new_String_(v8_str(c"evaluated".as_ptr()))
             )
@@ -2751,29 +2724,29 @@ pub unsafe fn start_register_test_HeapSnapshotDeferredModuleNamespace() {
 }
 
 pub unsafe fn TestHeapSnapshotMap() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function Z() { this.foo = {}; this.bar = 0; }\nz = new Z();\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let z = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"z".as_ptr(),
     );
     rt::check!(!z.is_null(), V8_Fatal, c"z");
     let map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         z,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
@@ -2781,7 +2754,7 @@ pub unsafe fn TestHeapSnapshotMap() {
     rt::check!(!map.is_null(), V8_Fatal, c"map");
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             map,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"map".as_ptr()
@@ -2792,7 +2765,7 @@ pub unsafe fn TestHeapSnapshotMap() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             map,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"prototype".as_ptr()
@@ -2802,7 +2775,7 @@ pub unsafe fn TestHeapSnapshotMap() {
         c"GetProperty(env.isolate(), map, v8::HeapGraphEdge::kInternal, \"prototype\")"
     );
     let parent_map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"back_pointer".as_ptr(),
@@ -2810,7 +2783,7 @@ pub unsafe fn TestHeapSnapshotMap() {
     rt::check!(!parent_map.is_null(), V8_Fatal, c"parent_map");
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             map,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"back_pointer".as_ptr()
@@ -2821,7 +2794,7 @@ pub unsafe fn TestHeapSnapshotMap() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             map,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"descriptors".as_ptr()
@@ -2832,7 +2805,7 @@ pub unsafe fn TestHeapSnapshotMap() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             parent_map,
             crate::include::v8_profiler::HeapGraphEdge::kWeak,
             c"transition".as_ptr()
@@ -2864,15 +2837,10 @@ pub unsafe fn TestHeapSnapshotInternalReferences() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let global_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
     ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const global_template), 2);
-    let mut env = rt::room!(LocalContext);
-    LocalContext::ctor(
-        &raw mut env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        global_template,
-        Local_Value::new(),
-    );
-    let _env = rt::guard(&raw mut env);
-    let global_proxy = Context::Global(LocalContext::op_arrow(&raw mut env));
+    rt::local!(env, LocalContext);
+    LocalContext::ctor(env, std::ptr::null_mut::<ExtensionConfiguration>(), global_template, Local_Value::new());
+    let _env = rt::guard(env);
+    let global_proxy = Context::Global(LocalContext::op_arrow(env));
     let global = GetHiddenPrototype(isolate, global_proxy);
     let _cmp = CmpEQImpl_i32_i32(2, Object::InternalFieldCount(Local_Object::op_arrow(&raw const global)));
     rt::check!(_cmp, V8_Fatal, c"2 == global->InternalFieldCount()");
@@ -2885,7 +2853,7 @@ pub unsafe fn TestHeapSnapshotInternalReferences() {
     let global_node = GetGlobalObject(snapshot, true);
     rt::check!(
         GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             global_node,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"0".as_ptr()
@@ -2896,7 +2864,7 @@ pub unsafe fn TestHeapSnapshotInternalReferences() {
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             global_node,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"1".as_ptr()
@@ -2924,36 +2892,36 @@ pub unsafe fn start_register_test_HeapSnapshotInternalReferences() {
 }
 
 pub unsafe fn TestHeapSnapshotEphemeron() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"class KeyClass{};\nclass ValueClass{};\nvar wm = new WeakMap();\nfunction foo(key) { wm.set(key, new ValueClass()); }\nvar key = new KeyClass();\nfoo(key);".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let key = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"key".as_ptr(),
     );
     rt::check!(!key.is_null(), V8_Fatal, c"key");
     let weakmap = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"wm".as_ptr(),
     );
     rt::check!(!weakmap.is_null(), V8_Fatal, c"weakmap");
     let weakmap_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         weakmap,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
@@ -2966,14 +2934,14 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
         let edge = HeapGraphNode::GetChild(key, i);
         let child = crate::include::v8_profiler::HeapGraphEdge::GetToNode(edge);
         if strcmp(c"ValueClass".as_ptr(), GetName_HeapGraphNode_ptr(child)) == 0 {
-            let mut edge_name = rt::room!(String__Utf8Value);
+            rt::local!(edge_name, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut edge_name,
+                edge_name,
                 CcTest::isolate(),
                 crate::include::v8_profiler::HeapGraphEdge::GetName(edge),
             );
-            let _edge_name = rt::guard(&raw mut edge_name);
-            rt::large!(end_of_label, stringstream);
+            let _edge_name = rt::guard(edge_name);
+            rt::local!(end_of_label, stringstream);
             stringstream::ctor(end_of_label);
             let _end_of_label = rt::guard(end_of_label);
             op_shl_char_traits_i8_i8_ptr(
@@ -3002,7 +2970,7 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
                 !{
                     rt::temp!(t_1, string);
                     !EndsWith(
-                        String__Utf8Value::op_deref(&raw mut edge_name),
+                        String__Utf8Value::op_deref(edge_name),
                         string::c_str({
                             stringstream::str__const(t_1.p(), end_of_label);
                             t_1.live()
@@ -3037,16 +3005,16 @@ pub unsafe fn start_register_test_HeapSnapshotEphemeron() {
 }
 
 pub unsafe fn TestHeapSnapshotAddressReuse() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function A() {}\nvar a = [];\nfor (var i = 0; i < 10000; ++i)\n  a[i] = new A();\n".as_ptr());
     let snapshot1 = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot1, 3), V8_Fatal, c"ValidateSnapshot(snapshot1)");
@@ -3057,7 +3025,7 @@ pub unsafe fn TestHeapSnapshotAddressReuse() {
     rt::check!(ValidateSnapshot(snapshot2, 3), V8_Fatal, c"ValidateSnapshot(snapshot2)");
     let global2 = GetGlobalObject(snapshot2, true);
     let array_node = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -3102,16 +3070,16 @@ pub unsafe fn start_register_test_HeapSnapshotAddressReuse() {
 }
 
 pub unsafe fn TestHeapEntryIdsAndArrayShift() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function AnObject() {\n    this.first = 'first';\n    this.second = 'second';\n}\nvar a = new Array();\nfor (var i = 0; i < 10; ++i)\n  a.push(new AnObject());\n".as_ptr());
     let snapshot1 = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot1, 3), V8_Fatal, c"ValidateSnapshot(snapshot1)");
@@ -3126,28 +3094,28 @@ pub unsafe fn TestHeapEntryIdsAndArrayShift() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(global1), HeapGraphNode::GetId(global2));
     rt::check!(_cmp, V8_Fatal, c"global1->GetId() == global2->GetId()");
     let a1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
     );
     rt::check!(!a1.is_null(), V8_Fatal, c"a1");
     let k1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         a1,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"elements".as_ptr(),
     );
     rt::check!(!k1.is_null(), V8_Fatal, c"k1");
     let a2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
     );
     rt::check!(!a2.is_null(), V8_Fatal, c"a2");
     let k2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         a2,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"elements".as_ptr(),
@@ -3176,16 +3144,16 @@ pub unsafe fn start_register_test_HeapEntryIdsAndArrayShift() {
 }
 
 pub unsafe fn TestHeapEntryIdsAndGC() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function A() {}\nfunction B(x) { this.x = x; }\nvar a = new A();\nvar b = new B(a);".as_ptr());
     let snapshot1 = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot1, 3), V8_Fatal, c"ValidateSnapshot(snapshot1)");
@@ -3206,14 +3174,14 @@ pub unsafe fn TestHeapEntryIdsAndGC() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(global1), HeapGraphNode::GetId(global2));
     rt::check!(_cmp, V8_Fatal, c"global1->GetId() == global2->GetId()");
     let A1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"A".as_ptr(),
     );
     rt::check!(!A1.is_null(), V8_Fatal, c"A1");
     let A2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"A".as_ptr(),
@@ -3224,14 +3192,14 @@ pub unsafe fn TestHeapEntryIdsAndGC() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(A1), HeapGraphNode::GetId(A2));
     rt::check!(_cmp, V8_Fatal, c"A1->GetId() == A2->GetId()");
     let B1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"B".as_ptr(),
     );
     rt::check!(!B1.is_null(), V8_Fatal, c"B1");
     let B2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"B".as_ptr(),
@@ -3242,14 +3210,14 @@ pub unsafe fn TestHeapEntryIdsAndGC() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(B1), HeapGraphNode::GetId(B2));
     rt::check!(_cmp, V8_Fatal, c"B1->GetId() == B2->GetId()");
     let a1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
     );
     rt::check!(!a1.is_null(), V8_Fatal, c"a1");
     let a2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -3260,14 +3228,14 @@ pub unsafe fn TestHeapEntryIdsAndGC() {
     let _cmp = CmpEQImpl_u32_u32(HeapGraphNode::GetId(a1), HeapGraphNode::GetId(a2));
     rt::check!(_cmp, V8_Fatal, c"a1->GetId() == a2->GetId()");
     let b1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
     );
     rt::check!(!b1.is_null(), V8_Fatal, c"b1");
     let b2 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global2,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"b".as_ptr(),
@@ -3297,14 +3265,14 @@ pub unsafe fn start_register_test_HeapEntryIdsAndGC() {
 
 pub unsafe fn TestHeapSnapshotJSONSerialization() {
     let isolate = CcTest::isolate();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     CompileRun(c"function A(s) { this.s = s; }\nfunction B(x) { this.x = x; }\nvar a = new A(\"String \\n\\r\\u0008\\u0081\\u0101\\u0801\\u8001\");\nvar b = new B(a);".as_ptr());
@@ -3330,11 +3298,11 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         OneByteResource::new(Vector_i8::new_i8_18446744073709551615(UniqueArray_i8::as_span(&raw const json))),
     );
     let json_string = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         json_res as *mut String__ExternalOneByteStringResource,
     ));
     let context = Context::New(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         std::ptr::null_mut::<ExtensionConfiguration>(),
         MaybeLocal_ObjectTemplate::new(),
         MaybeLocal_Value::new(),
@@ -3356,7 +3324,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         Value::IsObject(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const parsed_snapshot),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"snapshot".as_ptr()))
             )
         ))),
@@ -3367,7 +3335,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const parsed_snapshot),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"nodes".as_ptr()))
             )
         ))),
@@ -3378,7 +3346,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const parsed_snapshot),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"edges".as_ptr()))
             )
         ))),
@@ -3389,7 +3357,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const parsed_snapshot),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"locations".as_ptr()))
             )
         ))),
@@ -3400,7 +3368,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         Value::IsArray(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const parsed_snapshot),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"strings".as_ptr()))
             )
         ))),
@@ -3409,8 +3377,8 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
     );
     // Get node and edge "member" offsets.
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"parsed".as_ptr())),
         Local_Value::new_Object(parsed_snapshot),
     ));
@@ -3422,28 +3390,26 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
     //   <root> -> <native_context>.<global_object>.b.x.s
     let string_obj_pos_val = CompileRun(c"var name_offset = meta.node_fields.indexOf('name');\nvar native_context_pos = -1;\nfor (var i = 0; i < parsed.nodes.length; i += node_fields_count) {\n  var name = parsed.strings[parsed.nodes[i + name_offset]];\n  if (name && name.indexOf('system / NativeContext') === 0) {\n    native_context_pos = i;\n    break;\n  }\n}\nGetChildPosByProperty(\n  GetChildPosByProperty(\n    GetChildPosByProperty(      GetChildPosByProperty(        native_context_pos,        \"global_object\", internal_type),\n      \"b\", property_type),\n    \"x\", property_type),  \"s\", property_type)".as_ptr());
     rt::check!(!string_obj_pos_val.base.base.IsEmpty(), V8_Fatal, c"!string_obj_pos_val.IsEmpty()");
-    let string_obj_pos: i32 = rt::f64_to_i32(Number::Value(Local_Number::op_arrow(
-        &MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
-            Local_Value::op_arrow(&raw const string_obj_pos_val),
-            LocalContext::local(&raw const env),
-        )),
-    )));
+    let string_obj_pos: i32 =
+        rt::f64_to_i32(Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(
+            &mut Value::ToNumber(Local_Value::op_arrow(&raw const string_obj_pos_val), LocalContext::local(env)),
+        ))));
     let nodes_array = MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
         Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const parsed_snapshot),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"nodes".as_ptr())),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let string_index: i32 = rt::f64_to_i32(Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(
         &mut Value::ToNumber(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                 Local_Object::op_arrow(&raw const nodes_array),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 string_obj_pos.wrapping_add(1) as u32,
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ),
     ))));
     let _cmp = CmpGTImpl_i32_i32(string_index, 0);
@@ -3451,22 +3417,22 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
     let strings_array = MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
         Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&raw const parsed_snapshot),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"strings".as_ptr())),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let string = MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
         Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
             Local_Object::op_arrow(&raw const strings_array),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             string_index as u32,
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let ref_string = MaybeLocal_String_::ToLocalChecked(&mut Value::ToString(
         Local_Value::op_arrow(&CompileRun(c"\"String \\n\\r\\u0008\\u0081\\u0101\\u0801\\u8001\"".as_ptr())),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let _cmp: bool = {
         rt::temp!(t_3, String__Utf8Value);
@@ -3476,11 +3442,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
         string::ctor_0(
             t_2.p(),
             String__Utf8Value::op_deref({
-                String__Utf8Value::ctor(
-                    t_3.p(),
-                    LocalContext::isolate(&raw const env),
-                    Local_Value::new_String_(ref_string),
-                );
+                String__Utf8Value::ctor(t_3.p(), LocalContext::isolate(env), Local_Value::new_String_(ref_string));
                 t_3.live()
             }),
             rt::zeroed!(allocator_i8),
@@ -3489,11 +3451,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
             string::ctor_0(
                 t_4.p(),
                 String__Utf8Value::op_deref({
-                    String__Utf8Value::ctor(
-                        t_5.p(),
-                        LocalContext::isolate(&raw const env),
-                        Local_Value::new_String_(string),
-                    );
+                    String__Utf8Value::ctor(t_5.p(), LocalContext::isolate(env), Local_Value::new_String_(string));
                     t_5.live()
                 }),
                 rt::zeroed!(allocator_i8),
@@ -3521,16 +3479,16 @@ pub unsafe fn start_register_test_HeapSnapshotJSONSerialization() {
 }
 
 pub unsafe fn TestHeapSnapshotJSONSerializationAborting() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let mut stream = TestJSONStream::new_i32(5);
@@ -3684,18 +3642,18 @@ pub unsafe fn GetHeapStatsUpdate(ret: *mut TestStatsStream, heap_profiler: *mut 
 pub unsafe fn TestHeapSnapshotObjectsStats() {
     // Concurrent allocation and conservative stack scanning might break results.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, CcTest::heap());
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+    DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, CcTest::heap());
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, false);
@@ -3707,15 +3665,15 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
     let mut initial_id: u32 = 0;
     {
         // Single chunk of data expected in update. Initial data.
-        let mut stats_update = rt::room!(TestStatsStream);
-        GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, &raw mut initial_id);
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+        rt::local!(stats_update, TestStatsStream);
+        GetHeapStatsUpdate(stats_update, heap_profiler, &raw mut initial_id);
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-        let _cmp = CmpLTImpl_u32_u32(0, TestStatsStream::entries_size(&raw const stats_update));
+        let _cmp = CmpLTImpl_u32_u32(0, TestStatsStream::entries_size(stats_update));
         rt::check!(_cmp, V8_Fatal, c"0u < stats_update.entries_size()");
-        let _cmp = CmpEQImpl_i32_i32(0, TestStatsStream::first_interval_index(&raw const stats_update));
+        let _cmp = CmpEQImpl_i32_i32(0, TestStatsStream::first_interval_index(stats_update));
         rt::check!(_cmp, V8_Fatal, c"0 == stats_update.first_interval_index()");
     }
     // No data expected in update because nothing has happened.
@@ -3734,19 +3692,19 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         v8_str(c"string1".as_ptr());
         {
             // Single chunk of data with one new entry expected in update.
-            let mut stats_update = rt::room!(TestStatsStream);
-            GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, &raw mut additional_string_id);
+            rt::local!(stats_update, TestStatsStream);
+            GetHeapStatsUpdate(stats_update, heap_profiler, &raw mut additional_string_id);
             let _cmp = CmpLTImpl_u32_u32(same_id, additional_string_id);
             rt::check!(_cmp, V8_Fatal, c"same_id < additional_string_id");
-            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
             rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
             rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-            let _cmp = CmpLTImpl_u32_u32(0, TestStatsStream::entries_size(&raw const stats_update));
+            let _cmp = CmpLTImpl_u32_u32(0, TestStatsStream::entries_size(stats_update));
             rt::check!(_cmp, V8_Fatal, c"0u < stats_update.entries_size()");
-            let _cmp = CmpEQImpl_u32_u32(1, TestStatsStream::entries_count(&raw const stats_update));
+            let _cmp = CmpEQImpl_u32_u32(1, TestStatsStream::entries_count(stats_update));
             rt::check!(_cmp, V8_Fatal, c"1u == stats_update.entries_count()");
-            let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::first_interval_index(&raw const stats_update));
+            let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::first_interval_index(stats_update));
             rt::check!(_cmp, V8_Fatal, c"2 == stats_update.first_interval_index()");
         }
         // No data expected in update because nothing happened.
@@ -3769,66 +3727,66 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
                 v8_str(c"string4".as_ptr());
                 {
                     // Single chunk of data with three new entries expected in update.
-                    let mut stats_update = rt::room!(TestStatsStream);
-                    GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-                    let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+                    rt::local!(stats_update, TestStatsStream);
+                    GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+                    let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
                     rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-                    let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+                    let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
                     rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-                    entries_size = TestStatsStream::entries_size(&raw const stats_update);
+                    entries_size = TestStatsStream::entries_size(stats_update);
                     let _cmp = CmpLTImpl_u32_u32(0, entries_size);
                     rt::check!(_cmp, V8_Fatal, c"0u < entries_size = stats_update.entries_size()");
-                    let _cmp = CmpEQImpl_u32_u32(3, TestStatsStream::entries_count(&raw const stats_update));
+                    let _cmp = CmpEQImpl_u32_u32(3, TestStatsStream::entries_count(stats_update));
                     rt::check!(_cmp, V8_Fatal, c"3u == stats_update.entries_count()");
-                    let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(&raw const stats_update));
+                    let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(stats_update));
                     rt::check!(_cmp, V8_Fatal, c"4 == stats_update.first_interval_index()");
                 }
             }
             {
                 // Single chunk of data with two left entries expected in update.
-                let mut stats_update = rt::room!(TestStatsStream);
-                GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-                let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+                rt::local!(stats_update, TestStatsStream);
+                GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+                let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-                let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+                let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-                let _cmp = CmpGTImpl_u32_u32(entries_size, TestStatsStream::entries_size(&raw const stats_update));
+                let _cmp = CmpGTImpl_u32_u32(entries_size, TestStatsStream::entries_size(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"entries_size > stats_update.entries_size()");
-                let _cmp = CmpEQImpl_u32_u32(1, TestStatsStream::entries_count(&raw const stats_update));
+                let _cmp = CmpEQImpl_u32_u32(1, TestStatsStream::entries_count(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"1u == stats_update.entries_count()");
-                let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(&raw const stats_update));
+                let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"4 == stats_update.first_interval_index()");
             }
         }
         {
             // Single chunk of data with 0 left entries expected in update.
-            let mut stats_update = rt::room!(TestStatsStream);
-            GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+            rt::local!(stats_update, TestStatsStream);
+            GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
             rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+            let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
             rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-            let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_size(&raw const stats_update));
+            let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_size(stats_update));
             rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_size()");
-            let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_count(&raw const stats_update));
+            let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_count(stats_update));
             rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_count()");
-            let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(&raw const stats_update));
+            let _cmp = CmpEQImpl_i32_i32(4, TestStatsStream::first_interval_index(stats_update));
             rt::check!(_cmp, V8_Fatal, c"4 == stats_update.first_interval_index()");
         }
     }
     {
         // Single chunk of data with 0 left entries expected in update.
-        let mut stats_update = rt::room!(TestStatsStream);
-        GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+        rt::local!(stats_update, TestStatsStream);
+        GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-        let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_size(&raw const stats_update));
+        let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_size(stats_update));
         rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_size()");
-        let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_count(&raw const stats_update));
+        let _cmp = CmpEQImpl_u32_u32(0, TestStatsStream::entries_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_count()");
-        let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::first_interval_index(&raw const stats_update));
+        let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::first_interval_index(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2 == stats_update.first_interval_index()");
     }
     // With conservative stack scanning disabled and with direct locals, a
@@ -3843,48 +3801,48 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
     // Force array's buffer allocation.
     Maybe_bool::FromJust(&mut Object::Set(
         Local_Array::op_arrow(&PersistentBase_Array::Get(&raw const array.base, isolate)) as *mut Object,
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         2,
         Local_Value::new_Number(v8_num(7.0)),
     ));
     let mut entries_size: u32 = 0;
     {
         // Single chunk of data with 2 entries expected in update.
-        let mut stats_update = rt::room!(TestStatsStream);
-        GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+        rt::local!(stats_update, TestStatsStream);
+        GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(&raw mut stats_update));
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::updates_written(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.updates_written()");
-        entries_size = TestStatsStream::entries_size(&raw const stats_update);
+        entries_size = TestStatsStream::entries_size(stats_update);
         let _cmp = CmpLTImpl_u32_u32(0, entries_size);
         rt::check!(_cmp, V8_Fatal, c"0u < entries_size = stats_update.entries_size()");
-        let _cmp = CmpEQImpl_u32_u32(2, TestStatsStream::entries_count(&raw const stats_update));
+        let _cmp = CmpEQImpl_u32_u32(2, TestStatsStream::entries_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2u == stats_update.entries_count()");
-        let _cmp = CmpEQImpl_i32_i32(8, TestStatsStream::first_interval_index(&raw const stats_update));
+        let _cmp = CmpEQImpl_i32_i32(8, TestStatsStream::first_interval_index(stats_update));
         rt::check!(_cmp, V8_Fatal, c"8 == stats_update.first_interval_index()");
     }
     for i in 0..100i32 {
         Maybe_bool::FromJust(&mut Object::Set(
             Local_Array::op_arrow(&PersistentBase_Array::Get(&raw const array.base, isolate)) as *mut Object,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             i as u32,
             Local_Value::new_Number(v8_num(i as f64)),
         ));
     }
     {
         // Single chunk of data with 1 entry expected in update.
-        let mut stats_update = rt::room!(TestStatsStream);
-        GetHeapStatsUpdate(&raw mut stats_update, heap_profiler, std::ptr::null_mut::<u32>());
-        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(&raw const stats_update));
+        rt::local!(stats_update, TestStatsStream);
+        GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
+        let _cmp = CmpEQImpl_i32_i32(1, TestStatsStream::intervals_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
-        let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::updates_written(&raw mut stats_update));
+        let _cmp = CmpEQImpl_i32_i32(2, TestStatsStream::updates_written(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2 == stats_update.updates_written()");
-        let _cmp = CmpLTImpl_u32_u32(entries_size, TestStatsStream::entries_size(&raw const stats_update));
+        let _cmp = CmpLTImpl_u32_u32(entries_size, TestStatsStream::entries_size(stats_update));
         rt::check!(_cmp, V8_Fatal, c"entries_size < stats_update.entries_size()");
-        let _cmp = CmpEQImpl_u32_u32(2, TestStatsStream::entries_count(&raw const stats_update));
+        let _cmp = CmpEQImpl_u32_u32(2, TestStatsStream::entries_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2u == stats_update.entries_count()");
-        let _cmp = CmpEQImpl_i32_i32(8, TestStatsStream::first_interval_index(&raw const stats_update));
+        let _cmp = CmpEQImpl_i32_i32(8, TestStatsStream::first_interval_index(stats_update));
         rt::check!(_cmp, V8_Fatal, c"8 == stats_update.first_interval_index()");
     }
     HeapProfiler::StopTrackingHeapObjects(heap_profiler);
@@ -3907,24 +3865,24 @@ pub unsafe fn start_register_test_HeapSnapshotObjectsStats() {
 }
 
 pub unsafe fn TestHeapObjectIds() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let kLength: i32 = 10;
     let mut objects: [Local_Object; 10] = {
-        rt::large!(v_1, [Local_Object; 10]);
+        rt::local!(v_1, [Local_Object; 10]);
         rt::construct_array(v_1 as *mut Local_Object, 10usize, |e_2| *e_2 = Local_Object::new());
         *v_1
     };
-    rt::large!(ids, [u32; 10]);
+    rt::local!(ids, [u32; 10]);
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, false);
     for i in 0..kLength {
         *(&raw mut objects as *mut Local_Object).offset(i as isize) = Object::New(isolate);
@@ -3956,7 +3914,7 @@ pub unsafe fn TestHeapObjectIds() {
         rt::check!(
             Maybe_bool::FromJust(&mut Value::Equals(
                 Local_Object::op_arrow((&raw mut objects as *mut Local_Object).offset(i as isize)) as *const Value,
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 obj
             )),
             V8_Fatal,
@@ -4019,16 +3977,16 @@ pub unsafe fn CheckChildrenIds(snapshot: *const HeapSnapshot, node: *const HeapG
 }
 
 pub unsafe fn TestHeapSnapshotGetNodeById() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let root = HeapSnapshot::GetRoot(snapshot);
@@ -4057,30 +4015,30 @@ pub unsafe fn start_register_test_HeapSnapshotGetNodeById() {
 }
 
 pub unsafe fn TestHeapSnapshotGetSnapshotObjectId() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"globalObject = {};\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let global_object = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"globalObject".as_ptr(),
     );
     rt::check!(!global_object.is_null(), V8_Fatal, c"global_object");
     let globalObjectHandle = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"globalObject".as_ptr())),
     ));
     rt::check!(!globalObjectHandle.base.base.IsEmpty(), V8_Fatal, c"!globalObjectHandle.IsEmpty()");
@@ -4113,16 +4071,16 @@ pub unsafe fn start_register_test_HeapSnapshotGetSnapshotObjectId() {
 }
 
 pub unsafe fn TestHeapSnapshotUnknownSnapshotObjectId() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"globalObject = {};\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -4217,16 +4175,16 @@ impl TestActivityControl {
 }
 
 pub unsafe fn TestTakeHeapSnapshotAborting() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let snapshots_count = HeapProfiler::GetSnapshotCount(heap_profiler);
     let mut aborting_control = TestActivityControl::new(1);
     let no_snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
@@ -4280,16 +4238,16 @@ pub unsafe fn start_register_test_TakeHeapSnapshotAborting() {
 }
 
 pub unsafe fn TestTakeHeapSnapshotReportFinishOnce() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let mut control = TestActivityControl::new(-1);
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
         heap_profiler,
@@ -4533,9 +4491,9 @@ impl EmbedderGraphBuilder {
         let wrapper = Local_Value::New_PersistentBase_Value_ref((*this).isolate_, value as *const PersistentBase_Value);
         if class_id == 1 {
             if Value::IsString(Local_Value::op_arrow(&raw const wrapper)) {
-                let mut utf8 = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut utf8, CcTest::isolate(), wrapper);
-                let _utf8 = rt::guard(&raw mut utf8);
+                rt::local!(utf8, String__Utf8Value);
+                String__Utf8Value::ctor(utf8, CcTest::isolate(), wrapper);
+                let _utf8 = rt::guard(utf8);
                 let node: *mut EmbedderGraph_Node = EmbedderGraphImpl::V8Node_Local_Value_ref(
                     (*this).graph_ as *mut EmbedderGraphImpl,
                     &raw const wrapper,
@@ -4556,9 +4514,9 @@ impl EmbedderGraphBuilder {
             }
         } else if class_id == 2 {
             if Value::IsString(Local_Value::op_arrow(&raw const wrapper)) {
-                let mut utf8 = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut utf8, CcTest::isolate(), wrapper);
-                let _utf8_2 = rt::guard(&raw mut utf8);
+                rt::local!(utf8, String__Utf8Value);
+                String__Utf8Value::ctor(utf8, CcTest::isolate(), wrapper);
+                let _utf8_2 = rt::guard(utf8);
                 let node: *mut EmbedderGraph_Node = EmbedderGraphImpl::V8Node_Local_Value_ref(
                     (*this).graph_ as *mut EmbedderGraphImpl,
                     &raw const wrapper,
@@ -4599,15 +4557,15 @@ pub unsafe fn GetNode(
 }
 
 pub unsafe fn TestHeapSnapshotRetainedObjectInfo() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     HeapProfiler::AddBuildEmbedderGraphCallback(
@@ -4920,15 +4878,15 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId {
 }
 
 pub unsafe fn TestNativeSnapshotObjectId() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let mut wrapper = Persistent_String_::new_String_(isolate, v8_str(c"wrapper".as_ptr()));
@@ -4990,22 +4948,22 @@ pub unsafe fn start_register_test_NativeSnapshotObjectId() {
 
 pub unsafe fn TestNativeSnapshotObjectIdMoving() {
     // Required to allow moving specific objects.
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, *CcTest_isolate_.p() as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, *CcTest_isolate_.p() as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _manual_evacuation_candidate_selection_scope =
-        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+        rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
     // Concurrent allocation writes page flags in a racy way.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
@@ -5075,15 +5033,15 @@ pub unsafe fn start_register_test_NativeSnapshotObjectIdMoving() {
 }
 
 pub unsafe fn TestNativeSnapshotObjectIdReplaced() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let mut wrapper = Persistent_String_::new_String_(isolate, v8_str(c"wrapper".as_ptr()));
@@ -5185,15 +5143,15 @@ pub unsafe fn start_register_test_NativeSnapshotObjectIdReplaced() {
 }
 
 pub unsafe fn TestNativeSnapshotObjectIdUnmerged() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let mut wrapper = Persistent_String_::new_String_(isolate, v8_str(c"wrapper".as_ptr()));
@@ -5278,16 +5236,16 @@ pub unsafe fn start_register_test_NativeSnapshotObjectIdUnmerged() {
 }
 
 pub unsafe fn TestDeleteAllHeapSnapshots() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let _cmp = CmpEQImpl_i32_i32(0, HeapProfiler::GetSnapshotCount(heap_profiler));
     rt::check!(_cmp, V8_Fatal, c"0 == heap_profiler->GetSnapshotCount()");
     HeapProfiler::DeleteAllHeapSnapshots(heap_profiler);
@@ -5347,16 +5305,16 @@ pub unsafe fn FindHeapSnapshot(profiler: *mut HeapProfiler, snapshot: *const Hea
 }
 
 pub unsafe fn TestDeleteHeapSnapshot() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let _cmp = CmpEQImpl_i32_i32(0, HeapProfiler::GetSnapshotCount(heap_profiler));
     rt::check!(_cmp, V8_Fatal, c"0 == heap_profiler->GetSnapshotCount()");
     let s1 = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
@@ -5453,16 +5411,16 @@ impl ContextNameResolver {
 }
 
 pub unsafe fn TestContextNameSimple() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"document = { URL:\"abcdefgh\" };".as_ptr());
     let mut name_resolver = ContextNameResolver::new();
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
@@ -5506,7 +5464,7 @@ pub unsafe fn TestContextNameSimple() {
         c"std::string(\"Object [JSGlobalObject] / Native context name\") == std::string(GetName(global))"
     );
     let global_proxy = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"global_proxy".as_ptr(),
@@ -5565,16 +5523,16 @@ pub unsafe fn TestContextName() {
         v8_str(c"MyGlobal".as_ptr()),
     );
     let global_template = ObjectTemplate::New(isolate, global_constructor);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor_Isolate_ptr(
-        &raw mut env,
+        env,
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         global_template,
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"document = { URL:\"abcdefgh\" };".as_ptr());
     let mut name_resolver = ContextNameResolver::new();
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
@@ -5618,7 +5576,7 @@ pub unsafe fn TestContextName() {
         c"std::string(\"MyGlobal [JSGlobalObject] / Native context name\") == std::string(GetName(global))"
     );
     let global_proxy = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"global_proxy".as_ptr(),
@@ -5677,18 +5635,18 @@ pub unsafe fn TestContextNameDetached() {
         v8_str(c"MyGlobal".as_ptr()),
     );
     let global_template = ObjectTemplate::New(isolate, global_constructor);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor_Isolate_ptr(
-        &raw mut env,
+        env,
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         global_template,
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"document = { URL:\"abcdefgh\" };".as_ptr());
-    Context::DetachGlobal(LocalContext::op_arrow(&raw mut env));
+    Context::DetachGlobal(LocalContext::op_arrow(env));
     let mut name_resolver = ContextNameResolver::new();
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
         heap_profiler,
@@ -5731,7 +5689,7 @@ pub unsafe fn TestContextNameDetached() {
         c"std::string(\"MyGlobal [JSGlobalObject] / Native context name\") == std::string(GetName(global))"
     );
     let global_proxy = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"global_proxy".as_ptr(),
@@ -5770,22 +5728,22 @@ pub unsafe fn start_register_test_ContextNameDetached() {
 }
 
 pub unsafe fn TestGlobalObjectFields() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"obj = {};".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let global_proxy = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"global_proxy".as_ptr(),
@@ -5810,16 +5768,16 @@ pub unsafe fn start_register_test_GlobalObjectFields() {
 }
 
 pub unsafe fn TestNoHandleLeaks() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"document = { URL:\"abcdefgh\" };".as_ptr());
     let isolate = CcTest::i_isolate();
     let count_before = crate::src::handles::handles::HandleScope::NumberOfHandles(isolate);
@@ -5846,16 +5804,16 @@ pub unsafe fn start_register_test_NoHandleLeaks() {
 }
 
 pub unsafe fn TestNodesIteration() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
@@ -5889,16 +5847,16 @@ pub unsafe fn start_register_test_NodesIteration() {
 }
 
 pub unsafe fn TestGetHeapValueForNode() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"a = { s_prop: 'value', n_prop: 'value2' };".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -5911,17 +5869,14 @@ pub unsafe fn TestGetHeapValueForNode() {
         V8_Fatal,
         c"heap_profiler->FindObjectById(global->GetId())->IsObject()"
     );
-    let js_global = GetHiddenPrototype(
-        LocalContext::isolate(&raw const env),
-        Context::Global(LocalContext::op_arrow(&raw mut env)),
-    );
+    let js_global = GetHiddenPrototype(LocalContext::isolate(env), Context::Global(LocalContext::op_arrow(env)));
     let _cmp = CmpEQImpl_Local_Object_ref_Local_Value_ref(
         &raw const js_global,
         &HeapProfiler::FindObjectById(heap_profiler, HeapGraphNode::GetId(global)),
     );
     rt::check!(_cmp, V8_Fatal, c"js_global == heap_profiler->FindObjectById(global->GetId())");
     let obj = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
@@ -5933,7 +5888,7 @@ pub unsafe fn TestGetHeapValueForNode() {
     );
     let js_obj: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"a".as_ptr())),
     ))
     .As_Object();
@@ -5943,14 +5898,14 @@ pub unsafe fn TestGetHeapValueForNode() {
     );
     rt::check!(_cmp, V8_Fatal, c"js_obj == heap_profiler->FindObjectById(obj->GetId())");
     let s_prop = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"s_prop".as_ptr(),
     );
     let js_s_prop: Local_String_ = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_obj),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"s_prop".as_ptr())),
     ))
     .As_String_();
@@ -5960,14 +5915,14 @@ pub unsafe fn TestGetHeapValueForNode() {
     );
     rt::check!(_cmp, V8_Fatal, c"js_s_prop == heap_profiler->FindObjectById(s_prop->GetId())");
     let n_prop = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"n_prop".as_ptr(),
     );
     let js_n_prop: Local_String_ = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_obj),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"n_prop".as_ptr())),
     ))
     .As_String_();
@@ -5995,16 +5950,16 @@ pub unsafe fn start_register_test_GetHeapValueForNode() {
 }
 
 pub unsafe fn TestGetHeapValueForDeletedObject() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // It is impossible to delete a global property, so we are about to delete a
     // property of the "a" object. Also, the "p" object can't be an empty one
     // because the empty object is static and isn't actually deleted.
@@ -6013,13 +5968,13 @@ pub unsafe fn TestGetHeapValueForDeletedObject() {
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let obj = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"a".as_ptr(),
     );
     let prop = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"p".as_ptr(),
@@ -6027,7 +5982,7 @@ pub unsafe fn TestGetHeapValueForDeletedObject() {
     {
         // Perform the check inside a nested local scope to avoid creating a
         // reference to the object we are deleting.
-        let _inner_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _inner_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         rt::check!(
             Value::IsObject(Local_Value::op_arrow(&HeapProfiler::FindObjectById(
                 heap_profiler,
@@ -6042,11 +5997,11 @@ pub unsafe fn TestGetHeapValueForDeletedObject() {
         // Exclude the stack during object finding, so that conservative stack
         // scanning may not accidentally mark the object as reachable.
         let heap = crate::src::execution::isolate::Isolate::heap(
-            LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate
+            LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         rt::check!(
             HeapProfiler::FindObjectById(heap_profiler, HeapGraphNode::GetId(prop)).base.base.IsEmpty(),
             V8_Fatal,
@@ -6082,24 +6037,21 @@ pub unsafe fn StringCmp(ref_: *const i8, act: Tagged_String_) -> i32 {
 }
 
 pub unsafe fn TestGetConstructor() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let i_isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let i_isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     CompileRun(c"function Constructor1() {};\nvar obj1 = new Constructor1();\nvar Constructor2 = function() {};\nvar obj2 = new Constructor2();\nvar obj3 = {};\nobj3.__proto__ = { constructor: function Constructor3() {} };\nvar obj4 = {};\n// Slow properties\nfor (var i=0; i<2000; ++i) obj4[\"p\" + i] = i;\nobj4.__proto__ = { constructor: function Constructor4() {} };\nvar obj5 = {};\nvar obj6 = {};\nobj6.constructor = 6;".as_ptr());
-    let js_global = GetHiddenPrototype(
-        LocalContext::isolate(&raw const env),
-        Context::Global(LocalContext::op_arrow(&raw mut env)),
-    );
+    let js_global = GetHiddenPrototype(LocalContext::isolate(env), Context::Global(LocalContext::op_arrow(env)));
     let obj1: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj1".as_ptr())),
     ))
     .As_Object();
@@ -6114,7 +6066,7 @@ pub unsafe fn TestGetConstructor() {
     );
     let obj2: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj2".as_ptr())),
     ))
     .As_Object();
@@ -6129,7 +6081,7 @@ pub unsafe fn TestGetConstructor() {
     );
     let obj3: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj3".as_ptr())),
     ))
     .As_Object();
@@ -6144,7 +6096,7 @@ pub unsafe fn TestGetConstructor() {
     );
     let obj4: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj4".as_ptr())),
     ))
     .As_Object();
@@ -6159,7 +6111,7 @@ pub unsafe fn TestGetConstructor() {
     );
     let obj5: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj5".as_ptr())),
     ))
     .As_Object();
@@ -6174,7 +6126,7 @@ pub unsafe fn TestGetConstructor() {
     );
     let obj6: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj6".as_ptr())),
     ))
     .As_Object();
@@ -6206,24 +6158,21 @@ pub unsafe fn start_register_test_GetConstructor() {
 }
 
 pub unsafe fn TestGetConstructorName() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let i_isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let i_isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     CompileRun(c"function Constructor1() {};\nvar obj1 = new Constructor1();\nvar Constructor2 = function() {};\nvar obj2 = new Constructor2();\nvar obj3 = {};\nobj3.__proto__ = { constructor: function Constructor3() {} };\nvar obj4 = {};\n// Slow properties\nfor (var i=0; i<2000; ++i) obj4[\"p\" + i] = i;\nobj4.__proto__ = { constructor: function Constructor4() {} };\nvar obj5 = {};\nvar obj6 = {};\nobj6.constructor = 6;".as_ptr());
-    let js_global = GetHiddenPrototype(
-        LocalContext::isolate(&raw const env),
-        Context::Global(LocalContext::op_arrow(&raw mut env)),
-    );
+    let js_global = GetHiddenPrototype(LocalContext::isolate(env), Context::Global(LocalContext::op_arrow(env)));
     let obj1: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj1".as_ptr())),
     ))
     .As_Object();
@@ -6242,7 +6191,7 @@ pub unsafe fn TestGetConstructorName() {
     );
     let obj2: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj2".as_ptr())),
     ))
     .As_Object();
@@ -6261,7 +6210,7 @@ pub unsafe fn TestGetConstructorName() {
     );
     let obj3: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj3".as_ptr())),
     ))
     .As_Object();
@@ -6280,7 +6229,7 @@ pub unsafe fn TestGetConstructorName() {
     );
     let obj4: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj4".as_ptr())),
     ))
     .As_Object();
@@ -6299,7 +6248,7 @@ pub unsafe fn TestGetConstructorName() {
     );
     let obj5: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj5".as_ptr())),
     ))
     .As_Object();
@@ -6318,7 +6267,7 @@ pub unsafe fn TestGetConstructorName() {
     );
     let obj6: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&raw const js_global),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj6".as_ptr())),
     ))
     .As_Object();
@@ -6354,51 +6303,51 @@ pub unsafe fn start_register_test_GetConstructorName() {
 }
 
 pub unsafe fn TestFastCaseAccessors() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"var obj1 = {};\nobj1.__defineGetter__('propWithGetter', function Y() {\n  return 42;\n});\nobj1.__defineSetter__('propWithSetter', function Z(value) {\n  return this.value_ = value;\n});\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let obj1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"obj1".as_ptr(),
     );
     rt::check!(!obj1.is_null(), V8_Fatal, c"obj1");
     let mut func: *const HeapGraphNode = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"get propWithGetter".as_ptr(),
     );
     rt::check!(!func.is_null(), V8_Fatal, c"func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set propWithGetter".as_ptr(),
     );
     rt::check!(func.is_null(), V8_Fatal, c"!func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set propWithSetter".as_ptr(),
     );
     rt::check!(!func.is_null(), V8_Fatal, c"func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"get propWithSetter".as_ptr(),
@@ -6423,26 +6372,23 @@ pub unsafe fn start_register_test_FastCaseAccessors() {
 }
 
 pub unsafe fn TestFastCaseRedefinedAccessors() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"var obj1 = {};\nObject.defineProperty(obj1, 'prop', {   get: function() { return 42; },\n  set: function(value) { return this.prop_ = value; },\n  configurable: true,\n  enumerable: true,\n});\nObject.defineProperty(obj1, 'prop', {   get: function() { return 153; },\n  set: function(value) { return this.prop_ = value; },\n  configurable: true,\n  enumerable: true,\n});\n".as_ptr());
-    let js_global = GetHiddenPrototype(
-        LocalContext::isolate(&raw const env),
-        Context::Global(LocalContext::op_arrow(&raw mut env)),
-    );
+    let js_global = GetHiddenPrototype(LocalContext::isolate(env), Context::Global(LocalContext::op_arrow(env)));
     let js_obj1 = Utils::OpenHandle_Object_ptr(
         Local_Object::op_deref(
             &MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const js_global),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"obj1".as_ptr())),
             ))
             .As_Object(),
@@ -6454,21 +6400,21 @@ pub unsafe fn TestFastCaseRedefinedAccessors() {
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let obj1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"obj1".as_ptr(),
     );
     rt::check!(!obj1.is_null(), V8_Fatal, c"obj1");
     let mut func: *const HeapGraphNode = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"get prop".as_ptr(),
     );
     rt::check!(!func.is_null(), V8_Fatal, c"func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set prop".as_ptr(),
@@ -6493,51 +6439,51 @@ pub unsafe fn start_register_test_FastCaseRedefinedAccessors() {
 }
 
 pub unsafe fn TestSlowCaseAccessors() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"var obj1 = {};\nfor (var i = 0; i < 100; ++i) obj1['z' + i] = {};obj1.__defineGetter__('propWithGetter', function Y() {\n  return 42;\n});\nobj1.__defineSetter__('propWithSetter', function Z(value) {\n  return this.value_ = value;\n});\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let obj1 = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"obj1".as_ptr(),
     );
     rt::check!(!obj1.is_null(), V8_Fatal, c"obj1");
     let mut func: *const HeapGraphNode = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"get propWithGetter".as_ptr(),
     );
     rt::check!(!func.is_null(), V8_Fatal, c"func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set propWithGetter".as_ptr(),
     );
     rt::check!(func.is_null(), V8_Fatal, c"!func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"set propWithSetter".as_ptr(),
     );
     rt::check!(!func.is_null(), V8_Fatal, c"func");
     func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj1,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"get propWithSetter".as_ptr(),
@@ -6563,14 +6509,14 @@ pub unsafe fn start_register_test_SlowCaseAccessors() {
 
 pub unsafe fn TestHiddenPropertiesFastCase() {
     let isolate = CcTest::isolate();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     CompileRun(c"function C(x) { this.a = this; this.b = x; }\nc = new C(2012);\n".as_ptr());
@@ -6583,8 +6529,8 @@ pub unsafe fn TestHiddenPropertiesFastCase() {
         GetProperty(isolate, c, crate::include::v8_profiler::HeapGraphEdge::kProperty, c"<symbol key>".as_ptr());
     rt::check!(hidden_props.is_null(), V8_Fatal, c"!hidden_props");
     let cHandle = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"c".as_ptr())),
     ));
     rt::check!(
@@ -6595,10 +6541,10 @@ pub unsafe fn TestHiddenPropertiesFastCase() {
     Maybe_bool::FromJust(&mut Object::SetPrivate(
         Local_Object::op_arrow(&MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
             Local_Value::op_arrow(&raw const cHandle),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
-        Private::ForApi(LocalContext::isolate(&raw const env), v8_str(c"key".as_ptr())),
+        LocalContext::local(env),
+        Private::ForApi(LocalContext::isolate(env), v8_str(c"key".as_ptr())),
         Local_Value::new_String_(v8_str(c"val".as_ptr())),
     ));
     snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
@@ -6629,14 +6575,14 @@ pub unsafe fn start_register_test_HiddenPropertiesFastCase() {
 
 pub unsafe fn TestSymbolsAndPrivateClassFields() {
     let isolate = CcTest::isolate();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     CompileRun(c"class C { #private = this; [Symbol('MySymbol')] = this; };\nc = new C;\n".as_ptr());
@@ -6670,43 +6616,43 @@ pub unsafe fn start_register_test_SymbolsAndPrivateClassFields() {
 }
 
 pub unsafe fn TestAccessorInfo() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function foo(x) { }\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let foo = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"foo".as_ptr(),
     );
     rt::check!(!foo.is_null(), V8_Fatal, c"foo");
     let map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         foo,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
     );
     rt::check!(!map.is_null(), V8_Fatal, c"map");
     let descriptors = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"descriptors".as_ptr(),
     );
     rt::check!(!descriptors.is_null(), V8_Fatal, c"descriptors");
     let length_name = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         descriptors,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"0".as_ptr(),
@@ -6721,7 +6667,7 @@ pub unsafe fn TestAccessorInfo() {
                 String__Utf8Value::op_deref({
                     String__Utf8Value::ctor(
                         t_1.p(),
-                        LocalContext::isolate(&raw const env),
+                        LocalContext::isolate(env),
                         Local_Value::new_String_(HeapGraphNode::GetName(length_name)),
                     );
                     t_1.live()
@@ -6735,7 +6681,7 @@ pub unsafe fn TestAccessorInfo() {
         c"0 == strcmp(\"length\", *v8::String::Utf8Value(env.isolate(), length_name->GetName()))"
     );
     let length_accessor = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         descriptors,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"2".as_ptr(),
@@ -6750,7 +6696,7 @@ pub unsafe fn TestAccessorInfo() {
                 String__Utf8Value::op_deref({
                     String__Utf8Value::ctor(
                         t_2.p(),
-                        LocalContext::isolate(&raw const env),
+                        LocalContext::isolate(env),
                         Local_Value::new_String_(HeapGraphNode::GetName(length_accessor)),
                     );
                     t_2.live()
@@ -6764,7 +6710,7 @@ pub unsafe fn TestAccessorInfo() {
         c"0 == strcmp(\"system / AccessorInfo\", *v8::String::Utf8Value(env.isolate(), length_accessor->GetName()))"
     );
     let name = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         length_accessor,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"name".as_ptr(),
@@ -6790,14 +6736,14 @@ pub unsafe fn start_register_test_AccessorInfo() {
 
 pub unsafe fn TestJSGeneratorObject() {
     let isolate = CcTest::isolate();
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     CompileRun(c"function* foo() { yield 1; }\ng = foo();\n".as_ptr());
@@ -6807,35 +6753,35 @@ pub unsafe fn TestJSGeneratorObject() {
     let g = GetProperty(isolate, global, crate::include::v8_profiler::HeapGraphEdge::kProperty, c"g".as_ptr());
     rt::check!(!g.is_null(), V8_Fatal, c"g");
     let function = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         g,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"function".as_ptr(),
     );
     rt::check!(!function.is_null(), V8_Fatal, c"function");
     let context = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         g,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"context".as_ptr(),
     );
     rt::check!(!context.is_null(), V8_Fatal, c"context");
     let receiver = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         g,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"receiver".as_ptr(),
     );
     rt::check!(!receiver.is_null(), V8_Fatal, c"receiver");
     let parameters_and_registers = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         g,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"parameters_and_registers".as_ptr(),
     );
     rt::check!(!parameters_and_registers.is_null(), V8_Fatal, c"parameters_and_registers");
     let continuation = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         g,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"continuation".as_ptr(),
@@ -6886,22 +6832,22 @@ pub unsafe fn HasWeakGlobalHandle() -> bool {
 }
 
 pub unsafe fn TestWeakGlobalHandle() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     rt::check!(!HasWeakGlobalHandle(), V8_Fatal, c"!HasWeakGlobalHandle()");
     let mut handle = Global_Object::new();
     let _handle = rt::guard(&raw mut handle);
     PersistentBase_Object::Reset_Object(
         &raw mut handle.base,
-        LocalContext::isolate(&raw const env),
-        &Object::New(LocalContext::isolate(&raw const env)),
+        LocalContext::isolate(env),
+        &Object::New(LocalContext::isolate(env)),
     );
     PersistentBase_Object::SetWeak(&raw mut handle.base);
     rt::check!(HasWeakGlobalHandle(), V8_Fatal, c"HasWeakGlobalHandle()");
@@ -6924,30 +6870,30 @@ pub unsafe fn start_register_test_WeakGlobalHandle() {
 }
 
 pub unsafe fn TestSfiAndJsFunctionWeakRefs() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"fun = (function (x) { return function () { return x + 1; } })(1);".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let fun = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"fun".as_ptr(),
     );
     rt::check!(!HasWeakEdge(fun), V8_Fatal, c"!HasWeakEdge(fun)");
     let shared = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         fun,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"shared".as_ptr(),
@@ -6972,16 +6918,16 @@ pub unsafe fn start_register_test_SfiAndJsFunctionWeakRefs() {
 }
 
 pub unsafe fn TestAllStrongGcRootsHaveNames() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"foo = {};".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -6998,14 +6944,14 @@ pub unsafe fn TestAllStrongGcRootsHaveNames() {
                 crate::include::v8_profiler::HeapGraphEdge::GetType(edge),
             );
             rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphEdge::kInternal == edge->GetType()");
-            let mut name = rt::room!(String__Utf8Value);
+            rt::local!(name, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut name,
-                LocalContext::isolate(&raw const env),
+                name,
+                LocalContext::isolate(env),
                 crate::include::v8_profiler::HeapGraphEdge::GetName(edge),
             );
-            let _name = rt::guard(&raw mut name);
-            rt::check!(isalpha(*String__Utf8Value::op_deref(&raw mut name) as i32) != 0, V8_Fatal, c"isalpha(**name)");
+            let _name = rt::guard(name);
+            rt::check!(isalpha(*String__Utf8Value::op_deref(name) as i32) != 0, V8_Fatal, c"isalpha(**name)");
         }
         i = i.wrapping_add(1);
     }
@@ -7028,36 +6974,36 @@ pub unsafe fn start_register_test_AllStrongGcRootsHaveNames() {
 }
 
 pub unsafe fn TestNoRefsToNonEssentialEntries() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"global_object = {};\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let global_object = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"global_object".as_ptr(),
     );
     rt::check!(!global_object.is_null(), V8_Fatal, c"global_object");
     let properties = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global_object,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"properties".as_ptr(),
     );
     rt::check!(properties.is_null(), V8_Fatal, c"!properties");
     let elements = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global_object,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"elements".as_ptr(),
@@ -7082,43 +7028,43 @@ pub unsafe fn start_register_test_NoRefsToNonEssentialEntries() {
 }
 
 pub unsafe fn TestMapHasDescriptorsAndTransitions() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"obj = { a: 10 };\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let global_object = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"obj".as_ptr(),
     );
     rt::check!(!global_object.is_null(), V8_Fatal, c"global_object");
     let map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global_object,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
     );
     rt::check!(!map.is_null(), V8_Fatal, c"map");
     let own_descriptors = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"descriptors".as_ptr(),
     );
     rt::check!(!own_descriptors.is_null(), V8_Fatal, c"own_descriptors");
     let own_transitions = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"transitions".as_ptr(),
@@ -7143,16 +7089,16 @@ pub unsafe fn start_register_test_MapHasDescriptorsAndTransitions() {
 }
 
 pub unsafe fn TestManyLocalsInSharedContext() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let num_objects: i32 = 6000;
     CompileRun(c"var n = 6000;var result = [];result.push('(function outer() {');for (var i = 0; i < n; i++) {    var f = 'function f_' + i + '() { ';    if (i > 0)        f += 'f_' + (i - 1) + '();';    f += ' }';    result.push(f);}result.push('return f_' + (n - 1) + ';');result.push('})()');var ok = eval(result.join('\\n'));".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
@@ -7160,14 +7106,14 @@ pub unsafe fn TestManyLocalsInSharedContext() {
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let ok_object = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"ok".as_ptr(),
     );
     rt::check!(!ok_object.is_null(), V8_Fatal, c"ok_object");
     let context_object = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         ok_object,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"context".as_ptr(),
@@ -7189,10 +7135,10 @@ pub unsafe fn TestManyLocalsInSharedContext() {
     let mut i: i32 = 0;
     while i < num_objects.wrapping_sub(1) {
         {
-            rt::large!(var_name, array_i8_100);
+            rt::local!(var_name, array_i8_100);
             SNPrintF(span_i8::new_i8_100(var_name), c"f_%d".as_ptr(), rt::va!(i));
             let f_object = GetProperty(
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 context_object,
                 crate::include::v8_profiler::HeapGraphEdge::kContextVariable,
                 array_i8_100::data(var_name),
@@ -7221,15 +7167,15 @@ pub unsafe fn start_register_test_ManyLocalsInSharedContext() {
 
 pub unsafe fn TestAllocationSitesAreVisible() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     CompileRun(c"fun = function () { var a = [3, 2, 1]; return a; }\nfun();".as_ptr());
@@ -7238,21 +7184,21 @@ pub unsafe fn TestAllocationSitesAreVisible() {
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"global");
     let fun_code = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"fun".as_ptr(),
     );
     rt::check!(!fun_code.is_null(), V8_Fatal, c"fun_code");
     let feedback_cell = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         fun_code,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"feedback_cell".as_ptr(),
     );
     rt::check!(!feedback_cell.is_null(), V8_Fatal, c"feedback_cell");
     let vector = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         feedback_cell,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"value".as_ptr(),
@@ -7265,25 +7211,24 @@ pub unsafe fn TestAllocationSitesAreVisible() {
     // found in AllocationSite.transition_info.
     let prop = HeapGraphNode::GetChild(vector, 4);
     let allocation_site = crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
-    let mut name = rt::room!(String__Utf8Value);
+    rt::local!(name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut name,
-        LocalContext::isolate(&raw const env),
+        name,
+        LocalContext::isolate(env),
         Local_Value::new_String_(HeapGraphNode::GetName(allocation_site)),
     );
-    let _name = rt::guard(&raw mut name);
-    let _cmp =
-        CmpEQImpl_i32_i32(0, strcmp(c"system / AllocationSite".as_ptr(), String__Utf8Value::op_deref(&raw mut name)));
+    let _name = rt::guard(name);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"system / AllocationSite".as_ptr(), String__Utf8Value::op_deref(name)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"system / AllocationSite\", *name)");
     let transition_info = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         allocation_site,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"transition_info".as_ptr(),
     );
     rt::check!(!transition_info.is_null(), V8_Fatal, c"transition_info");
     let elements = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         transition_info,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"elements".as_ptr(),
@@ -7301,9 +7246,9 @@ pub unsafe fn TestAllocationSitesAreVisible() {
     let array = Local_Array::Cast_Value(array_val);
     let _cmp = CmpEQImpl_u32_u32(3, Array::Length(Local_Array::op_arrow(&raw const array)));
     rt::check!(_cmp, V8_Fatal, c"3u == array->Length()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 3)) as *const Value, LocalContext::local(&raw const env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(&raw const env), Local_Value::new_Integer(Integer::New(isolate, 0)))))), V8_Fatal, c"v8::Integer::New(isolate, 3) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 2)) as *const Value, LocalContext::local(&raw const env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(&raw const env), Local_Value::new_Integer(Integer::New(isolate, 1)))))), V8_Fatal, c"v8::Integer::New(isolate, 2) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 1)) as *const Value, LocalContext::local(&raw const env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(&raw const env), Local_Value::new_Integer(Integer::New(isolate, 2)))))), V8_Fatal, c"v8::Integer::New(isolate, 1) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 3)) as *const Value, LocalContext::local(env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(env), Local_Value::new_Integer(Integer::New(isolate, 0)))))), V8_Fatal, c"v8::Integer::New(isolate, 3) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 2)) as *const Value, LocalContext::local(env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(env), Local_Value::new_Integer(Integer::New(isolate, 1)))))), V8_Fatal, c"v8::Integer::New(isolate, 2) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Integer::op_arrow(&Integer::New(isolate, 1)) as *const Value, LocalContext::local(env), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const array) as *mut Object, LocalContext::local(env), Local_Value::new_Integer(Integer::New(isolate, 2)))))), V8_Fatal, c"v8::Integer::New(isolate, 1) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
 }
 
 pub static register_test_AllocationSitesAreVisible: rt::Global<CcTest> = rt::Global::zeroed();
@@ -7323,29 +7268,29 @@ pub unsafe fn start_register_test_AllocationSitesAreVisible() {
 }
 
 pub unsafe fn TestJSFunctionHasCodeLink() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function foo(x, y) { return x + y; }\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let foo_func = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"foo".as_ptr(),
     );
     rt::check!(!foo_func.is_null(), V8_Fatal, c"foo_func");
     let code = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         foo_func,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"code".as_ptr(),
@@ -7383,28 +7328,17 @@ pub unsafe fn GetNodeByPath(
             {
                 let edge = HeapGraphNode::GetChild(node, i);
                 let to_node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(edge);
-                let mut edge_name = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(
-                    &raw mut edge_name,
-                    isolate,
-                    crate::include::v8_profiler::HeapGraphEdge::GetName(edge),
-                );
-                let _edge_name = rt::guard(&raw mut edge_name);
-                let mut node_name = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(
-                    &raw mut node_name,
-                    isolate,
-                    Local_Value::new_String_(HeapGraphNode::GetName(to_node)),
-                );
-                let _node_name = rt::guard(&raw mut node_name);
-                rt::large!(name, array_i8_100);
+                rt::local!(edge_name, String__Utf8Value);
+                String__Utf8Value::ctor(edge_name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(edge));
+                let _edge_name = rt::guard(edge_name);
+                rt::local!(node_name, String__Utf8Value);
+                String__Utf8Value::ctor(node_name, isolate, Local_Value::new_String_(HeapGraphNode::GetName(to_node)));
+                let _node_name = rt::guard(node_name);
+                rt::local!(name, array_i8_100);
                 SNPrintF(
                     span_i8::new_i8_100(name),
                     c"%s::%s".as_ptr(),
-                    rt::va!(
-                        String__Utf8Value::op_deref(&raw mut edge_name),
-                        String__Utf8Value::op_deref(&raw mut node_name)
-                    ),
+                    rt::va!(String__Utf8Value::op_deref(edge_name), String__Utf8Value::op_deref(node_name)),
                 );
                 if !strstr_i8_ptr_i8_ptr_f5909(array_i8_100::data(name), *path.offset(current_depth as isize)).is_null()
                 {
@@ -7422,16 +7356,16 @@ pub unsafe fn GetNodeByPath(
 }
 
 pub unsafe fn TestCheckCodeNames() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"var a = 1.1;".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -7441,7 +7375,7 @@ pub unsafe fn TestCheckCodeNames() {
         c"::system / Code / KeyedLoadIC_PolymorphicName (builtin)".as_ptr(),
     ];
     let mut node = GetNodeByPath(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         snapshot,
         &raw mut builtin_path1 as *mut *const i8,
         size_of::<[i8; 3]>() as i32,
@@ -7450,22 +7384,22 @@ pub unsafe fn TestCheckCodeNames() {
     let mut builtin_path2: [*const i8; 3] =
         [c"::(GC roots)".as_ptr(), c"::(Builtins)".as_ptr(), c"::system / Code / CompileLazy (builtin)".as_ptr()];
     node = GetNodeByPath(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         snapshot,
         &raw mut builtin_path2 as *mut *const i8,
         size_of::<[i8; 3]>() as i32,
     );
     rt::check!(!node.is_null(), V8_Fatal, c"node");
-    let mut node_name = rt::room!(String__Utf8Value);
+    rt::local!(node_name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut node_name,
-        LocalContext::isolate(&raw const env),
+        node_name,
+        LocalContext::isolate(env),
         Local_Value::new_String_(HeapGraphNode::GetName(node)),
     );
-    let _node_name = rt::guard(&raw mut node_name);
+    let _node_name = rt::guard(node_name);
     let _cmp = CmpEQImpl_i32_i32(
         0,
-        strcmp(c"system / Code / CompileLazy (builtin)".as_ptr(), String__Utf8Value::op_deref(&raw mut node_name)),
+        strcmp(c"system / Code / CompileLazy (builtin)".as_ptr(), String__Utf8Value::op_deref(node_name)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"system / Code / CompileLazy (builtin)\", *node_name)");
 }
@@ -7513,16 +7447,16 @@ pub unsafe fn FindNode(tracker: *mut AllocationTracker, names: Vector_const_i8_p
 }
 
 pub unsafe fn TestArrayGrowLeftTrim() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
     CompileRun(
         c"var a = [];\nfor (var i = 0; i < 5; ++i)\n    a[i] = i;\nfor (var i = 0; i < 3; ++i)\n    a.shift();\n"
@@ -7562,15 +7496,15 @@ pub unsafe fn start_register_test_ArrayGrowLeftTrim() {
 
 pub unsafe fn TestTrackHeapAllocationsWithInlining() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
     CompileRun(*record_trace_tree_source.p());
     let tracker = crate::src::profiler::heap_profiler::HeapProfiler::allocation_tracker(
@@ -7621,15 +7555,15 @@ pub unsafe fn TestTrackHeapAllocationsWithoutInlining() {
     FlagValue_i32::Set(&raw mut (*v8_flags.p()).max_inlined_bytecode_size, 0);
     FlagValue_i32::Set(&raw mut (*v8_flags.p()).max_inlined_bytecode_size_small, 0);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
     CompileRun(*record_trace_tree_source.p());
     let tracker = crate::src::profiler::heap_profiler::HeapProfiler::allocation_tracker(
@@ -7673,15 +7607,15 @@ pub static inline_heap_allocation_source: rt::Global<*const i8> = rt::Global::ne
 pub unsafe fn TestTrackBumpPointerAllocations() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let mut names: [*const i8; 4] = [rt::EMPTY.as_ptr(), c"start".as_ptr(), c"f_0".as_ptr(), c"f_1".as_ptr()];
     // First check that normally all allocations are recorded.
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
@@ -7742,18 +7676,18 @@ pub unsafe fn start_register_test_TrackBumpPointerAllocations() {
 
 pub unsafe fn TestTrackV8ApiAllocation() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let mut names: [*const i8; 1] = [c"(V8 API)".as_ptr()];
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
-    let o1 = Object::New(LocalContext::isolate(&raw const env));
+    let o1 = Object::New(LocalContext::isolate(env));
     Object::Clone_(Local_Object::op_arrow(&raw const o1));
     let tracker = crate::src::profiler::heap_profiler::HeapProfiler::allocation_tracker(
         heap_profiler as *const crate::src::profiler::heap_profiler::HeapProfiler,
@@ -7790,36 +7724,36 @@ pub unsafe fn start_register_test_TrackV8ApiAllocation() {
 }
 
 pub unsafe fn TestArrayBufferAndArrayBufferView() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"arr1 = new Uint32Array(100);\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let arr1_obj = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"arr1".as_ptr(),
     );
     rt::check!(!arr1_obj.is_null(), V8_Fatal, c"arr1_obj");
     let arr1_buffer = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         arr1_obj,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"buffer".as_ptr(),
     );
     rt::check!(!arr1_buffer.is_null(), V8_Fatal, c"arr1_buffer");
     let backing_store = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         arr1_buffer,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"backing_store".as_ptr(),
@@ -7865,15 +7799,15 @@ pub unsafe fn GetRetainersCount(snapshot: *const HeapSnapshot, node: *const Heap
 }
 
 pub unsafe fn TestArrayBufferSharedBackingStore() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let ab = ArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
@@ -7894,52 +7828,49 @@ pub unsafe fn TestArrayBufferSharedBackingStore() {
         __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(backing_store),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"ab1".as_ptr())),
         Local_Value::new_ArrayBuffer(ab),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"ab2".as_ptr())),
         Local_Value::new_ArrayBuffer(ab2),
     ));
     let result = CompileRun(c"ab2.byteLength".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const env),
-        )),
+        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let ab1_node = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"ab1".as_ptr(),
     );
     rt::check!(!ab1_node.is_null(), V8_Fatal, c"ab1_node");
     let ab1_data = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         ab1_node,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"backing_store".as_ptr(),
     );
     rt::check!(!ab1_data.is_null(), V8_Fatal, c"ab1_data");
     let ab2_node = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"ab2".as_ptr(),
     );
     rt::check!(!ab2_node.is_null(), V8_Fatal, c"ab2_node");
     let ab2_data = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         ab2_node,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"backing_store".as_ptr(),
@@ -7969,39 +7900,39 @@ pub unsafe fn start_register_test_ArrayBufferSharedBackingStore() {
 
 pub unsafe fn TestWeakContainers() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     if !crate::src::execution::isolate::Isolate::use_optimizer(CcTest::i_isolate()) {
         return;
     }
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function foo(a) { return a.x; }\nobj = {x : 123};\n%PrepareFunctionForOptimization(foo);foo(obj);\nfoo(obj);\n%OptimizeFunctionOnNextCall(foo);\nfoo(obj);\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let obj = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"obj".as_ptr(),
     );
     rt::check!(!obj.is_null(), V8_Fatal, c"obj");
     let map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         obj,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
     );
     rt::check!(!map.is_null(), V8_Fatal, c"map");
     let dependent_code = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"dependent_code".as_ptr(),
@@ -8042,29 +7973,29 @@ pub unsafe fn start_register_test_WeakContainers() {
 }
 
 pub unsafe fn TestJSPromise() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function A() {}\nfunction B() {}\nresolved = Promise.resolve(new A());\nrejected = Promise.reject(new B());\npending = new Promise(() => 0);\nchained = pending.then(A, B);\n".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let resolved = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"resolved".as_ptr(),
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             resolved,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"reactions_or_result".as_ptr()
@@ -8074,14 +8005,14 @@ pub unsafe fn TestJSPromise() {
         c"GetProperty(env.isolate(), resolved, v8::HeapGraphEdge::kInternal, \"reactions_or_result\")"
     );
     let rejected = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"rejected".as_ptr(),
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             rejected,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"reactions_or_result".as_ptr()
@@ -8091,14 +8022,14 @@ pub unsafe fn TestJSPromise() {
         c"GetProperty(env.isolate(), rejected, v8::HeapGraphEdge::kInternal, \"reactions_or_result\")"
     );
     let pending = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"pending".as_ptr(),
     );
     rt::check!(
         !GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             pending,
             crate::include::v8_profiler::HeapGraphEdge::kInternal,
             c"reactions_or_result".as_ptr()
@@ -8111,12 +8042,12 @@ pub unsafe fn TestJSPromise() {
         [c"resolved".as_ptr(), c"rejected".as_ptr(), c"pending".as_ptr(), c"chained".as_ptr()];
     for objectName in rt::values_in(&raw const objectNames) {
         let promise = GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             global,
             crate::include::v8_profiler::HeapGraphEdge::kProperty,
             objectName,
         );
-        EnsureNoUninstrumentedInternals(LocalContext::isolate(&raw const env), promise);
+        EnsureNoUninstrumentedInternals(LocalContext::isolate(env), promise);
     }
 }
 
@@ -8137,40 +8068,40 @@ pub unsafe fn start_register_test_JSPromise() {
 }
 
 pub unsafe fn TestHeapSnapshotScriptContext() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"class Foo{}; const foo = new Foo();".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let global_map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
     );
     let map_map = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global_map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"map".as_ptr(),
     );
     let native_context = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         map_map,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"native_context".as_ptr(),
     );
     let script_context_table = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         native_context,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"script_context_table".as_ptr(),
@@ -8183,7 +8114,7 @@ pub unsafe fn TestHeapSnapshotScriptContext() {
         let context =
             crate::include::v8_profiler::HeapGraphEdge::GetToNode(HeapGraphNode::GetChild(script_context_table, i));
         let foo = GetProperty(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             context,
             crate::include::v8_profiler::HeapGraphEdge::kContextVariable,
             c"foo".as_ptr(),
@@ -8215,43 +8146,43 @@ pub unsafe fn start_register_test_HeapSnapshotScriptContext() {
 pub unsafe fn TestHeapSnapshotScriptSourceUrl() {
     // The source_url node of a script is named by the source URL, even if it is
     // long enough to be a sliced string. DevTools relies on this.
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"eval('globalThis.f = function f() {};\\n//# sourceURL=inside-direct-eval.js');".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global = GetGlobalObject(snapshot, true);
     let f = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         global,
         crate::include::v8_profiler::HeapGraphEdge::kProperty,
         c"f".as_ptr(),
     );
     rt::check!(!f.is_null(), V8_Fatal, c"f");
     let shared = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         f,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"shared".as_ptr(),
     );
     rt::check!(!shared.is_null(), V8_Fatal, c"shared");
     let script = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         shared,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"script".as_ptr(),
     );
     rt::check!(!script.is_null(), V8_Fatal, c"script");
     let source_url = GetProperty(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         script,
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"source_url".as_ptr(),
@@ -8259,15 +8190,14 @@ pub unsafe fn TestHeapSnapshotScriptSourceUrl() {
     rt::check!(!source_url.is_null(), V8_Fatal, c"source_url");
     let _cmp = base_CmpEQImpl_Type_Type_Type_Type_424_fb568(HeapGraphNode::kString, HeapGraphNode::GetType(source_url));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kString == source_url->GetType()");
-    let mut name = rt::room!(String__Utf8Value);
+    rt::local!(name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut name,
-        LocalContext::isolate(&raw const env),
+        name,
+        LocalContext::isolate(env),
         Local_Value::new_String_(HeapGraphNode::GetName(source_url)),
     );
-    let _name = rt::guard(&raw mut name);
-    let _cmp =
-        CmpEQImpl_i32_i32(0, strcmp(c"inside-direct-eval.js".as_ptr(), String__Utf8Value::op_deref(&raw mut name)));
+    let _name = rt::guard(name);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"inside-direct-eval.js".as_ptr(), String__Utf8Value::op_deref(name)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"inside-direct-eval.js\", *name)");
     HeapProfiler::DeleteAllHeapSnapshots(heap_profiler);
 }
@@ -8487,16 +8417,16 @@ pub unsafe fn CheckEmbedderGraphSnapshot(isolate: *mut Isolate, snapshot: *const
 
 pub unsafe fn TestEmbedderGraph() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object =
         Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
@@ -8508,7 +8438,7 @@ pub unsafe fn TestEmbedderGraph() {
             isolate,
         )));
     *global_object_pointer.p() = &raw mut global_object;
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::AddBuildEmbedderGraphCallback(
         heap_profiler,
         Some(BuildEmbedderGraph),
@@ -8516,7 +8446,7 @@ pub unsafe fn TestEmbedderGraph() {
     );
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
-    CheckEmbedderGraphSnapshot(LocalContext::isolate(&raw const env), snapshot);
+    CheckEmbedderGraphSnapshot(LocalContext::isolate(env), snapshot);
     *global_object_pointer.p() = std::ptr::null_mut::<Local_Value>();
 }
 
@@ -8635,16 +8565,16 @@ pub unsafe fn CheckEmbedderGraphWithNamedEdges(isolate: *mut Isolate, snapshot: 
 
 pub unsafe fn TestEmbedderGraphWithNamedEdges() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object =
         Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
@@ -8656,7 +8586,7 @@ pub unsafe fn TestEmbedderGraphWithNamedEdges() {
             isolate,
         )));
     *global_object_pointer.p() = &raw mut global_object;
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::AddBuildEmbedderGraphCallback(
         heap_profiler,
         Some(BuildEmbedderGraphWithNamedEdges),
@@ -8664,7 +8594,7 @@ pub unsafe fn TestEmbedderGraphWithNamedEdges() {
     );
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
-    CheckEmbedderGraphWithNamedEdges(LocalContext::isolate(&raw const env), snapshot);
+    CheckEmbedderGraphWithNamedEdges(LocalContext::isolate(env), snapshot);
     *global_object_pointer.p() = std::ptr::null_mut::<Local_Value>();
 }
 
@@ -8769,16 +8699,16 @@ pub unsafe fn BuildEmbedderGraphWithContext(
 
 pub unsafe fn TestEmbedderGraphMultipleCallbacks() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object =
         Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
@@ -8790,7 +8720,7 @@ pub unsafe fn TestEmbedderGraphMultipleCallbacks() {
             isolate,
         )));
     *global_object_pointer.p() = &raw mut global_object;
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let mut context = GraphBuildingContext::new();
     HeapProfiler::AddBuildEmbedderGraphCallback(
         heap_profiler,
@@ -8806,7 +8736,7 @@ pub unsafe fn TestEmbedderGraphMultipleCallbacks() {
     let _cmp = CmpEQImpl_i32_i32(context.counter, 2);
     rt::check!(_cmp, V8_Fatal, c"context.counter == 2");
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
-    CheckEmbedderGraphSnapshotWithContext(LocalContext::isolate(&raw const env), snapshot, &raw const context);
+    CheckEmbedderGraphSnapshotWithContext(LocalContext::isolate(env), snapshot, &raw const context);
     HeapProfiler::RemoveBuildEmbedderGraphCallback(
         heap_profiler,
         Some(BuildEmbedderGraphWithContext),
@@ -8817,7 +8747,7 @@ pub unsafe fn TestEmbedderGraphMultipleCallbacks() {
     let _cmp = CmpEQImpl_i32_i32(context.counter, 1);
     rt::check!(_cmp, V8_Fatal, c"context.counter == 1");
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
-    CheckEmbedderGraphSnapshotWithContext(LocalContext::isolate(&raw const env), snapshot, &raw const context);
+    CheckEmbedderGraphSnapshotWithContext(LocalContext::isolate(env), snapshot, &raw const context);
     *global_object_pointer.p() = std::ptr::null_mut::<Local_Value>();
 }
 
@@ -8838,32 +8768,32 @@ pub unsafe fn start_register_test_EmbedderGraphMultipleCallbacks() {
 }
 
 pub unsafe fn TestStrongHandleAnnotation() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     let mut handle1 = Persistent_Object::new();
     let _handle1 = rt::guard(&raw mut handle1);
     let mut handle2 = Persistent_Object::new();
     let _handle2 = rt::guard(&raw mut handle2);
     PersistentBase_Object::Reset_Object(
         &raw mut handle1.base,
-        LocalContext::isolate(&raw const env),
-        &Object::New(LocalContext::isolate(&raw const env)),
+        LocalContext::isolate(env),
+        &Object::New(LocalContext::isolate(env)),
     );
     PersistentBase_Object::Reset_Object(
         &raw mut handle2.base,
-        LocalContext::isolate(&raw const env),
-        &Object::New(LocalContext::isolate(&raw const env)),
+        LocalContext::isolate(env),
+        &Object::New(LocalContext::isolate(env)),
     );
     PersistentBase_Object::AnnotateStrongRetainer(&raw mut handle1.base, c"my_label".as_ptr());
     PersistentBase_Object::AnnotateStrongRetainer(&raw mut handle2.base, c"my_label".as_ptr());
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     let gc_roots = GetRootChild(snapshot, c"(GC roots)".as_ptr());
     rt::check!(!gc_roots.is_null(), V8_Fatal, c"gc_roots");
@@ -8875,14 +8805,14 @@ pub unsafe fn TestStrongHandleAnnotation() {
     while i < count {
         {
             let edge = HeapGraphNode::GetChild(global_handles, i);
-            let mut edge_name = rt::room!(String__Utf8Value);
+            rt::local!(edge_name, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut edge_name,
+                edge_name,
                 CcTest::isolate(),
                 crate::include::v8_profiler::HeapGraphEdge::GetName(edge),
             );
-            let _edge_name = rt::guard(&raw mut edge_name);
-            if EndsWith(String__Utf8Value::op_deref(&raw mut edge_name), c"my_label".as_ptr()) {
+            let _edge_name = rt::guard(edge_name);
+            if EndsWith(String__Utf8Value::op_deref(edge_name), c"my_label".as_ptr()) {
                 found = found.wrapping_add(1);
             }
         }
@@ -8959,16 +8889,16 @@ pub unsafe fn BuildEmbedderGraphWithWrapperNode(
 
 pub unsafe fn TestEmbedderGraphWithWrapperNode() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object =
         Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
@@ -8980,7 +8910,7 @@ pub unsafe fn TestEmbedderGraphWithWrapperNode() {
             isolate,
         )));
     *global_object_pointer.p() = &raw mut global_object;
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::AddBuildEmbedderGraphCallback(
         heap_profiler,
         Some(BuildEmbedderGraphWithWrapperNode),
@@ -9101,16 +9031,16 @@ pub unsafe fn BuildEmbedderGraphWithPrefix(v8_isolate: *mut Isolate, graph: *mut
 
 pub unsafe fn TestEmbedderGraphWithPrefix() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object =
         Local_Value::new_Object(Utils::ToLocal_DirectHandle_JSObject(DirectHandle_JSObject::new_Tagged_JSObject(
             Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
@@ -9122,7 +9052,7 @@ pub unsafe fn TestEmbedderGraphWithPrefix() {
             isolate,
         )));
     *global_object_pointer.p() = &raw mut global_object;
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::AddBuildEmbedderGraphCallback(
         heap_profiler,
         Some(BuildEmbedderGraphWithPrefix),
@@ -9156,77 +9086,77 @@ pub unsafe fn start_register_test_EmbedderGraphWithPrefix() {
 pub unsafe fn ToAddress(n: i32) -> usize { n as usize }
 
 pub unsafe fn TestAddressToTraceMap() {
-    let mut map = rt::room!(AddressToTraceMap);
-    AddressToTraceMap::ctor(&raw mut map);
-    let _map = rt::guard(&raw mut map);
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(150)));
+    rt::local!(map, AddressToTraceMap);
+    AddressToTraceMap::ctor(map);
+    let _map = rt::guard(map);
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(150)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(150))");
     // [0x100, 0x200) -> 1
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x100), 0x100, 1);
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x50)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x100), 0x100, 1);
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x50)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(0x50))");
-    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x100)));
+    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x100)));
     rt::check!(_cmp, V8_Fatal, c"1u == map.GetTraceNodeId(ToAddress(0x100))");
-    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x150)));
+    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x150)));
     rt::check!(_cmp, V8_Fatal, c"1u == map.GetTraceNodeId(ToAddress(0x150))");
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x100 + 0x100)));
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x100 + 0x100)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(0x100 + 0x100))");
-    let _cmp = CmpEQImpl_u32_usize(1, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(1, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"1u == map.size()");
     // [0x100, 0x200) -> 1, [0x200, 0x300) -> 2
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x200), 0x100, 2);
-    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x2A0)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x200), 0x100, 2);
+    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x2A0)));
     rt::check!(_cmp, V8_Fatal, c"2u == map.GetTraceNodeId(ToAddress(0x2A0))");
-    let _cmp = CmpEQImpl_u32_usize(2, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(2, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"2u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x280) -> 3, [0x280, 0x300) -> 2
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x180), 0x100, 3);
-    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x17F)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x180), 0x100, 3);
+    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x17F)));
     rt::check!(_cmp, V8_Fatal, c"1u == map.GetTraceNodeId(ToAddress(0x17F))");
-    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x280)));
+    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x280)));
     rt::check!(_cmp, V8_Fatal, c"2u == map.GetTraceNodeId(ToAddress(0x280))");
-    let _cmp = CmpEQImpl_u32_u32(3, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x180)));
+    let _cmp = CmpEQImpl_u32_u32(3, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x180)));
     rt::check!(_cmp, V8_Fatal, c"3u == map.GetTraceNodeId(ToAddress(0x180))");
-    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"3u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x280) -> 3, [0x280, 0x300) -> 2,
     // [0x400, 0x500) -> 4
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x400), 0x100, 4);
-    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x17F)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x400), 0x100, 4);
+    let _cmp = CmpEQImpl_u32_u32(1, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x17F)));
     rt::check!(_cmp, V8_Fatal, c"1u == map.GetTraceNodeId(ToAddress(0x17F))");
-    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x280)));
+    let _cmp = CmpEQImpl_u32_u32(2, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x280)));
     rt::check!(_cmp, V8_Fatal, c"2u == map.GetTraceNodeId(ToAddress(0x280))");
-    let _cmp = CmpEQImpl_u32_u32(3, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x180)));
+    let _cmp = CmpEQImpl_u32_u32(3, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x180)));
     rt::check!(_cmp, V8_Fatal, c"3u == map.GetTraceNodeId(ToAddress(0x180))");
-    let _cmp = CmpEQImpl_u32_u32(4, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x450)));
+    let _cmp = CmpEQImpl_u32_u32(4, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x450)));
     rt::check!(_cmp, V8_Fatal, c"4u == map.GetTraceNodeId(ToAddress(0x450))");
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x500)));
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x500)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(0x500))");
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x350)));
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x350)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(0x350))");
-    let _cmp = CmpEQImpl_u32_usize(4, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(4, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"4u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x200) -> 3, [0x200, 0x600) -> 5
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x200), 0x400, 5);
-    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x200)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x200), 0x400, 5);
+    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x200)));
     rt::check!(_cmp, V8_Fatal, c"5u == map.GetTraceNodeId(ToAddress(0x200))");
-    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x400)));
+    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x400)));
     rt::check!(_cmp, V8_Fatal, c"5u == map.GetTraceNodeId(ToAddress(0x400))");
-    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"3u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x200) -> 7, [0x200, 0x600) ->5
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x180), 0x80, 6);
-    AddressToTraceMap::AddRange(&raw mut map, ToAddress(0x180), 0x80, 7);
-    let _cmp = CmpEQImpl_u32_u32(7, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x180)));
+    AddressToTraceMap::AddRange(map, ToAddress(0x180), 0x80, 6);
+    AddressToTraceMap::AddRange(map, ToAddress(0x180), 0x80, 7);
+    let _cmp = CmpEQImpl_u32_u32(7, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x180)));
     rt::check!(_cmp, V8_Fatal, c"7u == map.GetTraceNodeId(ToAddress(0x180))");
-    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x200)));
+    let _cmp = CmpEQImpl_u32_u32(5, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x200)));
     rt::check!(_cmp, V8_Fatal, c"5u == map.GetTraceNodeId(ToAddress(0x200))");
-    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(&raw mut map));
+    let _cmp = CmpEQImpl_u32_usize(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"3u == map.size()");
-    AddressToTraceMap::Clear(&raw mut map);
-    let _cmp = CmpEQImpl_u32_usize(0, AddressToTraceMap::size(&raw mut map));
+    AddressToTraceMap::Clear(map);
+    let _cmp = CmpEQImpl_u32_usize(0, AddressToTraceMap::size(map));
     rt::check!(_cmp, V8_Fatal, c"0u == map.size()");
-    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(&raw mut map, ToAddress(0x400)));
+    let _cmp = CmpEQImpl_u32_u32(0, AddressToTraceMap::GetTraceNodeId(map, ToAddress(0x400)));
     rt::check!(_cmp, V8_Fatal, c"0u == map.GetTraceNodeId(ToAddress(0x400))");
 }
 
@@ -9259,18 +9189,18 @@ pub unsafe fn FindAllocationProfileNode(
     while !node.is_null() && i < names.length() {
         {
             let name = *names.op_index(i as usize);
-            let mut children = rt::room!(__Cr_vector_Node_ptr_71f02);
-            __Cr_vector_Node_ptr_71f02::ctor(&raw mut children, &raw const (*node).children);
-            let _children = rt::guard(&raw mut children);
+            rt::local!(children, __Cr_vector_Node_ptr_71f02);
+            __Cr_vector_Node_ptr_71f02::ctor(children, &raw const (*node).children);
+            let _children = rt::guard(children);
             node = std::ptr::null_mut::<AllocationProfile_Node>();
             for child in rt::values(
-                __Cr_vector_Node_ptr_71f02::begin(&raw mut children).__i_,
-                __Cr_vector_Node_ptr_71f02::end(&raw mut children).__i_,
+                __Cr_vector_Node_ptr_71f02::begin(children).__i_,
+                __Cr_vector_Node_ptr_71f02::end(children).__i_,
             ) {
-                let mut child_name = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut child_name, isolate, Local_Value::new_String_((*child).name));
-                let _child_name = rt::guard(&raw mut child_name);
-                if strcmp(String__Utf8Value::op_deref(&raw mut child_name), name) == 0 {
+                rt::local!(child_name, String__Utf8Value);
+                String__Utf8Value::ctor(child_name, isolate, Local_Value::new_String_((*child).name));
+                let _child_name = rt::guard(child_name);
+                if strcmp(String__Utf8Value::op_deref(child_name), name) == 0 {
                     node = child;
                     break;
                 }
@@ -9311,15 +9241,15 @@ pub static simple_sampling_heap_profiler_script: rt::Global<*const i8> = rt::Glo
 pub unsafe fn TestSamplingHeapProfiler() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     // Sample should be empty if requested before sampling has started.
@@ -9333,7 +9263,7 @@ pub unsafe fn TestSamplingHeapProfiler() {
         rt::check!(profile.to_bool(), V8_Fatal, c"profile");
         let mut names: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"foo".as_ptr(), c"bar".as_ptr()];
         let node_bar = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_3(&raw mut names),
         );
@@ -9354,14 +9284,14 @@ pub unsafe fn TestSamplingHeapProfiler() {
         let mut names1: [*const i8; 5] =
             [rt::EMPTY.as_ptr(), c"start".as_ptr(), c"f_0_0".as_ptr(), c"f_0_1".as_ptr(), c"f_0_2".as_ptr()];
         let node1 = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_5(&raw mut names1),
         );
         rt::check!(!node1.is_null(), V8_Fatal, c"node1");
         let mut names2: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"generateFunctions".as_ptr()];
         let node2 = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_2(&raw mut names2),
         );
@@ -9403,15 +9333,15 @@ pub unsafe fn start_register_test_SamplingHeapProfiler() {
 pub unsafe fn TestSamplingHeapProfilerRateAgnosticEstimates() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Disable compilation cache to force compilation in both cases
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).compilation_cache, false);
     // Suppress randomness to avoid flakiness in tests.
@@ -9429,14 +9359,14 @@ pub unsafe fn TestSamplingHeapProfilerRateAgnosticEstimates() {
         rt::check!(profile.to_bool(), V8_Fatal, c"profile");
         let mut path_to_foo: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"foo".as_ptr()];
         let node_foo = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_2(&raw mut path_to_foo),
         );
         rt::check!(!node_foo.is_null(), V8_Fatal, c"node_foo");
         let mut path_to_bar: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"foo".as_ptr(), c"bar".as_ptr()];
         let node_bar = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_3(&raw mut path_to_bar),
         );
@@ -9454,14 +9384,14 @@ pub unsafe fn TestSamplingHeapProfilerRateAgnosticEstimates() {
         rt::check!(profile.to_bool(), V8_Fatal, c"profile");
         let mut path_to_foo: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"foo".as_ptr()];
         let node_foo = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_2(&raw mut path_to_foo),
         );
         rt::check!(!node_foo.is_null(), V8_Fatal, c"node_foo");
         let mut path_to_bar: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"foo".as_ptr(), c"bar".as_ptr()];
         let node_bar = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_3(&raw mut path_to_bar),
         );
@@ -9501,27 +9431,27 @@ pub unsafe fn start_register_test_SamplingHeapProfilerRateAgnosticEstimates() {
 
 pub unsafe fn TestSamplingHeapProfilerApiAllocation() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 256, 16, HeapProfiler::kSamplingNoFlags, None);
     for _ in 0..8i32 * 1024 {
-        Object::New(LocalContext::isolate(&raw const env));
+        Object::New(LocalContext::isolate(env));
     }
     let mut profile = unique_ptr_AllocationProfile::new_7ca7(HeapProfiler::GetAllocationProfile(heap_profiler));
     let _profile = rt::guard(&raw mut profile);
     rt::check!(profile.to_bool(), V8_Fatal, c"profile");
     let mut names: [*const i8; 1] = [c"(V8 API)".as_ptr()];
     let node = FindAllocationProfileNode(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         profile.get(),
         ArrayVector_const_i8_ptr_1(&raw mut names),
     );
@@ -9547,21 +9477,21 @@ pub unsafe fn start_register_test_SamplingHeapProfilerApiAllocation() {
 
 pub unsafe fn TestSamplingHeapProfilerApiSamples() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 1024, 16, HeapProfiler::kSamplingNoFlags, None);
     let count = (8i32 * 1024) as usize;
     for _ in 0..count {
-        Object::New(LocalContext::isolate(&raw const env));
+        Object::New(LocalContext::isolate(env));
     }
     let mut profile = unique_ptr_AllocationProfile::new_7ca7(HeapProfiler::GetAllocationProfile(heap_profiler));
     let _profile = rt::guard(&raw mut profile);
@@ -9638,29 +9568,27 @@ pub unsafe fn start_register_test_SamplingHeapProfilerApiSamples() {
 
 pub unsafe fn TestSamplingHeapProfilerSetInterval() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     let initial_interval: usize = 1024;
     let updated_interval: usize = 4096;
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, initial_interval, 16, HeapProfiler::kSamplingNoFlags, None);
     CompileRun(c"for (var i = 0; i < 1024; i++) new Array(64);".as_ptr());
-    let mut samples_before = rt::room!(vector_Sample);
-    HeapProfiler::GetSamplingHeapProfilerSamples(&raw mut samples_before, heap_profiler);
-    let _samples_before = rt::guard(&raw mut samples_before);
-    let _cmp = CmpGTImpl_usize_u32(vector_Sample::size(&raw const samples_before), 0);
+    rt::local!(samples_before, vector_Sample);
+    HeapProfiler::GetSamplingHeapProfilerSamples(samples_before, heap_profiler);
+    let _samples_before = rt::guard(samples_before);
+    let _cmp = CmpGTImpl_usize_u32(vector_Sample::size(samples_before), 0);
     rt::check!(_cmp, V8_Fatal, c"samples_before.size() > 0u");
     let mut max_id_before: usize = 0;
-    for s in
-        rt::each(vector_Sample::begin(&raw mut samples_before).__i_, vector_Sample::end(&raw mut samples_before).__i_)
-    {
+    for s in rt::each(vector_Sample::begin(samples_before).__i_, vector_Sample::end(samples_before).__i_) {
         let _cmp = CmpEQImpl_usize_usize(initial_interval, (*s).sample_interval);
         rt::check!(_cmp, V8_Fatal, c"initial_interval == s.sample_interval");
         if (*s).sample_id > max_id_before {
@@ -9671,10 +9599,10 @@ pub unsafe fn TestSamplingHeapProfilerSetInterval() {
     CompileRun(c"for (var i = 0; i < 1024; i++) new Array(64);".as_ptr());
     let mut saw_new_sample: bool = false;
     {
-        let mut range_2 = rt::room!(vector_Sample);
-        HeapProfiler::GetSamplingHeapProfilerSamples(&raw mut range_2, heap_profiler);
-        let ___range1 = rt::guard(&raw mut range_2);
-        for s in rt::each(vector_Sample::begin(&raw mut range_2).__i_, vector_Sample::end(&raw mut range_2).__i_) {
+        rt::local!(range_2, vector_Sample);
+        HeapProfiler::GetSamplingHeapProfilerSamples(range_2, heap_profiler);
+        let ___range1 = rt::guard(range_2);
+        for s in rt::each(vector_Sample::begin(range_2).__i_, vector_Sample::end(range_2).__i_) {
             if (*s).sample_id > max_id_before {
                 let _cmp = CmpEQImpl_usize_usize(updated_interval, (*s).sample_interval);
                 rt::check!(_cmp, V8_Fatal, c"updated_interval == s.sample_interval");
@@ -9707,15 +9635,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerSetInterval() {
 
 pub unsafe fn TestSamplingHeapProfilerSampleIntervalSurvivesGC() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     let interval: usize = 1024;
     HeapProfiler::StartSamplingHeapProfiler(
@@ -9729,10 +9657,10 @@ pub unsafe fn TestSamplingHeapProfilerSampleIntervalSurvivesGC() {
     InvokeMajorGC(CcTest::heap());
     let mut saw_dead: bool = false;
     {
-        let mut range_1 = rt::room!(vector_Sample);
-        HeapProfiler::GetSamplingHeapProfilerSamples(&raw mut range_1, heap_profiler);
-        let ___range1 = rt::guard(&raw mut range_1);
-        for s in rt::each(vector_Sample::begin(&raw mut range_1).__i_, vector_Sample::end(&raw mut range_1).__i_) {
+        rt::local!(range_1, vector_Sample);
+        HeapProfiler::GetSamplingHeapProfilerSamples(range_1, heap_profiler);
+        let ___range1 = rt::guard(range_1);
+        for s in rt::each(vector_Sample::begin(range_1).__i_, vector_Sample::end(range_1).__i_) {
             let _cmp = CmpEQImpl_usize_usize(interval, (*s).sample_interval);
             rt::check!(_cmp, V8_Fatal, c"interval == s.sample_interval");
             if !(*s).is_live {
@@ -9762,15 +9690,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerSampleIntervalSurvivesGC()
 
 pub unsafe fn TestSamplingHeapProfilerSetIntervalNoop() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Safe before Start.
     HeapProfiler::SetSamplingHeapProfilerInterval(heap_profiler, 2048);
     let _cmp: bool = {
@@ -9809,15 +9737,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerSetIntervalNoop() {
 
 pub unsafe fn TestSamplingHeapProfilerLeftTrimming() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 64, 16, HeapProfiler::kSamplingNoFlags, None);
@@ -9844,15 +9772,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerLeftTrimming() {
 
 pub unsafe fn TestSamplingHeapProfilerLargeInterval() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(
@@ -9875,7 +9803,7 @@ pub unsafe fn TestSamplingHeapProfilerLargeInterval() {
     rt::check!(profile.to_bool(), V8_Fatal, c"profile");
     let mut names: [*const i8; 1] = [c"(IDLE)".as_ptr()];
     let node = FindAllocationProfileNode(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         profile.get(),
         ArrayVector_const_i8_ptr_1(&raw mut names),
     );
@@ -9901,15 +9829,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerLargeInterval() {
 
 pub unsafe fn TestSamplingHeapProfilerSampleWithoutGCFlags() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 1024, 16, HeapProfiler::kSamplingNoFlags, None);
@@ -9948,15 +9876,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerSampleWithoutGCFlags() {
 
 pub unsafe fn TestSamplingHeapProfilerSampleIsLive() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     HeapProfiler::StartSamplingHeapProfiler(
@@ -10039,15 +9967,15 @@ pub unsafe fn CheckCountingSampleContexts(samples: *const vector_Sample) -> usiz
 
 pub unsafe fn TestSamplingHeapProfilerSampleContext() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     *sample_context_calls.p() = 0;
@@ -10096,28 +10024,28 @@ pub unsafe fn TestSamplingHeapProfilerSampleContextMinorGC() {
     {
         return;
     }
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, *CcTest_isolate_.p() as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, *CcTest_isolate_.p() as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     *sample_context_calls.p() = 0;
     rt::check!(HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 64, 16, HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC, Some(CountingSampleContextExtractor)), V8_Fatal, c"heap_profiler->StartSamplingHeapProfiler( 64, 16, v8::HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC, CountingSampleContextExtractor)");
     CompileRun(c"for (var i = 0; i < 500; i++) new Array(10);\n".as_ptr());
     {
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, CcTest::heap());
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, CcTest::heap());
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMinorGC(CcTest::heap());
     }
     rt::check!(
@@ -10157,15 +10085,15 @@ pub unsafe fn start_register_test_SamplingHeapProfilerSampleContextMinorGC() {
 
 pub unsafe fn TestSamplingHeapProfilerNullSampleContext() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     {
@@ -10257,15 +10185,15 @@ pub unsafe fn MapLookupSampleContextExtractor(isolate: *mut Isolate) -> *mut rt:
 }
 
 pub unsafe fn TestSamplingHeapProfilerMapLookupInExtractor() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     let mut map =
@@ -10309,16 +10237,16 @@ pub unsafe fn start_register_test_SamplingHeapProfilerMapLookupInExtractor() {
 }
 
 pub unsafe fn TestHeapSnapshotPrototypeNotJSReceiver() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"function object() {}object.prototype = 42;".as_ptr());
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
@@ -10343,15 +10271,15 @@ pub unsafe fn start_register_test_HeapSnapshotPrototypeNotJSReceiver() {
 pub unsafe fn TestSamplingHeapProfilerSampleDuringDeopt() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     // Suppress randomness to avoid flakiness in tests.
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     // Small sample interval to force each object to be sampled.
@@ -10395,15 +10323,15 @@ pub unsafe fn TestSamplingHeapProfilerFunctionNameChange() {
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness, true);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     if (*v8_flags.p()).stress_sampling_allocation_profiler.to_i32() > 0 {
         HeapProfiler::StopSamplingHeapProfiler(heap_profiler);
     }
@@ -10429,7 +10357,7 @@ pub unsafe fn TestSamplingHeapProfilerFunctionNameChange() {
             if (*v8_flags.p()).max_lazy.to_bool() { c"a.b".as_ptr() } else { c"Outer.a.b".as_ptr() };
         let mut path_to_ab: [*const i8; 3] = [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr(), expected_ab_name];
         let node_ab = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_3(&raw mut path_to_ab),
         );
@@ -10439,7 +10367,7 @@ pub unsafe fn TestSamplingHeapProfilerFunctionNameChange() {
     } else {
         let mut path_to_script: [*const i8; 1] = [rt::EMPTY.as_ptr()];
         let node_script = FindAllocationProfileNode(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             profile.get(),
             ArrayVector_const_i8_ptr_1(&raw mut path_to_script),
         );
@@ -10449,7 +10377,7 @@ pub unsafe fn TestSamplingHeapProfilerFunctionNameChange() {
     }
     let mut path_to_eval: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"runEvalClass".as_ptr(), rt::EMPTY.as_ptr()];
     let node_eval = FindAllocationProfileNode(
-        LocalContext::isolate(&raw const env),
+        LocalContext::isolate(env),
         profile.get(),
         ArrayVector_const_i8_ptr_3(&raw mut path_to_eval),
     );
@@ -10569,17 +10497,17 @@ impl IncludeAllQueryObjectPredicate {
 }
 
 pub unsafe fn TestQueryObjects() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = LocalContext::local(&raw const env);
+    let context = LocalContext::local(env);
     let sym = Symbol::New(isolate, v8_str(c"query_object_test".as_ptr()));
     Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -10663,14 +10591,14 @@ pub unsafe fn TestWeakReference() {
     let i_isolate = CcTest::i_isolate();
     let factory = crate::src::execution::isolate::Isolate::factory(i_isolate);
     let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(i_isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     // Create a FeedbackVector.
     let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
         Isolate::GetCurrentContext(isolate),
@@ -10703,7 +10631,7 @@ pub unsafe fn TestWeakReference() {
         ),
     ));
     // Create a Code object.
-    rt::large!(assm, Assembler);
+    rt::local!(assm, Assembler);
     Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
         assm,
         &variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(crate::src::execution::isolate::Isolate::allocator(
@@ -10729,9 +10657,9 @@ pub unsafe fn TestWeakReference() {
     let mut desc = CodeDesc::new();
     Assembler::GetCode(assm, i_isolate, &raw mut desc);
     let code: DirectHandle_Code = {
-        let mut t_1 = rt::room!(Factory_CodeBuilder);
-        Factory_CodeBuilder::ctor(&raw mut t_1, i_isolate, &raw const desc, code_kind::FOR_TESTING);
-        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+        rt::local!(t_1, Factory_CodeBuilder);
+        Factory_CodeBuilder::ctor(t_1, i_isolate, &raw const desc, code_kind::FOR_TESTING);
+        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
     };
     rt::check!(IsCode_Tagged_HeapObject(code.op_deref().base), V8_Fatal, c"IsCode(*code)");
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
@@ -10756,16 +10684,16 @@ pub unsafe fn start_register_test_WeakReference() {
 }
 
 pub unsafe fn TestBug8373_1() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 100, 16, HeapProfiler::kSamplingNoFlags, None);
     HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     // Causes the StringsStorage to be deleted.
@@ -10794,16 +10722,16 @@ pub unsafe fn start_register_test_Bug8373_1() {
 }
 
 pub unsafe fn TestBug8373_2() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
     HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     // Causes the StringsStorage to be deleted.
@@ -10832,20 +10760,20 @@ pub unsafe fn start_register_test_Bug8373_2() {
 }
 
 pub unsafe fn TestHeapSnapshotDeleteDuringTakeSnapshot() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(&raw const env));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+    let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let mut gc_calls: i32 = 0;
     let mut handle = Global_Object::new();
     let _handle = rt::guard(&raw mut handle);
-    let isolate = LocalContext::isolate(&raw const env);
+    let isolate = LocalContext::isolate(env);
     let heap = crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
     {
         let data: *mut TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData = rt::new_at(
@@ -10871,9 +10799,9 @@ pub unsafe fn TestHeapSnapshotDeleteDuringTakeSnapshot() {
     let _cmp = CmpEQImpl_i32_i32(gc_calls, 0);
     rt::check!(_cmp, V8_Fatal, c"gc_calls == 0");
     // We need to invoke GC without stack, otherwise some objects may survive.
-    let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-    let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+    DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+    let _no_stack_scanning = rt::guard(no_stack_scanning);
     // For the same reason, we need to take the snapshot without scanning the
     // stack.
     let mut options = HeapProfiler_HeapSnapshotOptions::new();
@@ -10939,15 +10867,15 @@ impl TestHeapSnapshotDeleteDuringTakeSnapshot_Lambda {
 }
 
 pub unsafe fn TestObjectRetainedInHandle() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
@@ -10980,15 +10908,15 @@ pub unsafe fn start_register_test_ObjectRetainedInHandle() {
 }
 
 pub unsafe fn TestObjectRetainedInDirectHandle() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
@@ -11026,15 +10954,15 @@ pub unsafe fn start_register_test_ObjectRetainedInDirectHandle() {
 }
 
 pub unsafe fn TestAllocationTrackerConsStringScriptSource() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let factory = crate::src::execution::isolate::Isolate::factory(i_isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11052,8 +10980,8 @@ pub unsafe fn TestAllocationTrackerConsStringScriptSource() {
     // source again.
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const fn_),
-        LocalContext::local(&raw const env),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+        LocalContext::local(env),
+        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
@@ -11105,8 +11033,8 @@ pub unsafe fn TestAllocationTrackerConsStringScriptSource() {
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const fn_),
-        LocalContext::local(&raw const env),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+        LocalContext::local(env),
+        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
@@ -11130,28 +11058,28 @@ pub unsafe fn start_register_test_AllocationTrackerConsStringScriptSource() {
 }
 
 pub unsafe fn TestHeapSnapshotWithWasmInstance() {
-    let mut env2 = rt::room!(LocalContext);
+    rt::local!(env2, LocalContext);
     LocalContext::ctor(
-        &raw mut env2,
+        env2,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env2 = rt::guard(&raw mut env2);
-    let isolate = LocalContext::isolate(&raw const env2);
+    let _env2 = rt::guard(env2);
+    let isolate = LocalContext::isolate(env2);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
-    let mut zone = rt::room!(Zone);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         crate::src::execution::isolate::Isolate::allocator(i_isolate),
         c"TestHeapSnapshotWithWasmInstance".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
-    let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
-    rt::large!(module_builder, WasmModuleBuilder);
-    WasmModuleBuilder::ctor(module_builder, &raw mut zone);
+    let _zone = rt::guard(zone);
+    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
+    rt::local!(module_builder, WasmModuleBuilder);
+    WasmModuleBuilder::ctor(module_builder, zone);
     let _module_builder = rt::guard(module_builder);
     WasmModuleBuilder::WriteTo(module_builder, &raw mut buffer);
     let context = Isolate::GetCurrentContext(isolate);
@@ -11224,7 +11152,7 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
         GetProperty(isolate, global, crate::include::v8_profiler::HeapGraphEdge::kProperty, c"instance".as_ptr());
     rt::check!(!instance_node.is_null(), V8_Fatal, c"(instance_node) != nullptr");
     {
-        rt::large_temp!(t_1, [string; 5]);
+        rt::temp!(t_1, [string; 5]);
         let a_2 = t_1.p() as *mut string;
         string::ctor_0(a_2, c"__proto__".as_ptr(), rt::zeroed!(allocator_i8));
         string::ctor_0(a_2.add(1), c"exports".as_ptr(), rt::zeroed!(allocator_i8));
@@ -11246,7 +11174,7 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
     );
     rt::check!(!trusted_instance_data_node.is_null(), V8_Fatal, c"(trusted_instance_data_node) != nullptr");
     {
-        rt::large_temp!(t_3, [string; 10]);
+        rt::temp!(t_3, [string; 10]);
         let a_4 = t_3.p() as *mut string;
         string::ctor_0(a_4, c"data_segments".as_ptr(), rt::zeroed!(allocator_i8));
         string::ctor_0(a_4.add(1), c"dispatch_table0".as_ptr(), rt::zeroed!(allocator_i8));
@@ -11306,16 +11234,12 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
         c"managed_native_module".as_ptr(),
     );
     rt::check!(!managed_node.is_null(), V8_Fatal, c"(managed_node) != nullptr");
-    let mut managed_name = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(
-        &raw mut managed_name,
-        isolate,
-        Local_Value::new_String_(HeapGraphNode::GetName(managed_node)),
-    );
-    let _managed_name = rt::guard(&raw mut managed_name);
+    rt::local!(managed_name, String__Utf8Value);
+    String__Utf8Value::ctor(managed_name, isolate, Local_Value::new_String_(HeapGraphNode::GetName(managed_node)));
+    let _managed_name = rt::guard(managed_name);
     let _cmp = CmpEQImpl_string_view_ref_string_view_ref(
         string_view { __data_: c"system / CppGCManaged (WasmNativeModule)".as_ptr(), __size_: 40 },
-        string_view::__Cr_new_i8_ptr_1bb49(String__Utf8Value::op_deref(&raw mut managed_name)),
+        string_view::__Cr_new_i8_ptr_1bb49(String__Utf8Value::op_deref(managed_name)),
     );
     rt::check!(
         _cmp,

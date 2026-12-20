@@ -159,69 +159,67 @@ pub unsafe fn FindNewPC(
         StackFrame::pc(frame as *const StackFrame).wrapping_sub(WasmCode::instruction_start(old_code)) as i32;
     let old_pos_table = WasmCode::source_positions(old_code);
     let mut call_offset: i32 = -1;
-    let mut old_it = rt::room!(SourcePositionTableIterator);
+    rt::local!(old_it, SourcePositionTableIterator);
     SourcePositionTableIterator::ctor(
-        &raw mut old_it,
+        old_it,
         old_pos_table,
         SourcePositionTableIterator::kJavaScriptOnly,
         SourcePositionTableIterator::kSkipFunctionEntry,
     );
-    while !SourcePositionTableIterator::done(&raw const old_it)
-        && SourcePositionTableIterator::code_offset(&raw const old_it) < pc_offset
-    {
-        call_offset = SourcePositionTableIterator::code_offset(&raw const old_it);
-        SourcePositionTableIterator::Advance(&raw mut old_it);
+    while !SourcePositionTableIterator::done(old_it) && SourcePositionTableIterator::code_offset(old_it) < pc_offset {
+        call_offset = SourcePositionTableIterator::code_offset(old_it);
+        SourcePositionTableIterator::Advance(old_it);
     }
     let call_instruction_size: i32 = pc_offset.wrapping_sub(call_offset);
     // If {return_location == kAfterBreakpoint}, we want to skip the breakpoint
     // preamble/handler and resume at the first instruction representing the Wasm
     // statement. Thus, we find the first code offset marked as a statement.
     if return_location == kAfterBreakpoint {
-        let mut it = rt::room!(SourcePositionTableIterator);
+        rt::local!(it, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor(
-            &raw mut it,
+            it,
             new_pos_table,
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         loop {
-            rt::check!(!SourcePositionTableIterator::done(&raw const it), V8_Fatal, c"!it.done()");
-            if SourcePositionTableIterator::source_position(&raw const it).ScriptOffset() == byte_offset {
+            rt::check!(!SourcePositionTableIterator::done(it), V8_Fatal, c"!it.done()");
+            if SourcePositionTableIterator::source_position(it).ScriptOffset() == byte_offset {
                 break;
             }
-            SourcePositionTableIterator::Advance(&raw mut it);
+            SourcePositionTableIterator::Advance(it);
         }
-        while !SourcePositionTableIterator::is_statement(&raw const it) {
-            SourcePositionTableIterator::Advance(&raw mut it);
-            rt::check!(!SourcePositionTableIterator::done(&raw const it), V8_Fatal, c"!it.done()");
+        while !SourcePositionTableIterator::is_statement(it) {
+            SourcePositionTableIterator::Advance(it);
+            rt::check!(!SourcePositionTableIterator::done(it), V8_Fatal, c"!it.done()");
         }
         return WasmCode::instruction_start(wasm_code)
-            .wrapping_add(SourcePositionTableIterator::code_offset(&raw const it) as usize)
+            .wrapping_add(SourcePositionTableIterator::code_offset(it) as usize)
             .wrapping_add(call_instruction_size as usize);
     }
     let mut remaining_matches: usize = 0;
-    while !SourcePositionTableIterator::done(&raw const old_it) {
-        if SourcePositionTableIterator::source_position(&raw const old_it).ScriptOffset() == byte_offset {
+    while !SourcePositionTableIterator::done(old_it) {
+        if SourcePositionTableIterator::source_position(old_it).ScriptOffset() == byte_offset {
             remaining_matches = remaining_matches.wrapping_add(1);
         }
-        SourcePositionTableIterator::Advance(&raw mut old_it);
+        SourcePositionTableIterator::Advance(old_it);
     }
-    rt::large!(matching_offsets, SmallVector_i32_4);
+    rt::local!(matching_offsets, SmallVector_i32_4);
     SmallVector_i32_4::ctor(matching_offsets);
     let _matching_offsets = rt::guard(matching_offsets);
     {
-        let mut it = rt::room!(SourcePositionTableIterator);
+        rt::local!(it, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor(
-            &raw mut it,
+            it,
             new_pos_table,
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        while !SourcePositionTableIterator::done(&raw const it) {
-            if SourcePositionTableIterator::source_position(&raw const it).ScriptOffset() == byte_offset {
-                SmallVector_i32_4::push_back(matching_offsets, SourcePositionTableIterator::code_offset(&raw const it));
+        while !SourcePositionTableIterator::done(it) {
+            if SourcePositionTableIterator::source_position(it).ScriptOffset() == byte_offset {
+                SmallVector_i32_4::push_back(matching_offsets, SourcePositionTableIterator::code_offset(it));
             }
-            SourcePositionTableIterator::Advance(&raw mut it);
+            SourcePositionTableIterator::Advance(it);
         }
     }
     let _cmp = CmpLTImpl_usize_usize(remaining_matches, SmallVector_i32_4::size(matching_offsets));
@@ -362,13 +360,13 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn GetNumLocals(this: *mut Self, pc: usize, isolate: *mut Isolate) -> i32 {
-        let mut scope = rt::room!(DebugInfoImpl_FrameInspectionScope);
-        DebugInfoImpl_FrameInspectionScope::ctor(&raw mut scope, this, pc, isolate);
-        let _scope = rt::guard(&raw mut scope);
-        if !DebugInfoImpl_FrameInspectionScope::is_inspectable(&raw const scope) {
+        rt::local!(scope, DebugInfoImpl_FrameInspectionScope);
+        DebugInfoImpl_FrameInspectionScope::ctor(scope, this, pc, isolate);
+        let _scope = rt::guard(scope);
+        if !DebugInfoImpl_FrameInspectionScope::is_inspectable(scope) {
             return 0;
         }
-        DebugSideTable::num_locals(scope.debug_side_table)
+        DebugSideTable::num_locals((*scope).debug_side_table)
     }
 
     #[inline]
@@ -380,22 +378,30 @@ impl DebugInfoImpl {
         debug_break_fp: usize,
         isolate: *mut Isolate,
     ) -> WasmValue {
-        let mut scope = rt::room!(DebugInfoImpl_FrameInspectionScope);
-        DebugInfoImpl_FrameInspectionScope::ctor(&raw mut scope, this, pc, isolate);
-        let _scope = rt::guard(&raw mut scope);
-        Self::GetValue(this, scope.debug_side_table, scope.debug_side_table_entry, local, fp, debug_break_fp, isolate)
+        rt::local!(scope, DebugInfoImpl_FrameInspectionScope);
+        DebugInfoImpl_FrameInspectionScope::ctor(scope, this, pc, isolate);
+        let _scope = rt::guard(scope);
+        Self::GetValue(
+            this,
+            (*scope).debug_side_table,
+            (*scope).debug_side_table_entry,
+            local,
+            fp,
+            debug_break_fp,
+            isolate,
+        )
     }
 
     #[inline]
     pub unsafe fn GetStackDepth(this: *mut Self, pc: usize, isolate: *mut Isolate) -> i32 {
-        let mut scope = rt::room!(DebugInfoImpl_FrameInspectionScope);
-        DebugInfoImpl_FrameInspectionScope::ctor(&raw mut scope, this, pc, isolate);
-        let _scope = rt::guard(&raw mut scope);
-        if !DebugInfoImpl_FrameInspectionScope::is_inspectable(&raw const scope) {
+        rt::local!(scope, DebugInfoImpl_FrameInspectionScope);
+        DebugInfoImpl_FrameInspectionScope::ctor(scope, this, pc, isolate);
+        let _scope = rt::guard(scope);
+        if !DebugInfoImpl_FrameInspectionScope::is_inspectable(scope) {
             return 0;
         }
-        let num_locals = DebugSideTable::num_locals(scope.debug_side_table);
-        let stack_height = DebugSideTable_Entry::stack_height(scope.debug_side_table_entry);
+        let num_locals = DebugSideTable::num_locals((*scope).debug_side_table);
+        let stack_height = DebugSideTable_Entry::stack_height((*scope).debug_side_table_entry);
         stack_height.wrapping_sub(num_locals)
     }
 
@@ -408,18 +414,18 @@ impl DebugInfoImpl {
         debug_break_fp: usize,
         isolate: *mut Isolate,
     ) -> WasmValue {
-        let mut scope = rt::room!(DebugInfoImpl_FrameInspectionScope);
-        DebugInfoImpl_FrameInspectionScope::ctor(&raw mut scope, this, pc, isolate);
-        let _scope = rt::guard(&raw mut scope);
-        let num_locals = DebugSideTable::num_locals(scope.debug_side_table);
-        let value_count = DebugSideTable_Entry::stack_height(scope.debug_side_table_entry);
+        rt::local!(scope, DebugInfoImpl_FrameInspectionScope);
+        DebugInfoImpl_FrameInspectionScope::ctor(scope, this, pc, isolate);
+        let _scope = rt::guard(scope);
+        let num_locals = DebugSideTable::num_locals((*scope).debug_side_table);
+        let value_count = DebugSideTable_Entry::stack_height((*scope).debug_side_table_entry);
         if num_locals.wrapping_add(index) >= value_count {
             return WasmValue::new();
         }
         Self::GetValue(
             this,
-            scope.debug_side_table,
-            scope.debug_side_table_entry,
+            (*scope).debug_side_table,
+            (*scope).debug_side_table_entry,
             num_locals.wrapping_add(index),
             fp,
             debug_break_fp,
@@ -429,11 +435,11 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn GetFunctionAtAddress(this: *mut Self, pc: usize, isolate: *mut Isolate) -> *const WasmFunction {
-        let mut scope = rt::room!(DebugInfoImpl_FrameInspectionScope);
-        DebugInfoImpl_FrameInspectionScope::ctor(&raw mut scope, this, pc, isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DebugInfoImpl_FrameInspectionScope);
+        DebugInfoImpl_FrameInspectionScope::ctor(scope, this, pc, isolate);
+        let _scope = rt::guard(scope);
         let module = NativeModule::module((*this).native_module_);
-        vector_WasmFunction::op_index_const(&raw const (*module).functions, WasmCode::index(scope.code) as usize)
+        vector_WasmFunction::op_index_const(&raw const (*module).functions, WasmCode::index((*scope).code) as usize)
     }
 
     // If the frame position is not in the list of breakpoints, return that
@@ -443,7 +449,7 @@ impl DebugInfoImpl {
     #[inline]
     pub unsafe fn DeadBreakpoint(this: *mut Self, frame: *mut WasmFrame, breakpoints: Vector_const_i32) -> i32 {
         let summary: FrameSummary_WasmFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsWasm(t_1.live())
         };
@@ -483,28 +489,32 @@ impl DebugInfoImpl {
         *ret = vector_i32::new();
         let _dead_breakpoints = rt::guard(ret);
         {
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor(&raw mut it, isolate);
-            while !StackFrameIteratorBase::done(&raw const it.base) {
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor(it, isolate);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
                 'next: {
-                    if !StackFrame::is_wasm_debug_break(StackFrameIterator::frame(&raw const it)) {
+                    if !StackFrame::is_wasm_debug_break(StackFrameIterator::frame(it)) {
                         break 'next;
                     }
                     let at_trap: bool =
-                        Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(&raw const it)).op_arrow())
+                        Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(it)).op_arrow())
                             == builtin::WasmTrapHandlerThrowTrap;
-                    StackFrameIterator::Advance(&raw mut it);
-                    rt::check!(!StackFrameIteratorBase::done(&raw const it.base), V8_Fatal, c"!it.done()");
+                    StackFrameIterator::Advance(it);
+                    rt::check!(
+                        !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase),
+                        V8_Fatal,
+                        c"!it.done()"
+                    );
                     // Frames paused at a trap (rather than a breakpoint) are patched using
                     // kAfterWasmCall and do not need a dead breakpoint; skip the underlying
                     // Wasm frame.
                     if at_trap {
                         break 'next;
                     }
-                    if !StackFrame::is_wasm(StackFrameIterator::frame(&raw const it)) {
+                    if !StackFrame::is_wasm(StackFrameIterator::frame(it)) {
                         break 'next;
                     }
-                    let wasm_frame = WasmFrame::cast(StackFrameIterator::frame(&raw const it));
+                    let wasm_frame = WasmFrame::cast(StackFrameIterator::frame(it));
                     if StackFrame::id(wasm_frame as *const StackFrame) == stepping_frame {
                         break 'next;
                     }
@@ -523,7 +533,7 @@ impl DebugInfoImpl {
                         vector_i32::__Cr_push_back_i32_ref_d2721(ret, &raw const offset);
                     }
                 }
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
         sort___wrap_iter_i32_ptr(vector_i32::begin(ret), vector_i32::end(ret));
@@ -591,7 +601,7 @@ impl DebugInfoImpl {
         let _debug_sidetable = rt::guard(&raw mut debug_sidetable);
         // Debug side tables for stepping are generated lazily.
         let generate_debug_sidetable: bool = for_debugging == kWithBreakpoints;
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         ExecuteLiftoffCompilation(
             result,
             &raw mut env,
@@ -680,9 +690,9 @@ impl DebugInfoImpl {
         }
         // Put the code ref scope outside of the mutex, so we don't unnecessarily
         // hold the mutex while freeing code.
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         // Hold the mutex while modifying breakpoints, to ensure consistency when
         // multiple isolates set/remove breakpoints at the same time.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
@@ -752,9 +762,9 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn FindAllBreakpoints(ret: *mut vector_i32, this: *mut Self, func_index: i32) {
-        let mut breakpoints = rt::room!(set_i32);
-        set_i32::ctor(&raw mut breakpoints);
-        let _breakpoints = rt::guard(&raw mut breakpoints);
+        rt::local!(breakpoints, set_i32);
+        set_i32::ctor(breakpoints);
+        let _breakpoints = rt::guard(breakpoints);
         let mut begin_1 = unordered_map_Isolate_ptr_PerIsolateDebugData::begin(&raw mut (*this).per_isolate_data_);
         let end_1 = unordered_map_Isolate_ptr_PerIsolateDebugData::end(&raw mut (*this).per_isolate_data_);
         while !op_eq___hash_map_iterator_9e4c_ref(begin_1, end_1) {
@@ -772,12 +782,12 @@ impl DebugInfoImpl {
                 }
                 let range_2: *mut vector_i32 = &raw mut (*it.op_arrow()).second;
                 for offset in rt::values(vector_i32::begin(range_2).__i_, vector_i32::end(range_2).__i_) {
-                    set_i32::__Cr_insert_i32_ref_4ba5f(&raw mut breakpoints, &raw const offset);
+                    set_i32::__Cr_insert_i32_ref_4ba5f(breakpoints, &raw const offset);
                 }
             }
             __hash_map_iterator_9e4c::op_inc(&raw mut begin_1);
         }
-        vector_i32::ctor_6bf9(ret, set_i32::begin(&raw mut breakpoints), set_i32::end(&raw mut breakpoints));
+        vector_i32::ctor_6bf9(ret, set_i32::begin(breakpoints), set_i32::end(breakpoints));
     }
 
     #[inline]
@@ -814,7 +824,7 @@ impl DebugInfoImpl {
         // Generate an additional source position for the current byte offset.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let new_code: *mut WasmCode = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             Self::RecompileLiftoffWithBreakpoints(
                 this,
@@ -840,7 +850,7 @@ impl DebugInfoImpl {
     pub unsafe fn IsFrameBlackboxed(this: *mut Self, frame: *mut WasmFrame) -> bool {
         let native_module = WasmFrame::native_module(frame);
         let summary: FrameSummary_WasmFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsWasm(t_1.live())
         };
@@ -865,9 +875,9 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn PrepareStep(this: *mut Self, frame: *mut WasmFrame) -> bool {
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let code: *mut WasmCode = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
             return false;
@@ -877,19 +887,19 @@ impl DebugInfoImpl {
         }
         // Check if the frame is paused at a WasmDebugBreak builtin call, or waiting
         // for a call/trap to return.
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, StackFrame::isolate(frame as *const StackFrame));
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, StackFrame::isolate(frame as *const StackFrame));
         let mut last_builtin: Builtin = builtin::NoBuiltinId;
-        while !StackFrameIteratorBase::done(&raw const it.base) {
-            if StackFrame::id(StackFrameIterator::frame(&raw const it)) == StackFrame::id(frame as *const StackFrame) {
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            if StackFrame::id(StackFrameIterator::frame(it)) == StackFrame::id(frame as *const StackFrame) {
                 break;
             }
-            last_builtin = if StackFrame::is_wasm_debug_break(StackFrameIterator::frame(&raw const it)) {
-                Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(&raw const it)).op_arrow())
+            last_builtin = if StackFrame::is_wasm_debug_break(StackFrameIterator::frame(it)) {
+                Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(it)).op_arrow())
             } else {
                 builtin::NoBuiltinId
             };
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
         let return_location: ReturnLocation =
             if last_builtin == builtin::WasmDebugBreak { kAfterBreakpoint } else { kAfterWasmCall };
@@ -899,9 +909,9 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn PrepareStepOutTo(this: *mut Self, frame: *mut WasmFrame) {
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let code: *mut WasmCode = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
             return;
@@ -916,9 +926,9 @@ impl DebugInfoImpl {
         if FlagValues::wasm_jitless.to_bool() {
             return;
         }
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let code: *mut WasmCode = WasmFrame::wasm_code(frame);
         if WasmCode::for_debugging(code) != kForStepping {
@@ -982,9 +992,9 @@ impl DebugInfoImpl {
     pub unsafe fn RemoveBreakpoint(this: *mut Self, func_index: i32, position: i32, isolate: *mut Isolate) {
         // Put the code ref scope outside of the mutex, so we don't unnecessarily
         // hold the mutex while freeing code.
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         // Hold the mutex while modifying breakpoints, to ensure consistency when
         // multiple isolates set/remove breakpoints at the same time.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
@@ -1084,9 +1094,9 @@ impl DebugInfoImpl {
     pub unsafe fn RemoveIsolate(this: *mut Self, isolate: *mut Isolate) {
         // Put the code ref scope outside of the mutex, so we don't unnecessarily
         // hold the mutex while freeing code.
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let per_isolate_data_it =
             unordered_map_Isolate_ptr_PerIsolateDebugData::find(&raw mut (*this).per_isolate_data_, &raw const isolate);
@@ -1096,15 +1106,15 @@ impl DebugInfoImpl {
         ) {
             return;
         }
-        let mut removed_per_function = rt::room!(unordered_map_i32_vector_i32);
+        rt::local!(removed_per_function, unordered_map_i32_vector_i32);
         unordered_map_i32_vector_i32::ctor(
-            &raw mut removed_per_function,
+            removed_per_function,
             &raw mut (*per_isolate_data_it.op_arrow()).second.breakpoints_per_function,
         );
-        let _removed_per_function = rt::guard(&raw mut removed_per_function);
+        let _removed_per_function = rt::guard(removed_per_function);
         unordered_map_Isolate_ptr_PerIsolateDebugData::erase(&raw mut (*this).per_isolate_data_, per_isolate_data_it);
-        let mut begin_1 = unordered_map_i32_vector_i32::begin(&raw mut removed_per_function);
-        let end_1 = unordered_map_i32_vector_i32::end(&raw mut removed_per_function);
+        let mut begin_1 = unordered_map_i32_vector_i32::begin(removed_per_function);
+        let end_1 = unordered_map_i32_vector_i32::end(removed_per_function);
         while !op_eq___hash_map_iterator_bc4e_ref(begin_1, end_1) {
             {
                 let entry: *mut pair_const_i32_vector_i32 = begin_1.op_deref();
@@ -1280,28 +1290,28 @@ impl DebugInfoImpl {
             match (*value).type_.base.kind() {
                 kI32 => {
                     return {
-                        rt::large!(v_1, WasmValue);
+                        rt::local!(v_1, WasmValue);
                         WasmValue::ctor_i32(v_1, (*value).i32_const);
                         *v_1
                     };
                 }
                 kI64 => {
                     return {
-                        rt::large!(v_2, WasmValue);
+                        rt::local!(v_2, WasmValue);
                         WasmValue::ctor_isize(v_2, (*value).i32_const as isize);
                         *v_2
                     };
                 }
                 kF32 => {
                     return {
-                        rt::large!(v_3, WasmValue);
+                        rt::local!(v_3, WasmValue);
                         WasmValue::ctor_Float32(v_3, Float32::FromBits((*value).i32_const as u32));
                         *v_3
                     };
                 }
                 kF64 => {
                     return {
-                        rt::large!(v_4, WasmValue);
+                        rt::local!(v_4, WasmValue);
                         WasmValue::ctor_Float64(v_4, Float64::FromBits((*value).i32_const as usize));
                         *v_4
                     };
@@ -1320,7 +1330,7 @@ impl DebugInfoImpl {
                 let high_word =
                     ReadUnalignedValue_u32(DebugInfoImpl_GetValue_Lambda::call(&raw const gp_addr, reg.high_gp()));
                 return {
-                    rt::large!(v_5, WasmValue);
+                    rt::local!(v_5, WasmValue);
                     WasmValue::ctor_usize(v_5, ((high_word as usize) << 32) | low_word as usize);
                     *v_5
                 };
@@ -1329,13 +1339,13 @@ impl DebugInfoImpl {
                 if kWasmI32.op_eq((*value).type_) {
                     let addr = DebugInfoImpl_GetValue_Lambda::call(&raw const gp_addr, reg.gp());
                     return {
-                        rt::large!(v_6, WasmValue);
+                        rt::local!(v_6, WasmValue);
                         WasmValue::ctor_u32(v_6, ReadUnalignedValue_u32(addr));
                         *v_6
                     };
                 } else if kWasmI64.op_eq((*value).type_) {
                     return {
-                        rt::large!(v_7, WasmValue);
+                        rt::local!(v_7, WasmValue);
                         WasmValue::ctor_usize(
                             v_7,
                             ReadUnalignedValue_usize(DebugInfoImpl_GetValue_Lambda::call(&raw const gp_addr, reg.gp())),
@@ -1353,7 +1363,7 @@ impl DebugInfoImpl {
                     // TODO(jkummerow): Consider changing {value->type} to be a
                     // CanonicalValueType.
                     return {
-                        rt::large!(v_8, WasmValue);
+                        rt::local!(v_8, WasmValue);
                         WasmValue::ctor_DirectHandle_Object(
                             v_8,
                             obj,
@@ -1370,19 +1380,19 @@ impl DebugInfoImpl {
                 debug_break_fp.wrapping_add(WasmDebugBreakFrameConstants::GetPushedFpRegisterOffset(code) as usize);
             if kWasmF32.op_eq((*value).type_) {
                 return {
-                    rt::large!(v_9, WasmValue);
+                    rt::local!(v_9, WasmValue);
                     WasmValue::ctor_f32(v_9, ReadUnalignedValue_f32(spilled_addr));
                     *v_9
                 };
             } else if kWasmF64.op_eq((*value).type_) {
                 return {
-                    rt::large!(v_10, WasmValue);
+                    rt::local!(v_10, WasmValue);
                     WasmValue::ctor_f64(v_10, ReadUnalignedValue_f64(spilled_addr));
                     *v_10
                 };
             } else if kWasmS128.op_eq((*value).type_) {
                 return {
-                    rt::large!(v_11, WasmValue);
+                    rt::local!(v_11, WasmValue);
                     WasmValue::ctor_Simd128(
                         v_11,
                         Simd128::new_array_i8_16(ReadUnalignedValue_array_i8_16(spilled_addr)),
@@ -1398,35 +1408,35 @@ impl DebugInfoImpl {
         match (*value).type_.base.kind() {
             kI32 => {
                 return {
-                    rt::large!(v_12, WasmValue);
+                    rt::local!(v_12, WasmValue);
                     WasmValue::ctor_i32(v_12, ReadUnalignedValue_i32(stack_address));
                     *v_12
                 };
             }
             kI64 => {
                 return {
-                    rt::large!(v_13, WasmValue);
+                    rt::local!(v_13, WasmValue);
                     WasmValue::ctor_isize(v_13, ReadUnalignedValue_isize(stack_address));
                     *v_13
                 };
             }
             kF32 => {
                 return {
-                    rt::large!(v_14, WasmValue);
+                    rt::local!(v_14, WasmValue);
                     WasmValue::ctor_f32(v_14, ReadUnalignedValue_f32(stack_address));
                     *v_14
                 };
             }
             kF64 => {
                 return {
-                    rt::large!(v_15, WasmValue);
+                    rt::local!(v_15, WasmValue);
                     WasmValue::ctor_f64(v_15, ReadUnalignedValue_f64(stack_address));
                     *v_15
                 };
             }
             kS128 => {
                 return {
-                    rt::large!(v_16, WasmValue);
+                    rt::local!(v_16, WasmValue);
                     WasmValue::ctor_Simd128(
                         v_16,
                         Simd128::new_array_i8_16(ReadUnalignedValue_array_i8_16(stack_address)),
@@ -1440,7 +1450,7 @@ impl DebugInfoImpl {
                     isolate,
                 );
                 return {
-                    rt::large!(v_17, WasmValue);
+                    rt::local!(v_17, WasmValue);
                     WasmValue::ctor_DirectHandle_Object(
                         v_17,
                         obj,
@@ -1484,23 +1494,26 @@ impl DebugInfoImpl {
         new_code: *mut WasmCode,
         stepping_frame: StackFrameId,
     ) {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor(&raw mut it, isolate);
-        while !StackFrameIteratorBase::done(&raw const it.base) {
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor(it, isolate);
+        while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             'next: {
-                let at_debug_break = StackFrame::is_wasm_debug_break(StackFrameIterator::frame(&raw const it));
+                let at_debug_break = StackFrame::is_wasm_debug_break(StackFrameIterator::frame(it));
                 let mut at_trap: bool = false;
                 if at_debug_break {
-                    at_trap =
-                        Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(&raw const it)).op_arrow())
-                            == builtin::WasmTrapHandlerThrowTrap;
-                    StackFrameIterator::Advance(&raw mut it);
-                    rt::check!(!StackFrameIteratorBase::done(&raw const it.base), V8_Fatal, c"!it.done()");
+                    at_trap = Code::builtin_id(StackFrame::LookupCode(StackFrameIterator::frame(it)).op_arrow())
+                        == builtin::WasmTrapHandlerThrowTrap;
+                    StackFrameIterator::Advance(it);
+                    rt::check!(
+                        !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase),
+                        V8_Fatal,
+                        c"!it.done()"
+                    );
                 }
-                if !StackFrame::is_wasm(StackFrameIterator::frame(&raw const it)) {
+                if !StackFrame::is_wasm(StackFrameIterator::frame(it)) {
                     break 'next;
                 }
-                let frame = WasmFrame::cast(StackFrameIterator::frame(&raw const it));
+                let frame = WasmFrame::cast(StackFrameIterator::frame(it));
                 if WasmFrame::native_module(frame) != WasmCode::native_module(new_code) {
                     break 'next;
                 }
@@ -1515,7 +1528,7 @@ impl DebugInfoImpl {
                     if at_debug_break && !at_trap { kAfterBreakpoint } else { kAfterWasmCall };
                 Self::UpdateReturnAddress(this, frame, new_code, return_location);
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
 
@@ -1527,7 +1540,7 @@ impl DebugInfoImpl {
         return_location: ReturnLocation,
     ) {
         let summary: FrameSummary_WasmFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsWasm(t_1.live())
         };
@@ -1548,7 +1561,7 @@ impl DebugInfoImpl {
     #[inline]
     pub unsafe fn IsAtReturn(this: *mut Self, frame: *mut WasmFrame) -> bool {
         let summary: FrameSummary_WasmFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), frame as *const CommonFrame);
             *FrameSummary::AsWasm(t_1.live())
         };
@@ -1739,38 +1752,38 @@ impl DebugInfo {
 // Note that 0 is never a breakable position in wasm, since the first byte
 // contains the locals count for the function.
 pub unsafe fn FindNextBreakablePosition(native_module: *mut NativeModule, func_index: i32, offset_in_func: i32) -> i32 {
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, WasmEngine::allocator(GetWasmEngine()), c"FindNextBreakablePosition".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, WasmEngine::allocator(GetWasmEngine()), c"FindNextBreakablePosition".as_ptr());
+    let _zone = rt::guard(zone);
     let mut locals = BodyLocalDecls::new();
     let module_start: *const u8 = NativeModule::wire_bytes(native_module).begin();
     let func: *const WasmFunction = vector_WasmFunction::op_index_const(
         &raw const (*NativeModule::module(native_module)).functions,
         func_index as usize,
     );
-    let mut iterator = rt::room!(BytecodeIterator);
+    rt::local!(iterator, BytecodeIterator);
     BytecodeIterator::ctor_BodyLocalDecls_ptr(
-        &raw mut iterator,
+        iterator,
         module_start.offset((*func).code.offset() as isize),
         module_start.offset((*func).code.end_offset() as isize),
         &raw mut locals,
-        &raw mut zone,
+        zone,
     );
-    let _iterator = rt::guard(&raw mut iterator);
+    let _iterator = rt::guard(iterator);
     if offset_in_func < 0 {
         return 0;
     }
-    while BytecodeIterator::has_next(&raw const iterator) {
+    while BytecodeIterator::has_next(iterator) {
         'next: {
-            if Decoder::pc_offset(&raw const iterator.base) < offset_in_func as u32 {
+            if Decoder::pc_offset(iterator as *const Decoder) < offset_in_func as u32 {
                 break 'next;
             }
-            if !WasmOpcodes::IsBreakable(BytecodeIterator::current(&raw mut iterator)) {
+            if !WasmOpcodes::IsBreakable(BytecodeIterator::current(iterator)) {
                 break 'next;
             }
-            return Decoder::pc_offset(&raw const iterator.base) as i32;
+            return Decoder::pc_offset(iterator as *const Decoder) as i32;
         }
-        BytecodeIterator::next(&raw mut iterator);
+        BytecodeIterator::next(iterator);
     }
     0
 }
@@ -2285,9 +2298,9 @@ impl WasmScript {
         {
             return false;
         }
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, WasmEngine::allocator(GetWasmEngine()), c"GetPossibleBreakpoints".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, WasmEngine::allocator(GetWasmEngine()), c"GetPossibleBreakpoints".as_ptr());
+        let _zone = rt::guard(zone);
         let module_start: *const u8 = NativeModule::wire_bytes(native_module).begin();
         let mut func_idx = start_func_index;
         while func_idx <= end_func_index {
@@ -2297,26 +2310,26 @@ impl WasmScript {
                     break 'next;
                 }
                 let mut locals = BodyLocalDecls::new();
-                let mut iterator = rt::room!(BytecodeIterator);
+                rt::local!(iterator, BytecodeIterator);
                 BytecodeIterator::ctor_BodyLocalDecls_ptr(
-                    &raw mut iterator,
+                    iterator,
                     module_start.offset((*func).code.offset() as isize),
                     module_start.offset((*func).code.end_offset() as isize),
                     &raw mut locals,
-                    &raw mut zone,
+                    zone,
                 );
-                let _iterator = rt::guard(&raw mut iterator);
-                'outer: while BytecodeIterator::has_next(&raw const iterator) {
+                let _iterator = rt::guard(iterator);
+                'outer: while BytecodeIterator::has_next(iterator) {
                     'next2: {
                         let mut total_offset: u32 =
-                            (*func).code.offset().wrapping_add(Decoder::pc_offset(&raw const iterator.base));
+                            (*func).code.offset().wrapping_add(Decoder::pc_offset(iterator as *const Decoder));
                         if total_offset >= end_offset {
                             break 'outer;
                         }
                         if total_offset < start_offset {
                             break 'next2;
                         }
-                        if !WasmOpcodes::IsBreakable(BytecodeIterator::current(&raw mut iterator)) {
+                        if !WasmOpcodes::IsBreakable(BytecodeIterator::current(iterator)) {
                             break 'next2;
                         }
                         __Cr_vector_BreakLocation_10815::emplace_back_i32_u32_ref_BreakLocationType(
@@ -2326,7 +2339,7 @@ impl WasmScript {
                             &mut kCommonBreakLocation,
                         );
                     }
-                    BytecodeIterator::next(&raw mut iterator);
+                    BytecodeIterator::next(iterator);
                 }
             }
             func_idx = func_idx.wrapping_add(1);

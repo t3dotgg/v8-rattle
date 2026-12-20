@@ -11,7 +11,7 @@ use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::utils::allocation::{DeleteArray_u8, NewArray_u8};
 use crate::src::utils::memcopy::MemCopy;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl StackScope {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {

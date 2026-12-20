@@ -90,14 +90,14 @@ impl ContextDeserializer {
         if (*v8_flags.p()).profile_deserialization.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
         }
-        let mut histogram_timer = rt::room!(NestedTimedHistogramScope);
+        rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut histogram_timer,
+            histogram_timer,
             Counters::snapshot_deserialize_context(Isolate::counters(isolate)),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _histogram_timer = rt::guard(&raw mut histogram_timer);
-        rt::large!(d, Self);
+        let _histogram_timer = rt::guard(histogram_timer);
+        rt::local!(d, Self);
         Self::ctor(d, isolate, data, can_rehash);
         let _d = rt::guard(d);
         let maybe_result = Self::Deserialize(d, isolate, global_proxy, embedder_fields_deserializer);
@@ -215,18 +215,18 @@ impl ContextDeserializer {
         }
         // Consume `kEmbedderFieldsData`.
         SnapshotByteSource::Get(Deserializer_Isolate::source(this as *mut Deserializer_Isolate));
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
+        rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(
-            &raw mut no_js,
+            no_js,
             Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
         );
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut no_compile = rt::room!(DisallowCompilation);
+        let _no_js = rt::guard(no_js);
+        rt::local!(no_compile, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(
-            &raw mut no_compile,
+            no_compile,
             Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
         );
-        let _no_compile = rt::guard(&raw mut no_compile);
+        let _no_compile = rt::guard(no_compile);
         // Buffer is reused across various deserializations. We always copy N bytes
         // into the backing and pass that N bytes to the embedder via StartupData.
         let mut buffer = PlainBuffer_i8::new();
@@ -287,18 +287,18 @@ impl ContextDeserializer {
         }
         // Consume `kApiWrapperFieldsData`.
         SnapshotByteSource::Get(Deserializer_Isolate::source(this as *mut Deserializer_Isolate));
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
+        rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(
-            &raw mut no_js,
+            no_js,
             Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
         );
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut no_compile = rt::room!(DisallowCompilation);
+        let _no_js = rt::guard(no_js);
+        rt::local!(no_compile, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(
-            &raw mut no_compile,
+            no_compile,
             Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
         );
-        let _no_compile = rt::guard(&raw mut no_compile);
+        let _no_compile = rt::guard(no_compile);
         // Buffer is reused across various deserializations. We always copy N bytes
         // into the backing and pass that N bytes to the embedder via StartupData.
         let mut buffer = PlainBuffer_i8::new();

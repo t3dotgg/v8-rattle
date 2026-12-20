@@ -305,16 +305,16 @@ impl JSDisposableStackBase {
                         UPDATE_WRITE_BARRIER,
                     );
                     {
-                        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                        rt::local!(t_1, Factory_JSFunctionBuilder);
                         Factory_JSFunctionBuilder::ctor(
-                            &raw mut t_1,
+                            t_1,
                             isolate,
                             DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                                 Factory::async_dispose_from_sync_dispose_shared_fun(Isolate::factory(isolate)),
                             ),
                             async_dispose_from_sync_dispose_context,
                         );
-                        method = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1));
+                        method = DirectHandle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1));
                     }
                 }
             }
@@ -660,28 +660,28 @@ impl JSAsyncDisposableStack {
                         UPDATE_WRITE_BARRIER,
                     );
                     let on_fulfilled: DirectHandle_JSFunction = {
-                        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                        rt::local!(t_1, Factory_JSFunctionBuilder);
                         Factory_JSFunctionBuilder::ctor(
-                            &raw mut t_1,
+                            t_1,
                             isolate,
                             DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                                 Factory::async_disposable_stack_on_fulfilled_shared_fun(Isolate::factory(isolate)),
                             ),
                             async_disposable_stack_context,
                         );
-                        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+                        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
                     };
                     let on_rejected: DirectHandle_JSFunction = {
-                        let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
+                        rt::local!(t_2, Factory_JSFunctionBuilder);
                         Factory_JSFunctionBuilder::ctor(
-                            &raw mut t_2,
+                            t_2,
                             isolate,
                             DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                                 Factory::async_disposable_stack_on_rejected_shared_fun(Isolate::factory(isolate)),
                             ),
                             async_disposable_stack_context,
                         );
-                        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_2))
+                        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_2))
                     };
                     let mut args: [DirectHandle_Object; 2] = [
                         DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(on_fulfilled),

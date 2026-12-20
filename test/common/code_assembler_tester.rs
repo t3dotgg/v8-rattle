@@ -58,9 +58,9 @@ impl CodeAssemblerTester {
     ) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::large_temp!(t_1, __Cr_function_fn_915f7);
-            rt::large_temp!(t_2, __Cr_function_fn_101aa);
-            rt::large_temp!(t_3, __Cr_function_fn_c1780);
+            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_2, __Cr_function_fn_101aa);
+            rt::temp!(t_3, __Cr_function_fn_c1780);
             __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_dc8db(
                 t_1.p(),
                 CodeAssemblerTester_ctor_Lambda_27 { _empty: 0 },
@@ -146,9 +146,9 @@ impl CodeAssemblerTester {
     pub unsafe fn ctor_i32(this: *mut Self, isolate: *mut Isolate, parameter_count: i32, name: *const i8) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::large_temp!(t_1, __Cr_function_fn_915f7);
-            rt::large_temp!(t_2, __Cr_function_fn_101aa);
-            rt::large_temp!(t_3, __Cr_function_fn_c1780);
+            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_2, __Cr_function_fn_101aa);
+            rt::temp!(t_3, __Cr_function_fn_c1780);
             __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_b06bc(
                 t_1.p(),
                 CodeAssemblerTester_ctor_Lambda_49 { _empty: 0 },
@@ -227,9 +227,9 @@ impl CodeAssemblerTester {
     ) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::large_temp!(t_1, __Cr_function_fn_915f7);
-            rt::large_temp!(t_2, __Cr_function_fn_101aa);
-            rt::large_temp!(t_3, __Cr_function_fn_c1780);
+            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_2, __Cr_function_fn_101aa);
+            rt::temp!(t_3, __Cr_function_fn_c1780);
             __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_64b84(
                 t_1.p(),
                 CodeAssemblerTester_ctor_Lambda_65 { _empty: 0 },

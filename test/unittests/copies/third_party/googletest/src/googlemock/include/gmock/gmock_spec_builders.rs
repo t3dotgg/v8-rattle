@@ -3020,7 +3020,7 @@ impl internal_TypedExpectation_fn_0a38c {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_4dfde);
-            rt::large_temp!(t_1, testing_Action_fn_ac875);
+            rt::temp!(t_1, testing_Action_fn_ac875);
             testing_Action_fn_ac875::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_4dfde {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_946b0(
@@ -3042,7 +3042,7 @@ impl internal_TypedExpectation_fn_4ad7a {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_f610c);
-            rt::large_temp!(t_1, testing_Action_fn_9d0a5);
+            rt::temp!(t_1, testing_Action_fn_9d0a5);
             testing_Action_fn_9d0a5::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_f610c {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_4b418(
@@ -3064,7 +3064,7 @@ impl internal_TypedExpectation_fn_40b6e {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_de4f2);
-            rt::large_temp!(t_1, testing_Action_fn_a220a);
+            rt::temp!(t_1, testing_Action_fn_a220a);
             testing_Action_fn_a220a::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_de4f2 {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_44c25(
@@ -3086,7 +3086,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_3b0b5);
-            rt::large_temp!(t_1, testing_Action_fn_33082);
+            rt::temp!(t_1, testing_Action_fn_33082);
             testing_Action_fn_33082::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_3b0b5 {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_45348(
@@ -3108,7 +3108,7 @@ impl internal_TypedExpectation_fn_e88a1 {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_41776);
-            rt::large_temp!(t_1, testing_Action_fn_4617d);
+            rt::temp!(t_1, testing_Action_fn_4617d);
             testing_Action_fn_4617d::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_41776 {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ef07c(
@@ -3130,7 +3130,7 @@ impl internal_TypedExpectation_fn_51e9f {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_2fbec);
-            rt::large_temp!(t_1, testing_Action_fn_84647);
+            rt::temp!(t_1, testing_Action_fn_84647);
             testing_Action_fn_84647::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_2fbec {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_a3b1e(
@@ -3152,7 +3152,7 @@ impl internal_TypedExpectation_fn_e2b09 {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_24706);
-            rt::large_temp!(t_1, testing_Action_fn_800e0);
+            rt::temp!(t_1, testing_Action_fn_800e0);
             testing_Action_fn_800e0::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_24706 {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ed03a(
@@ -3174,7 +3174,7 @@ impl internal_TypedExpectation_fn_f1f5f {
         // than once.
         {
             rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_ebdfd);
-            rt::large_temp!(t_1, testing_Action_fn_e9b61);
+            rt::temp!(t_1, testing_Action_fn_e9b61);
             testing_Action_fn_e9b61::ctor_ActionAdaptor_void(t_1.p(), {
                 *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_ebdfd {
                     once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_2be08(
@@ -5120,7 +5120,7 @@ impl internal_TypedExpectation_fn_0a38c {
             if !TupleMatches_118c(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_2e7f(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Isolate_ptr_ref::MatchAndExplain(
@@ -5146,16 +5146,13 @@ impl internal_TypedExpectation_fn_0a38c {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5192,7 +5189,7 @@ impl internal_TypedExpectation_fn_ee398 {
             if !TupleMatches_0ea6(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_9674(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_FunctionRef_fn_ref::MatchAndExplain(
@@ -5218,16 +5215,13 @@ impl internal_TypedExpectation_fn_ee398 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5262,7 +5256,7 @@ impl internal_TypedExpectation_fn_73b12 {
             );
         } else if !Self::Matches(this, args) {
             if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_ref::MatchAndExplain(
@@ -5288,16 +5282,13 @@ impl internal_TypedExpectation_fn_73b12 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5332,7 +5323,7 @@ impl internal_TypedExpectation_fn_f9d31 {
             );
         } else if !Self::Matches(this, args) {
             if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_ref::MatchAndExplain(
@@ -5358,16 +5349,13 @@ impl internal_TypedExpectation_fn_f9d31 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5402,7 +5390,7 @@ impl internal_TypedExpectation_fn_ee164 {
             );
         } else if !Self::Matches(this, args) {
             if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_ref::MatchAndExplain(
@@ -5428,16 +5416,13 @@ impl internal_TypedExpectation_fn_ee164 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5472,7 +5457,7 @@ impl internal_TypedExpectation_fn_4ad7a {
             );
         } else if !Self::Matches(this, args) {
             if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_ref::MatchAndExplain(
@@ -5498,16 +5483,13 @@ impl internal_TypedExpectation_fn_4ad7a {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5548,7 +5530,7 @@ impl internal_TypedExpectation_fn_40b6e {
             if !TupleMatches_7a34(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_c21f(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_d8e1::MatchAndExplain(
@@ -5574,16 +5556,13 @@ impl internal_TypedExpectation_fn_40b6e {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5620,7 +5599,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
             if !TupleMatches_8f64(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_24d5(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_c2c4::MatchAndExplain(
@@ -5646,16 +5625,13 @@ impl internal_TypedExpectation_fn_bd0b6 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5692,7 +5668,7 @@ impl internal_TypedExpectation_fn_e88a1 {
             if !TupleMatches_118c(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_2e7f(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Isolate_ptr_ref::MatchAndExplain(
@@ -5718,16 +5694,13 @@ impl internal_TypedExpectation_fn_e88a1 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5764,7 +5737,7 @@ impl internal_TypedExpectation_fn_51e9f {
             if !TupleMatches_b9ae(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_a867(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Isolate_ptr_u32_ref::MatchAndExplain(
@@ -5790,16 +5763,13 @@ impl internal_TypedExpectation_fn_51e9f {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5836,7 +5806,7 @@ impl internal_TypedExpectation_fn_e2b09 {
             if !TupleMatches_8611(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_5263(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Node_ptr_ref::MatchAndExplain(
@@ -5862,16 +5832,13 @@ impl internal_TypedExpectation_fn_e2b09 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5906,7 +5873,7 @@ impl internal_TypedExpectation_fn_f1f5f {
             );
         } else if !Self::Matches(this, args) {
             if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_ref::MatchAndExplain(
@@ -5932,16 +5899,13 @@ impl internal_TypedExpectation_fn_f1f5f {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -5978,7 +5942,7 @@ impl internal_TypedExpectation_fn_feda6 {
             if !TupleMatches_0c0b(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_3821(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_EmbedderStackState_ref::MatchAndExplain(
@@ -6004,16 +5968,13 @@ impl internal_TypedExpectation_fn_feda6 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6050,7 +6011,7 @@ impl internal_TypedExpectation_fn_a107c {
             if !TupleMatches_c2d8(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_0c42(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_GCConfig_ref::MatchAndExplain(
@@ -6076,16 +6037,13 @@ impl internal_TypedExpectation_fn_a107c {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6122,7 +6080,7 @@ impl internal_TypedExpectation_fn_93854 {
             if !TupleMatches_tuple_Matcher_f64_tuple_f64(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_tuple_Matcher_f64_tuple_f64(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_f64_ref::MatchAndExplain(
@@ -6148,16 +6106,13 @@ impl internal_TypedExpectation_fn_93854 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6194,7 +6149,7 @@ impl internal_TypedExpectation_fn_2de1a {
             if !TupleMatches_04b0(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_4b92(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_eea0::MatchAndExplain(
@@ -6220,16 +6175,13 @@ impl internal_TypedExpectation_fn_2de1a {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6266,7 +6218,7 @@ impl internal_TypedExpectation_fn_288ca {
             if !TupleMatches_2769(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_a85c(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_81dc::MatchAndExplain(
@@ -6292,16 +6244,13 @@ impl internal_TypedExpectation_fn_288ca {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6338,7 +6287,7 @@ impl internal_TypedExpectation_fn_3916f {
             if !TupleMatches_03ee(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_7b27(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_7554::MatchAndExplain(
@@ -6364,16 +6313,13 @@ impl internal_TypedExpectation_fn_3916f {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6410,7 +6356,7 @@ impl internal_TypedExpectation_fn_94e9d {
             if !TupleMatches_tuple_Matcher_usize_tuple_usize(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_tuple_Matcher_usize_tuple_usize(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_usize_ref::MatchAndExplain(
@@ -6436,16 +6382,13 @@ impl internal_TypedExpectation_fn_94e9d {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6482,7 +6425,7 @@ impl internal_TypedExpectation_fn_466db {
             if !TupleMatches_8611(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_5263(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Node_ptr_ref::MatchAndExplain(
@@ -6508,16 +6451,13 @@ impl internal_TypedExpectation_fn_466db {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6554,7 +6494,7 @@ impl internal_TypedExpectation_fn_d81f1 {
             if !TupleMatches_1cef(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_26b6(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Node_ptr_Node_ptr_ref::MatchAndExplain(
@@ -6580,16 +6520,13 @@ impl internal_TypedExpectation_fn_d81f1 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6626,7 +6563,7 @@ impl internal_TypedExpectation_fn_4099d {
             if !TupleMatches_b311(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_d8f4(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_tuple_Node_ptr_Node_ptr_u32_ref::MatchAndExplain(
@@ -6652,16 +6589,13 @@ impl internal_TypedExpectation_fn_4099d {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6698,7 +6632,7 @@ impl internal_TypedExpectation_fn_2d598 {
             if !TupleMatches_4746(&raw const (*this).matchers_, args) {
                 ExplainMatchFailureTupleTo_7da7(&raw const (*this).matchers_, args, os);
             }
-            rt::large!(listener, StringMatchResultListener);
+            rt::local!(listener, StringMatchResultListener);
             StringMatchResultListener::ctor(listener);
             let _listener = rt::guard(listener);
             if !MatcherBase_cd6b::MatchAndExplain(
@@ -6724,16 +6658,13 @@ impl internal_TypedExpectation_fn_2d598 {
                 ),
                 c"are not satisfied:\n".as_ptr(),
             );
-            let mut unsatisfied_prereqs = rt::room!(ExpectationSet);
-            ExpectationSet::ctor(&raw mut unsatisfied_prereqs);
-            let _unsatisfied_prereqs = rt::guard(&raw mut unsatisfied_prereqs);
-            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, &raw mut unsatisfied_prereqs);
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
-            let mut it = ExpectationSet::begin(&raw const unsatisfied_prereqs);
-            while op_ne___tree_const_iterator_Expectation_9f63_ref(
-                it,
-                ExpectationSet::end(&raw const unsatisfied_prereqs),
-            ) {
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while op_ne___tree_const_iterator_Expectation_9f63_ref(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::DescribeLocationTo(
                     (*Expectation::expectation_base(__tree_const_iterator_Expectation_9f63::op_arrow(&raw const it)))
                         .op_arrow(),
@@ -6787,7 +6718,7 @@ impl internal_TypedExpectation_fn_0a38c {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -6874,7 +6805,7 @@ impl internal_TypedExpectation_fn_ee398 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -6961,7 +6892,7 @@ impl internal_TypedExpectation_fn_73b12 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7048,7 +6979,7 @@ impl internal_TypedExpectation_fn_f9d31 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7135,7 +7066,7 @@ impl internal_TypedExpectation_fn_ee164 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7222,7 +7153,7 @@ impl internal_TypedExpectation_fn_4ad7a {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7309,7 +7240,7 @@ impl internal_TypedExpectation_fn_40b6e {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7396,7 +7327,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7483,7 +7414,7 @@ impl internal_TypedExpectation_fn_e88a1 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7570,7 +7501,7 @@ impl internal_TypedExpectation_fn_51e9f {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7657,7 +7588,7 @@ impl internal_TypedExpectation_fn_e2b09 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7744,7 +7675,7 @@ impl internal_TypedExpectation_fn_f1f5f {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7831,7 +7762,7 @@ impl internal_TypedExpectation_fn_feda6 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -7918,7 +7849,7 @@ impl internal_TypedExpectation_fn_a107c {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8005,7 +7936,7 @@ impl internal_TypedExpectation_fn_93854 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8092,7 +8023,7 @@ impl internal_TypedExpectation_fn_2de1a {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8179,7 +8110,7 @@ impl internal_TypedExpectation_fn_288ca {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8266,7 +8197,7 @@ impl internal_TypedExpectation_fn_3916f {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8353,7 +8284,7 @@ impl internal_TypedExpectation_fn_94e9d {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8440,7 +8371,7 @@ impl internal_TypedExpectation_fn_466db {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8527,7 +8458,7 @@ impl internal_TypedExpectation_fn_d81f1 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8614,7 +8545,7 @@ impl internal_TypedExpectation_fn_4099d {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -8701,7 +8632,7 @@ impl internal_TypedExpectation_fn_2d598 {
         if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
             // If there is at least one WillOnce() and no WillRepeatedly(),
             // we warn the user when the WillOnce() clauses ran out.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
@@ -12813,9 +12744,9 @@ impl internal_FunctionMocker_fn_a438d {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12828,9 +12759,9 @@ impl internal_FunctionMocker_fn_68340 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12843,9 +12774,9 @@ impl internal_FunctionMocker_fn_dad0e {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12858,9 +12789,9 @@ impl internal_FunctionMocker_fn_491d5 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12873,9 +12804,9 @@ impl internal_FunctionMocker_fn_be2e8 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12888,9 +12819,9 @@ impl internal_FunctionMocker_fn_8cdf7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12903,9 +12834,9 @@ impl internal_FunctionMocker_fn_ea801 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12918,9 +12849,9 @@ impl internal_FunctionMocker_fn_d82d7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12933,9 +12864,9 @@ impl internal_FunctionMocker_fn_a5607 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12948,9 +12879,9 @@ impl internal_FunctionMocker_fn_9ae63 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12963,9 +12894,9 @@ impl internal_FunctionMocker_fn_ca478 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12978,9 +12909,9 @@ impl internal_FunctionMocker_fn_0e7dd {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -12993,9 +12924,9 @@ impl internal_FunctionMocker_fn_539a5 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13008,9 +12939,9 @@ impl internal_FunctionMocker_fn_b7364 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13023,9 +12954,9 @@ impl internal_FunctionMocker_fn_311ec {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13038,9 +12969,9 @@ impl internal_FunctionMocker_fn_de577 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13053,9 +12984,9 @@ impl internal_FunctionMocker_fn_1a817 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13068,9 +12999,9 @@ impl internal_FunctionMocker_fn_e71e1 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13083,9 +13014,9 @@ impl internal_FunctionMocker_fn_9a531 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13098,9 +13029,9 @@ impl internal_FunctionMocker_fn_a79f7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13113,9 +13044,9 @@ impl internal_FunctionMocker_fn_8182f {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13128,9 +13059,9 @@ impl internal_FunctionMocker_fn_75714 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -13143,9 +13074,9 @@ impl internal_FunctionMocker_fn_bd149 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let mut l = rt::room!(GTestMutexLock);
-            GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, GTestMutexLock);
+            GTestMutexLock::ctor(l, g_gmock_mutex.p());
+            let _l = rt::guard(l);
             UntypedFunctionMockerBase::VerifyAndClearExpectationsLocked(this as *mut UntypedFunctionMockerBase);
             Mock::UnregisterLocked(this as *mut UntypedFunctionMockerBase);
             Self::ClearDefaultActionsLocked(this);
@@ -16916,9 +16847,9 @@ impl internal_FunctionMocker_fn_a438d {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Isolate_ptr = untyped_args as *const tuple_Isolate_ptr;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -16948,9 +16879,9 @@ impl internal_FunctionMocker_fn_68340 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_FunctionRef_fn = untyped_args as *const tuple_FunctionRef_fn;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -16980,9 +16911,9 @@ impl internal_FunctionMocker_fn_dad0e {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple = untyped_args as *const tuple;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17012,9 +16943,9 @@ impl internal_FunctionMocker_fn_491d5 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple = untyped_args as *const tuple;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17044,9 +16975,9 @@ impl internal_FunctionMocker_fn_be2e8 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple = untyped_args as *const tuple;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17076,9 +17007,9 @@ impl internal_FunctionMocker_fn_8cdf7 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple = untyped_args as *const tuple;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17108,9 +17039,9 @@ impl internal_FunctionMocker_fn_ea801 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Isolate_ptr_Local_Object = untyped_args as *const tuple_Isolate_ptr_Local_Object;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17140,9 +17071,9 @@ impl internal_FunctionMocker_fn_d82d7 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Isolate_ptr_8b82 = untyped_args as *const tuple_Isolate_ptr_8b82;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17172,9 +17103,9 @@ impl internal_FunctionMocker_fn_a5607 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Isolate_ptr = untyped_args as *const tuple_Isolate_ptr;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17204,9 +17135,9 @@ impl internal_FunctionMocker_fn_9ae63 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Isolate_ptr_u32 = untyped_args as *const tuple_Isolate_ptr_u32;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17236,9 +17167,9 @@ impl internal_FunctionMocker_fn_ca478 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Node_ptr = untyped_args as *const tuple_Node_ptr;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17268,9 +17199,9 @@ impl internal_FunctionMocker_fn_0e7dd {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple = untyped_args as *const tuple;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17300,9 +17231,9 @@ impl internal_FunctionMocker_fn_539a5 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_EmbedderStackState = untyped_args as *const tuple_EmbedderStackState;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17332,9 +17263,9 @@ impl internal_FunctionMocker_fn_b7364 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_GCConfig = untyped_args as *const tuple_GCConfig;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17364,9 +17295,9 @@ impl internal_FunctionMocker_fn_311ec {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_f64 = untyped_args as *const tuple_f64;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17396,9 +17327,9 @@ impl internal_FunctionMocker_fn_de577 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_122e = untyped_args as *const tuple_122e;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17428,9 +17359,9 @@ impl internal_FunctionMocker_fn_1a817 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_unique_ptr_Task_e724 = untyped_args as *const tuple_unique_ptr_Task_e724;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17460,9 +17391,9 @@ impl internal_FunctionMocker_fn_e71e1 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_unique_ptr_Task_cb6d = untyped_args as *const tuple_unique_ptr_Task_cb6d;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17492,9 +17423,9 @@ impl internal_FunctionMocker_fn_9a531 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_usize = untyped_args as *const tuple_usize;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17524,9 +17455,9 @@ impl internal_FunctionMocker_fn_a79f7 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Node_ptr = untyped_args as *const tuple_Node_ptr;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17556,9 +17487,9 @@ impl internal_FunctionMocker_fn_8182f {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Node_ptr_Node_ptr = untyped_args as *const tuple_Node_ptr_Node_ptr;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17588,9 +17519,9 @@ impl internal_FunctionMocker_fn_75714 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Node_ptr_Node_ptr_u32 = untyped_args as *const tuple_Node_ptr_Node_ptr_u32;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -17620,9 +17551,9 @@ impl internal_FunctionMocker_fn_bd149 {
         why: *mut ostream,
     ) -> *const ExpectationBase {
         let args: *const tuple_Node_ptr_458a = untyped_args as *const tuple_Node_ptr_458a;
-        let mut l = rt::room!(GTestMutexLock);
-        GTestMutexLock::ctor(&raw mut l, g_gmock_mutex.p());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, GTestMutexLock);
+        GTestMutexLock::ctor(l, g_gmock_mutex.p());
+        let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked(this, args);
         if exp.is_null() {
             Self::FormatUnexpectedCallMessageLocked(this, args, what, why);
@@ -20532,7 +20463,7 @@ impl internal_FunctionMocker_fn_a438d {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -20566,13 +20497,13 @@ impl internal_FunctionMocker_fn_a438d {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -20683,7 +20614,7 @@ impl internal_FunctionMocker_fn_68340 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -20717,13 +20648,13 @@ impl internal_FunctionMocker_fn_68340 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -20834,7 +20765,7 @@ impl internal_FunctionMocker_fn_dad0e {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -20868,13 +20799,13 @@ impl internal_FunctionMocker_fn_dad0e {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -20985,7 +20916,7 @@ impl internal_FunctionMocker_fn_491d5 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21019,13 +20950,13 @@ impl internal_FunctionMocker_fn_491d5 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21136,7 +21067,7 @@ impl internal_FunctionMocker_fn_be2e8 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21170,13 +21101,13 @@ impl internal_FunctionMocker_fn_be2e8 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21287,7 +21218,7 @@ impl internal_FunctionMocker_fn_8cdf7 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21321,13 +21252,13 @@ impl internal_FunctionMocker_fn_8cdf7 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21438,7 +21369,7 @@ impl internal_FunctionMocker_fn_ea801 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21472,13 +21403,13 @@ impl internal_FunctionMocker_fn_ea801 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21589,7 +21520,7 @@ impl internal_FunctionMocker_fn_d82d7 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21623,13 +21554,13 @@ impl internal_FunctionMocker_fn_d82d7 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21740,7 +21671,7 @@ impl internal_FunctionMocker_fn_a5607 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21774,13 +21705,13 @@ impl internal_FunctionMocker_fn_a5607 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -21891,7 +21822,7 @@ impl internal_FunctionMocker_fn_9ae63 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -21925,13 +21856,13 @@ impl internal_FunctionMocker_fn_9ae63 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22042,7 +21973,7 @@ impl internal_FunctionMocker_fn_ca478 {
                 };
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22076,13 +22007,13 @@ impl internal_FunctionMocker_fn_ca478 {
             };
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22194,7 +22125,7 @@ impl internal_FunctionMocker_fn_0e7dd {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22229,13 +22160,13 @@ impl internal_FunctionMocker_fn_0e7dd {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22348,7 +22279,7 @@ impl internal_FunctionMocker_fn_539a5 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22383,13 +22314,13 @@ impl internal_FunctionMocker_fn_539a5 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22502,7 +22433,7 @@ impl internal_FunctionMocker_fn_b7364 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22537,13 +22468,13 @@ impl internal_FunctionMocker_fn_b7364 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22656,7 +22587,7 @@ impl internal_FunctionMocker_fn_311ec {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22691,13 +22622,13 @@ impl internal_FunctionMocker_fn_311ec {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22810,7 +22741,7 @@ impl internal_FunctionMocker_fn_de577 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22845,13 +22776,13 @@ impl internal_FunctionMocker_fn_de577 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -22964,7 +22895,7 @@ impl internal_FunctionMocker_fn_1a817 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -22999,13 +22930,13 @@ impl internal_FunctionMocker_fn_1a817 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23118,7 +23049,7 @@ impl internal_FunctionMocker_fn_e71e1 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23153,13 +23084,13 @@ impl internal_FunctionMocker_fn_e71e1 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23272,7 +23203,7 @@ impl internal_FunctionMocker_fn_9a531 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23307,13 +23238,13 @@ impl internal_FunctionMocker_fn_9a531 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23426,7 +23357,7 @@ impl internal_FunctionMocker_fn_a79f7 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23461,13 +23392,13 @@ impl internal_FunctionMocker_fn_a79f7 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23580,7 +23511,7 @@ impl internal_FunctionMocker_fn_8182f {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23615,13 +23546,13 @@ impl internal_FunctionMocker_fn_8182f {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23734,7 +23665,7 @@ impl internal_FunctionMocker_fn_75714 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23769,13 +23700,13 @@ impl internal_FunctionMocker_fn_75714 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
@@ -23888,7 +23819,7 @@ impl internal_FunctionMocker_fn_bd149 {
                 return;
             }
             // Warns about the uninteresting call.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             Self::UntypedDescribeUninterestingCall(
@@ -23923,13 +23854,13 @@ impl internal_FunctionMocker_fn_bd149 {
             return;
         }
         let mut is_excessive: bool = false;
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss_2 = rt::guard(ss);
-        rt::large!(why, stringstream);
+        rt::local!(why, stringstream);
         stringstream::ctor(why);
         let _why = rt::guard(why);
-        rt::large!(loc, stringstream);
+        rt::local!(loc, stringstream);
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();

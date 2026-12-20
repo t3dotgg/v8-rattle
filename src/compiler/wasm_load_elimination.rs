@@ -675,13 +675,13 @@ impl WasmLoadElimination {
         }
         let mut queue = queue_Node_ptr::new();
         let _queue = rt::guard(&raw mut queue);
-        let mut temp_set_zone = rt::room!(Zone);
-        Zone::ctor(&raw mut temp_set_zone, Zone::allocator(Self::zone(this)), c"ComputeLoopState".as_ptr());
-        let _temp_set_zone = rt::guard(&raw mut temp_set_zone);
-        let mut visited = rt::room!(ZoneUnorderedSet_Node_ptr);
-        ZoneUnorderedSet_Node_ptr::ctor(&raw mut visited, &raw mut temp_set_zone, 0);
-        let _visited = rt::guard(&raw mut visited);
-        unordered_set_Node_ptr_a740::insert(&raw mut visited.base, &raw const node);
+        rt::local!(temp_set_zone, Zone);
+        Zone::ctor(temp_set_zone, Zone::allocator(Self::zone(this)), c"ComputeLoopState".as_ptr());
+        let _temp_set_zone = rt::guard(temp_set_zone);
+        rt::local!(visited, ZoneUnorderedSet_Node_ptr);
+        ZoneUnorderedSet_Node_ptr::ctor(visited, temp_set_zone, 0);
+        let _visited = rt::guard(visited);
+        unordered_set_Node_ptr_a740::insert(visited as *mut unordered_set_Node_ptr_a740, &raw const node);
         let mut i: i32 = 1;
         while i < Node::InputCount(node).wrapping_sub(1) {
             queue_Node_ptr::push(&raw mut queue, &mut Node::InputAt(node, i));
@@ -690,7 +690,9 @@ impl WasmLoadElimination {
         while !queue_Node_ptr::empty(&raw const queue) {
             let current = *queue_Node_ptr::front(&raw mut queue);
             queue_Node_ptr::pop(&raw mut queue);
-            if unordered_set_Node_ptr_a740::insert(&raw mut visited.base, &raw const current).second {
+            if unordered_set_Node_ptr_a740::insert(visited as *mut unordered_set_Node_ptr_a740, &raw const current)
+                .second
+            {
                 if Node::opcode(current) == IrOpcode::kWasmStructSet {
                     let object = NodeProperties::GetValueInput(current, 0);
                     if Node::opcode(object) == IrOpcode::kDead || Node::opcode(object) == IrOpcode::kDeadValue {

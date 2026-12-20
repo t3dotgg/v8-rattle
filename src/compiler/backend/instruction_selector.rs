@@ -254,12 +254,12 @@ impl InstructionSelector {
 
     pub unsafe fn SelectInstructions(this: *mut Self) -> optional_BailoutReason {
         // Mark the inputs of all phis in loop headers as used.
-        let mut blocks = rt::room!(ZoneVector_Block_ptr);
+        rt::local!(blocks, ZoneVector_Block_ptr);
         ZoneVector_Block_ptr::internal_ctor_ZoneVector_Block_ptr_ref_0e1b9(
-            &raw mut blocks,
+            blocks,
             Self::rpo_order(this, Self::schedule(this)),
         );
-        for at_1 in rt::each(ZoneVector_Block_ptr::begin(&raw mut blocks), ZoneVector_Block_ptr::end(&raw mut blocks)) {
+        for at_1 in rt::each(ZoneVector_Block_ptr::begin(blocks), ZoneVector_Block_ptr::end(blocks)) {
             let block = *at_1 as *const Block;
             if !Self::IsLoopHeader(this, block) {
                 continue;
@@ -284,7 +284,7 @@ impl InstructionSelector {
             }
         }
         // Visit each basic block in post order.
-        let range_4 = Reversed_ZoneVector_Block_ptr(&raw mut blocks);
+        let range_4 = Reversed_ZoneVector_Block_ptr(blocks);
         let mut begin_4: reverse_iterator_Block_ptr_ptr = range_4.begin();
         let end_4: reverse_iterator_Block_ptr_ptr = range_4.end();
         while op_ne_Block_ptr_ptr_Block_ptr_ptr(begin_4, end_4) {
@@ -299,7 +299,7 @@ impl InstructionSelector {
         if Self::UseInstructionScheduling(this) {
             (*this).scheduler_ = Zone::New_c6c0(Self::zone(this), &mut Self::zone(this), &mut Self::sequence(this));
         }
-        for at_5 in rt::each(ZoneVector_Block_ptr::begin(&raw mut blocks), ZoneVector_Block_ptr::end(&raw mut blocks)) {
+        for at_5 in rt::each(ZoneVector_Block_ptr::begin(blocks), ZoneVector_Block_ptr::end(blocks)) {
             let block = *at_5 as *const Block;
             let instruction_block =
                 InstructionSequence::InstructionBlockAt(Self::sequence(this), Self::rpo_number(this, block));
@@ -1530,9 +1530,9 @@ impl InstructionSelector {
             return false;
         }
         {
-            let mut t_1 = rt::room!(InstructionSelector_LoadView);
-            InstructionSelector_LoadView::ctor(&raw mut t_1, (*this).schedule_, node);
-            InstructionSelector_LoadView::is_trapping(&raw mut t_1)
+            rt::local!(t_1, InstructionSelector_LoadView);
+            InstructionSelector_LoadView::ctor(t_1, (*this).schedule_, node);
+            InstructionSelector_LoadView::is_trapping(t_1)
         }
     }
 
@@ -1559,15 +1559,15 @@ impl InstructionSelector {
             args,
             &mut OperandGenerator::TempImmediate(&raw mut g, state_id),
         );
-        let mut deduplicator = rt::room!(TurboshaftStateObjectDeduplicator);
-        TurboshaftStateObjectDeduplicator::ctor(&raw mut deduplicator, Self::instruction_zone(this));
-        let _deduplicator = rt::guard(&raw mut deduplicator);
+        rt::local!(deduplicator, TurboshaftStateObjectDeduplicator);
+        TurboshaftStateObjectDeduplicator::ctor(deduplicator, Self::instruction_zone(this));
+        let _deduplicator = rt::guard(deduplicator);
         Self::AddInputsToFrameStateDescriptor(
             this,
             descriptor,
             frame_state,
             &raw mut g,
-            &raw mut deduplicator,
+            deduplicator,
             args,
             frame_state_input_kind::kAny,
             Self::instruction_zone(this),
@@ -1907,15 +1907,15 @@ impl InstructionSelector {
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::TempImmediate(&raw mut g, state_id),
             );
-            let mut deduplicator = rt::room!(TurboshaftStateObjectDeduplicator);
-            TurboshaftStateObjectDeduplicator::ctor(&raw mut deduplicator, Self::instruction_zone(this));
-            let _deduplicator = rt::guard(&raw mut deduplicator);
+            rt::local!(deduplicator, TurboshaftStateObjectDeduplicator);
+            TurboshaftStateObjectDeduplicator::ctor(deduplicator, Self::instruction_zone(this));
+            let _deduplicator = rt::guard(deduplicator);
             frame_state_entries = 1usize.wrapping_add(Self::AddInputsToFrameStateDescriptor(
                 this,
                 (*buffer).frame_state_descriptor,
                 frame_state,
                 &raw mut g,
-                &raw mut deduplicator,
+                deduplicator,
                 &raw mut (*buffer).instruction_args,
                 frame_state_input_kind::kStackSlot,
                 Self::instruction_zone(this),
@@ -3072,7 +3072,7 @@ impl InstructionSelector {
         if CallDescriptor::NeedsFrameState(call_descriptor) {
             frame_state_descriptor = Self::GetFrameStateDescriptor(this, CallOp::frame_state(call_op).value().base);
         }
-        rt::large!(buffer, CallBuffer);
+        rt::local!(buffer, CallBuffer);
         CallBuffer::ctor(buffer, Self::zone(this), call_descriptor, frame_state_descriptor);
         let mut flags = CallDescriptor::flags(call_descriptor);
         // Compute InstructionOperands for inputs and outputs.
@@ -3251,7 +3251,7 @@ impl InstructionSelector {
         let caller = Linkage::GetIncomingDescriptor(Self::linkage(this));
         let callee = (*(*call_op).descriptor).descriptor;
         let stack_param_delta = CallDescriptor::GetStackParameterDelta(callee, caller);
-        rt::large!(buffer, CallBuffer);
+        rt::local!(buffer, CallBuffer);
         CallBuffer::ctor(buffer, Self::zone(this), callee, std::ptr::null_mut::<FrameStateDescriptor>());
         // Compute InstructionOperands for inputs and outputs.
         let mut flags =
@@ -3596,10 +3596,10 @@ impl InstructionSelector {
     pub unsafe fn VisitStaticAssert(this: *mut Self, node: OpIndex) {
         let op: *const StaticAssertOp = (*this).base.Cast_StaticAssertOp(V_AnyOrNone::new_OpIndex(node));
         let asserted = StaticAssertOp::condition(op).base;
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker_, true);
-        let _scope = rt::guard(&raw mut scope);
-        rt::large!(os, StdoutStream);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, (*this).broker_, true);
+        let _scope = rt::guard(scope);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         op_shl_Operation_ref(os as *mut ostream, (*this).base.Get(V_AnyOrNone::new_OpIndex(asserted)));
@@ -3735,17 +3735,11 @@ impl InstructionSelector {
                 return;
             }
             _ => {
-                let mut op_string = rt::room!(string);
-                Operation::ToString(&raw mut op_string, op);
-                let _op_string = rt::guard(&raw mut op_string);
-                PrintF(
-                    c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(),
-                    rt::va!(string::c_str(&raw const op_string)),
-                );
-                V8_Fatal(
-                    c"Unexpected operation #%d:%s".as_ptr(),
-                    rt::va!(node.id(), string::c_str(&raw const op_string)),
-                );
+                rt::local!(op_string, string);
+                Operation::ToString(op_string, op);
+                let _op_string = rt::guard(op_string);
+                PrintF(c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(), rt::va!(string::c_str(op_string)));
+                V8_Fatal(c"Unexpected operation #%d:%s".as_ptr(), rt::va!(node.id(), string::c_str(op_string)));
             }
         }
         if (*this).trace_turbo_ {
@@ -7743,7 +7737,7 @@ impl FlagsContinuation {
         false_block: *mut Block,
         hint: BranchHint,
     ) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_FlagsMode_FlagsCondition_Block_ptr_Block_ptr_Br(
             v_1,
             kFlags_branch,
@@ -7764,7 +7758,7 @@ impl FlagsContinuation {
         feedback: FeedbackSource,
         frame_state: V_EagerFrameState,
     ) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_FlagsMode_FlagsCondition_DeoptimizeReason_u32_F(
             v_1,
             kFlags_deoptimize,
@@ -7789,7 +7783,7 @@ impl FlagsContinuation {
         // Tests (e.g. test-instruction-scheduler.cc) may not pass a valid
         // frame_state as that doesn't matter for the test.
         {
-            rt::large!(v_1, Self);
+            rt::local!(v_1, Self);
             Self::ctor_FlagsMode_FlagsCondition_DeoptimizeReason_u32_F(
                 v_1,
                 kFlags_deoptimize,
@@ -7806,7 +7800,7 @@ impl FlagsContinuation {
     // Creates a new flags continuation for a boolean value.
     #[inline]
     pub unsafe fn ForSet(condition: FlagsCondition, result: OpIndex) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_FlagsCondition_OpIndex(v_1, condition, result);
         *v_1
     }
@@ -7814,7 +7808,7 @@ impl FlagsContinuation {
     // Creates a new flags continuation for a wasm trap.
     #[inline]
     pub unsafe fn ForTrap(condition: FlagsCondition, trap_id: TrapId) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_FlagsCondition_TrapId(v_1, condition, trap_id);
         *v_1
     }
@@ -7826,7 +7820,7 @@ impl FlagsContinuation {
         true_value: OpIndex,
         false_value: OpIndex,
     ) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor_FlagsCondition_OpIndex_OpIndex_OpIndex(v_1, condition, result, true_value, false_value);
         *v_1
     }
@@ -8249,7 +8243,7 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn PredecessorAt(this: *const Self, block: *const Block, index: usize) -> *mut Block {
-        rt::large_temp!(t_1, SmallVector_Block_ptr_8);
+        rt::temp!(t_1, SmallVector_Block_ptr_8);
         Block::Predecessors(t_1.p(), block);
         *SmallVector_Block_ptr_8::op_index(t_1.live(), index)
     }
@@ -8375,9 +8369,9 @@ impl InstructionSelector_LoadView {
 impl InstructionSelector {
     #[inline]
     pub unsafe fn load_view(this: *mut Self, node: OpIndex) -> InstructionSelector_LoadView {
-        let mut v_1 = rt::room!(InstructionSelector_LoadView);
-        InstructionSelector_LoadView::ctor(&raw mut v_1, (*this).schedule_, node);
-        v_1
+        rt::local!(v_1, InstructionSelector_LoadView);
+        InstructionSelector_LoadView::ctor(v_1, (*this).schedule_, node);
+        *v_1
     }
 }
 

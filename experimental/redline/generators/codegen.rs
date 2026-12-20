@@ -342,14 +342,14 @@ impl CodeGen {
         let r: *mut Random = Self::rng(this);
         if Random::Chance(r, Tunable::call(kLiteralRandomStringChance.p())) {
             // Short random ASCII string.
-            let mut s = rt::room!(string);
-            string::ctor(&raw mut s);
-            let _s = rt::guard(&raw mut s);
+            rt::local!(s, string);
+            string::ctor(s);
+            let _s = rt::guard(s);
             let n = Random::Range(r, 0, Tunable::AsInt(kLiteralRandomStringMaxLength.p()) as isize) as i32;
             for _ in 0..n {
-                string::push_back(&raw mut s, (b'a' as usize).wrapping_add(Random::Index(r, 26)) as i8);
+                string::push_back(s, (b'a' as usize).wrapping_add(Random::Index(r, 26)) as i8);
             }
-            return Str(Self::tree(this), string::to_string_view(&raw const s)) as *mut Expression;
+            return Str(Self::tree(this), string::to_string_view(s)) as *mut Expression;
         }
         if Random::Chance(r, Tunable::call(kLiteralPropertyNameStringChance.p())) {
             // Property name as string (useful for computed access).
@@ -894,11 +894,11 @@ impl CodeGen {
                 Random::Pick_pair_string_view_string_view(r, Environment::regexps(Self::env(this)));
             return RegExp(Self::tree(this), (*re).first, (*re).second) as *mut Expression;
         }
-        let mut flags = rt::room!(string);
-        string::ctor(&raw mut flags);
-        let _flags = rt::guard(&raw mut flags);
+        rt::local!(flags, string);
+        string::ctor(flags);
+        let _flags = rt::guard(flags);
         {
-            rt::large!(t_1, [i8; 6]);
+            rt::local!(t_1, [i8; 6]);
             *(t_1 as *mut i8) = b'd' as i8;
             *(t_1 as *mut i8).add(1) = b'g' as i8;
             *(t_1 as *mut i8).add(2) = b'i' as i8;
@@ -908,14 +908,14 @@ impl CodeGen {
             let range_1 = initializer_list_i8 { __begin_: t_1 as *const i8, __size_: 6 };
             for flag in rt::values(range_1.begin(), range_1.end()) {
                 if Random::Chance(r, Tunable::call(kRegExpFlagChance.p())) {
-                    string::op_add_assign(&raw mut flags, flag);
+                    string::op_add_assign(flags, flag);
                 }
             }
         }
         let unicode = Random::Chance(r, Tunable::call(kRegExpFlagChance.p()));
         let sets: bool = unicode && Random::Coin(r);
         if unicode {
-            string::op_add_assign(&raw mut flags, if sets { b'v' as i8 } else { b'u' as i8 });
+            string::op_add_assign(flags, if sets { b'v' as i8 } else { b'u' as i8 });
         }
         let mut builder = RegExpPatternBuilder::new(r, unicode, sets);
         {
@@ -926,7 +926,7 @@ impl CodeGen {
                     RegExpPatternBuilder::Build(t_2.p(), &raw mut builder);
                     t_2.live()
                 }),
-                string::to_string_view(&raw const flags),
+                string::to_string_view(flags),
             ) as *mut Expression
         }
     }
@@ -2146,7 +2146,7 @@ impl CodeGen {
         }
         let r: *mut Random = Self::rng(this);
         let n = Random::Range(r, 0, Tunable::AsInt(kFunctionMaxParams.p()) as isize) as i32;
-        rt::large!(nested, GenContext);
+        rt::local!(nested, GenContext);
         GenContext::Nested(nested, (*this).ctx_, true, false, false, false);
         let _nested = rt::guard(nested);
         let arrow = Random::Chance(r, Tunable::call(kFunctionArrowChance.p()));
@@ -2163,9 +2163,9 @@ impl CodeGen {
             (*nested).syntax.in_static_block = (*(*this).ctx_).syntax.in_static_block;
         }
         // After the context is complete: default values must respect it.
-        let mut params = rt::room!(vector_Expression_ptr);
+        rt::local!(params, vector_Expression_ptr);
         Self::Parameters(
-            &raw mut params,
+            params,
             this,
             nested,
             n,
@@ -2173,11 +2173,11 @@ impl CodeGen {
             std::ptr::null_mut::<vector_string_view>(),
             parameter_types,
         );
-        let _params = rt::guard(&raw mut params);
+        let _params = rt::guard(params);
         // A "use strict" directive (Fuzzilli's StrictModeFunctionGenerator,
         // CodeGenerators.swift:1703) needs a simple parameter list.
         let strict: bool = !(*(*this).ctx_).syntax.strict
-            && Self::SimpleParameters(&raw const params)
+            && Self::SimpleParameters(params)
             && Random::Chance(r, Tunable::call(kFunctionStrictChance.p()));
         if strict {
             (*nested).syntax.strict = true;
@@ -2204,7 +2204,7 @@ impl CodeGen {
                 Self::Expression(&raw mut inner, depth.wrapping_add(1)),
                 is_async,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
             return fn_ as *mut Expression;
         }
         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
@@ -2228,7 +2228,7 @@ impl CodeGen {
                 &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
                 is_async,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
             (*fn_).base_FunctionData.strict = strict;
             return fn_ as *mut Expression;
         }
@@ -2240,7 +2240,7 @@ impl CodeGen {
             is_async,
             is_generator,
         );
-        vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+        vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
         (*fn_).base_FunctionData.strict = strict;
         fn_ as *mut Expression
     }
@@ -2670,12 +2670,12 @@ impl CodeGen {
             if hint == js_type::kFunction && Random::Chance(r, Tunable::call(kArgumentsCallbackThisChance.p())) {
                 // A function, not an arrow: its `this` is the receiver of the call.
                 let np = Random::Range(r, 0, Tunable::AsInt(kArgumentsCallbackMaxParams.p()) as isize) as i32;
-                rt::large!(nested, GenContext);
+                rt::local!(nested, GenContext);
                 GenContext::Nested(nested, (*this).ctx_, true, false, false, false);
                 let _nested = rt::guard(nested);
-                let mut params = rt::room!(vector_Expression_ptr);
+                rt::local!(params, vector_Expression_ptr);
                 Self::Parameters(
-                    &raw mut params,
+                    params,
                     this,
                     nested,
                     np,
@@ -2683,7 +2683,7 @@ impl CodeGen {
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
-                let _params = rt::guard(&raw mut params);
+                let _params = rt::guard(params);
                 let mut inner = Self::new(nested);
                 let callback: *mut FunctionExpression = {
                     rt::temp!(t_2, vector_string_view);
@@ -2716,19 +2716,19 @@ impl CodeGen {
                         false,
                     )
                 };
-                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, &raw mut params);
+                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, params);
                 vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(ret, &mut (callback as *mut Expression));
                 continue;
             }
             if hint == js_type::kFunction && Random::Chance(r, Tunable::call(kArgumentsCallbackArrowChance.p())) {
                 // Callbacks: prefer short arrows over existing functions.
                 let np = Random::Range(r, 0, Tunable::AsInt(kArgumentsCallbackMaxParams.p()) as isize) as i32;
-                rt::large!(nested, GenContext);
+                rt::local!(nested, GenContext);
                 GenContext::Nested(nested, (*this).ctx_, true, true, false, false);
                 let _nested_2 = rt::guard(nested);
-                let mut params = rt::room!(vector_Expression_ptr);
+                rt::local!(params, vector_Expression_ptr);
                 Self::Parameters(
-                    &raw mut params,
+                    params,
                     this,
                     nested,
                     np,
@@ -2736,7 +2736,7 @@ impl CodeGen {
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
-                let _params_2 = rt::guard(&raw mut params);
+                let _params_2 = rt::guard(params);
                 let mut inner = Self::new(nested);
                 let callback = ArrowExpr(
                     Self::tree(this),
@@ -2744,7 +2744,7 @@ impl CodeGen {
                     Self::Expression(&raw mut inner, 2),
                     false,
                 );
-                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, &raw mut params);
+                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, params);
                 vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(ret, &mut (callback as *mut Expression));
                 continue;
             }
@@ -3159,9 +3159,9 @@ impl CodeGen {
             };
         }
         if (*g).instance_type == js_type::kPromise {
-            let mut params = rt::room!(vector_string_view);
+            rt::local!(params, vector_string_view);
             vector_string_view::ctor_initializer_list_string_view(
-                &raw mut params,
+                params,
                 initializer_list_string_view {
                     __begin_: &[
                         Builder::FreshName(
@@ -3176,22 +3176,20 @@ impl CodeGen {
                     __size_: 2,
                 },
             );
-            let _params = rt::guard(&raw mut params);
-            let mut body = rt::room!(vector_Statement_ptr);
+            let _params = rt::guard(params);
+            rt::local!(body, vector_Statement_ptr);
             {
                 let mut t_12 = rt::room!([*mut Expression; 1]);
                 rt::temp!(t_11, vector_Expression_ptr);
                 vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                    &raw mut body,
+                    body,
                     initializer_list_Statement_ptr {
                         __begin_: &[Self::Stmt(
                             this,
                             Call(
                                 Self::tree(this),
-                                Id(
-                                    Self::tree(this),
-                                    *vector_string_view::op_index(&raw mut params, Random::Index(r, 2)),
-                                ) as *mut Expression,
+                                Id(Self::tree(this), *vector_string_view::op_index(params, Random::Index(r, 2)))
+                                    as *mut Expression,
                                 {
                                     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
                                         t_11.p(),
@@ -3212,7 +3210,7 @@ impl CodeGen {
                     },
                 );
             }
-            let _body = rt::guard(&raw mut body);
+            let _body = rt::guard(body);
             return {
                 rt::temp!(t_14, vector_string_view);
                 rt::temp!(t_15, vector_Statement_ptr);
@@ -3226,11 +3224,11 @@ impl CodeGen {
                                 t_16 = [Arrow(
                                     Self::tree(this),
                                     {
-                                        vector_string_view::ctor(t_14.p(), &raw const params);
+                                        vector_string_view::ctor(t_14.p(), params);
                                         t_14.live()
                                     },
                                     {
-                                        *t_15.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                                        *t_15.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                                         t_15.live()
                                     },
                                     false,
@@ -3684,13 +3682,11 @@ impl CodeGen {
     ) {
         if Random::Chance(Self::rng(this), guard_probability) {
             {
-                let mut range_1 = rt::room!(vector_Statement_ptr);
-                Self::DeclareGuarded(&raw mut range_1, this, init, type_, prefix);
-                let ___range2 = rt::guard(&raw mut range_1);
-                for s in rt::values(
-                    vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                    vector_Statement_ptr::end(&raw mut range_1).__i_,
-                ) {
+                rt::local!(range_1, vector_Statement_ptr);
+                Self::DeclareGuarded(range_1, this, init, type_, prefix);
+                let ___range2 = rt::guard(range_1);
+                for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_)
+                {
                     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const s);
                 }
             }

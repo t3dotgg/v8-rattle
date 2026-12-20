@@ -1880,12 +1880,12 @@ impl Map {
             190 /* WASM_SUSPENDER_OBJECT_TYPE */ => return kVisitWasmSuspenderObject,
             _ => {}
         }
-        let mut name = rt::room!(string);
-        crate::src::objects::objects::ToString(&raw mut name, Self::instance_type(map.op_arrow()));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        crate::src::objects::objects::ToString(name, Self::instance_type(map.op_arrow()));
+        let _name = rt::guard(name);
         V8_Fatal(
             c"Instance type %s (code %d) not mapped to VisitorId.".as_ptr(),
-            rt::va!(string::c_str(&raw const name), instance_type),
+            rt::va!(string::c_str(name), instance_type),
         )
     }
 
@@ -2221,9 +2221,9 @@ pub unsafe fn SearchMigrationTarget(isolate: *mut Isolate, old_map: Tagged_Map) 
 impl Map {
     // static
     pub unsafe fn TryUpdate(isolate: *mut Isolate, old_map: Handle_Map) -> MaybeHandle_Map {
-        let mut no_deoptimization = rt::room!(DisallowDeoptimization);
-        DisallowDeoptimization::ctor_Isolate_ptr(&raw mut no_deoptimization, isolate);
-        let _no_deoptimization = rt::guard(&raw mut no_deoptimization);
+        rt::local!(no_deoptimization, DisallowDeoptimization);
+        DisallowDeoptimization::ctor_Isolate_ptr(no_deoptimization, isolate);
+        let _no_deoptimization = rt::guard(no_deoptimization);
         if !Self::is_deprecated(old_map.op_arrow().op_arrow()) {
             return MaybeHandle_Map::new_Map(old_map);
         }
@@ -2321,7 +2321,7 @@ impl Map {
             }
         }
         {
-            rt::large!(t_1, MapUpdater);
+            rt::local!(t_1, MapUpdater);
             MapUpdater::ctor(t_1, isolate, map);
             DirectHandle_Map::new_Map(MapUpdater::Update(t_1))
         }
@@ -2688,7 +2688,7 @@ impl Map {
             return DirectHandle_Map::new_Map(Self::CopyAsElementsKind(isolate, map, to_kind, OMIT_TRANSITION));
         }
         {
-            rt::large!(t_1, MapUpdater);
+            rt::local!(t_1, MapUpdater);
             MapUpdater::ctor(t_1, isolate, map);
             MapUpdater::ReconfigureElementsKind(t_1, to_kind)
         }
@@ -3785,7 +3785,7 @@ pub unsafe fn UpdateDescriptorForValue(
     .attributes();
     let representation = Object::OptimalRepresentation(value.op_deref());
     let type_ = Object::OptimalType(value.op_deref(), isolate, representation);
-    rt::large!(mu, MapUpdater);
+    rt::local!(mu, MapUpdater);
     MapUpdater::ctor(mu, isolate, map);
     DirectHandle_Map::new_Map(MapUpdater::ReconfigureToDataField(
         mu,
@@ -4231,7 +4231,7 @@ impl Map {
     pub unsafe fn ComputeMinObjectSlack(this: *mut Self, isolate: *mut Isolate) -> i32 {
         let mut slack = Self::UnusedPropertyFields(this);
         let mut transitions = TransitionsAccessor::new(isolate, Tagged_Map::new_Map_ptr(this), false);
-        rt::large!(callback, __Cr_function_fn_4630d);
+        rt::local!(callback, __Cr_function_fn_4630d);
         __Cr_function_fn_4630d::__Cr_ctor_Lambda_void_Lambda_647_078bc(
             callback,
             Map_ComputeMinObjectSlack_Lambda { slack: &raw mut slack },

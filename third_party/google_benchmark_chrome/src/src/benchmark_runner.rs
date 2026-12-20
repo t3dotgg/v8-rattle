@@ -154,7 +154,7 @@ pub unsafe fn RunInThread(
     } else {
         ThreadTimer::Create()
     };
-    rt::large!(st, State);
+    rt::local!(st, State);
     BenchmarkInstance::Run(
         st,
         b,
@@ -451,7 +451,7 @@ impl BenchmarkRunner {
         ThreadManager::ctor(p_2, BenchmarkInstance::threads((*this).b));
         unique_ptr_ThreadManager::reset(&raw mut manager, p_2);
         {
-            rt::large_temp!(t_4, __Cr_function_fn_25211);
+            rt::temp!(t_4, __Cr_function_fn_25211);
             let this_3 = (*this).thread_runner.op_arrow();
             ThreadRunnerDefault::RunThreads(this_3 as *mut ThreadRunnerDefault, {
                 __Cr_function_fn_25211::ctor_Lambda_void(
@@ -607,7 +607,7 @@ impl BenchmarkRunner {
     pub unsafe fn RunWarmUp(this: *mut Self) {
         // Use the same mechanisms for warming up the benchmark as used for actually
         // running and measuring the benchmark.
-        rt::large!(i_warmup, BenchmarkRunner_IterationResults);
+        rt::local!(i_warmup, BenchmarkRunner_IterationResults);
         BenchmarkRunner_IterationResults::ctor(i_warmup);
         let _i_warmup = rt::guard(i_warmup);
         // Dont use the iterations determined in the warmup phase for the actual
@@ -620,7 +620,7 @@ impl BenchmarkRunner {
         loop {
             BenchmarkInstance::Setup((*this).b);
             {
-                rt::large_temp!(t_1, BenchmarkRunner_IterationResults);
+                rt::temp!(t_1, BenchmarkRunner_IterationResults);
                 Self::DoNIterations(t_1.p(), this);
                 BenchmarkRunner_IterationResults::op_assign(i_warmup, t_1.live())
             };
@@ -694,7 +694,7 @@ impl BenchmarkRunner {
         if !(*this).warmup_done {
             Self::RunWarmUp(this);
         }
-        rt::large!(i, BenchmarkRunner_IterationResults);
+        rt::local!(i, BenchmarkRunner_IterationResults);
         BenchmarkRunner_IterationResults::ctor(i);
         let _i = rt::guard(i);
         // We *may* be gradually increasing the length (iteration count)
@@ -706,7 +706,7 @@ impl BenchmarkRunner {
         loop {
             BenchmarkInstance::Setup((*this).b);
             {
-                rt::large_temp!(t_1, BenchmarkRunner_IterationResults);
+                rt::temp!(t_1, BenchmarkRunner_IterationResults);
                 Self::DoNIterations(t_1.p(), this);
                 BenchmarkRunner_IterationResults::op_assign(i, t_1.live())
             };
@@ -741,7 +741,7 @@ impl BenchmarkRunner {
             Self::RunProfilerManager(this, (*this).iters);
         }
         // Ok, now actually report.
-        rt::large!(report, BenchmarkReporter_Run);
+        rt::local!(report, BenchmarkReporter_Run);
         CreateRunReport(
             report,
             (*this).b,

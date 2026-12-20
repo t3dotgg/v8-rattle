@@ -78,7 +78,7 @@ use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::utils::PrintF;
 use crate::src::wasm::wasm_objects::WasmNull;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Preprocess an object to prepare it for serialization.
 #[repr(C)]
@@ -439,14 +439,14 @@ impl ReadOnlySegmentForSerialization {
     #[inline]
     pub unsafe fn PreProcessSegment(this: *mut Self, pre_processor: *mut ObjectPreProcessor) {
         let segment_end: usize = (*this).segment_start.wrapping_add((*this).segment_size);
-        let mut it = rt::room!(ReadOnlyPageObjectIterator);
+        rt::local!(it, ReadOnlyPageObjectIterator);
         ReadOnlyPageObjectIterator::ctor_usize(
-            &raw mut it,
+            it,
             (*this).page,
             (*this).segment_start,
             skip_free_space_or_filler::kYes,
         );
-        let mut o = ReadOnlyPageObjectIterator::Next(&raw mut it);
+        let mut o = ReadOnlyPageObjectIterator::Next(it);
         while !o.is_null() {
             if o.address() >= segment_end {
                 break;
@@ -457,7 +457,7 @@ impl ReadOnlySegmentForSerialization {
                 pre_processor,
                 Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(o_dst), SourceLocation::CurrentIfDebug()),
             );
-            o = ReadOnlyPageObjectIterator::Next(&raw mut it);
+            o = ReadOnlyPageObjectIterator::Next(it);
         }
     }
 }
@@ -474,9 +474,9 @@ impl ReadOnlyHeapImageSerializer {
     #[inline]
     pub unsafe fn Serialize(isolate: *mut Isolate, sink: *mut SnapshotByteSink) {
         {
-            let mut t_1 = rt::room!(Self);
-            Self::ctor(&raw mut t_1, isolate, sink);
-            Self::SerializeImpl(&raw mut t_1);
+            rt::local!(t_1, Self);
+            Self::ctor(t_1, isolate, sink);
+            Self::SerializeImpl(t_1);
         }
     }
 
@@ -591,10 +591,10 @@ impl ReadOnlyHeapImageSerializer {
                 ),
             );
         }
-        let mut it = rt::room!(ReadOnlyPageObjectIterator);
-        ReadOnlyPageObjectIterator::ctor(&raw mut it, page, skip_free_space_or_filler::kNo);
+        rt::local!(it, ReadOnlyPageObjectIterator);
+        ReadOnlyPageObjectIterator::ctor(it, page, skip_free_space_or_filler::kNo);
         loop {
-            let obj = ReadOnlyPageObjectIterator::Next(&raw mut it);
+            let obj = ReadOnlyPageObjectIterator::Next(it);
             if obj.is_null() || HeapObject::address(obj.op_arrow()) == BasePage::HighWaterMark(page as *const BasePage)
             {
                 if obj.is_null() {
@@ -614,17 +614,17 @@ impl ReadOnlyHeapImageSerializer {
                 // Either way, do the remaining serialization up to the water mark.
                 let segment_size = BasePage::HighWaterMark(page as *const BasePage).wrapping_sub(pos) as isize;
                 if segment_size > 0 {
-                    let mut segment = rt::room!(ReadOnlySegmentForSerialization);
+                    rt::local!(segment, ReadOnlySegmentForSerialization);
                     ReadOnlySegmentForSerialization::ctor(
-                        &raw mut segment,
+                        segment,
                         (*this).isolate_,
                         page,
                         pos,
                         segment_size as usize,
                         &raw mut (*this).pre_processor_,
                     );
-                    let _segment = rt::guard(&raw mut segment);
-                    Self::EmitSegment(this, &raw const segment);
+                    let _segment = rt::guard(segment);
+                    Self::EmitSegment(this, segment);
                 }
                 return;
             }
@@ -643,17 +643,17 @@ impl ReadOnlyHeapImageSerializer {
             let segment_size =
                 (*optional_UnmappedBody::op_arrow(&raw mut unmapped_body)).start.wrapping_sub(pos) as isize;
             if segment_size > 0 {
-                let mut segment = rt::room!(ReadOnlySegmentForSerialization);
+                rt::local!(segment, ReadOnlySegmentForSerialization);
                 ReadOnlySegmentForSerialization::ctor(
-                    &raw mut segment,
+                    segment,
                     (*this).isolate_,
                     page,
                     pos,
                     segment_size as usize,
                     &raw mut (*this).pre_processor_,
                 );
-                let _segment_2 = rt::guard(&raw mut segment);
-                Self::EmitSegment(this, &raw const segment);
+                let _segment_2 = rt::guard(segment);
+                Self::EmitSegment(this, segment);
             }
             if (*v8_flags.p()).trace_serializer.to_bool() {
                 PrintF(
@@ -724,12 +724,9 @@ impl ReadOnlySerializer {
             Serializer::isolate(this as *const Serializer),
             &raw mut (*this).base.base.sink_,
         );
-        let mut it = rt::room!(ReadOnlyHeapObjectIterator);
-        ReadOnlyHeapObjectIterator::ctor(
-            &raw mut it,
-            Isolate::read_only_heap(Serializer::isolate(this as *const Serializer)),
-        );
-        let mut o = ReadOnlyHeapObjectIterator::Next(&raw mut it);
+        rt::local!(it, ReadOnlyHeapObjectIterator);
+        ReadOnlyHeapObjectIterator::ctor(it, Isolate::read_only_heap(Serializer::isolate(this as *const Serializer)));
+        let mut o = ReadOnlyHeapObjectIterator::Next(it);
         while !o.is_null() {
             'next: {
                 if IsInaccessible(o) {
@@ -745,7 +742,7 @@ impl ReadOnlySerializer {
                     );
                 }
             }
-            o = ReadOnlyHeapObjectIterator::Next(&raw mut it);
+            o = ReadOnlyHeapObjectIterator::Next(it);
         }
         Serializer::Pad(this as *mut Serializer, 0);
     }

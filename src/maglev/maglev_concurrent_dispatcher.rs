@@ -251,9 +251,9 @@ impl MaglevCompilationJob {
             let _scope = rt::scoped(LocalIsolateScope::new(Self::info(this), local_isolate));
             success = MaglevCompiler::Compile(local_isolate, Self::info(this));
             if !success {
-                let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
-                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
-                let _unparked_scope = rt::guard(&raw mut unparked_scope);
+                rt::local!(unparked_scope, UnparkedScopeIfNeeded);
+                UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(unparked_scope, local_isolate, true);
+                let _unparked_scope = rt::guard(unparked_scope);
                 JSHeapBroker::DetachCanonicalHandles_MaglevCompilationInfo(
                     MaglevCompilationInfo::broker(Self::info(this)),
                     Self::info(this),
@@ -312,7 +312,7 @@ impl MaglevCompilationJob {
                 MaglevCodeGenerator::retained_maps(MaglevCompilationInfo::code_generator(Self::info(this))),
             );
         } else {
-            rt::large!(maps, SmallVector_Handle_Map_8);
+            rt::local!(maps, SmallVector_Handle_Map_8);
             OptimizedCompilationJob::CollectRetainedMaps(
                 maps,
                 DirectHandle_Code::new_Code(code),
@@ -498,7 +498,7 @@ impl MaglevConcurrentDispatcher_JobTask {
         {
             return;
         }
-        rt::large!(local_isolate, LocalIsolate);
+        rt::local!(local_isolate, LocalIsolate);
         LocalIsolate::ctor(
             local_isolate,
             Self::isolate(this),

@@ -95,7 +95,7 @@ use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::struct_::ObjectTraits_ForInEnumeratorHolder;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -110,16 +110,16 @@ impl rt::Destroy for LdaZeroAssembler {
 
 impl LdaZeroAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaZero, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaZero, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaZero".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             71,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -150,16 +150,16 @@ impl rt::Destroy for LdaSmiAssembler {
 
 impl LdaSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             80,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -190,16 +190,16 @@ impl rt::Destroy for LdaConstantAssembler {
 
 impl LdaConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             89,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -230,16 +230,16 @@ impl rt::Destroy for LdaUndefinedAssembler {
 
 impl LdaUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaUndefined, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaUndefined, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaUndefined".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             98,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -272,16 +272,16 @@ impl rt::Destroy for LdaNullAssembler {
 
 impl LdaNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaNull, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaNull, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaNull".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             106,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -314,16 +314,16 @@ impl rt::Destroy for LdaTheHoleAssembler {
 
 impl LdaTheHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaTheHole, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaTheHole, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaTheHole".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             114,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -356,16 +356,16 @@ impl rt::Destroy for LdaTdzHoleAssembler {
 
 impl LdaTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaTdzHole, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaTdzHole, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaTdzHole".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             122,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -398,16 +398,16 @@ impl rt::Destroy for LdaTrueAssembler {
 
 impl LdaTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaTrue, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaTrue, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaTrue".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             130,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -440,16 +440,16 @@ impl rt::Destroy for LdaFalseAssembler {
 
 impl LdaFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaFalse, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaFalse, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaFalse".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             138,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -482,16 +482,16 @@ impl rt::Destroy for LdarAssembler {
 
 impl LdarAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdar, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdar, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Ldar".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             146,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -522,16 +522,16 @@ impl rt::Destroy for StarAssembler {
 
 impl StarAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStar, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStar, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Star".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             155,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -562,16 +562,16 @@ impl rt::Destroy for Star0Assembler {
 
 impl Star0Assembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStar0, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStar0, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Star0".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             168,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -606,16 +606,16 @@ impl rt::Destroy for MovAssembler {
 
 impl MovAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kMov, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kMov, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Mov".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             178,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -661,11 +661,11 @@ impl InterpreterLoadGlobalAssembler {
         typeof_mode: TypeofMode,
     ) {
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
-        let mut accessor_asm = rt::room!(AccessorAssembler);
-        AccessorAssembler::ctor(&raw mut accessor_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _accessor_asm = rt::guard(&raw mut accessor_asm);
+        rt::local!(accessor_asm, AccessorAssembler);
+        AccessorAssembler::ctor(accessor_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _accessor_asm = rt::guard(accessor_asm);
         let mut exit_point: ExitPoint = {
-            rt::large_temp!(t_1, __Cr_function_fn_b4b16);
+            rt::temp!(t_1, __Cr_function_fn_b4b16);
             __Cr_function_fn_b4b16::__Cr_ctor_Lambda_void_Lambda_647_5976c(
                 t_1.p(),
                 InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_196 { this_: this },
@@ -673,26 +673,26 @@ impl InterpreterLoadGlobalAssembler {
             ExitPoint::new_function_fn_ref(this as *mut CodeStubAssembler, t_1.live())
         };
         let _exit_point = rt::guard(&raw mut exit_point);
-        rt::large!(lazy_slot, __Cr_function_fn_049ba);
+        rt::local!(lazy_slot, __Cr_function_fn_049ba);
         __Cr_function_fn_049ba::__Cr_ctor_Lambda_void_Lambda_647_daf2c(
             lazy_slot,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_201 { this_: this, slot_operand_index },
         );
         let _lazy_slot = rt::guard(lazy_slot);
-        rt::large!(lazy_context, __Cr_function_fn_baa93);
+        rt::local!(lazy_context, __Cr_function_fn_baa93);
         __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_10d50(
             lazy_context,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_205 { this_: this },
         );
         let _lazy_context = rt::guard(lazy_context);
-        rt::large!(lazy_name, __Cr_function_fn_07a3a);
+        rt::local!(lazy_name, __Cr_function_fn_07a3a);
         __Cr_function_fn_07a3a::__Cr_ctor_Lambda_void_Lambda_647_31ba3(
             lazy_name,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_207 { this_: this, name_operand_index },
         );
         let _lazy_name = rt::guard(lazy_name);
         AccessorAssembler::LoadGlobalIC(
-            &raw mut accessor_asm,
+            accessor_asm,
             TNode_HeapObject::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
             lazy_slot,
             lazy_context,
@@ -782,16 +782,16 @@ impl rt::Destroy for LdaGlobalAssembler {
 
 impl LdaGlobalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaGlobal, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaGlobal, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaGlobal".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             222,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -831,16 +831,16 @@ impl rt::Destroy for LdaGlobalInsideTypeofAssembler {
 
 impl LdaGlobalInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaGlobalInsideTypeof, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaGlobalInsideTypeof, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaGlobalInsideTypeof".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             233,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -880,16 +880,16 @@ impl rt::Destroy for StaGlobalAssembler {
 
 impl StaGlobalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaGlobal, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaGlobal, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaGlobal".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             244,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -945,16 +945,16 @@ impl rt::Destroy for LdaContextSlotNoCellAssembler {
 
 impl LdaContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaContextSlotNoCell, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaContextSlotNoCell, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaContextSlotNoCell".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             269,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1003,16 +1003,16 @@ impl rt::Destroy for LdaContextSlotAssembler {
 
 impl LdaContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             283,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1061,16 +1061,16 @@ impl rt::Destroy for LdaImmutableContextSlotAssembler {
 
 impl LdaImmutableContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaImmutableContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaImmutableContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaImmutableContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             297,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1121,16 +1121,16 @@ impl rt::Destroy for LdaCurrentContextSlotNoCellAssembler {
 
 impl LdaCurrentContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaCurrentContextSlotNoCell, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaCurrentContextSlotNoCell, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaCurrentContextSlotNoCell".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             310,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1173,16 +1173,16 @@ impl rt::Destroy for LdaCurrentContextSlotAssembler {
 
 impl LdaCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaCurrentContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaCurrentContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaCurrentContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             321,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1227,16 +1227,16 @@ impl rt::Destroy for LdaImmutableCurrentContextSlotAssembler {
 
 impl LdaImmutableCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaImmutableCurrentContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaImmutableCurrentContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaImmutableCurrentContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             332,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1279,16 +1279,16 @@ impl rt::Destroy for StaContextSlotNoCellAssembler {
 
 impl StaContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaContextSlotNoCell, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaContextSlotNoCell, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaContextSlotNoCell".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             344,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1340,16 +1340,16 @@ impl rt::Destroy for StaCurrentContextSlotNoCellAssembler {
 
 impl StaCurrentContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaCurrentContextSlotNoCell, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaCurrentContextSlotNoCell, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaCurrentContextSlotNoCell".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             358,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1393,16 +1393,16 @@ impl rt::Destroy for StaContextSlotAssembler {
 
 impl StaContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             370,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1452,16 +1452,16 @@ impl rt::Destroy for StaCurrentContextSlotAssembler {
 
 impl StaCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaCurrentContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaCurrentContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaCurrentContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             384,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1505,16 +1505,16 @@ impl rt::Destroy for LdaLookupSlotAssembler {
 
 impl LdaLookupSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             396,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1556,16 +1556,16 @@ impl rt::Destroy for LdaLookupSlotInsideTypeofAssembler {
 
 impl LdaLookupSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupSlotInsideTypeof, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupSlotInsideTypeof, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupSlotInsideTypeof".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             408,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1625,15 +1625,15 @@ impl InterpreterLookupContextSlotAssembler {
             )),
         );
         let depth = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 2);
-        let mut slowpath = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut slowpath, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _slowpath = rt::guard(&raw mut slowpath);
+        rt::local!(slowpath, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(slowpath, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _slowpath = rt::guard(slowpath);
         // Check for context extensions to allow the fast path.
         let slot_context = CodeStubAssembler::GotoIfHasContextExtensionUpToDepth(
             this as *mut CodeStubAssembler,
             context,
             depth,
-            &raw mut slowpath,
+            slowpath,
         );
         // Fast path does a normal load context.
         let result: TNode_Object = if kind == context_mode::kHasContextCells {
@@ -1651,7 +1651,7 @@ impl InterpreterLookupContextSlotAssembler {
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut slowpath);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
@@ -1683,16 +1683,16 @@ impl rt::Destroy for LdaLookupContextSlotNoCellAssembler {
 
 impl LdaLookupContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupContextSlotNoCell, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotNoCell, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupContextSlotNoCell".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             461,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1732,16 +1732,16 @@ impl rt::Destroy for LdaLookupContextSlotAssembler {
 
 impl LdaLookupContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupContextSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupContextSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupContextSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             469,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1783,16 +1783,16 @@ impl rt::Destroy for LdaLookupContextSlotNoCellInsideTypeofAssembler {
 
 impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupContextSlotNoCellInsideTypeof, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotNoCellInsideTypeof, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupContextSlotNoCellInsideTypeof".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             478,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1834,16 +1834,16 @@ impl rt::Destroy for LdaLookupContextSlotInsideTypeofAssembler {
 
 impl LdaLookupContextSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupContextSlotInsideTypeof, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotInsideTypeof, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupContextSlotInsideTypeof".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             488,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -1901,16 +1901,11 @@ impl InterpreterLookupGlobalAssembler {
     pub unsafe fn LookupGlobalSlot(this: *mut Self, function_id: Runtime_FunctionId) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let depth = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 2);
-        let mut slowpath = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut slowpath, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _slowpath = rt::guard(&raw mut slowpath);
+        rt::local!(slowpath, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(slowpath, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _slowpath = rt::guard(slowpath);
         // Check for context extensions to allow the fast path
-        CodeStubAssembler::GotoIfHasContextExtensionUpToDepth(
-            this as *mut CodeStubAssembler,
-            context,
-            depth,
-            &raw mut slowpath,
-        );
+        CodeStubAssembler::GotoIfHasContextExtensionUpToDepth(this as *mut CodeStubAssembler, context, depth, slowpath);
         // Fast path does a normal load global
         let typeof_mode: TypeofMode = if function_id == Runtime::kLoadLookupSlotInsideTypeof {
             typeof_mode::kInside
@@ -1923,7 +1918,7 @@ impl InterpreterLookupGlobalAssembler {
             InterpreterLookupGlobalAssembler_LookupGlobalSlot_kNameOperandIndex,
             typeof_mode,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut slowpath);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
@@ -1957,16 +1952,16 @@ impl rt::Destroy for LdaLookupGlobalSlotAssembler {
 
 impl LdaLookupGlobalSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupGlobalSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupGlobalSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupGlobalSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             536,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2002,16 +1997,16 @@ impl rt::Destroy for LdaLookupGlobalSlotInsideTypeofAssembler {
 
 impl LdaLookupGlobalSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaLookupGlobalSlotInsideTypeof, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaLookupGlobalSlotInsideTypeof, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaLookupGlobalSlotInsideTypeof".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             545,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2045,16 +2040,16 @@ impl rt::Destroy for StaLookupSlotAssembler {
 
 impl StaLookupSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaLookupSlot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaLookupSlot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaLookupSlot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             553,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2066,31 +2061,31 @@ impl StaLookupSlotAssembler {
         ));
         let bytecode_flags = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
-        let mut sloppy = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut sloppy, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _sloppy = rt::guard(&raw mut sloppy);
-        let mut strict = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut strict, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _strict = rt::guard(&raw mut strict);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        let _var_result = rt::guard(var_result);
+        rt::local!(sloppy, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(sloppy, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _sloppy = rt::guard(sloppy);
+        rt::local!(strict, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(strict, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _strict = rt::guard(strict);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_LanguageMode_0_1_u8(
                 this as *mut CodeStubAssembler,
                 TNode_Word32T::new_Uint32T(bytecode_flags),
             )),
-            &raw mut strict,
-            &raw mut sloppy,
+            strict,
+            sloppy,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut strict);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, strict);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
                 this as *mut CodeAssembler,
                 Runtime::kStoreLookupSlot_Strict,
@@ -2099,28 +2094,28 @@ impl StaLookupSlotAssembler {
                 value,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut sloppy);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, sloppy);
         {
-            let mut hoisting = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(&raw mut hoisting, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-            let _hoisting = rt::guard(&raw mut hoisting);
-            let mut ordinary = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(&raw mut ordinary, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-            let _ordinary = rt::guard(&raw mut ordinary);
+            rt::local!(hoisting, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(hoisting, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _hoisting = rt::guard(hoisting);
+            rt::local!(ordinary, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(ordinary, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _ordinary = rt::guard(ordinary);
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_1_1_u8(
                     this as *mut CodeStubAssembler,
                     TNode_Word32T::new_Uint32T(bytecode_flags),
                 )),
-                &raw mut hoisting,
-                &raw mut ordinary,
+                hoisting,
+                ordinary,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut hoisting);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hoisting);
             TypedCodeAssemblerVariable_Object::op_assign(
-                &raw mut var_result,
+                var_result,
                 CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
                     this as *mut CodeAssembler,
                     Runtime::kStoreLookupSlot_SloppyHoisting,
@@ -2129,10 +2124,10 @@ impl StaLookupSlotAssembler {
                     value,
                 ),
             );
-            CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut ordinary);
+            CodeAssembler::Goto(this as *mut CodeAssembler, end);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ordinary);
             TypedCodeAssemblerVariable_Object::op_assign(
-                &raw mut var_result,
+                var_result,
                 CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
                     this as *mut CodeAssembler,
                     Runtime::kStoreLookupSlot_Sloppy,
@@ -2141,12 +2136,12 @@ impl StaLookupSlotAssembler {
                     value,
                 ),
             );
-            CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
+            CodeAssembler::Goto(this as *mut CodeAssembler, end);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_result),
+            TypedCodeAssemblerVariable_Object::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2173,16 +2168,16 @@ impl rt::Destroy for GetNamedPropertyAssembler {
 
 impl GetNamedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetNamedProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetNamedProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetNamedProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             610,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2196,46 +2191,45 @@ impl GetNamedPropertyAssembler {
             rt::EMPTY.as_ptr(),
         ));
         // Load the name and context lazily.
-        rt::large!(lazy_slot, __Cr_function_fn_049ba);
+        rt::local!(lazy_slot, __Cr_function_fn_049ba);
         __Cr_function_fn_049ba::__Cr_ctor_Lambda_void_Lambda_647_15487(
             lazy_slot,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_617 { this_: this },
         );
         let _lazy_slot = rt::guard(lazy_slot);
-        rt::large!(lazy_name, __Cr_function_fn_07a3a);
+        rt::local!(lazy_name, __Cr_function_fn_07a3a);
         __Cr_function_fn_07a3a::__Cr_ctor_Lambda_void_Lambda_647_828aa(
             lazy_name,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_620 { this_: this },
         );
         let _lazy_name = rt::guard(lazy_name);
-        rt::large!(lazy_context, __Cr_function_fn_baa93);
+        rt::local!(lazy_context, __Cr_function_fn_baa93);
         __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c11ca(
             lazy_context,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_623 { this_: this },
         );
         let _lazy_context = rt::guard(lazy_context);
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _done = rt::guard(&raw mut done);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
-        let mut exit_point =
-            ExitPoint::new_CodeAssemblerLabel_ptr(this as *mut CodeStubAssembler, &raw mut done, &raw mut var_result);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        let _var_result = rt::guard(var_result);
+        let mut exit_point = ExitPoint::new_CodeAssemblerLabel_ptr(this as *mut CodeStubAssembler, done, var_result);
         let _exit_point = rt::guard(&raw mut exit_point);
-        let mut accessor_asm = rt::room!(AccessorAssembler);
-        AccessorAssembler::ctor(&raw mut accessor_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _accessor_asm = rt::guard(&raw mut accessor_asm);
-        rt::large!(lazy_p, AccessorAssembler_LazyLoadICParameters);
+        rt::local!(accessor_asm, AccessorAssembler);
+        AccessorAssembler::ctor(accessor_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _accessor_asm = rt::guard(accessor_asm);
+        rt::local!(lazy_p, AccessorAssembler_LazyLoadICParameters);
         {
             rt::temp!(t_2, __Cr_function_fn_baa93);
             rt::temp!(t_3, __Cr_function_fn_07a3a);
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             rt::temp!(t_4, __Cr_function_fn_049ba);
             *t_2.p() = __Cr_function_fn_baa93::new_function_fn_ref(lazy_context);
             AccessorAssembler::MakeLazyLoadICParameters(
                 lazy_p,
-                &raw mut accessor_asm,
+                accessor_asm,
                 t_2.live(),
                 recv,
                 {
@@ -2254,11 +2248,11 @@ impl GetNamedPropertyAssembler {
             );
         }
         let _lazy_p = rt::guard(lazy_p);
-        AccessorAssembler::LoadIC_BytecodeHandler(&raw mut accessor_asm, lazy_p, &raw mut exit_point);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut done);
+        AccessorAssembler::LoadIC_BytecodeHandler(accessor_asm, lazy_p, &raw mut exit_point);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_result),
+            TypedCodeAssemblerVariable_Object::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2328,16 +2322,16 @@ impl rt::Destroy for GetNamedPropertyFromSuperAssembler {
 
 impl GetNamedPropertyFromSuperAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetNamedPropertyFromSuper, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetNamedPropertyFromSuper, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetNamedPropertyFromSuper".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             646,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2394,16 +2388,16 @@ impl rt::Destroy for GetKeyedPropertyAssembler {
 
 impl GetKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetKeyedProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetKeyedProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetKeyedProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             666,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2414,11 +2408,11 @@ impl GetKeyedPropertyAssembler {
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        let _var_result = rt::guard(var_result);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             CodeAssembler::CallBuiltin_Object_0ef1(
                 this as *mut CodeAssembler,
                 builtin::KeyedLoadIC,
@@ -2431,7 +2425,7 @@ impl GetKeyedPropertyAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_result),
+            TypedCodeAssemblerVariable_Object::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2460,16 +2454,16 @@ impl rt::Destroy for GetEnumeratedKeyedPropertyAssembler {
 
 impl GetEnumeratedKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetEnumeratedKeyedProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetEnumeratedKeyedProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetEnumeratedKeyedProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             685,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2486,11 +2480,11 @@ impl GetEnumeratedKeyedPropertyAssembler {
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        let _var_result = rt::guard(var_result);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             CodeAssembler::CallBuiltin_Object_015b(
                 this as *mut CodeAssembler,
                 builtin::EnumeratedKeyedLoadIC,
@@ -2505,7 +2499,7 @@ impl GetEnumeratedKeyedPropertyAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_result),
+            TypedCodeAssemblerVariable_Object::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2586,16 +2580,16 @@ impl rt::Destroy for SetNamedPropertyAssembler {
 
 impl SetNamedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSetNamedProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSetNamedProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SetNamedProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             733,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2650,16 +2644,16 @@ impl DefineNamedOwnPropertyAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDefineNamedOwnProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDefineNamedOwnProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DefineNamedOwnProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             747,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2701,16 +2695,16 @@ impl DefineNamedOwnPropertyInLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDefineNamedOwnPropertyInLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDefineNamedOwnPropertyInLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DefineNamedOwnPropertyInLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             758,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2740,16 +2734,16 @@ impl rt::Destroy for SetKeyedPropertyAssembler {
 
 impl SetKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSetKeyedProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSetKeyedProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SetKeyedProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             768,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2812,16 +2806,16 @@ impl DefineKeyedOwnPropertyAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDefineKeyedOwnProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDefineKeyedOwnProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DefineKeyedOwnProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             801,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2877,16 +2871,16 @@ impl rt::Destroy for StaInArrayLiteralAssembler {
 
 impl StaInArrayLiteralAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaInArrayLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaInArrayLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaInArrayLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             827,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -2946,16 +2940,16 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDefineKeyedOwnPropertyInLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDefineKeyedOwnPropertyInLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DefineKeyedOwnPropertyInLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             855,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3005,16 +2999,16 @@ impl rt::Destroy for LdaModuleVariableAssembler {
 
 impl LdaModuleVariableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLdaModuleVariable, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLdaModuleVariable, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LdaModuleVariable".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             876,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3036,15 +3030,15 @@ impl LdaModuleVariableAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let mut if_export = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_export, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_export = rt::guard(&raw mut if_export);
-        let mut if_import = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_import, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_import = rt::guard(&raw mut if_import);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(if_export, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_export, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_export = rt::guard(if_export);
+        rt::local!(if_import, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_import, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_import = rt::guard(if_import);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThan(
@@ -3052,11 +3046,11 @@ impl LdaModuleVariableAssembler {
                 TNode_WordT::new_IntPtrT(cell_index),
                 TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
-            &raw mut if_export,
-            &raw mut if_import,
+            if_export,
+            if_import,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_export);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_export);
         let regular_exports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_SourceTextModule(module),
@@ -3087,8 +3081,8 @@ impl LdaModuleVariableAssembler {
                 offset_of!(Cell, maybe_value_) as i32,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_import);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_import);
         let regular_imports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_SourceTextModule(module),
@@ -3119,8 +3113,8 @@ impl LdaModuleVariableAssembler {
                 offset_of!(Cell, maybe_value_) as i32,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -3146,16 +3140,16 @@ impl rt::Destroy for StaModuleVariableAssembler {
 
 impl StaModuleVariableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kStaModuleVariable, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kStaModuleVariable, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StaModuleVariable".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             920,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3178,15 +3172,15 @@ impl StaModuleVariableAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let mut if_export = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_export, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_export = rt::guard(&raw mut if_export);
-        let mut if_import = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_import, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_import = rt::guard(&raw mut if_import);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(if_export, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_export, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_export = rt::guard(if_export);
+        rt::local!(if_import, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_import, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_import = rt::guard(if_import);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThan(
@@ -3194,11 +3188,11 @@ impl StaModuleVariableAssembler {
                 TNode_WordT::new_IntPtrT(cell_index),
                 TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
-            &raw mut if_export,
-            &raw mut if_import,
+            if_export,
+            if_import,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_export);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_export);
         let regular_exports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_SourceTextModule(module),
@@ -3227,12 +3221,12 @@ impl StaModuleVariableAssembler {
             offset_of!(Cell, maybe_value_) as i32,
             value,
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_import);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_import);
         // Not supported (probably never).
         InterpreterAssembler::Abort(this as *mut InterpreterAssembler, abort_reason::kUnsupportedModuleOperation);
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -3258,16 +3252,16 @@ impl rt::Destroy for PushContextAssembler {
 
 impl PushContextAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kPushContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kPushContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"PushContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             960,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3309,16 +3303,16 @@ impl rt::Destroy for PopContextAssembler {
 
 impl PopContextAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kPopContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kPopContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"PopContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             971,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3370,12 +3364,12 @@ impl InterpreterBinaryOpAssembler {
             this as *mut InterpreterAssembler,
             kEmbeddedFeedbackOperandIndex,
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
                 *const __Cr_function_fn_baa93,
@@ -3383,8 +3377,8 @@ impl InterpreterBinaryOpAssembler {
                 usize,
                 *const __Cr_function_fn_964f8,
                 bool,
-            ) -> TNode_Object, _>(&raw mut binop_asm)(
-                generator.adjust(&raw mut binop_asm),
+            ) -> TNode_Object, _>(binop_asm)(
+                generator.adjust(binop_asm),
                 {
                     __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_80220(
                         t_1.p(),
@@ -3395,12 +3389,7 @@ impl InterpreterBinaryOpAssembler {
                 rt::same_bytes(lhs),
                 rt::same_bytes(rhs),
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -3436,12 +3425,12 @@ impl InterpreterBinaryOpAssembler {
         let slot_index = InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, 1);
         let maybe_feedback_vector =
             InterpreterAssembler::LoadFeedbackVectorOrUndefinedIfJitless(this as *mut InterpreterAssembler);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
                 *const __Cr_function_fn_baa93,
@@ -3451,8 +3440,8 @@ impl InterpreterBinaryOpAssembler {
                 *const __Cr_function_fn_73995,
                 UpdateFeedbackMode,
                 bool,
-            ) -> TNode_Object, _>(&raw mut binop_asm)(
-                generator.adjust(&raw mut binop_asm),
+            ) -> TNode_Object, _>(binop_asm)(
+                generator.adjust(binop_asm),
                 {
                     __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_4113a(
                         t_1.p(),
@@ -3516,12 +3505,12 @@ impl InterpreterBinaryOpAssembler {
             this as *mut InterpreterAssembler,
             kEmbeddedFeedbackOperandIndex,
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
                 *const __Cr_function_fn_baa93,
@@ -3529,8 +3518,8 @@ impl InterpreterBinaryOpAssembler {
                 usize,
                 *const __Cr_function_fn_964f8,
                 bool,
-            ) -> TNode_Object, _>(&raw mut binop_asm)(
-                generator.adjust(&raw mut binop_asm),
+            ) -> TNode_Object, _>(binop_asm)(
+                generator.adjust(binop_asm),
                 {
                     __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7d029(
                         t_1.p(),
@@ -3541,12 +3530,7 @@ impl InterpreterBinaryOpAssembler {
                 rt::same_bytes(lhs),
                 rt::same_bytes(TNode_Object::new_Smi(rhs)),
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 true,
@@ -3586,16 +3570,16 @@ impl AddAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kAdd, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kAdd, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1053,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3641,16 +3625,16 @@ impl Add_StringConstant_InternalizeAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kAdd_StringConstant_Internalize, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kAdd_StringConstant_Internalize, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_StringConstant_Internalize".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1060,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3662,23 +3646,23 @@ impl Add_StringConstant_InternalizeAssembler {
             this as *mut CodeAssembler,
             add_string_constant_and_internalize_variant::kLhsIsStringConstant as i32,
         );
-        let mut if_lhs_is_string_constant = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_lhs_is_string_constant, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_lhs_is_string_constant,
+            if_lhs_is_string_constant,
             this as *mut CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_lhs_is_string_constant = rt::guard(&raw mut if_lhs_is_string_constant);
-        let mut if_rhs_is_string_constant = rt::room!(CodeAssemblerLabel);
+        let _if_lhs_is_string_constant = rt::guard(if_lhs_is_string_constant);
+        rt::local!(if_rhs_is_string_constant, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rhs_is_string_constant,
+            if_rhs_is_string_constant,
             this as *mut CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rhs_is_string_constant = rt::guard(&raw mut if_rhs_is_string_constant);
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _done = rt::guard(&raw mut done);
+        let _if_rhs_is_string_constant = rt::guard(if_rhs_is_string_constant);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
@@ -3686,11 +3670,11 @@ impl Add_StringConstant_InternalizeAssembler {
                 TNode_Word32T::new_Int32T(as_variant),
                 TNode_Word32T::new_Int32T(lhs_is_sc),
             )),
-            &raw mut if_lhs_is_string_constant,
-            &raw mut if_rhs_is_string_constant,
+            if_lhs_is_string_constant,
+            if_rhs_is_string_constant,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_lhs_is_string_constant);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhs_is_string_constant);
         InterpreterBinaryOpAssembler::BinaryOpWithFeedback_WithoutDispatch(
             this as *mut InterpreterBinaryOpAssembler,
             rt::MemberFn::new(
@@ -3707,8 +3691,8 @@ impl Add_StringConstant_InternalizeAssembler {
                     ) -> TNode_Object,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rhs_is_string_constant);
+        CodeAssembler::Goto(this as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhs_is_string_constant);
         InterpreterBinaryOpAssembler::BinaryOpWithFeedback_WithoutDispatch(
             this as *mut InterpreterBinaryOpAssembler,
             rt::MemberFn::new(
@@ -3725,8 +3709,8 @@ impl Add_StringConstant_InternalizeAssembler {
                     ) -> TNode_Object,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut done);
+        CodeAssembler::Goto(this as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -3749,16 +3733,16 @@ impl rt::Destroy for SubAssembler {
 
 impl SubAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSub, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSub, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Sub".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1096,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3802,16 +3786,16 @@ impl rt::Destroy for MulAssembler {
 
 impl MulAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kMul, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kMul, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Mul".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1104,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3860,16 +3844,16 @@ impl DivAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDiv, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDiv, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Div".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1112,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3908,16 +3892,16 @@ impl rt::Destroy for ModAssembler {
 
 impl ModAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kMod, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kMod, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Mod".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1119,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -3966,16 +3950,16 @@ impl ExpAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kExp, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kExp, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Exp".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1127,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4019,16 +4003,16 @@ impl AddSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kAddSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kAddSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1135,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4067,16 +4051,16 @@ impl rt::Destroy for SubSmiAssembler {
 
 impl SubSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSubSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSubSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SubSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1142,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4120,16 +4104,16 @@ impl rt::Destroy for MulSmiAssembler {
 
 impl MulSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kMulSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kMulSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MulSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1150,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4178,16 +4162,16 @@ impl DivSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDivSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDivSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DivSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1158,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4226,16 +4210,16 @@ impl rt::Destroy for ModSmiAssembler {
 
 impl ModSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kModSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kModSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ModSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1166,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4284,16 +4268,16 @@ impl ExpSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kExpSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kExpSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ExpSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1174,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4349,29 +4333,24 @@ impl InterpreterBitwiseBinaryOpAssembler {
             this as *mut InterpreterAssembler,
             kEmbeddedFeedbackOperandIndex,
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_fab96(
                 t_1.p(),
                 InterpreterBitwiseBinaryOpAssembler_BitwiseBinaryOpWithEmbeddedFeedback_Lambda { context },
             );
             BinaryOpAssembler::Generate_BitwiseBinaryOpWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 bitwise_op,
                 left,
                 right,
                 t_1.live(),
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -4404,14 +4383,14 @@ impl InterpreterBitwiseBinaryOpAssembler {
             this as *mut InterpreterAssembler,
             kEmbeddedFeedbackOperandIndex,
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             BinaryOpAssembler::Generate_BitwiseBinaryOpWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 bitwise_op,
                 left,
                 TNode_Object::new_Smi(right),
@@ -4423,12 +4402,7 @@ impl InterpreterBitwiseBinaryOpAssembler {
                     t_1.live()
                 },
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 true,
@@ -4473,16 +4447,16 @@ impl BitwiseOrAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseOr, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseOr, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOr".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1228,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4521,16 +4495,16 @@ impl BitwiseXorAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseXor, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseXor, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXor".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1235,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4569,16 +4543,16 @@ impl BitwiseAndAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseAnd, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseAnd, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAnd".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1242,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4607,16 +4581,16 @@ impl rt::Destroy for ShiftLeftAssembler {
 
 impl ShiftLeftAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftLeft, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftLeft, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeft".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1252,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4655,16 +4629,16 @@ impl rt::Destroy for ShiftRightAssembler {
 
 impl ShiftRightAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftRight, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftRight, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRight".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1262,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4703,16 +4677,16 @@ impl rt::Destroy for ShiftRightLogicalAssembler {
 
 impl ShiftRightLogicalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftRightLogical, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftRightLogical, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogical".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1272,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4761,16 +4735,16 @@ impl BitwiseOrSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseOrSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseOrSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOrSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1279,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4809,16 +4783,16 @@ impl BitwiseXorSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseXorSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseXorSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXorSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1286,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4857,16 +4831,16 @@ impl BitwiseAndSmiAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseAndSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseAndSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAndSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1293,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4900,16 +4874,16 @@ impl BitwiseNotAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kBitwiseNot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kBitwiseNot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1302,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -4920,18 +4894,13 @@ impl BitwiseNotAssembler {
             this as *mut InterpreterAssembler,
             kUnaryEmbeddedFeedbackOperandIndex,
         );
-        let mut unary_op_asm = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _unary_op_asm = rt::guard(&raw mut unary_op_asm);
+        rt::local!(unary_op_asm, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _unary_op_asm = rt::guard(unary_op_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                t_1.p(),
-                &raw mut unary_op_asm,
-                bytecode_array,
-                feedback_offset,
-            );
-            UnaryOpAssembler::Generate_BitwiseNotWithFeedback(&raw mut unary_op_asm, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_BitwiseNotWithFeedback(unary_op_asm, context, value, t_1.live())
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -4954,16 +4923,16 @@ impl rt::Destroy for ShiftLeftSmiAssembler {
 
 impl ShiftLeftSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftLeftSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftLeftSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeftSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1326,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5002,16 +4971,16 @@ impl rt::Destroy for ShiftRightSmiAssembler {
 
 impl ShiftRightSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftRightSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftRightSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1335,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5050,16 +5019,16 @@ impl rt::Destroy for ShiftRightLogicalSmiAssembler {
 
 impl ShiftRightLogicalSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kShiftRightLogicalSmi, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kShiftRightLogicalSmi, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogicalSmi".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1344,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5098,16 +5067,16 @@ impl rt::Destroy for NegateAssembler {
 
 impl NegateAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kNegate, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kNegate, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1351,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5118,18 +5087,13 @@ impl NegateAssembler {
             this as *mut InterpreterAssembler,
             kUnaryEmbeddedFeedbackOperandIndex,
         );
-        let mut unary_op_asm = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _unary_op_asm = rt::guard(&raw mut unary_op_asm);
+        rt::local!(unary_op_asm, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _unary_op_asm = rt::guard(unary_op_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                t_1.p(),
-                &raw mut unary_op_asm,
-                bytecode_array,
-                feedback_offset,
-            );
-            UnaryOpAssembler::Generate_NegateWithFeedback(&raw mut unary_op_asm, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_NegateWithFeedback(unary_op_asm, context, value, t_1.live())
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -5157,16 +5121,16 @@ impl rt::Destroy for ToNameAssembler {
 
 impl ToNameAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToName, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToName, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToName".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1371,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5204,16 +5168,16 @@ impl rt::Destroy for ToNumberAssembler {
 
 impl ToNumberAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToNumber, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToNumber, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumber".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1382,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5242,16 +5206,16 @@ impl rt::Destroy for ToNumericAssembler {
 
 impl ToNumericAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToNumeric, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToNumeric, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToNumeric".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1389,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5280,16 +5244,16 @@ impl rt::Destroy for ToObjectAssembler {
 
 impl ToObjectAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToObject, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToObject, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToObject".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1396,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5327,16 +5291,16 @@ impl rt::Destroy for ToStringAssembler {
 
 impl ToStringAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToString, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToString, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToString".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1407,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5373,54 +5337,49 @@ impl rt::Destroy for ToBooleanAssembler {
 
 impl ToBooleanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToBoolean, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToBoolean, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToBoolean".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1415,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut result = rt::room!(TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(&raw mut result, this as *mut CodeAssembler);
-        let _result = rt::guard(&raw mut result);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
+        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        let _result = rt::guard(result);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         TypedCodeAssemblerVariable_Boolean::op_assign(
-            &raw mut result,
+            result,
             TNode_Boolean::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         TypedCodeAssemblerVariable_Boolean::op_assign(
-            &raw mut result,
+            result,
             TNode_Boolean::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(&raw const result)),
+            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5447,16 +5406,16 @@ impl rt::Destroy for IncAssembler {
 
 impl IncAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kInc, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kInc, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Inc".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1438,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5467,18 +5426,13 @@ impl IncAssembler {
             this as *mut InterpreterAssembler,
             kUnaryEmbeddedFeedbackOperandIndex,
         );
-        let mut unary_op_asm = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _unary_op_asm = rt::guard(&raw mut unary_op_asm);
+        rt::local!(unary_op_asm, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _unary_op_asm = rt::guard(unary_op_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                t_1.p(),
-                &raw mut unary_op_asm,
-                bytecode_array,
-                feedback_offset,
-            );
-            UnaryOpAssembler::Generate_IncrementWithFeedback(&raw mut unary_op_asm, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_IncrementWithFeedback(unary_op_asm, context, value, t_1.live())
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -5511,16 +5465,16 @@ impl DecAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDec, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDec, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Dec".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1458,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5531,18 +5485,13 @@ impl DecAssembler {
             this as *mut InterpreterAssembler,
             kUnaryEmbeddedFeedbackOperandIndex,
         );
-        let mut unary_op_asm = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
-        let _unary_op_asm = rt::guard(&raw mut unary_op_asm);
+        rt::local!(unary_op_asm, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
+        let _unary_op_asm = rt::guard(unary_op_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                t_1.p(),
-                &raw mut unary_op_asm,
-                bytecode_array,
-                feedback_offset,
-            );
-            UnaryOpAssembler::Generate_DecrementWithFeedback(&raw mut unary_op_asm, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_DecrementWithFeedback(unary_op_asm, context, value, t_1.live())
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -5565,54 +5514,49 @@ impl rt::Destroy for ToBooleanLogicalNotAssembler {
 
 impl ToBooleanLogicalNotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kToBooleanLogicalNot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kToBooleanLogicalNot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ToBooleanLogicalNot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1479,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut result = rt::room!(TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(&raw mut result, this as *mut CodeAssembler);
-        let _result = rt::guard(&raw mut result);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
+        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        let _result = rt::guard(result);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         TypedCodeAssemblerVariable_Boolean::op_assign(
-            &raw mut result,
+            result,
             TNode_Boolean::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         TypedCodeAssemblerVariable_Boolean::op_assign(
-            &raw mut result,
+            result,
             TNode_Boolean::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(&raw const result)),
+            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5639,32 +5583,32 @@ impl rt::Destroy for LogicalNotAssembler {
 
 impl LogicalNotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kLogicalNot, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kLogicalNot, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LogicalNot".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1503,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut result = rt::room!(TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(&raw mut result, this as *mut CodeAssembler);
-        let _result = rt::guard(&raw mut result);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
+        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        let _result = rt::guard(result);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         let true_value = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler));
         let false_value =
             TNode_False::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler));
@@ -5676,20 +5620,20 @@ impl LogicalNotAssembler {
                 TNode_0ae0::new_True(true_value),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_13935.p() }),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
-        TypedCodeAssemblerVariable_Boolean::op_assign(&raw mut result, TNode_Boolean::new_False(false_value));
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
-        TypedCodeAssemblerVariable_Boolean::op_assign(&raw mut result, TNode_Boolean::new_True(true_value));
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
+        TypedCodeAssemblerVariable_Boolean::op_assign(result, TNode_Boolean::new_False(false_value));
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
+        TypedCodeAssemblerVariable_Boolean::op_assign(result, TNode_Boolean::new_True(true_value));
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(&raw const result)),
+            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5716,16 +5660,16 @@ impl rt::Destroy for TypeOfAssembler {
 
 impl TypeOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTypeOf, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTypeOf, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypeOf".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1530,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5769,16 +5713,16 @@ impl DeletePropertyStrictAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDeletePropertyStrict, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDeletePropertyStrict, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DeletePropertyStrict".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1544,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5822,16 +5766,16 @@ impl DeletePropertySloppyAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDeletePropertySloppy, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDeletePropertySloppy, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DeletePropertySloppy".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1559,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5870,16 +5814,16 @@ impl rt::Destroy for GetSuperConstructorAssembler {
 
 impl GetSuperConstructorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetSuperConstructor, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetSuperConstructor, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetSuperConstructor".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1574,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -5937,7 +5881,7 @@ impl InterpreterJSCallAssembler {
         let args = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         // Collect the {function} feedback.
-        rt::large!(receiver, __Cr_function_fn_a1118);
+        rt::local!(receiver, __Cr_function_fn_a1118);
         __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_393d1(
             receiver,
             InterpreterJSCallAssembler_JSCall_Lambda { this_: this, receiver_mode },
@@ -6004,7 +5948,7 @@ impl InterpreterJSCallAssembler {
         ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         // Collect the {function} feedback.
-        rt::large!(receiver, __Cr_function_fn_a1118);
+        rt::local!(receiver, __Cr_function_fn_a1118);
         __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_2fa61(
             receiver,
             InterpreterJSCallAssembler_JSCallN_Lambda { this_: this, receiver_mode },
@@ -6132,16 +6076,16 @@ impl CallAnyReceiverAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallAnyReceiver, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallAnyReceiver, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallAnyReceiver".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1673,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6170,16 +6114,16 @@ impl CallPropertyAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallProperty, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallProperty, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallProperty".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1677,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6211,16 +6155,16 @@ impl CallProperty0Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallProperty0, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallProperty0, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallProperty0".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1681,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6253,16 +6197,16 @@ impl CallProperty1Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallProperty1, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallProperty1, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallProperty1".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1685,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6295,16 +6239,16 @@ impl CallProperty2Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallProperty2, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallProperty2, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallProperty2".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1689,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6337,16 +6281,16 @@ impl CallUndefinedReceiverAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallUndefinedReceiver, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallUndefinedReceiver, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallUndefinedReceiver".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1693,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6378,16 +6322,16 @@ impl CallUndefinedReceiver0Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallUndefinedReceiver0, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallUndefinedReceiver0, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallUndefinedReceiver0".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1697,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6420,16 +6364,16 @@ impl CallUndefinedReceiver1Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallUndefinedReceiver1, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallUndefinedReceiver1, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallUndefinedReceiver1".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1701,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6462,16 +6406,16 @@ impl CallUndefinedReceiver2Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallUndefinedReceiver2, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallUndefinedReceiver2, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallUndefinedReceiver2".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1705,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6504,16 +6448,16 @@ impl CallRuntimeAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallRuntime, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallRuntime, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallRuntime".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1714,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6548,16 +6492,16 @@ impl rt::Destroy for InvokeIntrinsicAssembler {
 
 impl InvokeIntrinsicAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kInvokeIntrinsic, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kInvokeIntrinsic, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"InvokeIntrinsic".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1728,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6596,16 +6540,16 @@ impl CallRuntimeForPairAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallRuntimeForPair, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallRuntimeForPair, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallRuntimeForPair".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1744,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6650,16 +6594,16 @@ impl CallJSRuntimeAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallJSRuntime, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallJSRuntime, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallJSRuntime".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1763,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6715,16 +6659,16 @@ impl CallWithSpreadAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCallWithSpread, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCallWithSpread, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CallWithSpread".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1784,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6768,16 +6712,16 @@ impl ConstructWithSpreadAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kConstructWithSpread, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kConstructWithSpread, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ConstructWithSpread".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1800,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6828,16 +6772,16 @@ impl ConstructForwardAllArgsAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kConstructForwardAllArgs, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kConstructForwardAllArgs, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ConstructForwardAllArgs".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1817,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6887,16 +6831,16 @@ impl ConstructAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kConstruct, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kConstruct, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Construct".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1834,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -6956,42 +6900,33 @@ impl InterpreterCompareOpAssembler {
         let lhs = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let rhs = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, this as *mut CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, this as *mut CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, this as *mut CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, this as *mut CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 this as *mut CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             match compare_op {
                 operation::kStrictEqual => {
-                    result = CodeStubAssembler::StrictEqual(
-                        this as *mut CodeStubAssembler,
-                        lhs,
-                        rhs,
-                        &raw mut var_type_feedback,
-                    );
+                    result =
+                        CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
                 }
                 operation::kEqual => {
-                    result = CodeStubAssembler::Equal(
-                        this as *mut CodeStubAssembler,
-                        lhs,
-                        rhs,
-                        context,
-                        &raw mut var_type_feedback,
-                    );
+                    result =
+                        CodeStubAssembler::Equal(this as *mut CodeStubAssembler, lhs, rhs, context, var_type_feedback);
                 }
                 operation::kLessThan
                 | operation::kGreaterThan
@@ -7003,7 +6938,7 @@ impl InterpreterCompareOpAssembler {
                         lhs,
                         rhs,
                         context,
-                        &raw mut var_type_feedback,
+                        var_type_feedback,
                     );
                 }
                 _ => {
@@ -7013,22 +6948,22 @@ impl InterpreterCompareOpAssembler {
         }
         InterpreterAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             kEmbeddedFeedbackOperandIndex,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         InterpreterAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             kEmbeddedFeedbackOperandIndex,
         );
         CodeAssembler::CallRuntime_Object_TNode_Object(
             this as *mut CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
     }
@@ -7047,16 +6982,16 @@ impl rt::Destroy for TestEqualAssembler {
 
 impl TestEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestEqual, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestEqual, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestEqual".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1903,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7090,16 +7025,16 @@ impl rt::Destroy for TestEqualStrictAssembler {
 
 impl TestEqualStrictAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestEqualStrict, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestEqualStrict, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestEqualStrict".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1910,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7133,16 +7068,16 @@ impl rt::Destroy for TestLessThanAssembler {
 
 impl TestLessThanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestLessThan, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestLessThan, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestLessThan".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1917,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7176,16 +7111,16 @@ impl rt::Destroy for TestGreaterThanAssembler {
 
 impl TestGreaterThanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestGreaterThan, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestGreaterThan, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestGreaterThan".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1924,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7219,16 +7154,16 @@ impl rt::Destroy for TestLessThanOrEqualAssembler {
 
 impl TestLessThanOrEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestLessThanOrEqual, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestLessThanOrEqual, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestLessThanOrEqual".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1932,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7262,16 +7197,16 @@ impl rt::Destroy for TestGreaterThanOrEqualAssembler {
 
 impl TestGreaterThanOrEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestGreaterThanOrEqual, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestGreaterThanOrEqual, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestGreaterThanOrEqual".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1940,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7305,16 +7240,16 @@ impl rt::Destroy for TestReferenceEqualAssembler {
 
 impl TestReferenceEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestReferenceEqual, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestReferenceEqual, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestReferenceEqual".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1948,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7355,16 +7290,16 @@ impl rt::Destroy for TestInAssembler {
 
 impl TestInAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestIn, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestIn, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestIn".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1960,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7375,11 +7310,11 @@ impl TestInAssembler {
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        let _var_result = rt::guard(var_result);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             CodeAssembler::CallBuiltin_Object_0ef1(
                 this as *mut CodeAssembler,
                 builtin::KeyedHasIC,
@@ -7392,7 +7327,7 @@ impl TestInAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_result),
+            TypedCodeAssemblerVariable_Object::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -7419,16 +7354,16 @@ impl rt::Destroy for TestInstanceOfAssembler {
 
 impl TestInstanceOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestInstanceOf, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestInstanceOf, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestInstanceOf".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1978,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7482,25 +7417,25 @@ impl rt::Destroy for TestUndetectableAssembler {
 
 impl TestUndetectableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestUndetectable, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestUndetectable, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestUndetectable".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             1998,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let mut return_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut return_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _return_false = rt::guard(&raw mut return_false);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(return_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(return_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _return_false = rt::guard(return_false);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         let object = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         // If the object is an Smi then return false.
         InterpreterAssembler::SetAccumulator(
@@ -7513,7 +7448,7 @@ impl TestUndetectableAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut end,
+            end,
             goto_hint::kNone,
         );
         // If it is a HeapObject, load the map and check for undetectable bit.
@@ -7530,8 +7465,8 @@ impl TestUndetectableAssembler {
             ),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -7557,16 +7492,16 @@ impl rt::Destroy for TestNullAssembler {
 
 impl TestNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestNull, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestNull, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestNull".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2019,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7606,16 +7541,16 @@ impl rt::Destroy for TestUndefinedAssembler {
 
 impl TestUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestUndefined, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestUndefined, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestUndefined".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2030,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -7657,59 +7592,50 @@ impl rt::Destroy for TestTypeOfAssembler {
 
 impl TestTypeOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kTestTypeOf, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kTestTypeOf, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TestTypeOf".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2042,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let object = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let literal_flag = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 0);
-        let mut if_number = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_number, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_number = rt::guard(&raw mut if_number);
-        let mut if_string = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_string, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_string = rt::guard(&raw mut if_string);
-        let mut if_symbol = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_symbol, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_symbol = rt::guard(&raw mut if_symbol);
-        let mut if_boolean = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_boolean, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_boolean = rt::guard(&raw mut if_boolean);
-        let mut if_bigint = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_bigint, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_bigint = rt::guard(&raw mut if_bigint);
-        let mut if_undefined = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_undefined, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_undefined = rt::guard(&raw mut if_undefined);
-        let mut if_function = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_function, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_function = rt::guard(&raw mut if_function);
-        let mut if_object = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_object = rt::guard(&raw mut if_object);
-        let mut if_other = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_other, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_other = rt::guard(&raw mut if_other);
-        let mut labels: [*mut CodeAssemblerLabel; 9] = [
-            &raw mut if_number,
-            &raw mut if_string,
-            &raw mut if_symbol,
-            &raw mut if_boolean,
-            &raw mut if_bigint,
-            &raw mut if_undefined,
-            &raw mut if_function,
-            &raw mut if_object,
-            &raw mut if_other,
-        ];
+        rt::local!(if_number, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_number, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_number = rt::guard(if_number);
+        rt::local!(if_string, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_string, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_string = rt::guard(if_string);
+        rt::local!(if_symbol, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_symbol, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_symbol = rt::guard(if_symbol);
+        rt::local!(if_boolean, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_boolean, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_boolean = rt::guard(if_boolean);
+        rt::local!(if_bigint, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_bigint, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_bigint = rt::guard(if_bigint);
+        rt::local!(if_undefined, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_undefined, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_undefined = rt::guard(if_undefined);
+        rt::local!(if_function, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_function, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_function = rt::guard(if_function);
+        rt::local!(if_object, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_object = rt::guard(if_object);
+        rt::local!(if_other, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_other, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_other = rt::guard(if_other);
+        let mut labels: [*mut CodeAssemblerLabel; 9] =
+            [if_number, if_string, if_symbol, if_boolean, if_bigint, if_undefined, if_function, if_object, if_other];
         let mut cases: [i32; 9] = [
             test_type_of_flags_literal_flag::kNumber as i32,
             test_type_of_flags_literal_flag::kString as i32,
@@ -7721,15 +7647,15 @@ impl TestTypeOfAssembler {
             test_type_of_flags_literal_flag::kObject as i32,
             test_type_of_flags_literal_flag::kOther as i32,
         ];
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         // We just use the final label as the default and properly CSA_DCHECK
         // that the {literal_flag} is valid here; this significantly improves
         // the generated code (compared to having a default label that aborts).
@@ -7742,7 +7668,7 @@ impl TestTypeOfAssembler {
             &raw mut labels as *mut *mut CodeAssemblerLabel,
             num_cases.wrapping_sub(1) as usize,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_number);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_number);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7750,9 +7676,9 @@ impl TestTypeOfAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a1d0b.p() }),
             ),
         );
-        CodeStubAssembler::GotoIfNumber(this as *mut CodeStubAssembler, object, &raw mut if_true);
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut if_false);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_string);
+        CodeStubAssembler::GotoIfNumber(this as *mut CodeStubAssembler, object, if_true);
+        CodeAssembler::Goto(this as *mut CodeAssembler, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_string);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7766,7 +7692,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -7779,11 +7705,11 @@ impl TestTypeOfAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_symbol);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_symbol);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7797,7 +7723,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -7810,11 +7736,11 @@ impl TestTypeOfAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_boolean);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_boolean);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7830,7 +7756,7 @@ impl TestTypeOfAssembler {
                 TNode_0ae0::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_17f86.p() }),
             )),
-            &raw mut if_true,
+            if_true,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -7841,11 +7767,11 @@ impl TestTypeOfAssembler {
                 TNode_0ae0::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_10368.p() }),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_bigint);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7859,7 +7785,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -7872,11 +7798,11 @@ impl TestTypeOfAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_undefined);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_undefined);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7890,7 +7816,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         // Check it is not null and the map has the undetectable bit set.
@@ -7901,7 +7827,7 @@ impl TestTypeOfAssembler {
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5bc6b.p() }),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -7915,11 +7841,11 @@ impl TestTypeOfAssembler {
                     ),
                 ),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_function);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_function);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7933,7 +7859,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         // Check if callable bit is set and not undetectable.
@@ -7965,11 +7891,11 @@ impl TestTypeOfAssembler {
                     BitField_bool_0_1_u8::kMask as i32,
                 )),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_object);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_object);
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -7983,7 +7909,7 @@ impl TestTypeOfAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(object),
             )),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         // If the object is null then return true.
@@ -7994,7 +7920,7 @@ impl TestTypeOfAssembler {
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cd5a9.p() }),
             )),
-            &raw mut if_true,
+            if_true,
             goto_hint::kNone,
         );
         // Check if the object is a receiver type and is not undefined or callable.
@@ -8009,7 +7935,7 @@ impl TestTypeOfAssembler {
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiverMap(this as *mut CodeStubAssembler, map)),
-            &raw mut if_false,
+            if_false,
             goto_hint::kNone,
         );
         let map_bitfield = CodeStubAssembler::LoadMapBitField(this as *mut CodeStubAssembler, map);
@@ -8028,26 +7954,26 @@ impl TestTypeOfAssembler {
                 TNode_Word32T::new_Int32T(callable_undetectable),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, 0)),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_other);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_other);
         // Typeof doesn't return any other string value.
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut if_false);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeAssembler::Goto(this as *mut CodeAssembler, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -8073,16 +7999,16 @@ impl rt::Destroy for JumpAssembler {
 
 impl JumpAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJump, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJump, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Jump".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2160,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8118,16 +8044,16 @@ impl rt::Destroy for JumpConstantAssembler {
 
 impl JumpConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2169,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8158,16 +8084,16 @@ impl rt::Destroy for JumpIfTrueAssembler {
 
 impl JumpIfTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfTrue, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfTrue, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfTrue".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2179,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8202,16 +8128,16 @@ impl rt::Destroy for JumpIfTrueConstantAssembler {
 
 impl JumpIfTrueConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfTrueConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfTrueConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfTrueConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2190,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8246,16 +8172,16 @@ impl rt::Destroy for JumpIfFalseAssembler {
 
 impl JumpIfFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfFalse, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfFalse, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfFalse".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2201,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8290,16 +8216,16 @@ impl rt::Destroy for JumpIfFalseConstantAssembler {
 
 impl JumpIfFalseConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfFalseConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfFalseConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfFalseConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2212,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8334,33 +8260,28 @@ impl rt::Destroy for JumpIfToBooleanTrueAssembler {
 
 impl JumpIfToBooleanTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfToBooleanTrue, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfToBooleanTrue, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfToBooleanTrue".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2222,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
@@ -8369,7 +8290,7 @@ impl JumpIfToBooleanTrueAssembler {
             )),
         );
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -8397,37 +8318,32 @@ impl rt::Destroy for JumpIfToBooleanTrueConstantAssembler {
 
 impl JumpIfToBooleanTrueConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfToBooleanTrueConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfToBooleanTrueConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfToBooleanTrueConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2238,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         let relative_jump =
             InterpreterAssembler::LoadAndUntagConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -8453,35 +8369,30 @@ impl rt::Destroy for JumpIfToBooleanFalseAssembler {
 
 impl JumpIfToBooleanFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfToBooleanFalse, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfToBooleanFalse, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfToBooleanFalse".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2253,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
@@ -8516,35 +8427,30 @@ impl rt::Destroy for JumpIfToBooleanFalseConstantAssembler {
 
 impl JumpIfToBooleanFalseConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfToBooleanFalseConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfToBooleanFalseConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfToBooleanFalseConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2269,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
-        CodeStubAssembler::BranchIfToBooleanIsTrue(
-            this as *mut CodeStubAssembler,
-            value,
-            &raw mut if_true,
-            &raw mut if_false,
-        );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_true);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
+        CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_false);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         let relative_jump =
             InterpreterAssembler::LoadAndUntagConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
@@ -8572,16 +8478,16 @@ impl rt::Destroy for JumpIfNullAssembler {
 
 impl JumpIfNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNull, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNull, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNull".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2284,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8616,16 +8522,16 @@ impl rt::Destroy for JumpIfNullConstantAssembler {
 
 impl JumpIfNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNullConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNullConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNullConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2293,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8660,16 +8566,16 @@ impl rt::Destroy for JumpIfNotNullAssembler {
 
 impl JumpIfNotNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNotNull, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNotNull, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNotNull".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2302,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8704,16 +8610,16 @@ impl rt::Destroy for JumpIfNotNullConstantAssembler {
 
 impl JumpIfNotNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNotNullConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNotNullConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNotNullConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2311,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8748,16 +8654,16 @@ impl rt::Destroy for JumpIfUndefinedAssembler {
 
 impl JumpIfUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfUndefined, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfUndefined, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfUndefined".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2320,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8792,16 +8698,16 @@ impl rt::Destroy for JumpIfUndefinedConstantAssembler {
 
 impl JumpIfUndefinedConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfUndefinedConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfUndefinedConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfUndefinedConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2329,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8836,16 +8742,16 @@ impl rt::Destroy for JumpIfNotUndefinedAssembler {
 
 impl JumpIfNotUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNotUndefined, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNotUndefined, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNotUndefined".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2338,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8882,16 +8788,16 @@ impl rt::Destroy for JumpIfNotUndefinedConstantAssembler {
 
 impl JumpIfNotUndefinedConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfNotUndefinedConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfNotUndefinedConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfNotUndefinedConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2348,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -8926,23 +8832,23 @@ impl rt::Destroy for JumpIfUndefinedOrNullAssembler {
 
 impl JumpIfUndefinedOrNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfUndefinedOrNull, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfUndefinedOrNull, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfUndefinedOrNull".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2357,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut do_jump = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut do_jump, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _do_jump = rt::guard(&raw mut do_jump);
+        rt::local!(do_jump, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(do_jump, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _do_jump = rt::guard(do_jump);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -8950,7 +8856,7 @@ impl JumpIfUndefinedOrNullAssembler {
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b88fb.p() }),
             )),
-            &raw mut do_jump,
+            do_jump,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -8960,11 +8866,11 @@ impl JumpIfUndefinedOrNullAssembler {
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2cebf.p() }),
             )),
-            &raw mut do_jump,
+            do_jump,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut do_jump);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_jump);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
@@ -8999,23 +8905,23 @@ impl rt::Destroy for JumpIfUndefinedOrNullConstantAssembler {
 
 impl JumpIfUndefinedOrNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfUndefinedOrNullConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfUndefinedOrNullConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfUndefinedOrNullConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2375,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut do_jump = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut do_jump, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _do_jump = rt::guard(&raw mut do_jump);
+        rt::local!(do_jump, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(do_jump, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _do_jump = rt::guard(do_jump);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -9023,7 +8929,7 @@ impl JumpIfUndefinedOrNullConstantAssembler {
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_754c1.p() }),
             )),
-            &raw mut do_jump,
+            do_jump,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -9033,11 +8939,11 @@ impl JumpIfUndefinedOrNullConstantAssembler {
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d69ca.p() }),
             )),
-            &raw mut do_jump,
+            do_jump,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut do_jump);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_jump);
         let relative_jump =
             InterpreterAssembler::LoadAndUntagConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
@@ -9065,40 +8971,40 @@ impl rt::Destroy for JumpIfJSReceiverAssembler {
 
 impl JumpIfJSReceiverAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfJSReceiver, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfJSReceiver, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfJSReceiver".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2392,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_object = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_object = rt::guard(&raw mut if_object);
-        let mut if_notobject = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_notobject, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_notobject = rt::guard(&raw mut if_notobject);
-        let mut if_notsmi = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_notsmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_notsmi = rt::guard(&raw mut if_notsmi);
+        rt::local!(if_object, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_object = rt::guard(if_object);
+        rt::local!(if_notobject, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_notobject, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_notobject = rt::guard(if_notobject);
+        rt::local!(if_notsmi, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_notsmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_notsmi = rt::guard(if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(accumulator),
             )),
-            &raw mut if_notobject,
-            &raw mut if_notsmi,
+            if_notobject,
+            if_notsmi,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_notsmi);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiver(
@@ -9109,11 +9015,11 @@ impl JumpIfJSReceiverAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_object,
-            &raw mut if_notobject,
+            if_object,
+            if_notobject,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_object);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_object);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
@@ -9122,7 +9028,7 @@ impl JumpIfJSReceiverAssembler {
             )),
         );
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_notobject);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notobject);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -9148,40 +9054,40 @@ impl rt::Destroy for JumpIfJSReceiverConstantAssembler {
 
 impl JumpIfJSReceiverConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfJSReceiverConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfJSReceiverConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfJSReceiverConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2412,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut if_object = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_object = rt::guard(&raw mut if_object);
-        let mut if_notobject = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_notobject, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_notobject = rt::guard(&raw mut if_notobject);
-        let mut if_notsmi = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_notsmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_notsmi = rt::guard(&raw mut if_notsmi);
+        rt::local!(if_object, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_object, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_object = rt::guard(if_object);
+        rt::local!(if_notobject, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_notobject, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_notobject = rt::guard(if_notobject);
+        rt::local!(if_notsmi, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_notsmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_notsmi = rt::guard(if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
                 TNode_MaybeObject::new_Object(accumulator),
             )),
-            &raw mut if_notobject,
-            &raw mut if_notsmi,
+            if_notobject,
+            if_notsmi,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_notsmi);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiver(
@@ -9192,15 +9098,15 @@ impl JumpIfJSReceiverConstantAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             )),
-            &raw mut if_object,
-            &raw mut if_notobject,
+            if_object,
+            if_notobject,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_object);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_object);
         let relative_jump =
             InterpreterAssembler::LoadAndUntagConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_notobject);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notobject);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -9226,31 +9132,31 @@ impl rt::Destroy for JumpIfForInDoneAssembler {
 
 impl JumpIfForInDoneAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfForInDone, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfForInDone, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfForInDone".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2433,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let index = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let cache_length = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 2);
         // Check if {index} is at {cache_length} already.
-        let mut if_done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_done = rt::guard(&raw mut if_done);
-        let mut if_not_done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_not_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_not_done = rt::guard(&raw mut if_not_done);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(if_done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_done = rt::guard(if_done);
+        rt::local!(if_not_done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_done = rt::guard(if_not_done);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -9259,11 +9165,11 @@ impl JumpIfForInDoneAssembler {
                 TNode_0ae0::new_Object(cache_length),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_44097.p() }),
             )),
-            &raw mut if_done,
-            &raw mut if_not_done,
+            if_done,
+            if_not_done,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_done);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
@@ -9272,7 +9178,7 @@ impl JumpIfForInDoneAssembler {
             )),
         );
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_not_done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_done);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -9298,31 +9204,31 @@ impl rt::Destroy for JumpIfForInDoneConstantAssembler {
 
 impl JumpIfForInDoneConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpIfForInDoneConstant, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpIfForInDoneConstant, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpIfForInDoneConstant".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2453,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let index = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let cache_length = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 2);
         // Check if {index} is at {cache_length} already.
-        let mut if_done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_done = rt::guard(&raw mut if_done);
-        let mut if_not_done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_not_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_not_done = rt::guard(&raw mut if_not_done);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
+        rt::local!(if_done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_done = rt::guard(if_done);
+        rt::local!(if_not_done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_done = rt::guard(if_not_done);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -9331,15 +9237,15 @@ impl JumpIfForInDoneConstantAssembler {
                 TNode_0ae0::new_Object(cache_length),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d35cd.p() }),
             )),
-            &raw mut if_done,
-            &raw mut if_not_done,
+            if_done,
+            if_not_done,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_done);
         let relative_jump =
             InterpreterAssembler::LoadAndUntagConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_not_done);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_done);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -9365,16 +9271,16 @@ impl rt::Destroy for JumpLoopAssembler {
 
 impl JumpLoopAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kJumpLoop, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kJumpLoop, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"JumpLoop".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2473,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -9392,18 +9298,18 @@ impl JumpLoopAssembler {
             this as *mut InterpreterAssembler,
             TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
         );
-        let mut maybe_feedback_vector = rt::room!(TypedCodeAssemblerVariable_HeapObject);
-        TypedCodeAssemblerVariable_HeapObject::ctor(&raw mut maybe_feedback_vector, this as *mut CodeAssembler);
-        let _maybe_feedback_vector = rt::guard(&raw mut maybe_feedback_vector);
-        let mut ok = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut ok, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _ok = rt::guard(&raw mut ok);
-        let mut fbv_loaded = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut fbv_loaded, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _fbv_loaded = rt::guard(&raw mut fbv_loaded);
+        rt::local!(maybe_feedback_vector, TypedCodeAssemblerVariable_HeapObject);
+        TypedCodeAssemblerVariable_HeapObject::ctor(maybe_feedback_vector, this as *mut CodeAssembler);
+        let _maybe_feedback_vector = rt::guard(maybe_feedback_vector);
+        rt::local!(ok, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(ok, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _ok = rt::guard(ok);
+        rt::local!(fbv_loaded, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fbv_loaded, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fbv_loaded = rt::guard(fbv_loaded);
         // Load FeedbackVector from Cache.
         TypedCodeAssemblerVariable_HeapObject::op_assign(
-            &raw mut maybe_feedback_vector,
+            maybe_feedback_vector,
             TNode_HeapObject::new_Union_FeedbackVector_Undefined(InterpreterAssembler::LoadFeedbackVector(
                 this as *mut InterpreterAssembler,
             )),
@@ -9413,48 +9319,44 @@ impl JumpLoopAssembler {
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(
-                    &raw const maybe_feedback_vector,
-                )),
+                TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5dfc3.p() }),
             )),
-            &raw mut fbv_loaded,
+            fbv_loaded,
             goto_hint::kNone,
         );
         TypedCodeAssemblerVariable_HeapObject::op_assign(
-            &raw mut maybe_feedback_vector,
+            maybe_feedback_vector,
             TNode_HeapObject::new_FeedbackVector(CodeStubAssembler::LoadFeedbackVector_CodeAssemblerLabel_ptr(
                 this as *mut CodeStubAssembler,
                 InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler),
-                &raw mut ok,
+                ok,
             )),
         );
         // Update feedback vector stack cache.
         InterpreterAssembler::StoreRegister(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(
-                &raw const maybe_feedback_vector,
-            )),
+            TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector)),
             Register::feedback_vector(),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut fbv_loaded);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fbv_loaded);
+        CodeAssembler::Goto(this as *mut CodeAssembler, fbv_loaded);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fbv_loaded);
         let feedback_vector = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
             &mut CodeAssembler::Cast_HeapObject(
                 this as *mut CodeAssembler,
-                TypedCodeAssemblerVariable_HeapObject::value(&raw const maybe_feedback_vector),
+                TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector),
                 rt::EMPTY.as_ptr(),
             ),
         );
         let osr_state = InterpreterAssembler::LoadOsrState(this as *mut InterpreterAssembler, feedback_vector);
         let loop_depth = InterpreterAssembler::BytecodeOperandImm(this as *mut InterpreterAssembler, 1);
-        let mut maybe_osr_because_osr_state = rt::room!(CodeAssemblerLabel);
+        rt::local!(maybe_osr_because_osr_state, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut maybe_osr_because_osr_state,
+            maybe_osr_because_osr_state,
             this as *mut CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _maybe_osr_because_osr_state = rt::guard(&raw mut maybe_osr_because_osr_state);
+        let _maybe_osr_because_osr_state = rt::guard(maybe_osr_because_osr_state);
         // The quick initial OSR check. If it passes, we proceed on to more expensive
         // OSR logic.
         CodeAssembler::GotoIfNot(
@@ -9464,17 +9366,17 @@ impl JumpLoopAssembler {
                 TNode_Word32T::new_Int32T(loop_depth),
                 TNode_Word32T::new_Int8T(osr_state),
             )),
-            &raw mut maybe_osr_because_osr_state,
+            maybe_osr_because_osr_state,
             goto_hint::kNone,
         );
         // Perhaps we've got cached baseline code?
-        let mut maybe_osr_because_baseline = rt::room!(CodeAssemblerLabel);
+        rt::local!(maybe_osr_because_baseline, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut maybe_osr_because_baseline,
+            maybe_osr_because_baseline,
             this as *mut CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _maybe_osr_because_baseline = rt::guard(&raw mut maybe_osr_because_baseline);
+        let _maybe_osr_because_baseline = rt::guard(maybe_osr_because_baseline);
         let sfi = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_JSFunction(InterpreterAssembler::LoadFunctionClosure(
@@ -9485,14 +9387,14 @@ impl JumpLoopAssembler {
         CodeStubAssembler::GotoIfSharedFunctionInfoHasBaselineCode(
             this as *mut CodeStubAssembler,
             sfi,
-            &raw mut maybe_osr_because_baseline,
+            maybe_osr_because_baseline,
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut ok);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut ok);
+        CodeAssembler::Goto(this as *mut CodeAssembler, ok);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ok);
         // The backward jump can trigger a budget interrupt, which can handle stack
         // interrupts, so we don't need to explicitly handle them here.
         InterpreterAssembler::JumpBackward(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut maybe_osr_because_baseline);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, maybe_osr_because_baseline);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -9511,7 +9413,7 @@ impl JumpLoopAssembler {
             osr_state,
             InterpreterAssembler::kBaselineCodeIsCached,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut maybe_osr_because_osr_state);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, maybe_osr_because_osr_state);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -9554,16 +9456,16 @@ impl rt::Destroy for SwitchOnSmiNoFeedbackAssembler {
 
 impl SwitchOnSmiNoFeedbackAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSwitchOnSmiNoFeedback, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSwitchOnSmiNoFeedback, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SwitchOnSmiNoFeedback".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2553,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -9572,9 +9474,9 @@ impl SwitchOnSmiNoFeedbackAssembler {
         let table_start = InterpreterAssembler::BytecodeOperandConstantPoolIndex(this as *mut InterpreterAssembler, 0);
         let table_length = InterpreterAssembler::BytecodeOperandUImmWord(this as *mut InterpreterAssembler, 1);
         let case_value_base = InterpreterAssembler::BytecodeOperandImmIntPtr(this as *mut InterpreterAssembler, 2);
-        let mut fall_through = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut fall_through, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _fall_through = rt::guard(&raw mut fall_through);
+        rt::local!(fall_through, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fall_through, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fall_through = rt::guard(fall_through);
         let case_value = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
             CodeStubAssembler::SmiUntag(
@@ -9594,7 +9496,7 @@ impl SwitchOnSmiNoFeedbackAssembler {
                 TNode_WordT::new_IntPtrT(case_value),
                 TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
-            &raw mut fall_through,
+            fall_through,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
@@ -9604,7 +9506,7 @@ impl SwitchOnSmiNoFeedbackAssembler {
                 TNode_WordT::new_IntPtrT(case_value),
                 TNode_WordT::new_UintPtrT(table_length),
             )),
-            &raw mut fall_through,
+            fall_through,
             goto_hint::kNone,
         );
         let entry = CodeAssembler::IntPtrAdd(
@@ -9629,7 +9531,7 @@ impl SwitchOnSmiNoFeedbackAssembler {
             )),
         );
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fall_through);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fall_through);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -9660,16 +9562,16 @@ impl CreateRegExpLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateRegExpLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateRegExpLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateRegExpLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2589,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -9690,19 +9592,16 @@ impl CreateRegExpLiteralAssembler {
             ),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut result = rt::room!(TypedCodeAssemblerVariable_JSRegExp);
-        TypedCodeAssemblerVariable_JSRegExp::ctor(&raw mut result, this as *mut CodeAssembler);
-        let _result = rt::guard(&raw mut result);
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+        rt::local!(result, TypedCodeAssemblerVariable_JSRegExp);
+        TypedCodeAssemblerVariable_JSRegExp::ctor(result, this as *mut CodeAssembler);
+        let _result = rt::guard(result);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
         TypedCodeAssemblerVariable_JSRegExp::op_assign(
-            &raw mut result,
+            result,
             ConstructorBuiltinsAssembler::CreateRegExpLiteral(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 feedback_vector,
                 slot,
                 TNode_Object::new_String_(pattern),
@@ -9712,7 +9611,7 @@ impl CreateRegExpLiteralAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_JSRegExp(TypedCodeAssemblerVariable_JSRegExp::value(&raw const result)),
+            TNode_Object::new_JSRegExp(TypedCodeAssemblerVariable_JSRegExp::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -9739,16 +9638,16 @@ impl CreateArrayLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateArrayLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateArrayLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateArrayLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2610,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -9758,19 +9657,15 @@ impl CreateArrayLiteralAssembler {
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let bytecode_flags = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 2);
-        let mut fast_shallow_clone = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut fast_shallow_clone,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _fast_shallow_clone = rt::guard(&raw mut fast_shallow_clone);
-        let mut slow_clone = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut slow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _slow_clone = rt::guard(&raw mut slow_clone);
-        let mut call_runtime = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut call_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _call_runtime = rt::guard(&raw mut call_runtime);
+        rt::local!(fast_shallow_clone, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fast_shallow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fast_shallow_clone = rt::guard(fast_shallow_clone);
+        rt::local!(slow_clone, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(slow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _slow_clone = rt::guard(slow_clone);
+        rt::local!(call_runtime, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(call_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _call_runtime = rt::guard(call_runtime);
         let flags_raw = CodeStubAssembler::DecodeWordFromWord32_BitField_i32_0_5_u8(
             this as *mut CodeStubAssembler,
             TNode_Word32T::new_Uint32T(bytecode_flags),
@@ -9789,7 +9684,7 @@ impl CreateArrayLiteralAssembler {
                 TNode_Object::new_HeapObject(feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7282b.p() }),
             )),
-            &raw mut call_runtime,
+            call_runtime,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -9798,20 +9693,17 @@ impl CreateArrayLiteralAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_Word32T::new_Uint32T(bytecode_flags),
             )),
-            &raw mut fast_shallow_clone,
-            &raw mut slow_clone,
+            fast_shallow_clone,
+            slow_clone,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fast_shallow_clone);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fast_shallow_clone);
         {
-            let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-            ConstructorBuiltinsAssembler::ctor(
-                &raw mut constructor_assembler,
-                CodeAssembler::state(this as *mut CodeAssembler),
-            );
-            let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+            rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+            ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+            let _constructor_assembler = rt::guard(constructor_assembler);
             let result = ConstructorBuiltinsAssembler::CreateShallowArrayLiteral(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
                     &mut CodeAssembler::Cast_HeapObject(
                         this as *mut CodeAssembler,
@@ -9822,12 +9714,12 @@ impl CreateArrayLiteralAssembler {
                 slot,
                 context,
                 TRACK_ALLOCATION_SITE,
-                &raw mut call_runtime,
+                call_runtime,
             );
             InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSArray(result));
             InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut slow_clone);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slow_clone);
         let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_Object(
             this as *mut CodeAssembler,
             CodeAssembler::CallBuiltin_Object_300d(
@@ -9843,7 +9735,7 @@ impl CreateArrayLiteralAssembler {
         ));
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSArray(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut call_runtime);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         let result = CodeAssembler::CallRuntime_Object_efb6(
             this as *mut CodeAssembler,
             Runtime::kCreateArrayLiteral,
@@ -9879,31 +9771,31 @@ impl CreateEmptyArrayLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateEmptyArrayLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateEmptyArrayLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateEmptyArrayLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2665,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 0);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut no_feedback = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut no_feedback, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _no_feedback = rt::guard(&raw mut no_feedback);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
-        let mut result = rt::room!(TypedCodeAssemblerVariable_JSArray);
-        TypedCodeAssemblerVariable_JSArray::ctor(&raw mut result, this as *mut CodeAssembler);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(no_feedback, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(no_feedback, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _no_feedback = rt::guard(no_feedback);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
+        rt::local!(result, TypedCodeAssemblerVariable_JSArray);
+        TypedCodeAssemblerVariable_JSArray::ctor(result, this as *mut CodeAssembler);
+        let _result = rt::guard(result);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -9911,19 +9803,16 @@ impl CreateEmptyArrayLiteralAssembler {
                 TNode_Object::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6bd27.p() }),
             )),
-            &raw mut no_feedback,
+            no_feedback,
             goto_hint::kNone,
         );
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
         TypedCodeAssemblerVariable_JSArray::op_assign(
-            &raw mut result,
+            result,
             ConstructorBuiltinsAssembler::CreateEmptyArrayLiteral(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1::to_TNode_FeedbackVector_FeedbackVector(
                     &mut CodeAssembler::Cast_Union_FeedbackVector_Undefined(
                         this as *mut CodeAssembler,
@@ -9935,8 +9824,8 @@ impl CreateEmptyArrayLiteralAssembler {
                 context,
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut no_feedback);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, no_feedback);
         let array_map = CodeStubAssembler::LoadJSArrayElementsMap(
             this as *mut CodeStubAssembler,
             GetInitialFastElementsKind(),
@@ -9945,7 +9834,7 @@ impl CreateEmptyArrayLiteralAssembler {
         let length = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         let capacity = CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0);
         TypedCodeAssemblerVariable_JSArray::op_assign(
-            &raw mut result,
+            result,
             CodeStubAssembler::internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__cac9a(
                 this as *mut CodeStubAssembler,
                 GetInitialFastElementsKind(),
@@ -9955,11 +9844,11 @@ impl CreateEmptyArrayLiteralAssembler {
                 Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
             ),
         );
-        CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut end);
+        CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_JSArray(TypedCodeAssemblerVariable_JSArray::value(&raw const result)),
+            TNode_Object::new_JSArray(TypedCodeAssemblerVariable_JSArray::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -9986,16 +9875,16 @@ impl CreateArrayFromIterableAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateArrayFromIterable, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateArrayFromIterable, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateArrayFromIterable".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2700,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10033,16 +9922,16 @@ impl CreateObjectLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateObjectLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateObjectLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateObjectLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2713,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10068,19 +9957,15 @@ impl CreateObjectLiteralAssembler {
             this as *mut CodeStubAssembler,
             CodeAssembler::Signed(this as *mut CodeAssembler, TNode_WordT::new_UintPtrT(flags_raw)),
         );
-        let mut fast_shallow_clone = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut fast_shallow_clone,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _fast_shallow_clone = rt::guard(&raw mut fast_shallow_clone);
-        let mut Slow_clone = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut Slow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _Slow_clone = rt::guard(&raw mut Slow_clone);
-        let mut call_runtime = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut call_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _call_runtime = rt::guard(&raw mut call_runtime);
+        rt::local!(fast_shallow_clone, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fast_shallow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fast_shallow_clone = rt::guard(fast_shallow_clone);
+        rt::local!(Slow_clone, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(Slow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _Slow_clone = rt::guard(Slow_clone);
+        rt::local!(call_runtime, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(call_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _call_runtime = rt::guard(call_runtime);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -10088,7 +9973,7 @@ impl CreateObjectLiteralAssembler {
                 TNode_Object::new_HeapObject(feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_464c6.p() }),
             )),
-            &raw mut call_runtime,
+            call_runtime,
             goto_hint::kNone,
         );
         // Check if we can do a fast clone or have to call the runtime.
@@ -10098,21 +9983,18 @@ impl CreateObjectLiteralAssembler {
                 this as *mut CodeStubAssembler,
                 TNode_Word32T::new_Uint32T(bytecode_flags),
             )),
-            &raw mut fast_shallow_clone,
-            &raw mut Slow_clone,
+            fast_shallow_clone,
+            Slow_clone,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fast_shallow_clone);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fast_shallow_clone);
         {
             // If we can do a fast clone do the fast-path in CreateShallowObjectLiteral.
-            let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-            ConstructorBuiltinsAssembler::ctor(
-                &raw mut constructor_assembler,
-                CodeAssembler::state(this as *mut CodeAssembler),
-            );
-            let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+            rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+            ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+            let _constructor_assembler = rt::guard(constructor_assembler);
             let result = ConstructorBuiltinsAssembler::CreateShallowObjectLiteral_TNode_FeedbackVector(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
                     &mut CodeAssembler::Cast_HeapObject(
                         this as *mut CodeAssembler,
@@ -10121,7 +10003,7 @@ impl CreateObjectLiteralAssembler {
                     ),
                 ),
                 slot,
-                &raw mut call_runtime,
+                call_runtime,
             );
             InterpreterAssembler::SetAccumulator(
                 this as *mut InterpreterAssembler,
@@ -10129,7 +10011,7 @@ impl CreateObjectLiteralAssembler {
             );
             InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut Slow_clone);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, Slow_clone);
         let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_Object(
             this as *mut CodeAssembler,
             CodeAssembler::CallBuiltin_Object_854f(
@@ -10145,7 +10027,7 @@ impl CreateObjectLiteralAssembler {
         ));
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut call_runtime);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         let result = CodeAssembler::CallRuntime_Object_7d47(
             this as *mut CodeAssembler,
             Runtime::kCreateObjectLiteral,
@@ -10182,27 +10064,24 @@ impl CreateEmptyObjectLiteralAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateEmptyObjectLiteral, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateEmptyObjectLiteral, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateEmptyObjectLiteral".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2769,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
-        let result = ConstructorBuiltinsAssembler::CreateEmptyObjectLiteral(&raw mut constructor_assembler, context);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
+        let result = ConstructorBuiltinsAssembler::CreateEmptyObjectLiteral(constructor_assembler, context);
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -10224,16 +10103,16 @@ impl rt::Destroy for GetPrivateFieldAssembler {
 
 impl GetPrivateFieldAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetPrivateField, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetPrivateField, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetPrivateField".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2779,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10297,16 +10176,16 @@ impl rt::Destroy for SetPrivateFieldAssembler {
 
 impl SetPrivateFieldAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSetPrivateField, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSetPrivateField, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SetPrivateField".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2796,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10371,16 +10250,16 @@ impl rt::Destroy for SetPrototypePropertiesAssembler {
 
 impl SetPrototypePropertiesAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSetPrototypeProperties, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSetPrototypeProperties, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SetPrototypeProperties".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2817,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10441,16 +10320,16 @@ impl CloneObjectAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCloneObject, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCloneObject, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CloneObject".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2850,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10497,16 +10376,16 @@ impl rt::Destroy for GetTemplateObjectAssembler {
 
 impl GetTemplateObjectAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetTemplateObject, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetTemplateObject, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetTemplateObject".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2872,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10561,16 +10440,16 @@ impl CreateClosureAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateClosure, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateClosure, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateClosure".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2893,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10584,23 +10463,23 @@ impl CreateClosureAssembler {
         );
         let feedback_cell =
             CodeStubAssembler::LoadArrayElement_4a84(this as *mut CodeStubAssembler, feedback_cell_array, slot, 0);
-        let mut if_fast = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_fast, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_fast = rt::guard(&raw mut if_fast);
-        let mut if_slow = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_slow, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_slow = rt::guard(&raw mut if_slow);
+        rt::local!(if_fast, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_fast, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_fast = rt::guard(if_fast);
+        rt::local!(if_slow, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_slow, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_slow = rt::guard(if_slow);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_0_1_u8(
                 this as *mut CodeStubAssembler,
                 TNode_Word32T::new_Uint32T(flags),
             )),
-            &raw mut if_fast,
-            &raw mut if_slow,
+            if_fast,
+            if_slow,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_fast);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
         let result = CodeAssembler::CallBuiltin_Object_d8de(
             this as *mut CodeAssembler,
             builtin::FastNewClosure,
@@ -10610,7 +10489,7 @@ impl CreateClosureAssembler {
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_slow);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
         let result = CodeAssembler::CallRuntime_Object_9d59(
             this as *mut CodeAssembler,
             Runtime::kNewClosure,
@@ -10644,16 +10523,16 @@ impl CreateBlockContextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateBlockContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateBlockContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateBlockContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2928,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10698,16 +10577,16 @@ impl CreateCatchContextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateCatchContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateCatchContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateCatchContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2939,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10754,16 +10633,16 @@ impl CreateFunctionContextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateFunctionContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateFunctionContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateFunctionContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2951,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10780,16 +10659,13 @@ impl CreateFunctionContextAssembler {
             ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 scope_info,
                 slots,
                 context,
@@ -10824,16 +10700,16 @@ impl CreateFunctionContextWithCellsAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateFunctionContextWithCells, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateFunctionContextWithCells, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateFunctionContextWithCells".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2966,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10850,16 +10726,13 @@ impl CreateFunctionContextWithCellsAssembler {
             ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 scope_info,
                 slots,
                 context,
@@ -10892,16 +10765,16 @@ impl CreateEvalContextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateEvalContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateEvalContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateEvalContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2981,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -10918,16 +10791,13 @@ impl CreateEvalContextAssembler {
             ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut constructor_assembler = rt::room!(ConstructorBuiltinsAssembler);
-        ConstructorBuiltinsAssembler::ctor(
-            &raw mut constructor_assembler,
-            CodeAssembler::state(this as *mut CodeAssembler),
-        );
-        let _constructor_assembler = rt::guard(&raw mut constructor_assembler);
+        rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
+        ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
+        let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
-                &raw mut constructor_assembler,
+                constructor_assembler,
                 scope_info,
                 slots,
                 context,
@@ -10960,16 +10830,16 @@ impl CreateWithContextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateWithContext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateWithContext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateWithContext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             2996,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11016,35 +10886,31 @@ impl CreateMappedArgumentsAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateMappedArguments, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateMappedArguments, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateMappedArguments".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3008,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let closure = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut if_duplicate_parameters = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_duplicate_parameters, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_duplicate_parameters, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_duplicate_parameters = rt::guard(if_duplicate_parameters);
+        rt::local!(if_not_duplicate_parameters, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_duplicate_parameters,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_duplicate_parameters = rt::guard(&raw mut if_duplicate_parameters);
-        let mut if_not_duplicate_parameters = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_duplicate_parameters,
+            if_not_duplicate_parameters,
             this as *mut CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_not_duplicate_parameters = rt::guard(&raw mut if_not_duplicate_parameters);
+        let _if_not_duplicate_parameters = rt::guard(if_not_duplicate_parameters);
         // Check if function has duplicate parameters.
         // TODO(rmcilroy): Remove this check when FastNewSloppyArgumentsStub supports
         // duplicate parameters.
@@ -11065,11 +10931,11 @@ impl CreateMappedArgumentsAssembler {
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(has_duplicate_parameters),
-            &raw mut if_duplicate_parameters,
-            &raw mut if_not_duplicate_parameters,
+            if_duplicate_parameters,
+            if_not_duplicate_parameters,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_not_duplicate_parameters);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_duplicate_parameters);
         let result =
             TNode_JSObject::new_JSArgumentsObject(TorqueGeneratedExportedMacrosAssembler::EmitFastNewSloppyArguments(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -11078,7 +10944,7 @@ impl CreateMappedArgumentsAssembler {
             ));
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_duplicate_parameters);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_duplicate_parameters);
         let result = CodeAssembler::CallRuntime_Object_TNode_JSFunction(
             this as *mut CodeAssembler,
             Runtime::kNewSloppyArguments,
@@ -11111,32 +10977,29 @@ impl CreateUnmappedArgumentsAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateUnmappedArguments, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateUnmappedArguments, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateUnmappedArguments".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3046,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let closure = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
-        let mut builtins_assembler = rt::room!(TorqueGeneratedExportedMacrosAssembler);
+        rt::local!(builtins_assembler, TorqueGeneratedExportedMacrosAssembler);
         TorqueGeneratedExportedMacrosAssembler::ctor(
-            &raw mut builtins_assembler,
+            builtins_assembler,
             CodeAssembler::state(this as *mut CodeAssembler),
         );
-        let result =
-            TNode_JSObject::new_JSArgumentsObject(TorqueGeneratedExportedMacrosAssembler::EmitFastNewStrictArguments(
-                &raw mut builtins_assembler,
-                context,
-                closure,
-            ));
+        let result = TNode_JSObject::new_JSArgumentsObject(
+            TorqueGeneratedExportedMacrosAssembler::EmitFastNewStrictArguments(builtins_assembler, context, closure),
+        );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -11163,28 +11026,28 @@ impl CreateRestParameterAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kCreateRestParameter, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kCreateRestParameter, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"CreateRestParameter".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3059,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let closure = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut builtins_assembler = rt::room!(TorqueGeneratedExportedMacrosAssembler);
+        rt::local!(builtins_assembler, TorqueGeneratedExportedMacrosAssembler);
         TorqueGeneratedExportedMacrosAssembler::ctor(
-            &raw mut builtins_assembler,
+            builtins_assembler,
             CodeAssembler::state(this as *mut CodeAssembler),
         );
         let result = TNode_JSObject::new_JSArray(TorqueGeneratedExportedMacrosAssembler::EmitFastNewRestArguments(
-            &raw mut builtins_assembler,
+            builtins_assembler,
             context,
             closure,
         ));
@@ -11209,16 +11072,16 @@ impl rt::Destroy for SetPendingMessageAssembler {
 
 impl SetPendingMessageAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSetPendingMessage, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSetPendingMessage, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SetPendingMessage".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3073,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11264,16 +11127,16 @@ impl rt::Destroy for ThrowAssembler {
 
 impl ThrowAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kThrow, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kThrow, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Throw".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3083,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11312,16 +11175,16 @@ impl rt::Destroy for ReThrowAssembler {
 
 impl ReThrowAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kReThrow, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kReThrow, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ReThrow".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3095,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11365,16 +11228,16 @@ impl AbortAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kAbort, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kAbort, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Abort".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3107,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11405,16 +11268,16 @@ impl rt::Destroy for ReturnAssembler {
 
 impl ReturnAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kReturn, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kReturn, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Return".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3116,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11446,23 +11309,23 @@ impl rt::Destroy for ThrowReferenceErrorIfTdzHoleAssembler {
 
 impl ThrowReferenceErrorIfTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kThrowReferenceErrorIfTdzHole, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kThrowReferenceErrorIfTdzHole, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ThrowReferenceErrorIfTdzHole".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3124,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut throw_error = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _throw_error = rt::guard(&raw mut throw_error);
+        rt::local!(throw_error, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -11471,11 +11334,11 @@ impl ThrowReferenceErrorIfTdzHoleAssembler {
                 TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7bd1d.p() }),
             )),
-            &raw mut throw_error,
+            throw_error,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut throw_error);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
@@ -11516,23 +11379,23 @@ impl rt::Destroy for ThrowSuperNotCalledIfTdzHoleAssembler {
 
 impl ThrowSuperNotCalledIfTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kThrowSuperNotCalledIfTdzHole, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kThrowSuperNotCalledIfTdzHole, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ThrowSuperNotCalledIfTdzHole".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3148,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut throw_error = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _throw_error = rt::guard(&raw mut throw_error);
+        rt::local!(throw_error, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -11541,11 +11404,11 @@ impl ThrowSuperNotCalledIfTdzHoleAssembler {
                 TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_10e6a.p() }),
             )),
-            &raw mut throw_error,
+            throw_error,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut throw_error);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
         CodeAssembler::CallRuntime_Object(
             this as *mut CodeAssembler,
             Runtime::kThrowSuperNotCalled,
@@ -11580,23 +11443,23 @@ impl rt::Destroy for ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
 
 impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kThrowSuperAlreadyCalledIfNotTdzHole, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kThrowSuperAlreadyCalledIfNotTdzHole, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ThrowSuperAlreadyCalledIfNotTdzHole".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3171,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let mut throw_error = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _throw_error = rt::guard(&raw mut throw_error);
+        rt::local!(throw_error, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(throw_error, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
@@ -11605,11 +11468,11 @@ impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
                 TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b93cc.p() }),
             )),
-            &raw mut throw_error,
+            throw_error,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut throw_error);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
         CodeAssembler::CallRuntime_Object(
             this as *mut CodeAssembler,
             Runtime::kThrowSuperAlreadyCalledError,
@@ -11644,16 +11507,16 @@ impl rt::Destroy for ThrowIfNotSuperConstructorAssembler {
 
 impl ThrowIfNotSuperConstructorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kThrowIfNotSuperConstructor, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kThrowIfNotSuperConstructor, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ThrowIfNotSuperConstructor".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3194,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11664,13 +11527,9 @@ impl ThrowIfNotSuperConstructorAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut is_not_constructor = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut is_not_constructor,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _is_not_constructor = rt::guard(&raw mut is_not_constructor);
+        rt::local!(is_not_constructor, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(is_not_constructor, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _is_not_constructor = rt::guard(is_not_constructor);
         let constructor_map = CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, constructor);
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
@@ -11678,11 +11537,11 @@ impl ThrowIfNotSuperConstructorAssembler {
                 this as *mut CodeStubAssembler,
                 constructor_map,
             )),
-            &raw mut is_not_constructor,
+            is_not_constructor,
             goto_hint::kNone,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut is_not_constructor);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_not_constructor);
         let function = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
         CodeAssembler::CallRuntime_Object_c3af(
             this as *mut CodeAssembler,
@@ -11725,39 +11584,39 @@ impl FindNonDefaultConstructorOrConstructAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kFindNonDefaultConstructorOrConstruct, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kFindNonDefaultConstructorOrConstruct, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"FindNonDefaultConstructorOrConstruct".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3221,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut constructor = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut constructor, this as *mut CodeAssembler);
-        let _constructor = rt::guard(&raw mut constructor);
-        let mut found_default_base_ctor = rt::room!(CodeAssemblerLabel);
+        rt::local!(constructor, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(constructor, this as *mut CodeAssembler);
+        let _constructor = rt::guard(constructor);
+        rt::local!(found_default_base_ctor, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
-            &raw mut found_default_base_ctor,
+            found_default_base_ctor,
             this as *mut CodeAssembler,
-            &raw mut constructor as *mut CodeAssemblerVariable,
+            constructor as *mut CodeAssemblerVariable,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _found_default_base_ctor = rt::guard(&raw mut found_default_base_ctor);
-        let mut found_something_else = rt::room!(CodeAssemblerLabel);
+        let _found_default_base_ctor = rt::guard(found_default_base_ctor);
+        rt::local!(found_something_else, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
-            &raw mut found_something_else,
+            found_something_else,
             this as *mut CodeAssembler,
-            &raw mut constructor as *mut CodeAssemblerVariable,
+            constructor as *mut CodeAssemblerVariable,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _found_something_else = rt::guard(&raw mut found_something_else);
+        let _found_something_else = rt::guard(found_something_else);
         let this_function =
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
                 this as *mut CodeAssembler,
@@ -11767,18 +11626,18 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         CodeStubAssembler::FindNonDefaultConstructor(
             this as *mut CodeStubAssembler,
             this_function,
-            &raw mut constructor,
-            &raw mut found_default_base_ctor,
-            &raw mut found_something_else,
+            constructor,
+            found_default_base_ctor,
+            found_something_else,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut found_default_base_ctor);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, found_default_base_ctor);
         // Create an object directly, without calling the default base ctor.
         let new_target = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let instance = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
             this as *mut CodeAssembler,
             builtin::FastNewObject,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const constructor),
+            TypedCodeAssemblerVariable_Object::value(constructor),
             new_target,
         );
         InterpreterAssembler::StoreRegisterPairAtOperandIndex(
@@ -11788,12 +11647,12 @@ impl FindNonDefaultConstructorOrConstructAssembler {
             2,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut found_something_else);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, found_something_else);
         // Not a base ctor (or bailed out).
         InterpreterAssembler::StoreRegisterPairAtOperandIndex(
             this as *mut InterpreterAssembler,
             TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const constructor),
+            TypedCodeAssemblerVariable_Object::value(constructor),
             2,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -11821,16 +11680,16 @@ impl DebuggerAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugger, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugger, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Debugger".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3254,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11866,16 +11725,16 @@ impl DebugBreak0Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak0, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak0, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak0".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11921,16 +11780,16 @@ impl DebugBreak1Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak1, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak1, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak1".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -11976,16 +11835,16 @@ impl DebugBreak2Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak2, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak2, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak2".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12031,16 +11890,16 @@ impl DebugBreak3Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak3, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak3, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak3".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12086,16 +11945,16 @@ impl DebugBreak4Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak4, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak4, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak4".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12141,16 +12000,16 @@ impl DebugBreak5Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak5, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak5, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak5".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12196,16 +12055,16 @@ impl DebugBreak6Assembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreak6, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreak6, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreak6".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12251,16 +12110,16 @@ impl DebugBreakExtraWideAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreakExtraWide, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreakExtraWide, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreakExtraWide".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12306,16 +12165,16 @@ impl DebugBreakWideAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kDebugBreakWide, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kDebugBreakWide, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DebugBreakWide".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3276,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12356,16 +12215,16 @@ impl rt::Destroy for IncBlockCounterAssembler {
 
 impl IncBlockCounterAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kIncBlockCounter, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kIncBlockCounter, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"IncBlockCounter".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3283,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12410,16 +12269,16 @@ impl ForInEnumerateAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kForInEnumerate, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kForInEnumerate, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ForInEnumerate".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3298,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12430,27 +12289,23 @@ impl ForInEnumerateAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let mut if_empty = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_empty, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_empty = rt::guard(&raw mut if_empty);
-        let mut if_runtime = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_runtime = rt::guard(&raw mut if_runtime);
-        let receiver_map = CodeStubAssembler::CheckEnumCache(
-            this as *mut CodeStubAssembler,
-            receiver,
-            &raw mut if_empty,
-            &raw mut if_runtime,
-        );
+        rt::local!(if_empty, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_empty, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_empty = rt::guard(if_empty);
+        rt::local!(if_runtime, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_runtime = rt::guard(if_runtime);
+        let receiver_map =
+            CodeStubAssembler::CheckEnumCache(this as *mut CodeStubAssembler, receiver, if_empty, if_runtime);
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Map(receiver_map));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_empty);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_empty);
         let result = TNode_FixedArray::new_ReadOnly_FixedArray(CodeStubAssembler::EmptyFixedArrayConstant(
             this as *mut CodeStubAssembler,
         ));
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_FixedArray(result));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_runtime);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_runtime);
         let result = CodeAssembler::CallRuntime_Object_TNode_JSReceiver(
             this as *mut CodeAssembler,
             Runtime::kForInEnumerate,
@@ -12483,16 +12338,16 @@ impl ForInPrepareAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kForInPrepare, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kForInPrepare, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ForInPrepare".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3331,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12553,16 +12408,16 @@ impl ForInNextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kForInNext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kForInNext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ForInNext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3353,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12589,20 +12444,12 @@ impl ForInNextAssembler {
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
         // Check if the expected map still matches that of the {receiver}. If so,
         // {cache_array} is the enum cache keys FixedArray.
-        let mut if_fast_enum_cache = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_fast_enum_cache,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_fast_enum_cache = rt::guard(&raw mut if_fast_enum_cache);
-        let mut if_not_fast_enum_cache = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_fast_enum_cache,
-            this as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_fast_enum_cache = rt::guard(&raw mut if_not_fast_enum_cache);
+        rt::local!(if_fast_enum_cache, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_fast_enum_cache, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_fast_enum_cache = rt::guard(if_fast_enum_cache);
+        rt::local!(if_not_fast_enum_cache, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_fast_enum_cache, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_fast_enum_cache = rt::guard(if_not_fast_enum_cache);
         let receiver_map =
             CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_JSAnyNotSmi(receiver));
         CodeAssembler::Branch_TNode_IntegralT(
@@ -12613,11 +12460,11 @@ impl ForInNextAssembler {
                 TNode_0ae0::new_Object(cache_type),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f5d29.p() }),
             )),
-            &raw mut if_fast_enum_cache,
-            &raw mut if_not_fast_enum_cache,
+            if_fast_enum_cache,
+            if_not_fast_enum_cache,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_fast_enum_cache);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast_enum_cache);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
             CodeStubAssembler::LoadFixedArrayElement_Smi(
@@ -12633,24 +12480,20 @@ impl ForInNextAssembler {
             ),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_not_fast_enum_cache);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_fast_enum_cache);
         {
-            let mut var_key = rt::room!(TypedCodeAssemblerVariable_JSAny);
-            TypedCodeAssemblerVariable_JSAny::ctor(&raw mut var_key, this as *mut CodeAssembler);
-            let _var_key = rt::guard(&raw mut var_key);
-            let mut if_holder = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(&raw mut if_holder, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-            let _if_holder = rt::guard(&raw mut if_holder);
-            let mut if_fixed_array = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                &raw mut if_fixed_array,
-                this as *mut CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
-            );
-            let _if_fixed_array = rt::guard(&raw mut if_fixed_array);
-            let mut if_slow = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(&raw mut if_slow, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
-            let _if_slow = rt::guard(&raw mut if_slow);
+            rt::local!(var_key, TypedCodeAssemblerVariable_JSAny);
+            TypedCodeAssemblerVariable_JSAny::ctor(var_key, this as *mut CodeAssembler);
+            let _var_key = rt::guard(var_key);
+            rt::local!(if_holder, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(if_holder, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _if_holder = rt::guard(if_holder);
+            rt::local!(if_fixed_array, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(if_fixed_array, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _if_fixed_array = rt::guard(if_fixed_array);
+            rt::local!(if_slow, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(if_slow, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
+            let _if_slow = rt::guard(if_slow);
             let instance_type =
                 CodeStubAssembler::LoadInstanceType(
                     this as *mut CodeStubAssembler,
@@ -12665,11 +12508,11 @@ impl ForInNextAssembler {
                     TNode_Int32T::new_Uint16T(instance_type),
                     FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
                 )),
-                &raw mut if_holder,
-                &raw mut if_fixed_array,
+                if_holder,
+                if_fixed_array,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_holder);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_holder);
             {
                 let holder = CodeAssembler_CheckedNode_Object_1::to_TNode_ForInEnumeratorHolder_ForInEnumeratorHolder(
                     &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, cache_array, rt::EMPTY.as_ptr()),
@@ -12679,27 +12522,15 @@ impl ForInNextAssembler {
                     TNode_HeapObject::new_ForInEnumeratorHolder(holder),
                     ObjectTraits_ForInEnumeratorHolder::kElementsLengthOffset,
                 );
-                let mut if_elements = rt::room!(CodeAssemblerLabel);
-                CodeAssemblerLabel::ctor(
-                    &raw mut if_elements,
-                    this as *mut CodeAssembler,
-                    CodeAssemblerLabel::kNonDeferred,
-                );
-                let _if_elements = rt::guard(&raw mut if_elements);
-                let mut if_named = rt::room!(CodeAssemblerLabel);
-                CodeAssemblerLabel::ctor(
-                    &raw mut if_named,
-                    this as *mut CodeAssembler,
-                    CodeAssemblerLabel::kNonDeferred,
-                );
-                let _if_named = rt::guard(&raw mut if_named);
-                let mut check_validity = rt::room!(CodeAssemblerLabel);
-                CodeAssemblerLabel::ctor(
-                    &raw mut check_validity,
-                    this as *mut CodeAssembler,
-                    CodeAssemblerLabel::kNonDeferred,
-                );
-                let _check_validity = rt::guard(&raw mut check_validity);
+                rt::local!(if_elements, CodeAssemblerLabel);
+                CodeAssemblerLabel::ctor(if_elements, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+                let _if_elements = rt::guard(if_elements);
+                rt::local!(if_named, CodeAssemblerLabel);
+                CodeAssemblerLabel::ctor(if_named, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+                let _if_named = rt::guard(if_named);
+                rt::local!(check_validity, CodeAssemblerLabel);
+                CodeAssemblerLabel::ctor(check_validity, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+                let _check_validity = rt::guard(check_validity);
                 CodeAssembler::Branch_TNode_IntegralT(
                     this as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeStubAssembler::SmiLessThan(
@@ -12707,20 +12538,20 @@ impl ForInNextAssembler {
                         index,
                         elements_length,
                     )),
-                    &raw mut if_elements,
-                    &raw mut if_named,
+                    if_elements,
+                    if_named,
                     branch_hint::kNone,
                 );
-                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_elements);
+                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_elements);
                 TypedCodeAssemblerVariable_JSAny::op_assign(
-                    &raw mut var_key,
+                    var_key,
                     TNode_JSAny::new_String_(CodeStubAssembler::NumberToString(
                         this as *mut CodeStubAssembler,
                         TNode_Number::new_Smi(index),
                     )),
                 );
-                CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut check_validity);
-                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_named);
+                CodeAssembler::Goto(this as *mut CodeAssembler, check_validity);
+                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_named);
                 let named_keys = CodeStubAssembler::LoadObjectField_FixedArray(
                     this as *mut CodeStubAssembler,
                     TNode_HeapObject::new_ForInEnumeratorHolder(holder),
@@ -12728,7 +12559,7 @@ impl ForInNextAssembler {
                 );
                 let named_index = CodeStubAssembler::SmiSub(this as *mut CodeStubAssembler, index, elements_length);
                 TypedCodeAssemblerVariable_JSAny::op_assign(
-                    &raw mut var_key,
+                    var_key,
                     CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
                         this as *mut CodeAssembler,
                         CodeStubAssembler::LoadFixedArrayElement_Smi(
@@ -12741,16 +12572,16 @@ impl ForInNextAssembler {
                         rt::EMPTY.as_ptr(),
                     )),
                 );
-                CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut check_validity);
-                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut check_validity);
+                CodeAssembler::Goto(this as *mut CodeAssembler, check_validity);
+                CodeStubAssembler::Bind(this as *mut CodeStubAssembler, check_validity);
                 {
-                    let mut if_holder_valid = rt::room!(CodeAssemblerLabel);
+                    rt::local!(if_holder_valid, CodeAssemblerLabel);
                     CodeAssemblerLabel::ctor(
-                        &raw mut if_holder_valid,
+                        if_holder_valid,
                         this as *mut CodeAssembler,
                         CodeAssemblerLabel::kNonDeferred,
                     );
-                    let _if_holder_valid = rt::guard(&raw mut if_holder_valid);
+                    let _if_holder_valid = rt::guard(if_holder_valid);
                     CodeAssembler::Branch_TNode_IntegralT(
                         this as *mut CodeAssembler,
                         TNode_IntegralT::new_BoolT(CodeStubAssembler::CheckHolderValidity(
@@ -12758,11 +12589,11 @@ impl ForInNextAssembler {
                             TNode_HeapObject::new_JSAnyNotSmi(receiver),
                             holder,
                         )),
-                        &raw mut if_holder_valid,
-                        &raw mut if_slow,
+                        if_holder_valid,
+                        if_slow,
                         branch_hint::kNone,
                     );
-                    CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_holder_valid);
+                    CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_holder_valid);
                     // Record feedback in case the FeedbackVector was lazily allocated
                     // inside the loop (after ForInPrepare). This avoids a deopt on OSR
                     // or subsequent optimization, because Maglev assumes
@@ -12781,14 +12612,14 @@ impl ForInNextAssembler {
                     );
                     InterpreterAssembler::SetAccumulator(
                         this as *mut InterpreterAssembler,
-                        TNode_Object::new_JSAny(TypedCodeAssemblerVariable_JSAny::value(&raw const var_key)),
+                        TNode_Object::new_JSAny(TypedCodeAssemblerVariable_JSAny::value(var_key)),
                     );
                     InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
                 }
             }
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_fixed_array);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fixed_array);
             TypedCodeAssemblerVariable_JSAny::op_assign(
-                &raw mut var_key,
+                var_key,
                 CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
                     this as *mut CodeAssembler,
                     CodeStubAssembler::LoadFixedArrayElement_Smi(
@@ -12807,14 +12638,14 @@ impl ForInNextAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             );
-            CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut if_slow);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_slow);
+            CodeAssembler::Goto(this as *mut CodeAssembler, if_slow);
+            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
             let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::ForInNextSlow(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 InterpreterAssembler::GetContext(this as *mut InterpreterAssembler),
                 vector_index,
                 TNode_741b::new_JSAnyNotSmi(receiver),
-                TypedCodeAssemblerVariable_JSAny::value(&raw const var_key),
+                TypedCodeAssemblerVariable_JSAny::value(var_key),
                 cache_type,
                 maybe_feedback_vector,
                 update_feedback_mode::kOptionalFeedback,
@@ -12846,16 +12677,16 @@ impl ForInStepAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kForInStep, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kForInStep, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ForInStep".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3454,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12896,16 +12727,16 @@ impl ForOfNextAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kForOfNext, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kForOfNext, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ForOfNext".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3465,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -12945,16 +12776,16 @@ impl rt::Destroy for GetIteratorAssembler {
 
 impl GetIteratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kGetIterator, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kGetIterator, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GetIterator".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3483,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13007,16 +12838,16 @@ impl ArrayDestructureAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kArrayDestructure, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kArrayDestructure, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ArrayDestructure".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3501,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13055,16 +12886,16 @@ impl rt::Destroy for WideAssembler {
 
 impl WideAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kWide, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kWide, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Wide".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3515,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13098,16 +12929,16 @@ impl ExtraWideAssembler {
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kExtraWide, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kExtraWide, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ExtraWide".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3522,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13131,16 +12962,16 @@ impl rt::Destroy for IllegalAssembler {
 
 impl IllegalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kIllegal, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kIllegal, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Illegal".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3529,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13169,16 +13000,16 @@ impl rt::Destroy for SuspendGeneratorAssembler {
 
 impl SuspendGeneratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSuspendGenerator, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSuspendGenerator, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SuspendGenerator".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3538,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
@@ -13259,23 +13090,23 @@ impl rt::Destroy for SwitchOnGeneratorStateAssembler {
 
 impl SwitchOnGeneratorStateAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kSwitchOnGeneratorState, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kSwitchOnGeneratorState, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SwitchOnGeneratorState".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3567,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let maybe_generator = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        let mut fallthrough = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut fallthrough, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _fallthrough = rt::guard(&raw mut fallthrough);
+        rt::local!(fallthrough, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fallthrough, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fallthrough = rt::guard(fallthrough);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -13286,7 +13117,7 @@ impl SwitchOnGeneratorStateAssembler {
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fa4ca.p() }),
             )),
-            &raw mut fallthrough,
+            fallthrough,
             goto_hint::kNone,
         );
         let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
@@ -13351,7 +13182,7 @@ impl SwitchOnGeneratorStateAssembler {
             )),
         );
         InterpreterAssembler::Jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fallthrough);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fallthrough);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -13377,16 +13208,16 @@ impl rt::Destroy for ResumeGeneratorAssembler {
 
 impl ResumeGeneratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
-        let mut assembler = rt::room!(Self);
-        Self::ctor(&raw mut assembler, state, bytecode::kResumeGenerator, scale);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Self);
+        Self::ctor(assembler, state, bytecode::kResumeGenerator, scale);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ResumeGenerator".as_ptr(),
             c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
             3611,
         );
-        Self::GenerateImpl(&raw mut assembler);
+        Self::GenerateImpl(assembler);
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {

@@ -20,7 +20,7 @@ pub unsafe fn RegisterDefaultTrapHandler() -> bool {
         RegisterDefaultTrapHandler_Lambda::call(&RegisterDefaultTrapHandler_Lambda { _empty: 0 });
         rt::unreachable();
     }
-    rt::large!(action, sigaction);
+    rt::local!(action, sigaction);
     *(*action).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(HandleSignal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     // Use SA_ONSTACK so that iff an alternate signal stack was registered via

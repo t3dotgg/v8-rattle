@@ -155,7 +155,7 @@ pub unsafe fn DrainPipes(ctrl_fd: i32, out_fd: i32, err_fd: i32, out_str: *mut s
         pollfd { fd: ctrl_fd, events: 1, revents: 0 },
     ];
     let mut open_fds: i32 = 2;
-    rt::large!(buf, [i8; 4096]);
+    rt::local!(buf, [i8; 4096]);
     while open_fds > 0 {
         if poll(&raw mut fds as *mut pollfd, 3, -1) < 0 {
             if *__errno_location() == 4 {
@@ -217,11 +217,11 @@ pub unsafe fn RunForkServer() -> i32 {
     let _cmp = CmpNEImpl_i32_i32(dup2(devnull, 1), -1);
     rt::check!(_cmp, V8_Fatal, c"dup2(devnull, 1) != -1");
     close(devnull);
-    let mut test_filter = rt::room!(string);
-    string::ctor(&raw mut test_filter);
-    let _test_filter = rt::guard(&raw mut test_filter);
-    while ReadLine(ctrl_in_fd, &raw mut test_filter) {
-        if string::empty(&raw const test_filter) {
+    rt::local!(test_filter, string);
+    string::ctor(test_filter);
+    let _test_filter = rt::guard(test_filter);
+    while ReadLine(ctrl_in_fd, test_filter) {
+        if string::empty(test_filter) {
             continue;
         }
         let mut out_pipe = rt::room!([i32; 2]);
@@ -244,7 +244,7 @@ pub unsafe fn RunForkServer() -> i32 {
             rt::check!(_cmp, V8_Fatal, c"dup2(err_pipe[1], 2) != -1");
             close(out_pipe[1]);
             close(err_pipe[1]);
-            string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), &raw const test_filter);
+            string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), test_filter);
             let ret_ = RUN_ALL_TESTS();
             // Flush all open FILE* streams before LSan, which calls _exit() on leaks.
             fflush(std::ptr::null_mut::<_IO_FILE>());
@@ -253,13 +253,13 @@ pub unsafe fn RunForkServer() -> i32 {
         }
         close(out_pipe[1]);
         close(err_pipe[1]);
-        let mut stdout_data = rt::room!(string);
-        string::ctor(&raw mut stdout_data);
-        let _stdout_data = rt::guard(&raw mut stdout_data);
-        let mut stderr_data = rt::room!(string);
-        string::ctor(&raw mut stderr_data);
-        let _stderr_data = rt::guard(&raw mut stderr_data);
-        let parent_alive = DrainPipes(ctrl_in_fd, out_pipe[0], err_pipe[0], &raw mut stdout_data, &raw mut stderr_data);
+        rt::local!(stdout_data, string);
+        string::ctor(stdout_data);
+        let _stdout_data = rt::guard(stdout_data);
+        rt::local!(stderr_data, string);
+        string::ctor(stderr_data);
+        let _stderr_data = rt::guard(stderr_data);
+        let parent_alive = DrainPipes(ctrl_in_fd, out_pipe[0], err_pipe[0], stdout_data, stderr_data);
         close(out_pipe[0]);
         close(err_pipe[0]);
         if !parent_alive {
@@ -323,7 +323,7 @@ pub unsafe fn RunForkServer() -> i32 {
                                     t_4.live()
                                 },
                                 {
-                                    to_string_usize(t_7.p(), string::size(&raw const stdout_data));
+                                    to_string_usize(t_7.p(), string::size(stdout_data));
                                     t_7.live()
                                 },
                             );
@@ -334,7 +334,7 @@ pub unsafe fn RunForkServer() -> i32 {
                     t_2.live()
                 },
                 {
-                    to_string_usize(t_8.p(), string::size(&raw const stderr_data));
+                    to_string_usize(t_8.p(), string::size(stderr_data));
                     t_8.live()
                 },
             );
@@ -342,16 +342,8 @@ pub unsafe fn RunForkServer() -> i32 {
         }
         let _header = rt::guard(&raw mut header);
         if !WriteAll(ctrl_out_fd, string::data(&raw mut header) as *const rt::c_void, string::size(&raw const header))
-            || !WriteAll(
-                ctrl_out_fd,
-                string::data(&raw mut stdout_data) as *const rt::c_void,
-                string::size(&raw const stdout_data),
-            )
-            || !WriteAll(
-                ctrl_out_fd,
-                string::data(&raw mut stderr_data) as *const rt::c_void,
-                string::size(&raw const stderr_data),
-            )
+            || !WriteAll(ctrl_out_fd, string::data(stdout_data) as *const rt::c_void, string::size(stdout_data))
+            || !WriteAll(ctrl_out_fd, string::data(stderr_data) as *const rt::c_void, string::size(stderr_data))
         {
             break;
         }

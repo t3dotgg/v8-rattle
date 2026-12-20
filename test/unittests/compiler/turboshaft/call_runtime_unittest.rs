@@ -128,7 +128,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(test, TestInstance);
+        rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_269_25d5c(
             test,
             this as *mut ReducerTest,
@@ -139,9 +139,9 @@ impl CallRuntimeTest_OptionalArguments_Test {
         );
         let _test = rt::guard(test);
         let code = TestInstance::CompileAsJSBuiltin(test);
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             DirectHandle_Code::new_Code(code),
             TestInstance::GetParameterCount(test).wrapping_sub(kJSArgcReceiverSlots),
@@ -150,20 +150,20 @@ impl CallRuntimeTest_OptionalArguments_Test {
         {
             let argc =
                 handle_Smi(Smi::FromInt(0), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(&raw mut ft, DirectHandle_Object::new_Smi(argc));
-            let mut message = rt::room!(String__Utf8Value);
+            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut message,
+                message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
             );
-            let _message = rt::guard(&raw mut message);
+            let _message = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_1, string);
                 rt::temp!(t_2, string);
                 lits(t_1.p(), c"Uncaught TypeError: Error loading debugger".as_ptr(), 42);
                 CmpEQImpl_string_ref_string_ref(t_1.live(), {
-                    string::ctor_0(t_2.p(), String__Utf8Value::op_deref(&raw mut message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
                     t_2.live()
                 })
             };
@@ -173,20 +173,20 @@ impl CallRuntimeTest_OptionalArguments_Test {
         {
             let argc =
                 handle_Smi(Smi::FromInt(1), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(&raw mut ft, DirectHandle_Object::new_Smi(argc));
-            let mut message = rt::room!(String__Utf8Value);
+            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut message,
+                message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
             );
-            let _message_2 = rt::guard(&raw mut message);
+            let _message_2 = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 lits(t_3.p(), c"Uncaught TypeError: 42 is not a function".as_ptr(), 40);
                 CmpEQImpl_string_ref_string_ref(t_3.live(), {
-                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(&raw mut message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
                     t_4.live()
                 })
             };
@@ -196,20 +196,20 @@ impl CallRuntimeTest_OptionalArguments_Test {
         {
             let argc =
                 handle_Smi(Smi::FromInt(2), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(&raw mut ft, DirectHandle_Object::new_Smi(argc));
-            let mut message = rt::room!(String__Utf8Value);
+            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut message,
+                message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
             );
-            let _message_3 = rt::guard(&raw mut message);
+            let _message_3 = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
                 lits(t_5.p(), c"Uncaught TypeError: Cannot use 'in' operator to search for '8' in 9".as_ptr(), 67);
                 CmpEQImpl_string_ref_string_ref(t_5.live(), {
-                    string::ctor_0(t_6.p(), String__Utf8Value::op_deref(&raw mut message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
                     t_6.live()
                 })
             };
@@ -223,14 +223,14 @@ impl CallRuntimeTest_OptionalArguments_Test {
         {
             let argc =
                 handle_Smi(Smi::FromInt(3), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(&raw mut ft, DirectHandle_Object::new_Smi(argc));
-            let mut message = rt::room!(String__Utf8Value);
+            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut message,
+                message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
             );
-            let _message_4 = rt::guard(&raw mut message);
+            let _message_4 = rt::guard(message);
             let _cmp: bool = {
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
@@ -240,7 +240,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
                     87,
                 );
                 CmpEQImpl_string_ref_string_ref(t_7.live(), {
-                    string::ctor_0(t_8.p(), String__Utf8Value::op_deref(&raw mut message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
                     t_8.live()
                 })
             };

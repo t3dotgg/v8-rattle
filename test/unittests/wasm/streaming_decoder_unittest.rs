@@ -156,11 +156,11 @@ impl MockStreamingProcessor {
 
     #[inline]
     pub unsafe fn ProcessModuleHeader(this: *mut Self, bytes: Vector_const_u8) -> bool {
-        let mut decoder = rt::room!(Decoder);
-        Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, bytes.begin(), bytes.end(), 0);
-        let _decoder = rt::guard(&raw mut decoder);
-        let magic_word = Decoder::consume_u32(&raw mut decoder, c"wasm magic".as_ptr(), *ITracer_NoTrace.p());
-        if Decoder::failed(&raw const decoder) || magic_word != kWasmMagic {
+        rt::local!(decoder, Decoder);
+        Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, bytes.begin(), bytes.end(), 0);
+        let _decoder = rt::guard(decoder);
+        let magic_word = Decoder::consume_u32(decoder, c"wasm magic".as_ptr(), *ITracer_NoTrace.p());
+        if Decoder::failed(decoder) || magic_word != kWasmMagic {
             {
                 rt::temp!(t_1, WasmError);
                 WasmError::ctor_u32_i8_ptr(t_1.p(), 0, c"expected wasm magic".as_ptr(), rt::va!());
@@ -168,8 +168,8 @@ impl MockStreamingProcessor {
             }
             return false;
         }
-        let magic_version = Decoder::consume_u32(&raw mut decoder, c"wasm version".as_ptr(), *ITracer_NoTrace.p());
-        if Decoder::failed(&raw const decoder) || magic_version != kWasmVersion {
+        let magic_version = Decoder::consume_u32(decoder, c"wasm version".as_ptr(), *ITracer_NoTrace.p());
+        if Decoder::failed(decoder) || magic_version != kWasmVersion {
             {
                 rt::temp!(t_2, WasmError);
                 WasmError::ctor_u32_i8_ptr(t_2.p(), 4, c"expected wasm version".as_ptr(), rt::va!());
@@ -4886,9 +4886,9 @@ pub static WasmStreamingCompilationTest_ContextDisposeDuringValidation_Test_VTAB
 
 impl WasmStreamingCompilationTest_ContextDisposeDuringValidation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut lazy_compilation = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, true);
-        let _lazy_compilation = rt::guard(&raw mut lazy_compilation);
+        rt::local!(lazy_compilation, FlagScope_bool);
+        FlagScope_bool::ctor(lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, true);
+        let _lazy_compilation = rt::guard(lazy_compilation);
         let mut resolver = make_shared_EmptyResolver_0();
         let _resolver = rt::guard(&raw mut resolver);
         let features =

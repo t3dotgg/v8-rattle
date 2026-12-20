@@ -42,9 +42,9 @@ impl V8SerializationDuplicateTracker {
             }
         } else {
             *isKnown = true;
-            let mut type_ = rt::room!(String16);
-            String16::ctor(&raw mut type_);
-            let _type = rt::guard(&raw mut type_);
+            rt::local!(type_, String16);
+            String16::ctor(type_);
+            let _type = rt::guard(type_);
             {
                 rt::temp!(t_1, String16);
                 DictionaryValue::getString(
@@ -53,7 +53,7 @@ impl V8SerializationDuplicateTracker {
                         String16::ctor_i8_ptr(t_1.p(), c"type".as_ptr());
                         t_1.live()
                     },
-                    &raw mut type_,
+                    type_,
                 )
             };
             {
@@ -64,7 +64,7 @@ impl V8SerializationDuplicateTracker {
                         String16::ctor_i8_ptr(t_2.p(), c"type".as_ptr());
                         t_2.live()
                     },
-                    &raw const type_,
+                    type_,
                 );
             }
             let mut weakLocalObjectReference: i32 = 0;

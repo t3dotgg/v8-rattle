@@ -14,7 +14,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{optional_string, optional_usize};
 use crate::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8,
-    op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_vtable,
+    op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_TYPE_INFO, ostream_vtable,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
@@ -24,7 +24,7 @@ use crate::lib::initializer_list::initializer_list_string;
 use crate::lib::ios::{ios, ios_base, ios_base_seekdir, ios_vtable};
 use crate::lib::istream::istream;
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::streambuf::streambuf;
+use crate::lib::streambuf::{streambuf, streambuf_TYPE_INFO};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
@@ -52,7 +52,7 @@ use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     op_eq___wrap_iter_Type_ptr_ptr_ref, op_eq___wrap_iter_const_i8_ptr_ref, op_eq___wrap_iter_string_ptr_ref,
 };
 use crate::src::torque::copies::lib::__optional::optional::{optional_SourcePosition, optional_const_Type_ptr};
-use crate::src::torque::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8, ostream_TYPE_INFO};
+use crate::src::torque::copies::lib::__ostream::basic_ostream::op_shl_i8_char_traits_i8;
 use crate::src::torque::copies::lib::__tree::{
     __tree_const_iterator_const_Type_ptr_01d5, op_ne___tree_const_iterator_const_Type_ptr_01d5_ref,
 };
@@ -63,7 +63,6 @@ use crate::src::torque::copies::lib::__vector::vector::{
 };
 use crate::src::torque::copies::lib::queue::queue_Block_ptr;
 use crate::src::torque::copies::lib::set::set_const_Type_ptr_TypeLess;
-use crate::src::torque::copies::lib::streambuf::streambuf_TYPE_INFO;
 use crate::src::torque::copies::lib::unordered_set::{
     unordered_set_2d68, unordered_set_Block_ptr, unordered_set_UnionType_hash_UnionType,
 };
@@ -91,7 +90,7 @@ impl ContextualVariable_TorqueMessages_aba8 {
 }
 
 pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
-    rt::large!(result, stringstream);
+    rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
     let mut i: usize = 1;
@@ -124,7 +123,7 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
 }
 
 pub unsafe fn StringLiteralQuote(ret: *mut string, s: *const string) {
-    rt::large!(result, stringstream);
+    rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'"' as i8);
@@ -177,7 +176,7 @@ pub unsafe fn FileUriDecode(ret: *mut optional_string, uri: string_view) {
         return;
     }
     let path: string_view = uri.__Cr_substr_usize_usize_const_e5c3a(kFileUriPrefixLength as usize, usize::MAX);
-    rt::large!(decoded, ostringstream);
+    rt::local!(decoded, ostringstream);
     ostringstream::ctor(decoded);
     let _decoded = rt::guard(decoded);
     let mut iter: __wrap_iter_const_i8_ptr = path.__Cr_begin_const_e9c8b();
@@ -244,10 +243,10 @@ impl MessageBuilder {
             // caused a specialization.
             let mut scope = *ContextualVariable_CurrentScope_Scope_ptr::Get();
             while !scope.is_null() {
-                let mut requester = rt::room!(SpecializationRequester);
-                SpecializationRequester::ctor(&raw mut requester, Scope::GetSpecializationRequester(scope));
-                let _requester = rt::guard(&raw mut requester);
-                if !SpecializationRequester::IsNone(&raw const requester) {
+                rt::local!(requester, SpecializationRequester);
+                SpecializationRequester::ctor(requester, Scope::GetSpecializationRequester(scope));
+                let _requester = rt::guard(requester);
+                if !SpecializationRequester::IsNone(requester) {
                     {
                         rt::temp!(t_5, string);
                         rt::temp!(t_3, TorqueMessage);
@@ -262,20 +261,20 @@ impl MessageBuilder {
                                             op_add_i8_char_traits_i8_allocator_i8(
                                                 t_5.p(),
                                                 c"Note: in specialization ".as_ptr(),
-                                                &raw const requester.name,
+                                                &raw const (*requester).name,
                                             );
                                             t_5.live()
                                         },
                                         c" requested here".as_ptr(),
                                     );
-                                    (*v_4).position = optional_SourcePosition::__Cr_new_SourcePosition_ref_0_SourcePosition_ref_389_14fd3(&raw mut requester.position);
+                                    (*v_4).position = optional_SourcePosition::__Cr_new_SourcePosition_ref_0_SourcePosition_ref_389_14fd3(&raw mut (*requester).position);
                                     (*v_4).kind = kind;
                                 }
                                 t_3.live()
                             },
                         );
                     }
-                    scope = requester.scope;
+                    scope = (*requester).scope;
                 } else {
                     scope = Declarable::ParentScope(scope as *const Declarable);
                 }
@@ -528,19 +527,19 @@ pub unsafe fn StartsWithSingleUnderscore(str_: *const string) -> bool {
 }
 
 pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents: *const string) {
-    rt::large!(old_contents_stream, ifstream);
+    rt::local!(old_contents_stream, ifstream);
     ifstream::ctor(old_contents_stream, string::c_str(file_path), ios_base::in_);
     let _old_contents_stream = rt::guard(old_contents_stream);
-    let mut old_contents = rt::room!(string);
-    string::ctor(&raw mut old_contents);
-    let _old_contents = rt::guard(&raw mut old_contents);
+    rt::local!(old_contents, string);
+    string::ctor(old_contents);
+    let _old_contents = rt::guard(old_contents);
     let mut file_exists: bool = false;
     if ios::good(rt::virtual_base_const::<ifstream, ios>(old_contents_stream, -3)) {
         file_exists = true;
         let eos = istreambuf_iterator_i8::__Cr_new_c0876();
         {
             rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut old_contents, {
+            string::__Cr_op_assign_string_ref_7549b(old_contents, {
                 string::ctor_istreambuf_iterator_i8_0(
                     t_1.p(),
                     istreambuf_iterator_i8::__Cr_new_istream_ref_b0d17(old_contents_stream as *mut istream),
@@ -552,8 +551,8 @@ pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents:
         };
         ifstream::close(old_contents_stream);
     }
-    if !file_exists || !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const old_contents, contents) {
-        rt::large!(new_contents_stream, ofstream);
+    if !file_exists || !op_eq_i8_char_traits_i8_allocator_i8_string_ref(old_contents, contents) {
+        rt::local!(new_contents_stream, ofstream);
         ofstream::ctor(new_contents_stream);
         let _new_contents_stream = rt::guard(new_contents_stream);
         ofstream::open(new_contents_stream, string::c_str(file_path), ios_base::out);
@@ -767,7 +766,7 @@ pub mod torque_message_kind {
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8d8af(ret: *mut string, args: *const [i8; 107]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -780,7 +779,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8d8af(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_304c1(ret: *mut string, args: *const [i8; 109]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -799,7 +798,7 @@ pub unsafe fn ToString_i8_array_ref_0eb9(
     args_3: *const [i8; 11],
     args_4: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -832,7 +831,7 @@ pub unsafe fn ToString_i8_array_ref_e513(
     args_3: *const [i8; 21],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -867,7 +866,7 @@ pub unsafe fn ToString_i8_array_ref_3ccf(
     args_5: *const [i8; 8],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -900,7 +899,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783
     args: *const [i8; 111],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -919,7 +918,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_52e14(ret: *mut string, args: *const [i8; 112]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -936,7 +935,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_957
     args: *const [i8; 115],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -959,7 +958,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_9de
     args: *const [i8; 116],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -993,7 +992,7 @@ pub unsafe fn ToString_i8_array_ref_3634(
     args_12: *const i32,
     args_13: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1052,7 +1051,7 @@ pub unsafe fn ToString_i8_array_ref_9d65(
     args_5: *const [i8; 17],
     args_6: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1084,7 +1083,7 @@ pub unsafe fn ToString_i8_array_ref_9d65(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_cd54d(ret: *mut string, args: *const [i8; 120]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1097,7 +1096,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_cd54d(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_99caf(ret: *mut string, args: *const [i8; 122]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1115,7 +1114,7 @@ pub unsafe fn ToString_i8_array_ref_c084(
     args_2: *const string,
     args_3: *const [i8; 44],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1143,7 +1142,7 @@ pub unsafe fn ToString_i8_array_ref_e45a(
     args_2: *mut string,
     args_3: *mut *const i8,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1167,7 +1166,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_15b
     args: *const [i8; 131],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1186,7 +1185,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_15b
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_255d2(ret: *mut string, args: *const [i8; 131]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1199,7 +1198,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_255d2(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_70af5(ret: *mut string, args: *const [i8; 133]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1218,7 +1217,7 @@ pub unsafe fn ToString_i8_array_ref_4ad1(
     args_3: *const [i8; 8],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1248,7 +1247,7 @@ pub unsafe fn ToString_i8_array_ref_daca(
     args_3: *const [i8; 8],
     args_4: *const QualifiedName,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1280,7 +1279,7 @@ pub unsafe fn ToString_i8_array_ref_4c9b(
     args_8: *const usize,
     args_9: *const [i8; 58],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1324,7 +1323,7 @@ pub unsafe fn ToString_i8_array_ref_8e85(
     args_3: *const [i8; 21],
     args_4: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1356,7 +1355,7 @@ pub unsafe fn ToString_i8_array_ref_218c(
     args_2: *const string,
     args_3: *const [i8; 21],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1384,7 +1383,7 @@ pub unsafe fn ToString_i8_array_ref_8912(
     args_2: *const string,
     args_3: *const [i8; 28],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1414,7 +1413,7 @@ pub unsafe fn ToString_i8_array_ref_868a(
     args_4: *const i32,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1449,7 +1448,7 @@ pub unsafe fn ToString_i8_array_ref_bfe1(
     args_4: *const string,
     args_5: *const [i8; 21],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1487,7 +1486,7 @@ pub unsafe fn ToString_i8_array_ref_f021(
     args_4: *const string,
     args_5: *const [i8; 22],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1530,7 +1529,7 @@ pub unsafe fn ToString_i8_array_ref_a942(
     args_9: *const string,
     args_10: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1592,7 +1591,7 @@ pub unsafe fn ToString_i8_array_ref_4947(
     args_8: *const string,
     args_9: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1643,7 +1642,7 @@ pub unsafe fn ToString_i8_array_ref_8707(
     args_4: *const string,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1681,7 +1680,7 @@ pub unsafe fn ToString_i8_array_ref_a666(
     args_4: *const string,
     args_5: *const [i8; 25],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1719,7 +1718,7 @@ pub unsafe fn ToString_i8_array_ref_b253(
     args_4: *const string,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1756,7 +1755,7 @@ pub unsafe fn ToString_i8_array_ref_63e6(
     args_3: *const [i8; 22],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1788,7 +1787,7 @@ pub unsafe fn ToString_i8_array_ref_59d8(
     args_2: *const string,
     args_3: *const [i8; 22],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1816,7 +1815,7 @@ pub unsafe fn ToString_i8_array_ref_3da2(
     args_2: *const string,
     args_3: *const [i8; 23],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1846,7 +1845,7 @@ pub unsafe fn ToString_i8_array_ref_0bd4(
     args_4: *const string,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1882,7 +1881,7 @@ pub unsafe fn ToString_i8_array_ref_534d(
     args_2: *const string,
     args_3: *const [i8; 25],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1910,7 +1909,7 @@ pub unsafe fn ToString_i8_array_ref_5407(
     args_2: *const string,
     args_3: *const [i8; 26],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1938,7 +1937,7 @@ pub unsafe fn ToString_i8_array_ref_6cdd(
     args_2: *const string,
     args_3: *const [i8; 27],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1966,7 +1965,7 @@ pub unsafe fn ToString_i8_array_ref_aa6a(
     args_2: *const string,
     args_3: *const [i8; 28],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -1994,7 +1993,7 @@ pub unsafe fn ToString_i8_array_ref_75c8(
     args_2: *const string,
     args_3: *const [i8; 29],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2024,7 +2023,7 @@ pub unsafe fn ToString_i8_array_ref_b06c(
     args_4: *const string,
     args_5: *const [i8; 27],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2060,7 +2059,7 @@ pub unsafe fn ToString_i8_array_ref_59c5(
     args_2: *const string,
     args_3: *const [i8; 30],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2088,7 +2087,7 @@ pub unsafe fn ToString_i8_array_ref_f2c5(
     args_2: *const string,
     args_3: *const [i8; 32],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2116,7 +2115,7 @@ pub unsafe fn ToString_i8_array_ref_b918(
     args_2: *const string,
     args_3: *const [i8; 33],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2144,7 +2143,7 @@ pub unsafe fn ToString_i8_array_ref_6223(
     args_2: *const string,
     args_3: *const [i8; 36],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2174,7 +2173,7 @@ pub unsafe fn ToString_i8_array_ref_0187(
     args_4: *mut *const i8,
     args_5: *const [i8; 33],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2209,7 +2208,7 @@ pub unsafe fn ToString_i8_array_ref_a7a4(
     args_4: *const string,
     args_5: *const [i8; 19],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2247,7 +2246,7 @@ pub unsafe fn ToString_i8_array_ref_1b76(
     args_4: *const string,
     args_5: *const [i8; 21],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2283,7 +2282,7 @@ pub unsafe fn ToString_i8_array_ref_7604(
     args_2: *const string,
     args_3: *const [i8; 40],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2311,7 +2310,7 @@ pub unsafe fn ToString_i8_array_ref_7445(
     args_2: *const string,
     args_3: *const [i8; 46],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2341,7 +2340,7 @@ pub unsafe fn ToString_i8_array_ref_6396(
     args_4: *const string,
     args_5: *const [i8; 19],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2377,7 +2376,7 @@ pub unsafe fn ToString_i8_array_ref_a471(
     args_2: *const string,
     args_3: *const [i8; 52],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2405,7 +2404,7 @@ pub unsafe fn ToString_i8_array_ref_303a(
     args_2: *const string,
     args_3: *const [i8; 53],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2435,7 +2434,7 @@ pub unsafe fn ToString_i8_array_ref_4ec4(
     args_4: *const string,
     args_5: *const [i8; 18],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2473,7 +2472,7 @@ pub unsafe fn ToString_i8_array_ref_bb52(
     args_4: *const string,
     args_5: *const [i8; 19],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2511,7 +2510,7 @@ pub unsafe fn ToString_i8_array_ref_eb9e(
     args_4: *const string,
     args_5: *const [i8; 32],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2547,7 +2546,7 @@ pub unsafe fn ToString_i8_array_ref_ef73(
     args_2: *const QualifiedName,
     args_3: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2567,7 +2566,7 @@ pub unsafe fn ToString_i8_array_ref_ef73(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_14130(ret: *mut string, args: *const [i8; 153]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2586,7 +2585,7 @@ pub unsafe fn ToString_i8_array_ref_6666(
     args_3: *const [i8; 3],
     args_4: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2619,7 +2618,7 @@ pub unsafe fn ToString_i8_array_ref_7d08(
     args_3: *const [i8; 12],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2653,7 +2652,7 @@ pub unsafe fn ToString_i8_array_ref_617a(
     args_4: *const Type,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2689,7 +2688,7 @@ pub unsafe fn ToString_i8_array_ref_99e5(
     args_2: *const Type,
     args_3: *const [i8; 13],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2717,7 +2716,7 @@ pub unsafe fn ToString_i8_array_ref_964b(
     args_2: *const Type,
     args_3: *const [i8; 25],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2749,7 +2748,7 @@ pub unsafe fn ToString_i8_array_ref_71ce(
     args_6: *mut string,
     args_7: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2796,7 +2795,7 @@ pub unsafe fn ToString_i8_array_ref_bfb7(
     args_5: *const [i8; 7],
     args_6: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2839,7 +2838,7 @@ pub unsafe fn ToString_i8_array_ref_e3ac(
     args_5: *const [i8; 16],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2873,7 +2872,7 @@ pub unsafe fn ToString_i8_array_ref_698a(
     args_2: *const string,
     args_3: *const [i8; 21],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2901,7 +2900,7 @@ pub unsafe fn ToString_i8_array_ref_c367(
     args_2: *const string,
     args_3: *const [i8; 62],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2928,7 +2927,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 17],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2952,7 +2951,7 @@ pub unsafe fn ToString_i8_array_ref_da60(
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 22],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2972,7 +2971,7 @@ pub unsafe fn ToString_i8_array_ref_da60(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_595dc(ret: *mut string, args: *const [i8; 17]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -2985,7 +2984,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_595dc(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_b4df6(ret: *mut string, args: *const [i8; 182]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3006,7 +3005,7 @@ pub unsafe fn ToString_i8_array_ref_16e5(
     args_5: *mut *mut Scope,
     args_6: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3044,7 +3043,7 @@ pub unsafe fn ToString_i8_array_ref_b0d8(
     args_3: *const [i8; 21],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3075,7 +3074,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 19],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3094,7 +3093,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_af972(ret: *mut string, args: *const [i8; 20]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3113,7 +3112,7 @@ pub unsafe fn ToString_i8_array_ref_50c2(
     args_3: *const [i8; 22],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3145,7 +3144,7 @@ pub unsafe fn ToString_i8_array_ref_d539(
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 49],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3165,7 +3164,7 @@ pub unsafe fn ToString_i8_array_ref_d539(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_a4b84(ret: *mut string, args: *const [i8; 21]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3185,7 +3184,7 @@ pub unsafe fn ToString_i8_array_ref_e988(
     args_4: *const string,
     args_5: *const [i8; 43],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3220,7 +3219,7 @@ pub unsafe fn ToString_i8_array_ref_6a58(
     args_4: *mut string,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3256,7 +3255,7 @@ pub unsafe fn ToString_i8_array_ref_7aed(
     args_2: *const string,
     args_3: *const [i8; 29],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3283,7 +3282,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 22],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3309,7 +3308,7 @@ pub unsafe fn ToString_i8_array_ref_0f5c(
     args_4: *mut usize,
     args_5: *const [i8; 12],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3338,7 +3337,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_445
     args: *const [i8; 23],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3357,7 +3356,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_445
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_70b06(ret: *mut string, args: *const [i8; 23]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3376,7 +3375,7 @@ pub unsafe fn ToString_i8_array_ref_4ff5(
     args_3: *const [i8; 2],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3406,7 +3405,7 @@ pub unsafe fn ToString_i8_array_ref_b60a(
     args_3: *const [i8; 2],
     args_4: *const QualifiedName,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3432,7 +3431,7 @@ pub unsafe fn ToString_i8_array_ref_7bf4(
     args_2: *const string,
     args_3: *const [i8; 36],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3461,7 +3460,7 @@ pub unsafe fn ToString_i8_array_ref_4d8e(
     args_3: *const [i8; 58],
     args_4: *mut SourcePosition,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3492,7 +3491,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 24],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3515,7 +3514,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_c62
     args: *const [i8; 24],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3534,7 +3533,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_c62
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c582f(ret: *mut string, args: *const [i8; 24]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3547,7 +3546,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c582f(ret: *mut strin
 }
 
 pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut string, args: *const [i8; 25], args_2: *const Macro) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3576,7 +3575,7 @@ pub unsafe fn ToString_i8_array_ref_167c(
     args_7: *const [i8; 27],
     args_8: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3624,7 +3623,7 @@ pub unsafe fn ToString_i8_array_ref_b760(
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 28],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3652,7 +3651,7 @@ pub unsafe fn ToString_i8_array_ref_955c(
     args_5: *const [i8; 27],
     args_6: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3691,7 +3690,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 26],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3715,7 +3714,7 @@ pub unsafe fn ToString_i8_array_ref_1660(
     args_2: *mut string,
     args_3: *const [i8; 45],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3746,7 +3745,7 @@ pub unsafe fn ToString_i8_array_ref_2133(
     args_5: *const [i8; 15],
     args_6: *mut SourcePosition,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3786,7 +3785,7 @@ pub unsafe fn ToString_i8_array_ref_4e02(
     args_2: *const string,
     args_3: *const [i8; 36],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3809,7 +3808,7 @@ pub unsafe fn ToString_i8_array_ref_4e02(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8324c(ret: *mut string, args: *const [i8; 27]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3826,7 +3825,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 28],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3849,7 +3848,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 28],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3868,7 +3867,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_02232(ret: *mut string, args: *const [i8; 28]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3885,7 +3884,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 29],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3904,7 +3903,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d461e(ret: *mut string, args: *const [i8; 29]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3921,7 +3920,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_9f7
     args: *const [i8; 2],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3945,7 +3944,7 @@ pub unsafe fn ToString_i8_array_ref_4f76(
     args_2: *mut string,
     args_3: *const [i8; 34],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3972,7 +3971,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 30],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -3991,7 +3990,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_3effb(ret: *mut string, args: *const [i8; 30]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4008,7 +4007,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 31],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4027,7 +4026,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9d619(ret: *mut string, args: *const [i8; 31]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4045,7 +4044,7 @@ pub unsafe fn ToString_i8_array_ref_3575(
     args_2: *const string,
     args_3: *const [i8; 94],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4074,7 +4073,7 @@ pub unsafe fn ToString_i8_array_ref_d8a7(
     args_3: *const [i8; 12],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4107,7 +4106,7 @@ pub unsafe fn ToString_i8_array_ref_2413(
     args_3: *const [i8; 5],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4131,7 +4130,7 @@ pub unsafe fn ToString_i8_array_ref_2413(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bf6d3(ret: *mut string, args: *const [i8; 32]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4148,7 +4147,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 33],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4167,7 +4166,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f49d8(ret: *mut string, args: *const [i8; 33]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4185,7 +4184,7 @@ pub unsafe fn ToString_i8_array_ref_0837(
     args_2: *const string,
     args_3: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4212,7 +4211,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 35],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4231,7 +4230,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c3e65(ret: *mut string, args: *const [i8; 35]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4251,7 +4250,7 @@ pub unsafe fn ToString_i8_array_ref_4f26(
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4289,7 +4288,7 @@ pub unsafe fn ToString_i8_array_ref_b82e(
     args_4: *const Type,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4320,7 +4319,7 @@ pub unsafe fn ToString_i8_array_ref_b82e(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f3a98(ret: *mut string, args: *const [i8; 36]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4337,7 +4336,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_23f
     args: *const [i8; 37],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4362,7 +4361,7 @@ pub unsafe fn ToString_i8_array_ref_4a36(
     args_3: *const [i8; 20],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4389,7 +4388,7 @@ pub unsafe fn ToString_i8_array_ref_4a36(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_63700(ret: *mut string, args: *const [i8; 37]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4406,7 +4405,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 38],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4429,7 +4428,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95a
     args: *const [i8; 38],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4453,7 +4452,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
     args_2: *mut string,
     args_3: *const [i8; 41],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4476,7 +4475,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_b1a8b(ret: *mut string, args: *const [i8; 38]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4494,7 +4493,7 @@ pub unsafe fn ToString_i8_array_ref_744f(
     args_2: *const BuiltinPointerType,
     args_3: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4517,7 +4516,7 @@ pub unsafe fn ToString_i8_array_ref_744f(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_752a0(ret: *mut string, args: *const [i8; 39]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4530,7 +4529,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_752a0(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_1d9d6(ret: *mut string, args: *const [i8; 40]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4547,7 +4546,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 41],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4566,7 +4565,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d52df(ret: *mut string, args: *const [i8; 41]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4584,7 +4583,7 @@ pub unsafe fn ToString_i8_array_ref_46e1(
     args_2: *const string,
     args_3: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4613,7 +4612,7 @@ pub unsafe fn ToString_i8_array_ref_aea4(
     args_3: *const [i8; 33],
     args_4: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4644,7 +4643,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 42],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4663,7 +4662,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bf5d7(ret: *mut string, args: *const [i8; 42]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4682,7 +4681,7 @@ pub unsafe fn ToString_i8_array_ref_2d44(
     args_3: *const [i8; 6],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4713,7 +4712,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 43],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4737,7 +4736,7 @@ pub unsafe fn ToString_i8_array_ref_8289(
     args_2: *const Type,
     args_3: *const [i8; 9],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4766,7 +4765,7 @@ pub unsafe fn ToString_i8_array_ref_9709(
     args_3: *const [i8; 18],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4790,7 +4789,7 @@ pub unsafe fn ToString_i8_array_ref_9709(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ee2c7(ret: *mut string, args: *const [i8; 43]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4810,7 +4809,7 @@ pub unsafe fn ToString_i8_array_ref_e274(
     args_4: *mut string,
     args_5: *const [i8; 3],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4846,7 +4845,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
     args_2: *mut string,
     args_3: *const [i8; 41],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4869,7 +4868,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_90f49(ret: *mut string, args: *const [i8; 44]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4891,7 +4890,7 @@ pub unsafe fn ToString_i8_array_ref_3855(
     args_6: *mut usize,
     args_7: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4931,7 +4930,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_b9e
     args: *const [i8; 45],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4950,7 +4949,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_b9e
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_834b0(ret: *mut string, args: *const [i8; 45]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4967,7 +4966,7 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
     args: *const [i8; 46],
     args_2: *mut *mut Identifier,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4983,7 +4982,7 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ec69b(ret: *mut string, args: *const [i8; 46]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -4996,7 +4995,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ec69b(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_88b78(ret: *mut string, args: *const [i8; 47]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5013,7 +5012,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 48],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5036,7 +5035,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_0da
     args: *const [i8; 48],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5055,7 +5054,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_0da
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e68b2(ret: *mut string, args: *const [i8; 48]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5072,7 +5071,7 @@ pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
     args: *const [i8; 49],
     args_2: *const AbstractType,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5091,7 +5090,7 @@ pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0cfc1(ret: *mut string, args: *const [i8; 49]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5108,7 +5107,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 50],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5127,7 +5126,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_aa538(ret: *mut string, args: *const [i8; 50]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5140,7 +5139,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_aa538(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_612ea(ret: *mut string, args: *const [i8; 51]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5153,7 +5152,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_612ea(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_4bc60(ret: *mut string, args: *const [i8; 52]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5166,7 +5165,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_4bc60(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2e57c(ret: *mut string, args: *const [i8; 53]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5179,7 +5178,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2e57c(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9eaf9(ret: *mut string, args: *const [i8; 54]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5200,7 +5199,7 @@ pub unsafe fn ToString_i8_array_ref_4b1a(
     args_5: *const [i8; 32],
     args_6: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5235,7 +5234,7 @@ pub unsafe fn ToString_i8_array_ref_4b1a(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_86aad(ret: *mut string, args: *const [i8; 55]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5256,7 +5255,7 @@ pub unsafe fn ToString_i8_array_ref_0861(
     args_5: *const [i8; 32],
     args_6: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5291,7 +5290,7 @@ pub unsafe fn ToString_i8_array_ref_0861(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_be1b0(ret: *mut string, args: *const [i8; 56]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5304,7 +5303,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_be1b0(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_7a571(ret: *mut string, args: *const [i8; 57]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5317,7 +5316,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_7a571(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0cca3(ret: *mut string, args: *const [i8; 58]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5337,7 +5336,7 @@ pub unsafe fn ToString_i8_array_ref_173e(
     args_4: *const Type,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5365,7 +5364,7 @@ pub unsafe fn ToString_i8_array_ref_173e(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_71dcf(ret: *mut string, args: *const [i8; 59]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5385,7 +5384,7 @@ pub unsafe fn ToString_i8_array_ref_b716(
     args_4: *mut usize,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5410,7 +5409,7 @@ pub unsafe fn ToString_i8_array_ref_b716(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_13ad4(ret: *mut string, args: *const [i8; 60]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5423,7 +5422,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_13ad4(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f1244(ret: *mut string, args: *const [i8; 61]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5436,7 +5435,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f1244(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_4715b(ret: *mut string, args: *const [i8; 62]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5453,7 +5452,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_fbd
     args: *const [i8; 63],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5472,7 +5471,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_fbd
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5b724(ret: *mut string, args: *const [i8; 63]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5493,7 +5492,7 @@ pub unsafe fn ToString_i8_array_ref_64fd(
     args_5: *const [i8; 17],
     args_6: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5532,7 +5531,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_e0d
     args: *const [i8; 64],
     args_2: *mut string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5551,7 +5550,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_e0d
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ffee9(ret: *mut string, args: *const [i8; 64]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5564,7 +5563,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ffee9(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e702c(ret: *mut string, args: *const [i8; 65]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5577,7 +5576,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e702c(ret: *mut strin
 }
 
 pub unsafe fn ToString_i8_array_ref_usize(ret: *mut string, args: *const [i8; 66], args_2: *mut usize) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5593,7 +5592,7 @@ pub unsafe fn ToString_i8_array_ref_usize(ret: *mut string, args: *const [i8; 66
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_681a3(ret: *mut string, args: *const [i8; 66]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5606,7 +5605,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_681a3(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5f058(ret: *mut string, args: *const [i8; 67]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5623,7 +5622,7 @@ pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_2
     args: *const [i8; 69],
     args_2: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5639,7 +5638,7 @@ pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_2
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2c9e9(ret: *mut string, args: *const [i8; 69]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5658,7 +5657,7 @@ pub unsafe fn ToString_i8_array_ref_17da(
     args_3: *const [i8; 22],
     args_4: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5694,7 +5693,7 @@ pub unsafe fn ToString_i8_array_ref_fefd(
     args_6: *mut string,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5737,7 +5736,7 @@ pub unsafe fn ToString_i8_array_ref_9ddb(
     args_4: *const string,
     args_5: *const [i8; 54],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5775,7 +5774,7 @@ pub unsafe fn ToString_i8_array_ref_f8d7(
     args_4: *const string,
     args_5: *const [i8; 6],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5815,7 +5814,7 @@ pub unsafe fn ToString_i8_array_ref_4d90(
     args_6: *mut usize,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5853,7 +5852,7 @@ pub unsafe fn ToString_i8_array_ref_ab9a(
     args_2: *mut string,
     args_3: *const [i8; 60],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5880,7 +5879,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_04d
     args: *const [i8; 70],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5899,7 +5898,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_04d
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e061b(ret: *mut string, args: *const [i8; 70]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5917,7 +5916,7 @@ pub unsafe fn ToString_i8_array_ref_b7f9(
     args_2: *const Type,
     args_3: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5944,7 +5943,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_d37
     args: *const [i8; 72],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5963,7 +5962,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_d37
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_a8658(ret: *mut string, args: *const [i8; 72]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5976,7 +5975,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_a8658(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d8add(ret: *mut string, args: *const [i8; 73]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -5993,7 +5992,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95a
     args: *const [i8; 74],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6017,7 +6016,7 @@ pub unsafe fn ToString_i8_array_ref_59d4(
     args_2: *mut string,
     args_3: *const [i8; 10],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6040,7 +6039,7 @@ pub unsafe fn ToString_i8_array_ref_59d4(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0d52f(ret: *mut string, args: *const [i8; 74]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6053,7 +6052,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0d52f(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_befdc(ret: *mut string, args: *const [i8; 75]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6070,7 +6069,7 @@ pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_5
     args: *const [i8; 79],
     args_2: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6097,7 +6096,7 @@ pub unsafe fn ToString_i8_array_ref_3e73(
     args_8: *mut string,
     args_9: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6146,7 +6145,7 @@ pub unsafe fn ToString_i8_array_ref_9108(
     args_2: *const string,
     args_3: *const [i8; 115],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6178,7 +6177,7 @@ pub unsafe fn ToString_i8_array_ref_99a9(
     args_6: *mut usize,
     args_7: *const [i8; 15],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6220,7 +6219,7 @@ pub unsafe fn ToString_i8_array_ref_40c8(
     args_6: *mut usize,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6262,7 +6261,7 @@ pub unsafe fn ToString_i8_array_ref_8190(
     args_6: *mut string,
     args_7: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6308,7 +6307,7 @@ pub unsafe fn ToString_i8_array_ref_288c(
     args_4: *const string,
     args_5: *const [i8; 50],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6347,7 +6346,7 @@ pub unsafe fn ToString_i8_array_ref_c635(
     args_5: *const [i8; 16],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6384,7 +6383,7 @@ pub unsafe fn ToString_i8_array_ref_94e6(
     args_5: *const [i8; 27],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6423,7 +6422,7 @@ pub unsafe fn ToString_i8_array_ref_4f93(
     args_7: *const [i8; 19],
     args_8: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6471,7 +6470,7 @@ pub unsafe fn ToString_i8_array_ref_1c6a(
     args_5: *const [i8; 23],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6509,7 +6508,7 @@ pub unsafe fn ToString_i8_array_ref_acfe(
     args_6: *mut usize,
     args_7: *const [i8; 10],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6551,7 +6550,7 @@ pub unsafe fn ToString_i8_array_ref_674e(
     args_6: *mut string,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6595,7 +6594,7 @@ pub unsafe fn ToString_i8_array_ref_4989(
     args_5: *const [i8; 25],
     args_6: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6632,7 +6631,7 @@ pub unsafe fn ToString_i8_array_ref_16aa(
     args_5: *const [i8; 18],
     args_6: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6676,7 +6675,7 @@ pub unsafe fn ToString_i8_array_ref_27af(
     args_6: *mut string_view,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6716,7 +6715,7 @@ pub unsafe fn ToString_i8_array_ref_1da3(
     args_4: *const string,
     args_5: *const [i8; 18],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6755,7 +6754,7 @@ pub unsafe fn ToString_i8_array_ref_0c71(
     args_5: *const [i8; 15],
     args_6: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6799,7 +6798,7 @@ pub unsafe fn ToString_i8_array_ref_cf75(
     args_6: *mut *const i8,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6842,7 +6841,7 @@ pub unsafe fn ToString_i8_array_ref_ef3e(
     args_7: *const [i8; 5],
     args_8: *mut string_view,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6885,7 +6884,7 @@ pub unsafe fn ToString_i8_array_ref_80ff(
     args_3: *const [i8; 42],
     args_4: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6921,7 +6920,7 @@ pub unsafe fn ToString_i8_array_ref_ebae(
     args_6: *const bool,
     args_7: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6961,7 +6960,7 @@ pub unsafe fn ToString_i8_array_ref_46bb(
     args_4: *mut vector_const_Type_ptr,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -6994,7 +6993,7 @@ pub unsafe fn ToString_i8_array_ref_5f6d(
     args_2: *const string,
     args_3: *const [i8; 58],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7029,7 +7028,7 @@ pub unsafe fn ToString_i8_array_ref_c21d(
     args_9: *const [i8; 5],
     args_10: *mut usize,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7077,7 +7076,7 @@ pub unsafe fn ToString_i8_array_ref_0421(
     args_6: *mut string,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7118,7 +7117,7 @@ pub unsafe fn ToString_i8_array_ref_f40a(
     args_2: *mut string,
     args_3: *const [i8; 13],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7148,7 +7147,7 @@ pub unsafe fn ToString_i8_array_ref_5eef(
     args_4: *const string,
     args_5: *const [i8; 6],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7184,7 +7183,7 @@ pub unsafe fn ToString_i8_array_ref_1519(
     args_2: *mut string,
     args_3: *const [i8; 29],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7212,7 +7211,7 @@ pub unsafe fn ToString_i8_array_ref_77f8(
     args_2: *mut string,
     args_3: *const [i8; 32],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7240,7 +7239,7 @@ pub unsafe fn ToString_i8_array_ref_bad6(
     args_2: *mut string,
     args_3: *const [i8; 38],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7272,7 +7271,7 @@ pub unsafe fn ToString_i8_array_ref_be4a(
     args_6: *mut usize,
     args_7: *const [i8; 11],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7310,7 +7309,7 @@ pub unsafe fn ToString_i8_array_ref_c66c(
     args_2: *mut string,
     args_3: *const [i8; 52],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7342,7 +7341,7 @@ pub unsafe fn ToString_i8_array_ref_4f2e(
     args_6: *mut usize,
     args_7: *const [i8; 12],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7382,7 +7381,7 @@ pub unsafe fn ToString_i8_array_ref_08c1(
     args_4: *mut usize,
     args_5: *const [i8; 33],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7415,7 +7414,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
     args_2: *mut string,
     args_3: *const [i8; 38],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7438,7 +7437,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_stri
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bdd29(ret: *mut string, args: *const [i8; 83]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7451,7 +7450,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bdd29(ret: *mut strin
 }
 
 pub unsafe fn ToString_i8_array_ref_const_string(ret: *mut string, args: *const [i8; 84], args_2: *const string) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7470,7 +7469,7 @@ pub unsafe fn ToString_i8_array_ref_const_string(ret: *mut string, args: *const 
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9f46c(ret: *mut string, args: *const [i8; 84]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7483,7 +7482,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9f46c(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5bfdd(ret: *mut string, args: *const [i8; 85]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7500,7 +7499,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     args: *const [i8; 86],
     args_2: *const string,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7524,7 +7523,7 @@ pub unsafe fn ToString_i8_array_ref_b18d(
     args_2: *const string,
     args_3: *const [i8; 17],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7551,7 +7550,7 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_8aa
     args: *const [i8; 8],
     args_2: *const Type,
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7575,7 +7574,7 @@ pub unsafe fn ToString_i8_array_ref_511d(
     args_2: *mut string,
     args_3: *const [i8; 41],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7603,7 +7602,7 @@ pub unsafe fn ToString_i8_array_ref_f84a(
     args_2: *mut string,
     args_3: *const [i8; 56],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7631,7 +7630,7 @@ pub unsafe fn ToString_i8_array_ref_9044(
     args_2: *mut string,
     args_3: *const [i8; 63],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7654,7 +7653,7 @@ pub unsafe fn ToString_i8_array_ref_9044(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c9bcd(ret: *mut string, args: *const [i8; 90]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7667,7 +7666,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c9bcd(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8af6e(ret: *mut string, args: *const [i8; 92]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7680,7 +7679,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8af6e(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2683a(ret: *mut string, args: *const [i8; 93]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7693,7 +7692,7 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2683a(ret: *mut strin
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_532a1(ret: *mut string, args: *const [i8; 96]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7713,7 +7712,7 @@ pub unsafe fn ToString_i8_array_ref_02c8(
     args_4: *const string,
     args_5: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7749,7 +7748,7 @@ pub unsafe fn ToString_i8_array_ref_ed27(
     args_2: *const Type,
     args_3: *const [i8; 15],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7781,7 +7780,7 @@ pub unsafe fn ToString_i8_array_ref_9cc4(
     args_6: *mut *mut Identifier,
     args_7: *const [i8; 176],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7823,7 +7822,7 @@ pub unsafe fn ToString_i8_ptr_ref_5502(
     args_3: *mut *const i8,
     args_4: *const [i8; 12],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7852,7 +7851,7 @@ pub unsafe fn ToString_string_ref_0d53(
     args_5: *const string,
     args_6: *const [i8; 21],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7887,7 +7886,7 @@ pub unsafe fn ToString_string_ref_0d53(
 }
 
 pub unsafe fn torque_ToString_usize_ref_usize_ref_40_c790d(ret: *mut string, args: *const usize) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7898,7 +7897,7 @@ pub unsafe fn torque_ToString_usize_ref_usize_ref_40_c790d(ret: *mut string, arg
 }
 
 pub unsafe fn ToString_ClassType_ref_i8_array_ref(ret: *mut string, args: *const ClassType, args_2: *const [i8; 54]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7917,7 +7916,7 @@ pub unsafe fn ToString_ClassType_ref_i8_array_ref(ret: *mut string, args: *const
 }
 
 pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut string, args: *const Type, args_2: *const [i8; 55]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7944,7 +7943,7 @@ pub unsafe fn ToString_string_ref_387b(
     args_5: *const string,
     args_6: *const [i8; 17],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -7989,7 +7988,7 @@ pub unsafe fn ToString_string_ref_1ba5(
     args_7: *const string,
     args_8: *const [i8; 2],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8032,7 +8031,7 @@ pub unsafe fn ToString_string_ref_1ba5(
 }
 
 pub unsafe fn ToString_string_ref(ret: *mut string, args: *mut string) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8051,7 +8050,7 @@ pub unsafe fn ToString_string_44cd(
     args_3: *const string,
     args_4: *const [i8; 54],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8084,7 +8083,7 @@ pub unsafe fn ToString_string_6054(
     args_3: *const string,
     args_4: *const [i8; 57],
 ) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8111,7 +8110,7 @@ pub unsafe fn ToString_string_6054(
 }
 
 pub unsafe fn ToString_string(ret: *mut string, args: *mut string) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8124,7 +8123,7 @@ pub unsafe fn ToString_string(ret: *mut string, args: *mut string) {
 }
 
 pub unsafe fn torque_ToString_usize_ref_usize_ref_40_9bf59(ret: *mut string, args: *mut usize) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8135,7 +8134,7 @@ pub unsafe fn torque_ToString_usize_ref_usize_ref_40_9bf59(ret: *mut string, arg
 }
 
 pub unsafe fn ToString_usize(ret: *mut string, args: *mut usize) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
@@ -8146,7 +8145,7 @@ pub unsafe fn ToString_usize(ret: *mut string, args: *mut usize) {
 }
 
 pub unsafe fn ToString_SourcePosition_ref(ret: *mut string, args: *mut SourcePosition) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {

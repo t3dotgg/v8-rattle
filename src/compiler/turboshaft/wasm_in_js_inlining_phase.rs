@@ -15,9 +15,9 @@ impl WasmInJSInliningPhase {
         // Unpark the LocalHeap unconditionally: WasmInJsInliningInterface::RefCast
         // dereferences `wasm_instance()` and creates canonical persistent handles in
         // release builds.
-        let mut scope = rt::room!(UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(&raw mut scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, UnparkedScopeIfNeeded);
+        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
+        let _scope = rt::guard(scope);
         // GVN (ValueNumberingReducer) is run here to deduplicate Wasm operations
         // across multiple inlined functions. This can also help with subsequent
         // WasmGC typed optimizations or Wasm load elimination.

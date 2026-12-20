@@ -5107,7 +5107,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
     V8::InitializePlatform(platform.get());
     V8::Initialize();
     V8::InitializeExternalStartupData(argv0);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     let mut mock_arraybuffer_allocator = MockArrayBufferAllocator::new();
@@ -5117,13 +5117,13 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
         let _scope = rt::scoped(Isolate_Scope::new(isolate));
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let heap = crate::src::execution::isolate::Isolate::heap(i_isolate);
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             i_isolate,
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         let read_only_heap = crate::src::execution::isolate::Isolate::read_only_heap(
             isolate as *const crate::src::execution::isolate::Isolate,
         );
@@ -6661,9 +6661,9 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             // Dump the KNOWN_MAP table to the console.
             PrintF__IO_FILE_ptr(out, c"\n# List of known V8 maps.\n".as_ptr(), rt::va!());
             PrintF__IO_FILE_ptr(out, c"KNOWN_MAPS = {\n".as_ptr(), rt::va!());
-            let mut ro_iterator = rt::room!(ReadOnlyHeapObjectIterator);
-            ReadOnlyHeapObjectIterator::ctor(&raw mut ro_iterator, read_only_heap);
-            let mut object = ReadOnlyHeapObjectIterator::Next(&raw mut ro_iterator);
+            rt::local!(ro_iterator, ReadOnlyHeapObjectIterator);
+            ReadOnlyHeapObjectIterator::ctor(ro_iterator, read_only_heap);
+            let mut object = ReadOnlyHeapObjectIterator::Next(ro_iterator);
             while !object.is_null() {
                 'next: {
                     if IsInaccessible(object) {
@@ -6674,12 +6674,12 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
                     }
                     DumpKnownMap(out, heap, ToString_AllocationSpace(RO_SPACE), object);
                 }
-                object = ReadOnlyHeapObjectIterator::Next(&raw mut ro_iterator);
+                object = ReadOnlyHeapObjectIterator::Next(ro_iterator);
             }
-            let mut iterator = rt::room!(PagedSpaceObjectIterator);
-            PagedSpaceObjectIterator::ctor(&raw mut iterator, heap, Heap::old_space(heap) as *const PagedSpaceBase);
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut object = PagedSpaceObjectIterator::Next(&raw mut iterator);
+            rt::local!(iterator, PagedSpaceObjectIterator);
+            PagedSpaceObjectIterator::ctor(iterator, heap, Heap::old_space(heap) as *const PagedSpaceBase);
+            let _iterator = rt::guard(iterator);
+            let mut object = PagedSpaceObjectIterator::Next(iterator);
             while !object.is_null() {
                 'next: {
                     if !IsMap_Tagged_HeapObject(object) {
@@ -6692,7 +6692,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
                         object,
                     );
                 }
-                object = PagedSpaceObjectIterator::Next(&raw mut iterator);
+                object = PagedSpaceObjectIterator::Next(iterator);
             }
             PrintF__IO_FILE_ptr(out, c"}\n".as_ptr(), rt::va!());
         }
@@ -6700,9 +6700,9 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             // Dump the KNOWN_OBJECTS table to the console.
             PrintF__IO_FILE_ptr(out, c"\n# List of known V8 objects.\n".as_ptr(), rt::va!());
             PrintF__IO_FILE_ptr(out, c"KNOWN_OBJECTS = {\n".as_ptr(), rt::va!());
-            let mut ro_iterator = rt::room!(ReadOnlyHeapObjectIterator);
-            ReadOnlyHeapObjectIterator::ctor(&raw mut ro_iterator, read_only_heap);
-            let mut object = ReadOnlyHeapObjectIterator::Next(&raw mut ro_iterator);
+            rt::local!(ro_iterator, ReadOnlyHeapObjectIterator);
+            ReadOnlyHeapObjectIterator::ctor(ro_iterator, read_only_heap);
+            let mut object = ReadOnlyHeapObjectIterator::Next(ro_iterator);
             while !object.is_null() {
                 'next: {
                     // Skip read-only heap maps, they will be reported elsewhere.
@@ -6711,24 +6711,24 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
                     }
                     DumpKnownObject(out, heap, ToString_AllocationSpace(RO_SPACE), object);
                 }
-                object = ReadOnlyHeapObjectIterator::Next(&raw mut ro_iterator);
+                object = ReadOnlyHeapObjectIterator::Next(ro_iterator);
             }
             let mut spit = PagedSpaceIterator::new(heap);
             let mut s = PagedSpaceIterator::Next(&raw mut spit);
             while !s.is_null() {
                 'next: {
-                    let mut it = rt::room!(PagedSpaceObjectIterator);
-                    PagedSpaceObjectIterator::ctor(&raw mut it, heap, s as *const PagedSpaceBase);
-                    let _it = rt::guard(&raw mut it);
+                    rt::local!(it, PagedSpaceObjectIterator);
+                    PagedSpaceObjectIterator::ctor(it, heap, s as *const PagedSpaceBase);
+                    let _it = rt::guard(it);
                     // Code objects are generally platform-dependent.
                     if BaseSpace::identity(s as *const BaseSpace) == CODE_SPACE {
                         break 'next;
                     }
                     let sname = ToString_AllocationSpace(BaseSpace::identity(s as *const BaseSpace));
-                    let mut o = PagedSpaceObjectIterator::Next(&raw mut it);
+                    let mut o = PagedSpaceObjectIterator::Next(it);
                     while !o.is_null() {
                         DumpKnownObject(out, heap, sname, o);
-                        o = PagedSpaceObjectIterator::Next(&raw mut it);
+                        o = PagedSpaceObjectIterator::Next(it);
                     }
                 }
                 s = PagedSpaceIterator::Next(&raw mut spit);

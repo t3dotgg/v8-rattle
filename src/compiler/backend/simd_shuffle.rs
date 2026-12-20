@@ -1010,7 +1010,7 @@ impl SimdShuffle {
         let kShuffleLanes: i32 = 2 * 16 / 16;
         // Get the first lane's worth of bytes and check that indices start at a
         // lane boundary and are consecutive.
-        rt::large!(lane0, [u8; 8]);
+        rt::local!(lane0, [u8; 8]);
         (*lane0)[0] = *shuffle.add(0);
         if (*lane0)[0] as i32 % kBytesPerLane != 0 {
             return false;

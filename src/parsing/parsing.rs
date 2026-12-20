@@ -51,7 +51,7 @@ pub unsafe fn ParseProgram_MaybeDirectHandle_ScopeInfo(
     let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For(isolate, source));
     let _stream = rt::guard(&raw mut stream);
     ParseInfo::set_character_stream(info, unique_ptr_Utf16CharacterStream::new(&raw mut stream));
-    rt::large!(parser, Parser);
+    rt::local!(parser, Parser);
     Parser::ctor(parser, Isolate::main_thread_local_isolate(isolate), info);
     let _parser = rt::guard(parser);
     Parser::ParseProgram(parser, isolate, script, info, maybe_outer_scope_info);
@@ -115,7 +115,7 @@ pub unsafe fn ParseFunction(
     ));
     let _stream = rt::guard(&raw mut stream);
     ParseInfo::set_character_stream(info, unique_ptr_Utf16CharacterStream::new(&raw mut stream));
-    rt::large!(parser, Parser);
+    rt::local!(parser, Parser);
     Parser::ctor(parser, Isolate::main_thread_local_isolate(isolate), info);
     let _parser = rt::guard(parser);
     Parser::ParseFunction(parser, isolate, info, shared_info);

@@ -35149,12 +35149,12 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_eeb68::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_eeb68::end(&raw mut (*this).tests_).__i_,
@@ -35178,16 +35178,16 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_i32);
                     ParamGenerator_i32::begin(&raw mut begin_3, &raw const generator);
@@ -35199,7 +35199,7 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                         {
                             let param: *const i32 = ParamIterator_i32::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_i32::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -35210,7 +35210,7 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35220,22 +35220,22 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_i32(t_5.p(), param);
@@ -35287,12 +35287,12 @@ impl ParameterizedTestSuiteInfo_d072 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_871e8::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_871e8::end(&raw mut (*this).tests_).__i_,
@@ -35316,16 +35316,16 @@ impl ParameterizedTestSuiteInfo_d072 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_FunctionId);
                     ParamGenerator_FunctionId::begin(&raw mut begin_3, &raw const generator);
@@ -35338,7 +35338,7 @@ impl ParameterizedTestSuiteInfo_d072 {
                             let param: *const Runtime_FunctionId =
                                 ParamIterator_FunctionId::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_FunctionId::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -35349,7 +35349,7 @@ impl ParameterizedTestSuiteInfo_d072 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35359,22 +35359,22 @@ impl ParameterizedTestSuiteInfo_d072 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_FunctionId(t_5.p(), param);
@@ -35427,12 +35427,12 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_fdbed::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_fdbed::end(&raw mut (*this).tests_).__i_,
@@ -35456,16 +35456,16 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_FlagAndName);
                     ParamGenerator_FlagAndName::begin(&raw mut begin_3, &raw const generator);
@@ -35477,7 +35477,7 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                         {
                             let param: *const FlagAndName = ParamIterator_FlagAndName::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_FlagAndName::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -35488,7 +35488,7 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35498,22 +35498,22 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_FlagAndName(t_5.p(), param);
@@ -35566,12 +35566,12 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_57624::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_57624::end(&raw mut (*this).tests_).__i_,
@@ -35595,16 +35595,16 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_MicrotaskQueueTestConfig);
                     ParamGenerator_MicrotaskQueueTestConfig::begin(&raw mut begin_3, &raw const generator);
@@ -35617,7 +35617,7 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                             let param: *const MicrotaskQueueTestConfig =
                                 ParamIterator_MicrotaskQueueTestConfig::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -35631,7 +35631,7 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35641,22 +35641,22 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_MicrotaskQueueTestConfig(t_5.p(), param);
@@ -35710,12 +35710,12 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_2531f::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_2531f::end(&raw mut (*this).tests_).__i_,
@@ -35739,16 +35739,16 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_ParameterType_i32);
                     ParamGenerator_tuple_ParameterType_i32::begin(&raw mut begin_3, &raw const generator);
@@ -35761,7 +35761,7 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                             let param: *const tuple_ParameterType_i32 =
                                 ParamIterator_tuple_ParameterType_i32::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -35775,7 +35775,7 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35785,22 +35785,22 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_ParameterType_i32(t_5.p(), param);
@@ -35853,12 +35853,12 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_f577d::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_f577d::end(&raw mut (*this).tests_).__i_,
@@ -35882,16 +35882,16 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(internal_ParamIterator_SharedOperator_7fa19);
                     internal_ParamGenerator_SharedOperator_b0a6e::begin(&raw mut begin_3, &raw const generator);
@@ -35904,7 +35904,7 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                             let param: *const SharedOperator =
                                 internal_ParamIterator_SharedOperator_7fa19::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -35918,7 +35918,7 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -35928,22 +35928,22 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         testing_PrintToString_SharedOperator_SharedOperator_ref_1230_97d27(
@@ -35998,12 +35998,12 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1a3bf::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_1a3bf::end(&raw mut (*this).tests_).__i_,
@@ -36027,16 +36027,16 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(internal_ParamIterator_SharedOperator_845c4);
                     internal_ParamGenerator_SharedOperator_752f5::begin(&raw mut begin_3, &raw const generator);
@@ -36049,7 +36049,7 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                             let param: *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator =
                                 internal_ParamIterator_SharedOperator_845c4::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -36063,7 +36063,7 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36073,22 +36073,22 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         testing_PrintToString_SharedOperator_SharedOperator_ref_1230_5b2bb(
@@ -36143,12 +36143,12 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_d5991::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_d5991::end(&raw mut (*this).tests_).__i_,
@@ -36172,16 +36172,16 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_0959);
                     ParamGenerator_a254::begin(&raw mut begin_3, &raw const generator);
@@ -36193,7 +36193,7 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                         {
                             let param: *const tuple_ce01 = ParamIterator_0959::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_d792::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36204,7 +36204,7 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36214,22 +36214,22 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_f6af(t_5.p(), param);
@@ -36280,12 +36280,12 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_5d743::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_5d743::end(&raw mut (*this).tests_).__i_,
@@ -36309,16 +36309,16 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_363e);
                     ParamGenerator_e805::begin(&raw mut begin_3, &raw const generator);
@@ -36330,7 +36330,7 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                         {
                             let param: *const tuple_d5eb = ParamIterator_363e::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_d5d0::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36341,7 +36341,7 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36351,22 +36351,22 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_2f96(t_5.p(), param);
@@ -36417,12 +36417,12 @@ impl ParameterizedTestSuiteInfo_9591 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_a7ce3::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_a7ce3::end(&raw mut (*this).tests_).__i_,
@@ -36446,16 +36446,16 @@ impl ParameterizedTestSuiteInfo_9591 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_ElementAccess);
                     ParamGenerator_ElementAccess::begin(&raw mut begin_3, &raw const generator);
@@ -36467,7 +36467,7 @@ impl ParameterizedTestSuiteInfo_9591 {
                         {
                             let param: *const ElementAccess = ParamIterator_ElementAccess::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_ElementAccess::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36478,7 +36478,7 @@ impl ParameterizedTestSuiteInfo_9591 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36488,22 +36488,22 @@ impl ParameterizedTestSuiteInfo_9591 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_ElementAccess(t_5.p(), param);
@@ -36554,12 +36554,12 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_2534f::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_2534f::end(&raw mut (*this).tests_).__i_,
@@ -36583,16 +36583,16 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_PureOperator);
                     ParamGenerator_PureOperator::begin(&raw mut begin_3, &raw const generator);
@@ -36604,7 +36604,7 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                         {
                             let param: *const PureOperator = ParamIterator_PureOperator::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_PureOperator::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36615,7 +36615,7 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36625,22 +36625,22 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_PureOperator(t_5.p(), param);
@@ -36691,12 +36691,12 @@ impl ParameterizedTestSuiteInfo_cc61 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_f3df1::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_f3df1::end(&raw mut (*this).tests_).__i_,
@@ -36720,16 +36720,16 @@ impl ParameterizedTestSuiteInfo_cc61 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_BoundedLoop);
                     ParamGenerator_BoundedLoop::begin(&raw mut begin_3, &raw const generator);
@@ -36741,7 +36741,7 @@ impl ParameterizedTestSuiteInfo_cc61 {
                         {
                             let param: *const BoundedLoop = ParamIterator_BoundedLoop::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_BoundedLoop::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36752,7 +36752,7 @@ impl ParameterizedTestSuiteInfo_cc61 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36762,22 +36762,22 @@ impl ParameterizedTestSuiteInfo_cc61 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_BoundedLoop(t_5.p(), param);
@@ -36828,12 +36828,12 @@ impl ParameterizedTestSuiteInfo_1ec9 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_70ab3::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_70ab3::end(&raw mut (*this).tests_).__i_,
@@ -36857,16 +36857,16 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_BoundedPartialLoop);
                     ParamGenerator_BoundedPartialLoop::begin(&raw mut begin_3, &raw const generator);
@@ -36879,7 +36879,7 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                             let param: *const BoundedPartialLoop =
                                 ParamIterator_BoundedPartialLoop::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_BoundedPartialLoop::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -36890,7 +36890,7 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -36900,22 +36900,22 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_BoundedPartialLoop(t_5.p(), param);
@@ -36968,12 +36968,12 @@ impl ParameterizedTestSuiteInfo_f291 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_cdd26::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_cdd26::end(&raw mut (*this).tests_).__i_,
@@ -36997,16 +36997,16 @@ impl ParameterizedTestSuiteInfo_f291 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_MachineType);
                     ParamGenerator_MachineType::begin(&raw mut begin_3, &raw const generator);
@@ -37018,7 +37018,7 @@ impl ParameterizedTestSuiteInfo_f291 {
                         {
                             let param: *const MachineType = ParamIterator_MachineType::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_MachineType::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37029,7 +37029,7 @@ impl ParameterizedTestSuiteInfo_f291 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37039,22 +37039,22 @@ impl ParameterizedTestSuiteInfo_f291 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_MachineType(t_5.p(), param);
@@ -37107,12 +37107,12 @@ impl ParameterizedTestSuiteInfo_d5b8 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_a3541::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_a3541::end(&raw mut (*this).tests_).__i_,
@@ -37136,16 +37136,16 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_BinaryOperation);
                     ParamGenerator_BinaryOperation::begin(&raw mut begin_3, &raw const generator);
@@ -37158,7 +37158,7 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                             let param: *const BinaryOperation =
                                 ParamIterator_BinaryOperation::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_BinaryOperation::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37169,7 +37169,7 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37179,22 +37179,22 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_BinaryOperation(t_5.p(), param);
@@ -37247,12 +37247,12 @@ impl ParameterizedTestSuiteInfo_e542 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_632c0::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_632c0::end(&raw mut (*this).tests_).__i_,
@@ -37276,16 +37276,16 @@ impl ParameterizedTestSuiteInfo_e542 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_LoadWithToInt64Extension);
                     ParamGenerator_LoadWithToInt64Extension::begin(&raw mut begin_3, &raw const generator);
@@ -37298,7 +37298,7 @@ impl ParameterizedTestSuiteInfo_e542 {
                             let param: *const LoadWithToInt64Extension =
                                 ParamIterator_LoadWithToInt64Extension::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -37312,7 +37312,7 @@ impl ParameterizedTestSuiteInfo_e542 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37322,22 +37322,22 @@ impl ParameterizedTestSuiteInfo_e542 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_LoadWithToInt64Extension(t_5.p(), param);
@@ -37390,12 +37390,12 @@ impl ParameterizedTestSuiteInfo_6b70 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_6d519::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_6d519::end(&raw mut (*this).tests_).__i_,
@@ -37419,16 +37419,16 @@ impl ParameterizedTestSuiteInfo_6b70 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_MachInst2);
                     ParamGenerator_MachInst2::begin(&raw mut begin_3, &raw const generator);
@@ -37440,7 +37440,7 @@ impl ParameterizedTestSuiteInfo_6b70 {
                         {
                             let param: *const MachInst2 = ParamIterator_MachInst2::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_MachInst2::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37451,7 +37451,7 @@ impl ParameterizedTestSuiteInfo_6b70 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37461,22 +37461,22 @@ impl ParameterizedTestSuiteInfo_6b70 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_MachInst2(t_5.p(), param);
@@ -37529,12 +37529,12 @@ impl ParameterizedTestSuiteInfo_a031 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_193a0::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_193a0::end(&raw mut (*this).tests_).__i_,
@@ -37558,16 +37558,16 @@ impl ParameterizedTestSuiteInfo_a031 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_MemoryAccess);
                     ParamGenerator_MemoryAccess::begin(&raw mut begin_3, &raw const generator);
@@ -37579,7 +37579,7 @@ impl ParameterizedTestSuiteInfo_a031 {
                         {
                             let param: *const MemoryAccess = ParamIterator_MemoryAccess::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_MemoryAccess::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37590,7 +37590,7 @@ impl ParameterizedTestSuiteInfo_a031 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37600,22 +37600,22 @@ impl ParameterizedTestSuiteInfo_a031 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_MemoryAccess(t_5.p(), param);
@@ -37666,12 +37666,12 @@ impl ParameterizedTestSuiteInfo_35d5 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_4a03c::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_4a03c::end(&raw mut (*this).tests_).__i_,
@@ -37695,16 +37695,16 @@ impl ParameterizedTestSuiteInfo_35d5 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_AddOrSub128);
                     ParamGenerator_AddOrSub128::begin(&raw mut begin_3, &raw const generator);
@@ -37716,7 +37716,7 @@ impl ParameterizedTestSuiteInfo_35d5 {
                         {
                             let param: *const AddOrSub128 = ParamIterator_AddOrSub128::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_AddOrSub128::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37727,7 +37727,7 @@ impl ParameterizedTestSuiteInfo_35d5 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37737,22 +37737,22 @@ impl ParameterizedTestSuiteInfo_35d5 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_AddOrSub128(t_5.p(), param);
@@ -37805,12 +37805,12 @@ impl ParameterizedTestSuiteInfo_86e2 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_e28bd::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_e28bd::end(&raw mut (*this).tests_).__i_,
@@ -37834,16 +37834,16 @@ impl ParameterizedTestSuiteInfo_86e2 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_ArchShuffle);
                     ParamGenerator_ArchShuffle::begin(&raw mut begin_3, &raw const generator);
@@ -37855,7 +37855,7 @@ impl ParameterizedTestSuiteInfo_86e2 {
                         {
                             let param: *const ArchShuffle = ParamIterator_ArchShuffle::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_ArchShuffle::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -37866,7 +37866,7 @@ impl ParameterizedTestSuiteInfo_86e2 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -37876,22 +37876,22 @@ impl ParameterizedTestSuiteInfo_86e2 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_ArchShuffle(t_5.p(), param);
@@ -37944,12 +37944,12 @@ impl ParameterizedTestSuiteInfo_ab71 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_20c2f::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_20c2f::end(&raw mut (*this).tests_).__i_,
@@ -37973,16 +37973,16 @@ impl ParameterizedTestSuiteInfo_ab71 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_OverflowBinopOp);
                     ParamGenerator_OverflowBinopOp::begin(&raw mut begin_3, &raw const generator);
@@ -37995,7 +37995,7 @@ impl ParameterizedTestSuiteInfo_ab71 {
                             let param: *const OverflowBinopOp =
                                 ParamIterator_OverflowBinopOp::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_OverflowBinopOp::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -38006,7 +38006,7 @@ impl ParameterizedTestSuiteInfo_ab71 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38016,22 +38016,22 @@ impl ParameterizedTestSuiteInfo_ab71 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_OverflowBinopOp(t_5.p(), param);
@@ -38082,12 +38082,12 @@ impl ParameterizedTestSuiteInfo_6818 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_fa185::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_fa185::end(&raw mut (*this).tests_).__i_,
@@ -38111,16 +38111,16 @@ impl ParameterizedTestSuiteInfo_6818 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_ShuffleWithZeroInput);
                     ParamGenerator_ShuffleWithZeroInput::begin(&raw mut begin_3, &raw const generator);
@@ -38133,7 +38133,7 @@ impl ParameterizedTestSuiteInfo_6818 {
                             let param: *const ShuffleWithZeroInput =
                                 ParamIterator_ShuffleWithZeroInput::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -38147,7 +38147,7 @@ impl ParameterizedTestSuiteInfo_6818 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38157,22 +38157,22 @@ impl ParameterizedTestSuiteInfo_6818 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_ShuffleWithZeroInput(t_5.p(), param);
@@ -38225,12 +38225,12 @@ impl ParameterizedTestSuiteInfo_ee71 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_b8bd5::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_b8bd5::end(&raw mut (*this).tests_).__i_,
@@ -38254,16 +38254,16 @@ impl ParameterizedTestSuiteInfo_ee71 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_SwizzleConstants);
                     ParamGenerator_SwizzleConstants::begin(&raw mut begin_3, &raw const generator);
@@ -38276,7 +38276,7 @@ impl ParameterizedTestSuiteInfo_ee71 {
                             let param: *const SwizzleConstants =
                                 ParamIterator_SwizzleConstants::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_SwizzleConstants::new(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -38287,7 +38287,7 @@ impl ParameterizedTestSuiteInfo_ee71 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38297,22 +38297,22 @@ impl ParameterizedTestSuiteInfo_ee71 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_SwizzleConstants(t_5.p(), param);
@@ -38365,12 +38365,12 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_0092b::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_0092b::end(&raw mut (*this).tests_).__i_,
@@ -38394,16 +38394,16 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_path);
                     ParamGenerator_path::begin(&raw mut begin_3, &raw const generator);
@@ -38415,7 +38415,7 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                         {
                             let param: *const path = ParamIterator_path::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             {
                                 rt::temp!(t_2, TestParamInfo_path);
@@ -38432,7 +38432,7 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_4, GTestLog);
                                     GTestLog::ctor(t_4.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38442,23 +38442,23 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, string);
                                 rt::temp!(t_7, CodeLocation);
                                 rt::temp!(t_9, path);
-                                string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_5.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_5.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_path(t_6.p(), param);
@@ -38512,12 +38512,12 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_9e897::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_9e897::end(&raw mut (*this).tests_).__i_,
@@ -38541,16 +38541,16 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_i32_TestCaseData);
                     ParamGenerator_tuple_i32_TestCaseData::begin(&raw mut begin_3, &raw const generator);
@@ -38563,7 +38563,7 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                             let param: *const tuple_i32_TestCaseData =
                                 ParamIterator_tuple_i32_TestCaseData::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -38577,7 +38577,7 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38587,22 +38587,22 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_i32_TestCaseData(t_5.p(), param);
@@ -38655,12 +38655,12 @@ impl ParameterizedTestSuiteInfo_9090 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_270d1::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_270d1::end(&raw mut (*this).tests_).__i_,
@@ -38684,16 +38684,16 @@ impl ParameterizedTestSuiteInfo_9090 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_ValueType_bool_SharedFlag);
                     ParamGenerator_tuple_ValueType_bool_SharedFlag::begin(&raw mut begin_3, &raw const generator);
@@ -38706,7 +38706,7 @@ impl ParameterizedTestSuiteInfo_9090 {
                             let param: *const tuple_ValueType_bool_SharedFlag =
                                 ParamIterator_tuple_ValueType_bool_SharedFlag::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -38720,7 +38720,7 @@ impl ParameterizedTestSuiteInfo_9090 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38730,22 +38730,22 @@ impl ParameterizedTestSuiteInfo_9090 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
@@ -38795,12 +38795,12 @@ impl ParameterizedTestSuiteInfo_e22d {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1d077::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_1d077::end(&raw mut (*this).tests_).__i_,
@@ -38824,16 +38824,16 @@ impl ParameterizedTestSuiteInfo_e22d {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_ValueType_SharedFlag);
                     ParamGenerator_tuple_ValueType_SharedFlag::begin(&raw mut begin_3, &raw const generator);
@@ -38846,7 +38846,7 @@ impl ParameterizedTestSuiteInfo_e22d {
                             let param: *const tuple_ValueType_SharedFlag =
                                 ParamIterator_tuple_ValueType_SharedFlag::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -38860,7 +38860,7 @@ impl ParameterizedTestSuiteInfo_e22d {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -38870,22 +38870,22 @@ impl ParameterizedTestSuiteInfo_e22d {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_ValueType_SharedFlag(t_5.p(), param);
@@ -38939,12 +38939,12 @@ impl ParameterizedTestSuiteInfo_8d2e {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_e6c2f::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_e6c2f::end(&raw mut (*this).tests_).__i_,
@@ -38968,16 +38968,16 @@ impl ParameterizedTestSuiteInfo_8d2e {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_ValueType_bool_SharedFlag);
                     ParamGenerator_tuple_ValueType_bool_SharedFlag::begin(&raw mut begin_3, &raw const generator);
@@ -38990,7 +38990,7 @@ impl ParameterizedTestSuiteInfo_8d2e {
                             let param: *const tuple_ValueType_bool_SharedFlag =
                                 ParamIterator_tuple_ValueType_bool_SharedFlag::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(
                                 &raw mut param_name,
@@ -39004,7 +39004,7 @@ impl ParameterizedTestSuiteInfo_8d2e {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39014,22 +39014,22 @@ impl ParameterizedTestSuiteInfo_8d2e {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
@@ -39079,12 +39079,12 @@ impl ParameterizedTestSuiteInfo_03b1 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_434f9::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_434f9::end(&raw mut (*this).tests_).__i_,
@@ -39108,16 +39108,16 @@ impl ParameterizedTestSuiteInfo_03b1 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_AddressType);
                     ParamGenerator_AddressType::begin(&raw mut begin_3, &raw const generator);
@@ -39129,7 +39129,7 @@ impl ParameterizedTestSuiteInfo_03b1 {
                         {
                             let param: *const AddressType = ParamIterator_AddressType::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_AddressType::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -39140,7 +39140,7 @@ impl ParameterizedTestSuiteInfo_03b1 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39150,22 +39150,22 @@ impl ParameterizedTestSuiteInfo_03b1 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_AddressType(t_5.p(), param);
@@ -39216,12 +39216,12 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_c208e::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_c208e::end(&raw mut (*this).tests_).__i_,
@@ -39245,16 +39245,16 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_AddressType);
                     ParamGenerator_AddressType::begin(&raw mut begin_3, &raw const generator);
@@ -39266,7 +39266,7 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                         {
                             let param: *const AddressType = ParamIterator_AddressType::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_AddressType::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -39277,7 +39277,7 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39287,22 +39287,22 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_AddressType(t_5.p(), param);
@@ -39353,12 +39353,12 @@ impl ParameterizedTestSuiteInfo_b4c7 {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_88c5a::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_88c5a::end(&raw mut (*this).tests_).__i_,
@@ -39382,16 +39382,16 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_tuple_bool_bool);
                     ParamGenerator_tuple_bool_bool::begin(&raw mut begin_3, &raw const generator);
@@ -39404,7 +39404,7 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                             let param: *const tuple_bool_bool =
                                 ParamIterator_tuple_bool_bool::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_tuple_bool_bool::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -39415,7 +39415,7 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39425,22 +39425,22 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_tuple_bool_bool(t_5.p(), param);
@@ -39493,12 +39493,12 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_4264b::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_4264b::end(&raw mut (*this).tests_).__i_,
@@ -39522,16 +39522,16 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_TrapHandlerStyle);
                     ParamGenerator_TrapHandlerStyle::begin(&raw mut begin_3, &raw const generator);
@@ -39544,7 +39544,7 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                             let param: *const TrapHandlerStyle =
                                 ParamIterator_TrapHandlerStyle::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_TrapHandlerStyle::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -39555,7 +39555,7 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39565,22 +39565,22 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_TrapHandlerStyle(t_5.p(), param);
@@ -39631,12 +39631,12 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
     #[inline]
     pub unsafe fn RegisterTests(this: *mut Self) {
         let mut generated_instantiations: bool = false;
-        let mut test_suite_name = rt::room!(string);
-        string::ctor(&raw mut test_suite_name);
-        let _test_suite_name = rt::guard(&raw mut test_suite_name);
-        let mut test_name = rt::room!(string);
-        string::ctor(&raw mut test_name);
-        let _test_name = rt::guard(&raw mut test_name);
+        rt::local!(test_suite_name, string);
+        string::ctor(test_suite_name);
+        let _test_suite_name = rt::guard(test_suite_name);
+        rt::local!(test_name, string);
+        string::ctor(test_name);
+        let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1d6b5::begin(&raw mut (*this).tests_).__i_,
             __Cr_vector_shared_ptr_TestInfo_1d6b5::end(&raw mut (*this).tests_).__i_,
@@ -39660,16 +39660,16 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut test_suite_name, t_1.live())
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
                     };
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    string::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(&raw mut test_suite_name, &raw const (*this).test_suite_name_);
+                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
-                let mut test_param_names = rt::room!(set_string);
-                set_string::__Cr_ctor_82420(&raw mut test_param_names);
-                let _test_param_names = rt::guard(&raw mut test_param_names);
+                rt::local!(test_param_names, set_string);
+                set_string::__Cr_ctor_82420(test_param_names);
+                let _test_param_names = rt::guard(test_param_names);
                 {
                     let mut begin_3 = rt::room!(ParamIterator_CompileType);
                     ParamGenerator_CompileType::begin(&raw mut begin_3, &raw const generator);
@@ -39681,7 +39681,7 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                         {
                             let param: *const CompileType = ParamIterator_CompileType::op_deref(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(&raw mut test_name);
+                            string::clear(test_name);
                             let mut param_name = rt::room!(string);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo_CompileType::new(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
@@ -39692,7 +39692,7 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                                     ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
                                 };
                             }
-                            if !IsTrue(set_string::count(&raw const test_param_names, &raw const param_name) == 0) {
+                            if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
@@ -39702,22 +39702,22 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
                                     string::append_string_ref(
-                                        &raw mut test_name,
+                                        test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(&raw mut test_name, &raw const param_name);
-                            set_string::__Cr_insert_string_ref_2a76d(&raw mut test_param_names, &raw mut param_name);
+                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const test_suite_name);
+                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
                                 MakeAndRegisterTestInfo(
                                     t_4.live(),
-                                    string::c_str(&raw const test_name),
+                                    string::c_str(test_name),
                                     std::ptr::null::<i8>(),
                                     string::c_str({
                                         PrintToString_CompileType(t_5.p(), param);

@@ -233,22 +233,22 @@ pub unsafe fn DeclareGlobal(
         // non-functions, use it only on initialization.
         lookup_config = LookupIterator::OWN;
     }
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
         DirectHandle_Name::new_String_(name),
         DirectHandle_JSAny::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
         lookup_config,
     );
-    let maybe = JSReceiver::GetPropertyAttributes(&raw mut it);
+    let maybe = JSReceiver::GetPropertyAttributes(it);
     if maybe.IsNothing() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    if LookupIterator::IsFound(&raw const it) {
+    if LookupIterator::IsFound(it) {
         let old_attributes = Maybe_PropertyAttributes::FromJust(&raw const maybe);
         // Skip var re-declarations.
         if is_var {
@@ -261,7 +261,7 @@ pub unsafe fn DeclareGlobal(
             // function.
             if (old_attributes as i32 & READ_ONLY as i32) != 0
                 || (old_attributes as i32 & DONT_ENUM as i32) != 0
-                || LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR
+                || LookupIterator::state(it) == LookupIterator::ACCESSOR
             {
                 // ECMA-262 section 15.1.11 GlobalDeclarationInstantiation 5.d:
                 // If hasRestrictedGlobal is true, throw a SyntaxError exception.
@@ -278,16 +278,16 @@ pub unsafe fn DeclareGlobal(
         // 'function onload() {}' would invalidly register that function as the
         // onload callback. To avoid this situation, we first delete the property
         // before readding it as a regular data property below.
-        if LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR {
-            LookupIterator::Delete(&raw mut it);
+        if LookupIterator::state(it) == LookupIterator::ACCESSOR {
+            LookupIterator::Delete(it);
         }
     }
     if !is_var {
-        LookupIterator::Restart(&raw mut it);
+        LookupIterator::Restart(it);
     }
     let isolate__ = isolate;
     if JSObject::DefineOwnPropertyIgnoreAttributes_Object_Handle(
-        &raw mut it,
+        it,
         value,
         attr,
         JSObject::DONT_FORCE_FIELD,
@@ -394,12 +394,12 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: RuntimeArguments, iso
                         isolate,
                     );
                     {
-                        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-                        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, sfi, context);
+                        rt::local!(t_1, Factory_JSFunctionBuilder);
+                        Factory_JSFunctionBuilder::ctor(t_1, isolate, sfi, context);
                         Tagged_Object::op_assign(
                             &raw mut value,
                             Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_feedback_cell(
-                                &raw mut t_1,
+                                t_1,
                                 feedback_cell,
                             ))
                             .op_deref()
@@ -503,10 +503,10 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: RuntimeArguments, isolate: 
                         isolate,
                     );
                     {
-                        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-                        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, sfi, context);
+                        rt::local!(t_1, Factory_JSFunctionBuilder);
+                        Factory_JSFunctionBuilder::ctor(t_1, isolate, sfi, context);
                         value = Handle_Object::new_JSFunction(Factory_JSFunctionBuilder::Build(
-                            Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                            Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                         ));
                     }
                 }
@@ -945,16 +945,16 @@ pub unsafe fn __RT_impl_Runtime_DeclareEvalVar(args: RuntimeArguments, isolate: 
 // into C++ code. Collect these in a newly allocated array of handles.
 pub unsafe fn GetCallerArguments(ret: *mut DirectHandleVector_Object, isolate: *mut Isolate) {
     // Find frame containing arguments passed to the caller.
-    let mut it = rt::room!(JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-    let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+    rt::local!(it, JavaScriptStackFrameIterator);
+    JavaScriptStackFrameIterator::ctor(it, isolate);
+    let frame = JavaScriptStackFrameIterator::frame(it);
     let mut functions = vector_Tagged_SharedFunctionInfo::new();
     let _functions = rt::guard(&raw mut functions);
     ((**(frame as *const *const JavaScriptFrame_vtable)).GetFunctions)(frame, &raw mut functions);
     if vector_Tagged_SharedFunctionInfo::size(&raw const functions) > 1 {
         let inlined_jsframe_index: i32 =
             (vector_Tagged_SharedFunctionInfo::size(&raw const functions) as i32).wrapping_sub(1);
-        rt::large!(translated_values, TranslatedState);
+        rt::local!(translated_values, TranslatedState);
         TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
         let _translated_values = rt::guard(translated_values);
         TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
@@ -1191,19 +1191,19 @@ pub unsafe fn __RT_impl_Runtime_NewSloppyArguments(args: RuntimeArguments, isola
     let callee = DirectHandle_JSFunction::new_JSFunction(RuntimeArguments::at_JSFunction(&raw const args, 0));
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {GetCallerArguments}.
-    let mut arguments = rt::room!(DirectHandleVector_Object);
-    GetCallerArguments(&raw mut arguments, isolate);
-    let _arguments = rt::guard(&raw mut arguments);
+    rt::local!(arguments, DirectHandleVector_Object);
+    GetCallerArguments(arguments, isolate);
+    let _arguments = rt::guard(arguments);
     let argument_getter = HandleArguments::new(Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-        DirectHandleVector_Object::data(&raw mut arguments),
-        DirectHandleVector_Object::size(&raw const arguments),
+        DirectHandleVector_Object::data(arguments),
+        DirectHandleVector_Object::size(arguments),
     ));
     Tagged_Object::new_TaggedImpl_1_usize(
         NewSloppyArguments_HandleArguments(
             isolate,
             callee,
             argument_getter,
-            DirectHandleVector_Object::size(&raw const arguments) as u32,
+            DirectHandleVector_Object::size(arguments) as u32,
         )
         .op_deref()
         .base
@@ -1222,10 +1222,10 @@ pub unsafe fn __RT_impl_Runtime_NewStrictArguments(args: RuntimeArguments, isola
     let callee = DirectHandle_JSFunction::new_JSFunction(RuntimeArguments::at_JSFunction(&raw const args, 0));
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {GetCallerArguments}.
-    let mut arguments = rt::room!(DirectHandleVector_Object);
-    GetCallerArguments(&raw mut arguments, isolate);
-    let _arguments = rt::guard(&raw mut arguments);
-    let argument_count = DirectHandleVector_Object::size(&raw const arguments) as i32;
+    rt::local!(arguments, DirectHandleVector_Object);
+    GetCallerArguments(arguments, isolate);
+    let _arguments = rt::guard(arguments);
+    let argument_count = DirectHandleVector_Object::size(arguments) as i32;
     let result = DirectHandle_JSObject::new_JSObject(Factory::NewArgumentsObject(
         Isolate::factory(isolate),
         callee,
@@ -1250,7 +1250,7 @@ pub unsafe fn __RT_impl_Runtime_NewStrictArguments(args: RuntimeArguments, isola
             TaggedArrayBase_FixedArray_Object::set(
                 array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                (*DirectHandleVector_Object::op_index(&raw mut arguments, i as usize)).op_deref(),
+                (*DirectHandleVector_Object::op_index(arguments, i as usize)).op_deref(),
                 WriteBarrierModeScope::op_deref(&raw mut mode),
             );
         }
@@ -1277,10 +1277,10 @@ pub unsafe fn __RT_impl_Runtime_NewRestParameter(args: RuntimeArguments, isolate
     ) as i32;
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {GetCallerArguments}.
-    let mut arguments = rt::room!(DirectHandleVector_Object);
-    GetCallerArguments(&raw mut arguments, isolate);
-    let _arguments = rt::guard(&raw mut arguments);
-    let argument_count = DirectHandleVector_Object::size(&raw const arguments) as i32;
+    rt::local!(arguments, DirectHandleVector_Object);
+    GetCallerArguments(arguments, isolate);
+    let _arguments = rt::guard(arguments);
+    let argument_count = DirectHandleVector_Object::size(arguments) as i32;
     let num_elements: i32 = argument_count.wrapping_sub(start_index).max(0);
     let result = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray_ElementsKind(
         Isolate::factory(isolate),
@@ -1306,8 +1306,7 @@ pub unsafe fn __RT_impl_Runtime_NewRestParameter(args: RuntimeArguments, isolate
             TaggedArrayBase_FixedArray_Object::set(
                 elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                (*DirectHandleVector_Object::op_index(&raw mut arguments, i.wrapping_add(start_index) as usize))
-                    .op_deref(),
+                (*DirectHandleVector_Object::op_index(arguments, i.wrapping_add(start_index) as usize)).op_deref(),
                 WriteBarrierModeScope::op_deref(&raw mut mode),
             );
         }
@@ -1331,11 +1330,11 @@ pub unsafe fn __RT_impl_Runtime_NewClosure(args: RuntimeArguments, isolate: *mut
         DirectHandle_FeedbackCell::new_FeedbackCell(RuntimeArguments::at_FeedbackCell(&raw const args, 1));
     let context = DirectHandle_Context::new_Tagged_Context_Isolate_ptr(Isolate::context(isolate), isolate);
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, shared, context);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
+        Factory_JSFunctionBuilder::ctor(t_1, isolate, shared, context);
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_allocation_type(
-                Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                 allocation_type::kYoung,
             ))
             .op_deref()

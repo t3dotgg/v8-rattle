@@ -382,15 +382,15 @@ impl ConcurrentMarkingTest_MarkingObjects_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         ConcurrentMarkingTest::StartConcurrentGC(this as *mut ConcurrentMarkingTest);
-        let mut root = rt::room!(BasicPersistent_GCedHolder_GCed_7fe2);
+        rt::local!(root, BasicPersistent_GCedHolder_GCed_7fe2);
         BasicPersistent_GCedHolder_GCed_7fe2::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_GCedHolder_GCed(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4685e.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         let mut last_object: *mut BasicMember_GCed_04ec =
-            &raw mut (*BasicPersistent_GCedHolder_GCed_7fe2::op_arrow(&raw const root)).object;
+            &raw mut (*BasicPersistent_GCedHolder_GCed_7fe2::op_arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::kNumStep {
             for _ in 0..ConcurrentMarkingTest::kNumStep {
                 BasicMember_GCed_04ec::op_assign(
@@ -509,17 +509,17 @@ impl ConcurrentMarkingTest_MarkingInConstructionObjects_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         ConcurrentMarkingTest::StartConcurrentGC(this as *mut ConcurrentMarkingTest);
-        let mut root = rt::room!(BasicPersistent_1e16);
+        rt::local!(root, BasicPersistent_1e16);
         BasicPersistent_1e16::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_GCedHolder_GCedWithCallback(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f0fab.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         let mut last_object: *mut BasicMember_GCedWithCallback_1b63 =
-            &raw mut (*BasicPersistent_1e16::op_arrow(&raw const root)).object;
+            &raw mut (*BasicPersistent_1e16::op_arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::kNumStep {
             for _ in 0..ConcurrentMarkingTest::kNumStep {
                 cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandle_ref_Lambda_ref_336_50fb2(
@@ -651,15 +651,15 @@ impl ConcurrentMarkingTest_MarkingMixinObjects_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         ConcurrentMarkingTest::StartConcurrentGC(this as *mut ConcurrentMarkingTest);
-        let mut root = rt::room!(BasicPersistent_GCedHolder_Mixin_1b77);
+        rt::local!(root, BasicPersistent_GCedHolder_Mixin_1b77);
         BasicPersistent_GCedHolder_Mixin_1b77::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_GCedHolder_Mixin(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2369a.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         let mut last_object: *mut BasicMember_Mixin_4b7b =
-            &raw mut (*BasicPersistent_GCedHolder_Mixin_1b77::op_arrow(&raw const root)).object;
+            &raw mut (*BasicPersistent_GCedHolder_Mixin_1b77::op_arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::kNumStep {
             for _ in 0..ConcurrentMarkingTest::kNumStep {
                 BasicMember_Mixin_4b7b::op_assign(
@@ -837,18 +837,18 @@ impl ConcurrentMarkingTest_ConcurrentlyTraceableObjectIsTracedConcurrently_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut root = rt::room!(BasicPersistent_9da4);
+        rt::local!(root, BasicPersistent_9da4);
         BasicPersistent_9da4::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_GCedHolder_ConcurrentlyTraceable(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_65652.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         let a_1 =
             MakeGarbageCollected_ConcurrentlyTraceable(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        BasicMember_cfe0::op_assign(&raw mut (*BasicPersistent_9da4::op_arrow(&raw const root)).object, a_1);
+        BasicMember_cfe0::op_assign(&raw mut (*BasicPersistent_9da4::op_arrow(root)).object, a_1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1011,17 +1011,17 @@ impl ConcurrentMarkingTest_NotConcurrentlyTraceableObjectIsNotTracedConcurrently
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut root = rt::room!(BasicPersistent_7b03);
+        rt::local!(root, BasicPersistent_7b03);
         BasicPersistent_7b03::ctor(
-            &raw mut root,
+            root,
             MakeGarbageCollected_957a(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_738d3.p() }),
         );
-        let _root = rt::guard(&raw mut root);
+        let _root = rt::guard(root);
         let a_1 = MakeGarbageCollected_NotConcurrentlyTraceable(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base,
         ));
-        BasicMember_992f::op_assign(&raw mut (*BasicPersistent_7b03::op_arrow(&raw const root)).object, a_1);
+        BasicMember_992f::op_assign(&raw mut (*BasicPersistent_7b03::op_arrow(root)).object, a_1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1336,20 +1336,20 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
                 ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test_TestBody_kTimeout,
             );
         }
-        let mut holder = rt::room!(BasicPersistent_WeakTableHolder_6fd6);
+        rt::local!(holder, BasicPersistent_WeakTableHolder_6fd6);
         BasicPersistent_WeakTableHolder_6fd6::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_WeakTableHolder_8ce2(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6da83.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut stack_table = WeakTable::new();
-        let mut testing_heap = rt::room!(StandaloneTestingHeap);
-        StandaloneTestingHeap::ctor(&raw mut testing_heap, TestWithHeap::GetHeapHandle(&raw const (*this).base.base));
-        StandaloneTestingHeap::StartGarbageCollection(&raw mut testing_heap);
+        rt::local!(testing_heap, StandaloneTestingHeap);
+        StandaloneTestingHeap::ctor(testing_heap, TestWithHeap::GetHeapHandle(&raw const (*this).base.base));
+        StandaloneTestingHeap::StartGarbageCollection(testing_heap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SynchronizationPointSupport::WaitUntilBlocked(
@@ -1391,10 +1391,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
                 return;
             }
         }
-        WeakTable::Swap(
-            &raw mut (*BasicPersistent_WeakTableHolder_6fd6::op_arrow(&raw const holder)).table,
-            &raw mut stack_table,
-        );
+        WeakTable::Swap(&raw mut (*BasicPersistent_WeakTableHolder_6fd6::op_arrow(holder)).table, &raw mut stack_table);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SynchronizationPointSupport::Resume(
@@ -1435,7 +1432,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
                 return;
             }
         }
-        StandaloneTestingHeap::FinalizeGarbageCollection(&raw mut testing_heap, embedder_stack_state::kNoHeapPointers);
+        StandaloneTestingHeap::FinalizeGarbageCollection(testing_heap, embedder_stack_state::kNoHeapPointers);
         TestWithHeap::ConservativeGC(&raw mut (*this).base.base);
     }
 }
@@ -1566,21 +1563,20 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             });
             join(t_2.live());
         }
-        let mut holder = rt::room!(BasicPersistent_WeakTableHolder_6fd6);
+        rt::local!(holder, BasicPersistent_WeakTableHolder_6fd6);
         BasicPersistent_WeakTableHolder_6fd6::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_WeakTableHolder_8ce2(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_caca7.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
-        let it =
-            WeakTable::begin(&raw const (*BasicPersistent_WeakTableHolder_6fd6::op_arrow(&raw const holder)).table);
-        let mut testing_heap = rt::room!(StandaloneTestingHeap);
-        StandaloneTestingHeap::ctor(&raw mut testing_heap, TestWithHeap::GetHeapHandle(&raw const (*this).base.base));
-        StandaloneTestingHeap::StartGarbageCollection(&raw mut testing_heap);
+        let _holder = rt::guard(holder);
+        let it = WeakTable::begin(&raw const (*BasicPersistent_WeakTableHolder_6fd6::op_arrow(holder)).table);
+        rt::local!(testing_heap, StandaloneTestingHeap);
+        StandaloneTestingHeap::ctor(testing_heap, TestWithHeap::GetHeapHandle(&raw const (*this).base.base));
+        StandaloneTestingHeap::StartGarbageCollection(testing_heap);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SynchronizationPointSupport::WaitUntilBlocked(
@@ -1625,19 +1621,16 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
         // This helper thread is only used for determining the order of execution
         // between the main thread and the concurrent marker, so that we can reliably
         // hit the race.
-        let mut helper = rt::room!(thread);
+        rt::local!(helper, thread);
         thread::__Cr_ctor_Lambda_0_Lambda_ref_218_f9ffe(
-            &raw mut helper,
+            helper,
             &mut ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_TestBody_Lambda_351 {
                 sync_points,
             },
         );
-        let _helper = rt::guard(&raw mut helper);
-        StandaloneTestingHeap::FinalizeGarbageCollection(
-            &raw mut testing_heap,
-            embedder_stack_state::kMayContainHeapPointers,
-        );
-        join(&raw mut helper);
+        let _helper = rt::guard(helper);
+        StandaloneTestingHeap::FinalizeGarbageCollection(testing_heap, embedder_stack_state::kMayContainHeapPointers);
+        join(helper);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_mutrtcvoid_GCed_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_GCed_ptr_ref_1477_ce521(

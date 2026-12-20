@@ -17,7 +17,7 @@ use crate::src::objects::tagged_field::{
     TaggedMember_JSReceiver, TaggedMember_Object, TaggedMember_Union_JSReceiver_Undefined,
     TaggedMember_Union_Smi_PromiseReaction,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl PromiseReactionJobTask {
     #[inline]

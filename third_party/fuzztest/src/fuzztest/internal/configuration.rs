@@ -57,15 +57,15 @@ pub unsafe fn AbslParseFlag(text: string_view, mode: *mut TimeBudgetType, error:
 
 pub unsafe fn ParseTimeBudgetType(ret: *mut StatusOr_TimeBudgetType, text: string_view) {
     let mut mode: TimeBudgetType = 0;
-    let mut error = rt::room!(string);
-    string::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    if !AbslParseFlag(text, &raw mut mode, &raw mut error) {
+    rt::local!(error, string);
+    string::ctor(error);
+    let _error = rt::guard(error);
+    if !AbslParseFlag(text, &raw mut mode, error) {
         {
             rt::temp!(t_1, Status);
             InvalidArgumentError(
                 t_1.p(),
-                string::to_string_view(&raw const error),
+                string::to_string_view(error),
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     52,
@@ -88,7 +88,7 @@ pub unsafe fn AbslUnparseFlag(ret: *mut string, mode: TimeBudgetType) {
             string::ctor_0(ret, c"total".as_ptr(), rt::zeroed!(allocator_i8));
         }
         _ => {
-            rt::large!(t_1, AlphaNum);
+            rt::local!(t_1, AlphaNum);
             AlphaNum::ctor_TimeBudgetType(t_1, mode);
             StrCat(ret, t_1);
         }
@@ -361,19 +361,19 @@ pub unsafe fn ConsumeString(ret: *mut StatusOr_string, buffer: *mut string_view)
         }
         return;
     }
-    let mut str_ = rt::room!(string);
+    rt::local!(str_, string);
     string::ctor_i8_ptr(
-        &raw mut str_,
+        str_,
         (*buffer).__Cr_data_const_6cc5d(),
         *OperatorBase_usize::op_deref(&raw mut size as *mut OperatorBase_usize),
         rt::zeroed!(allocator_i8),
     );
-    let _str = rt::guard(&raw mut str_);
+    let _str = rt::guard(str_);
     string_view::__Cr_remove_prefix_usize_12681(
         buffer,
         *OperatorBase_usize::op_deref(&raw mut size as *mut OperatorBase_usize),
     );
-    StatusOr_string::ctor_string_0(ret, &raw mut str_);
+    StatusOr_string::ctor_string_0(ret, str_);
 }
 
 pub unsafe fn ConsumeOptionalString(ret: *mut StatusOr_optional_string, buffer: *mut string_view) {
@@ -436,20 +436,20 @@ pub unsafe fn ConsumeVectorOfStrings(ret: *mut StatusOr_vector_string, buffer: *
     let mut i: usize = 0;
     while i < *OperatorBase_usize::op_deref(&raw mut size as *mut OperatorBase_usize) {
         {
-            let mut str_ = rt::room!(StatusOr_string);
-            ConsumeString(&raw mut str_, buffer);
-            let _str = rt::guard(&raw mut str_);
-            if !StatusOr_string::ok(&raw const str_) {
+            rt::local!(str_, StatusOr_string);
+            ConsumeString(str_, buffer);
+            let _str = rt::guard(str_);
+            if !StatusOr_string::ok(str_) {
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_string::status(t_3.p(), &raw mut str_);
+                    StatusOr_string::status(t_3.p(), str_);
                     StatusOr_vector_string::ctor_Status_0(ret, t_3.live());
                 }
                 return;
             }
             vector_string::__Cr_push_back_string_ref_206d1(
                 &raw mut vec,
-                OperatorBase_string::internal_statusor_op_deref_d4927(&raw mut str_ as *mut OperatorBase_string),
+                OperatorBase_string::internal_statusor_op_deref_d4927(str_ as *mut OperatorBase_string),
             );
         }
         i = i.wrapping_add(1);
@@ -458,9 +458,9 @@ pub unsafe fn ConsumeVectorOfStrings(ret: *mut StatusOr_vector_string, buffer: *
 }
 
 pub unsafe fn ParseDuration(ret: *mut StatusOr_Duration, duration: string_view) {
-    let mut result = rt::room!(Duration);
-    Duration::ctor(&raw mut result);
-    if !crate::imports::ParseDuration(duration, &raw mut result) {
+    rt::local!(result, Duration);
+    Duration::ctor(result);
+    if !crate::imports::ParseDuration(duration, result) {
         {
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
@@ -492,23 +492,23 @@ pub unsafe fn ParseDuration(ret: *mut StatusOr_Duration, duration: string_view) 
         }
         return;
     }
-    StatusOr_Duration::ctor_Duration_0(ret, result);
+    StatusOr_Duration::ctor_Duration_0(ret, *result);
 }
 
 impl Configuration {
     pub unsafe fn Serialize(ret: *mut string, this: *const Self) {
-        let mut subprocess_cleanup_timeout_str = rt::room!(string);
-        FormatDuration(&raw mut subprocess_cleanup_timeout_str, (*this).subprocess_cleanup_timeout);
-        let _subprocess_cleanup_timeout_str = rt::guard(&raw mut subprocess_cleanup_timeout_str);
-        let mut time_limit_per_input_str = rt::room!(string);
-        FormatDuration(&raw mut time_limit_per_input_str, (*this).time_limit_per_input);
-        let _time_limit_per_input_str = rt::guard(&raw mut time_limit_per_input_str);
-        let mut time_limit_str = rt::room!(string);
-        FormatDuration(&raw mut time_limit_str, (*this).time_limit);
-        let _time_limit_str = rt::guard(&raw mut time_limit_str);
-        let mut time_budget_type_str = rt::room!(string);
-        AbslUnparseFlag(&raw mut time_budget_type_str, (*this).time_budget_type);
-        let _time_budget_type_str = rt::guard(&raw mut time_budget_type_str);
+        rt::local!(subprocess_cleanup_timeout_str, string);
+        FormatDuration(subprocess_cleanup_timeout_str, (*this).subprocess_cleanup_timeout);
+        let _subprocess_cleanup_timeout_str = rt::guard(subprocess_cleanup_timeout_str);
+        rt::local!(time_limit_per_input_str, string);
+        FormatDuration(time_limit_per_input_str, (*this).time_limit_per_input);
+        let _time_limit_per_input_str = rt::guard(time_limit_per_input_str);
+        rt::local!(time_limit_str, string);
+        FormatDuration(time_limit_str, (*this).time_limit);
+        let _time_limit_str = rt::guard(time_limit_str);
+        rt::local!(time_budget_type_str, string);
+        AbslUnparseFlag(time_budget_type_str, (*this).time_budget_type);
+        let _time_budget_type_str = rt::guard(time_budget_type_str);
         string::ctor(ret);
         let _out = rt::guard(ret);
         string::resize(
@@ -527,12 +527,12 @@ impl Configuration {
                 .wrapping_add(SpaceFor_bool(&raw const (*this).replay_in_single_process))
                 .wrapping_add(SpaceFor_optional_string(&raw const (*this).execution_id))
                 .wrapping_add(SpaceFor_bool(&raw const (*this).print_subprocess_log))
-                .wrapping_add(SpaceFor_string(&raw const subprocess_cleanup_timeout_str))
+                .wrapping_add(SpaceFor_string(subprocess_cleanup_timeout_str))
                 .wrapping_add(SpaceFor_usize(&raw const (*this).stack_limit))
                 .wrapping_add(SpaceFor_usize(&raw const (*this).rss_limit))
-                .wrapping_add(SpaceFor_string(&raw const time_limit_per_input_str))
-                .wrapping_add(SpaceFor_string(&raw const time_limit_str))
-                .wrapping_add(SpaceFor_string(&raw const time_budget_type_str))
+                .wrapping_add(SpaceFor_string(time_limit_per_input_str))
+                .wrapping_add(SpaceFor_string(time_limit_str))
+                .wrapping_add(SpaceFor_string(time_budget_type_str))
                 .wrapping_add(SpaceFor_usize(&raw const (*this).jobs))
                 .wrapping_add(SpaceFor_optional_string(&raw const (*this).centipede_command))
                 .wrapping_add(SpaceFor_optional_string(&raw const (*this).crashing_input_to_reproduce))
@@ -554,12 +554,12 @@ impl Configuration {
         offset = WriteIntegral_bool_void(ret, offset, (*this).replay_in_single_process);
         offset = WriteOptionalString(ret, offset, &raw const (*this).execution_id);
         offset = WriteIntegral_bool_void(ret, offset, (*this).print_subprocess_log);
-        offset = WriteString(ret, offset, string::to_string_view(&raw const subprocess_cleanup_timeout_str));
+        offset = WriteString(ret, offset, string::to_string_view(subprocess_cleanup_timeout_str));
         offset = WriteIntegral_usize_void(ret, offset, (*this).stack_limit);
         offset = WriteIntegral_usize_void(ret, offset, (*this).rss_limit);
-        offset = WriteString(ret, offset, string::to_string_view(&raw const time_limit_per_input_str));
-        offset = WriteString(ret, offset, string::to_string_view(&raw const time_limit_str));
-        offset = WriteString(ret, offset, string::to_string_view(&raw const time_budget_type_str));
+        offset = WriteString(ret, offset, string::to_string_view(time_limit_per_input_str));
+        offset = WriteString(ret, offset, string::to_string_view(time_limit_str));
+        offset = WriteString(ret, offset, string::to_string_view(time_budget_type_str));
         offset = WriteIntegral_usize_void(ret, offset, (*this).jobs);
         offset = WriteOptionalString(ret, offset, &raw const (*this).centipede_command);
         offset = WriteOptionalString(ret, offset, &raw const (*this).crashing_input_to_reproduce);
@@ -599,68 +599,68 @@ pub struct Configuration_Deserialize_Lambda {
 impl Configuration_Deserialize_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut StatusOr_Configuration, this: *mut Self) {
-        let mut corpus_database = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut corpus_database, &raw mut (*this).serialized);
-        let _corpus_database = rt::guard(&raw mut corpus_database);
-        if !StatusOr_string::ok(&raw const corpus_database) {
+        rt::local!(corpus_database, StatusOr_string);
+        ConsumeString(corpus_database, &raw mut (*this).serialized);
+        let _corpus_database = rt::guard(corpus_database);
+        if !StatusOr_string::ok(corpus_database) {
             {
                 rt::temp!(t_1, Status);
-                StatusOr_string::status(t_1.p(), &raw mut corpus_database);
+                StatusOr_string::status(t_1.p(), corpus_database);
                 StatusOr_Configuration::ctor_Status_0(ret, t_1.live());
             }
             return;
         }
-        let mut stats_root = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut stats_root, &raw mut (*this).serialized);
-        let _stats_root = rt::guard(&raw mut stats_root);
-        if !StatusOr_string::ok(&raw const stats_root) {
+        rt::local!(stats_root, StatusOr_string);
+        ConsumeString(stats_root, &raw mut (*this).serialized);
+        let _stats_root = rt::guard(stats_root);
+        if !StatusOr_string::ok(stats_root) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_string::status(t_2.p(), &raw mut stats_root);
+                StatusOr_string::status(t_2.p(), stats_root);
                 StatusOr_Configuration::ctor_Status_0(ret, t_2.live());
             }
             return;
         }
-        let mut workdir_root = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut workdir_root, &raw mut (*this).serialized);
-        let _workdir_root = rt::guard(&raw mut workdir_root);
-        if !StatusOr_string::ok(&raw const workdir_root) {
+        rt::local!(workdir_root, StatusOr_string);
+        ConsumeString(workdir_root, &raw mut (*this).serialized);
+        let _workdir_root = rt::guard(workdir_root);
+        if !StatusOr_string::ok(workdir_root) {
             {
                 rt::temp!(t_3, Status);
-                StatusOr_string::status(t_3.p(), &raw mut workdir_root);
+                StatusOr_string::status(t_3.p(), workdir_root);
                 StatusOr_Configuration::ctor_Status_0(ret, t_3.live());
             }
             return;
         }
-        let mut binary_identifier = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut binary_identifier, &raw mut (*this).serialized);
-        let _binary_identifier = rt::guard(&raw mut binary_identifier);
-        if !StatusOr_string::ok(&raw const binary_identifier) {
+        rt::local!(binary_identifier, StatusOr_string);
+        ConsumeString(binary_identifier, &raw mut (*this).serialized);
+        let _binary_identifier = rt::guard(binary_identifier);
+        if !StatusOr_string::ok(binary_identifier) {
             {
                 rt::temp!(t_4, Status);
-                StatusOr_string::status(t_4.p(), &raw mut binary_identifier);
+                StatusOr_string::status(t_4.p(), binary_identifier);
                 StatusOr_Configuration::ctor_Status_0(ret, t_4.live());
             }
             return;
         }
-        let mut fuzz_tests = rt::room!(StatusOr_vector_string);
-        ConsumeVectorOfStrings(&raw mut fuzz_tests, &raw mut (*this).serialized);
-        let _fuzz_tests = rt::guard(&raw mut fuzz_tests);
-        if !StatusOr_vector_string::ok(&raw const fuzz_tests) {
+        rt::local!(fuzz_tests, StatusOr_vector_string);
+        ConsumeVectorOfStrings(fuzz_tests, &raw mut (*this).serialized);
+        let _fuzz_tests = rt::guard(fuzz_tests);
+        if !StatusOr_vector_string::ok(fuzz_tests) {
             {
                 rt::temp!(t_5, Status);
-                StatusOr_vector_string::status(t_5.p(), &raw mut fuzz_tests);
+                StatusOr_vector_string::status(t_5.p(), fuzz_tests);
                 StatusOr_Configuration::ctor_Status_0(ret, t_5.live());
             }
             return;
         }
-        let mut fuzz_tests_in_current_shard = rt::room!(StatusOr_vector_string);
-        ConsumeVectorOfStrings(&raw mut fuzz_tests_in_current_shard, &raw mut (*this).serialized);
-        let _fuzz_tests_in_current_shard = rt::guard(&raw mut fuzz_tests_in_current_shard);
-        if !StatusOr_vector_string::ok(&raw const fuzz_tests_in_current_shard) {
+        rt::local!(fuzz_tests_in_current_shard, StatusOr_vector_string);
+        ConsumeVectorOfStrings(fuzz_tests_in_current_shard, &raw mut (*this).serialized);
+        let _fuzz_tests_in_current_shard = rt::guard(fuzz_tests_in_current_shard);
+        if !StatusOr_vector_string::ok(fuzz_tests_in_current_shard) {
             {
                 rt::temp!(t_6, Status);
-                StatusOr_vector_string::status(t_6.p(), &raw mut fuzz_tests_in_current_shard);
+                StatusOr_vector_string::status(t_6.p(), fuzz_tests_in_current_shard);
                 StatusOr_Configuration::ctor_Status_0(ret, t_6.live());
             }
             return;
@@ -731,13 +731,13 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut execution_id = rt::room!(StatusOr_optional_string);
-        ConsumeOptionalString(&raw mut execution_id, &raw mut (*this).serialized);
-        let _execution_id = rt::guard(&raw mut execution_id);
-        if !StatusOr_optional_string::ok(&raw const execution_id) {
+        rt::local!(execution_id, StatusOr_optional_string);
+        ConsumeOptionalString(execution_id, &raw mut (*this).serialized);
+        let _execution_id = rt::guard(execution_id);
+        if !StatusOr_optional_string::ok(execution_id) {
             {
                 rt::temp!(t_13, Status);
-                StatusOr_optional_string::status(t_13.p(), &raw mut execution_id);
+                StatusOr_optional_string::status(t_13.p(), execution_id);
                 StatusOr_Configuration::ctor_Status_0(ret, t_13.live());
             }
             return;
@@ -753,13 +753,13 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut subprocess_cleanup_timeout_str = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut subprocess_cleanup_timeout_str, &raw mut (*this).serialized);
-        let _subprocess_cleanup_timeout_str = rt::guard(&raw mut subprocess_cleanup_timeout_str);
-        if !StatusOr_string::ok(&raw const subprocess_cleanup_timeout_str) {
+        rt::local!(subprocess_cleanup_timeout_str, StatusOr_string);
+        ConsumeString(subprocess_cleanup_timeout_str, &raw mut (*this).serialized);
+        let _subprocess_cleanup_timeout_str = rt::guard(subprocess_cleanup_timeout_str);
+        if !StatusOr_string::ok(subprocess_cleanup_timeout_str) {
             {
                 rt::temp!(t_15, Status);
-                StatusOr_string::status(t_15.p(), &raw mut subprocess_cleanup_timeout_str);
+                StatusOr_string::status(t_15.p(), subprocess_cleanup_timeout_str);
                 StatusOr_Configuration::ctor_Status_0(ret, t_15.live());
             }
             return;
@@ -786,35 +786,35 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut time_limit_per_input_str = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut time_limit_per_input_str, &raw mut (*this).serialized);
-        let _time_limit_per_input_str = rt::guard(&raw mut time_limit_per_input_str);
-        if !StatusOr_string::ok(&raw const time_limit_per_input_str) {
+        rt::local!(time_limit_per_input_str, StatusOr_string);
+        ConsumeString(time_limit_per_input_str, &raw mut (*this).serialized);
+        let _time_limit_per_input_str = rt::guard(time_limit_per_input_str);
+        if !StatusOr_string::ok(time_limit_per_input_str) {
             {
                 rt::temp!(t_18, Status);
-                StatusOr_string::status(t_18.p(), &raw mut time_limit_per_input_str);
+                StatusOr_string::status(t_18.p(), time_limit_per_input_str);
                 StatusOr_Configuration::ctor_Status_0(ret, t_18.live());
             }
             return;
         }
-        let mut time_limit_str = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut time_limit_str, &raw mut (*this).serialized);
-        let _time_limit_str = rt::guard(&raw mut time_limit_str);
-        if !StatusOr_string::ok(&raw const time_limit_str) {
+        rt::local!(time_limit_str, StatusOr_string);
+        ConsumeString(time_limit_str, &raw mut (*this).serialized);
+        let _time_limit_str = rt::guard(time_limit_str);
+        if !StatusOr_string::ok(time_limit_str) {
             {
                 rt::temp!(t_19, Status);
-                StatusOr_string::status(t_19.p(), &raw mut time_limit_str);
+                StatusOr_string::status(t_19.p(), time_limit_str);
                 StatusOr_Configuration::ctor_Status_0(ret, t_19.live());
             }
             return;
         }
-        let mut time_budget_type_str = rt::room!(StatusOr_string);
-        ConsumeString(&raw mut time_budget_type_str, &raw mut (*this).serialized);
-        let _time_budget_type_str = rt::guard(&raw mut time_budget_type_str);
-        if !StatusOr_string::ok(&raw const time_budget_type_str) {
+        rt::local!(time_budget_type_str, StatusOr_string);
+        ConsumeString(time_budget_type_str, &raw mut (*this).serialized);
+        let _time_budget_type_str = rt::guard(time_budget_type_str);
+        if !StatusOr_string::ok(time_budget_type_str) {
             {
                 rt::temp!(t_20, Status);
-                StatusOr_string::status(t_20.p(), &raw mut time_budget_type_str);
+                StatusOr_string::status(t_20.p(), time_budget_type_str);
                 StatusOr_Configuration::ctor_Status_0(ret, t_20.live());
             }
             return;
@@ -830,24 +830,24 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut centipede_command = rt::room!(StatusOr_optional_string);
-        ConsumeOptionalString(&raw mut centipede_command, &raw mut (*this).serialized);
-        let _centipede_command = rt::guard(&raw mut centipede_command);
-        if !StatusOr_optional_string::ok(&raw const centipede_command) {
+        rt::local!(centipede_command, StatusOr_optional_string);
+        ConsumeOptionalString(centipede_command, &raw mut (*this).serialized);
+        let _centipede_command = rt::guard(centipede_command);
+        if !StatusOr_optional_string::ok(centipede_command) {
             {
                 rt::temp!(t_22, Status);
-                StatusOr_optional_string::status(t_22.p(), &raw mut centipede_command);
+                StatusOr_optional_string::status(t_22.p(), centipede_command);
                 StatusOr_Configuration::ctor_Status_0(ret, t_22.live());
             }
             return;
         }
-        let mut crashing_input_to_reproduce = rt::room!(StatusOr_optional_string);
-        ConsumeOptionalString(&raw mut crashing_input_to_reproduce, &raw mut (*this).serialized);
-        let _crashing_input_to_reproduce = rt::guard(&raw mut crashing_input_to_reproduce);
-        if !StatusOr_optional_string::ok(&raw const crashing_input_to_reproduce) {
+        rt::local!(crashing_input_to_reproduce, StatusOr_optional_string);
+        ConsumeOptionalString(crashing_input_to_reproduce, &raw mut (*this).serialized);
+        let _crashing_input_to_reproduce = rt::guard(crashing_input_to_reproduce);
+        if !StatusOr_optional_string::ok(crashing_input_to_reproduce) {
             {
                 rt::temp!(t_23, Status);
-                StatusOr_optional_string::status(t_23.p(), &raw mut crashing_input_to_reproduce);
+                StatusOr_optional_string::status(t_23.p(), crashing_input_to_reproduce);
                 StatusOr_Configuration::ctor_Status_0(ret, t_23.live());
             }
             return;
@@ -863,13 +863,13 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut reproduction_command_template = rt::room!(StatusOr_optional_string);
-        ConsumeOptionalString(&raw mut reproduction_command_template, &raw mut (*this).serialized);
-        let _reproduction_command_template = rt::guard(&raw mut reproduction_command_template);
-        if !StatusOr_optional_string::ok(&raw const reproduction_command_template) {
+        rt::local!(reproduction_command_template, StatusOr_optional_string);
+        ConsumeOptionalString(reproduction_command_template, &raw mut (*this).serialized);
+        let _reproduction_command_template = rt::guard(reproduction_command_template);
+        if !StatusOr_optional_string::ok(reproduction_command_template) {
             {
                 rt::temp!(t_25, Status);
-                StatusOr_optional_string::status(t_25.p(), &raw mut reproduction_command_template);
+                StatusOr_optional_string::status(t_25.p(), reproduction_command_template);
                 StatusOr_Configuration::ctor_Status_0(ret, t_25.live());
             }
             return;
@@ -893,103 +893,97 @@ impl Configuration_Deserialize_Lambda {
             }
             return;
         }
-        let mut subprocess_cleanup_timeout = rt::room!(StatusOr_Duration);
+        rt::local!(subprocess_cleanup_timeout, StatusOr_Duration);
         ParseDuration(
-            &raw mut subprocess_cleanup_timeout,
+            subprocess_cleanup_timeout,
             string::to_string_view(OperatorBase_string::internal_statusor_op_deref_5b75a(
-                &raw mut subprocess_cleanup_timeout_str as *mut OperatorBase_string,
+                subprocess_cleanup_timeout_str as *mut OperatorBase_string,
             )),
         );
-        let _subprocess_cleanup_timeout = rt::guard(&raw mut subprocess_cleanup_timeout);
-        if !StatusOr_Duration::ok(&raw const subprocess_cleanup_timeout) {
+        let _subprocess_cleanup_timeout = rt::guard(subprocess_cleanup_timeout);
+        if !StatusOr_Duration::ok(subprocess_cleanup_timeout) {
             {
                 rt::temp!(t_27, Status);
-                StatusOr_Duration::status(t_27.p(), &raw mut subprocess_cleanup_timeout);
+                StatusOr_Duration::status(t_27.p(), subprocess_cleanup_timeout);
                 StatusOr_Configuration::ctor_Status_0(ret, t_27.live());
             }
             return;
         }
-        let mut time_limit_per_input = rt::room!(StatusOr_Duration);
+        rt::local!(time_limit_per_input, StatusOr_Duration);
         ParseDuration(
-            &raw mut time_limit_per_input,
+            time_limit_per_input,
             string::to_string_view(OperatorBase_string::internal_statusor_op_deref_5b75a(
-                &raw mut time_limit_per_input_str as *mut OperatorBase_string,
+                time_limit_per_input_str as *mut OperatorBase_string,
             )),
         );
-        let _time_limit_per_input = rt::guard(&raw mut time_limit_per_input);
-        if !StatusOr_Duration::ok(&raw const time_limit_per_input) {
+        let _time_limit_per_input = rt::guard(time_limit_per_input);
+        if !StatusOr_Duration::ok(time_limit_per_input) {
             {
                 rt::temp!(t_28, Status);
-                StatusOr_Duration::status(t_28.p(), &raw mut time_limit_per_input);
+                StatusOr_Duration::status(t_28.p(), time_limit_per_input);
                 StatusOr_Configuration::ctor_Status_0(ret, t_28.live());
             }
             return;
         }
-        let mut time_limit = rt::room!(StatusOr_Duration);
+        rt::local!(time_limit, StatusOr_Duration);
         ParseDuration(
-            &raw mut time_limit,
+            time_limit,
             string::to_string_view(OperatorBase_string::internal_statusor_op_deref_5b75a(
-                &raw mut time_limit_str as *mut OperatorBase_string,
+                time_limit_str as *mut OperatorBase_string,
             )),
         );
-        let _time_limit = rt::guard(&raw mut time_limit);
-        if !StatusOr_Duration::ok(&raw const time_limit) {
+        let _time_limit = rt::guard(time_limit);
+        if !StatusOr_Duration::ok(time_limit) {
             {
                 rt::temp!(t_29, Status);
-                StatusOr_Duration::status(t_29.p(), &raw mut time_limit);
+                StatusOr_Duration::status(t_29.p(), time_limit);
                 StatusOr_Configuration::ctor_Status_0(ret, t_29.live());
             }
             return;
         }
-        let mut time_budget_type = rt::room!(StatusOr_TimeBudgetType);
+        rt::local!(time_budget_type, StatusOr_TimeBudgetType);
         ParseTimeBudgetType(
-            &raw mut time_budget_type,
+            time_budget_type,
             string::to_string_view(OperatorBase_string::internal_statusor_op_deref_5b75a(
-                &raw mut time_budget_type_str as *mut OperatorBase_string,
+                time_budget_type_str as *mut OperatorBase_string,
             )),
         );
-        let _time_budget_type = rt::guard(&raw mut time_budget_type);
-        if !StatusOr_TimeBudgetType::ok(&raw const time_budget_type) {
+        let _time_budget_type = rt::guard(time_budget_type);
+        if !StatusOr_TimeBudgetType::ok(time_budget_type) {
             {
                 rt::temp!(t_30, Status);
-                StatusOr_TimeBudgetType::status(t_30.p(), &raw mut time_budget_type);
+                StatusOr_TimeBudgetType::status(t_30.p(), time_budget_type);
                 StatusOr_Configuration::ctor_Status_0(ret, t_30.live());
             }
             return;
         }
         {
-            rt::large_temp!(t_31, Configuration);
+            rt::temp!(t_31, Configuration);
             let v_32 = t_31.p();
             string::__Cr_ctor_string_ref_c350e(
                 &raw mut (*v_32).corpus_database,
-                OperatorBase_string::internal_statusor_op_deref_d4927(
-                    &raw mut corpus_database as *mut OperatorBase_string,
-                ),
+                OperatorBase_string::internal_statusor_op_deref_d4927(corpus_database as *mut OperatorBase_string),
             );
             string::__Cr_ctor_string_ref_c350e(
                 &raw mut (*v_32).stats_root,
-                OperatorBase_string::internal_statusor_op_deref_d4927(&raw mut stats_root as *mut OperatorBase_string),
+                OperatorBase_string::internal_statusor_op_deref_d4927(stats_root as *mut OperatorBase_string),
             );
             string::__Cr_ctor_string_ref_c350e(
                 &raw mut (*v_32).workdir_root,
-                OperatorBase_string::internal_statusor_op_deref_d4927(
-                    &raw mut workdir_root as *mut OperatorBase_string,
-                ),
+                OperatorBase_string::internal_statusor_op_deref_d4927(workdir_root as *mut OperatorBase_string),
             );
             string::__Cr_ctor_string_ref_c350e(
                 &raw mut (*v_32).binary_identifier,
-                OperatorBase_string::internal_statusor_op_deref_d4927(
-                    &raw mut binary_identifier as *mut OperatorBase_string,
-                ),
+                OperatorBase_string::internal_statusor_op_deref_d4927(binary_identifier as *mut OperatorBase_string),
             );
             (*v_32).fuzz_tests = vector_string::__Cr_new_vector_string_ref_d24a5(
                 OperatorBase_vector_string::internal_statusor_op_deref_7c683(
-                    &raw mut fuzz_tests as *mut OperatorBase_vector_string,
+                    fuzz_tests as *mut OperatorBase_vector_string,
                 ),
             );
             (*v_32).fuzz_tests_in_current_shard = vector_string::__Cr_new_vector_string_ref_d24a5(
                 OperatorBase_vector_string::internal_statusor_op_deref_7c683(
-                    &raw mut fuzz_tests_in_current_shard as *mut OperatorBase_vector_string,
+                    fuzz_tests_in_current_shard as *mut OperatorBase_vector_string,
                 ),
             );
             (*v_32).continue_after_crash = *OperatorBase_bool::internal_statusor_op_deref_24ce3(
@@ -1011,29 +1005,29 @@ impl Configuration_Deserialize_Lambda {
             );
             optional_string::__Cr_ctor_optional_string_ref_861b4(
                 &raw mut (*v_32).execution_id,
-                OperatorBase_optional_string::op_deref(&raw mut execution_id as *mut OperatorBase_optional_string),
+                OperatorBase_optional_string::op_deref(execution_id as *mut OperatorBase_optional_string),
             );
             (*v_32).print_subprocess_log = *OperatorBase_bool::internal_statusor_op_deref_24ce3(
                 &raw mut print_subprocess_log as *mut OperatorBase_bool,
             );
             (*v_32).subprocess_cleanup_timeout =
-                *OperatorBase_Duration::op_deref(&raw mut subprocess_cleanup_timeout as *mut OperatorBase_Duration);
+                *OperatorBase_Duration::op_deref(subprocess_cleanup_timeout as *mut OperatorBase_Duration);
             (*v_32).stack_limit = *OperatorBase_usize::op_deref(&raw mut stack_limit as *mut OperatorBase_usize);
             (*v_32).rss_limit = *OperatorBase_usize::op_deref(&raw mut rss_limit as *mut OperatorBase_usize);
             (*v_32).time_limit_per_input =
-                *OperatorBase_Duration::op_deref(&raw mut time_limit_per_input as *mut OperatorBase_Duration);
-            (*v_32).time_limit = *OperatorBase_Duration::op_deref(&raw mut time_limit as *mut OperatorBase_Duration);
+                *OperatorBase_Duration::op_deref(time_limit_per_input as *mut OperatorBase_Duration);
+            (*v_32).time_limit = *OperatorBase_Duration::op_deref(time_limit as *mut OperatorBase_Duration);
             (*v_32).time_budget_type =
-                *OperatorBase_TimeBudgetType::op_deref(&raw mut time_budget_type as *mut OperatorBase_TimeBudgetType);
+                *OperatorBase_TimeBudgetType::op_deref(time_budget_type as *mut OperatorBase_TimeBudgetType);
             (*v_32).jobs = *OperatorBase_usize::op_deref(&raw mut jobs as *mut OperatorBase_usize);
             optional_string::__Cr_ctor_optional_string_ref_861b4(
                 &raw mut (*v_32).centipede_command,
-                OperatorBase_optional_string::op_deref(&raw mut centipede_command as *mut OperatorBase_optional_string),
+                OperatorBase_optional_string::op_deref(centipede_command as *mut OperatorBase_optional_string),
             );
             optional_string::__Cr_ctor_optional_string_ref_861b4(
                 &raw mut (*v_32).crashing_input_to_reproduce,
                 OperatorBase_optional_string::op_deref(
-                    &raw mut crashing_input_to_reproduce as *mut OperatorBase_optional_string,
+                    crashing_input_to_reproduce as *mut OperatorBase_optional_string,
                 ),
             );
             (*v_32).replay_crash_attempts =
@@ -1041,7 +1035,7 @@ impl Configuration_Deserialize_Lambda {
             optional_string::__Cr_ctor_optional_string_ref_861b4(
                 &raw mut (*v_32).reproduction_command_template,
                 OperatorBase_optional_string::op_deref(
-                    &raw mut reproduction_command_template as *mut OperatorBase_optional_string,
+                    reproduction_command_template as *mut OperatorBase_optional_string,
                 ),
             );
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_5058e(

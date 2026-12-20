@@ -979,7 +979,7 @@ impl Zone {
     ) -> *mut CreationObserver {
         let memory = Self::Allocate_CreationObserver(this, size_of::<CreationObserver>());
         {
-            rt::large_temp!(t_2, __Cr_function_fn_addf3);
+            rt::temp!(t_2, __Cr_function_fn_addf3);
             rt::new_at(
                 ZoneObject::op_new(size_of::<CreationObserver>(), memory) as *mut CreationObserver,
                 CreationObserver::new({
@@ -997,7 +997,7 @@ impl Zone {
     ) -> *mut CreationObserver {
         let memory = Self::Allocate_CreationObserver(this, size_of::<CreationObserver>());
         {
-            rt::large_temp!(t_2, __Cr_function_fn_addf3);
+            rt::temp!(t_2, __Cr_function_fn_addf3);
             rt::new_at(
                 ZoneObject::op_new(size_of::<CreationObserver>(), memory) as *mut CreationObserver,
                 CreationObserver::new({
@@ -1162,8 +1162,8 @@ impl Zone {
     ) -> *mut ModificationObserver {
         let memory = Self::Allocate_ModificationObserver(this, size_of::<ModificationObserver>());
         {
-            rt::large_temp!(t_2, __Cr_function_fn_addf3);
-            rt::large_temp!(t_3, __Cr_function_fn_83bf0);
+            rt::temp!(t_2, __Cr_function_fn_addf3);
+            rt::temp!(t_3, __Cr_function_fn_83bf0);
             let p_1 = ZoneObject::op_new(size_of::<ModificationObserver>(), memory) as *mut ModificationObserver;
             __Cr_function_fn_addf3::__Cr_ctor_Lambda_void_Lambda_647_764c0(t_2.p(), *args);
             ModificationObserver::ctor(p_1, t_2.live(), {

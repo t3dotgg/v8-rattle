@@ -173,7 +173,7 @@ use crate::src::wasm::wasm_linkage::kFpReturnRegisters;
 use crate::src::wasm::wasm_module::{TypeFeedbackStorage, WasmModule, declared_function_index};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::wasm::wasm_tier::{ForDebugging, kForDebugging, kNotForDebugging};
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -547,7 +547,7 @@ impl Deoptimizer {
         isolate: *mut Isolate,
     ) -> *mut DeoptimizedFrameInfo {
         rt::check!(StackFrame::is_optimized_js(frame as *const StackFrame), V8_Fatal, c"frame->is_optimized_js()");
-        rt::large!(translated_values, TranslatedState);
+        rt::local!(translated_values, TranslatedState);
         TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
         let _translated_values = rt::guard(translated_values);
         TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
@@ -626,11 +626,11 @@ impl ActivationsFinder {
     #[inline]
     pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
         {
-            let mut it = rt::room!(StackFrameIterator);
-            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(&raw mut it, isolate, top);
-            while !StackFrameIteratorBase::done(&raw const it.base) {
-                if StackFrame::is_optimized_js(StackFrameIterator::frame(&raw const it)) {
-                    let code = StackFrame::GcSafeLookupCode(StackFrameIterator::frame(&raw const it));
+            rt::local!(it, StackFrameIterator);
+            StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(it, isolate, top);
+            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                if StackFrame::is_optimized_js(StackFrameIterator::frame(it)) {
+                    let code = StackFrame::GcSafeLookupCode(StackFrameIterator::frame(it));
                     if CodeKindCanDeoptimize(GcSafeCode::kind(code.op_arrow()))
                         && GcSafeCode::marked_for_deoptimization(code.op_arrow())
                     {
@@ -640,16 +640,15 @@ impl ActivationsFinder {
                             let safepoint = MaglevSafepointTable::FindEntry_Isolate_ptr(
                                 isolate,
                                 code,
-                                StackFrame::pc(StackFrameIterator::frame(&raw const it)),
+                                StackFrame::pc(StackFrameIterator::frame(it)),
                             );
                             trampoline_pc = safepoint.base.trampoline_pc();
                         } else {
-                            let pc = StackFrame::maybe_unauthenticated_pc(StackFrameIterator::frame(&raw const it));
-                            let mut table = rt::room!(SafepointTable);
-                            SafepointTable::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(&raw mut table, isolate, pc, code);
-                            let _table = rt::guard(&raw mut table);
-                            let safepoint: *mut SafepointEntry =
-                                SafepointTable::FindEntry_NoStackSlots(&raw mut table, pc);
+                            let pc = StackFrame::maybe_unauthenticated_pc(StackFrameIterator::frame(it));
+                            rt::local!(table, SafepointTable);
+                            SafepointTable::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(table, isolate, pc, code);
+                            let _table = rt::guard(table);
+                            let safepoint: *mut SafepointEntry = SafepointTable::FindEntry_NoStackSlots(table, pc);
                             trampoline_pc = (*safepoint).base.trampoline_pc();
                         }
                         // TODO(saelo): currently we have to use full pointer comparison as
@@ -659,31 +658,31 @@ impl ActivationsFinder {
                         rt::check!(_cmp, V8_Fatal, c"trampoline_pc >= 0");
                         let new_pc: usize =
                             GcSafeCode::instruction_start(code.op_arrow()).wrapping_add(trampoline_pc as usize);
-                        if StackFrame::InFastCCall(StackFrameIterator::frame(&raw const it)) {
+                        if StackFrame::InFastCCall(StackFrameIterator::frame(it)) {
                             // Fast C calls call directly to C++, so there may not be a return
                             // address on the stack. Instead we patch the code after the call.
                             // For C calls the caller has to pop parameters off the stack. This
                             // has to happen before deoptimization. Therefore we add the offset
                             // here that is needed for popping the arguments.
-                            let pc = *StackFrame::pc_address(StackFrameIterator::frame(&raw const it));
+                            let pc = *StackFrame::pc_address(StackFrameIterator::frame(it));
                             Deoptimizer::PatchToJump(pc, new_pc);
                         } else if FlagValues::cet_compatible.to_bool() {
-                            let pc = *StackFrame::pc_address(StackFrameIterator::frame(&raw const it));
+                            let pc = *StackFrame::pc_address(StackFrameIterator::frame(it));
                             Deoptimizer::PatchToJump(pc, new_pc);
                         } else {
                             // Replace the current pc on the stack with the trampoline.
                             // TODO(v8:10026): avoid replacing a signed pointer.
-                            let pc_addr = StackFrame::pc_address(StackFrameIterator::frame(&raw const it));
+                            let pc_addr = StackFrame::pc_address(StackFrameIterator::frame(it));
                             PointerAuthentication::ReplacePC(
                                 pc_addr,
                                 new_pc,
                                 kSystemPointerSize,
-                                StackFrame::iteration_depth(StackFrameIterator::frame(&raw const it)) as i32,
+                                StackFrame::iteration_depth(StackFrameIterator::frame(it)) as i32,
                             );
                         }
                     }
                 }
-                StackFrameIterator::Advance(&raw mut it);
+                StackFrameIterator::Advance(it);
             }
         }
     }
@@ -705,9 +704,9 @@ impl Deoptimizer {
     }
 
     pub unsafe fn DeoptimizeAll(isolate: *mut Isolate) {
-        let mut timer = rt::room!(TimerEventScope_TimerEventDeoptimizeCode);
-        TimerEventScope_TimerEventDeoptimizeCode::ctor(&raw mut timer, isolate);
-        let _timer = rt::guard(&raw mut timer);
+        rt::local!(timer, TimerEventScope_TimerEventDeoptimizeCode);
+        TimerEventScope_TimerEventDeoptimizeCode::ctor(timer, isolate);
+        let _timer = rt::guard(timer);
         Self::TraceDeoptAll(isolate);
         Isolate::AbortConcurrentOptimization(isolate, blocking_behavior::kBlock);
         // Mark all code, then deoptimize.
@@ -726,9 +725,9 @@ impl Deoptimizer {
     // static
     pub unsafe fn DeoptimizeFunction(function: Tagged_JSFunction, reason: LazyDeoptimizeReason, code: Tagged_Code) {
         let isolate = Isolate::Current();
-        let mut timer = rt::room!(TimerEventScope_TimerEventDeoptimizeCode);
-        TimerEventScope_TimerEventDeoptimizeCode::ctor(&raw mut timer, isolate);
-        let _timer = rt::guard(&raw mut timer);
+        rt::local!(timer, TimerEventScope_TimerEventDeoptimizeCode);
+        TimerEventScope_TimerEventDeoptimizeCode::ctor(timer, isolate);
+        let _timer = rt::guard(timer);
         JSFunction::ResetIfCodeFlushed(
             function.op_arrow(),
             isolate,
@@ -748,9 +747,9 @@ impl Deoptimizer {
         isolate: *mut Isolate,
         function: DirectHandle_SharedFunctionInfo,
     ) {
-        let mut timer = rt::room!(TimerEventScope_TimerEventDeoptimizeCode);
-        TimerEventScope_TimerEventDeoptimizeCode::ctor(&raw mut timer, isolate);
-        let _timer = rt::guard(&raw mut timer);
+        rt::local!(timer, TimerEventScope_TimerEventDeoptimizeCode);
+        TimerEventScope_TimerEventDeoptimizeCode::ctor(timer, isolate);
+        let _timer = rt::guard(timer);
         // Wait for ongoing compilation jobs to complete and finalize them. If we
         // aborted ongoing jobs, we would risk aborting unrelated jobs, and if we're
         // e.g. stepping a lot, this could lead to abort loops.
@@ -1104,19 +1103,16 @@ pub unsafe fn LookupCatchHandler(
     match TranslatedFrame::kind(translated_frame) {
         TranslatedFrame::kUnoptimizedFunction => {
             let bytecode_offset: i32 = TranslatedFrame::bytecode_offset(translated_frame).ToInt();
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_BytecodeArray(
-                &raw mut table,
-                TranslatedFrame::raw_bytecode_array(translated_frame),
-            );
-            let handler_index = HandlerTable::LookupHandlerIndexForRange(&raw const table, bytecode_offset);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_BytecodeArray(table, TranslatedFrame::raw_bytecode_array(translated_frame));
+            let handler_index = HandlerTable::LookupHandlerIndexForRange(table, bytecode_offset);
             if handler_index == HandlerTable::kNoHandlerFound {
                 return handler_index;
             }
             let index = handler_index as u32;
-            *data_out = HandlerTable::GetRangeData(&raw const table, index);
-            HandlerTable::MarkHandlerUsed(&raw mut table, index);
-            return HandlerTable::GetRangeHandler(&raw const table, index);
+            *data_out = HandlerTable::GetRangeData(table, index);
+            HandlerTable::MarkHandlerUsed(table, index);
+            return HandlerTable::GetRangeHandler(table, index);
         }
         TranslatedFrame::kJavaScriptBuiltinContinuationWithCatch => return 0,
         _ => {}
@@ -1166,7 +1162,7 @@ impl Deoptimizer {
         );
         if Self::verbose_tracing_enabled(this) && (*this).deopt_kind_ != deoptimize_kind::kLazy {
             PrintF__IO_FILE_ptr(file, c"            ;;; deoptimize at ".as_ptr(), rt::va!());
-            rt::large!(outstr, OFStream);
+            rt::local!(outstr, OFStream);
             OFStream::ctor(outstr, file);
             let _outstr = rt::guard(outstr);
             SourcePosition::Print(&Self::GetDeoptInfo(this).position, outstr as *mut ostream, (*this).compiled_code_);
@@ -1290,7 +1286,7 @@ pub unsafe fn CompileWithLiftoffAndGetDeoptInfo(
     );
     let for_debugging: ForDebugging =
         if (*v8_flags.p()).wasm_code_coverage.to_bool() { kForDebugging } else { kNotForDebugging };
-    rt::large!(result, WasmCompilationResult);
+    rt::local!(result, WasmCompilationResult);
     ExecuteLiftoffCompilation(
         result,
         &raw mut env,
@@ -1318,9 +1314,9 @@ pub unsafe fn CompileWithLiftoffAndGetDeoptInfo(
     let mut compiled_code = NativeModule::AddCompiledCode(native_module, result);
     let _compiled_code = rt::guard(&raw mut compiled_code);
     compiled_code.for_deopt = true;
-    let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-    WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-    let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+    rt::local!(code_ref_scope, WasmCodeRefScope);
+    WasmCodeRefScope::ctor(code_ref_scope);
+    let _code_ref_scope = rt::guard(code_ref_scope);
     // TODO(mliedtke): This might unoptimize functions because they were inlined
     // into a function that now needs to deopt them while the optimized function
     // might have taken different inlining decisions.
@@ -1380,7 +1376,7 @@ impl Deoptimizer {
             .wrapping_add(parameter_stack_slots.wrapping_mul(kSystemPointerSize) as u32)
             .wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp as u32);
         if Self::verbose_tracing_enabled(this) {
-            rt::large!(outstream, ostringstream);
+            rt::local!(outstream, ostringstream);
             ostringstream::ctor(outstream);
             let _outstream = rt::guard(outstream);
             op_shl_char_traits_i8(
@@ -1845,8 +1841,8 @@ impl Deoptimizer {
             }
         }
         let off_heap_translations = WasmDeoptView::GetTranslationsArray(&raw const deopt_view);
-        let mut state_iterator = rt::room!(DeoptTranslationIterator);
-        DeoptTranslationIterator::ctor(&raw mut state_iterator, off_heap_translations, deopt_entry.translation_index);
+        rt::local!(state_iterator, DeoptTranslationIterator);
+        DeoptTranslationIterator::ctor(state_iterator, off_heap_translations, deopt_entry.translation_index);
         let native_module = WasmCode::native_module(code);
         let parameter_count = checked_cast_u32_CheckOnFailure_usize(FunctionSig::parameter_count(
             (*vector_WasmFunction::op_index_const(
@@ -1855,13 +1851,13 @@ impl Deoptimizer {
             ))
             .sig,
         ));
-        let mut literals = rt::room!(DeoptimizationLiteralProvider);
+        rt::local!(literals, DeoptimizationLiteralProvider);
         {
             rt::temp!(t_2, vector_DeoptimizationLiteral);
             WasmDeoptView::BuildDeoptimizationLiteralArray(t_2.p(), &raw mut deopt_view);
-            DeoptimizationLiteralProvider::ctor(&raw mut literals, t_2.live());
+            DeoptimizationLiteralProvider::ctor(literals, t_2.live());
         }
-        let _literals = rt::guard(&raw mut literals);
+        let _literals = rt::guard(literals);
         let fp_reg = JavaScriptFrame::fp_register();
         (*this).stack_fp_ = FrameDescription::GetRegister((*this).input_, fp_reg.base.code() as u32);
         let fp_address = FrameDescription::GetFramePointerAddress((*this).input_);
@@ -1884,9 +1880,9 @@ impl Deoptimizer {
             (*this).isolate_,
             FrameDescription::GetFramePointerAddress((*this).input_),
             (*this).stack_fp_ as usize,
-            &raw mut state_iterator,
+            state_iterator,
             Tagged_ProtectedFixedArray::new(),
-            &raw const literals,
+            literals,
             FrameDescription::GetRegisterValues((*this).input_),
             trace_file,
             parameter_count,
@@ -2130,22 +2126,22 @@ impl Deoptimizer {
         } else {
             std::ptr::null_mut::<_IO_FILE>()
         };
-        let mut state_iterator = rt::room!(DeoptimizationFrameTranslation_Iterator_);
-        DeoptimizationFrameTranslation_Iterator_::ctor(&raw mut state_iterator, translations, translation_index as i32);
-        let mut literals = rt::room!(DeoptimizationLiteralProvider);
+        rt::local!(state_iterator, DeoptimizationFrameTranslation_Iterator_);
+        DeoptimizationFrameTranslation_Iterator_::ctor(state_iterator, translations, translation_index as i32);
+        rt::local!(literals, DeoptimizationLiteralProvider);
         DeoptimizationLiteralProvider::ctor_Tagged_DeoptimizationLiteralArray(
-            &raw mut literals,
+            literals,
             DeoptimizationData::LiteralArray(input_data.op_arrow()),
         );
-        let _literals = rt::guard(&raw mut literals);
+        let _literals = rt::guard(literals);
         TranslatedState::Init(
             &raw mut (*this).translated_state_,
             (*this).isolate_,
             FrameDescription::GetFramePointerAddress((*this).input_),
             (*this).stack_fp_ as usize,
-            &raw mut state_iterator as *mut DeoptTranslationIterator,
+            state_iterator as *mut DeoptTranslationIterator,
             DeoptimizationData::ProtectedLiteralArray(input_data.op_arrow()),
-            &raw const literals,
+            literals,
             FrameDescription::GetRegisterValues((*this).input_),
             trace_file,
             Code::parameter_count_without_receiver((*this).compiled_code_.op_arrow()) as u32,
@@ -2373,18 +2369,18 @@ impl Deoptimizer {
             SharedFunctionInfo::GetBytecodeArray_Isolate(JSFunction::shared(function.op_arrow()).op_arrow(), isolate),
             isolate,
         );
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, osr_offset.ToInt());
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode_array, osr_offset.ToInt());
+        let _it = rt::guard(it);
         rt::check!(
-            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
             c"it.CurrentBytecodeIsValidOSREntry()"
         );
-        let osr_loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(&raw const it, 1);
-        while !BytecodeArrayIterator::done(&raw const it) {
+        let osr_loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(it, 1);
+        while !BytecodeArrayIterator::done(it) {
             'next: {
-                let current_offset = BytecodeArrayIterator::current_offset(&raw const it);
+                let current_offset = BytecodeArrayIterator::current_offset(it);
                 // If we've reached the deopt exit, it's contained in the current loop
                 // (this is covered by IsInRange below, but this check lets us avoid
                 // useless iteration).
@@ -2392,20 +2388,20 @@ impl Deoptimizer {
                     return true;
                 }
                 // We're only interested in loop ranges.
-                if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kJumpLoop {
+                if BytecodeArrayIterator::current_bytecode(it) != bytecode::kJumpLoop {
                     break 'next;
                 }
                 // Is the deopt exit contained in the current loop?
                 if IsInRange_i32_i32(
                     deopt_exit_offset.ToInt(),
-                    BytecodeArrayIterator::GetJumpTargetOffset(&raw const it),
+                    BytecodeArrayIterator::GetJumpTargetOffset(it),
                     current_offset,
                 ) {
                     return true;
                 }
                 // We've reached nesting level 0, i.e. the current JumpLoop concludes a
                 // top-level loop.
-                let loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(&raw const it, 1);
+                let loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(it, 1);
                 if loop_nesting_level == 0 {
                     return false;
                 }
@@ -2414,7 +2410,7 @@ impl Deoptimizer {
                     return false;
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut it);
+            BytecodeArrayIterator::Advance(it);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -2431,42 +2427,42 @@ impl Deoptimizer {
             SharedFunctionInfo::GetBytecodeArray_Isolate(JSFunction::shared(function.op_arrow()).op_arrow(), isolate),
             isolate,
         );
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, osr_offset.ToInt());
-        let _it = rt::guard(&raw mut it);
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode_array, osr_offset.ToInt());
+        let _it = rt::guard(it);
         rt::check!(
-            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+            BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
             c"it.CurrentBytecodeIsValidOSREntry()"
         );
         let mut loop_found: bool = false;
-        'outer: while !BytecodeArrayIterator::done(&raw const it) {
+        'outer: while !BytecodeArrayIterator::done(it) {
             'next: {
                 // We're only interested in loop ranges.
-                if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kJumpLoop {
+                if BytecodeArrayIterator::current_bytecode(it) != bytecode::kJumpLoop {
                     break 'next;
                 }
                 let mut maybe_code = FeedbackVector::GetOptimizedOsrCode(
                     JSFunction::feedback_vector(function.op_arrow()).op_arrow(),
                     isolate,
                     Handle_BytecodeArray::new(),
-                    BytecodeArrayIterator::GetSlotOperand(&raw const it, 2),
+                    BytecodeArrayIterator::GetSlotOperand(it, 2),
                 );
                 if maybe_code.base.base.base.base.base.has_value()
                     && Code::kind((*optional_Tagged_Code::op_deref(&raw mut maybe_code)).op_arrow())
                         == outer_loop_code_kind
                 {
-                    *outer_loop_osr_offset = BytecodeOffset::new(BytecodeArrayIterator::current_offset(&raw const it));
+                    *outer_loop_osr_offset = BytecodeOffset::new(BytecodeArrayIterator::current_offset(it));
                     loop_found = true;
                 }
-                let loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(&raw const it, 1);
+                let loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(it, 1);
                 if loop_nesting_level == 0 {
                     // We've reached nesting level 0, i.e. the current JumpLoop concludes a
                     // top-level loop.
                     break 'outer;
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut it);
+            BytecodeArrayIterator::Advance(it);
         }
         loop_found
     }
@@ -3581,7 +3577,7 @@ impl Deoptimizer {
         let allocatable_register_count = RegisterConfiguration::num_allocatable_general_registers(config);
         for i in 0..allocatable_register_count {
             let code = RegisterConfiguration::GetAllocatableGeneralCode(config, i);
-            rt::large!(str_, array_i8_128);
+            rt::local!(str_, array_i8_128);
             if Self::verbose_tracing_enabled(this) {
                 if BuiltinContinuationModeIsJavaScript(mode)
                     && code == kJavaScriptCallArgCountRegister.base.code() as i32
@@ -3759,7 +3755,7 @@ impl Deoptimizer {
         if Self::verbose_tracing_enabled(this) && feedback_updated {
             let file = CodeTracer_Scope::file(Self::trace_scope(this));
             PrintF__IO_FILE_ptr(file, c"Feedback updated from deoptimization at ".as_ptr(), rt::va!());
-            rt::large!(outstr, OFStream);
+            rt::local!(outstr, OFStream);
             OFStream::ctor(outstr, file);
             let _outstr = rt::guard(outstr);
             SourcePosition::Print(
@@ -3845,14 +3841,14 @@ impl Deoptimizer {
             // With slow asserts we can check this exactly, by looking up the safepoint.
             if FlagValues::enable_slow_asserts.to_bool() {
                 let deopt_call_pc = GetDeoptCallPCFromReturnPC((*this).from_, (*this).compiled_code_);
-                let mut table = rt::room!(MaglevSafepointTable);
+                rt::local!(table, MaglevSafepointTable);
                 MaglevSafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(
-                    &raw mut table,
+                    table,
                     (*this).isolate_,
                     deopt_call_pc,
                     (*this).compiled_code_,
                 );
-                let safepoint = MaglevSafepointTable::FindEntry(&raw const table, deopt_call_pc);
+                let safepoint = MaglevSafepointTable::FindEntry(table, deopt_call_pc);
                 let extra_spills = MaglevSafepointEntry::num_extra_spill_slots(&raw const safepoint) as u32;
                 let _cmp = CmpEQImpl_u32_u32(
                     fixed_size_above_fp
@@ -3896,28 +3892,29 @@ impl Deoptimizer {
             | RelocInfo::ModeMask(RelocInfo::DEOPT_SCRIPT_OFFSET)
             | RelocInfo::ModeMask(RelocInfo::DEOPT_INLINING_ID)
             | RelocInfo::ModeMask(RelocInfo::DEOPT_NODE_ID);
-        let mut it = rt::room!(RelocIterator);
-        RelocIterator::ctor_Tagged_Code(&raw mut it, code, mask);
-        while !RelocIteratorBase_RelocInfo::done(&raw const it.base)
-            && RelocInfo::pc(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)) < pc
+        rt::local!(it, RelocIterator);
+        RelocIterator::ctor_Tagged_Code(it, code, mask);
+        while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo)
+            && RelocInfo::pc(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo)) < pc
         {
-            RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+            RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
         }
-        while !RelocIteratorBase_RelocInfo::done(&raw const it.base)
-            && RelocInfo::pc(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)) == pc
+        while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo)
+            && RelocInfo::pc(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo)) == pc
         {
-            let info = RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base);
+            let info = RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo);
             if RelocInfo::rmode(info) == RelocInfo::DEOPT_SCRIPT_OFFSET {
                 let script_offset = RelocInfo::data(info) as i32;
-                RelocIteratorBase_RelocInfo::next(&raw mut it.base);
-                let inlining_id = RelocInfo::data(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)) as i32;
+                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+                let inlining_id =
+                    RelocInfo::data(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo)) as i32;
                 position = SourcePosition::new(script_offset, inlining_id);
             } else if RelocInfo::rmode(info) == RelocInfo::DEOPT_ID {
                 deopt_id = RelocInfo::data(info) as i32;
             } else if RelocInfo::rmode(info) == RelocInfo::DEOPT_REASON {
                 reason = RelocInfo::data(info) as DeoptimizeReason;
             }
-            RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+            RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
         }
         {
             let mut v_1 = rt::room!(Deoptimizer_DeoptInfo);

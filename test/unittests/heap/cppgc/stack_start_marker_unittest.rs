@@ -501,9 +501,9 @@ impl StackStartMarkerTest_StackStartScopeIsUsed_Test {
             }
         }
         {
-            let mut scope = rt::room!(StackStartScope);
-            StackStartScope::ctor(&raw mut scope, rt::frame_address());
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, StackStartScope);
+            StackStartScope::ctor(scope, rt::frame_address());
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGT_const_void_ptr_StackSlot(
@@ -718,9 +718,9 @@ impl StackStartMarkerTest_StackStartScopeIsUsed_Test {
 
 #[inline(never)]
 pub unsafe fn TestNestedStackStartScope(outer_stack_start: *const rt::c_void) {
-    let mut inner_scope = rt::room!(StackStartScope);
-    StackStartScope::ctor(&raw mut inner_scope, rt::frame_address());
-    let _inner_scope = rt::guard(&raw mut inner_scope);
+    rt::local!(inner_scope, StackStartScope);
+    StackStartScope::ctor(inner_scope, rt::frame_address());
+    let _inner_scope = rt::guard(inner_scope);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         CmpHelperGT_const_void_ptr_StackSlot(
@@ -798,9 +798,9 @@ impl StackStartMarkerTest_NestedStackStartScopes_Test {
         let original_stack_start =
             crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr() as *const rt::c_void;
         {
-            let mut outer_scope = rt::room!(StackStartScope);
-            StackStartScope::ctor(&raw mut outer_scope, rt::frame_address());
-            let _outer_scope = rt::guard(&raw mut outer_scope);
+            rt::local!(outer_scope, StackStartScope);
+            StackStartScope::ctor(outer_scope, rt::frame_address());
+            let _outer_scope = rt::guard(outer_scope);
             let outer_stack_start = crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr()
                 as *const rt::c_void;
             {

@@ -129,23 +129,23 @@ impl SerializableTest_YieldsContents_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut contents = rt::room!(vector_u8);
+        rt::local!(contents, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut contents,
+            contents,
             initializer_list_u8 { __begin_: &[1u8, 2, 3] as *const [u8; 3] as *const u8, __size_: 3 },
         );
-        let _contents = rt::guard(&raw mut contents);
-        let mut foo = rt::room!(SimpleExample);
-        SimpleExample::ctor(&raw mut foo, &raw const contents);
-        let _foo = rt::guard(&raw mut foo);
-        SimpleExample::AppendSerialized(&raw const foo, &raw mut contents);
+        let _contents = rt::guard(contents);
+        rt::local!(foo, SimpleExample);
+        SimpleExample::ctor(foo, contents);
+        let _foo = rt::guard(foo);
+        SimpleExample::AppendSerialized(foo, contents);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher_744d::call_vector_u8(
                 &raw mut gtest_ar,
                 &MakePredicateFormatterFromMatcher_236f(ElementsAre_i32_i32_i32_i32_i32_i32(1, 2, 3, 1, 2, 3)),
                 c"contents".as_ptr(),
-                &raw const contents,
+                contents,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -174,7 +174,7 @@ impl SerializableTest_YieldsContents_Test {
                     &MakePredicateFormatterFromMatcher_1d67(ElementsAre_i32_i32_i32(1, 2, 3)),
                     c"foo.Serialize()".as_ptr(),
                     {
-                        Serializable::Serialize(t_4.p(), &raw const foo.base);
+                        Serializable::Serialize(t_4.p(), foo as *const Serializable);
                         t_4.live()
                     },
                 );

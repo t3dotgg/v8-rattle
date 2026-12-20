@@ -161142,7 +161142,7 @@ impl GraphVisitor_02ab {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_18f2::current_block(Self::Asm(this)));
@@ -161257,7 +161257,7 @@ impl GraphVisitor_d150 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this)));
@@ -161387,7 +161387,7 @@ impl GraphVisitor_0735 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_81c9::current_block(Self::Asm(this)));
@@ -161501,7 +161501,7 @@ impl GraphVisitor_8ec1 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor::current_block(Self::Asm(this)));
@@ -161618,7 +161618,7 @@ impl GraphVisitor_23ef {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count =
@@ -161748,7 +161748,7 @@ impl GraphVisitor_32bb {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_83cf::current_block(Self::Asm(this)));
@@ -161863,7 +161863,7 @@ impl GraphVisitor_7b6f {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_ba3d::current_block(Self::Asm(this)));
@@ -161992,7 +161992,7 @@ impl GraphVisitor_98b2 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_0103::current_block(Self::Asm(this)));
@@ -162107,7 +162107,7 @@ impl GraphVisitor_7001 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_23d7::current_block(Self::Asm(this)));
@@ -162222,7 +162222,7 @@ impl GraphVisitor_0378 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_e513::current_block(Self::Asm(this)));
@@ -162337,7 +162337,7 @@ impl GraphVisitor_1f8f {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_8128::current_block(Self::Asm(this)));
@@ -162452,7 +162452,7 @@ impl GraphVisitor_20bd {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_9720::current_block(Self::Asm(this)));
@@ -162567,7 +162567,7 @@ impl GraphVisitor_dc2a {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_0a00::current_block(Self::Asm(this)));
@@ -162682,7 +162682,7 @@ impl GraphVisitor_55f6 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_5b86::current_block(Self::Asm(this)));
@@ -162797,7 +162797,7 @@ impl GraphVisitor_2c35 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_9ab6::current_block(Self::Asm(this)));
@@ -162912,7 +162912,7 @@ impl GraphVisitor_e8b0 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_7bc5::current_block(Self::Asm(this)));
@@ -163027,7 +163027,7 @@ impl GraphVisitor_6ac1 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_1865::current_block(Self::Asm(this)));
@@ -163159,7 +163159,7 @@ impl GraphVisitor_d752 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_46d9::current_block(Self::Asm(this)));
@@ -163274,7 +163274,7 @@ impl GraphVisitor_f483 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_c1bf::current_block(Self::Asm(this)));
@@ -163389,7 +163389,7 @@ impl GraphVisitor_6ba4 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_242c::current_block(Self::Asm(this)));
@@ -163504,7 +163504,7 @@ impl GraphVisitor_2eb8 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_a13d::current_block(Self::Asm(this)));
@@ -163619,7 +163619,7 @@ impl GraphVisitor_f667 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_c47c::current_block(Self::Asm(this)));
@@ -163752,7 +163752,7 @@ impl GraphVisitor_cc5f {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_bef9::current_block(Self::Asm(this)));
@@ -163869,7 +163869,7 @@ impl GraphVisitor_17cd {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count =
@@ -163986,7 +163986,7 @@ impl GraphVisitor_17cd {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count =
@@ -164105,7 +164105,7 @@ impl GraphVisitor_1be8 {
             );
         }
         let old_inputs = OperationT_PhiOp::inputs_const(op as *const OperationT_PhiOp);
-        rt::large!(new_inputs, SmallVector_OpIndex_64);
+        rt::local!(new_inputs, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count =
@@ -165798,7 +165798,7 @@ impl GraphVisitor_1be8 {
 impl GraphVisitor_02ab {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165822,7 +165822,7 @@ impl GraphVisitor_02ab {
 impl GraphVisitor_d150 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165846,7 +165846,7 @@ impl GraphVisitor_d150 {
 impl GraphVisitor_0735 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165870,7 +165870,7 @@ impl GraphVisitor_0735 {
 impl GraphVisitor_8ec1 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165894,7 +165894,7 @@ impl GraphVisitor_8ec1 {
 impl GraphVisitor_32bb {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165918,7 +165918,7 @@ impl GraphVisitor_32bb {
 impl GraphVisitor_7b6f {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165942,7 +165942,7 @@ impl GraphVisitor_7b6f {
 impl GraphVisitor_98b2 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165966,7 +165966,7 @@ impl GraphVisitor_98b2 {
 impl GraphVisitor_7001 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -165990,7 +165990,7 @@ impl GraphVisitor_7001 {
 impl GraphVisitor_0378 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166014,7 +166014,7 @@ impl GraphVisitor_0378 {
 impl GraphVisitor_1f8f {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166038,7 +166038,7 @@ impl GraphVisitor_1f8f {
 impl GraphVisitor_20bd {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166062,7 +166062,7 @@ impl GraphVisitor_20bd {
 impl GraphVisitor_dc2a {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166086,7 +166086,7 @@ impl GraphVisitor_dc2a {
 impl GraphVisitor_55f6 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166110,7 +166110,7 @@ impl GraphVisitor_55f6 {
 impl GraphVisitor_2c35 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166134,7 +166134,7 @@ impl GraphVisitor_2c35 {
 impl GraphVisitor_e8b0 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166158,7 +166158,7 @@ impl GraphVisitor_e8b0 {
 impl GraphVisitor_6ac1 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166182,7 +166182,7 @@ impl GraphVisitor_6ac1 {
 impl GraphVisitor_d752 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166206,7 +166206,7 @@ impl GraphVisitor_d752 {
 impl GraphVisitor_f483 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166230,7 +166230,7 @@ impl GraphVisitor_f483 {
 impl GraphVisitor_6ba4 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166254,7 +166254,7 @@ impl GraphVisitor_6ba4 {
 impl GraphVisitor_2eb8 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166278,7 +166278,7 @@ impl GraphVisitor_2eb8 {
 impl GraphVisitor_f667 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166302,7 +166302,7 @@ impl GraphVisitor_f667 {
 impl GraphVisitor_cc5f {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166326,7 +166326,7 @@ impl GraphVisitor_cc5f {
 impl GraphVisitor_17cd {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -166350,7 +166350,7 @@ impl GraphVisitor_17cd {
 impl GraphVisitor_1be8 {
     #[inline]
     pub unsafe fn VisitAllBlocks_0(this: *mut Self) {
-        rt::large!(visit_stack, SmallVector_const_Block_ptr_128);
+        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
         SmallVector_const_Block_ptr_128::ctor(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
         SmallVector_const_Block_ptr_128::push_back(
@@ -167241,7 +167241,7 @@ impl GraphVisitor_02ab {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -167292,7 +167292,7 @@ impl GraphVisitor_02ab {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_18f2::input_graph(Self::Asm(this)), input_block);
@@ -167384,7 +167384,7 @@ impl GraphVisitor_02ab {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_18f2::input_graph(Self::Asm(this)), input_block);
@@ -167487,7 +167487,7 @@ impl GraphVisitor_d150 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -167538,7 +167538,7 @@ impl GraphVisitor_d150 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_a18e::input_graph(Self::Asm(this)), input_block);
@@ -167630,7 +167630,7 @@ impl GraphVisitor_d150 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_a18e::input_graph(Self::Asm(this)), input_block);
@@ -167733,7 +167733,7 @@ impl GraphVisitor_0735 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -167784,7 +167784,7 @@ impl GraphVisitor_0735 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_81c9::input_graph(Self::Asm(this)), input_block);
@@ -167876,7 +167876,7 @@ impl GraphVisitor_0735 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_81c9::input_graph(Self::Asm(this)), input_block);
@@ -167979,7 +167979,7 @@ impl GraphVisitor_8ec1 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -168027,7 +168027,7 @@ impl GraphVisitor_8ec1 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor::input_graph(Self::Asm(this)), input_block);
@@ -168110,7 +168110,7 @@ impl GraphVisitor_8ec1 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor::input_graph(Self::Asm(this)), input_block);
@@ -168204,7 +168204,7 @@ impl GraphVisitor_32bb {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -168255,7 +168255,7 @@ impl GraphVisitor_32bb {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)), input_block);
@@ -168347,7 +168347,7 @@ impl GraphVisitor_32bb {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)), input_block);
@@ -168450,7 +168450,7 @@ impl GraphVisitor_7b6f {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -168501,7 +168501,7 @@ impl GraphVisitor_7b6f {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_ba3d::input_graph(Self::Asm(this)), input_block);
@@ -168593,7 +168593,7 @@ impl GraphVisitor_7b6f {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_ba3d::input_graph(Self::Asm(this)), input_block);
@@ -168696,7 +168696,7 @@ impl GraphVisitor_98b2 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -168747,7 +168747,7 @@ impl GraphVisitor_98b2 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_0103::input_graph(Self::Asm(this)), input_block);
@@ -168839,7 +168839,7 @@ impl GraphVisitor_98b2 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_0103::input_graph(Self::Asm(this)), input_block);
@@ -168942,7 +168942,7 @@ impl GraphVisitor_7001 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -168993,7 +168993,7 @@ impl GraphVisitor_7001 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_23d7::input_graph(Self::Asm(this)), input_block);
@@ -169085,7 +169085,7 @@ impl GraphVisitor_7001 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_23d7::input_graph(Self::Asm(this)), input_block);
@@ -169188,7 +169188,7 @@ impl GraphVisitor_0378 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -169239,7 +169239,7 @@ impl GraphVisitor_0378 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_e513::input_graph(Self::Asm(this)), input_block);
@@ -169331,7 +169331,7 @@ impl GraphVisitor_0378 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_e513::input_graph(Self::Asm(this)), input_block);
@@ -169434,7 +169434,7 @@ impl GraphVisitor_1f8f {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -169485,7 +169485,7 @@ impl GraphVisitor_1f8f {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_8128::input_graph(Self::Asm(this)), input_block);
@@ -169577,7 +169577,7 @@ impl GraphVisitor_1f8f {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_8128::input_graph(Self::Asm(this)), input_block);
@@ -169680,7 +169680,7 @@ impl GraphVisitor_20bd {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -169731,7 +169731,7 @@ impl GraphVisitor_20bd {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_9720::input_graph(Self::Asm(this)), input_block);
@@ -169823,7 +169823,7 @@ impl GraphVisitor_20bd {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_9720::input_graph(Self::Asm(this)), input_block);
@@ -169926,7 +169926,7 @@ impl GraphVisitor_dc2a {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -169977,7 +169977,7 @@ impl GraphVisitor_dc2a {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_0a00::input_graph(Self::Asm(this)), input_block);
@@ -170069,7 +170069,7 @@ impl GraphVisitor_dc2a {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_0a00::input_graph(Self::Asm(this)), input_block);
@@ -170172,7 +170172,7 @@ impl GraphVisitor_55f6 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -170223,7 +170223,7 @@ impl GraphVisitor_55f6 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)), input_block);
@@ -170315,7 +170315,7 @@ impl GraphVisitor_55f6 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)), input_block);
@@ -170418,7 +170418,7 @@ impl GraphVisitor_2c35 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -170469,7 +170469,7 @@ impl GraphVisitor_2c35 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_9ab6::input_graph(Self::Asm(this)), input_block);
@@ -170561,7 +170561,7 @@ impl GraphVisitor_2c35 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_9ab6::input_graph(Self::Asm(this)), input_block);
@@ -170664,7 +170664,7 @@ impl GraphVisitor_e8b0 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -170715,7 +170715,7 @@ impl GraphVisitor_e8b0 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_7bc5::input_graph(Self::Asm(this)), input_block);
@@ -170807,7 +170807,7 @@ impl GraphVisitor_e8b0 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_7bc5::input_graph(Self::Asm(this)), input_block);
@@ -170910,7 +170910,7 @@ impl GraphVisitor_6ac1 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -170961,7 +170961,7 @@ impl GraphVisitor_6ac1 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_1865::input_graph(Self::Asm(this)), input_block);
@@ -171053,7 +171053,7 @@ impl GraphVisitor_6ac1 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_1865::input_graph(Self::Asm(this)), input_block);
@@ -171156,7 +171156,7 @@ impl GraphVisitor_d752 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -171207,7 +171207,7 @@ impl GraphVisitor_d752 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_46d9::input_graph(Self::Asm(this)), input_block);
@@ -171299,7 +171299,7 @@ impl GraphVisitor_d752 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_46d9::input_graph(Self::Asm(this)), input_block);
@@ -171402,7 +171402,7 @@ impl GraphVisitor_f483 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -171453,7 +171453,7 @@ impl GraphVisitor_f483 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_c1bf::input_graph(Self::Asm(this)), input_block);
@@ -171545,7 +171545,7 @@ impl GraphVisitor_f483 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_c1bf::input_graph(Self::Asm(this)), input_block);
@@ -171648,7 +171648,7 @@ impl GraphVisitor_6ba4 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -171699,7 +171699,7 @@ impl GraphVisitor_6ba4 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_242c::input_graph(Self::Asm(this)), input_block);
@@ -171791,7 +171791,7 @@ impl GraphVisitor_6ba4 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_242c::input_graph(Self::Asm(this)), input_block);
@@ -171894,7 +171894,7 @@ impl GraphVisitor_2eb8 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -171945,7 +171945,7 @@ impl GraphVisitor_2eb8 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_a13d::input_graph(Self::Asm(this)), input_block);
@@ -172037,7 +172037,7 @@ impl GraphVisitor_2eb8 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_a13d::input_graph(Self::Asm(this)), input_block);
@@ -172140,7 +172140,7 @@ impl GraphVisitor_f667 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -172191,7 +172191,7 @@ impl GraphVisitor_f667 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_c47c::input_graph(Self::Asm(this)), input_block);
@@ -172283,7 +172283,7 @@ impl GraphVisitor_f667 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_c47c::input_graph(Self::Asm(this)), input_block);
@@ -172386,7 +172386,7 @@ impl GraphVisitor_cc5f {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -172437,7 +172437,7 @@ impl GraphVisitor_cc5f {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_bef9::input_graph(Self::Asm(this)), input_block);
@@ -172529,7 +172529,7 @@ impl GraphVisitor_cc5f {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(Assembler_GraphVisitor_bef9::input_graph(Self::Asm(this)), input_block);
@@ -172632,7 +172632,7 @@ impl GraphVisitor_17cd {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -172683,7 +172683,7 @@ impl GraphVisitor_17cd {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 =
@@ -172776,7 +172776,7 @@ impl GraphVisitor_17cd {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 =
@@ -172883,7 +172883,7 @@ impl GraphVisitor_1be8 {
     pub unsafe fn VisitBlockBody_0_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
@@ -172934,7 +172934,7 @@ impl GraphVisitor_1be8 {
     pub unsafe fn VisitBlockBody_1_0_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
@@ -173029,7 +173029,7 @@ impl GraphVisitor_1be8 {
     pub unsafe fn VisitBlockBody_1_1_0(this: *mut Self, input_block: *const Block, added_block_phi_input: i32) {
         (*this).current_input_block_ = input_block;
         // Visiting Phis and collecting their new OpIndices.
-        rt::large!(new_phi_values, SmallVector_OpIndex_64);
+        rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
@@ -229076,7 +229076,7 @@ impl GraphVisitor_1be8 {
 impl GraphVisitor_02ab {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229103,7 +229103,7 @@ impl GraphVisitor_02ab {
 impl GraphVisitor_d150 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229130,7 +229130,7 @@ impl GraphVisitor_d150 {
 impl GraphVisitor_0735 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229157,7 +229157,7 @@ impl GraphVisitor_0735 {
 impl GraphVisitor_8ec1 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229184,7 +229184,7 @@ impl GraphVisitor_8ec1 {
 impl GraphVisitor_23ef {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229211,7 +229211,7 @@ impl GraphVisitor_23ef {
 impl GraphVisitor_32bb {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229239,7 +229239,7 @@ impl GraphVisitor_32bb {
 impl GraphVisitor_7b6f {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229267,7 +229267,7 @@ impl GraphVisitor_7b6f {
 impl GraphVisitor_98b2 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229295,7 +229295,7 @@ impl GraphVisitor_98b2 {
 impl GraphVisitor_7001 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229323,7 +229323,7 @@ impl GraphVisitor_7001 {
 impl GraphVisitor_0378 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229350,7 +229350,7 @@ impl GraphVisitor_0378 {
 impl GraphVisitor_1f8f {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229377,7 +229377,7 @@ impl GraphVisitor_1f8f {
 impl GraphVisitor_20bd {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229405,7 +229405,7 @@ impl GraphVisitor_20bd {
 impl GraphVisitor_dc2a {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229433,7 +229433,7 @@ impl GraphVisitor_dc2a {
 impl GraphVisitor_55f6 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229461,7 +229461,7 @@ impl GraphVisitor_55f6 {
 impl GraphVisitor_2c35 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229489,7 +229489,7 @@ impl GraphVisitor_2c35 {
 impl GraphVisitor_e8b0 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229517,7 +229517,7 @@ impl GraphVisitor_e8b0 {
 impl GraphVisitor_6ac1 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229545,7 +229545,7 @@ impl GraphVisitor_6ac1 {
 impl GraphVisitor_d752 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229572,7 +229572,7 @@ impl GraphVisitor_d752 {
 impl GraphVisitor_f483 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229599,7 +229599,7 @@ impl GraphVisitor_f483 {
 impl GraphVisitor_6ba4 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229626,7 +229626,7 @@ impl GraphVisitor_6ba4 {
 impl GraphVisitor_2eb8 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229653,7 +229653,7 @@ impl GraphVisitor_2eb8 {
 impl GraphVisitor_f667 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229681,7 +229681,7 @@ impl GraphVisitor_f667 {
 impl GraphVisitor_cc5f {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229723,7 +229723,7 @@ impl GraphVisitor_cc5f {
 impl GraphVisitor_17cd {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -229750,7 +229750,7 @@ impl GraphVisitor_17cd {
 impl GraphVisitor_1be8 {
     #[inline]
     pub unsafe fn AssembleOutputGraphSwitch(this: *mut Self, op: *const SwitchOp) -> OpIndex {
-        rt::large!(cases, SmallVector_Case_16);
+        rt::local!(cases, SmallVector_Case_16);
         SmallVector_Case_16::ctor(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
@@ -230577,7 +230577,7 @@ impl GraphVisitor_1be8 {
 impl GraphVisitor_02ab {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230596,7 +230596,7 @@ impl GraphVisitor_02ab {
 impl GraphVisitor_d150 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230615,7 +230615,7 @@ impl GraphVisitor_d150 {
 impl GraphVisitor_0735 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230634,7 +230634,7 @@ impl GraphVisitor_0735 {
 impl GraphVisitor_8ec1 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230653,7 +230653,7 @@ impl GraphVisitor_8ec1 {
 impl GraphVisitor_23ef {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230672,7 +230672,7 @@ impl GraphVisitor_23ef {
 impl GraphVisitor_32bb {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230691,7 +230691,7 @@ impl GraphVisitor_32bb {
 impl GraphVisitor_7b6f {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230710,7 +230710,7 @@ impl GraphVisitor_7b6f {
 impl GraphVisitor_98b2 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230729,7 +230729,7 @@ impl GraphVisitor_98b2 {
 impl GraphVisitor_7001 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230748,7 +230748,7 @@ impl GraphVisitor_7001 {
 impl GraphVisitor_0378 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230767,7 +230767,7 @@ impl GraphVisitor_0378 {
 impl GraphVisitor_1f8f {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230786,7 +230786,7 @@ impl GraphVisitor_1f8f {
 impl GraphVisitor_20bd {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230805,7 +230805,7 @@ impl GraphVisitor_20bd {
 impl GraphVisitor_dc2a {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230824,7 +230824,7 @@ impl GraphVisitor_dc2a {
 impl GraphVisitor_55f6 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230843,7 +230843,7 @@ impl GraphVisitor_55f6 {
 impl GraphVisitor_2c35 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230862,7 +230862,7 @@ impl GraphVisitor_2c35 {
 impl GraphVisitor_e8b0 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230881,7 +230881,7 @@ impl GraphVisitor_e8b0 {
 impl GraphVisitor_6ac1 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230900,7 +230900,7 @@ impl GraphVisitor_6ac1 {
 impl GraphVisitor_d752 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230919,7 +230919,7 @@ impl GraphVisitor_d752 {
 impl GraphVisitor_f483 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230938,7 +230938,7 @@ impl GraphVisitor_f483 {
 impl GraphVisitor_6ba4 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230957,7 +230957,7 @@ impl GraphVisitor_6ba4 {
 impl GraphVisitor_2eb8 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230976,7 +230976,7 @@ impl GraphVisitor_2eb8 {
 impl GraphVisitor_f667 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -230995,7 +230995,7 @@ impl GraphVisitor_f667 {
 impl GraphVisitor_cc5f {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -231030,7 +231030,7 @@ impl GraphVisitor_cc5f {
 impl GraphVisitor_17cd {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -231049,7 +231049,7 @@ impl GraphVisitor_17cd {
 impl GraphVisitor_1be8 {
     #[inline(always)]
     pub unsafe fn AssembleOutputGraphFrameState(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::large!(inputs, SmallVector_OpIndex_32);
+        rt::local!(inputs, SmallVector_OpIndex_32);
         Self::MapToNewGraph_32(
             inputs,
             this,
@@ -231074,7 +231074,7 @@ impl GraphVisitor_02ab {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_fa3e::ReduceCall_V_CallTarget_bda6(
@@ -231097,7 +231097,7 @@ impl GraphVisitor_d150 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_9b64::ReduceCall_V_CallTarget_54a9(
@@ -231120,7 +231120,7 @@ impl GraphVisitor_0735 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_85da::ReduceCall_V_CallTarget_b96d(
@@ -231143,7 +231143,7 @@ impl GraphVisitor_8ec1 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_768b::ReduceCall_V_CallTarget_63c7(
@@ -231166,7 +231166,7 @@ impl GraphVisitor_23ef {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_4beb::ReduceCall_V_CallTarget_48e1(
@@ -231189,7 +231189,7 @@ impl GraphVisitor_32bb {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_da37::ReduceCall_V_CallTarget_98a2(
@@ -231212,7 +231212,7 @@ impl GraphVisitor_7b6f {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_8e5f::ReduceCall_V_CallTarget_8ce2(
@@ -231235,7 +231235,7 @@ impl GraphVisitor_98b2 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_e4c7::ReduceCall_V_CallTarget_2c51(
@@ -231258,7 +231258,7 @@ impl GraphVisitor_7001 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_2788::ReduceCall_V_CallTarget_6499(
@@ -231281,7 +231281,7 @@ impl GraphVisitor_0378 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_3421::ReduceCall_V_CallTarget_e263(
@@ -231304,7 +231304,7 @@ impl GraphVisitor_1f8f {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_fd27::ReduceCall_V_CallTarget_3f17(
@@ -231327,7 +231327,7 @@ impl GraphVisitor_20bd {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_6738::ReduceCall_V_CallTarget_f10d(
@@ -231350,7 +231350,7 @@ impl GraphVisitor_dc2a {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_796c::ReduceCall_V_CallTarget_b62a(
@@ -231373,7 +231373,7 @@ impl GraphVisitor_55f6 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_7827::ReduceCall_V_CallTarget_741f(
@@ -231396,7 +231396,7 @@ impl GraphVisitor_2c35 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_1d40::ReduceCall_V_CallTarget_202b(
@@ -231419,7 +231419,7 @@ impl GraphVisitor_e8b0 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_2e9a::ReduceCall_V_CallTarget_74d3(
@@ -231442,7 +231442,7 @@ impl GraphVisitor_6ac1 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_4ac9::ReduceCall_V_CallTarget_6e87(
@@ -231465,7 +231465,7 @@ impl GraphVisitor_d752 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_15e1::ReduceCall_V_CallTarget_8d6c(
@@ -231488,7 +231488,7 @@ impl GraphVisitor_f483 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_24d3::ReduceCall_V_CallTarget_44bb(
@@ -231511,7 +231511,7 @@ impl GraphVisitor_6ba4 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         WasmInJSInliningReducer_25a5::ReduceCall(
@@ -231535,7 +231535,7 @@ impl GraphVisitor_2eb8 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_5133::ReduceCall_V_CallTarget_3e74(
@@ -231558,7 +231558,7 @@ impl GraphVisitor_f667 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_7a08::ReduceCall_V_CallTarget_3a21(
@@ -231581,7 +231581,7 @@ impl GraphVisitor_cc5f {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_3d8e::ReduceCall_V_CallTarget_279b(
@@ -231620,7 +231620,7 @@ impl GraphVisitor_17cd {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_WasmRevecReducer_b5ae::ReduceCall_V_CallTarget_9a13(
@@ -231643,7 +231643,7 @@ impl GraphVisitor_1be8 {
             CallOp::frame_state(op).base,
             -1,
         ));
-        rt::large!(arguments, SmallVector_OpIndex_16);
+        rt::local!(arguments, SmallVector_OpIndex_16);
         Self::MapToNewGraph_16(arguments, this, CallOp::arguments(op));
         let _arguments = rt::guard(arguments);
         UniformReducerAdapter_c9da::ReduceCall_V_CallTarget_98b2(
@@ -239150,7 +239150,7 @@ pub struct CopyingPhaseImpl_WasmShuffleReducer {
 impl CopyingPhaseImpl {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor);
+        rt::local!(phase, Assembler_GraphVisitor);
         Assembler_GraphVisitor::ctor(phase, data, input_graph, Graph::GetOrCreateCompanion(input_graph), phase_zone);
         let _phase = rt::guard(phase);
         GraphVisitor_8ec1::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_8ec1);
@@ -239160,7 +239160,7 @@ impl CopyingPhaseImpl {
 impl CopyingPhaseImpl_ebaa {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_18f2);
+        rt::local!(phase, Assembler_GraphVisitor_18f2);
         Assembler_GraphVisitor_18f2::ctor(
             phase,
             data,
@@ -239176,7 +239176,7 @@ impl CopyingPhaseImpl_ebaa {
 impl CopyingPhaseImpl_0d90 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_a18e);
+        rt::local!(phase, Assembler_GraphVisitor_a18e);
         Assembler_GraphVisitor_a18e::ctor(
             phase,
             data,
@@ -239192,7 +239192,7 @@ impl CopyingPhaseImpl_0d90 {
 impl CopyingPhaseImpl_b0e3 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_81c9);
+        rt::local!(phase, Assembler_GraphVisitor_81c9);
         Assembler_GraphVisitor_81c9::ctor(
             phase,
             data,
@@ -239208,7 +239208,7 @@ impl CopyingPhaseImpl_b0e3 {
 impl CopyingPhaseImpl_a7ef {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_83cf);
+        rt::local!(phase, Assembler_GraphVisitor_83cf);
         Assembler_GraphVisitor_83cf::ctor(
             phase,
             data,
@@ -239224,7 +239224,7 @@ impl CopyingPhaseImpl_a7ef {
 impl CopyingPhaseImpl_1ae4 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_0103);
+        rt::local!(phase, Assembler_GraphVisitor_0103);
         Assembler_GraphVisitor_0103::ctor(
             phase,
             data,
@@ -239240,7 +239240,7 @@ impl CopyingPhaseImpl_1ae4 {
 impl CopyingPhaseImpl_ad98 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_ba3d);
+        rt::local!(phase, Assembler_GraphVisitor_ba3d);
         Assembler_GraphVisitor_ba3d::ctor(
             phase,
             data,
@@ -239256,7 +239256,7 @@ impl CopyingPhaseImpl_ad98 {
 impl CopyingPhaseImpl_d88d {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_23d7);
+        rt::local!(phase, Assembler_GraphVisitor_23d7);
         Assembler_GraphVisitor_23d7::ctor(
             phase,
             data,
@@ -239272,7 +239272,7 @@ impl CopyingPhaseImpl_d88d {
 impl CopyingPhaseImpl_f298 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_e513);
+        rt::local!(phase, Assembler_GraphVisitor_e513);
         Assembler_GraphVisitor_e513::ctor(
             phase,
             data,
@@ -239288,7 +239288,7 @@ impl CopyingPhaseImpl_f298 {
 impl CopyingPhaseImpl_ec62 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_8128);
+        rt::local!(phase, Assembler_GraphVisitor_8128);
         Assembler_GraphVisitor_8128::ctor(
             phase,
             data,
@@ -239304,7 +239304,7 @@ impl CopyingPhaseImpl_ec62 {
 impl CopyingPhaseImpl_03bc {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_9720);
+        rt::local!(phase, Assembler_GraphVisitor_9720);
         Assembler_GraphVisitor_9720::ctor(
             phase,
             data,
@@ -239320,7 +239320,7 @@ impl CopyingPhaseImpl_03bc {
 impl CopyingPhaseImpl_efb1 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_0a00);
+        rt::local!(phase, Assembler_GraphVisitor_0a00);
         Assembler_GraphVisitor_0a00::ctor(
             phase,
             data,
@@ -239336,7 +239336,7 @@ impl CopyingPhaseImpl_efb1 {
 impl CopyingPhaseImpl_b662 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_5b86);
+        rt::local!(phase, Assembler_GraphVisitor_5b86);
         Assembler_GraphVisitor_5b86::ctor(
             phase,
             data,
@@ -239352,7 +239352,7 @@ impl CopyingPhaseImpl_b662 {
 impl CopyingPhaseImpl_8408 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_9ab6);
+        rt::local!(phase, Assembler_GraphVisitor_9ab6);
         Assembler_GraphVisitor_9ab6::ctor(
             phase,
             data,
@@ -239368,7 +239368,7 @@ impl CopyingPhaseImpl_8408 {
 impl CopyingPhaseImpl_3688 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_1865);
+        rt::local!(phase, Assembler_GraphVisitor_1865);
         Assembler_GraphVisitor_1865::ctor(
             phase,
             data,
@@ -239384,7 +239384,7 @@ impl CopyingPhaseImpl_3688 {
 impl CopyingPhaseImpl_8779 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_7bc5);
+        rt::local!(phase, Assembler_GraphVisitor_7bc5);
         Assembler_GraphVisitor_7bc5::ctor(
             phase,
             data,
@@ -239400,7 +239400,7 @@ impl CopyingPhaseImpl_8779 {
 impl CopyingPhaseImpl_4185 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_46d9);
+        rt::local!(phase, Assembler_GraphVisitor_46d9);
         Assembler_GraphVisitor_46d9::ctor(
             phase,
             data,
@@ -239416,7 +239416,7 @@ impl CopyingPhaseImpl_4185 {
 impl CopyingPhaseImpl_cc76 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_c1bf);
+        rt::local!(phase, Assembler_GraphVisitor_c1bf);
         Assembler_GraphVisitor_c1bf::ctor(
             phase,
             data,
@@ -239432,7 +239432,7 @@ impl CopyingPhaseImpl_cc76 {
 impl CopyingPhaseImpl_80e0 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_242c);
+        rt::local!(phase, Assembler_GraphVisitor_242c);
         Assembler_GraphVisitor_242c::ctor(
             phase,
             data,
@@ -239448,7 +239448,7 @@ impl CopyingPhaseImpl_80e0 {
 impl CopyingPhaseImpl_7d63 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_a13d);
+        rt::local!(phase, Assembler_GraphVisitor_a13d);
         Assembler_GraphVisitor_a13d::ctor(
             phase,
             data,
@@ -239464,7 +239464,7 @@ impl CopyingPhaseImpl_7d63 {
 impl CopyingPhaseImpl_4ebb {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_c47c);
+        rt::local!(phase, Assembler_GraphVisitor_c47c);
         Assembler_GraphVisitor_c47c::ctor(
             phase,
             data,
@@ -239480,7 +239480,7 @@ impl CopyingPhaseImpl_4ebb {
 impl CopyingPhaseImpl_2a80 {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_bef9);
+        rt::local!(phase, Assembler_GraphVisitor_bef9);
         Assembler_GraphVisitor_bef9::ctor(
             phase,
             data,
@@ -239496,7 +239496,7 @@ impl CopyingPhaseImpl_2a80 {
 impl CopyingPhaseImpl_WasmRevecReducer {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_WasmRevecReducer);
+        rt::local!(phase, Assembler_GraphVisitor_WasmRevecReducer);
         Assembler_GraphVisitor_WasmRevecReducer::ctor(
             phase,
             data,
@@ -239512,7 +239512,7 @@ impl CopyingPhaseImpl_WasmRevecReducer {
 impl CopyingPhaseImpl_WasmShuffleReducer {
     #[inline]
     pub unsafe fn Run(data: *mut PipelineData, input_graph: *mut Graph, phase_zone: *mut Zone, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_WasmShuffleReducer);
+        rt::local!(phase, Assembler_GraphVisitor_WasmShuffleReducer);
         Assembler_GraphVisitor_WasmShuffleReducer::ctor(
             phase,
             data,

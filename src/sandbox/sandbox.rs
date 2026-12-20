@@ -348,7 +348,7 @@ pub unsafe fn DetermineAddressSpaceLimit() -> usize {
     let kMinVirtualAddressBits: u32 = 36;
     let kMaxVirtualAddressBits: u32 = 64;
     let mut hardware_virtual_address_bits = kDefaultVirtualAddressBits;
-    rt::large!(cpu, CPU);
+    rt::local!(cpu, CPU);
     CPU::ctor(cpu);
     if CPU::exposes_num_virtual_address_bits(cpu) {
         hardware_virtual_address_bits = CPU::num_virtual_address_bits(cpu) as u32;
@@ -554,10 +554,10 @@ impl Sandbox {
         // distributed random numbers. We figure out the available address space
         // ourselves, and so are potentially better positioned to determine a good
         // base address for the sandbox than the embedder.
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor(&raw mut rng);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor(rng);
         if (*v8_flags.p()).random_seed.to_i32() != 0 {
-            RandomNumberGenerator::SetSeed(&raw mut rng, (*v8_flags.p()).random_seed.to_i32() as isize);
+            RandomNumberGenerator::SetSeed(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
         }
         // We try to ensure that base + size is still (mostly) within the process'
         // address space, even though we only reserve a fraction of the memory. For
@@ -569,8 +569,7 @@ impl Sandbox {
         let kMaxAttempts: i32 = 10;
         let mut i: i32 = 1;
         while i <= kMaxAttempts {
-            let mut hint: usize =
-                rt::rem(RandomNumberGenerator::NextInt64(&raw mut rng) as usize, highest_allowed_address);
+            let mut hint: usize = rt::rem(RandomNumberGenerator::NextInt64(rng) as usize, highest_allowed_address);
             hint = RoundDown_usize(hint, kSandboxAlignment as isize);
             (*this).reservation_base_ = ((**(vas as *const *const VirtualAddressSpace_vtable)).AllocatePages)(
                 vas,

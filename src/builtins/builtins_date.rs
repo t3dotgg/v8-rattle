@@ -81,7 +81,7 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
     let _scope = rt::scoped(HandleScope::new(isolate));
     if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
         let mut time_val = JSDate::CurrentTimeValue(isolate) as f64;
-        rt::large!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, SmallVector_i8_128);
         ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kLocalDateAndTime);
         let _buffer = rt::guard(buffer);
         let mut result__ = Handle_String_::new();
@@ -1604,7 +1604,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, iso
         );
     }
     let date = Cast_JSDate_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    rt::large!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, SmallVector_i8_128);
     ToDateString(
         buffer,
         JSDate::value(date.op_arrow().op_arrow()),
@@ -1676,7 +1676,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isol
             false,
         );
     }
-    rt::large!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, SmallVector_i8_128);
     ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kISODateAndTime);
     let _buffer = rt::guard(buffer);
     let mut result__ = Handle_String_::new();
@@ -1728,7 +1728,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate
         );
     }
     let date = Cast_JSDate_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    rt::large!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, SmallVector_i8_128);
     ToDateString(
         buffer,
         JSDate::value(date.op_arrow().op_arrow()),
@@ -1785,7 +1785,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, iso
         );
     }
     let date = Cast_JSDate_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    rt::large!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, SmallVector_i8_128);
     ToDateString(
         buffer,
         JSDate::value(date.op_arrow().op_arrow()),
@@ -2025,7 +2025,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isol
         );
     }
     let date = Cast_JSDate_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    rt::large!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, SmallVector_i8_128);
     ToDateString(
         buffer,
         JSDate::value(date.op_arrow().op_arrow()),

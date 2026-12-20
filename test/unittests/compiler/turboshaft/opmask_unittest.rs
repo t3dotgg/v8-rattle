@@ -2556,40 +2556,40 @@ impl OpmaskTest_FullMask_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op_A0 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_A0, my_fake_op_kind::kA, 0);
-        Check_kA0(&raw const op_A0);
-        let mut op_B0 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_B0, my_fake_op_kind::kB, 0);
-        Check_kB0(&raw const op_B0);
-        let mut op_C1 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_C1, my_fake_op_kind::kC, 1);
-        Check_kC1(&raw const op_C1);
-        let mut op_B0100 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_B0100, my_fake_op_kind::kB, 0x0100);
-        Check_kB0100(&raw const op_B0100);
-        let mut op_D0100 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_D0100, my_fake_op_kind::kD, 0x0100);
-        Check_kD0100(&raw const op_D0100);
-        let mut op_A11F8 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_A11F8, my_fake_op_kind::kA, 0x11F8);
-        Check_kA11F8(&raw const op_A11F8);
+        rt::local!(op_A0, MyFakeOp);
+        MyFakeOp::ctor(op_A0, my_fake_op_kind::kA, 0);
+        Check_kA0(op_A0);
+        rt::local!(op_B0, MyFakeOp);
+        MyFakeOp::ctor(op_B0, my_fake_op_kind::kB, 0);
+        Check_kB0(op_B0);
+        rt::local!(op_C1, MyFakeOp);
+        MyFakeOp::ctor(op_C1, my_fake_op_kind::kC, 1);
+        Check_kC1(op_C1);
+        rt::local!(op_B0100, MyFakeOp);
+        MyFakeOp::ctor(op_B0100, my_fake_op_kind::kB, 0x0100);
+        Check_kB0100(op_B0100);
+        rt::local!(op_D0100, MyFakeOp);
+        MyFakeOp::ctor(op_D0100, my_fake_op_kind::kD, 0x0100);
+        Check_kD0100(op_D0100);
+        rt::local!(op_A11F8, MyFakeOp);
+        MyFakeOp::ctor(op_A11F8, my_fake_op_kind::kA, 0x11F8);
+        Check_kA11F8(op_A11F8);
         // Ops that should not match any mask.
-        let mut op_other1 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_other1, my_fake_op_kind::kE, 0);
-        Check_void(&raw const op_other1);
-        let mut op_other2 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_other2, my_fake_op_kind::kE, 0x11F8);
-        Check_void(&raw const op_other2);
-        let mut op_other3 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_other3, my_fake_op_kind::kA, 2);
-        Check_void(&raw const op_other3);
-        let mut op_other4 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_other4, my_fake_op_kind::kD, 0xF811);
-        Check_void(&raw const op_other4);
-        let mut op_other5 = rt::room!(MyFakeOp);
-        MyFakeOp::ctor(&raw mut op_other5, my_fake_op_kind::kA, 0x0100);
-        Check_void(&raw const op_other5);
+        rt::local!(op_other1, MyFakeOp);
+        MyFakeOp::ctor(op_other1, my_fake_op_kind::kE, 0);
+        Check_void(op_other1);
+        rt::local!(op_other2, MyFakeOp);
+        MyFakeOp::ctor(op_other2, my_fake_op_kind::kE, 0x11F8);
+        Check_void(op_other2);
+        rt::local!(op_other3, MyFakeOp);
+        MyFakeOp::ctor(op_other3, my_fake_op_kind::kA, 2);
+        Check_void(op_other3);
+        rt::local!(op_other4, MyFakeOp);
+        MyFakeOp::ctor(op_other4, my_fake_op_kind::kD, 0xF811);
+        Check_void(op_other4);
+        rt::local!(op_other5, MyFakeOp);
+        MyFakeOp::ctor(op_other5, my_fake_op_kind::kA, 0x0100);
+        Check_void(op_other5);
     }
 }
 
@@ -2687,7 +2687,7 @@ impl OpmaskTest_PartialMask_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(t_1, [i32; 6]);
+            rt::local!(t_1, [i32; 6]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 2;
@@ -2697,11 +2697,13 @@ impl OpmaskTest_PartialMask_Test {
             let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 6 };
             for at_1 in rt::each(range_1.begin(), range_1.end()) {
                 let v = *at_1 as u16;
-                let mut op = rt::room!(MyFakeOp);
-                MyFakeOp::ctor(&raw mut op, my_fake_op_kind::kA, v);
+                rt::local!(op, MyFakeOp);
+                MyFakeOp::ctor(op, my_fake_op_kind::kA, v);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kA(&raw const op.base.base.base)),
+                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kA(
+                            &raw const (*op).base.base.base,
+                        )),
                         expected_result: true,
                     };
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2738,7 +2740,9 @@ impl OpmaskTest_PartialMask_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kC(&raw const op.base.base.base)),
+                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kC(
+                            &raw const (*op).base.base.base,
+                        )),
                         expected_result: false,
                     };
                     let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2776,7 +2780,7 @@ impl OpmaskTest_PartialMask_Test {
             }
         }
         {
-            rt::large!(t_10, [i32; 6]);
+            rt::local!(t_10, [i32; 6]);
             *(t_10 as *mut i32) = 0;
             *(t_10 as *mut i32).add(1) = 1;
             *(t_10 as *mut i32).add(2) = 2;
@@ -2786,11 +2790,13 @@ impl OpmaskTest_PartialMask_Test {
             let range_2 = initializer_list_i32 { __begin_: t_10 as *const i32, __size_: 6 };
             for at_2 in rt::each(range_2.begin(), range_2.end()) {
                 let v = *at_2 as u16;
-                let mut op = rt::room!(MyFakeOp);
-                MyFakeOp::ctor(&raw mut op, my_fake_op_kind::kC, v);
+                rt::local!(op, MyFakeOp);
+                MyFakeOp::ctor(op, my_fake_op_kind::kC, v);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kA(&raw const op.base.base.base)),
+                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kA(
+                            &raw const (*op).base.base.base,
+                        )),
                         expected_result: false,
                     };
                     let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2827,7 +2833,9 @@ impl OpmaskTest_PartialMask_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kC(&raw const op.base.base.base)),
+                        assertion_result: AssertionResult::new_bool_0(Operation::Is_kC(
+                            &raw const (*op).base.base.base,
+                        )),
                         expected_result: true,
                     };
                     let _gtest_are__4 = rt::guard(&raw mut gtest_are_);

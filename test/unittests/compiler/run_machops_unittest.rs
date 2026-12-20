@@ -294,7 +294,7 @@ impl RunMachOpsTest_RunInt32Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -372,7 +372,7 @@ impl RunMachOpsTest {
         shift_left: i32,
         shift_right: i32,
     ) -> i32 {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -609,7 +609,7 @@ impl RunMachOpsTest_RunWord32ReverseBits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -750,7 +750,7 @@ impl RunMachOpsTest_RunWord32ReverseBytes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -881,7 +881,7 @@ impl RunMachOpsTest_RunWord32Ctz_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1069,7 +1069,7 @@ impl RunMachOpsTest_RunWord32Clz_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1248,7 +1248,7 @@ impl RunMachOpsTest_RunWord32Popcnt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1389,7 +1389,7 @@ impl RunMachOpsTest_RunWord64ReverseBits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_usize);
+        rt::local!(m, RawMachineAssemblerTester_usize);
         RawMachineAssemblerTester_usize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1550,7 +1550,7 @@ impl RunMachOpsTest_RunWord64ReverseBytes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_usize);
         BufferedRawMachineAssemblerTester_usize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1702,7 +1702,7 @@ impl RunMachOpsTest_RunWord64Clz_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1944,7 +1944,7 @@ impl RunMachOpsTest_RunWord64Ctz_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2194,7 +2194,7 @@ impl RunMachOpsTest_RunWord64Popcnt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2334,7 +2334,7 @@ impl RunMachOpsTest_RunWord32Select_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType_57a0(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2473,7 +2473,7 @@ impl RunMachOpsTest_RunWord64Select_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType_f7ca(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2612,7 +2612,7 @@ impl RunMachOpsTest_RunSelectUnorderedEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType_f7ca(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2759,7 +2759,7 @@ impl RunMachOpsTest_RunSelectUnorderedNotEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType_f7ca(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2922,7 +2922,7 @@ impl RunMachOpsTest_RunWord32SelectWithMemoryInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3077,7 +3077,7 @@ impl RunMachOpsTest_RunWord64SelectWithMemoryInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3232,7 +3232,7 @@ impl RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3373,7 +3373,7 @@ impl RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3516,7 +3516,7 @@ impl RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3658,7 +3658,7 @@ impl RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3799,7 +3799,7 @@ impl RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3947,7 +3947,7 @@ impl RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4114,7 +4114,7 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_void);
+        rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4153,7 +4153,7 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
         while i < size_of::<[i8; 20]>() {
             for j in 0..8i32 {
                 for k in 0..8i32 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4275,7 +4275,7 @@ impl RunMachOpsTest_CodeGenNop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_void);
+        rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4406,7 +4406,7 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_void);
+        rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4443,7 +4443,7 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
         while i < size_of::<[i8; 18]>() {
             for j in 0..8i32 {
                 for k in 0..8i32 {
-                    rt::large!(t, RawMachineAssemblerTester_isize);
+                    rt::local!(t, RawMachineAssemblerTester_isize);
                     RawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4567,19 +4567,19 @@ impl RunMachOpsTest_RunInt64AddWithOverflowP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut actual_val: isize = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int64BinopTester);
-        Int64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int64BinopTester);
+        Int64BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int64AddWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
@@ -4589,14 +4589,15 @@ impl RunMachOpsTest_RunInt64AddWithOverflowP_Test {
             machine_representation::kWord64,
             val,
         );
-        BinopTester_isize_0::AddReturn(&raw mut bt.base, ovf);
+        BinopTester_isize_0::AddReturn(bt as *mut BinopTester_isize_0, ovf);
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let mut expected_val: isize = 0;
                 let expected_ovf = SignedAddOverflow64(i, j, &raw mut expected_val) as i32;
-                let _cmp = CmpEQImpl_i32_isize(expected_ovf, BinopTester_isize_0::call(&raw mut bt.base, i, j));
+                let _cmp =
+                    CmpEQImpl_i32_isize(expected_ovf, BinopTester_isize_0::call(bt as *mut BinopTester_isize_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected_ovf == bt.call(i, j)");
                 let _cmp = CmpEQImpl_isize_isize(expected_val, actual_val);
                 rt::check!(_cmp, V8_Fatal, c"expected_val == actual_val");
@@ -4706,7 +4707,7 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4738,7 +4739,7 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4771,7 +4772,7 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int64_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4903,19 +4904,19 @@ impl RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int64BinopTester);
-        Int64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int64BinopTester);
+        Int64BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int64AddWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
         RawMachineAssembler::Branch(
@@ -4927,13 +4928,13 @@ impl RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_isize_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_isize_0,
             RawMachineAssembler::Int64Constant(&raw mut (*m).base_RawMachineAssembler, constant as isize),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let truncated = RawMachineAssembler::TruncateInt64ToInt32(&raw mut (*m).base_RawMachineAssembler, val);
-        BinopTester_isize_0::AddReturn(&raw mut bt.base, truncated);
+        BinopTester_isize_0::AddReturn(bt as *mut BinopTester_isize_0, truncated);
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
@@ -4943,7 +4944,8 @@ impl RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test {
                 if !SignedAddOverflow64(i, j, &raw mut result) {
                     expected = result as i32;
                 }
-                let _cmp = CmpEQImpl_i32_isize(expected, BinopTester_isize_0::call(&raw mut bt.base, i, j));
+                let _cmp =
+                    CmpEQImpl_i32_isize(expected, BinopTester_isize_0::call(bt as *mut BinopTester_isize_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -5047,19 +5049,19 @@ impl RunMachOpsTest_RunInt64SubWithOverflowP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut actual_val: isize = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int64BinopTester);
-        Int64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int64BinopTester);
+        Int64BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int64SubWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
@@ -5069,14 +5071,15 @@ impl RunMachOpsTest_RunInt64SubWithOverflowP_Test {
             machine_representation::kWord64,
             val,
         );
-        BinopTester_isize_0::AddReturn(&raw mut bt.base, ovf);
+        BinopTester_isize_0::AddReturn(bt as *mut BinopTester_isize_0, ovf);
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let mut expected_val: isize = 0;
                 let expected_ovf = SignedSubOverflow64(i, j, &raw mut expected_val) as i32;
-                let _cmp = CmpEQImpl_i32_isize(expected_ovf, BinopTester_isize_0::call(&raw mut bt.base, i, j));
+                let _cmp =
+                    CmpEQImpl_i32_isize(expected_ovf, BinopTester_isize_0::call(bt as *mut BinopTester_isize_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected_ovf == bt.call(i, j)");
                 let _cmp = CmpEQImpl_isize_isize(expected_val, actual_val);
                 rt::check!(_cmp, V8_Fatal, c"expected_val == actual_val");
@@ -5186,7 +5189,7 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5218,7 +5221,7 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5251,7 +5254,7 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int64_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5383,19 +5386,19 @@ impl RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int64BinopTester);
-        Int64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int64BinopTester);
+        Int64BinopTester::ctor(bt, m);
         let sub = RawMachineAssembler::Int64SubWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, sub);
         RawMachineAssembler::Branch(
@@ -5407,13 +5410,13 @@ impl RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_isize_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_isize_0,
             RawMachineAssembler::Int64Constant(&raw mut (*m).base_RawMachineAssembler, constant as isize),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, sub);
         let truncated = RawMachineAssembler::TruncateInt64ToInt32(&raw mut (*m).base_RawMachineAssembler, val);
-        BinopTester_isize_0::AddReturn(&raw mut bt.base, truncated);
+        BinopTester_isize_0::AddReturn(bt as *mut BinopTester_isize_0, truncated);
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
@@ -5423,7 +5426,8 @@ impl RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test {
                 if !SignedSubOverflow64(i, j, &raw mut result) {
                     expected = result as i32;
                 }
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_isize_0::call(&raw mut bt.base, i, j) as i32);
+                let _cmp =
+                    CmpEQImpl_i32_i32(expected, BinopTester_isize_0::call(bt as *mut BinopTester_isize_0, i, j) as i32);
                 rt::check!(_cmp, V8_Fatal, c"expected == static_cast<int32_t>(bt.call(i, j))");
             }
         }
@@ -5532,7 +5536,7 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5564,7 +5568,7 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5597,7 +5601,7 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int64_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5729,19 +5733,19 @@ impl RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int64BinopTester);
-        Int64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int64BinopTester);
+        Int64BinopTester::ctor(bt, m);
         let mul = RawMachineAssembler::Int64MulWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, mul);
         RawMachineAssembler::Branch(
@@ -5753,13 +5757,13 @@ impl RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_isize_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_isize_0,
             RawMachineAssembler::Int64Constant(&raw mut (*m).base_RawMachineAssembler, constant as isize),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, mul);
         let truncated = RawMachineAssembler::TruncateInt64ToInt32(&raw mut (*m).base_RawMachineAssembler, val);
-        BinopTester_isize_0::AddReturn(&raw mut bt.base, truncated);
+        BinopTester_isize_0::AddReturn(bt as *mut BinopTester_isize_0, truncated);
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
@@ -5769,7 +5773,8 @@ impl RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test {
                 if !SignedMulOverflow64(i, j, &raw mut result) {
                     expected = result as i32;
                 }
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_isize_0::call(&raw mut bt.base, i, j) as i32);
+                let _cmp =
+                    CmpEQImpl_i32_i32(expected, BinopTester_isize_0::call(bt as *mut BinopTester_isize_0, i, j) as i32);
                 rt::check!(_cmp, V8_Fatal, c"expected == static_cast<int32_t>(bt.call(i, j))");
             }
         }
@@ -5837,7 +5842,7 @@ impl RunMachOpsTest {
         shift_left: isize,
         shift_right: isize,
     ) -> isize {
-        rt::large!(m, RawMachineAssemblerTester_isize);
+        rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6072,7 +6077,7 @@ impl RunMachOpsTest_RunGoto_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6188,7 +6193,7 @@ impl RunMachOpsTest_RunGotoMultiple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6196,7 +6201,7 @@ impl RunMachOpsTest_RunGotoMultiple_Test {
         );
         let _m = rt::guard(m);
         let constant: i32 = 9999977;
-        rt::large!(labels, [RawMachineLabel; 10]);
+        rt::local!(labels, [RawMachineLabel; 10]);
         rt::construct_array(labels as *mut RawMachineLabel, 10usize, |e_1| {
             *e_1 = RawMachineLabel::new(RawMachineLabel::kNonDeferred)
         });
@@ -6310,7 +6315,7 @@ impl RunMachOpsTest_RunBranch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6438,7 +6443,7 @@ impl RunMachOpsTest_RunDiamond2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6566,7 +6571,7 @@ impl RunMachOpsTest_RunLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6754,7 +6759,7 @@ impl RunMachOpsTest_RunDiamondPhiConst_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -6875,7 +6880,7 @@ impl RunMachOpsTest_RunDiamondPhiNumber_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7002,7 +7007,7 @@ impl RunMachOpsTest_RunDiamondPhiString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7129,7 +7134,7 @@ impl RunMachOpsTest_RunDiamondPhiParam_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7252,7 +7257,7 @@ impl RunMachOpsTest_RunLoopPhiConst_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7390,7 +7395,7 @@ impl RunMachOpsTest_RunLoopPhiParam_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7537,7 +7542,7 @@ impl RunMachOpsTest_RunLoopPhiInduction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -7678,15 +7683,15 @@ impl RunMachOpsTest_RunLoopIncrement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         // x = 0; while(x ^ param) { x++; } return x;
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _header = rt::guard(&raw mut header);
@@ -7705,7 +7710,7 @@ impl RunMachOpsTest_RunLoopIncrement_Test {
         );
         RawMachineAssembler::Branch(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::WordXor(&raw mut (*m).base_RawMachineAssembler, phi, bt.base.param0),
+            RawMachineAssembler::WordXor(&raw mut (*m).base_RawMachineAssembler, phi, (*bt).base.param0),
             &raw mut body,
             &raw mut end,
             branch_hint::kNone,
@@ -7722,12 +7727,12 @@ impl RunMachOpsTest_RunLoopIncrement_Test {
         );
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut header);
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, phi);
-        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(&raw mut bt.base, 11, 0));
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, phi);
+        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 11, 0));
         rt::check!(_cmp, V8_Fatal, c"11 == bt.call(11, 0)");
-        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(&raw mut bt.base, 110, 0));
+        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 110, 0));
         rt::check!(_cmp, V8_Fatal, c"110 == bt.call(110, 0)");
-        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(&raw mut bt.base, 176, 0));
+        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 176, 0));
         rt::check!(_cmp, V8_Fatal, c"176 == bt.call(176, 0)");
     }
 }
@@ -7827,15 +7832,15 @@ impl RunMachOpsTest_RunLoopIncrement2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         // x = 0; while(x < param) { x++; } return x;
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _header = rt::guard(&raw mut header);
@@ -7854,7 +7859,7 @@ impl RunMachOpsTest_RunLoopIncrement2_Test {
         );
         RawMachineAssembler::Branch(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::Int32LessThan(&raw mut (*m).base_RawMachineAssembler, phi, bt.base.param0),
+            RawMachineAssembler::Int32LessThan(&raw mut (*m).base_RawMachineAssembler, phi, (*bt).base.param0),
             &raw mut body,
             &raw mut end,
             branch_hint::kNone,
@@ -7871,14 +7876,14 @@ impl RunMachOpsTest_RunLoopIncrement2_Test {
         );
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut header);
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, phi);
-        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(&raw mut bt.base, 11, 0));
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, phi);
+        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 11, 0));
         rt::check!(_cmp, V8_Fatal, c"11 == bt.call(11, 0)");
-        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(&raw mut bt.base, 110, 0));
+        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 110, 0));
         rt::check!(_cmp, V8_Fatal, c"110 == bt.call(110, 0)");
-        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(&raw mut bt.base, 176, 0));
+        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 176, 0));
         rt::check!(_cmp, V8_Fatal, c"176 == bt.call(176, 0)");
-        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(&raw mut bt.base, -200, 0));
+        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, -200, 0));
         rt::check!(_cmp, V8_Fatal, c"0 == bt.call(-200, 0)");
     }
 }
@@ -7978,15 +7983,15 @@ impl RunMachOpsTest_RunLoopIncrement3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         // x = 0; while(x < param) { x++; } return x;
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _header = rt::guard(&raw mut header);
@@ -8005,7 +8010,7 @@ impl RunMachOpsTest_RunLoopIncrement3_Test {
         );
         RawMachineAssembler::Branch(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::Uint32LessThan(&raw mut (*m).base_RawMachineAssembler, phi, bt.base.param0),
+            RawMachineAssembler::Uint32LessThan(&raw mut (*m).base_RawMachineAssembler, phi, (*bt).base.param0),
             &raw mut body,
             &raw mut end,
             branch_hint::kNone,
@@ -8022,14 +8027,14 @@ impl RunMachOpsTest_RunLoopIncrement3_Test {
         );
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut header);
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, phi);
-        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(&raw mut bt.base, 11, 0));
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, phi);
+        let _cmp = CmpEQImpl_i32_i32(11, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 11, 0));
         rt::check!(_cmp, V8_Fatal, c"11 == bt.call(11, 0)");
-        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(&raw mut bt.base, 110, 0));
+        let _cmp = CmpEQImpl_i32_i32(110, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 110, 0));
         rt::check!(_cmp, V8_Fatal, c"110 == bt.call(110, 0)");
-        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(&raw mut bt.base, 176, 0));
+        let _cmp = CmpEQImpl_i32_i32(176, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 176, 0));
         rt::check!(_cmp, V8_Fatal, c"176 == bt.call(176, 0)");
-        let _cmp = CmpEQImpl_i32_i32(200, BinopTester_i32_0::call(&raw mut bt.base, 200, 0));
+        let _cmp = CmpEQImpl_i32_i32(200, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 200, 0));
         rt::check!(_cmp, V8_Fatal, c"200 == bt.call(200, 0)");
     }
 }
@@ -8129,15 +8134,15 @@ impl RunMachOpsTest_RunLoopDecrement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         // x = param; while(x) { x--; } return x;
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _header = rt::guard(&raw mut header);
@@ -8150,7 +8155,7 @@ impl RunMachOpsTest_RunLoopDecrement_Test {
         let phi = RawMachineAssembler::Phi_Node_ptr(
             &raw mut (*m).base_RawMachineAssembler,
             machine_representation::kWord32,
-            bt.base.param0,
+            (*bt).base.param0,
             RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
         );
         RawMachineAssembler::Branch(
@@ -8172,12 +8177,12 @@ impl RunMachOpsTest_RunLoopDecrement_Test {
         );
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut header);
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, phi);
-        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(&raw mut bt.base, 11, 0));
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, phi);
+        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 11, 0));
         rt::check!(_cmp, V8_Fatal, c"0 == bt.call(11, 0)");
-        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(&raw mut bt.base, 110, 0));
+        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 110, 0));
         rt::check!(_cmp, V8_Fatal, c"0 == bt.call(110, 0)");
-        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(&raw mut bt.base, 197, 0));
+        let _cmp = CmpEQImpl_i32_i32(0, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, 197, 0));
         rt::check!(_cmp, V8_Fatal, c"0 == bt.call(197, 0)");
     }
 }
@@ -8277,7 +8282,7 @@ impl RunMachOpsTest_RunLoopIncrementFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8427,7 +8432,7 @@ impl RunMachOpsTest_RunLoopIncrementFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8573,7 +8578,7 @@ impl RunMachOpsTest_RunSwitch1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8709,7 +8714,7 @@ impl RunMachOpsTest_RunSwitch2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -8855,7 +8860,7 @@ impl RunMachOpsTest_RunSwitch3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9001,7 +9006,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9011,7 +9016,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
         let _m = rt::guard(m);
         let kNumCases: usize = 512;
         let kNumValues: usize = kNumCases.wrapping_add(1);
-        rt::large!(values, [i32; 513]);
+        rt::local!(values, [i32; 513]);
         RandomNumberGenerator::NextBytes(
             Isolate::random_number_generator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             values as *mut rt::c_void,
@@ -9021,9 +9026,9 @@ impl RunMachOpsTest_RunSwitch4_Test {
         let _end = rt::guard(&raw mut end);
         let mut def = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _def = rt::guard(&raw mut def);
-        rt::large!(case_values, [i32; 512]);
-        rt::large!(case_labels, [*mut RawMachineLabel; 512]);
-        rt::large!(results, [*mut Node; 513]);
+        rt::local!(case_values, [i32; 512]);
+        rt::local!(case_labels, [*mut RawMachineLabel; 512]);
+        rt::local!(results, [*mut Node; 513]);
         for i in 0..kNumCases {
             *(case_values as *mut i32).add(i) = i as i32;
             *(case_labels as *mut *mut RawMachineLabel).add(i) =
@@ -9168,18 +9173,18 @@ impl RunMachOpsTest_RunInt32AddP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Int32Add(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_i32_0,
+            RawMachineAssembler::Int32Add(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param0, (*bt).base.param1),
         );
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
@@ -9187,7 +9192,7 @@ impl RunMachOpsTest_RunInt32AddP_Test {
             for j in rt::values(range_2.begin(), range_2.end()) {
                 // Use uint32_t because signed overflow is UB in C.
                 let expected = (i as u32).wrapping_add(j as u32) as i32;
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -9291,7 +9296,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9331,7 +9336,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9472,7 +9477,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9507,7 +9512,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test {
         }
         let range_4 = ValueHelper::int32_vector();
         for i in rt::values(range_4.begin(), range_4.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9640,7 +9645,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9680,7 +9685,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9821,7 +9826,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9856,7 +9861,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test {
         }
         let range_4 = ValueHelper::int32_vector();
         for i in rt::values(range_4.begin(), range_4.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -9988,7 +9993,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10027,7 +10032,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10164,7 +10169,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10203,7 +10208,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10340,7 +10345,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10379,7 +10384,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10516,15 +10521,15 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -10535,8 +10540,8 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Add(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -10546,7 +10551,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant,
@@ -10554,7 +10559,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant,
@@ -10569,22 +10574,24 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka_2 = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -10595,8 +10602,8 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Add(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -10606,7 +10613,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant,
@@ -10614,7 +10621,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant,
@@ -10629,15 +10636,17 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10693,7 +10702,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10748,7 +10757,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10763,7 +10772,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -10951,23 +10960,23 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Add(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -10977,30 +10986,30 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = (i.wrapping_add(j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Int32Add(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -11009,14 +11018,14 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected = (i.wrapping_add(j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11045,7 +11054,7 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11073,7 +11082,7 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11088,7 +11097,7 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11245,25 +11254,25 @@ impl RunMachOpsTest_RunInt32SubP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Uint32BinopTester);
-        Uint32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Uint32BinopTester);
+        Uint32BinopTester::ctor(bt, m);
         RawMachineAssembler::Return(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::Int32Sub(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            RawMachineAssembler::Int32Sub(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param0, (*bt).base.param1),
         );
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::uint32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let expected: u32 = i.wrapping_sub(j);
-                let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -11367,7 +11376,7 @@ impl RunMachOpsTest_RunInt32SubImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11392,7 +11401,7 @@ impl RunMachOpsTest_RunInt32SubImm_Test {
         }
         let range_3 = ValueHelper::uint32_vector();
         for i in rt::values(range_3.begin(), range_3.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11513,7 +11522,7 @@ impl RunMachOpsTest_RunInt32SubImm2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(r, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11629,7 +11638,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11667,7 +11676,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11803,7 +11812,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11841,7 +11850,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -11978,7 +11987,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_f107(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12017,7 +12026,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_f107(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12154,15 +12163,15 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -12173,8 +12182,8 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Sub(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -12184,7 +12193,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant,
@@ -12192,7 +12201,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant,
@@ -12207,22 +12216,24 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka_2 = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -12233,8 +12244,8 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Sub(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -12244,7 +12255,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant,
@@ -12252,7 +12263,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant,
@@ -12267,15 +12278,17 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12331,7 +12344,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12386,7 +12399,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12401,7 +12414,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12589,23 +12602,23 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Sub(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -12615,30 +12628,30 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = (i.wrapping_sub(j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Int32Sub(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -12647,14 +12660,14 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected = (i.wrapping_sub(j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12683,7 +12696,7 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12711,7 +12724,7 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12726,7 +12739,7 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -12884,49 +12897,57 @@ impl RunMachOpsTest_RunInt32MulP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Int32Mul(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Int32Mul(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::int32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::int32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = MulWithWraparound_i32(i, j);
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Int32Mul(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Int32Mul(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_3 = ValueHelper::uint32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: u32 = i.wrapping_mul(j);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -13029,25 +13050,29 @@ impl RunMachOpsTest_RunInt32MulHighP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Int32MulHigh(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_i32_0,
+            RawMachineAssembler::Int32MulHigh(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let expected = ((i as isize).wrapping_mul(j as isize) >> 32) as i32;
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -13151,7 +13176,7 @@ impl RunMachOpsTest_RunInt32MulImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13176,7 +13201,7 @@ impl RunMachOpsTest_RunInt32MulImm_Test {
         }
         let range_3 = ValueHelper::uint32_vector();
         for i in rt::values(range_3.begin(), range_3.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13301,7 +13326,7 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13333,7 +13358,7 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13375,7 +13400,7 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13418,24 +13443,24 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
         }
         let range_10 = ValueHelper::int32_vector();
         for i in rt::values(range_10.begin(), range_10.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Add(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, i),
                     RawMachineAssembler::Int32Mul(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -13446,7 +13471,8 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
                     let p0 = j;
                     let p1 = k;
                     let expected = AddWithWraparound_i32(i, MulWithWraparound_i32(p0, p1));
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                    let _cmp =
+                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                 }
             }
@@ -13550,7 +13576,7 @@ impl RunMachOpsTest_RunInt32MulAndInt32SubP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -13593,24 +13619,24 @@ impl RunMachOpsTest_RunInt32MulAndInt32SubP_Test {
         }
         let range_4 = ValueHelper::int32_vector();
         for i in rt::values(range_4.begin(), range_4.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Sub(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, i),
                     RawMachineAssembler::Int32Mul(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -13621,7 +13647,8 @@ impl RunMachOpsTest_RunInt32MulAndInt32SubP_Test {
                     let p0 = j;
                     let p1 = k;
                     let expected = SubWithWraparound_i32(i, MulWithWraparound_i32(p0, p1));
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                    let _cmp =
+                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                 }
             }
@@ -13724,18 +13751,22 @@ impl RunMachOpsTest_RunUint32MulHighP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Uint32MulHigh(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_i32_0,
+            RawMachineAssembler::Uint32MulHigh(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
@@ -13745,7 +13776,7 @@ impl RunMachOpsTest_RunUint32MulHighP_Test {
                 let _cmp = CmpEQImpl_i32_i32(
                     expected,
                     BinopTester_i32_0::call(
-                        &raw mut bt.base,
+                        bt as *mut BinopTester_i32_0,
                         bit_cast_i32_u32(&raw const i),
                         bit_cast_i32_u32(&raw const j),
                     ),
@@ -13855,18 +13886,22 @@ impl RunMachOpsTest_RunInt32DivP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Int32Div(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Int32Div(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::int32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
@@ -13876,31 +13911,32 @@ impl RunMachOpsTest_RunInt32DivP_Test {
                     let p1 = j;
                     if p1 != 0 && (p0 as u32 != 0x80000000 || p1 != -1) {
                         let expected: i32 = rt::div(p0, p1);
-                        let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                        let _cmp =
+                            CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Add(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Int32Div(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -13912,7 +13948,8 @@ impl RunMachOpsTest_RunInt32DivP_Test {
                     let p1 = j;
                     if p1 != 0 && (p0 as u32 != 0x80000000 || p1 != -1) {
                         let expected = AddWithWraparound_i32(p0, rt::div(p0, p1));
-                        let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                        let _cmp =
+                            CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
@@ -14017,18 +14054,22 @@ impl RunMachOpsTest_RunUint32DivP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Uint32Div(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Uint32Div(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
@@ -14040,7 +14081,7 @@ impl RunMachOpsTest_RunUint32DivP_Test {
                         let expected = bit_cast_i32_u32(&rt::div(p0, p1));
                         let _cmp = CmpEQImpl_i32_i32(
                             expected,
-                            BinopTester_i32_0::call(&raw mut bt.base, p0 as i32, p1 as i32),
+                            BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0 as i32, p1 as i32),
                         );
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
@@ -14048,24 +14089,24 @@ impl RunMachOpsTest_RunUint32DivP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Add(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Uint32Div(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -14079,7 +14120,7 @@ impl RunMachOpsTest_RunUint32DivP_Test {
                         let expected = bit_cast_i32_u32(&p0.wrapping_add(rt::div(p0, p1)));
                         let _cmp = CmpEQImpl_i32_i32(
                             expected,
-                            BinopTester_i32_0::call(&raw mut bt.base, p0 as i32, p1 as i32),
+                            BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0 as i32, p1 as i32),
                         );
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
@@ -14184,18 +14225,22 @@ impl RunMachOpsTest_RunInt32ModP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Int32Mod(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Int32Mod(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::int32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
@@ -14205,31 +14250,32 @@ impl RunMachOpsTest_RunInt32ModP_Test {
                     let p1 = j;
                     if p1 != 0 && (p0 as u32 != 0x80000000 || p1 != -1) {
                         let expected: i32 = rt::rem(p0, p1);
-                        let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                        let _cmp =
+                            CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Add(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Int32Mod(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -14241,7 +14287,8 @@ impl RunMachOpsTest_RunInt32ModP_Test {
                     let p1 = j;
                     if p1 != 0 && (p0 as u32 != 0x80000000 || p1 != -1) {
                         let expected = AddWithWraparound_i32(p0, rt::rem(p0, p1));
-                        let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, p0, p1));
+                        let _cmp =
+                            CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
@@ -14346,18 +14393,22 @@ impl RunMachOpsTest_RunUint32ModP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Uint32Mod(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Uint32Mod(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
@@ -14367,31 +14418,31 @@ impl RunMachOpsTest_RunUint32ModP_Test {
                     let p1 = j;
                     if p1 != 0 {
                         let expected: u32 = rt::rem(p0, p1);
-                        let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, p0, p1));
+                        let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Int32Add(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Uint32Mod(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -14403,7 +14454,7 @@ impl RunMachOpsTest_RunUint32ModP_Test {
                     let p1 = j;
                     if p1 != 0 {
                         let expected: u32 = p0.wrapping_add(rt::rem(p0, p1));
-                        let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, p0, p1));
+                        let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
                 }
@@ -14508,46 +14559,52 @@ impl RunMachOpsTest_RunWord32AndP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32And(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Word32And(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = (i & j) as i32;
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32And(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param1),
+                    (*bt).base.param0,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param1),
                 ),
             );
             let range_3 = ValueHelper::uint32_vector();
@@ -14555,28 +14612,30 @@ impl RunMachOpsTest_RunWord32AndP_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected = (i & !j) as i32;
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32And(
                     &raw mut (*m).base_RawMachineAssembler,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param0),
-                    bt.base.param1,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param0),
+                    (*bt).base.param1,
                 ),
             );
             let range_5 = ValueHelper::uint32_vector();
@@ -14584,8 +14643,10 @@ impl RunMachOpsTest_RunWord32AndP_Test {
                 let range_6 = ValueHelper::uint32_vector();
                 for j in rt::values(range_6.begin(), range_6.end()) {
                     let expected = (!i & j) as i32;
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -14689,23 +14750,23 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Shl(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param1,
+                        (*bt).base.param1,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
                     ),
                 ),
@@ -14715,30 +14776,30 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected: u32 = i.wrapping_shl(j & 0x1F);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Shl(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
-                        bt.base.param1,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -14747,7 +14808,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: u32 = i.wrapping_shl(0x1F & j);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -14851,23 +14912,23 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Shr(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param1,
+                        (*bt).base.param1,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
                     ),
                 ),
@@ -14877,30 +14938,30 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected: u32 = i.wrapping_shr(j & 0x1F);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Shr(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
-                        bt.base.param1,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -14909,7 +14970,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: u32 = i.wrapping_shr(0x1F & j);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -15013,23 +15074,23 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Sar(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param1,
+                        (*bt).base.param1,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
                     ),
                 ),
@@ -15039,30 +15100,30 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
                 let range_2 = ValueHelper::int32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected: i32 = i.wrapping_shr((j & 0x1F) as u32);
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Sar(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
+                    (*bt).base.param0,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
                         RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0x1F),
-                        bt.base.param1,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -15071,7 +15132,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
                 let range_4 = ValueHelper::int32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: i32 = i.wrapping_shr((0x1F & j) as u32);
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -15176,7 +15237,7 @@ impl RunMachOpsTest_RunWord32AndImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15201,7 +15262,7 @@ impl RunMachOpsTest_RunWord32AndImm_Test {
         }
         let range_3 = ValueHelper::uint32_vector();
         for i in rt::values(range_3.begin(), range_3.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15326,15 +15387,15 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -15345,8 +15406,8 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -15356,7 +15417,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant,
@@ -15364,7 +15425,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant,
@@ -15379,22 +15440,24 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka_2 = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -15405,8 +15468,8 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -15416,7 +15479,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant,
@@ -15424,7 +15487,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant,
@@ -15439,15 +15502,17 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant
                     };
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15503,7 +15568,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15558,7 +15623,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15573,7 +15638,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15761,23 +15826,23 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -15787,30 +15852,30 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = ((i & j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32And(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -15819,14 +15884,14 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected = ((i & j) == 0) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15855,7 +15920,7 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -15980,45 +16045,49 @@ impl RunMachOpsTest_RunWord32OrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Or(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Word32Or(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected: u32 = i | j;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Or(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param1),
+                    (*bt).base.param0,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param1),
                 ),
             );
             let range_3 = ValueHelper::uint32_vector();
@@ -16026,27 +16095,27 @@ impl RunMachOpsTest_RunWord32OrP_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: u32 = i | !j;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Or(
                     &raw mut (*m).base_RawMachineAssembler,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param0),
-                    bt.base.param1,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param0),
+                    (*bt).base.param1,
                 ),
             );
             let range_5 = ValueHelper::uint32_vector();
@@ -16054,7 +16123,7 @@ impl RunMachOpsTest_RunWord32OrP_Test {
                 let range_6 = ValueHelper::uint32_vector();
                 for j in rt::values(range_6.begin(), range_6.end()) {
                     let expected: u32 = !i | j;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
@@ -16159,7 +16228,7 @@ impl RunMachOpsTest_RunWord32OrImm_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16184,7 +16253,7 @@ impl RunMachOpsTest_RunWord32OrImm_Test {
         }
         let range_3 = ValueHelper::uint32_vector();
         for i in rt::values(range_3.begin(), range_3.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16309,15 +16378,15 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -16328,8 +16397,8 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Or(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -16339,7 +16408,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant,
@@ -16347,7 +16416,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant,
@@ -16362,21 +16431,21 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant
                     };
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka_2 = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -16387,8 +16456,8 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Or(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -16398,7 +16467,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant,
@@ -16406,7 +16475,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0 - RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant,
@@ -16421,14 +16490,14 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                     } else {
                         0 - RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant
                     };
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::int32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16484,7 +16553,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
         }
         let range_7 = ValueHelper::int32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16539,7 +16608,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16554,7 +16623,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16742,23 +16811,23 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Or(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -16768,31 +16837,33 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let expected = ((i | j) == 0) as i32;
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32Or(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -16801,15 +16872,17 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected = ((i | j) == 0) as i32;
-                    let _cmp =
-                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i as i32, j as i32));
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i as i32, j as i32),
+                    );
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16838,7 +16911,7 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16965,7 +17038,7 @@ impl RunMachOpsTest_RunWord32XorP_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::uint32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -16989,45 +17062,49 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Xor(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Word32Xor(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_3 = ValueHelper::uint32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
                 let range_4 = ValueHelper::uint32_vector();
                 for j in rt::values(range_4.begin(), range_4.end()) {
                     let expected: u32 = i ^ j;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Xor(
                     &raw mut (*m).base_RawMachineAssembler,
-                    bt.base.param0,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param1),
+                    (*bt).base.param0,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param1),
                 ),
             );
             let range_5 = ValueHelper::int32_vector();
@@ -17035,27 +17112,27 @@ impl RunMachOpsTest_RunWord32XorP_Test {
                 let range_6 = ValueHelper::int32_vector();
                 for j in rt::values(range_6.begin(), range_6.end()) {
                     let expected: i32 = i ^ !j;
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Xor(
                     &raw mut (*m).base_RawMachineAssembler,
-                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, bt.base.param0),
-                    bt.base.param1,
+                    RawMachineAssembler::Word32BitwiseNot(&raw mut (*m).base_RawMachineAssembler, (*bt).base.param0),
+                    (*bt).base.param1,
                 ),
             );
             let range_7 = ValueHelper::int32_vector();
@@ -17063,14 +17140,14 @@ impl RunMachOpsTest_RunWord32XorP_Test {
                 let range_8 = ValueHelper::int32_vector();
                 for j in rt::values(range_8.begin(), range_8.end()) {
                     let expected: i32 = !i ^ j;
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_9 = ValueHelper::uint32_vector();
         for i in rt::values(range_9.begin(), range_9.end()) {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17195,15 +17272,15 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -17214,8 +17291,8 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Xor(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -17225,7 +17302,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant as i32,
@@ -17233,7 +17310,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0u32.wrapping_sub(RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant) as i32,
@@ -17248,21 +17325,21 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                     } else {
                         0u32.wrapping_sub(RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant)
                     };
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
             let _blocka_2 = rt::guard(&raw mut blocka);
             let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -17273,8 +17350,8 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Xor(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -17284,7 +17361,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant as i32,
@@ -17292,7 +17369,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             );
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base_RawMachineAssembler,
                     0u32.wrapping_sub(RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant) as i32,
@@ -17307,14 +17384,14 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                     } else {
                         0u32.wrapping_sub(RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant)
                     };
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, j));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
             }
         }
         let range_5 = ValueHelper::uint32_vector();
         for i in rt::values(range_5.begin(), range_5.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17370,7 +17447,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
         }
         let range_7 = ValueHelper::uint32_vector();
         for i in rt::values(range_7.begin(), range_7.end()) {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17425,7 +17502,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_void);
+            rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17440,7 +17517,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             let mut n: usize = 0;
             while n < size_of::<[i8; 3]>() {
                 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17628,7 +17705,7 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17652,24 +17729,28 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Shl(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Word32Shl(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected: u32 = i.wrapping_shl(shift);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
@@ -17773,23 +17854,23 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Shl(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -17798,30 +17879,30 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == i.wrapping_shl(shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32Shl(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -17829,13 +17910,13 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == i.wrapping_shl(shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17863,7 +17944,7 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -17989,7 +18070,7 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18013,28 +18094,32 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Shr(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Word32Shr(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected: u32 = i.wrapping_shr(shift);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
-            let _cmp = CmpEQImpl_u32_u32(0x00010000, Uint32BinopTester::call(&raw mut bt, 0x80000000, 15));
+            let _cmp = CmpEQImpl_u32_u32(0x00010000, Uint32BinopTester::call(bt, 0x80000000, 15));
             rt::check!(_cmp, V8_Fatal, c"0x00010000u == bt.call(0x80000000, 15)");
         }
     }
@@ -18136,7 +18221,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18191,7 +18276,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18246,7 +18331,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18401,23 +18486,23 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Shr(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -18426,30 +18511,30 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == i.wrapping_shr(shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32Shr(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -18457,13 +18542,13 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == i.wrapping_shr(shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18491,7 +18576,7 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18617,7 +18702,7 @@ impl RunMachOpsTest_RunWord32SarP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for shift in 0..32i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18641,30 +18726,35 @@ impl RunMachOpsTest_RunWord32SarP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Sar(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_i32_0,
+                RawMachineAssembler::Word32Sar(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_2 = ValueHelper::int32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32i32 {
                     let expected: i32 = i.wrapping_shr(shift as u32);
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, shift));
+                    let _cmp =
+                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
             let _cmp = CmpEQImpl_i32_i32(
                 bit_cast_i32_u32(&0xFFFF0000),
-                BinopTester_i32_0::call(&raw mut bt.base, i32::MIN, 15),
+                BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i32::MIN, 15),
             );
             rt::check!(_cmp, V8_Fatal, c"base::bit_cast<int32_t>(0xFFFF0000) == bt.call(0x80000000, 15)");
         }
@@ -18767,23 +18857,23 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Sar(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -18792,30 +18882,31 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32i32 {
                     let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, shift));
+                    let _cmp =
+                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Int32BinopTester);
-            Int32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Int32BinopTester);
+            Int32BinopTester::ctor(bt, m);
             BinopTester_i32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_i32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32Sar(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -18823,13 +18914,14 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32i32 {
                     let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
-                    let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, shift));
+                    let _cmp =
+                        CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         for shift in 0..32i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18857,7 +18949,7 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             }
         }
         for shift in 0..32i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -18983,7 +19075,7 @@ impl RunMachOpsTest_RunWord32RorP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19007,24 +19099,28 @@ impl RunMachOpsTest_RunWord32RorP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
-                RawMachineAssembler::Word32Ror(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+                bt as *mut BinopTester_u32_0,
+                RawMachineAssembler::Word32Ror(
+                    &raw mut (*m).base_RawMachineAssembler,
+                    (*bt).base.param0,
+                    (*bt).base.param1,
+                ),
             );
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected = RotateRight32(i, shift);
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
@@ -19128,23 +19224,23 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Word32Ror(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                 ),
@@ -19153,30 +19249,30 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == RotateRight32(i, shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
-            let mut bt = rt::room!(Uint32BinopTester);
-            Uint32BinopTester::ctor(&raw mut bt, m);
+            rt::local!(bt, Uint32BinopTester);
+            Uint32BinopTester::ctor(bt, m);
             BinopTester_u32_0::AddReturn(
-                &raw mut bt.base,
+                bt as *mut BinopTester_u32_0,
                 RawMachineAssembler::Word32Equal(
                     &raw mut (*m).base_RawMachineAssembler,
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0),
                     RawMachineAssembler::Word32Ror(
                         &raw mut (*m).base_RawMachineAssembler,
-                        bt.base.param0,
-                        bt.base.param1,
+                        (*bt).base.param0,
+                        (*bt).base.param1,
                     ),
                 ),
             );
@@ -19184,13 +19280,13 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
                     let expected = (0 == RotateRight32(i, shift)) as u32;
-                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(&raw mut bt, i, shift));
+                    let _cmp = CmpEQImpl_u32_u32(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19218,7 +19314,7 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             }
         }
         for shift in 0..32u32 {
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19343,7 +19439,7 @@ impl RunMachOpsTest_RunWord32BitwiseNotP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19461,7 +19557,7 @@ impl RunMachOpsTest_RunInt32NegP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19582,7 +19678,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19620,7 +19716,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19757,7 +19853,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19795,7 +19891,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19932,7 +20028,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -19970,7 +20066,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
             }
         }
         {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20107,14 +20203,14 @@ impl RunMachOpsTest_RunDeadNodes_Test {
         let mut i: i32 = 0;
         loop {
             {
-                rt::large!(m_v, RawMachineAssemblerTester_i32);
+                rt::local!(m_v, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m_v,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_v = rt::guard(m_v);
-                rt::large!(m_i, RawMachineAssemblerTester_i32);
+                rt::local!(m_i, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m_i,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20265,7 +20361,7 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20304,7 +20400,7 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 21]>() {
             {
-                rt::large!(t, RawMachineAssemblerTester_i32);
+                rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                     t,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20427,7 +20523,7 @@ impl RunMachOpsTest_RunFloat32Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20553,7 +20649,7 @@ impl RunMachOpsTest_RunFloat32Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20679,7 +20775,7 @@ impl RunMachOpsTest_RunFloat32Neg_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20803,7 +20899,7 @@ impl RunMachOpsTest_RunFloat32Mul_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -20929,7 +21025,7 @@ impl RunMachOpsTest_RunFloat32Div_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21055,7 +21151,7 @@ impl RunMachOpsTest_RunFloat64Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21181,7 +21277,7 @@ impl RunMachOpsTest_RunFloat64Sub_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21307,7 +21403,7 @@ impl RunMachOpsTest_RunFloat64Neg_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21431,7 +21527,7 @@ impl RunMachOpsTest_RunFloat64Mul_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21557,7 +21653,7 @@ impl RunMachOpsTest_RunFloat64Div_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21683,7 +21779,7 @@ impl RunMachOpsTest_RunFloat64Mod_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21809,7 +21905,7 @@ impl RunMachOpsTest_RunDeadFloat32Binops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21826,7 +21922,7 @@ impl RunMachOpsTest_RunDeadFloat32Binops_Test {
         let mut i: i32 = 0;
         while !(*(&raw mut ops as *mut *const Operator).offset(i as isize)).is_null() {
             {
-                rt::large!(t, RawMachineAssemblerTester_i32);
+                rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     t,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21947,7 +22043,7 @@ impl RunMachOpsTest_RunDeadFloat64Binops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -21965,7 +22061,7 @@ impl RunMachOpsTest_RunDeadFloat64Binops_Test {
         let mut i: i32 = 0;
         while !(*(&raw mut ops as *mut *const Operator).offset(i as isize)).is_null() {
             {
-                rt::large!(t, RawMachineAssemblerTester_i32);
+                rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     t,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -22086,18 +22182,22 @@ impl RunMachOpsTest_RunFloat32AddP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Add(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Add(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22105,7 +22205,7 @@ impl RunMachOpsTest_RunFloat32AddP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(pl + pr),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(pl + pr) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -22208,18 +22308,22 @@ impl RunMachOpsTest_RunFloat64AddP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Add(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Add(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22227,7 +22331,7 @@ impl RunMachOpsTest_RunFloat64AddP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(pl + pr),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(pl + pr) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -22330,18 +22434,22 @@ impl RunMachOpsTest_RunFloat64MaxP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Max(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Max(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22349,7 +22457,7 @@ impl RunMachOpsTest_RunFloat64MaxP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(JSMax_f64(pl, pr)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(JSMax(pl, pr)) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -22452,18 +22560,22 @@ impl RunMachOpsTest_RunFloat64MinP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Min(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Min(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22471,7 +22583,7 @@ impl RunMachOpsTest_RunFloat64MinP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(JSMin_f64(pl, pr)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(JSMin(pl, pr)) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -22574,18 +22686,22 @@ impl RunMachOpsTest_RunFloat32Max_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Max(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Max(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22593,7 +22709,7 @@ impl RunMachOpsTest_RunFloat32Max_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(JSMax_f32(pl, pr)),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(JSMax(pl, pr)) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -22696,18 +22812,22 @@ impl RunMachOpsTest_RunFloat32Min_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Min(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Min(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22715,7 +22835,7 @@ impl RunMachOpsTest_RunFloat32Min_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(JSMin_f32(pl, pr)),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(JSMin(pl, pr)) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -22818,18 +22938,22 @@ impl RunMachOpsTest_RunFloat64Max_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Max(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Max(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22837,7 +22961,7 @@ impl RunMachOpsTest_RunFloat64Max_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(JSMax_f64(pl, pr)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(JSMax(pl, pr)) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -22940,18 +23064,22 @@ impl RunMachOpsTest_RunFloat64Min_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Min(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Min(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -22959,7 +23087,7 @@ impl RunMachOpsTest_RunFloat64Min_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(JSMin_f64(pl, pr)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(JSMin(pl, pr)) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -23062,18 +23190,22 @@ impl RunMachOpsTest_RunFloat32SubP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Sub(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Sub(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -23081,7 +23213,7 @@ impl RunMachOpsTest_RunFloat32SubP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(pl - pr),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(pl - pr) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -23186,7 +23318,7 @@ impl RunMachOpsTest_RunFloat32SubImm1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f32);
             BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -23311,7 +23443,7 @@ impl RunMachOpsTest_RunFloat32SubImm2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f32);
             BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -23436,7 +23568,7 @@ impl RunMachOpsTest_RunFloat64SubImm1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f64);
             BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -23561,7 +23693,7 @@ impl RunMachOpsTest_RunFloat64SubImm2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f64);
             BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -23684,18 +23816,22 @@ impl RunMachOpsTest_RunFloat64SubP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Sub(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Sub(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -23704,7 +23840,7 @@ impl RunMachOpsTest_RunFloat64SubP_Test {
                 let expected: f64 = pl - pr;
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(expected),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(expected) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -23807,18 +23943,22 @@ impl RunMachOpsTest_RunFloat32MulP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Mul(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Mul(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -23826,7 +23966,7 @@ impl RunMachOpsTest_RunFloat32MulP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(pl * pr),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(pl * pr) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -23929,18 +24069,22 @@ impl RunMachOpsTest_RunFloat64MulP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Mul(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Mul(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -23949,7 +24093,7 @@ impl RunMachOpsTest_RunFloat64MulP_Test {
                 let expected: f64 = pl * pr;
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(expected),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(expected) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -24053,7 +24197,7 @@ impl RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24183,7 +24327,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24313,7 +24457,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24443,7 +24587,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24573,7 +24717,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24703,7 +24847,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24833,7 +24977,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -24966,7 +25110,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25099,7 +25243,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_0c91(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25236,7 +25380,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_0c91(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25373,7 +25517,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_0c91(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25510,7 +25654,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_0c91(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25648,7 +25792,7 @@ impl RunMachOpsTest_RunFloat64MulImm1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f64);
             BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25773,7 +25917,7 @@ impl RunMachOpsTest_RunFloat64MulImm2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f64);
             BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -25896,18 +26040,22 @@ impl RunMachOpsTest_RunFloat32DivP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float32BinopTester);
-        Float32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float32BinopTester);
+        Float32BinopTester::ctor(bt, m);
         BinopTester_f32_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float32Div(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f32_1,
+            RawMachineAssembler::Float32Div(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float32_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -25915,7 +26063,7 @@ impl RunMachOpsTest_RunFloat32DivP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_90ae(
                     FloatCompareWrapper_f32::new(Divide_f32(pl, pr)),
-                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f32::new(BinopTester_f32_1::call(bt as *mut BinopTester_f32_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"FloatWrapper(base::Divide(pl, pr)) == FloatWrapper(bt.call(pl, pr))");
             }
@@ -26018,18 +26166,22 @@ impl RunMachOpsTest_RunFloat64DivP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Div(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Div(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for pl in rt::values(range_1.begin(), range_1.end()) {
@@ -26037,7 +26189,7 @@ impl RunMachOpsTest_RunFloat64DivP_Test {
             for pr in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(Divide_f64(pl, pr)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, pl, pr)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, pl, pr)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(base::Divide(pl, pr)) == DoubleWrapper(bt.call(pl, pr))");
             }
@@ -26140,18 +26292,22 @@ impl RunMachOpsTest_RunFloat64ModP_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Float64BinopTester);
-        Float64BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Float64BinopTester);
+        Float64BinopTester::ctor(bt, m);
         BinopTester_f64_1::AddReturn(
-            &raw mut bt.base,
-            RawMachineAssembler::Float64Mod(&raw mut (*m).base_RawMachineAssembler, bt.base.param0, bt.base.param1),
+            bt as *mut BinopTester_f64_1,
+            RawMachineAssembler::Float64Mod(
+                &raw mut (*m).base_RawMachineAssembler,
+                (*bt).base.param0,
+                (*bt).base.param1,
+            ),
         );
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
@@ -26159,7 +26315,7 @@ impl RunMachOpsTest_RunFloat64ModP_Test {
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let _cmp = CmpEQImpl_e87b(
                     FloatCompareWrapper_f64::new(Modulo(i, j)),
-                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(&raw mut bt.base, i, j)),
+                    FloatCompareWrapper_f64::new(BinopTester_f64_1::call(bt as *mut BinopTester_f64_1, i, j)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(Modulo(i, j)) == DoubleWrapper(bt.call(i, j))");
             }
@@ -26263,7 +26419,7 @@ impl RunMachOpsTest_RunChangeInt32ToFloat64_A_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let magic: i32 = 0x986234;
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26380,7 +26536,7 @@ impl RunMachOpsTest_RunChangeInt32ToFloat64_B_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26501,7 +26657,7 @@ impl RunMachOpsTest_RunChangeUint32ToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26630,7 +26786,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToInt32_Test {
         // is.
         let lower_bound = (-2147483647i32).wrapping_sub(1) as f32;
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26665,7 +26821,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToInt32_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_i32);
             BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26810,7 +26966,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToUint32_Test {
         // upon overflow and returns 0 if the input is NaN.
         // TruncateKind::kSetOverflowToMin returns 0 on overflow and NaN.
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_u32);
             BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26848,7 +27004,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToUint32_Test {
             }
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_u32);
             BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -26983,7 +27139,7 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_A_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27098,7 +27254,7 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_B_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27230,7 +27386,7 @@ impl RunMachOpsTest_RunChangeFloat64ToUint32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27362,7 +27518,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27486,7 +27642,7 @@ impl RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27603,7 +27759,7 @@ impl RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27719,7 +27875,7 @@ impl RunMachOpsTest_RunLoopPhiInduction2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -27860,7 +28016,7 @@ impl RunMachOpsTest_RunFloatDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28012,7 +28168,7 @@ impl RunMachOpsTest_RunDoubleDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28165,7 +28321,7 @@ impl RunMachOpsTest_RunRefDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28328,7 +28484,7 @@ impl RunMachOpsTest_RunDoubleRefDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28514,7 +28670,7 @@ impl RunMachOpsTest_RunDoubleRefDoubleDiamond_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28730,7 +28886,7 @@ impl RunMachOpsTest_RunDoubleLoopPhi_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -28882,7 +29038,7 @@ impl RunMachOpsTest_RunCountToTenAccRaw_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29031,7 +29187,7 @@ impl RunMachOpsTest_RunCountToTenAccRaw2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29187,7 +29343,7 @@ impl RunMachOpsTest_RunAddTree_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29486,7 +29642,7 @@ impl RunMachOpsTest_RunFloat64Compare_Test {
                 let mut input: usize = 0;
                 while input < size_of::<[i8; 12]>() {
                     {
-                        rt::large!(m, RawMachineAssemblerTester_i32);
+                        rt::local!(m, RawMachineAssemblerTester_i32);
                         RawMachineAssemblerTester_i32::ctor(
                             m,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29606,7 +29762,7 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29628,7 +29784,7 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
             let mut o: usize = 0;
             while o < size_of::<[i8; 3]>() {
                 for j in 0..2i32 {
-                    rt::large!(t, RawMachineAssemblerTester_i32);
+                    rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29755,7 +29911,7 @@ impl RunMachOpsTest_RunFloat64Equal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut input_a: f64 = 0.0;
         let mut input_b: f64 = 0.0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29890,7 +30046,7 @@ impl RunMachOpsTest_RunFloat64LessThan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut input_a: f64 = 0.0;
         let mut input_b: f64 = 0.0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -29982,7 +30138,7 @@ impl RunMachOpsTest_RunFloat64LessThan_Test {
 impl RunMachOpsTest {
     pub unsafe fn IntPtrCompare(this: *mut Self, left: isize, right: isize) {
         for test in 0..7i32 {
-            rt::large!(m, RawMachineAssemblerTester_bool);
+            rt::local!(m, RawMachineAssemblerTester_bool);
             RawMachineAssemblerTester_bool::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -30201,13 +30357,13 @@ impl RunMachOpsTest_RunTestIntPtrArithmetic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [i32; 10]);
-        rt::large!(outputs, [i32; 10]);
+        rt::local!(inputs, [i32; 10]);
+        rt::local!(outputs, [i32; 10]);
         for i in 0..RunMachOpsTest_RunTestIntPtrArithmetic_Test_TestBody_kInputSize {
             *(inputs as *mut i32).offset(i as isize) = i;
             *(outputs as *mut i32).offset(i as isize) = -1;
         }
-        rt::large!(m, RawMachineAssemblerTester_i32_ptr);
+        rt::local!(m, RawMachineAssemblerTester_i32_ptr);
         RawMachineAssemblerTester_i32_ptr::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -30350,15 +30506,15 @@ impl RunMachOpsTest_RunSpillLotsOfThings_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        rt::large!(accs, [*mut Node; 1000]);
-        rt::large!(outputs, [i32; 1000]);
+        rt::local!(accs, [*mut Node; 1000]);
+        rt::local!(outputs, [i32; 1000]);
         let one = RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 1);
         let mut acc = one;
         for i in 0..RunMachOpsTest_RunSpillLotsOfThings_Test_TestBody_kInputSize {
@@ -30480,7 +30636,7 @@ impl RunMachOpsTest_RunSpillConstantsAndParameters_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -30489,9 +30645,9 @@ impl RunMachOpsTest_RunSpillConstantsAndParameters_Test {
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
-        rt::large!(outputs, [i32; 1000]);
-        rt::large!(csts, [*mut Node; 1000]);
-        rt::large!(accs, [*mut Node; 1000]);
+        rt::local!(outputs, [i32; 1000]);
+        rt::local!(csts, [*mut Node; 1000]);
+        rt::local!(accs, [*mut Node; 1000]);
         let mut acc = RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0);
         for i in 0..RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kInputSize {
             *(csts as *mut *mut Node).offset(i as isize) = RawMachineAssembler::Int32Constant(
@@ -30652,7 +30808,7 @@ impl RunMachOpsTest_RunNewSpaceConstantsInPhi_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_Tagged_Object);
+        rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -30807,19 +30963,19 @@ impl RunMachOpsTest_RunInt32AddWithOverflowP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut actual_val: i32 = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int32AddWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
@@ -30829,14 +30985,14 @@ impl RunMachOpsTest_RunInt32AddWithOverflowP_Test {
             machine_representation::kWord32,
             val,
         );
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, ovf);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, ovf);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let mut expected_val: i32 = 0;
                 let expected_ovf = SignedAddOverflow32(i, j, &raw mut expected_val) as i32;
-                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected_ovf == bt.call(i, j)");
                 let _cmp = CmpEQImpl_i32_i32(expected_val, actual_val);
                 rt::check!(_cmp, V8_Fatal, c"expected_val == actual_val");
@@ -30946,7 +31102,7 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -30978,7 +31134,7 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31011,7 +31167,7 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int32_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31143,19 +31299,19 @@ impl RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int32AddWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
         RawMachineAssembler::Branch(
@@ -31167,12 +31323,12 @@ impl RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_i32_0,
             RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, constant),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, val);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, val);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
@@ -31181,7 +31337,7 @@ impl RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test {
                 if SignedAddOverflow32(i, j, &raw mut expected) {
                     expected = constant;
                 }
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -31285,19 +31441,19 @@ impl RunMachOpsTest_RunInt32SubWithOverflowP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut actual_val: i32 = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int32SubWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
@@ -31307,14 +31463,14 @@ impl RunMachOpsTest_RunInt32SubWithOverflowP_Test {
             machine_representation::kWord32,
             val,
         );
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, ovf);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, ovf);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let mut expected_val: i32 = 0;
                 let expected_ovf = SignedSubOverflow32(i, j, &raw mut expected_val) as i32;
-                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected_ovf == bt.call(i, j)");
                 let _cmp = CmpEQImpl_i32_i32(expected_val, actual_val);
                 rt::check!(_cmp, V8_Fatal, c"expected_val == actual_val");
@@ -31424,7 +31580,7 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31456,7 +31612,7 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31489,7 +31645,7 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int32_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31621,19 +31777,19 @@ impl RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let sub = RawMachineAssembler::Int32SubWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, sub);
         RawMachineAssembler::Branch(
@@ -31645,12 +31801,12 @@ impl RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_i32_0,
             RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, constant),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, sub);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, val);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, val);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
@@ -31659,7 +31815,7 @@ impl RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test {
                 if SignedSubOverflow32(i, j, &raw mut expected) {
                     expected = constant;
                 }
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -31763,19 +31919,19 @@ impl RunMachOpsTest_RunInt32MulWithOverflowP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut actual_val: i32 = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int32MulWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
@@ -31785,14 +31941,14 @@ impl RunMachOpsTest_RunInt32MulWithOverflowP_Test {
             machine_representation::kWord32,
             val,
         );
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, ovf);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, ovf);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
                 let mut expected_val: i32 = 0;
                 let expected_ovf = SignedMulOverflow32(i, j, &raw mut expected_val) as i32;
-                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected_ovf, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected_ovf == bt.call(i, j)");
                 if expected_ovf == 0 {
                     let _cmp = CmpEQImpl_i32_i32(expected_val, actual_val);
@@ -31904,7 +32060,7 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31938,7 +32094,7 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
                 }
             }
             {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -31973,7 +32129,7 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
             }
             let range_4 = ValueHelper::int32_vector();
             for j in rt::values(range_4.begin(), range_4.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -32107,19 +32263,19 @@ impl RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut bt = rt::room!(Int32BinopTester);
-        Int32BinopTester::ctor(&raw mut bt, m);
+        rt::local!(bt, Int32BinopTester);
+        Int32BinopTester::ctor(bt, m);
         let add = RawMachineAssembler::Int32MulWithOverflow(
             &raw mut (*m).base_RawMachineAssembler,
-            bt.base.param0,
-            bt.base.param1,
+            (*bt).base.param0,
+            (*bt).base.param1,
         );
         let ovf = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 1, add);
         RawMachineAssembler::Branch(
@@ -32131,12 +32287,12 @@ impl RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test {
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         BinopTester_i32_0::AddReturn(
-            &raw mut bt.base,
+            bt as *mut BinopTester_i32_0,
             RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, constant),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         let val = RawMachineAssembler::Projection(&raw mut (*m).base_RawMachineAssembler, 0, add);
-        BinopTester_i32_0::AddReturn(&raw mut bt.base, val);
+        BinopTester_i32_0::AddReturn(bt as *mut BinopTester_i32_0, val);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
@@ -32145,7 +32301,7 @@ impl RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test {
                 if SignedMulOverflow32(i, j, &raw mut expected) {
                     expected = constant;
                 }
-                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(&raw mut bt.base, i, j));
+                let _cmp = CmpEQImpl_i32_i32(expected, BinopTester_i32_0::call(bt as *mut BinopTester_i32_0, i, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
             }
         }
@@ -32253,7 +32409,7 @@ impl RunMachOpsTest_RunWord64EqualInBranchP_Test {
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blockb = rt::guard(&raw mut blockb);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -32401,7 +32557,7 @@ impl RunMachOpsTest_RunChangeInt32ToInt64P_Test {
             return;
         }
         let mut actual: isize = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -32532,7 +32688,7 @@ impl RunMachOpsTest_RunChangeUint32ToUint64P_Test {
             return;
         }
         let mut actual: isize = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -32663,7 +32819,7 @@ impl RunMachOpsTest_RunTruncateInt64ToInt32P_Test {
             return;
         }
         let mut expected: isize = -1;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -32926,7 +33082,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32P_Test {
             RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_TestBody_Struct { from: -f64::MAX, raw: 0.0 },
         ];
         let mut input: f64 = -1.0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33065,7 +33221,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(r, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33184,7 +33340,7 @@ impl RunMachOpsTest_RunChangeFloat32ToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33307,7 +33463,7 @@ impl RunMachOpsTest_RunFloat32Constant_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+            rt::local!(m, BufferedRawMachineAssemblerTester_f32);
             BufferedRawMachineAssemblerTester_f32::ctor(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33423,7 +33579,7 @@ impl RunMachOpsTest_RunFloat64ExtractLowWord32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33543,7 +33699,7 @@ impl RunMachOpsTest_RunFloat64ExtractHighWord32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_u32);
         BufferedRawMachineAssemblerTester_u32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33662,7 +33818,7 @@ impl RunMachOpsTest_RunFloat64InsertLowWord32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33792,7 +33948,7 @@ impl RunMachOpsTest_RunFloat64InsertHighWord32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -33923,7 +34079,7 @@ impl RunMachOpsTest_RunFloat32Abs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34044,7 +34200,7 @@ impl RunMachOpsTest_RunFloat64Abs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34165,7 +34321,7 @@ impl RunMachOpsTest_RunFloat64Acos_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34286,7 +34442,7 @@ impl RunMachOpsTest_RunFloat64Acosh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34407,7 +34563,7 @@ impl RunMachOpsTest_RunFloat64Asin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34528,7 +34684,7 @@ impl RunMachOpsTest_RunFloat64Asinh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34649,7 +34805,7 @@ impl RunMachOpsTest_RunFloat64Atan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34790,7 +34946,7 @@ impl RunMachOpsTest_RunFloat64Atanh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -34949,7 +35105,7 @@ impl RunMachOpsTest_RunFloat64Atan2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35075,7 +35231,7 @@ impl RunMachOpsTest_RunFloat64Cos_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35206,7 +35362,7 @@ impl RunMachOpsTest_RunFloat64Cosh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35337,7 +35493,7 @@ impl RunMachOpsTest_RunFloat64Exp_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35485,7 +35641,7 @@ impl RunMachOpsTest_RunFloat64Expm1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35623,7 +35779,7 @@ impl RunMachOpsTest_RunFloat64Log_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35792,7 +35948,7 @@ impl RunMachOpsTest_RunFloat64Log1p_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -35952,7 +36108,7 @@ impl RunMachOpsTest_RunFloat64Log2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36121,7 +36277,7 @@ impl RunMachOpsTest_RunFloat64Log10_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36285,7 +36441,7 @@ impl RunMachOpsTest_RunFloat64Cbrt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36426,7 +36582,7 @@ impl RunMachOpsTest_RunFloat64Sin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36557,7 +36713,7 @@ impl RunMachOpsTest_RunFloat64Sinh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36688,7 +36844,7 @@ impl RunMachOpsTest_RunFloat64Tan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -36819,7 +36975,7 @@ impl RunMachOpsTest_RunFloat64Tanh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37057,7 +37213,7 @@ impl RunMachOpsTest_RunFloat32RoundDown_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37185,7 +37341,7 @@ impl RunMachOpsTest_RunFloat64RoundDown1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37313,7 +37469,7 @@ impl RunMachOpsTest_RunFloat64RoundDown2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37450,7 +37606,7 @@ impl RunMachOpsTest_RunFloat32RoundUp_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37578,7 +37734,7 @@ impl RunMachOpsTest_RunFloat64RoundUp_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37706,7 +37862,7 @@ impl RunMachOpsTest_RunFloat32RoundTiesEven_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37834,7 +37990,7 @@ impl RunMachOpsTest_RunFloat64RoundTiesEven_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -37962,7 +38118,7 @@ impl RunMachOpsTest_RunFloat32RoundTruncate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38090,7 +38246,7 @@ impl RunMachOpsTest_RunFloat64RoundTruncate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38219,7 +38375,7 @@ impl RunMachOpsTest_RunFloat64RoundTiesAway_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38372,7 +38528,7 @@ impl RunMachOpsTest_RunCallCFunction0_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut foo0_ptr: Option<unsafe fn() -> i32> = Some(foo0);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38494,7 +38650,7 @@ impl RunMachOpsTest_RunCallCFunction1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut foo1_ptr: Option<unsafe fn(i32) -> i32> = Some(foo1);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38625,7 +38781,7 @@ impl RunMachOpsTest_RunCallCFunction2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut foo2_ptr: Option<unsafe fn(i32, i32) -> i32> = Some(foo2);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38768,7 +38924,7 @@ impl RunMachOpsTest_RunCallCFunction8_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut foo8_ptr: Option<unsafe fn(u32, u32, u32, u32, u32, u32, u32, u32) -> u32> = Some(foo8);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -38905,7 +39061,7 @@ impl RunMachOpsTest_RunCallCFunction9_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut foo9_ptr: Option<unsafe fn(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32> = Some(foo9);
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39163,7 +39319,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction0_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39282,7 +39438,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39409,7 +39565,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39547,7 +39703,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_f578(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39690,7 +39846,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction9_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_6a6f(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -39891,7 +40047,7 @@ impl RunMachOpsTest_RunCallDoubleCFunction10_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_0102(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40080,7 +40236,7 @@ impl RunMachOpsTest_RunCallIntCFunction10_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_f64);
+        rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_0102(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40257,7 +40413,7 @@ impl RunMachOpsTest_RunChangeFloat64ToInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40378,7 +40534,7 @@ impl RunMachOpsTest_RunChangeInt64ToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40499,7 +40655,7 @@ impl RunMachOpsTest_RunBitcastInt64ToFloat64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut input: isize = 1;
         let mut output: usize = 0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40631,7 +40787,7 @@ impl RunMachOpsTest_RunBitcastFloat64ToInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40755,7 +40911,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -40887,7 +41043,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41024,7 +41180,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41156,7 +41312,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41293,7 +41449,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_usize);
         BufferedRawMachineAssemblerTester_usize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41427,7 +41583,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
-        rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_usize);
         BufferedRawMachineAssemblerTester_usize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41564,7 +41720,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_usize);
         BufferedRawMachineAssemblerTester_usize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41696,7 +41852,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41832,7 +41988,7 @@ impl RunMachOpsTest_RunRoundInt64ToFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -41950,7 +42106,7 @@ impl RunMachOpsTest_RunRoundInt64ToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -42310,7 +42466,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat64_Test {
                 expected: 0x43E0000000000001,
             },
         ];
-        rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f64);
         BufferedRawMachineAssemblerTester_f64::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -42603,7 +42759,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat32_Test {
                 expected: 0x5F000000,
             },
         ];
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -42741,7 +42897,7 @@ impl RunMachOpsTest_RunBitcastFloat32ToInt32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut input = 32.25f64 as f32;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -42865,7 +43021,7 @@ impl RunMachOpsTest_RunRoundInt32ToFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -42988,7 +43144,7 @@ impl RunMachOpsTest_RunRoundUint32ToFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_f32);
         BufferedRawMachineAssemblerTester_f32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43113,7 +43269,7 @@ impl RunMachOpsTest_RunBitcastInt32ToFloat32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut input: i32 = 1;
         let mut output: u32 = 0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43245,7 +43401,7 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(a, RawMachineAssemblerTester_i32);
+        rt::local!(a, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             a,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43258,7 +43414,7 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(33, CallHelper_i32::Call(a as *mut CallHelper_i32));
         rt::check!(_cmp, V8_Fatal, c"33 == a.Call()");
-        rt::large!(b, RawMachineAssemblerTester_i32);
+        rt::local!(b, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             b,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43271,7 +43427,7 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(44, CallHelper_i32::Call(b as *mut CallHelper_i32));
         rt::check!(_cmp, V8_Fatal, c"44 == b.Call()");
-        rt::large!(r, RawMachineAssemblerTester_i32);
+        rt::local!(r, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43319,11 +43475,11 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         );
         // TODO(titzer): all this descriptor hackery is just to call the above
         // functions as code objects instead of direct addresses.
-        let mut sig = rt::room!(CSignatureOf_i32);
-        CSignatureOf_i32::ctor(&raw mut sig);
+        rt::local!(sig, CSignatureOf_i32);
+        CSignatureOf_i32::ctor(sig);
         let c = Linkage::GetSimplifiedCDescriptor(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &raw const sig.base.base,
+            &raw const (*sig).base.base,
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
             Flags_Property_u8::new_Property(Operator::kNoThrow),
         );
@@ -43454,7 +43610,7 @@ impl RunMachOpsTest_ParentFramePointer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, RawMachineAssemblerTester_i32);
+        rt::local!(r, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             r,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43593,7 +43749,7 @@ impl RunMachOpsTest_Regression5923_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43620,7 +43776,7 @@ impl RunMachOpsTest_Regression5923_Test {
             BufferedRawMachineAssemblerTester_isize::Call_isize(m, input);
         }
         {
-            rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+            rt::local!(m, BufferedRawMachineAssemblerTester_isize);
             BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43744,7 +43900,7 @@ impl RunMachOpsTest_Regression5951_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43865,7 +44021,7 @@ impl RunMachOpsTest_Regression6046a_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -43984,7 +44140,7 @@ impl RunMachOpsTest_Regression6122_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_isize);
+        rt::local!(m, BufferedRawMachineAssemblerTester_isize);
         BufferedRawMachineAssemblerTester_isize::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44103,7 +44259,7 @@ impl RunMachOpsTest_Regression6046b_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44222,7 +44378,7 @@ impl RunMachOpsTest_Regression6122b_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44341,7 +44497,7 @@ impl RunMachOpsTest_Regression6028_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44464,7 +44620,7 @@ impl RunMachOpsTest_Regression5951_32bit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, BufferedRawMachineAssemblerTester_i32);
+        rt::local!(m, BufferedRawMachineAssemblerTester_i32);
         BufferedRawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44585,7 +44741,7 @@ impl RunMachOpsTest_Regression738952_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44715,7 +44871,7 @@ impl RunMachOpsTest_Regression12373_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(m, RawMachineAssemblerTester_isize);
+            rt::local!(m, RawMachineAssemblerTester_isize);
             RawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -44724,7 +44880,7 @@ impl RunMachOpsTest_Regression12373_Test {
                 MachineType::Int64(),
             );
             let _m = rt::guard(m);
-            rt::large!(n, RawMachineAssemblerTester_isize);
+            rt::local!(n, RawMachineAssemblerTester_isize);
             RawMachineAssemblerTester_isize::ctor_MachineType(
                 n,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

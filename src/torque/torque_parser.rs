@@ -633,12 +633,12 @@ pub unsafe fn ConcatList(ret: *mut optional_ParseResult, child_results: *mut Par
 }
 
 pub unsafe fn CheckNotDeferredStatement(statement: *mut Statement) {
-    let mut source_position = rt::room!(ContextualVariable_e4cb_Scope);
+    rt::local!(source_position, ContextualVariable_e4cb_Scope);
     ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-        &raw mut source_position,
+        source_position,
         &raw mut (*statement).base.pos,
     );
-    let _source_position = rt::guard(&raw mut source_position);
+    let _source_position = rt::guard(source_position);
     let block = BlockStatement::DynamicCast(statement as *mut AstNode);
     if !block.is_null() {
         if (*block).deferred {
@@ -1041,31 +1041,32 @@ pub unsafe fn MakeParameterList_0_0(ret: *mut optional_ParseResult, child_result
     let mut implicit_params = rt::room!(optional_ImplicitParameters);
     ParseResultIterator::NextAs_optional_ImplicitParameters(&raw mut implicit_params, child_results);
     let _implicit_params = rt::guard(&raw mut implicit_params);
-    let mut result = rt::room!(ParameterList);
-    ParameterList::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
-    result.has_varargs = false;
-    result.implicit_count = 0;
-    result.implicit_kind = implicit_kind::kNoImplicit;
+    rt::local!(result, ParameterList);
+    ParameterList::ctor(result);
+    let _result = rt::guard(result);
+    (*result).has_varargs = false;
+    (*result).implicit_count = 0;
+    (*result).implicit_kind = implicit_kind::kNoImplicit;
     if optional_ImplicitParameters::to_bool(&raw const implicit_params) {
-        result.implicit_count = vector_NameAndTypeExpression::size(
+        (*result).implicit_count = vector_NameAndTypeExpression::size(
             &raw const (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters,
         );
         if op_eq_i8_char_traits_i8_allocator_i8(
             &raw const (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).value,
             c"implicit".as_ptr(),
         ) {
-            result.implicit_kind = implicit_kind::kImplicit;
+            (*result).implicit_kind = implicit_kind::kImplicit;
         } else {
-            result.implicit_kind = implicit_kind::kJSImplicit;
+            (*result).implicit_kind = implicit_kind::kJSImplicit;
         }
-        result.implicit_kind_pos = (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
+        (*result).implicit_kind_pos =
+            (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
         let range_1: *mut vector_NameAndTypeExpression =
             &raw mut (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters;
         for implicit_param in
             rt::each(vector_NameAndTypeExpression::begin(range_1).__i_, vector_NameAndTypeExpression::end(range_1).__i_)
         {
-            AddParameter(&raw mut result, implicit_param);
+            AddParameter(result, implicit_param);
         }
     }
     {
@@ -1077,7 +1078,7 @@ pub unsafe fn MakeParameterList_0_0(ret: *mut optional_ParseResult, child_result
             vector_TypeExpression_ptr::end(&raw mut explicit_types).__i_,
         ) {
             vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_92428(
-                &raw mut result.types,
+                &raw mut (*result).types,
                 &raw const explicit_type,
             );
         }
@@ -1087,7 +1088,7 @@ pub unsafe fn MakeParameterList_0_0(ret: *mut optional_ParseResult, child_result
         rt::temp!(t_2, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_2.p() = ParseResult::new_ParameterList({
-                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), &raw mut result);
+                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), result);
                 t_1.live()
             });
             t_2.live()
@@ -1099,54 +1100,55 @@ pub unsafe fn MakeParameterList_0_1(ret: *mut optional_ParseResult, child_result
     let mut implicit_params = rt::room!(optional_ImplicitParameters);
     ParseResultIterator::NextAs_optional_ImplicitParameters(&raw mut implicit_params, child_results);
     let _implicit_params = rt::guard(&raw mut implicit_params);
-    let mut result = rt::room!(ParameterList);
-    ParameterList::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
-    result.has_varargs = false;
-    result.implicit_count = 0;
-    result.implicit_kind = implicit_kind::kNoImplicit;
+    rt::local!(result, ParameterList);
+    ParameterList::ctor(result);
+    let _result = rt::guard(result);
+    (*result).has_varargs = false;
+    (*result).implicit_count = 0;
+    (*result).implicit_kind = implicit_kind::kNoImplicit;
     if optional_ImplicitParameters::to_bool(&raw const implicit_params) {
-        result.implicit_count = vector_NameAndTypeExpression::size(
+        (*result).implicit_count = vector_NameAndTypeExpression::size(
             &raw const (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters,
         );
         if op_eq_i8_char_traits_i8_allocator_i8(
             &raw const (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).value,
             c"implicit".as_ptr(),
         ) {
-            result.implicit_kind = implicit_kind::kImplicit;
+            (*result).implicit_kind = implicit_kind::kImplicit;
         } else {
-            result.implicit_kind = implicit_kind::kJSImplicit;
+            (*result).implicit_kind = implicit_kind::kJSImplicit;
         }
-        result.implicit_kind_pos = (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
+        (*result).implicit_kind_pos =
+            (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
         let range_1: *mut vector_NameAndTypeExpression =
             &raw mut (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters;
         for implicit_param in
             rt::each(vector_NameAndTypeExpression::begin(range_1).__i_, vector_NameAndTypeExpression::end(range_1).__i_)
         {
-            AddParameter(&raw mut result, implicit_param);
+            AddParameter(result, implicit_param);
         }
     }
     {
         let mut explicit_params = rt::room!(vector_NameAndTypeExpression);
         ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut explicit_params, child_results);
         let _explicit_params = rt::guard(&raw mut explicit_params);
-        let mut arguments_variable = rt::room!(string);
-        string::ctor_0(&raw mut arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-        let _arguments_variable = rt::guard(&raw mut arguments_variable);
+        rt::local!(arguments_variable, string);
+        string::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        let _arguments_variable = rt::guard(arguments_variable);
         for param in rt::each(
             vector_NameAndTypeExpression::begin(&raw mut explicit_params).__i_,
             vector_NameAndTypeExpression::end(&raw mut explicit_params).__i_,
         ) {
-            AddParameter(&raw mut result, param);
+            AddParameter(result, param);
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut result.arguments_variable, &raw const arguments_variable);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
     }
     *ret = {
         rt::temp!(t_1, ParameterList);
         rt::temp!(t_2, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_2.p() = ParseResult::new_ParameterList({
-                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), &raw mut result);
+                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), result);
                 t_1.live()
             });
             t_2.live()
@@ -1158,31 +1160,32 @@ pub unsafe fn MakeParameterList_1_0(ret: *mut optional_ParseResult, child_result
     let mut implicit_params = rt::room!(optional_ImplicitParameters);
     ParseResultIterator::NextAs_optional_ImplicitParameters(&raw mut implicit_params, child_results);
     let _implicit_params = rt::guard(&raw mut implicit_params);
-    let mut result = rt::room!(ParameterList);
-    ParameterList::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
-    result.has_varargs = true;
-    result.implicit_count = 0;
-    result.implicit_kind = implicit_kind::kNoImplicit;
+    rt::local!(result, ParameterList);
+    ParameterList::ctor(result);
+    let _result = rt::guard(result);
+    (*result).has_varargs = true;
+    (*result).implicit_count = 0;
+    (*result).implicit_kind = implicit_kind::kNoImplicit;
     if optional_ImplicitParameters::to_bool(&raw const implicit_params) {
-        result.implicit_count = vector_NameAndTypeExpression::size(
+        (*result).implicit_count = vector_NameAndTypeExpression::size(
             &raw const (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters,
         );
         if op_eq_i8_char_traits_i8_allocator_i8(
             &raw const (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).value,
             c"implicit".as_ptr(),
         ) {
-            result.implicit_kind = implicit_kind::kImplicit;
+            (*result).implicit_kind = implicit_kind::kImplicit;
         } else {
-            result.implicit_kind = implicit_kind::kJSImplicit;
+            (*result).implicit_kind = implicit_kind::kJSImplicit;
         }
-        result.implicit_kind_pos = (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
+        (*result).implicit_kind_pos =
+            (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
         let range_1: *mut vector_NameAndTypeExpression =
             &raw mut (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters;
         for implicit_param in
             rt::each(vector_NameAndTypeExpression::begin(range_1).__i_, vector_NameAndTypeExpression::end(range_1).__i_)
         {
-            AddParameter(&raw mut result, implicit_param);
+            AddParameter(result, implicit_param);
         }
     }
     {
@@ -1194,7 +1197,7 @@ pub unsafe fn MakeParameterList_1_0(ret: *mut optional_ParseResult, child_result
             vector_TypeExpression_ptr::end(&raw mut explicit_types).__i_,
         ) {
             vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_92428(
-                &raw mut result.types,
+                &raw mut (*result).types,
                 &raw const explicit_type,
             );
         }
@@ -1204,7 +1207,7 @@ pub unsafe fn MakeParameterList_1_0(ret: *mut optional_ParseResult, child_result
         rt::temp!(t_2, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_2.p() = ParseResult::new_ParameterList({
-                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), &raw mut result);
+                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), result);
                 t_1.live()
             });
             t_2.live()
@@ -1216,43 +1219,44 @@ pub unsafe fn MakeParameterList_1_1(ret: *mut optional_ParseResult, child_result
     let mut implicit_params = rt::room!(optional_ImplicitParameters);
     ParseResultIterator::NextAs_optional_ImplicitParameters(&raw mut implicit_params, child_results);
     let _implicit_params = rt::guard(&raw mut implicit_params);
-    let mut result = rt::room!(ParameterList);
-    ParameterList::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
-    result.has_varargs = true;
-    result.implicit_count = 0;
-    result.implicit_kind = implicit_kind::kNoImplicit;
+    rt::local!(result, ParameterList);
+    ParameterList::ctor(result);
+    let _result = rt::guard(result);
+    (*result).has_varargs = true;
+    (*result).implicit_count = 0;
+    (*result).implicit_kind = implicit_kind::kNoImplicit;
     if optional_ImplicitParameters::to_bool(&raw const implicit_params) {
-        result.implicit_count = vector_NameAndTypeExpression::size(
+        (*result).implicit_count = vector_NameAndTypeExpression::size(
             &raw const (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters,
         );
         if op_eq_i8_char_traits_i8_allocator_i8(
             &raw const (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).value,
             c"implicit".as_ptr(),
         ) {
-            result.implicit_kind = implicit_kind::kImplicit;
+            (*result).implicit_kind = implicit_kind::kImplicit;
         } else {
-            result.implicit_kind = implicit_kind::kJSImplicit;
+            (*result).implicit_kind = implicit_kind::kJSImplicit;
         }
-        result.implicit_kind_pos = (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
+        (*result).implicit_kind_pos =
+            (*(*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).kind).base.pos;
         let range_1: *mut vector_NameAndTypeExpression =
             &raw mut (*optional_ImplicitParameters::op_arrow(&raw mut implicit_params)).parameters;
         for implicit_param in
             rt::each(vector_NameAndTypeExpression::begin(range_1).__i_, vector_NameAndTypeExpression::end(range_1).__i_)
         {
-            AddParameter(&raw mut result, implicit_param);
+            AddParameter(result, implicit_param);
         }
     }
     {
         let mut explicit_params = rt::room!(vector_NameAndTypeExpression);
         ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut explicit_params, child_results);
         let _explicit_params = rt::guard(&raw mut explicit_params);
-        let mut arguments_variable = rt::room!(string);
-        string::ctor_0(&raw mut arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-        let _arguments_variable = rt::guard(&raw mut arguments_variable);
+        rt::local!(arguments_variable, string);
+        string::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        let _arguments_variable = rt::guard(arguments_variable);
         {
             rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut arguments_variable, {
+            string::__Cr_op_assign_string_ref_7549b(arguments_variable, {
                 ParseResultIterator::NextAs_string(t_1.p(), child_results);
                 t_1.live()
             })
@@ -1261,16 +1265,16 @@ pub unsafe fn MakeParameterList_1_1(ret: *mut optional_ParseResult, child_result
             vector_NameAndTypeExpression::begin(&raw mut explicit_params).__i_,
             vector_NameAndTypeExpression::end(&raw mut explicit_params).__i_,
         ) {
-            AddParameter(&raw mut result, param);
+            AddParameter(result, param);
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut result.arguments_variable, &raw const arguments_variable);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
     }
     *ret = {
         rt::temp!(t_2, ParameterList);
         rt::temp!(t_3, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_3.p() = ParseResult::new_ParameterList({
-                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_2.p(), &raw mut result);
+                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_2.p(), result);
                 t_2.live()
             });
             t_3.live()
@@ -1279,23 +1283,23 @@ pub unsafe fn MakeParameterList_1_1(ret: *mut optional_ParseResult, child_result
 }
 
 pub unsafe fn MakeAssertStatement(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut kind_string = rt::room!(string);
+    rt::local!(kind_string, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut kind_string,
+        kind_string,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
-    let _kind_string = rt::guard(&raw mut kind_string);
+    let _kind_string = rt::guard(kind_string);
     let mut expr_with_source = rt::room!(ExpressionWithSource);
     ParseResultIterator::NextAs_ExpressionWithSource(&raw mut expr_with_source, child_results);
     let _expr_with_source = rt::guard(&raw mut expr_with_source);
     let mut kind: AssertStatement_AssertKind = 0;
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind_string, c"dcheck".as_ptr()) {
+    if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"dcheck".as_ptr()) {
         kind = assert_statement_assert_kind::kDcheck;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind_string, c"check".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"check".as_ptr()) {
         kind = assert_statement_assert_kind::kCheck;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind_string, c"sbxcheck".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"sbxcheck".as_ptr()) {
         kind = assert_statement_assert_kind::kSbxCheck;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind_string, c"static_assert".as_ptr()) {
+    } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"static_assert".as_ptr()) {
         kind = assert_statement_assert_kind::kStaticAssert;
     } else {
         rt::fatal!(V8_Fatal, c"unreachable code");
@@ -1315,19 +1319,17 @@ pub unsafe fn MakeAssertStatement(ret: *mut optional_ParseResult, child_results:
 }
 
 pub unsafe fn MakeDebugStatement(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut kind = rt::room!(string);
+    rt::local!(kind, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut kind,
+        kind,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
-    let _kind = rt::guard(&raw mut kind);
-    let result = MakeNode_DebugStatement_Kind(
-        if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind, c"unreachable".as_ptr()) {
-            debug_statement_kind::kUnreachable
-        } else {
-            debug_statement_kind::kDebug
-        },
-    ) as *mut Statement;
+    let _kind = rt::guard(kind);
+    let result = MakeNode_DebugStatement_Kind(if op_eq_i8_char_traits_i8_allocator_i8(kind, c"unreachable".as_ptr()) {
+        debug_statement_kind::kUnreachable
+    } else {
+        debug_statement_kind::kDebug
+    }) as *mut Statement;
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
             &mut rt::scoped(ParseResult::new_Statement_ptr(result)).0,
@@ -1757,14 +1759,14 @@ impl AnnotationSet {
 }
 
 pub unsafe fn MakeTorqueMacroDeclaration(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_2, [string; 2]);
         rt::temp!(t_1, set_string);
         rt::temp!(t_5, [string; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
@@ -1804,18 +1806,18 @@ pub unsafe fn MakeTorqueMacroDeclaration(ret: *mut optional_ParseResult, child_r
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
-    let enabled = rt::ok!(ProcessIfAnnotation(&raw const annotations));
+    let _annotations = rt::guard(annotations);
+    let enabled = rt::ok!(ProcessIfAnnotation(annotations));
     let export_to_csa: bool = {
         rt::temp!(t_7, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_7.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator_i8));
             t_7.live()
         })
     };
     let supports_tsa: bool = {
         rt::temp!(t_8, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_8.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator_i8));
             t_8.live()
         })
@@ -2079,15 +2081,15 @@ pub unsafe fn MakeAbstractTypeDeclaration(ret: *mut optional_ParseResult, child_
     let mut constexpr_generates = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut constexpr_generates, child_results);
     let _constexpr_generates = rt::guard(&raw mut constexpr_generates);
-    let mut result = rt::room!(vector_Declaration_ptr);
+    rt::local!(result, vector_Declaration_ptr);
     vector_Declaration_ptr::ctor(
-        &raw mut result,
+        result,
         initializer_list_Declaration_ptr {
             __begin_: &[decl] as *const [*mut Declaration; 1] as *const *mut Declaration,
             __size_: 1,
         },
     );
-    let _result = rt::guard(&raw mut result);
+    let _result = rt::guard(result);
     if optional_string::__Cr_to_bool_const_cd2ea(&raw const constexpr_generates) {
         // Create a AbstractTypeDeclaration for the associated constexpr type.
         let constexpr_name: *mut Identifier = {
@@ -2119,12 +2121,12 @@ pub unsafe fn MakeAbstractTypeDeclaration(ret: *mut optional_ParseResult, child_
                 constexpr_decl,
             ) as *mut Declaration;
         }
-        vector_Declaration_ptr::__Cr_push_back_Declaration_ptr_ref_98866(&raw mut result, &raw const decl);
+        vector_Declaration_ptr::__Cr_push_back_Declaration_ptr_ref_98866(result, &raw const decl);
     }
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
             &mut rt::scoped(ParseResult::new_vector_Declaration_ptr(
-                &mut rt::scoped(vector_Declaration_ptr::new_vector_Declaration_ptr_ref(&raw mut result)).0,
+                &mut rt::scoped(vector_Declaration_ptr::new_vector_Declaration_ptr_ref(result)).0,
             ))
             .0,
         )
@@ -2237,13 +2239,13 @@ pub unsafe fn ProcessIfAnnotation(annotations: *const AnnotationSet) -> bool {
 }
 
 pub unsafe fn ProcessIfAnnotation_ParseResultIterator_ptr(child_results: *mut ParseResultIterator) -> bool {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
         rt::temp!(t_3, [string; 2]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_0ca7a(t_1.p());
@@ -2269,8 +2271,8 @@ pub unsafe fn ProcessIfAnnotation_ParseResultIterator_ptr(child_results: *mut Pa
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
-    rt::ok!(ProcessIfAnnotation(&raw const annotations))
+    let _annotations = rt::guard(annotations);
+    rt::ok!(ProcessIfAnnotation(annotations))
 }
 
 pub unsafe fn YieldInt32(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
@@ -2484,14 +2486,14 @@ pub unsafe fn GetAnnotationValue(annotations: *const AnnotationSet, name: *const
 }
 
 pub unsafe fn MakeTorqueBuiltinDeclaration(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_2, [string; 2]);
         rt::temp!(t_1, set_string);
         rt::temp!(t_5, [string; 3]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
@@ -2540,10 +2542,10 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(ret: *mut optional_ParseResult, child
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
+    let _annotations = rt::guard(annotations);
     let has_custom_interface_descriptor: bool = {
         rt::temp!(t_7, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_7.p(), *ANNOTATION_CUSTOM_INTERFACE_DESCRIPTOR.p(), rt::zeroed!(allocator_i8));
             t_7.live()
         })
@@ -2551,16 +2553,16 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(ret: *mut optional_ParseResult, child
     let mut use_counter_name = rt::room!(optional_string);
     {
         rt::temp!(t_8, string);
-        AnnotationSet::GetStringParam(&raw mut use_counter_name, &raw const annotations, {
+        AnnotationSet::GetStringParam(&raw mut use_counter_name, annotations, {
             string::ctor_0(t_8.p(), *ANNOTATION_INCREMENT_USE_COUNTER.p(), rt::zeroed!(allocator_i8));
             t_8.live()
         });
     }
     let _use_counter_name = rt::guard(&raw mut use_counter_name);
-    let enabled = rt::ok!(ProcessIfAnnotation(&raw const annotations));
+    let enabled = rt::ok!(ProcessIfAnnotation(annotations));
     let supports_tsa: bool = {
         rt::temp!(t_9, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_9.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator_i8));
             t_9.live()
         })
@@ -2680,14 +2682,14 @@ pub unsafe fn MakeClassBody(ret: *mut optional_ParseResult, child_results: *mut 
 }
 
 pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
-        rt::large_temp!(t_2, [string; 11]);
+        rt::temp!(t_2, [string; 11]);
         rt::temp!(t_1, set_string);
         rt::temp!(t_5, [string; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
@@ -2772,11 +2774,11 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
+    let _annotations = rt::guard(annotations);
     let mut flags = ClassFlags::new_ClassFlag(class_flag::kNone);
     if {
         rt::temp!(t_7, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_7.p(), *ANNOTATION_ABSTRACT.p(), rt::zeroed!(allocator_i8));
             t_7.live()
         })
@@ -2785,7 +2787,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_8, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_8.p(), *ANNOTATION_HAS_SAME_INSTANCE_TYPE_AS_PARENT.p(), rt::zeroed!(allocator_i8));
             t_8.live()
         })
@@ -2794,14 +2796,14 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     let do_not_generate_cpp_class: bool = {
         rt::temp!(t_9, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_9.p(), *ANNOTATION_DO_NOT_GENERATE_CPP_CLASS.p(), rt::zeroed!(allocator_i8));
             t_9.live()
         })
     };
     if {
         rt::temp!(t_10, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_10.p(), *ANNOTATION_CUSTOM_CPP_CLASS.p(), rt::zeroed!(allocator_i8));
             t_10.live()
         })
@@ -2814,7 +2816,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_12, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_12.p(), *ANNOTATION_CUSTOM_MAP.p(), rt::zeroed!(allocator_i8));
             t_12.live()
         })
@@ -2831,7 +2833,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_14, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_14.p(), *ANNOTATION_DO_NOT_GENERATE_CAST.p(), rt::zeroed!(allocator_i8));
             t_14.live()
         })
@@ -2840,7 +2842,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_15, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_15.p(), *ANNOTATION_DO_NOT_GENERATE_INSTANCE_TYPE_CHECK.p(), rt::zeroed!(allocator_i8));
             t_15.live()
         })
@@ -2849,7 +2851,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_16, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_16.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator_i8));
             t_16.live()
         })
@@ -2858,7 +2860,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_17, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_17.p(), *ANNOTATION_HIGHEST_INSTANCE_TYPE_WITHIN_PARENT.p(), rt::zeroed!(allocator_i8));
             t_17.live()
         })
@@ -2867,7 +2869,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_18, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_18.p(), *ANNOTATION_LOWEST_INSTANCE_TYPE_WITHIN_PARENT.p(), rt::zeroed!(allocator_i8));
             t_18.live()
         })
@@ -2876,7 +2878,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     }
     if {
         rt::temp!(t_19, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_19.p(), *ANNOTATION_CPP_OBJECT_LAYOUT_DEFINITION.p(), rt::zeroed!(allocator_i8));
             t_19.live()
         })
@@ -2891,13 +2893,13 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     if transient {
         ClassFlags::op_or_assign(&raw mut flags, class_flag::kTransient);
     }
-    let mut kind = rt::room!(string);
+    rt::local!(kind, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut kind,
+        kind,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
-    let _kind = rt::guard(&raw mut kind);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind, c"shape".as_ptr()) {
+    let _kind = rt::guard(kind);
+    if op_eq_i8_char_traits_i8_allocator_i8(kind, c"shape".as_ptr()) {
         ClassFlags::op_or_assign(&raw mut flags, class_flag::kIsShape);
         ClassFlags::op_or_assign(&raw mut flags, class_flag::kTransient);
         ClassFlags::op_or_assign(&raw mut flags, class_flag::kHasSameInstanceTypeAsParent);
@@ -2998,7 +3000,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
                     *t_25.p() = vector_ClassFieldExpression::new_vector_ClassFieldExpression_ref(&raw mut fields);
                     t_25.live()
                 },
-                MakeInstanceTypeConstraints(&raw const annotations),
+                MakeInstanceTypeConstraints(annotations),
             ) as *mut Declaration),
         );
     }
@@ -3037,15 +3039,15 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
     if op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kDoNotGenerateCast).to_i32() == 0
         && op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kIsShape).to_i32() == 0
     {
-        let mut parameters = rt::room!(ParameterList);
-        ParameterList::ctor(&raw mut parameters);
-        let _parameters = rt::guard(&raw mut parameters);
+        rt::local!(parameters, ParameterList);
+        ParameterList::ctor(parameters);
+        let _parameters = rt::guard(parameters);
         vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d168b(
-            &raw mut parameters.names,
+            &raw mut (*parameters).names,
             &mut MakeNode_Identifier_const_i8_ptr(c"obj".as_ptr()),
         );
         vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_052ac(
-            &raw mut parameters.types,
+            &raw mut (*parameters).types,
             &mut (MakeNode_592d(
                 &mut rt::scoped(vector_string::__Cr_new_47bef()).0,
                 MakeNode_Identifier_const_i8_ptr(c"HeapObject".as_ptr()),
@@ -3067,11 +3069,11 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
             name,
             &mut rt::scoped(vector_TypeExpression_ptr::new()).0,
         ) as *mut TypeExpression;
-        let mut namespace_qualification = rt::room!(vector_string);
+        rt::local!(namespace_qualification, vector_string);
         {
             rt::temp!(t_28, [string; 1]);
             vector_string::__Cr_ctor_initializer_list_string_bb016(
-                &raw mut namespace_qualification,
+                namespace_qualification,
                 initializer_list_string {
                     __begin_: {
                         let a_29 = t_28.p() as *mut string;
@@ -3082,14 +3084,14 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
                 },
             );
         }
-        let _namespace_qualification = rt::guard(&raw mut namespace_qualification);
+        let _namespace_qualification = rt::guard(namespace_qualification);
         let internal_downcast_target: *mut IdentifierExpression = {
             rt::temp!(t_31, vector_string);
             let mut t_32 = rt::room!([*mut TypeExpression; 1]);
             rt::temp!(t_30, vector_TypeExpression_ptr);
             MakeNode_d077(
                 {
-                    *t_31.p() = vector_string::__Cr_new_vector_string_ref_06d32(&raw mut namespace_qualification);
+                    *t_31.p() = vector_string::__Cr_new_vector_string_ref_06d32(namespace_qualification);
                     t_31.live()
                 },
                 MakeNode_Identifier_const_i8_ptr(c"DownCastForTorqueClass".as_ptr()),
@@ -3176,7 +3178,7 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
                     t_38.live()
                 },
                 {
-                    ParameterList::torque_ctor_ParameterList_ref_52ac9(t_37.p(), &raw mut parameters);
+                    ParameterList::torque_ctor_ParameterList_ref_52ac9(t_37.p(), parameters);
                     t_37.live()
                 },
                 class_type,
@@ -3387,13 +3389,13 @@ pub unsafe fn MakeStructDeclaration(ret: *mut optional_ParseResult, child_result
 }
 
 pub unsafe fn MakeBitFieldStructDeclaration(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
         rt::temp!(t_3, [string; 1]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_0ca7a(t_1.p());
@@ -3416,11 +3418,11 @@ pub unsafe fn MakeBitFieldStructDeclaration(ret: *mut optional_ParseResult, chil
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
+    let _annotations = rt::guard(annotations);
     let mut cpp_scope = rt::room!(optional_string);
     {
         rt::temp!(t_5, string);
-        AnnotationSet::GetStringParam(&raw mut cpp_scope, &raw const annotations, {
+        AnnotationSet::GetStringParam(&raw mut cpp_scope, annotations, {
             string::ctor_0(t_5.p(), *ANNOTATION_CPP_SCOPE.p(), rt::zeroed!(allocator_i8));
             t_5.live()
         });
@@ -3561,13 +3563,13 @@ pub unsafe fn ProcessTorqueImportDeclaration(ret: *mut optional_ParseResult, chi
 }
 
 pub unsafe fn MakeExternalBuiltin(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
         rt::temp!(t_3, [string; 2]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_0ca7a(t_1.p());
@@ -3593,8 +3595,8 @@ pub unsafe fn MakeExternalBuiltin(ret: *mut optional_ParseResult, child_results:
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
-    let enabled = rt::ok!(ProcessIfAnnotation(&raw const annotations));
+    let _annotations = rt::guard(annotations);
+    let enabled = rt::ok!(ProcessIfAnnotation(annotations));
     let transitioning = ParseResultIterator::NextAs_bool(child_results);
     let js_linkage = ParseResultIterator::NextAs_bool(child_results);
     let name = ParseResultIterator::NextAs_Identifier_ptr(child_results);
@@ -3748,11 +3750,11 @@ pub unsafe fn MakeFunctionTypeExpression(ret: *mut optional_ParseResult, child_r
 pub unsafe fn MakeReferenceTypeExpression(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
     let is_const = ParseResultIterator::NextAs_bool(child_results);
     let referenced_type = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
-    let mut namespace_qualification = rt::room!(vector_string);
+    rt::local!(namespace_qualification, vector_string);
     {
         rt::temp!(t_1, [string; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
-            &raw mut namespace_qualification,
+            namespace_qualification,
             initializer_list_string {
                 __begin_: {
                     let a_2 = t_1.p() as *mut string;
@@ -3763,24 +3765,24 @@ pub unsafe fn MakeReferenceTypeExpression(ret: *mut optional_ParseResult, child_
             },
         );
     }
-    let _namespace_qualification = rt::guard(&raw mut namespace_qualification);
-    let mut generic_arguments = rt::room!(vector_TypeExpression_ptr);
+    let _namespace_qualification = rt::guard(namespace_qualification);
+    rt::local!(generic_arguments, vector_TypeExpression_ptr);
     vector_TypeExpression_ptr::ctor_initializer_list_TypeExpression_ptr(
-        &raw mut generic_arguments,
+        generic_arguments,
         initializer_list_TypeExpression_ptr {
             __begin_: &[referenced_type] as *const [*mut TypeExpression; 1] as *const *mut TypeExpression,
             __size_: 1,
         },
     );
-    let _generic_arguments = rt::guard(&raw mut generic_arguments);
+    let _generic_arguments = rt::guard(generic_arguments);
     let result = MakeNode_592d(
-        &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(&raw mut namespace_qualification)).0,
+        &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(namespace_qualification)).0,
         MakeNode_Identifier_const_i8_ptr(if is_const {
             *CONST_REFERENCE_TYPE_STRING.p()
         } else {
             *MUTABLE_REFERENCE_TYPE_STRING.p()
         }),
-        &mut rt::scoped(vector_TypeExpression_ptr::new_vector_TypeExpression_ptr_ref(&raw mut generic_arguments)).0,
+        &mut rt::scoped(vector_TypeExpression_ptr::new_vector_TypeExpression_ptr_ref(generic_arguments)).0,
     ) as *mut TypeExpression;
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
@@ -3860,9 +3862,9 @@ pub unsafe fn MakeIfStatement(ret: *mut optional_ParseResult, child_results: *mu
 pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
     let is_extern = ParseResultIterator::NextAs_bool(child_results);
     let name_identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    let mut name = rt::room!(string);
-    string::__Cr_ctor_string_ref_366d5(&raw mut name, &raw const (*name_identifier).value);
-    let _name = rt::guard(&raw mut name);
+    rt::local!(name, string);
+    string::__Cr_ctor_string_ref_366d5(name, &raw const (*name_identifier).value);
+    let _name = rt::guard(name);
     let mut base_type_expression = ParseResultIterator::NextAs_optional_TypeExpression_ptr(child_results);
     let mut constexpr_generates_opt = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut constexpr_generates_opt, child_results);
@@ -3871,12 +3873,12 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
     ParseResultIterator::NextAs_vector_EnumEntry(&raw mut entries, child_results);
     let _entries = rt::guard(&raw mut entries);
     let is_open = ParseResultIterator::NextAs_bool(child_results);
-    let mut current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+    rt::local!(current_source_position, ContextualVariable_e4cb_Scope);
     ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-        &raw mut current_source_position,
+        current_source_position,
         &raw const (*ParseResultIterator::matched_input(child_results)).pos,
     );
-    let _current_source_position = rt::guard(&raw mut current_source_position);
+    let _current_source_position = rt::guard(current_source_position);
     if !is_extern {
         {
             torque_ReportError_i8_array_ref_i8_array_ref_95_9b3e9(
@@ -3885,7 +3887,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
             return rt::nothing();
         };
     }
-    if !IsValidTypeName(&raw const name) {
+    if !IsValidTypeName(name) {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -3894,7 +3896,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                     string::ctor_0(t_1.p(), c"Type".as_ptr(), rt::zeroed!(allocator_i8));
                     t_1.live()
                 },
-                &raw const name,
+                name,
                 {
                     string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator_i8));
                     t_2.live()
@@ -3906,7 +3908,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
     if optional_string::__Cr_to_bool_const_cd2ea(&raw const constexpr_generates_opt)
         && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             optional_string::__Cr_op_deref_83742(&raw mut constexpr_generates_opt),
-            &raw const name,
+            name,
         )
     {
         {
@@ -3914,21 +3916,21 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
             torque_Lint_i8_array_ref_string_ref_i8_array_ref_string_ref_84_bd279(
                 t_3.p(),
                 c"Unnecessary 'constexpr' clause for enum ".as_ptr() as *const [i8; 41],
-                &raw mut name,
+                name,
             );
             t_3.live()
         };
     }
-    let mut constexpr_generates = rt::room!(string);
+    rt::local!(constexpr_generates, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut constexpr_generates,
+        constexpr_generates,
         if optional_string::__Cr_to_bool_const_cd2ea(&raw const constexpr_generates_opt) {
             optional_string::__Cr_op_deref_83742(&raw mut constexpr_generates_opt)
         } else {
-            &raw mut name
+            name
         },
     );
-    let _constexpr_generates = rt::guard(&raw mut constexpr_generates);
+    let _constexpr_generates = rt::guard(constexpr_generates);
     let generate_nonconstexpr: bool = base_type_expression.base.base.base.base.base.has_value();
     let mut result = vector_Declaration_ptr::new();
     let _result = rt::guard(&raw mut result);
@@ -3976,7 +3978,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                     &raw mut result,
                     &mut (MakeNode_f048(
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const name);
+                            string::__Cr_ctor_string_ref_366d5(t_4.p(), name);
                             t_4.live()
                         },
                         {
@@ -4024,7 +4026,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                 initializer_list_string {
                                     __begin_: {
                                         let a_8 = t_7.p() as *mut string;
-                                        string::__Cr_ctor_string_ref_366d5(a_8, &raw const name);
+                                        string::__Cr_ctor_string_ref_366d5(a_8, name);
                                         t_7.live()
                                     } as *const string,
                                     __size_: 1,
@@ -4052,7 +4054,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                     &raw mut result,
                     &mut (MakeNode_f048(
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_10.p(), &raw const name);
+                            string::__Cr_ctor_string_ref_366d5(t_10.p(), name);
                             t_10.live()
                         },
                         {
@@ -4087,7 +4089,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         string::ctor_0(t_13.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator_i8));
                         t_13.live()
                     },
-                    &raw const name,
+                    name,
                 );
                 t_12.live()
             })
@@ -4102,7 +4104,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         string::ctor_0(t_15.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator_i8));
                         t_15.live()
                     },
-                    &raw const name,
+                    name,
                 );
                 t_14.live()
             })) as *mut TypeExpression
@@ -4122,7 +4124,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                     abstract_type_flag::kConstexpr,
                     base_constexpr_type_expression,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_16.p(), &raw const constexpr_generates);
+                        string::__Cr_ctor_string_ref_366d5(t_16.p(), constexpr_generates);
                         t_16.live()
                     },
                 ) as *mut Declaration),
@@ -4143,7 +4145,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         t_18.live()
                     },
                     MakeNode_Identifier_string({
-                        string::__Cr_ctor_string_ref_366d5(t_17.p(), &raw const name);
+                        string::__Cr_ctor_string_ref_366d5(t_17.p(), name);
                         t_17.live()
                     }),
                     {
@@ -4235,20 +4237,20 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 )) as *mut Statement;
             }
         }
-        let mut enum_description = rt::room!(EnumDescription);
+        rt::local!(enum_description, EnumDescription);
         {
             rt::temp!(t_29, string);
             rt::temp!(t_30, string);
             rt::temp!(t_31, vector_Entry);
             EnumDescription::ctor_SourcePosition(
-                &raw mut enum_description,
+                enum_description,
                 *ContextualVariable_e4cb::Get(),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_29.p(), &raw const name);
+                    string::__Cr_ctor_string_ref_366d5(t_29.p(), name);
                     t_29.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_30.p(), &raw const constexpr_generates);
+                    string::__Cr_ctor_string_ref_366d5(t_30.p(), constexpr_generates);
                     t_30.live()
                 },
                 is_open,
@@ -4258,36 +4260,36 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 },
             );
         }
-        let _enum_description = rt::guard(&raw mut enum_description);
+        let _enum_description = rt::guard(enum_description);
         let mut entry_decls = vector_Declaration_ptr::new();
         let _entry_decls_3 = rt::guard(&raw mut entry_decls);
         for entry in
             rt::each(vector_EnumEntry::begin(&raw mut entries).__i_, vector_EnumEntry::end(&raw mut entries).__i_)
         {
-            let mut entry_name = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut entry_name, &raw const (*(*entry).name).value);
-            let _entry_name = rt::guard(&raw mut entry_name);
+            rt::local!(entry_name, string);
+            string::__Cr_ctor_string_ref_366d5(entry_name, &raw const (*(*entry).name).value);
+            let _entry_name = rt::guard(entry_name);
             let mut entry_constexpr_type = rt::room!(string);
             op_add_i8_char_traits_i8_allocator_i8(
                 &raw mut entry_constexpr_type,
                 *CONSTEXPR_TYPE_PREFIX.p(),
-                &raw const entry_name,
+                entry_name,
             );
             let _entry_constexpr_type = rt::guard(&raw mut entry_constexpr_type);
-            let mut alias_entry = rt::room!(string);
-            string::ctor(&raw mut alias_entry);
-            let _alias_entry = rt::guard(&raw mut alias_entry);
+            rt::local!(alias_entry, string);
+            string::ctor(alias_entry);
+            let _alias_entry = rt::guard(alias_entry);
             if optional_string::__Cr_to_bool_const_cd2ea(&raw const (*entry).alias_entry) {
                 {
                     rt::temp!(t_33, string);
                     rt::temp!(t_32, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut alias_entry, {
+                    string::__Cr_op_assign_string_ref_7549b(alias_entry, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             t_32.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_33.p(),
-                                    &raw const constexpr_generates,
+                                    constexpr_generates,
                                     c"::".as_ptr(),
                                 );
                                 t_33.live()
@@ -4302,23 +4304,23 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 rt::temp!(t_35, string);
                 rt::temp!(t_34, string);
                 vector_Entry::emplace_back_string_string_ref(
-                    &raw mut enum_description.entries,
+                    &raw mut (*enum_description).entries,
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             t_34.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_35.p(),
-                                    &raw const constexpr_generates,
+                                    constexpr_generates,
                                     c"::".as_ptr(),
                                 );
                                 t_35.live()
                             },
-                            &raw const entry_name,
+                            entry_name,
                         );
                         t_34.live()
                     },
-                    &raw mut alias_entry,
+                    alias_entry,
                 )
             };
             {
@@ -4334,7 +4336,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         abstract_type_flag::kConstexpr,
                         constexpr_type_expression,
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_37.p(), &raw const constexpr_generates);
+                            string::__Cr_ctor_string_ref_366d5(t_37.p(), constexpr_generates);
                             t_37.live()
                         },
                     ) as *mut Declaration),
@@ -4367,11 +4369,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 let constexpr_constant_name: *mut Identifier = {
                     rt::temp!(t_39, string);
                     MakeNode_Identifier_string({
-                        op_add_i8_char_traits_i8_allocator_i8(
-                            t_39.p(),
-                            c"constexpr constant ".as_ptr(),
-                            &raw const entry_name,
-                        );
+                        op_add_i8_char_traits_i8_allocator_i8(t_39.p(), c"constexpr constant ".as_ptr(), entry_name);
                         t_39.live()
                     })
                 };
@@ -4405,12 +4403,12 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                     {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                             t_42.p(),
-                                            &raw const constexpr_generates,
+                                            constexpr_generates,
                                             c"::".as_ptr(),
                                         );
                                         t_42.live()
                                     },
-                                    &raw const entry_name,
+                                    entry_name,
                                 );
                                 t_41.live()
                             },
@@ -4542,12 +4540,12 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                     {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                             t_57.p(),
-                                            &raw const constexpr_generates,
+                                            constexpr_generates,
                                             c"::".as_ptr(),
                                         );
                                         t_57.live()
                                     },
-                                    &raw const entry_name,
+                                    entry_name,
                                 );
                                 t_56.live()
                             },
@@ -4570,7 +4568,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                 initializer_list_string {
                                     __begin_: {
                                         let a_62 = t_61.p() as *mut string;
-                                        string::__Cr_ctor_string_ref_366d5(a_62, &raw const name);
+                                        string::__Cr_ctor_string_ref_366d5(a_62, name);
                                         t_61.live()
                                     } as *const string,
                                     __size_: 1,
@@ -4588,15 +4586,15 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         },
                     ) as *mut TypeExpression
                 };
-                let mut parameters = rt::room!(ParameterList);
-                ParameterList::ctor(&raw mut parameters);
-                let _parameters = rt::guard(&raw mut parameters);
+                rt::local!(parameters, ParameterList);
+                ParameterList::ctor(parameters);
+                let _parameters = rt::guard(parameters);
                 vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d53c0(
-                    &raw mut parameters.names,
+                    &raw mut (*parameters).names,
                     &raw const fromconstexpr_parameter_identifier,
                 );
                 vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_92428(
-                    &raw mut parameters.types,
+                    &raw mut (*parameters).types,
                     &raw const entry_constexpr_type_expr,
                 );
                 {
@@ -4624,7 +4622,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                 t_65.live()
                             },
                             {
-                                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_66.p(), &raw mut parameters);
+                                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_66.p(), parameters);
                                 t_66.live()
                             },
                             type_expr,
@@ -4645,7 +4643,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 &raw mut result,
                 &mut (MakeNode_f048(
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_69.p(), &raw const name);
+                        string::__Cr_ctor_string_ref_366d5(t_69.p(), name);
                         t_69.live()
                     },
                     {
@@ -4658,7 +4656,7 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
         {
             rt::temp!(t_71, EnumDescription);
             Ast::AddEnumDescription(ContextualVariable_CurrentAst_Ast::Get(), {
-                EnumDescription::ctor(t_71.p(), &raw mut enum_description);
+                EnumDescription::ctor(t_71.p(), enum_description);
                 t_71.live()
             });
         }
@@ -4678,21 +4676,21 @@ pub unsafe fn MakeTypeswitchStatement(ret: *mut optional_ParseResult, child_resu
     let mut cases = rt::room!(vector_TypeswitchCase);
     ParseResultIterator::NextAs_vector_TypeswitchCase(&raw mut cases, child_results);
     let _cases = rt::guard(&raw mut cases);
-    let mut matched_input_current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+    rt::local!(matched_input_current_source_position, ContextualVariable_e4cb_Scope);
     ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-        &raw mut matched_input_current_source_position,
+        matched_input_current_source_position,
         &raw const (*ParseResultIterator::matched_input(child_results)).pos,
     );
-    let _matched_input_current_source_position = rt::guard(&raw mut matched_input_current_source_position);
+    let _matched_input_current_source_position = rt::guard(matched_input_current_source_position);
     let mut current_block = MakeNode_BlockStatement();
     let result = current_block as *mut Statement;
     {
-        let mut current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(current_source_position, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut current_source_position,
+            current_source_position,
             &raw mut (*expression).base.pos,
         );
-        let _current_source_position = rt::guard(&raw mut current_source_position);
+        let _current_source_position = rt::guard(current_source_position);
         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7fd06(
             &raw mut (*current_block).statements,
             &mut (MakeNode_805d(true, MakeNode_Identifier_const_i8_ptr(c"__value".as_ptr()), nullopt, expression)
@@ -4703,12 +4701,12 @@ pub unsafe fn MakeTypeswitchStatement(ret: *mut optional_ParseResult, child_resu
     let mut i: usize = 0;
     while i < vector_TypeswitchCase::size(&raw const cases) {
         {
-            let mut current_source_position = rt::room!(ContextualVariable_e4cb_Scope);
+            rt::local!(current_source_position, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                &raw mut current_source_position,
+                current_source_position,
                 &raw mut (*vector_TypeswitchCase::op_index(&raw mut cases, i)).pos,
             );
-            let _current_source_position_2 = rt::guard(&raw mut current_source_position);
+            let _current_source_position_2 = rt::guard(current_source_position);
             let mut value = MakeNode_810f(MakeNode_Identifier_const_i8_ptr(c"__value".as_ptr())) as *mut Expression;
             if i >= 1 {
                 value = MakeNode_0096(accumulated_types, value) as *mut Expression;
@@ -5120,13 +5118,13 @@ pub unsafe fn MakeCatchBlock(ret: *mut optional_ParseResult, child_results: *mut
             return rt::nothing();
         };
     }
-    let mut parameters = rt::room!(ParameterList);
-    ParameterList::ctor(&raw mut parameters);
-    let _parameters = rt::guard(&raw mut parameters);
+    rt::local!(parameters, ParameterList);
+    ParameterList::ctor(parameters);
+    let _parameters = rt::guard(parameters);
     {
         rt::temp!(t_3, string);
         vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d168b(
-            &raw mut parameters.names,
+            &raw mut (*parameters).names,
             &mut MakeNode_Identifier_string({
                 string::__Cr_ctor_string_ref_366d5(
                     t_3.p(),
@@ -5137,7 +5135,7 @@ pub unsafe fn MakeCatchBlock(ret: *mut optional_ParseResult, child_results: *mut
         );
     }
     vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_052ac(
-        &raw mut parameters.types,
+        &raw mut (*parameters).types,
         &mut (MakeNode_592d(
             &mut rt::scoped(vector_string::__Cr_new_47bef()).0,
             MakeNode_Identifier_const_i8_ptr(c"JSAny".as_ptr()),
@@ -5147,7 +5145,7 @@ pub unsafe fn MakeCatchBlock(ret: *mut optional_ParseResult, child_results: *mut
     {
         rt::temp!(t_4, string);
         vector_Identifier_ptr::__Cr_push_back_Identifier_ptr_ref_d168b(
-            &raw mut parameters.names,
+            &raw mut (*parameters).names,
             &mut MakeNode_Identifier_string({
                 string::__Cr_ctor_string_ref_366d5(
                     t_4.p(),
@@ -5158,7 +5156,7 @@ pub unsafe fn MakeCatchBlock(ret: *mut optional_ParseResult, child_results: *mut
         );
     }
     vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_052ac(
-        &raw mut parameters.types,
+        &raw mut (*parameters).types,
         &mut (MakeNode_d533(
             MakeNode_592d(
                 &mut rt::scoped(vector_string::__Cr_new_47bef()).0,
@@ -5172,14 +5170,14 @@ pub unsafe fn MakeCatchBlock(ret: *mut optional_ParseResult, child_results: *mut
             ),
         ) as *mut TypeExpression),
     );
-    parameters.has_varargs = false;
+    (*parameters).has_varargs = false;
     let result: *mut TryHandler = {
         rt::temp!(t_5, ParameterList);
         MakeNode_TryHandler_8a4b(
             try_handler_handler_kind::kCatch,
             MakeNode_Identifier_const_i8_ptr(*kCatchLabelName.p()),
             {
-                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_5.p(), &raw mut parameters);
+                ParameterList::torque_ctor_ParameterList_ref_52ac9(t_5.p(), parameters);
                 t_5.live()
             },
             body,
@@ -5556,13 +5554,13 @@ pub unsafe fn MakeNameAndType(ret: *mut optional_ParseResult, child_results: *mu
 }
 
 pub unsafe fn MakeEnumEntry(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
         rt::temp!(t_3, [string; 1]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_0ca7a(t_1.p());
@@ -5585,12 +5583,12 @@ pub unsafe fn MakeEnumEntry(ret: *mut optional_ParseResult, child_results: *mut 
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
+    let _annotations = rt::guard(annotations);
     let _conditions = rt::scoped(vector_ConditionalAnnotation::new());
     let mut alias_entry = rt::room!(optional_string);
     {
         rt::temp!(t_5, string);
-        AnnotationSet::GetStringParam(&raw mut alias_entry, &raw const annotations, {
+        AnnotationSet::GetStringParam(&raw mut alias_entry, annotations, {
             string::ctor_0(t_5.p(), *ANNOTATION_SAME_ENUM_VALUE_AS.p(), rt::zeroed!(allocator_i8));
             t_5.live()
         });
@@ -5680,14 +5678,14 @@ pub unsafe fn MakeAnnotation(ret: *mut optional_ParseResult, child_results: *mut
 }
 
 pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut annotations = rt::room!(AnnotationSet);
+    rt::local!(annotations, AnnotationSet);
     {
-        rt::large_temp!(t_2, [string; 5]);
+        rt::temp!(t_2, [string; 5]);
         rt::temp!(t_1, set_string);
         rt::temp!(t_5, [string; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
-            &raw mut annotations,
+            annotations,
             child_results,
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
@@ -5738,11 +5736,11 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
             },
         );
     }
-    let _annotations = rt::guard(&raw mut annotations);
+    let _annotations = rt::guard(annotations);
     let mut synchronization: FieldSynchronization = field_synchronization::kNone;
     if {
         rt::temp!(t_7, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_7.p(), *ANNOTATION_CPP_RELEASE_STORE.p(), rt::zeroed!(allocator_i8));
             t_7.live()
         })
@@ -5750,7 +5748,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
         synchronization = field_synchronization::kAcquireRelease;
     } else if {
         rt::temp!(t_8, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_8.p(), *ANNOTATION_CPP_RELAXED_STORE.p(), rt::zeroed!(allocator_i8));
             t_8.live()
         })
@@ -5760,7 +5758,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
     let mut read_synchronization: FieldSynchronization = field_synchronization::kNone;
     if {
         rt::temp!(t_9, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_9.p(), *ANNOTATION_CPP_ACQUIRE_LOAD.p(), rt::zeroed!(allocator_i8));
             t_9.live()
         })
@@ -5768,7 +5766,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
         read_synchronization = field_synchronization::kAcquireRelease;
     } else if {
         rt::temp!(t_10, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_10.p(), *ANNOTATION_CPP_RELAXED_LOAD.p(), rt::zeroed!(allocator_i8));
             t_10.live()
         })
@@ -5790,7 +5788,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
     let mut if_condition = rt::room!(optional_string);
     {
         rt::temp!(t_12, string);
-        AnnotationSet::GetStringParam(&raw mut if_condition, &raw const annotations, {
+        AnnotationSet::GetStringParam(&raw mut if_condition, annotations, {
             string::ctor_0(t_12.p(), *ANNOTATION_IF.p(), rt::zeroed!(allocator_i8));
             t_12.live()
         });
@@ -5799,7 +5797,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
     let mut ifnot_condition = rt::room!(optional_string);
     {
         rt::temp!(t_13, string);
-        AnnotationSet::GetStringParam(&raw mut ifnot_condition, &raw const annotations, {
+        AnnotationSet::GetStringParam(&raw mut ifnot_condition, annotations, {
             string::ctor_0(t_13.p(), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator_i8));
             t_13.live()
         });
@@ -5835,7 +5833,7 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
     }
     let mut custom_weak_marking: bool = {
         rt::temp!(t_18, string);
-        AnnotationSet::Contains(&raw const annotations, {
+        AnnotationSet::Contains(annotations, {
             string::ctor_0(t_18.p(), *ANNOTATION_CUSTOM_WEAK_MARKING.p(), rt::zeroed!(allocator_i8));
             t_18.live()
         })
@@ -6036,10 +6034,10 @@ pub unsafe fn MakeBitFieldDeclaration(ret: *mut optional_ParseResult, child_resu
 
 pub unsafe fn ExtractAssignmentOperator(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
     let op = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    let mut result = rt::room!(optional_string);
+    rt::local!(result, optional_string);
     {
         rt::temp!(t_1, string);
-        optional_string::__Cr_ctor_string_0_string_ref_389_3ce25(&raw mut result, {
+        optional_string::__Cr_ctor_string_0_string_ref_389_3ce25(result, {
             string::ctor___wrap_iter_i8_ptr_0(
                 t_1.p(),
                 string::begin(&raw mut (*op).value),
@@ -6049,13 +6047,13 @@ pub unsafe fn ExtractAssignmentOperator(ret: *mut optional_ParseResult, child_re
             t_1.live()
         });
     }
-    let _result = rt::guard(&raw mut result);
+    let _result = rt::guard(result);
     *ret = {
         rt::temp!(t_2, optional_string);
         rt::temp!(t_3, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_3.p() = ParseResult::new_optional_string({
-                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), &raw mut result);
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), result);
                 t_2.live()
             });
             t_3.live()
@@ -8049,7 +8047,7 @@ impl TorqueGrammar {
             rt::temp!(t_75, string);
             let mut t_79 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_73, vector_Symbol_ptr);
-            rt::large_temp!(t_61, [Rule; 4]);
+            rt::temp!(t_61, [Rule; 4]);
             Symbol::ctor(
                 &raw mut (*this).simpleType,
                 initializer_list_Rule {
@@ -9830,7 +9828,7 @@ impl TorqueGrammar {
             rt::temp!(t_263, string);
             let mut t_276 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_261, vector_Symbol_ptr);
-            rt::large_temp!(t_243, [Rule; 13]);
+            rt::temp!(t_243, [Rule; 13]);
             Symbol::ctor(
                 &raw mut (*this).primaryExpression,
                 initializer_list_Rule {
@@ -10127,7 +10125,7 @@ impl TorqueGrammar {
         {
             let mut t_290 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_279, vector_Symbol_ptr);
-            rt::large_temp!(t_282, [string; 5]);
+            rt::temp!(t_282, [string; 5]);
             rt::temp!(t_281, vector_string);
             let mut t_291 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_280, vector_Symbol_ptr);
@@ -10141,7 +10139,7 @@ impl TorqueGrammar {
             rt::temp!(t_288, vector_Symbol_ptr);
             let mut t_295 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_289, vector_Symbol_ptr);
-            rt::large_temp!(t_277, [Rule; 6]);
+            rt::temp!(t_277, [Rule; 6]);
             Symbol::ctor(
                 &raw mut (*this).unaryExpression,
                 initializer_list_Rule {
@@ -10854,7 +10852,7 @@ impl TorqueGrammar {
             rt::temp!(t_349, string);
             let mut t_354 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_348, vector_Symbol_ptr);
-            rt::large_temp!(t_352, [string; 11]);
+            rt::temp!(t_352, [string; 11]);
             rt::temp!(t_351, vector_string);
             let mut t_355 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_350, vector_Symbol_ptr);
@@ -11446,7 +11444,7 @@ impl TorqueGrammar {
             rt::temp!(t_414, vector_string);
             let mut t_423 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_413, vector_Symbol_ptr);
-            rt::large_temp!(t_400, [Rule; 7]);
+            rt::temp!(t_400, [Rule; 7]);
             Symbol::ctor(
                 &raw mut (*this).atomarStatement,
                 initializer_list_Rule {
@@ -11705,7 +11703,7 @@ impl TorqueGrammar {
             rt::temp!(t_464, string);
             let mut t_475 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_459, vector_Symbol_ptr);
-            rt::large_temp!(t_424, [Rule; 10]);
+            rt::temp!(t_424, [Rule; 10]);
             Symbol::ctor(
                 &raw mut (*this).statement,
                 initializer_list_Rule {
@@ -12616,7 +12614,7 @@ impl TorqueGrammar {
             rt::temp!(t_607, string);
             let mut t_635 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_604, vector_Symbol_ptr);
-            rt::large_temp!(t_508, [Rule; 17]);
+            rt::temp!(t_508, [Rule; 17]);
             Symbol::ctor(
                 &raw mut (*this).declaration,
                 initializer_list_Rule {
@@ -13894,11 +13892,11 @@ impl TorqueGrammar {
 }
 
 pub unsafe fn ParseTorque(input: *const string) {
-    let mut build_flags_scope = rt::room!(ContextualVariable_BuildFlags_BuildFlags_Scope);
-    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(&raw mut build_flags_scope);
-    let _build_flags_scope = rt::guard(&raw mut build_flags_scope);
+    rt::local!(build_flags_scope, ContextualVariable_BuildFlags_BuildFlags_Scope);
+    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(build_flags_scope);
+    let _build_flags_scope = rt::guard(build_flags_scope);
     {
-        rt::large_temp!(t_2, TorqueGrammar);
+        rt::temp!(t_2, TorqueGrammar);
         rt::temp!(t_1, optional_ParseResult);
         rt::ok!(Grammar::Parse(
             t_1.p(),
@@ -13931,9 +13929,9 @@ pub static AnnotationGrammar_grammar: rt::Global<*mut TorqueGrammar> = rt::Globa
 pub static AnnotationGrammar_grammar_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn ParseTorqueTypeExpression(input: *const string) -> *mut TypeExpression {
-    let mut build_flags_scope = rt::room!(ContextualVariable_BuildFlags_BuildFlags_Scope);
-    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(&raw mut build_flags_scope);
-    let _build_flags_scope = rt::guard(&raw mut build_flags_scope);
+    rt::local!(build_flags_scope, ContextualVariable_BuildFlags_BuildFlags_Scope);
+    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(build_flags_scope);
+    let _build_flags_scope = rt::guard(build_flags_scope);
     let grammar: *mut TorqueGrammar = AnnotationGrammar();
     let mut result = rt::room!(optional_ParseResult);
     rt::ok!(Grammar::Parse_Symbol_ptr(
@@ -13957,9 +13955,9 @@ pub unsafe fn ParseTorqueTypeExpression(input: *const string) -> *mut TypeExpres
 }
 
 pub unsafe fn ParseTorqueExpression(input: *const string) -> *mut Expression {
-    let mut build_flags_scope = rt::room!(ContextualVariable_BuildFlags_BuildFlags_Scope);
-    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(&raw mut build_flags_scope);
-    let _build_flags_scope = rt::guard(&raw mut build_flags_scope);
+    rt::local!(build_flags_scope, ContextualVariable_BuildFlags_BuildFlags_Scope);
+    ContextualVariable_BuildFlags_BuildFlags_Scope::ctor(build_flags_scope);
+    let _build_flags_scope = rt::guard(build_flags_scope);
     let grammar: *mut TorqueGrammar = AnnotationGrammar();
     let mut result = rt::room!(optional_ParseResult);
     rt::ok!(Grammar::Parse_Symbol_ptr(

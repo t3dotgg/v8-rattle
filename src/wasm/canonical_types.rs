@@ -1402,13 +1402,13 @@ impl TypeCanonicalizer {
             // Another thread may cause shared GC while holding this mutex. We have to
             // use a safepoint-aware MutexGuard here, otherwise the GC might wait
             // forever on this blocked thread.
-            let mut mutex_guard = rt::room!(ParkedMutexGuard);
+            rt::local!(mutex_guard, ParkedMutexGuard);
             ParkedMutexGuard::ctor_LocalIsolate_ptr(
-                &raw mut mutex_guard,
+                mutex_guard,
                 Isolate::main_thread_local_isolate(isolate),
                 Isolate::wasm_shared_canonical_types_mutex(Isolate::shared_space_isolate(isolate)),
             );
-            let _mutex_guard = rt::guard(&raw mut mutex_guard);
+            let _mutex_guard = rt::guard(mutex_guard);
             let mut new_shared_rtts = DirectHandle_WeakFixedArray::new();
             if MaybeGrowRtts(
                 isolate,

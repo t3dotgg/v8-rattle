@@ -84,7 +84,7 @@ impl randen_engine_usize {
     #[inline]
     pub unsafe fn reseed_RandenPoolSeedSeq(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
         let kBufferSize: usize = Randen::kSeedBytes / size_of::<u32>();
-        rt::large!(buffer, rt::Align16<[u32; 60]>);
+        rt::local!(buffer, rt::Align16<[u32; 60]>);
         // Randen::Absorb XORs the seed into state, which is then mixed by a call
         // to Randen::Generate. Seeding with only the provided entropy is preferred
         // to using an arbitrary generate() call, so use [rand.req.seed_seq]

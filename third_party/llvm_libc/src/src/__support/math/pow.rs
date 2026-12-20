@@ -232,11 +232,11 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
                 let mut exact_exp: i32 = 0;
                 if is_exact_rounding_boundary(x, y, &raw mut exact_m, &raw mut exact_exp) {
                     let l: i32 = 64i32.wrapping_sub(countl_zero_usize(exact_m));
-                    let mut exact_f128 = rt::room!(DyadicFloat_128);
+                    rt::local!(exact_f128, DyadicFloat_128);
                     {
                         let mut t_1 = rt::room!(BigInt_128_0);
                         DyadicFloat_128::ctor_Sign(
-                            &raw mut exact_f128,
+                            exact_f128,
                             if is_neg { Sign::NEG } else { Sign::POS },
                             exact_exp.wrapping_add(l).wrapping_sub(128),
                             (*{
@@ -246,8 +246,8 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
                             .op_shl(128i32.wrapping_sub(l) as usize),
                         );
                     }
-                    DyadicFloat_128::normalize(&raw mut exact_f128);
-                    return DyadicFloat_128::to_f64_f64_void(&raw const exact_f128);
+                    DyadicFloat_128::normalize(exact_f128);
+                    return DyadicFloat_128::to_f64_f64_void(exact_f128);
                 }
             }
             // Otherwise, the denormal or zero result is inexact, so we signal the

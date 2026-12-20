@@ -85,15 +85,12 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int32NodeCache);
-        Int32NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int32NodeCache);
+        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let mut i: i32 = -2000000000;
         while i < 2000000000 {
-            let pos = Int32NodeCache::Find(&raw mut cache, i);
+            let pos = Int32NodeCache::Find(cache, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!pos.is_null()),
@@ -132,7 +129,7 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
                 }
             }
             for _ in 0..3i32 {
-                let npos = Int32NodeCache::Find(&raw mut cache, i);
+                let npos = Int32NodeCache::Find(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_Node_ptr_ptr_Node_ptr_ptr(
@@ -261,14 +258,11 @@ impl NodeCacheTest_Int32Constant_five_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int32NodeCache);
-        Int32NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int32NodeCache);
+        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let mut constants: [i32; 5] = [i32::MIN, -77, 0, 1, -1];
-        rt::large!(nodes, [*mut Node; 5]);
+        rt::local!(nodes, [*mut Node; 5]);
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             let k = *(&raw mut constants as *mut i32).add(i);
@@ -278,7 +272,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
             );
             let p_1 = (nodes as *mut *mut Node).add(i);
             *p_1 = node;
-            *Int32NodeCache::Find(&raw mut cache, k) = *p_1;
+            *Int32NodeCache::Find(cache, k) = *p_1;
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
@@ -291,7 +285,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
                     c"nodes[i]".as_ptr(),
                     c"*cache.Find(k)".as_ptr(),
                     (nodes as *mut *mut Node).add(i),
-                    Int32NodeCache::Find(&raw mut cache, k),
+                    Int32NodeCache::Find(cache, k),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -411,12 +405,9 @@ impl NodeCacheTest_Int32Constant_hits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int32NodeCache);
-        Int32NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int32NodeCache);
+        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
         let nodes = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -428,12 +419,12 @@ impl NodeCacheTest_Int32Constant_hits_Test {
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), v),
             );
-            *Int32NodeCache::Find(&raw mut cache, v) = *nodes.offset(i as isize);
+            *Int32NodeCache::Find(cache, v) = *nodes.offset(i as isize);
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
             let v: i32 = i.wrapping_mul(-55);
-            let pos = Int32NodeCache::Find(&raw mut cache, v);
+            let pos = Int32NodeCache::Find(cache, v);
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -584,15 +575,12 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int64NodeCache);
-        Int64NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int64NodeCache);
+        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let mut i: isize = -2000000000;
         while i < 2000000000 {
-            let pos = Int64NodeCache::Find(&raw mut cache, i);
+            let pos = Int64NodeCache::Find(cache, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!pos.is_null()),
@@ -631,7 +619,7 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
                 }
             }
             for _ in 0..3i32 {
-                let npos = Int64NodeCache::Find(&raw mut cache, i);
+                let npos = Int64NodeCache::Find(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_Node_ptr_ptr_Node_ptr_ptr(
@@ -760,12 +748,9 @@ impl NodeCacheTest_Int64Constant_hits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int64NodeCache);
-        Int64NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int64NodeCache);
+        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
         let nodes = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -777,12 +762,12 @@ impl NodeCacheTest_Int64Constant_hits_Test {
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), i),
             );
-            *Int64NodeCache::Find(&raw mut cache, v) = *nodes.offset(i as isize);
+            *Int64NodeCache::Find(cache, v) = *nodes.offset(i as isize);
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
             let v: isize = (i as isize).wrapping_mul(5003001);
-            let pos = Int64NodeCache::Find(&raw mut cache, v);
+            let pos = Int64NodeCache::Find(cache, v);
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -933,23 +918,20 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int32NodeCache);
-        Int32NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int32NodeCache);
+        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let mut constants: [i32; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
         while i < size_of::<[i8; 22]>() {
             let k = *(&raw mut constants as *mut i32).add(i);
-            let pos = Int32NodeCache::Find(&raw mut cache, k);
+            let pos = Int32NodeCache::Find(cache, k);
             if !(*pos).is_null() {
                 let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
                     this as *mut TestWithNativeContextAndZone,
                 ));
-                Int32NodeCache::GetCachedNodes(&raw mut cache, &raw mut nodes);
+                Int32NodeCache::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
@@ -985,7 +967,7 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
                     CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), k),
                 );
                 *pos = n;
-                Int32NodeCache::GetCachedNodes(&raw mut cache, &raw mut nodes);
+                Int32NodeCache::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
@@ -1113,23 +1095,20 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = rt::room!(Int64NodeCache);
-        Int64NodeCache::ctor(
-            &raw mut cache,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _cache = rt::guard(&raw mut cache);
+        rt::local!(cache, Int64NodeCache);
+        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let _cache = rt::guard(cache);
         let mut constants: [isize; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
         while i < size_of::<[i8; 22]>() {
             let k = *(&raw mut constants as *mut isize).add(i);
-            let pos = Int64NodeCache::Find(&raw mut cache, k);
+            let pos = Int64NodeCache::Find(cache, k);
             if !(*pos).is_null() {
                 let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
                     this as *mut TestWithNativeContextAndZone,
                 ));
-                Int64NodeCache::GetCachedNodes(&raw mut cache, &raw mut nodes);
+                Int64NodeCache::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
@@ -1165,7 +1144,7 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
                     CommonOperatorBuilder::Int64Constant(GraphTest::common(this as *mut GraphTest), k),
                 );
                 *pos = n;
-                Int64NodeCache::GetCachedNodes(&raw mut cache, &raw mut nodes);
+                Int64NodeCache::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(

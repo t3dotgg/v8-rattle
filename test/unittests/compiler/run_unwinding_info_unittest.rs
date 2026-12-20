@@ -75,32 +75,35 @@ impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).perf_prof_unwinding_info, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).jit_fuzzing, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_recompilation, false);
         FlagList::EnforceFlagImplications();
-        let mut isolate_wrapper = rt::room!(IsolateWithContextWrapper);
-        IsolateWithContextWrapper::ctor(&raw mut isolate_wrapper);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWithContextWrapper::isolate(&raw const isolate_wrapper);
-        let mut tester = rt::room!(FunctionTester);
+        rt::local!(isolate_wrapper, IsolateWithContextWrapper);
+        IsolateWithContextWrapper::ctor(isolate_wrapper);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWithContextWrapper::isolate(isolate_wrapper);
+        rt::local!(tester, FunctionTester);
         FunctionTester::ctor(
-            &raw mut tester,
+            tester,
             i_isolate,
             c"(function (x) {\n  function f(x) { return x*x; }\n  return x > 0 ? x+1 : f(x);\n})".as_ptr(),
             0,
         );
         for _ in 0..500i32 {
-            FunctionTester::Call_Handle_Object(&raw mut tester, FunctionTester::NewNumber(&raw mut tester, -1.0));
+            FunctionTester::Call_Handle_Object(tester, FunctionTester::NewNumber(tester, -1.0));
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Code::has_unwinding_info(
-                    JSFunction::code(tester.function.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate))
-                        .op_arrow(),
+                    JSFunction::code(
+                        (*tester).function.op_arrow().op_arrow(),
+                        IsolateForSandbox::new_Isolate(i_isolate),
+                    )
+                    .op_arrow(),
                 )),
                 expected_result: true,
             };

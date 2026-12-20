@@ -738,8 +738,8 @@ impl TieringManager {
             );
             return;
         }
-        let mut scope = rt::room!(TieringManager_OnInterruptTickScope);
-        TieringManager_OnInterruptTickScope::ctor(&raw mut scope);
+        rt::local!(scope, TieringManager_OnInterruptTickScope);
+        TieringManager_OnInterruptTickScope::ctor(scope);
         let function_obj: Tagged_JSFunction = function.op_deref();
         Self::MaybeOptimizeFrame(this, function_obj, code_kind);
         JSFunction::SetInterruptBudget(

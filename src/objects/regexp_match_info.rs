@@ -20,7 +20,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, Tagged_String_};
 use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi, TaggedMember_String_};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl RegExpMatchInfo {
     #[inline]

@@ -362,12 +362,12 @@ pub unsafe fn AddNonBmpSurrogatePairs(
     if non_bmp.is_null() {
         return;
     }
-    let mut grouped_by_leading = rt::room!(ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr);
-    ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr::ctor(&raw mut grouped_by_leading, zone, 0);
-    let _grouped_by_leading = rt::guard(&raw mut grouped_by_leading);
+    rt::local!(grouped_by_leading, ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr);
+    ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr::ctor(grouped_by_leading, zone, 0);
+    let _grouped_by_leading = rt::guard(grouped_by_leading);
     let mut leading_with_full_trailing_range = Zone::New_4a02(zone, &mut 1, &raw const zone);
     let AddRange = AddNonBmpSurrogatePairs_Lambda {
-        grouped_by_leading: &raw mut grouped_by_leading,
+        grouped_by_leading,
         leading_with_full_trailing_range: &raw mut leading_with_full_trailing_range,
         zone: &raw const zone,
     };
@@ -440,8 +440,8 @@ pub unsafe fn AddNonBmpSurrogatePairs(
         ) as *mut Node;
         ChoiceNode::AddAlternative(result, GuardedAlternative::new(node));
     }
-    let mut begin_1 = unordered_map_u32_5c9f::begin(&raw mut grouped_by_leading.base);
-    let end_1 = unordered_map_u32_5c9f::end(&raw mut grouped_by_leading.base);
+    let mut begin_1 = unordered_map_u32_5c9f::begin(grouped_by_leading as *mut unordered_map_u32_5c9f);
+    let end_1 = unordered_map_u32_5c9f::end(grouped_by_leading as *mut unordered_map_u32_5c9f);
     while !op_eq___hash_map_iterator_36d3_ref(begin_1, end_1) {
         let it: *const pair_const_u32_acfb = begin_1.op_deref();
         let leading_range = CharacterRange::Range(ExtractFrom((*it).first) as u32, ExtractTo((*it).first) as u32);
@@ -514,16 +514,16 @@ pub unsafe fn NegativeLookaroundAgainstReadDirectionAndMatch(
             as *mut Node;
     let stack_register = Compiler::UnicodeLookaroundStackRegister(compiler);
     let position_register = Compiler::UnicodeLookaroundPositionRegister(compiler);
-    let mut lookaround = rt::room!(Lookaround_Builder);
-    Lookaround_Builder::ctor(&raw mut lookaround, false, match_node, compiler, stack_register, position_register, 0, 0);
+    rt::local!(lookaround, Lookaround_Builder);
+    Lookaround_Builder::ctor(lookaround, false, match_node, compiler, stack_register, position_register, 0, 0);
     let negative_match = TextNode::CreateForCharacterRanges(
         zone,
         lookbehind,
         !read_backward,
-        Lookaround_Builder::on_match_success(&raw const lookaround),
+        Lookaround_Builder::on_match_success(lookaround),
         Compiler::flags(compiler),
     ) as *mut Node;
-    Lookaround_Builder::ForMatch(&raw mut lookaround, compiler, negative_match)
+    Lookaround_Builder::ForMatch(lookaround, compiler, negative_match)
 }
 
 pub unsafe fn MatchAndNegativeLookaroundInReadDirection(
@@ -536,20 +536,20 @@ pub unsafe fn MatchAndNegativeLookaroundInReadDirection(
     let zone = Compiler::zone(compiler);
     let stack_register = Compiler::UnicodeLookaroundStackRegister(compiler);
     let position_register = Compiler::UnicodeLookaroundPositionRegister(compiler);
-    let mut lookaround = rt::room!(Lookaround_Builder);
-    Lookaround_Builder::ctor(&raw mut lookaround, false, on_success, compiler, stack_register, position_register, 0, 0);
+    rt::local!(lookaround, Lookaround_Builder);
+    Lookaround_Builder::ctor(lookaround, false, on_success, compiler, stack_register, position_register, 0, 0);
     let negative_match = TextNode::CreateForCharacterRanges(
         zone,
         lookahead,
         read_backward,
-        Lookaround_Builder::on_match_success(&raw const lookaround),
+        Lookaround_Builder::on_match_success(lookaround),
         Compiler::flags(compiler),
     ) as *mut Node;
     let node = TextNode::CreateForCharacterRanges(
         zone,
         match_,
         read_backward,
-        Lookaround_Builder::ForMatch(&raw mut lookaround, compiler, negative_match),
+        Lookaround_Builder::ForMatch(lookaround, compiler, negative_match),
         Compiler::flags(compiler),
     ) as *mut Node;
     node
@@ -645,7 +645,7 @@ impl CharacterRange {
             return;
         }
         // Use ICU to compute the case fold closure over the ranges.
-        rt::large!(set, UnicodeSet);
+        rt::local!(set, UnicodeSet);
         icu_78_ctor_cbc22(set);
         let _set = rt::guard(set);
         let mut i: i32 = 0;
@@ -729,7 +729,7 @@ impl ClassRanges {
         // - Lone surrogates: these require lookarounds to ensure we don't match in
         //   the middle of a surrogate pair.
         let result = Zone::New_ChoiceNode_i32_c8b5(zone, &mut 2, &mut Compiler::flags(compiler), &raw const zone);
-        rt::large!(splitter, UnicodeRangeSplitter);
+        rt::local!(splitter, UnicodeRangeSplitter);
         UnicodeRangeSplitter::ctor(splitter, ranges);
         let _splitter = rt::guard(splitter);
         AddBmpCharacters(compiler, result, on_success, splitter);
@@ -1399,9 +1399,9 @@ pub unsafe fn BoundaryAssertionAsLookaround(
         let lookbehind_for_word: bool = i == 0;
         let lookahead_for_word: bool = (type_ == assertion_type::BOUNDARY) ^ lookbehind_for_word;
         // Look to the left.
-        let mut lookbehind = rt::room!(Lookaround_Builder);
+        rt::local!(lookbehind, Lookaround_Builder);
         Lookaround_Builder::ctor(
-            &raw mut lookbehind,
+            lookbehind,
             lookbehind_for_word,
             on_success,
             compiler,
@@ -1414,15 +1414,15 @@ pub unsafe fn BoundaryAssertionAsLookaround(
             zone,
             word_range,
             true,
-            Lookaround_Builder::on_match_success(&raw const lookbehind),
+            Lookaround_Builder::on_match_success(lookbehind),
             Compiler::flags(compiler),
         ) as *mut Node;
         // Look to the right.
-        let mut lookahead = rt::room!(Lookaround_Builder);
+        rt::local!(lookahead, Lookaround_Builder);
         Lookaround_Builder::ctor(
-            &raw mut lookahead,
+            lookahead,
             lookahead_for_word,
-            Lookaround_Builder::ForMatch(&raw mut lookbehind, compiler, backward),
+            Lookaround_Builder::ForMatch(lookbehind, compiler, backward),
             compiler,
             stack_register,
             position_register,
@@ -1433,12 +1433,12 @@ pub unsafe fn BoundaryAssertionAsLookaround(
             zone,
             word_range,
             false,
-            Lookaround_Builder::on_match_success(&raw const lookahead),
+            Lookaround_Builder::on_match_success(lookahead),
             Compiler::flags(compiler),
         ) as *mut Node;
         ChoiceNode::AddAlternative(
             result,
-            GuardedAlternative::new(Lookaround_Builder::ForMatch(&raw mut lookahead, compiler, forward)),
+            GuardedAlternative::new(Lookaround_Builder::ForMatch(lookahead, compiler, forward)),
         );
     }
     result as *mut Node
@@ -1487,9 +1487,9 @@ impl Assertion {
                 // without first trying the single-char branch and backtracking.
                 let stack_pointer_register = Compiler::AllocateRegister(compiler);
                 let position_register = Compiler::AllocateRegister(compiler);
-                let mut lookahead = rt::room!(Lookaround_Builder);
+                rt::local!(lookahead, Lookaround_Builder);
                 Lookaround_Builder::ctor(
-                    &raw mut lookahead,
+                    lookahead,
                     true,
                     on_success,
                     compiler,
@@ -1498,7 +1498,7 @@ impl Assertion {
                     0,
                     0,
                 );
-                let mut submatch_success = Lookaround_Builder::on_match_success(&raw const lookahead);
+                let mut submatch_success = Lookaround_Builder::on_match_success(lookahead);
                 // Alt A: \r\n atom then AT_END (inside the lookahead).
                 let crlf_atom = Zone::New_Atom_Vector_u16(
                     zone,
@@ -1534,8 +1534,7 @@ impl Assertion {
                 ChoiceNode::AddAlternative(inner_choice, GuardedAlternative::new(crlf_matcher as *mut Node));
                 ChoiceNode::AddAlternative(inner_choice, GuardedAlternative::new(lt_matcher as *mut Node));
                 // Wrap inner choice in a positive lookahead.
-                let lookahead_node =
-                    Lookaround_Builder::ForMatch(&raw mut lookahead, compiler, inner_choice as *mut Node);
+                let lookahead_node = Lookaround_Builder::ForMatch(lookahead, compiler, inner_choice as *mut Node);
                 // Outer choice: either the trailing-terminator lookahead matches, or
                 // we're already at end-of-input.
                 let result = Zone::New_ChoiceNode_i32_19eb(zone, &mut 2, &mut Compiler::flags(compiler), &raw mut zone);
@@ -1743,9 +1742,9 @@ impl Lookaround {
             register_of_first_capture.wrapping_add((*this).capture_from_.wrapping_mul(registers_per_capture));
         let was_reading_backward = Compiler::read_backward(compiler);
         Compiler::set_read_backward(compiler, Self::type_(this) == Self::LOOKBEHIND);
-        let mut builder = rt::room!(Lookaround_Builder);
+        rt::local!(builder, Lookaround_Builder);
         Lookaround_Builder::ctor(
-            &raw mut builder,
+            builder,
             Self::is_positive(this),
             on_success,
             compiler,
@@ -1754,14 +1753,14 @@ impl Lookaround {
             register_count,
             register_start,
         );
-        let match_ = Tree::ToNode((*this).body_, compiler, Lookaround_Builder::on_match_success(&raw const builder));
+        let match_ = Tree::ToNode((*this).body_, compiler, Lookaround_Builder::on_match_success(builder));
         if ((**(match_ as *const *const Node_vtable)).IsBacktrack)(match_)
             && (Self::is_positive(this) || Compiler::IsRegExpTooBig(compiler))
         {
             Compiler::set_read_backward(compiler, was_reading_backward);
             return match_;
         }
-        let result: *mut Node = Lookaround_Builder::ForMatch(&raw mut builder, compiler, match_);
+        let result: *mut Node = Lookaround_Builder::ForMatch(builder, compiler, match_);
         Compiler::set_read_backward(compiler, was_reading_backward);
         result
     }
@@ -2055,7 +2054,7 @@ impl CharacterRange {
     ) {
         Self::Canonicalize(ranges);
         let range_count = ZoneList_CharacterRange::length(ranges);
-        rt::large!(others, UnicodeSet);
+        rt::local!(others, UnicodeSet);
         icu_78_ctor_cbc22(others);
         let _others = rt::guard(others);
         for i in 0..range_count {
@@ -2079,7 +2078,7 @@ impl CharacterRange {
             }
             add_i32(others, from as i32, to as i32);
         }
-        rt::large!(already_added, UnicodeSet);
+        rt::local!(already_added, UnicodeSet);
         icu_78_ctor_UnicodeSet_ref_8a0f8(already_added, others);
         let _already_added = rt::guard(already_added);
         CaseFolding::CloseOver(others, case_folding_mode::kNonUnicode);

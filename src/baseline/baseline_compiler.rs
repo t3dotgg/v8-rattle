@@ -150,7 +150,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl BytecodeOffsetTableBuilder {
     pub unsafe fn ToBytecodeOffsetTable_LocalIsolate(
@@ -8806,11 +8806,11 @@ impl BaselineCompiler {
         {
             // Mark exception handlers as valid indirect jump targets. This is required
             // when CFI is enabled, to allow indirect jumps into baseline code.
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, (*this).bytecode_.op_deref());
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_BytecodeArray(table, (*this).bytecode_.op_deref());
             let mut i: u32 = 0;
-            while i < HandlerTable::NumberOfRangeEntries(&raw const table) {
-                Self::MarkIndirectJumpTarget(this, HandlerTable::GetRangeHandler(&raw const table, i));
+            while i < HandlerTable::NumberOfRangeEntries(table) {
+                Self::MarkIndirectJumpTarget(this, HandlerTable::GetRangeHandler(table, i));
                 i = i.wrapping_add(1);
             }
             while !BytecodeArrayIterator::done(&raw const (*this).iterator_) {
@@ -8837,14 +8837,14 @@ impl BaselineCompiler {
             &raw mut (*this).bytecode_offset_table_builder_,
             (*this).local_isolate_,
         );
-        let mut code_builder = rt::room!(Factory_CodeBuilder);
+        rt::local!(code_builder, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor_LocalIsolate_ptr(
-            &raw mut code_builder,
+            code_builder,
             (*this).local_isolate_,
             &raw const desc,
             code_kind::BASELINE,
         );
-        Factory_CodeBuilder::set_bytecode_offset_table(&raw mut code_builder, bytecode_offset_table);
+        Factory_CodeBuilder::set_bytecode_offset_table(code_builder, bytecode_offset_table);
         if SharedFunctionInfo::HasInterpreterData(
             (*this).shared_function_info_.op_arrow().op_arrow(),
             IsolateForSandbox::new_LocalIsolate((*this).local_isolate_),
@@ -8870,21 +8870,15 @@ impl BaselineCompiler {
                 (*this).bytecode_.op_deref(),
             );
             rt::check!(_cmp, V8_Fatal, c"interpreter_data->bytecode_array() == *bytecode_");
-            Factory_CodeBuilder::set_interpreter_data(
-                &raw mut code_builder,
-                Handle_30dd::new_InterpreterData(interpreter_data),
-            );
+            Factory_CodeBuilder::set_interpreter_data(code_builder, Handle_30dd::new_InterpreterData(interpreter_data));
         } else {
-            Factory_CodeBuilder::set_interpreter_data(
-                &raw mut code_builder,
-                Handle_30dd::new_BytecodeArray((*this).bytecode_),
-            );
+            Factory_CodeBuilder::set_interpreter_data(code_builder, Handle_30dd::new_BytecodeArray((*this).bytecode_));
         }
         Factory_CodeBuilder::set_parameter_count(
-            &raw mut code_builder,
+            code_builder,
             BytecodeArray::parameter_count((*this).bytecode_.op_arrow().op_arrow()),
         );
-        Factory_CodeBuilder::TryBuild(&raw mut code_builder)
+        Factory_CodeBuilder::TryBuild(code_builder)
     }
 
     pub unsafe fn EstimateInstructionSize(bytecode: Tagged_BytecodeArray) -> CheckedNumeric_i32 {
@@ -9822,10 +9816,10 @@ impl BaselineCompiler {
             Self::VerifyFrameSize(this);
             BaselineAssembler::RecordComment(&raw mut (*this).basm_, c" -- Verify feedback vector".as_ptr());
             {
-                let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-                BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, &raw mut (*this).basm_);
-                let _temps = rt::guard(&raw mut temps);
-                let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+                BaselineAssembler_ScratchRegisterScope::ctor(temps, &raw mut (*this).basm_);
+                let _temps = rt::guard(temps);
+                let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
                 BaselineAssembler::Move_Register_Operand(
                     &raw mut (*this).basm_,
                     scratch,
@@ -12312,29 +12306,29 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitPushContext(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadContext(&raw mut (*this).basm_, context);
         BaselineAssembler::StoreContext(&raw mut (*this).basm_, kInterpreterAccumulatorRegister);
         Self::StoreRegister(this, 0, context);
     }
 
     pub unsafe fn VisitPopContext(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, context, 0);
         BaselineAssembler::StoreContext(&raw mut (*this).basm_, context);
     }
 
     pub unsafe fn VisitLdaContextSlotNoCell(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, context, 0);
         let index = Self::ContextSlot(this, 1);
         let depth = Self::Uint(this, 2);
@@ -12349,10 +12343,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitLdaContextSlot(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         let mut done = Label::new();
         Self::LoadRegister(this, context, 0);
         let index = Self::ContextSlot(this, 1);
@@ -12392,10 +12386,10 @@ impl BaselineCompiler {
     pub unsafe fn VisitLdaImmutableContextSlot(this: *mut Self) { Self::VisitLdaContextSlotNoCell(this); }
 
     pub unsafe fn VisitLdaCurrentContextSlotNoCell(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadContext(&raw mut (*this).basm_, context);
         BaselineAssembler::LoadTaggedField(
             &raw mut (*this).basm_,
@@ -12406,10 +12400,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitLdaCurrentContextSlot(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         let mut done = Label::new();
         let index = Self::ContextSlot(this, 0);
         BaselineAssembler::LoadContext(&raw mut (*this).basm_, context);
@@ -12485,9 +12479,9 @@ impl BaselineCompiler {
             kInterpreterAccumulatorRegister,
         );
         Self::LoadRegister(this, context, 0);
-        let mut accumulator_scope = rt::room!(SaveAccumulatorScope);
-        SaveAccumulatorScope::ctor(&raw mut accumulator_scope, this, &raw mut (*this).basm_);
-        let _accumulator_scope = rt::guard(&raw mut accumulator_scope);
+        rt::local!(accumulator_scope, SaveAccumulatorScope);
+        SaveAccumulatorScope::ctor(accumulator_scope, this, &raw mut (*this).basm_);
+        let _accumulator_scope = rt::guard(accumulator_scope);
         Self::CallBuiltin_1420_Register_8d5b(
             this,
             context,
@@ -12499,9 +12493,9 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitStaCurrentContextSlot(this: *mut Self) {
         let value = WriteBarrierDescriptor::ValueRegister();
-        let mut accumulator_scope = rt::room!(SaveAccumulatorScope);
-        SaveAccumulatorScope::ctor(&raw mut accumulator_scope, this, &raw mut (*this).basm_);
-        let _accumulator_scope = rt::guard(&raw mut accumulator_scope);
+        rt::local!(accumulator_scope, SaveAccumulatorScope);
+        SaveAccumulatorScope::ctor(accumulator_scope, this, &raw mut (*this).basm_);
+        let _accumulator_scope = rt::guard(accumulator_scope);
         BaselineAssembler::baseline_Move_Register_Register_d40a7(
             &raw mut (*this).basm_,
             value,
@@ -12723,10 +12717,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitMov(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, scratch, 0);
         Self::StoreRegister(this, 1, scratch);
     }
@@ -12785,10 +12779,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitLdaModuleVariable(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadContext(&raw mut (*this).basm_, scratch);
         let cell_index = Self::Int(this, 0);
         let depth = Self::Uint(this, 1) as i32;
@@ -12819,10 +12813,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitGetPrivateField(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, context, 0);
         BaselineAssembler::LdaContextSlotNoCell(
             &raw mut (*this).basm_,
@@ -12841,10 +12835,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSetPrivateField(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, context, 0);
         let reg = context;
         BaselineAssembler::LdaContextSlotNoCell(
@@ -12865,10 +12859,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSetPrototypeProperties(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let feedback_array = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let feedback_array = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadClosureFeedbackArray(this, feedback_array);
         Self::CallRuntime_Register_09ac(
             this,
@@ -15091,7 +15085,7 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitToBooleanLogicalNot(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+            rt::temp!(t_1, __Cr_function_fn_be4d5);
             __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_27b48(
                 t_1.p(),
                 BaselineCompiler_VisitToBooleanLogicalNot_Lambda { this_: this },
@@ -15117,7 +15111,7 @@ impl BaselineCompiler_VisitToBooleanLogicalNot_Lambda {
 impl BaselineCompiler {
     pub unsafe fn VisitLogicalNot(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+            rt::temp!(t_1, __Cr_function_fn_be4d5);
             __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_a8be3(
                 t_1.p(),
                 BaselineCompiler_VisitLogicalNot_Lambda { this_: this },
@@ -15152,10 +15146,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitDeletePropertyStrict(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_d40a7(
             &raw mut (*this).basm_,
             scratch,
@@ -15170,10 +15164,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitDeletePropertySloppy(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_d40a7(
             &raw mut (*this).basm_,
             scratch,
@@ -15188,18 +15182,18 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitGetSuperConstructor(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let prototype = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let prototype = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadPrototype(&raw mut (*this).basm_, prototype, kInterpreterAccumulatorRegister);
         Self::StoreRegister(this, 0, prototype);
     }
 
     pub unsafe fn VisitFindNonDefaultConstructorOrConstruct(this: *mut Self) {
-        let mut accumulator_scope = rt::room!(SaveAccumulatorScope);
-        SaveAccumulatorScope::ctor(&raw mut accumulator_scope, this, &raw mut (*this).basm_);
-        let _accumulator_scope = rt::guard(&raw mut accumulator_scope);
+        rt::local!(accumulator_scope, SaveAccumulatorScope);
+        SaveAccumulatorScope::ctor(accumulator_scope, this, &raw mut (*this).basm_);
+        let _accumulator_scope = rt::guard(accumulator_scope);
         Self::CallBuiltin_915_Register_Register(this, Self::RegisterOperand(this, 0), Self::RegisterOperand(this, 1));
         Self::StoreRegisterPair(this, 2, kReturnRegister0, kReturnRegister1);
     }
@@ -15486,10 +15480,10 @@ impl BaselineCompiler {
                 // out how to do this generically.
                 let in_ = BytecodeArrayIterator::GetRegisterListOperand(Self::iterator(this), 1);
                 let out = BytecodeArrayIterator::GetRegisterPairOperand(Self::iterator(this), 3);
-                let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-                BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-                let _scratch_scope = rt::guard(&raw mut scratch_scope);
-                let out_reg = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+                rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+                BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+                let _scratch_scope = rt::guard(scratch_scope);
+                let out_reg = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
                 BaselineAssembler::RegisterFrameAddress(&raw mut (*this).basm_, out.first, out_reg);
                 Self::CallRuntime_Register_Register(
                     this,
@@ -15588,10 +15582,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitIntrinsicCopyDataPropertiesWithExcludedPropertiesOnStack(this: *mut Self, args: RegisterList) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let rscratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let rscratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         // Use an offset from args[0] instead of args[1] to pass a valid "end of"
         // pointer in the case where args.register_count() == 1.
         BaselineAssembler::RegisterFrameAddress(
@@ -15810,10 +15804,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -15862,7 +15856,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_041f1(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -15903,10 +15897,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -15958,7 +15952,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_6a286(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -15999,10 +15993,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -16054,7 +16048,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_21efa(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -16095,10 +16089,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -16150,7 +16144,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_89acd(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -16191,10 +16185,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -16246,7 +16240,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_79502(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -16287,10 +16281,10 @@ impl BaselineCompiler {
         let mut done = Label::new();
         let mut if_true = Label::new();
         let mut candidate = Self::GetCompareBranchCandidate(this);
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let mut lhs = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_46cee(
             &raw mut (*this).basm_,
             lhs,
@@ -16339,7 +16333,7 @@ impl BaselineCompiler {
             );
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+                rt::temp!(t_1, __Cr_function_fn_be4d5);
                 __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_2a47a(t_1.p(), jump_if_true);
                 Self::SelectBooleanConstant(this, kInterpreterAccumulatorRegister, t_1.live());
             }
@@ -16899,7 +16893,7 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitTestReferenceEqual(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+            rt::temp!(t_1, __Cr_function_fn_be4d5);
             __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_ed906(
                 t_1.p(),
                 BaselineCompiler_VisitTestReferenceEqual_Lambda { this_: this },
@@ -16992,7 +16986,7 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitTestNull(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+            rt::temp!(t_1, __Cr_function_fn_be4d5);
             __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_50275(
                 t_1.p(),
                 BaselineCompiler_VisitTestNull_Lambda { this_: this },
@@ -17024,7 +17018,7 @@ impl BaselineCompiler_VisitTestNull_Lambda {
 impl BaselineCompiler {
     pub unsafe fn VisitTestUndefined(this: *mut Self) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_be4d5);
+            rt::temp!(t_1, __Cr_function_fn_be4d5);
             __Cr_function_fn_be4d5::__Cr_ctor_Lambda_void_Lambda_647_45cef(
                 t_1.p(),
                 BaselineCompiler_VisitTestUndefined_Lambda { this_: this },
@@ -17055,9 +17049,9 @@ impl BaselineCompiler_VisitTestUndefined_Lambda {
 
 impl BaselineCompiler {
     pub unsafe fn VisitTestTypeOf(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
         let literal_flag = Self::Flag8(this, 0) as TestTypeOfFlags_LiteralFlag;
         let mut done = Label::new();
         match literal_flag {
@@ -17106,7 +17100,7 @@ impl BaselineCompiler {
                     kGreaterThanEqual,
                     kInterpreterAccumulatorRegister,
                     FIRST_NONSTRING_TYPE,
-                    BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope),
+                    BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope),
                     &raw mut bad_instance_type,
                     Label::kNear,
                 );
@@ -17335,7 +17329,7 @@ impl BaselineCompiler {
                     Label::kNear,
                 );
                 // If the object's instance type isn't within the range, return false.
-                let map = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+                let map = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
                 BaselineAssembler::JumpIfObjectType(
                     &raw mut (*this).basm_,
                     kLessThan,
@@ -17397,9 +17391,9 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitToObject(this: *mut Self) {
-        let mut save_accumulator = rt::room!(SaveAccumulatorScope);
-        SaveAccumulatorScope::ctor(&raw mut save_accumulator, this, &raw mut (*this).basm_);
-        let _save_accumulator = rt::guard(&raw mut save_accumulator);
+        rt::local!(save_accumulator, SaveAccumulatorScope);
+        SaveAccumulatorScope::ctor(save_accumulator, this, &raw mut (*this).basm_);
+        let _save_accumulator = rt::guard(save_accumulator);
         Self::CallBuiltin_1089_Register(this, kInterpreterAccumulatorRegister);
         Self::StoreRegister(this, 0, kInterpreterAccumulatorRegister);
     }
@@ -17492,9 +17486,9 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitGetTemplateObject(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
         Self::CallBuiltin_1128_87a7(
             this,
             (*this).shared_function_info_,
@@ -17599,11 +17593,11 @@ impl BaselineCompiler {
         let mut osr_state = RegisterBase_Register_16::no_reg();
         let loop_depth = BytecodeArrayIterator::GetImmediateOperand(Self::iterator(this), 1);
         {
-            let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-            BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, &raw mut (*this).basm_);
-            let _temps = rt::guard(&raw mut temps);
-            feedback_vector = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
-            osr_state = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+            rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+            BaselineAssembler_ScratchRegisterScope::ctor(temps, &raw mut (*this).basm_);
+            let _temps = rt::guard(temps);
+            feedback_vector = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
+            osr_state = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
             Self::LoadFeedbackVector(this, feedback_vector);
             BaselineAssembler::LoadWord8Field(
                 &raw mut (*this).basm_,
@@ -17630,11 +17624,11 @@ impl BaselineCompiler {
         let maybe_target_code = OnStackReplacementDescriptor::MaybeTargetCodeRegister();
         let mut osr = Label::new();
         {
-            let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-            BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, &raw mut (*this).basm_);
-            let _temps_2 = rt::guard(&raw mut temps);
-            let scratch0 = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
-            let scratch1 = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+            rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+            BaselineAssembler_ScratchRegisterScope::ctor(temps, &raw mut (*this).basm_);
+            let _temps_2 = rt::guard(temps);
+            let scratch0 = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
+            let scratch1 = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
             BaselineAssembler::TryLoadOptimizedOsrCode(
                 &raw mut (*this).basm_,
                 maybe_target_code,
@@ -17782,10 +17776,10 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitJumpIfForInDone(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let index = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let index = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, index, 1);
         BaselineAssembler::JumpIfTagged_Condition_Register_Operand_Label_ptr_Distance(
             &raw mut (*this).basm_,
@@ -17798,9 +17792,9 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSwitchOnSmiNoFeedback(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
         let offsets = BytecodeArrayIterator::GetJumpTableTargetOffsets(Self::iterator(this));
         if JumpTableTargetOffsets::size(&raw const offsets) == 0 {
             return;
@@ -17818,7 +17812,7 @@ impl BaselineCompiler {
                 Self::EnsureLabel(this, offset.target_offset, StrongAlias_MarkAsIndirectJumpTargetTag_bool::new(false));
             JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
         }
-        let case_value = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let case_value = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::SmiUntag(&raw mut (*this).basm_, case_value, kInterpreterAccumulatorRegister);
         BaselineAssembler::Switch(
             &raw mut (*this).basm_,
@@ -17879,30 +17873,30 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSetPendingMessage(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let pending_message = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let pending_message = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::Move_ExternalReference(
             &raw mut (*this).basm_,
             pending_message,
             ExternalReference::address_of_pending_message_LocalIsolate_ptr((*this).local_isolate_),
         );
-        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::baseline_Move_Register_Register_d40a7(
             &raw mut (*this).basm_,
             tmp,
             kInterpreterAccumulatorRegister,
         );
         BaselineAssembler::Move_Register_Operand(&raw mut (*this).basm_, kInterpreterAccumulatorRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, pending_message, 0);
             *v_1
         });
         BaselineAssembler::Move_Operand_Register(
             &raw mut (*this).basm_,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, pending_message, 0);
                 *v_2
             },
@@ -17971,12 +17965,12 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitThrowIfNotSuperConstructor(this: *mut Self) {
         let mut done = Label::new();
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let reg = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let reg = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, reg, 0);
-        let map_bit_field = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let map_bit_field = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadMap(&raw mut (*this).basm_, map_bit_field, reg);
         BaselineAssembler::LoadWord8Field(
             &raw mut (*this).basm_,
@@ -18002,11 +17996,11 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSwitchOnGeneratorState(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
         let mut fallthrough = Label::new();
-        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, generator_object, 0);
         BaselineAssembler::JumpIfRoot(
             &raw mut (*this).basm_,
@@ -18015,7 +18009,7 @@ impl BaselineCompiler {
             &raw mut fallthrough,
             Label::kFar,
         );
-        let continuation = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let continuation = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadTaggedSignedFieldAndUntag(
             &raw mut (*this).basm_,
             continuation,
@@ -18028,7 +18022,7 @@ impl BaselineCompiler {
             offset_of!(JSGeneratorObject, continuation_) as i32,
             Smi::FromInt(JSGeneratorObject::kGeneratorExecuting),
         );
-        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        let context = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadTaggedField(
             &raw mut (*this).basm_,
             context,
@@ -18064,15 +18058,15 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitSuspendGenerator(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, generator_object, 0);
         {
-            let mut accumulator_scope = rt::room!(SaveAccumulatorScope);
-            SaveAccumulatorScope::ctor(&raw mut accumulator_scope, this, &raw mut (*this).basm_);
-            let _accumulator_scope = rt::guard(&raw mut accumulator_scope);
+            rt::local!(accumulator_scope, SaveAccumulatorScope);
+            SaveAccumulatorScope::ctor(accumulator_scope, this, &raw mut (*this).basm_);
+            let _accumulator_scope = rt::guard(accumulator_scope);
             let bytecode_offset: i32 =
                 BytecodeArray::kHeaderSize.wrapping_add(BytecodeArrayIterator::current_offset(Self::iterator(this)));
             Self::CallBuiltin_416_Register_i32_i32_i32(
@@ -18088,20 +18082,20 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitResumeGenerator(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let generator_object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadRegister(this, generator_object, 0);
         Self::CallBuiltin_417_Register_i32(this, generator_object, Self::RegisterCount(this, 2) as i32);
     }
 
     pub unsafe fn VisitForOfNext(this: *mut Self) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, &raw mut (*this).basm_);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
-        let next = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, &raw mut (*this).basm_);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let object = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
+        let next = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         BaselineAssembler::LoadRegister(&raw mut (*this).basm_, object, Self::RegisterOperand(this, 0));
         BaselineAssembler::LoadRegister(&raw mut (*this).basm_, next, Self::RegisterOperand(this, 1));
         Self::CallBuiltin_1135_Register_38f1(this, object, next, Self::FeedbackSlotAsSmi(this, 2));
@@ -18132,9 +18126,9 @@ impl BaselineCompiler {
     pub unsafe fn VisitDebugger(this: *mut Self) { Self::CallRuntime(this, Runtime::kHandleDebuggerStatement); }
 
     pub unsafe fn VisitIncBlockCounter(this: *mut Self) {
-        let mut accumulator_scope = rt::room!(SaveAccumulatorScope);
-        SaveAccumulatorScope::ctor(&raw mut accumulator_scope, this, &raw mut (*this).basm_);
-        let _accumulator_scope = rt::guard(&raw mut accumulator_scope);
+        rt::local!(accumulator_scope, SaveAccumulatorScope);
+        SaveAccumulatorScope::ctor(accumulator_scope, this, &raw mut (*this).basm_);
+        let _accumulator_scope = rt::guard(accumulator_scope);
         Self::CallBuiltin_1127_Operand_Tagged_Smi(
             this,
             BaselineAssembler::FunctionOperand(&raw mut (*this).basm_),

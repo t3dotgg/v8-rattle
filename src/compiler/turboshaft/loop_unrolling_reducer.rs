@@ -2117,7 +2117,7 @@ impl LoopUnrollingReducer_c2d0 {
             &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
             output_graph_loop,
         );
-        rt::large!(phis, SmallVector_65d3);
+        rt::local!(phis, SmallVector_65d3);
         SmallVector_65d3::ctor(phis);
         let _phis = rt::guard(phis);
         let range_1 = Graph::operations_OpIndex_OpIndex_const(

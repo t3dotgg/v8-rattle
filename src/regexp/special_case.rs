@@ -53,7 +53,7 @@ impl CaseFolding {
         }
         // Ignored characters neither contribute nor acquire equivalents, but
         // must remain in the result if they were explicitly present.
-        rt::large!(ignored, UnicodeSet);
+        rt::local!(ignored, UnicodeSet);
         icu_78_ctor_UnicodeSet_ref_8a0f8(ignored, set);
         let _ignored = rt::guard(ignored);
         retainAll(ignored, Self::IgnoreSet());

@@ -62,7 +62,7 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
     value_matcher: *const Matcher_const_CallDescriptor_ptr,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_const_CallDescriptor_ptr::MatchAndExplain(
@@ -116,7 +116,7 @@ pub unsafe fn PrintMatchAndExplain_f64(
     value_matcher: *const Matcher_f64,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_f64::MatchAndExplain(
@@ -170,7 +170,7 @@ pub unsafe fn PrintMatchAndExplain_f32(
     value_matcher: *const Matcher_f32,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_f32::MatchAndExplain(
@@ -224,7 +224,7 @@ pub unsafe fn PrintMatchAndExplain_i32(
     value_matcher: *const Matcher_i32,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_i32::MatchAndExplain(
@@ -278,7 +278,7 @@ pub unsafe fn PrintMatchAndExplain_isize(
     value_matcher: *const Matcher_isize,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_isize::MatchAndExplain(
@@ -332,7 +332,7 @@ pub unsafe fn PrintMatchAndExplain_usize(
     value_matcher: *const Matcher_usize,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_usize::MatchAndExplain(
@@ -386,7 +386,7 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
     value_matcher: *const Matcher_ExternalReference,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_ExternalReference::MatchAndExplain(
@@ -440,7 +440,7 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
     value_matcher: *const Matcher_Handle_HeapObject,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_Handle_HeapObject::MatchAndExplain(
@@ -494,7 +494,7 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
     value_matcher: *const Matcher_MachineRepresentation,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_MachineRepresentation::MatchAndExplain(
@@ -548,7 +548,7 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
     value_matcher: *const Matcher_MachineType,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_MachineType::MatchAndExplain(
@@ -602,7 +602,7 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
     value_matcher: *const Matcher_ContextAccess,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_ContextAccess::MatchAndExplain(
@@ -656,7 +656,7 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
     value_matcher: *const Matcher_ElementAccess,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_ElementAccess::MatchAndExplain(
@@ -710,7 +710,7 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
     value_matcher: *const Matcher_FieldAccess,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_FieldAccess::MatchAndExplain(
@@ -764,7 +764,7 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
     value_matcher: *const Matcher_IfValueParameters,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_IfValueParameters::MatchAndExplain(
@@ -818,7 +818,7 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
     value_matcher: *const Matcher_Node_ptr,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_Node_ptr::MatchAndExplain(
@@ -872,7 +872,7 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
     value_matcher: *const Matcher_NumberOperationHint,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_NumberOperationHint::MatchAndExplain(
@@ -926,7 +926,7 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
     value_matcher: *const Matcher_ObjectAccess,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_ObjectAccess::MatchAndExplain(
@@ -980,7 +980,7 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
     value_matcher: *const Matcher_StackSlotRepresentation,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_StackSlotRepresentation::MatchAndExplain(
@@ -1034,7 +1034,7 @@ pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
     value_matcher: *const Matcher_StoreRepresentation,
     listener: *mut MatchResultListener,
 ) -> bool {
-    rt::large!(value_listener, StringMatchResultListener);
+    rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
     if !MatcherBase_StoreRepresentation::MatchAndExplain(
@@ -3575,7 +3575,7 @@ impl IsCallMatcher {
             return false;
         }
         for i in 0..vector_Matcher_Node_ptr::size(&raw const (*this).value_matchers_) {
-            rt::large!(ost, ostringstream);
+            rt::local!(ost, ostringstream);
             ostringstream::ctor(ost);
             let _ost = rt::guard(ost);
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"value".as_ptr()), i);
@@ -3730,7 +3730,7 @@ impl IsTailCallMatcher {
             return false;
         }
         for i in 0..vector_Matcher_Node_ptr::size(&raw const (*this).value_matchers_) {
-            rt::large!(ost, ostringstream);
+            rt::local!(ost, ostringstream);
             ostringstream::ctor(ost);
             let _ost = rt::guard(ost);
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"value".as_ptr()), i);

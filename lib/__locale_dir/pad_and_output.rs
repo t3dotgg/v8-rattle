@@ -35,10 +35,10 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     }
     __s = copy_const_i8_ptr_18dc(__ob, __op, __s);
     if ns > 0 {
-        let mut sp = rt::room!(string);
-        rt::ok!(string::ctor_0_usize(&raw mut sp, ns as usize, __fl, rt::zeroed!(allocator_i8)));
-        let ___sp = rt::guard(&raw mut sp);
-        if streambuf::sputn(__s.__sbuf_, string::data(&raw mut sp), ns) != ns {
+        rt::local!(sp, string);
+        rt::ok!(string::ctor_0_usize(sp, ns as usize, __fl, rt::zeroed!(allocator_i8)));
+        let ___sp = rt::guard(sp);
+        if streambuf::sputn(__s.__sbuf_, string::data(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;
         }
@@ -68,10 +68,10 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     }
     __s = copy_const_i8_ptr_af35(__ob, __op, __s);
     if ns > 0 {
-        let mut sp = rt::room!(string);
-        string::ctor_0_usize(&raw mut sp, ns as usize, __fl, rt::zeroed!(allocator_i8));
-        let ___sp = rt::guard(&raw mut sp);
-        if streambuf::sputn(__s.__sbuf_, string::data(&raw mut sp), ns) != ns {
+        rt::local!(sp, string);
+        string::ctor_0_usize(sp, ns as usize, __fl, rt::zeroed!(allocator_i8));
+        let ___sp = rt::guard(sp);
+        if streambuf::sputn(__s.__sbuf_, string::data(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;
         }

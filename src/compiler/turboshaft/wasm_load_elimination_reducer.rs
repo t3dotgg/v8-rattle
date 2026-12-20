@@ -75,15 +75,15 @@ use crate::src::zone::zone_containers::{
 
 impl WasmLoadEliminationAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(loop_finder, LoopFinder);
+        rt::local!(loop_finder, LoopFinder);
         LoopFinder::ctor(loop_finder, (*this).phase_zone_, (*this).graph_, EnumSet_ConfigFlags_i8::new());
         let _loop_finder = rt::guard(loop_finder);
-        let mut iterator = rt::room!(AnalyzerIterator);
-        AnalyzerIterator::ctor(&raw mut iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, AnalyzerIterator);
+        AnalyzerIterator::ctor(iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
+        let _iterator = rt::guard(iterator);
         let mut compute_start_snapshot: bool = true;
-        while AnalyzerIterator::HasNext(&raw const iterator) {
-            let block = AnalyzerIterator::Next(&raw mut iterator);
+        while AnalyzerIterator::HasNext(iterator) {
+            let block = AnalyzerIterator::Next(iterator);
             Self::ProcessBlock(this, block, compute_start_snapshot);
             compute_start_snapshot = true;
             // Consider re-processing for loops.
@@ -126,7 +126,7 @@ impl WasmLoadEliminationAnalyzer {
                             &raw mut (*this).memory_.base,
                             (*__Cr_optional_Snapshot_355c8::op_arrow(&raw mut pred_snapshots)).memory_snapshot,
                         );
-                        AnalyzerIterator::MarkLoopForRevisit(&raw mut iterator);
+                        AnalyzerIterator::MarkLoopForRevisit(iterator);
                         compute_start_snapshot = false;
                     } else {
                         Self::SealAndDiscard(this);
@@ -1641,9 +1641,9 @@ impl WasmMemoryContentTable {
             let mut data = BaseData::new();
             DoublyThreadedList_2ad2::PushFront(&raw mut data.with_offsets, key);
             {
-                let mut t_1 = rt::room!(__Cr_pair_const_OpIndex_BaseData_6c8c3);
-                __Cr_pair_const_OpIndex_BaseData_6c8c3::ctor_OpIndex_ref_BaseData_0(&raw mut t_1, base, &raw mut data);
-                unordered_map_OpIndex_BaseData_1ecf::insert(&raw mut (*this).base_keys_.base, &raw mut t_1)
+                rt::local!(t_1, __Cr_pair_const_OpIndex_BaseData_6c8c3);
+                __Cr_pair_const_OpIndex_BaseData_6c8c3::ctor_OpIndex_ref_BaseData_0(t_1, base, &raw mut data);
+                unordered_map_OpIndex_BaseData_1ecf::insert(&raw mut (*this).base_keys_.base, t_1)
             };
         }
         // Inserting in {offset_keys_}.
@@ -1658,9 +1658,9 @@ impl WasmMemoryContentTable {
             let mut list = DoublyThreadedList_49c2::new();
             DoublyThreadedList_49c2::PushFront(&raw mut list, key);
             {
-                let mut t_2 = rt::room!(pair_const_i32_71f1);
-                pair_const_i32_71f1::ctor_i32_ref_a5b8(&raw mut t_2, offset, &raw mut list);
-                unordered_map_i32_a4c7::insert(&raw mut (*this).offset_keys_.base, &raw mut t_2)
+                rt::local!(t_2, pair_const_i32_71f1);
+                pair_const_i32_71f1::ctor_i32_ref_a5b8(t_2, offset, &raw mut list);
+                unordered_map_i32_a4c7::insert(&raw mut (*this).offset_keys_.base, t_2)
             };
         }
     }

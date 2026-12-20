@@ -30,9 +30,9 @@ pub unsafe fn Test(
     subject: DirectHandle_String_,
     results_array: DirectHandle_RegExpMatchInfo,
 ) {
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let unused_tmp_array_for_use_macro: [Use; 1] =
         [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(i_isolate, regexp, subject, 0, results_array))];
@@ -50,12 +50,12 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let isolate = FuzzerSupport::GetIsolate(support);
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, FuzzerSupport::GetContext(support));
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let factory = crate::src::execution::isolate::Isolate::factory(i_isolate);
     rt::check!(
@@ -106,16 +106,15 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
             V8_Fatal,
             c"!i_isolate->has_exception()"
         );
-        let mut try_catch_inner = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch_inner, isolate);
-        let _try_catch_inner = rt::guard(&raw mut try_catch_inner);
+        rt::local!(try_catch_inner, TryCatch);
+        TryCatch::ctor(try_catch_inner, isolate);
+        let _try_catch_inner = rt::guard(try_catch_inner);
         // Create a string so that we can calculate a hash from the input data.
-        let mut str_ = rt::room!(string);
-        string::ctor_i8_ptr(&raw mut str_, data as *const i8, size, rt::zeroed!(allocator_i8));
-        let _str = rt::guard(&raw mut str_);
+        rt::local!(str_, string);
+        string::ctor_i8_ptr(str_, data as *const i8, size, rt::zeroed!(allocator_i8));
+        let _str = rt::guard(str_);
         let flag = base_Flags_Flag_u32_bca5a::new_u32(
-            ((*(&mut rt::zeroed!(hash_string) as *mut hash_string as *const __string_hash_i8_allocator_i8))
-                .call(&raw const str_)
+            ((*(&mut rt::zeroed!(hash_string) as *mut hash_string as *const __string_hash_i8_allocator_i8)).call(str_)
                 % (LLVMFuzzerTestOneInput_kAllFlags + 1) as usize) as u32,
         );
         let maybe_regexp = JSRegExp::New(i_isolate, source, flag, JSRegExp::kNoBacktrackLimit);

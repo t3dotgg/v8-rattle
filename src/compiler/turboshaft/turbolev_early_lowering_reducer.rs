@@ -67,7 +67,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::roots::roots::root_index;
 use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
 use crate::src::zone::zone_containers::ZoneVector_MapRef;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -414,7 +414,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 feedback,
             );
         }
-        rt::large!(done, Label_InternalizedString);
+        rt::local!(done, Label_InternalizedString);
         Label_InternalizedString::ctor_94ad(
             done,
             this,
@@ -907,7 +907,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         // If the result is an object (in the ECMA sense), we should get rid
         // of the receiver and use the result; see ECMA-262 version 5.1
         // section 13.2.2-7 on page 74.
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_c6f7(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_62f8::ControlFlowHelper_GotoIf_Label_Object(
@@ -1047,10 +1047,10 @@ impl TurbolevEarlyLoweringReducer_bb5c {
     ) {
         // The result of a derived construct should be an object (in the ECMA
         // sense).
-        rt::large!(do_throw, Label);
+        rt::local!(do_throw, Label);
         Label::ctor_4949(do_throw, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _do_throw = rt::guard(do_throw);
-        rt::large!(end, Label);
+        rt::local!(end, Label);
         Label::ctor_4949(end, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         AssemblerOpInterface_62f8::ControlFlowHelper_GotoIf_Label(
@@ -1198,7 +1198,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         object: V_JSArray,
         index: V_Word32,
     ) -> V_Smi {
-        rt::large!(done, Label_Smi);
+        rt::local!(done, Label_Smi);
         Label_Smi::ctor_22d0(done, this, LabelBase_0_Smi::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         {
@@ -1429,7 +1429,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         transition_sources: *const ZoneVector_MapRef,
         transition_target: MapRef,
     ) -> V_Map {
-        rt::large!(end, Label_Map);
+        rt::local!(end, Label_Map);
         Label_Map::ctor_7253(end, this, LabelBase_0_Map::kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
         Self::TransitionElementsKind(this, object, map, transition_sources, transition_target, end);
@@ -1748,7 +1748,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         native_context: V_NativeContext,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> V_Boolean {
-        rt::large!(done, Label_Boolean);
+        rt::local!(done, Label_Boolean);
         Label_Boolean::ctor_0335(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let true_bool = V_Boolean::new_True(AssemblerOpInterface_62f8::HeapConstant_True(
@@ -1815,7 +1815,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             &tuple_V_Boolean::new_V_Boolean_ref_0(false_bool),
         );
-        rt::large!(loop_, LoopLabel_Map);
+        rt::local!(loop_, LoopLabel_Map);
         LoopLabel_Map::ctor_fc06(loop_, this, SourceLocation::CurrentIfDebug());
         let _loop = rt::guard(loop_);
         AssemblerOpInterface_62f8::ControlFlowHelper_Goto_LoopLabel_Map(
@@ -1869,7 +1869,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         let map: *mut V_Map = get_1_bool_V_Map_1102(&raw mut parts);
         while *run_loop_284 {
             {
-                rt::large!(object_is_direct, Label);
+                rt::local!(object_is_direct, Label);
                 Label::ctor_4949(object_is_direct, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
                 let _object_is_direct = rt::guard(object_is_direct);
                 {
@@ -1921,7 +1921,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                             bound
                         } != 0
                         {
-                            rt::large!(call_runtime, Label);
+                            rt::local!(call_runtime, Label);
                             Label::ctor_4949(
                                 call_runtime,
                                 this,
@@ -2319,9 +2319,9 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         frame_state: V_EagerFrameState,
         feedback: *const FeedbackSource,
     ) -> V_Map {
-        let mut result = rt::room!(ScopedVar_Map_a9dd);
-        ScopedVar_Map_a9dd::ctor(&raw mut result, this, map);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, ScopedVar_Map_a9dd);
+        ScopedVar_Map_a9dd::ctor(result, this, map);
+        let _result = rt::guard(result);
         let bitfield3 = AssemblerOpInterface_62f8::LoadField_Word32(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -2460,7 +2460,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     );
                     // Reload the map since TryMigrateInstance might have changed it.
                     Var_Map_493c::op_assign(
-                        &raw mut result.base,
+                        result as *mut Var_Map_493c,
                         AssemblerOpInterface_62f8::LoadMapField(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -2500,7 +2500,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 iteration = iteration.wrapping_add(1);
             }
         }
-        Var_Map_493c::to_V_Map_Map(&raw const result.base)
+        Var_Map_493c::to_V_Map_Map(result as *const Var_Map_493c)
     }
 
     #[inline]
@@ -3156,7 +3156,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         native_context: V_NativeContext,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> V_Boolean {
-        rt::large!(done, Label_Boolean);
+        rt::local!(done, Label_Boolean);
         Label_Boolean::ctor_0335(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         let true_bool = V_Boolean::new_True(AssemblerOpInterface_62f8::HeapConstant_True(

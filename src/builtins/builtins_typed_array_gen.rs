@@ -83,7 +83,7 @@ use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TypedArrayBuiltinsAssembler {
     // Sets the embedder fields to 0 for a TypedArray which is under construction.
@@ -207,17 +207,17 @@ impl TypedArrayBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayBaseConstructor(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayBaseConstructorAssembler);
-        TypedArrayBaseConstructorAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayBaseConstructorAssembler);
+        TypedArrayBaseConstructorAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayBaseConstructor".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             99,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayBaseConstructor);
-        TypedArrayBaseConstructorAssembler::GenerateTypedArrayBaseConstructorImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayBaseConstructor);
+        TypedArrayBaseConstructorAssembler::GenerateTypedArrayBaseConstructorImpl(assembler);
     }
 }
 
@@ -268,17 +268,17 @@ impl TypedArrayBaseConstructorAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayConstructor(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayConstructorAssembler);
-        TypedArrayConstructorAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayConstructorAssembler);
+        TypedArrayConstructorAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayConstructor".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             106,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayConstructor);
-        TypedArrayConstructorAssembler::GenerateTypedArrayConstructorImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayConstructor);
+        TypedArrayConstructorAssembler::GenerateTypedArrayConstructorImpl(assembler);
     }
 }
 
@@ -317,21 +317,21 @@ impl TypedArrayConstructorAssembler {
                 Builtin_TypedArrayConstructor_InterfaceDescriptor::kJSActualArgumentsCount,
             )),
         );
-        let mut args = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(&raw mut args, &raw mut (*this).base.base, argc);
-        let arg1 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(&raw mut args, 0));
-        let arg2 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(&raw mut args, 1));
-        let arg3 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(&raw mut args, 2));
+        rt::local!(args, CodeStubArguments);
+        CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base, argc);
+        let arg1 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(args, 0));
+        let arg2 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(args, 1));
+        let arg3 = TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(args, 2));
         // If NewTarget is undefined, throw a TypeError exception.
         // All the TypedArray constructors have this as the first step:
         // https://tc39.es/ecma262/#sec-typedarray-constructors
-        let mut throwtypeerror = rt::room!(CodeAssemblerLabel);
+        rt::local!(throwtypeerror, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut throwtypeerror,
+            throwtypeerror,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _throwtypeerror = rt::guard(&raw mut throwtypeerror);
+        let _throwtypeerror = rt::guard(throwtypeerror);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -339,7 +339,7 @@ impl TypedArrayConstructorAssembler {
                 new_target,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c4700.p() }),
             )),
-            &raw mut throwtypeerror,
+            throwtypeerror,
             goto_hint::kNone,
         );
         let result = CodeAssembler::CallBuiltin_JSAny_a5a3(
@@ -352,8 +352,8 @@ impl TypedArrayConstructorAssembler {
             arg2,
             arg3,
         );
-        CodeStubArguments::PopAndReturn(&raw mut args, result);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut throwtypeerror);
+        CodeStubArguments::PopAndReturn(args, result);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, throwtypeerror);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::CallRuntime_Object_TNode_JSFunction(
@@ -420,17 +420,17 @@ impl TypedArrayConstructorAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayPrototypeByteLength(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayPrototypeByteLengthAssembler);
-        TypedArrayPrototypeByteLengthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayPrototypeByteLengthAssembler);
+        TypedArrayPrototypeByteLengthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayPrototypeByteLength".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             137,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayPrototypeByteLength);
-        TypedArrayPrototypeByteLengthAssembler::GenerateTypedArrayPrototypeByteLengthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayPrototypeByteLength);
+        TypedArrayPrototypeByteLengthAssembler::GenerateTypedArrayPrototypeByteLengthImpl(assembler);
     }
 }
 
@@ -460,35 +460,25 @@ impl TypedArrayPrototypeByteLengthAssembler {
             Builtin_TypedArrayPrototypeByteLength_InterfaceDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ae847.p() }),
         );
-        let mut variable_length = rt::room!(CodeAssemblerLabel);
+        rt::local!(variable_length, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut variable_length,
+            variable_length,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _variable_length = rt::guard(&raw mut variable_length);
-        let mut normal = rt::room!(CodeAssemblerLabel);
+        let _variable_length = rt::guard(variable_length);
+        rt::local!(normal, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut normal,
+            normal,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _normal = rt::guard(&raw mut normal);
-        let mut zero = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut zero,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _zero = rt::guard(&raw mut zero);
+        let _normal = rt::guard(normal);
+        rt::local!(zero, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(zero, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _zero = rt::guard(zero);
         // Check if the {receiver} is actually a JSTypedArray.
-        CodeStubAssembler::ThrowIfNotJSTypedArray(
-            &raw mut (*this).base.base,
-            context,
-            receiver,
-            &raw mut zero,
-            kMethodName,
-        );
+        CodeStubAssembler::ThrowIfNotJSTypedArray(&raw mut (*this).base.base, context, receiver, zero, kMethodName);
         let receiver_array =
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -505,11 +495,11 @@ impl TypedArrayPrototypeByteLengthAssembler {
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 TNode_JSArrayBufferView::new_JSTypedArray(receiver_array),
             )),
-            &raw mut variable_length,
-            &raw mut normal,
+            variable_length,
+            normal,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut variable_length);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, variable_length);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUintPtrToTagged(
@@ -522,14 +512,14 @@ impl TypedArrayPrototypeByteLengthAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut normal);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, normal);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsDetachedBuffer(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 receiver_buffer,
             )),
-            &raw mut zero,
+            zero,
             goto_hint::kNone,
         );
         CodeAssembler::Return_TNode_Object(
@@ -542,7 +532,7 @@ impl TypedArrayPrototypeByteLengthAssembler {
                 ),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut zero);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, zero);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut (*this).base.base.base_CodeAssembler, 0)),
@@ -578,17 +568,17 @@ impl TypedArrayPrototypeByteLengthAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayPrototypeByteOffset(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayPrototypeByteOffsetAssembler);
-        TypedArrayPrototypeByteOffsetAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayPrototypeByteOffsetAssembler);
+        TypedArrayPrototypeByteOffsetAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayPrototypeByteOffset".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             171,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayPrototypeByteOffset);
-        TypedArrayPrototypeByteOffsetAssembler::GenerateTypedArrayPrototypeByteOffsetImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayPrototypeByteOffset);
+        TypedArrayPrototypeByteOffsetAssembler::GenerateTypedArrayPrototypeByteOffsetImpl(assembler);
     }
 }
 
@@ -618,26 +608,26 @@ impl TypedArrayPrototypeByteOffsetAssembler {
             Builtin_TypedArrayPrototypeByteOffset_InterfaceDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1ea7b.p() }),
         );
-        let mut detached_or_oob = rt::room!(CodeAssemblerLabel);
+        rt::local!(detached_or_oob, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut detached_or_oob,
+            detached_or_oob,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _detached_or_oob = rt::guard(&raw mut detached_or_oob);
-        let mut not_detached_nor_oob = rt::room!(CodeAssemblerLabel);
+        let _detached_or_oob = rt::guard(detached_or_oob);
+        rt::local!(not_detached_nor_oob, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut not_detached_nor_oob,
+            not_detached_nor_oob,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _not_detached_nor_oob = rt::guard(&raw mut not_detached_nor_oob);
+        let _not_detached_nor_oob = rt::guard(not_detached_nor_oob);
         // Check if the {receiver} is actually a JSTypedArray.
         CodeStubAssembler::ThrowIfNotJSTypedArray(
             &raw mut (*this).base.base,
             context,
             receiver,
-            &raw mut detached_or_oob,
+            detached_or_oob,
             kMethodName,
         );
         // Default to zero if the {receiver}s buffer was detached / out of bounds.
@@ -650,10 +640,10 @@ impl TypedArrayPrototypeByteOffsetAssembler {
                     rt::EMPTY.as_ptr(),
                 ),
             ),
-            &raw mut detached_or_oob,
-            &raw mut not_detached_nor_oob,
+            detached_or_oob,
+            not_detached_nor_oob,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut detached_or_oob);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, detached_or_oob);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUintPtrToTagged(
@@ -661,7 +651,7 @@ impl TypedArrayPrototypeByteOffsetAssembler {
                 CodeAssembler::UintPtrConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut not_detached_nor_oob);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, not_detached_nor_oob);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUintPtrToTagged(
@@ -709,17 +699,17 @@ impl TypedArrayPrototypeByteOffsetAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayPrototypeLength(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayPrototypeLengthAssembler);
-        TypedArrayPrototypeLengthAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayPrototypeLengthAssembler);
+        TypedArrayPrototypeLengthAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayPrototypeLength".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             193,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayPrototypeLength);
-        TypedArrayPrototypeLengthAssembler::GenerateTypedArrayPrototypeLengthImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayPrototypeLength);
+        TypedArrayPrototypeLengthAssembler::GenerateTypedArrayPrototypeLengthImpl(assembler);
     }
 }
 
@@ -747,44 +737,34 @@ impl TypedArrayPrototypeLengthAssembler {
             Builtin_TypedArrayPrototypeLength_InterfaceDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0eb55.p() }),
         );
-        let mut detached = rt::room!(CodeAssemblerLabel);
+        rt::local!(detached, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut detached,
+            detached,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _detached = rt::guard(&raw mut detached);
-        let mut end = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut end,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _end = rt::guard(&raw mut end);
+        let _detached = rt::guard(detached);
+        rt::local!(end, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(end, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _end = rt::guard(end);
         // Check if the {receiver} is actually a JSTypedArray.
-        CodeStubAssembler::ThrowIfNotJSTypedArray(
-            &raw mut (*this).base.base,
-            context,
-            receiver,
-            &raw mut detached,
-            kMethodName,
-        );
+        CodeStubAssembler::ThrowIfNotJSTypedArray(&raw mut (*this).base.base, context, receiver, detached, kMethodName);
         let receiver_array =
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
             ));
-        let mut length = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut length, &raw mut (*this).base.base.base_CodeAssembler);
-        let _length = rt::guard(&raw mut length);
+        rt::local!(length, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(length, &raw mut (*this).base.base.base_CodeAssembler);
+        let _length = rt::guard(length);
         TypedCodeAssemblerVariable_UintPtrT::op_assign(
-            &raw mut length,
+            length,
             CodeStubAssembler::LoadJSTypedArrayLengthAndValidate(
                 &raw mut (*this).base.base,
                 receiver_array,
                 typed_array_access_mode::kRead,
-                &raw mut detached,
+                detached,
                 optional_TNode_Int32T::new(nullopt),
             ),
         );
@@ -792,10 +772,10 @@ impl TypedArrayPrototypeLengthAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUintPtrToTagged(
                 &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable_UintPtrT::value(&raw const length),
+                TypedCodeAssemblerVariable_UintPtrT::value(length),
             )),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut detached);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, detached);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::ChangeUintPtrToTagged(
@@ -896,23 +876,20 @@ impl TypedArrayBuiltinsAssembler {
     }
 
     pub unsafe fn GetTypedArrayElementSize(this: *mut Self, elements_kind: TNode_Int32T) -> TNode_IntPtrT {
-        let mut element_size = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut element_size, &raw mut (*this).base.base_CodeAssembler);
-        let _element_size = rt::guard(&raw mut element_size);
+        rt::local!(element_size, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(element_size, &raw mut (*this).base.base_CodeAssembler);
+        let _element_size = rt::guard(element_size);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_aa4f5);
+            rt::temp!(t_1, __Cr_function_fn_aa4f5);
             Self::DispatchTypedArrayByElementsKind(this, TNode_Word32T::new_Int32T(elements_kind), {
                 __Cr_function_fn_aa4f5::__Cr_ctor_Lambda_void_Lambda_647_f0d15(
                     t_1.p(),
-                    TypedArrayBuiltinsAssembler_GetTypedArrayElementSize_Lambda {
-                        element_size: &raw mut element_size,
-                        this_: this,
-                    },
+                    TypedArrayBuiltinsAssembler_GetTypedArrayElementSize_Lambda { element_size, this_: this },
                 );
                 t_1.live()
             });
         }
-        TypedCodeAssemblerVariable_IntPtrT::value(&raw const element_size)
+        TypedCodeAssemblerVariable_IntPtrT::value(element_size)
     }
 }
 
@@ -946,28 +923,25 @@ impl TypedArrayBuiltinsAssembler {
 
     pub unsafe fn GetTypedArrayElementsInfo(this: *mut Self, map: TNode_Map) -> TorqueStructTypedArrayElementsInfo {
         let elements_kind = CodeStubAssembler::LoadMapElementsKind(this as *mut CodeStubAssembler, map);
-        let mut var_size_log2 = rt::room!(TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(&raw mut var_size_log2, &raw mut (*this).base.base_CodeAssembler);
-        let _var_size_log2 = rt::guard(&raw mut var_size_log2);
-        let mut var_map = rt::room!(TypedCodeAssemblerVariable_Map);
-        TypedCodeAssemblerVariable_Map::ctor(&raw mut var_map, &raw mut (*this).base.base_CodeAssembler);
-        let _var_map = rt::guard(&raw mut var_map);
+        rt::local!(var_size_log2, TypedCodeAssemblerVariable_UintPtrT);
+        TypedCodeAssemblerVariable_UintPtrT::ctor(var_size_log2, &raw mut (*this).base.base_CodeAssembler);
+        let _var_size_log2 = rt::guard(var_size_log2);
+        rt::local!(var_map, TypedCodeAssemblerVariable_Map);
+        TypedCodeAssemblerVariable_Map::ctor(var_map, &raw mut (*this).base.base_CodeAssembler);
+        let _var_map = rt::guard(var_map);
         let roots = ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(&raw const (*this).base.base_CodeAssembler));
         {
-            rt::large_temp!(t_1, __Cr_function_fn_aa4f5);
+            rt::temp!(t_1, __Cr_function_fn_aa4f5);
             Self::DispatchTypedArrayByElementsKind(this, TNode_Word32T::new_Int32T(elements_kind), {
                 __Cr_function_fn_aa4f5::__Cr_ctor_Lambda_void_Lambda_647_543a6(
                     t_1.p(),
-                    TypedArrayBuiltinsAssembler_GetTypedArrayElementsInfo_Lambda {
-                        var_size_log2: &raw mut var_size_log2,
-                        this_: this,
-                    },
+                    TypedArrayBuiltinsAssembler_GetTypedArrayElementsInfo_Lambda { var_size_log2, this_: this },
                 );
                 t_1.live()
             });
         }
         TorqueStructTypedArrayElementsInfo {
-            sizeLog2: TypedCodeAssemblerVariable_UintPtrT::value(&raw const var_size_log2),
+            sizeLog2: TypedCodeAssemblerVariable_UintPtrT::value(var_size_log2),
             kind: elements_kind,
         }
     }
@@ -999,22 +973,19 @@ impl TypedArrayBuiltinsAssembler {
         context: TNode_Context,
         exemplar: TNode_JSTypedArray,
     ) -> TNode_JSFunction {
-        let mut context_slot = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut context_slot, &raw mut (*this).base.base_CodeAssembler);
-        let _context_slot = rt::guard(&raw mut context_slot);
+        rt::local!(context_slot, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(context_slot, &raw mut (*this).base.base_CodeAssembler);
+        let _context_slot = rt::guard(context_slot);
         let elements_kind = CodeStubAssembler::LoadElementsKind(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_JSTypedArray(exemplar),
         );
         {
-            rt::large_temp!(t_1, __Cr_function_fn_aa4f5);
+            rt::temp!(t_1, __Cr_function_fn_aa4f5);
             Self::DispatchTypedArrayByElementsKind(this, TNode_Word32T::new_Int32T(elements_kind), {
                 __Cr_function_fn_aa4f5::__Cr_ctor_Lambda_void_Lambda_647_df7fa(
                     t_1.p(),
-                    TypedArrayBuiltinsAssembler_GetDefaultConstructor_Lambda {
-                        context_slot: &raw mut context_slot,
-                        this_: this,
-                    },
+                    TypedArrayBuiltinsAssembler_GetDefaultConstructor_Lambda { context_slot, this_: this },
                 );
                 t_1.live()
             });
@@ -1027,7 +998,7 @@ impl TypedArrayBuiltinsAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                 )),
-                TypedCodeAssemblerVariable_IntPtrT::value(&raw const context_slot),
+                TypedCodeAssemblerVariable_IntPtrT::value(context_slot),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -1062,28 +1033,14 @@ impl TypedArrayBuiltinsAssembler {
         method_name: *const i8,
         access_mode: TypedArrayAccessMode,
     ) -> TNode_JSTypedArray {
-        let mut success = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut success,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _success = rt::guard(&raw mut success);
-        let mut fail = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut fail,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _fail = rt::guard(&raw mut fail);
+        rt::local!(success, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(success, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _success = rt::guard(success);
+        rt::local!(fail, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fail, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fail = rt::guard(fail);
         // If it is not a typed array, throw
-        CodeStubAssembler::ThrowIfNotJSTypedArray(
-            this as *mut CodeStubAssembler,
-            context,
-            obj,
-            &raw mut fail,
-            method_name,
-        );
+        CodeStubAssembler::ThrowIfNotJSTypedArray(this as *mut CodeStubAssembler, context, obj, fail, method_name);
         // If the typed array's buffer is detached or immutable, throw
         let buffer = CodeStubAssembler::LoadJSArrayBufferViewBuffer(
             this as *mut CodeStubAssembler,
@@ -1097,7 +1054,7 @@ impl TypedArrayBuiltinsAssembler {
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                 buffer,
             )),
-            &raw mut fail,
+            fail,
             goto_hint::kNone,
         );
         if access_mode == typed_array_access_mode::kWrite {
@@ -1107,12 +1064,12 @@ impl TypedArrayBuiltinsAssembler {
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     buffer,
                 )),
-                &raw mut fail,
+                fail,
                 goto_hint::kNone,
             );
         }
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut success);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fail);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, success);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fail);
         if access_mode == typed_array_access_mode::kWrite {
             CodeStubAssembler::ThrowTypeError(
                 this as *mut CodeStubAssembler,
@@ -1130,7 +1087,7 @@ impl TypedArrayBuiltinsAssembler {
                 std::ptr::null::<i8>(),
             );
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut success);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, success);
         CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
             &raw mut (*this).base.base_CodeAssembler,
             obj,
@@ -1145,28 +1102,14 @@ impl TypedArrayBuiltinsAssembler {
         method_name: *const i8,
         access_mode: TypedArrayAccessMode,
     ) -> TNode_UintPtrT {
-        let mut success = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut success,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _success = rt::guard(&raw mut success);
-        let mut fail = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut fail,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _fail = rt::guard(&raw mut fail);
+        rt::local!(success, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(success, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _success = rt::guard(success);
+        rt::local!(fail, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(fail, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _fail = rt::guard(fail);
         // If it is not a typed array, throw
-        CodeStubAssembler::ThrowIfNotJSTypedArray(
-            this as *mut CodeStubAssembler,
-            context,
-            obj,
-            &raw mut fail,
-            method_name,
-        );
+        CodeStubAssembler::ThrowIfNotJSTypedArray(this as *mut CodeStubAssembler, context, obj, fail, method_name);
         let length =
             CodeStubAssembler::LoadJSTypedArrayLengthAndValidate(
                 this as *mut CodeStubAssembler,
@@ -1174,11 +1117,11 @@ impl TypedArrayBuiltinsAssembler {
                     &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, obj, rt::EMPTY.as_ptr()),
                 ),
                 access_mode,
-                &raw mut fail,
+                fail,
                 optional_TNode_Int32T::new(nullopt),
             );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut success);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut fail);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, success);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fail);
         if access_mode == typed_array_access_mode::kWrite {
             CodeStubAssembler::ThrowTypeError(
                 this as *mut CodeStubAssembler,
@@ -1196,7 +1139,7 @@ impl TypedArrayBuiltinsAssembler {
                 std::ptr::null::<i8>(),
             );
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut success);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, success);
         length
     }
 
@@ -1431,20 +1374,16 @@ impl TypedArrayBuiltinsAssembler {
         elements_kind: TNode_Word32T,
         case_function: *const __Cr_function_fn_aa4f5,
     ) {
-        let mut next = rt::room!(CodeAssemblerLabel);
+        rt::local!(next, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _next = rt::guard(next);
+        rt::local!(if_unknown_type, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut next,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _next = rt::guard(&raw mut next);
-        let mut if_unknown_type = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_unknown_type = rt::guard(&raw mut if_unknown_type);
+        let _if_unknown_type = rt::guard(if_unknown_type);
         let mut elements_kinds: [i32; 24] = [
             UINT8_ELEMENTS as i32,
             INT8_ELEMENTS as i32,
@@ -1471,403 +1410,403 @@ impl TypedArrayBuiltinsAssembler {
             RAB_GSAB_FLOAT64_ELEMENTS as i32,
             RAB_GSAB_FLOAT16_ELEMENTS as i32,
         ];
-        let mut if_uint8array = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_uint8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_uint8array,
+            if_uint8array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_uint8array = rt::guard(&raw mut if_uint8array);
-        let mut if_int8array = rt::room!(CodeAssemblerLabel);
+        let _if_uint8array = rt::guard(if_uint8array);
+        rt::local!(if_int8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_int8array,
+            if_int8array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_int8array = rt::guard(&raw mut if_int8array);
-        let mut if_uint16array = rt::room!(CodeAssemblerLabel);
+        let _if_int8array = rt::guard(if_int8array);
+        rt::local!(if_uint16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_uint16array,
+            if_uint16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_uint16array = rt::guard(&raw mut if_uint16array);
-        let mut if_int16array = rt::room!(CodeAssemblerLabel);
+        let _if_uint16array = rt::guard(if_uint16array);
+        rt::local!(if_int16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_int16array,
+            if_int16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_int16array = rt::guard(&raw mut if_int16array);
-        let mut if_uint32array = rt::room!(CodeAssemblerLabel);
+        let _if_int16array = rt::guard(if_int16array);
+        rt::local!(if_uint32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_uint32array,
+            if_uint32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_uint32array = rt::guard(&raw mut if_uint32array);
-        let mut if_int32array = rt::room!(CodeAssemblerLabel);
+        let _if_uint32array = rt::guard(if_uint32array);
+        rt::local!(if_int32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_int32array,
+            if_int32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_int32array = rt::guard(&raw mut if_int32array);
-        let mut if_biguint64array = rt::room!(CodeAssemblerLabel);
+        let _if_int32array = rt::guard(if_int32array);
+        rt::local!(if_biguint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_biguint64array,
+            if_biguint64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_biguint64array = rt::guard(&raw mut if_biguint64array);
-        let mut if_bigint64array = rt::room!(CodeAssemblerLabel);
+        let _if_biguint64array = rt::guard(if_biguint64array);
+        rt::local!(if_bigint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_bigint64array,
+            if_bigint64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_bigint64array = rt::guard(&raw mut if_bigint64array);
-        let mut if_uint8_clampedarray = rt::room!(CodeAssemblerLabel);
+        let _if_bigint64array = rt::guard(if_bigint64array);
+        rt::local!(if_uint8_clampedarray, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_uint8_clampedarray,
+            if_uint8_clampedarray,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_uint8_clampedarray = rt::guard(&raw mut if_uint8_clampedarray);
-        let mut if_float32array = rt::room!(CodeAssemblerLabel);
+        let _if_uint8_clampedarray = rt::guard(if_uint8_clampedarray);
+        rt::local!(if_float32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_float32array,
+            if_float32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_float32array = rt::guard(&raw mut if_float32array);
-        let mut if_float64array = rt::room!(CodeAssemblerLabel);
+        let _if_float32array = rt::guard(if_float32array);
+        rt::local!(if_float64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_float64array,
+            if_float64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_float64array = rt::guard(&raw mut if_float64array);
-        let mut if_float16array = rt::room!(CodeAssemblerLabel);
+        let _if_float64array = rt::guard(if_float64array);
+        rt::local!(if_float16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_float16array,
+            if_float16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_float16array = rt::guard(&raw mut if_float16array);
-        let mut if_rab_gsab_uint8array = rt::room!(CodeAssemblerLabel);
+        let _if_float16array = rt::guard(if_float16array);
+        rt::local!(if_rab_gsab_uint8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_uint8array,
+            if_rab_gsab_uint8array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_uint8array = rt::guard(&raw mut if_rab_gsab_uint8array);
-        let mut if_rab_gsab_int8array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_uint8array = rt::guard(if_rab_gsab_uint8array);
+        rt::local!(if_rab_gsab_int8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_int8array,
+            if_rab_gsab_int8array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_int8array = rt::guard(&raw mut if_rab_gsab_int8array);
-        let mut if_rab_gsab_uint16array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_int8array = rt::guard(if_rab_gsab_int8array);
+        rt::local!(if_rab_gsab_uint16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_uint16array,
+            if_rab_gsab_uint16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_uint16array = rt::guard(&raw mut if_rab_gsab_uint16array);
-        let mut if_rab_gsab_int16array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_uint16array = rt::guard(if_rab_gsab_uint16array);
+        rt::local!(if_rab_gsab_int16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_int16array,
+            if_rab_gsab_int16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_int16array = rt::guard(&raw mut if_rab_gsab_int16array);
-        let mut if_rab_gsab_uint32array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_int16array = rt::guard(if_rab_gsab_int16array);
+        rt::local!(if_rab_gsab_uint32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_uint32array,
+            if_rab_gsab_uint32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_uint32array = rt::guard(&raw mut if_rab_gsab_uint32array);
-        let mut if_rab_gsab_int32array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_uint32array = rt::guard(if_rab_gsab_uint32array);
+        rt::local!(if_rab_gsab_int32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_int32array,
+            if_rab_gsab_int32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_int32array = rt::guard(&raw mut if_rab_gsab_int32array);
-        let mut if_rab_gsab_biguint64array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_int32array = rt::guard(if_rab_gsab_int32array);
+        rt::local!(if_rab_gsab_biguint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_biguint64array,
+            if_rab_gsab_biguint64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_biguint64array = rt::guard(&raw mut if_rab_gsab_biguint64array);
-        let mut if_rab_gsab_bigint64array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_biguint64array = rt::guard(if_rab_gsab_biguint64array);
+        rt::local!(if_rab_gsab_bigint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_bigint64array,
+            if_rab_gsab_bigint64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_bigint64array = rt::guard(&raw mut if_rab_gsab_bigint64array);
-        let mut if_rab_gsab_uint8_clampedarray = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_bigint64array = rt::guard(if_rab_gsab_bigint64array);
+        rt::local!(if_rab_gsab_uint8_clampedarray, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_uint8_clampedarray,
+            if_rab_gsab_uint8_clampedarray,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_uint8_clampedarray = rt::guard(&raw mut if_rab_gsab_uint8_clampedarray);
-        let mut if_rab_gsab_float32array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_uint8_clampedarray = rt::guard(if_rab_gsab_uint8_clampedarray);
+        rt::local!(if_rab_gsab_float32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_float32array,
+            if_rab_gsab_float32array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_float32array = rt::guard(&raw mut if_rab_gsab_float32array);
-        let mut if_rab_gsab_float64array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_float32array = rt::guard(if_rab_gsab_float32array);
+        rt::local!(if_rab_gsab_float64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_float64array,
+            if_rab_gsab_float64array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_float64array = rt::guard(&raw mut if_rab_gsab_float64array);
-        let mut if_rab_gsab_float16array = rt::room!(CodeAssemblerLabel);
+        let _if_rab_gsab_float64array = rt::guard(if_rab_gsab_float64array);
+        rt::local!(if_rab_gsab_float16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_rab_gsab_float16array,
+            if_rab_gsab_float16array,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_rab_gsab_float16array = rt::guard(&raw mut if_rab_gsab_float16array);
+        let _if_rab_gsab_float16array = rt::guard(if_rab_gsab_float16array);
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 24] = [
-            &raw mut if_uint8array,
-            &raw mut if_int8array,
-            &raw mut if_uint16array,
-            &raw mut if_int16array,
-            &raw mut if_uint32array,
-            &raw mut if_int32array,
-            &raw mut if_biguint64array,
-            &raw mut if_bigint64array,
-            &raw mut if_uint8_clampedarray,
-            &raw mut if_float32array,
-            &raw mut if_float64array,
-            &raw mut if_float16array,
-            &raw mut if_rab_gsab_uint8array,
-            &raw mut if_rab_gsab_int8array,
-            &raw mut if_rab_gsab_uint16array,
-            &raw mut if_rab_gsab_int16array,
-            &raw mut if_rab_gsab_uint32array,
-            &raw mut if_rab_gsab_int32array,
-            &raw mut if_rab_gsab_biguint64array,
-            &raw mut if_rab_gsab_bigint64array,
-            &raw mut if_rab_gsab_uint8_clampedarray,
-            &raw mut if_rab_gsab_float32array,
-            &raw mut if_rab_gsab_float64array,
-            &raw mut if_rab_gsab_float16array,
+            if_uint8array,
+            if_int8array,
+            if_uint16array,
+            if_int16array,
+            if_uint32array,
+            if_int32array,
+            if_biguint64array,
+            if_bigint64array,
+            if_uint8_clampedarray,
+            if_float32array,
+            if_float64array,
+            if_float16array,
+            if_rab_gsab_uint8array,
+            if_rab_gsab_int8array,
+            if_rab_gsab_uint16array,
+            if_rab_gsab_int16array,
+            if_rab_gsab_uint32array,
+            if_rab_gsab_int32array,
+            if_rab_gsab_biguint64array,
+            if_rab_gsab_bigint64array,
+            if_rab_gsab_uint8_clampedarray,
+            if_rab_gsab_float32array,
+            if_rab_gsab_float64array,
+            if_rab_gsab_float16array,
         ];
         CodeAssembler::Switch(
             &raw mut (*this).base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut if_unknown_type,
+            if_unknown_type,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
             size_of::<[i8; 24]>(),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_uint8array);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_uint8array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             UINT8_ELEMENTS,
             size_of::<u8>() as i32,
             Context::UINT8_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_int8array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_int8array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             INT8_ELEMENTS,
             size_of::<i8>() as i32,
             Context::INT8_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_uint16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_uint16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             UINT16_ELEMENTS,
             size_of::<u16>() as i32,
             Context::UINT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_int16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_int16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             INT16_ELEMENTS,
             size_of::<i16>() as i32,
             Context::INT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_uint32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_uint32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             UINT32_ELEMENTS,
             size_of::<u32>() as i32,
             Context::UINT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_int32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_int32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             INT32_ELEMENTS,
             size_of::<i32>() as i32,
             Context::INT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_biguint64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_biguint64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             BIGUINT64_ELEMENTS,
             size_of::<usize>() as i32,
             Context::BIGUINT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_bigint64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             BIGINT64_ELEMENTS,
             size_of::<isize>() as i32,
             Context::BIGINT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_uint8_clampedarray);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_uint8_clampedarray);
         __Cr_function_fn_aa4f5::call(
             case_function,
             UINT8_CLAMPED_ELEMENTS,
             size_of::<u8>() as i32,
             Context::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_float32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_float32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             FLOAT32_ELEMENTS,
             size_of::<f32>() as i32,
             Context::FLOAT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_float64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_float64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             FLOAT64_ELEMENTS,
             size_of::<f64>() as i32,
             Context::FLOAT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_float16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_float16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             FLOAT16_ELEMENTS,
             size_of::<u16>() as i32,
             Context::FLOAT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_uint8array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_uint8array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_UINT8_ELEMENTS,
             size_of::<u8>() as i32,
             Context::UINT8_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_int8array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_int8array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_INT8_ELEMENTS,
             size_of::<i8>() as i32,
             Context::INT8_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_uint16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_uint16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_UINT16_ELEMENTS,
             size_of::<u16>() as i32,
             Context::UINT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_int16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_int16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_INT16_ELEMENTS,
             size_of::<i16>() as i32,
             Context::INT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_uint32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_uint32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_UINT32_ELEMENTS,
             size_of::<u32>() as i32,
             Context::UINT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_int32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_int32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_INT32_ELEMENTS,
             size_of::<i32>() as i32,
             Context::INT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_biguint64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_biguint64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_BIGUINT64_ELEMENTS,
             size_of::<usize>() as i32,
             Context::BIGUINT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_bigint64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_bigint64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_BIGINT64_ELEMENTS,
             size_of::<isize>() as i32,
             Context::BIGINT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_uint8_clampedarray);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_uint8_clampedarray);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
             size_of::<u8>() as i32,
             Context::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_float32array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_float32array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_FLOAT32_ELEMENTS,
             size_of::<f32>() as i32,
             Context::FLOAT32_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_float64array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_float64array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_FLOAT64_ELEMENTS,
             size_of::<f64>() as i32,
             Context::FLOAT64_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_rab_gsab_float16array);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rab_gsab_float16array);
         __Cr_function_fn_aa4f5::call(
             case_function,
             RAB_GSAB_FLOAT16_ELEMENTS,
             size_of::<u16>() as i32,
             Context::FLOAT16_ARRAY_FUN_INDEX as i32,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut next);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_unknown_type);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut next);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
     }
 
     pub unsafe fn SetJSTypedArrayOnHeapDataPtr(
@@ -2378,17 +2317,17 @@ impl TypedArrayBuiltinsAssembler {
 
 impl Generate {
     pub unsafe fn TypedArrayPrototypeToStringTag(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(TypedArrayPrototypeToStringTagAssembler);
-        TypedArrayPrototypeToStringTagAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, TypedArrayPrototypeToStringTagAssembler);
+        TypedArrayPrototypeToStringTagAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"TypedArrayPrototypeToStringTag".as_ptr(),
             c"../../src/builtins/builtins-typed-array-gen.cc".as_ptr(),
             648,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base, builtin::TypedArrayPrototypeToStringTag);
-        TypedArrayPrototypeToStringTagAssembler::GenerateTypedArrayPrototypeToStringTagImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base, builtin::TypedArrayPrototypeToStringTag);
+        TypedArrayPrototypeToStringTagAssembler::GenerateTypedArrayPrototypeToStringTagImpl(assembler);
     }
 }
 
@@ -2412,28 +2351,28 @@ impl TypedArrayPrototypeToStringTagAssembler {
             Builtin_TypedArrayPrototypeToStringTag_InterfaceDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_24d4f.p() }),
         );
-        let mut if_receiverisheapobject = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_receiverisheapobject, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_receiverisheapobject,
+            if_receiverisheapobject,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_receiverisheapobject = rt::guard(&raw mut if_receiverisheapobject);
-        let mut return_undefined = rt::room!(CodeAssemblerLabel);
+        let _if_receiverisheapobject = rt::guard(if_receiverisheapobject);
+        rt::local!(return_undefined, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_undefined,
+            return_undefined,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_undefined = rt::guard(&raw mut return_undefined);
+        let _return_undefined = rt::guard(return_undefined);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
                 TNode_MaybeObject::new_Object(receiver),
             )),
-            &raw mut return_undefined,
-            &raw mut if_receiverisheapobject,
+            return_undefined,
+            if_receiverisheapobject,
             branch_hint::kNone,
         );
         // Dispatch on the elements kind, offset by
@@ -2441,14 +2380,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
         let kTypedElementsKindCount = (LAST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
             - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
             + 1) as usize;
-        let mut return_uint8array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_uint8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_uint8array,
+            return_uint8array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_uint8array = rt::guard(&raw mut return_uint8array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_uint8array);
+        let _return_uint8array = rt::guard(return_uint8array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_uint8array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2456,14 +2395,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Uint8Array".as_ptr(),
             )),
         );
-        let mut return_int8array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_int8array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_int8array,
+            return_int8array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_int8array = rt::guard(&raw mut return_int8array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_int8array);
+        let _return_int8array = rt::guard(return_int8array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_int8array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2471,14 +2410,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Int8Array".as_ptr(),
             )),
         );
-        let mut return_uint16array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_uint16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_uint16array,
+            return_uint16array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_uint16array = rt::guard(&raw mut return_uint16array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_uint16array);
+        let _return_uint16array = rt::guard(return_uint16array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_uint16array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2486,14 +2425,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Uint16Array".as_ptr(),
             )),
         );
-        let mut return_int16array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_int16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_int16array,
+            return_int16array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_int16array = rt::guard(&raw mut return_int16array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_int16array);
+        let _return_int16array = rt::guard(return_int16array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_int16array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2501,14 +2440,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Int16Array".as_ptr(),
             )),
         );
-        let mut return_uint32array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_uint32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_uint32array,
+            return_uint32array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_uint32array = rt::guard(&raw mut return_uint32array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_uint32array);
+        let _return_uint32array = rt::guard(return_uint32array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_uint32array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2516,14 +2455,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Uint32Array".as_ptr(),
             )),
         );
-        let mut return_int32array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_int32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_int32array,
+            return_int32array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_int32array = rt::guard(&raw mut return_int32array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_int32array);
+        let _return_int32array = rt::guard(return_int32array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_int32array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2531,14 +2470,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Int32Array".as_ptr(),
             )),
         );
-        let mut return_biguint64array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_biguint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_biguint64array,
+            return_biguint64array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_biguint64array = rt::guard(&raw mut return_biguint64array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_biguint64array);
+        let _return_biguint64array = rt::guard(return_biguint64array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_biguint64array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2546,14 +2485,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"BigUint64Array".as_ptr(),
             )),
         );
-        let mut return_bigint64array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_bigint64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_bigint64array,
+            return_bigint64array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_bigint64array = rt::guard(&raw mut return_bigint64array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_bigint64array);
+        let _return_bigint64array = rt::guard(return_bigint64array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_bigint64array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2561,14 +2500,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"BigInt64Array".as_ptr(),
             )),
         );
-        let mut return_uint8_clampedarray = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_uint8_clampedarray, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_uint8_clampedarray,
+            return_uint8_clampedarray,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_uint8_clampedarray = rt::guard(&raw mut return_uint8_clampedarray);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_uint8_clampedarray);
+        let _return_uint8_clampedarray = rt::guard(return_uint8_clampedarray);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_uint8_clampedarray);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2576,14 +2515,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Uint8ClampedArray".as_ptr(),
             )),
         );
-        let mut return_float32array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_float32array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_float32array,
+            return_float32array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_float32array = rt::guard(&raw mut return_float32array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_float32array);
+        let _return_float32array = rt::guard(return_float32array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_float32array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2591,14 +2530,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Float32Array".as_ptr(),
             )),
         );
-        let mut return_float64array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_float64array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_float64array,
+            return_float64array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_float64array = rt::guard(&raw mut return_float64array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_float64array);
+        let _return_float64array = rt::guard(return_float64array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_float64array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2606,14 +2545,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
                 c"Float64Array".as_ptr(),
             )),
         );
-        let mut return_float16array = rt::room!(CodeAssemblerLabel);
+        rt::local!(return_float16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut return_float16array,
+            return_float16array,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _return_float16array = rt::guard(&raw mut return_float16array);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_float16array);
+        let _return_float16array = rt::guard(return_float16array);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_float16array);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_String_(CodeAssembler::StringConstant(
@@ -2623,30 +2562,30 @@ impl TypedArrayPrototypeToStringTagAssembler {
         );
         // clang-format off
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 24] = [
-            &raw mut return_uint8array,
-            &raw mut return_int8array,
-            &raw mut return_uint16array,
-            &raw mut return_int16array,
-            &raw mut return_uint32array,
-            &raw mut return_int32array,
-            &raw mut return_biguint64array,
-            &raw mut return_bigint64array,
-            &raw mut return_uint8_clampedarray,
-            &raw mut return_float32array,
-            &raw mut return_float64array,
-            &raw mut return_float16array,
-            &raw mut return_uint8array,
-            &raw mut return_int8array,
-            &raw mut return_uint16array,
-            &raw mut return_int16array,
-            &raw mut return_uint32array,
-            &raw mut return_int32array,
-            &raw mut return_biguint64array,
-            &raw mut return_bigint64array,
-            &raw mut return_uint8_clampedarray,
-            &raw mut return_float32array,
-            &raw mut return_float64array,
-            &raw mut return_float16array,
+            return_uint8array,
+            return_int8array,
+            return_uint16array,
+            return_int16array,
+            return_uint32array,
+            return_int32array,
+            return_biguint64array,
+            return_bigint64array,
+            return_uint8_clampedarray,
+            return_float32array,
+            return_float64array,
+            return_float16array,
+            return_uint8array,
+            return_int8array,
+            return_uint16array,
+            return_int16array,
+            return_uint32array,
+            return_int32array,
+            return_biguint64array,
+            return_bigint64array,
+            return_uint8_clampedarray,
+            return_float32array,
+            return_float64array,
+            return_float16array,
         ];
         let mut elements_kinds: [i32; 24] = [
             UINT8_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
@@ -2674,7 +2613,7 @@ impl TypedArrayPrototypeToStringTagAssembler {
             RAB_GSAB_FLOAT64_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
             RAB_GSAB_FLOAT16_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
         ];
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_receiverisheapobject);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_receiverisheapobject);
         let receiver_heap_object =
             CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -2692,12 +2631,12 @@ impl TypedArrayPrototypeToStringTagAssembler {
         CodeAssembler::Switch(
             &raw mut (*this).base.base.base_CodeAssembler,
             elements_kind.to_Node_ptr(),
-            &raw mut return_undefined,
+            return_undefined,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
             kTypedElementsKindCount,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut return_undefined);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, return_undefined);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),

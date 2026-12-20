@@ -192,7 +192,7 @@ impl TruncationProcessor {
                 if unwrapped != input {
                     if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                         {
-                            rt::large_temp!(t_1, StdoutStream);
+                            rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
                             ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"unwrapping input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(node)), c" from ".as_ptr() as *const [i8; 7]), &PrintNodeBrief::new(&raw const (*input).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*unwrapped).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
                         };
@@ -299,7 +299,7 @@ impl TruncationProcessor {
                     .base;
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"converting input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*converted_input).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -372,7 +372,7 @@ impl TruncationProcessor {
             if input != truncated {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"truncating input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*truncated).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
@@ -387,7 +387,7 @@ impl TruncationProcessor {
         if Self::NonInt32InputCount(this, node) == 0 {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_StdoutStream_PrintNodeBrief_0(
@@ -413,7 +413,7 @@ impl TruncationProcessor {
     pub unsafe fn GetTruncatedInt32Constant(this: *mut Self, constant: f64) -> *mut ValueNode {
         if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_i32_0(
@@ -8542,7 +8542,7 @@ impl PropagateTruncationProcessor {
         // The additions walked here are acyclic: a value cycle passes through a
         // Phi, and a Phi is not an additive operation, so it ends the walk as an
         // operand.
-        rt::large!(stack, SmallVector_ValueNode_ptr_16);
+        rt::local!(stack, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor_initializer_list_ValueNode_ptr(
             stack,
             initializer_list_ValueNode_ptr {
@@ -16455,7 +16455,7 @@ impl TruncationProcessor {
                 Self::EnsureTruncatedInt32Inputs(this, &raw mut (*node).base.base.base.base.base);
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_const_i8_ptr_0(
@@ -16514,7 +16514,7 @@ impl TruncationProcessor {
                 Self::EnsureTruncatedInt32Inputs(this, &raw mut (*node).base.base.base.base.base);
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_const_i8_ptr_0(
@@ -16573,7 +16573,7 @@ impl TruncationProcessor {
                 Self::EnsureTruncatedInt32Inputs(this, &raw mut (*node).base.base.base.base.base);
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_const_i8_ptr_0(
@@ -16632,7 +16632,7 @@ impl TruncationProcessor {
                 Self::EnsureTruncatedInt32Inputs(this, &raw mut (*node).base.base.base.base.base);
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_const_i8_ptr_0(
@@ -16691,7 +16691,7 @@ impl TruncationProcessor {
                 Self::EnsureTruncatedInt32Inputs(this, &raw mut (*node).base.base.base.base.base);
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_const_i8_ptr_0(
@@ -16749,7 +16749,7 @@ impl TruncationProcessor {
         if NodeTMixin_a1a4::opcode(&raw const (*node).base.base.base) == opcode::kInt32AddWithOverflow {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(
@@ -16777,7 +16777,7 @@ impl TruncationProcessor {
         } else {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -16816,7 +16816,7 @@ impl TruncationProcessor {
         if NodeTMixin_5c6a::opcode(&raw const (*node).base.base.base) == opcode::kInt32AddWithOverflow {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(
@@ -16844,7 +16844,7 @@ impl TruncationProcessor {
         } else {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -16890,7 +16890,7 @@ impl TruncationProcessor {
         }
         if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -16929,7 +16929,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -16962,7 +16962,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -17003,7 +17003,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -17036,7 +17036,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -17077,7 +17077,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -17110,7 +17110,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -17151,7 +17151,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -17184,7 +17184,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -17225,7 +17225,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -17258,7 +17258,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(
@@ -17299,7 +17299,7 @@ impl TruncationProcessor {
             {
                 if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
@@ -17332,7 +17332,7 @@ impl TruncationProcessor {
         {
             if (*v8_flags.p()).trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(

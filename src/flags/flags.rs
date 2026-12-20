@@ -1786,7 +1786,7 @@ impl Flag {
             if change_flag && Self::IsReadOnly(this) {
                 if implied_by.is_null() {
                     {
-                        rt::large_temp!(t_1, FlagError);
+                        rt::temp!(t_1, FlagError);
                         *t_1.p() = rt::zeroed!(FlagError);
                         FlagError::ctor(t_1.p());
                         op_shl_FlagError_FlagName_0(
@@ -1799,7 +1799,7 @@ impl Flag {
                     };
                 } else {
                     {
-                        rt::large_temp!(t_2, FlagError);
+                        rt::temp!(t_2, FlagError);
                         *t_2.p() = rt::zeroed!(FlagError);
                         FlagError::ctor(t_2.p());
                         op_shl_FlagError_const_i8_ptr_0(
@@ -1832,7 +1832,7 @@ impl Flag {
                 flag_set_by::kWeakImplication => {
                     if new_set_by == flag_set_by::kWeakImplication && check_implications {
                         {
-                            rt::large_temp!(t_3, FlagError);
+                            rt::temp!(t_3, FlagError);
                             *t_3.p() = rt::zeroed!(FlagError);
                             FlagError::ctor(t_3.p());
                             op_shl_FlagError_FlagName_0(
@@ -1861,7 +1861,7 @@ impl Flag {
                 flag_set_by::kImplication => {
                     if new_set_by == flag_set_by::kImplication && check_implications {
                         {
-                            rt::large_temp!(t_4, FlagError);
+                            rt::temp!(t_4, FlagError);
                             *t_4.p() = rt::zeroed!(FlagError);
                             FlagError::ctor(t_4.p());
                             op_shl_FlagError_FlagName_0(
@@ -1891,7 +1891,7 @@ impl Flag {
                     if new_set_by == flag_set_by::kImplication && check_implications {
                         if is_bool_flag {
                             {
-                                rt::large_temp!(t_5, FlagError);
+                                rt::temp!(t_5, FlagError);
                                 *t_5.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_5.p());
                                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_bbd74(
@@ -1916,7 +1916,7 @@ impl Flag {
                             // the normalized flag name followed by the " < min" / " > max"
                             // suffix.
                             {
-                                rt::large_temp!(t_6, FlagError);
+                                rt::temp!(t_6, FlagError);
                                 *t_6.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_6.p());
                                 op_shl_FlagError_const_i8_ptr_0(
@@ -1932,7 +1932,7 @@ impl Flag {
                             };
                         } else {
                             {
-                                rt::large_temp!(t_7, FlagError);
+                                rt::temp!(t_7, FlagError);
                                 *t_7.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_7.p());
                                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_6c43d(
@@ -1956,7 +1956,7 @@ impl Flag {
                     } else if new_set_by == flag_set_by::kCommandLine && check_implications {
                         if is_bool_flag {
                             {
-                                rt::large_temp!(t_8, FlagError);
+                                rt::temp!(t_8, FlagError);
                                 *t_8.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_8.p());
                                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_41160(
@@ -1972,7 +1972,7 @@ impl Flag {
                             };
                         } else {
                             {
-                                rt::large_temp!(t_9, FlagError);
+                                rt::temp!(t_9, FlagError);
                                 *t_9.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_9.p());
                                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_0e98e(
@@ -11437,7 +11437,7 @@ pub static flag_hash: rt::Global<atomic_u32> = rt::Global::zeroed();
 pub static flags_frozen: rt::Global<atomic_bool> = rt::Global::zeroed();
 
 pub unsafe fn ComputeFlagListHash() -> u32 {
-    rt::large!(modified_args_as_string, ostringstream);
+    rt::local!(modified_args_as_string, ostringstream);
     ostringstream::ctor(modified_args_as_string);
     let _modified_args_as_string = rt::guard(modified_args_as_string);
     op_shl_char_traits_i8_i8_ptr(modified_args_as_string as *mut ostream, c"ptr-compr".as_ptr());
@@ -11550,7 +11550,7 @@ pub unsafe fn SplitArgument(
         let n = rt::ptr_diff(arg, *name) as usize;
         if n >= buffer_size as usize {
             {
-                rt::large_temp!(t_1, FlagError);
+                rt::temp!(t_1, FlagError);
                 *t_1.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_1.p());
                 op_shl_FlagError_const_i8_ptr_0(
@@ -11642,7 +11642,7 @@ impl FlagList {
                 break;
             }
             // Split arg into flag components.
-            rt::large!(buffer, [i8; 1024]);
+            rt::local!(buffer, [i8; 1024]);
             let mut name = std::ptr::null::<i8>();
             let mut value = std::ptr::null::<i8>();
             let mut negated = false;
@@ -11902,7 +11902,7 @@ impl FlagList {
     // static
     pub unsafe fn PrintHelp() {
         CpuFeatures::PrintInformation();
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"The following syntax for options is accepted (both '-' and '--' are ok):\n  --flag        (bool flags only)\n  --no-flag     (bool flags only)\n  --flag=value  (non-bool flags only, no spaces around '=')\n  --flag value  (non-bool flags only)\n  --            (captures all remaining args in JavaScript)\n\n".as_ptr());
@@ -11957,7 +11957,7 @@ impl FlagList {
 
     // static
     pub unsafe fn PrintValues() {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         for f in rt::each_in(flags_.p()) {
@@ -12009,7 +12009,7 @@ pub unsafe fn PrintFeatureFlagsJSONObject(
 impl FlagList {
     // static
     pub unsafe fn PrintFeatureFlagsJSON() {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"{\n".as_ptr());
@@ -15788,7 +15788,7 @@ impl ImplicationProcessor {
         );
         if !Internals::IsValidSmi_i32((*wasm_wrapper_tiering_budget).value()) {
             {
-                rt::large_temp!(t_1, FlagError);
+                rt::temp!(t_1, FlagError);
                 *t_1.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_1.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5ba9d(
@@ -16704,7 +16704,7 @@ impl ImplicationProcessor {
         );
         if !Internals::IsValidSmi_i32((*retain_maps_for_n_gc).value()) {
             {
-                rt::large_temp!(t_2, FlagError);
+                rt::temp!(t_2, FlagError);
                 *t_2.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_2.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
@@ -17608,7 +17608,7 @@ impl ImplicationProcessor {
         );
         if !Internals::IsValidSmi_i32((*stack_trace_limit).value()) {
             {
-                rt::large_temp!(t_3, FlagError);
+                rt::temp!(t_3, FlagError);
                 *t_3.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_3.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5e982(
@@ -18014,7 +18014,7 @@ impl ImplicationProcessor {
         );
         if !IsPowerOfTwo_u32((*homomorphic_ic_count).value()) {
             {
-                rt::large_temp!(t_4, FlagError);
+                rt::temp!(t_4, FlagError);
                 *t_4.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_4.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_003f3(
@@ -18258,7 +18258,7 @@ impl ImplicationProcessor {
         );
         if !Internals::IsValidSmi_i32((*regexp_tier_up_ticks).value()) {
             {
-                rt::large_temp!(t_5, FlagError);
+                rt::temp!(t_5, FlagError);
                 *t_5.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_5.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
@@ -18369,7 +18369,7 @@ impl ImplicationProcessor {
         );
         if !Internals::IsValidSmi_u32((*regexp_backtracks_before_fallback).value()) {
             {
-                rt::large_temp!(t_6, FlagError);
+                rt::temp!(t_6, FlagError);
                 *t_6.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_6.p());
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_24cd6(
@@ -21610,7 +21610,7 @@ impl FlagList {
     // static
     pub unsafe fn EnforceFlagImplications() {
         {
-            rt::large!(proc, ImplicationProcessor);
+            rt::local!(proc, ImplicationProcessor);
             ImplicationProcessor::ctor(proc);
             let _proc = rt::guard(proc);
             while ImplicationProcessor::EnforceImplications(proc) {}

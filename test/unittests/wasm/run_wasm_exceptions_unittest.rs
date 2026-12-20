@@ -270,7 +270,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrow_Test {
 
 pub unsafe fn RunWasm_TryCatchThrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -521,7 +521,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrowWithValue_Test {
 
 pub unsafe fn RunWasm_TryCatchThrowWithValue(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -773,7 +773,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryMultiCatchThrow_Test {
 
 pub unsafe fn RunWasm_TryMultiCatchThrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except1 =
@@ -1049,7 +1049,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllThrow_Test {
 
 pub unsafe fn RunWasm_TryCatchAllThrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -1299,7 +1299,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCatchAllThrow_Test {
 
 pub unsafe fn RunWasm_TryCatchCatchAllThrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except1 =
@@ -1576,7 +1576,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryImplicitRethrow_Test {
 
 pub unsafe fn RunWasm_TryImplicitRethrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except1 =
@@ -1840,7 +1840,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryDelegate_Test {
 
 pub unsafe fn RunWasm_TryDelegate(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -2093,7 +2093,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TestCatchlessTry_Test {
 
 pub unsafe fn RunWasm_TestCatchlessTry(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -2329,7 +2329,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchRethrow_Test {
 
 pub unsafe fn RunWasm_TryCatchRethrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except1 =
@@ -2609,7 +2609,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryDelegateToCaller_Test {
 
 pub unsafe fn RunWasm_TryDelegateToCaller(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -2865,7 +2865,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallDirect_Test {
 
 pub unsafe fn RunWasm_TryCatchCallDirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -3136,7 +3136,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallDirect_Test {
 
 pub unsafe fn RunWasm_TryCatchAllCallDirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -3406,7 +3406,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallIndirect_Test {
 
 pub unsafe fn RunWasm_TryCatchCallIndirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -3688,7 +3688,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallIndirect_Test {
 
 pub unsafe fn RunWasm_TryCatchAllCallIndirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let except =
@@ -3979,7 +3979,7 @@ pub unsafe fn RunWasm_TryCatchCallExternal(execution_tier: TestExecutionTier) {
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor_ManuallyImportedJSFunction_ptr(r, execution_tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let kResult0: u32 = 23;
@@ -4250,7 +4250,7 @@ pub unsafe fn RunWasm_TryCatchAllCallExternal(execution_tier: TestExecutionTier)
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
-    rt::large!(r, WasmRunner_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32);
     WasmRunner_u32_u32::ctor_ManuallyImportedJSFunction_ptr(r, execution_tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let kResult0: u32 = 23;
@@ -4309,7 +4309,7 @@ pub unsafe fn RunWasm_TryCatchAllCallExternal(execution_tier: TestExecutionTier)
 
 pub unsafe fn TestTrapNotCaught(code: *mut u8, code_size: usize, execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor_mutrtcvoid_i8_array_ref(
         r,
         execution_tier,
@@ -5659,18 +5659,14 @@ impl RunWasmExceptionsUninitializedTest_RunWasmTurbofan_TestStackOverflowNotCaug
 pub unsafe fn RunWasm_TestStackOverflowNotCaught(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     // v8_flags.stack_size must be set before isolate initialization.
-    let mut stack_size = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut stack_size, &raw mut (*v8_flags.p()).stack_size, 8);
-    let _stack_size = rt::guard(&raw mut stack_size);
-    let mut isolate_scope = rt::room!(IsolateWithContextWrapper);
-    IsolateWithContextWrapper::ctor(&raw mut isolate_scope);
-    let _isolate_scope = rt::guard(&raw mut isolate_scope);
-    rt::large!(r, WasmRunner_u32);
-    WasmRunner_u32::ctor_TestExecutionTier_ref(
-        r,
-        IsolateWithContextWrapper::isolate(&raw const isolate_scope),
-        execution_tier,
-    );
+    rt::local!(stack_size, FlagScope_i32);
+    FlagScope_i32::ctor(stack_size, &raw mut (*v8_flags.p()).stack_size, 8);
+    let _stack_size = rt::guard(stack_size);
+    rt::local!(isolate_scope, IsolateWithContextWrapper);
+    IsolateWithContextWrapper::ctor(isolate_scope);
+    let _isolate_scope = rt::guard(isolate_scope);
+    rt::local!(r, WasmRunner_u32);
+    WasmRunner_u32::ctor_TestExecutionTier_ref(r, IsolateWithContextWrapper::isolate(isolate_scope), execution_tier);
     let _r = rt::guard(r);
     // Build a function that calls itself until stack overflow.
     let stack_overflow: *mut WasmFunctionCompiler =

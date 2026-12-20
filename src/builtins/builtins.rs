@@ -639,10 +639,10 @@ impl Builtins {
         desc.code_comments_offset = instruction_size;
         desc.jump_table_info_offset = instruction_size;
         {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_1, isolate, &raw const desc, code_kind::BUILTIN);
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::BUILTIN);
             DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(Factory_CodeBuilder::set_builtin(
-                &raw mut t_1,
+                t_1,
                 builtin::InterpreterEntryTrampoline,
             )))
         }

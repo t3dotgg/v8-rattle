@@ -388,9 +388,9 @@ pub unsafe fn TestAllocationObserver_NewSpace_MainAllocator(
     rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
     {
         Heap::FreeMainThreadLinearAllocationAreas(Isolate::heap(i_isolate));
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, Isolate::heap(i_isolate));
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, Isolate::heap(i_isolate));
+        let _pause_observers = rt::guard(pause_observers);
         let _cmp = CmpEQImpl_i32_i32(Observer::count(&raw const observer2), 3);
         rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
         AllocateUnaligned(allocator, space as *mut SpaceWithLinearArea, 384);
@@ -481,9 +481,9 @@ pub unsafe fn TestAllocationObserver_498f(
     rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
     {
         Heap::FreeMainThreadLinearAllocationAreas(Isolate::heap(i_isolate));
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, Isolate::heap(i_isolate));
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, Isolate::heap(i_isolate));
+        let _pause_observers = rt::guard(pause_observers);
         let _cmp = CmpEQImpl_i32_i32(Observer::count(&raw const observer2), 3);
         rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
         AllocateUnaligned_OldLargeObjectSpace_ptr(allocator, space, 384);
@@ -568,9 +568,9 @@ pub unsafe fn TestAllocationObserver_PagedSpace_MainAllocator(
     rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
     {
         Heap::FreeMainThreadLinearAllocationAreas(Isolate::heap(i_isolate));
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, Isolate::heap(i_isolate));
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, Isolate::heap(i_isolate));
+        let _pause_observers = rt::guard(pause_observers);
         let _cmp = CmpEQImpl_i32_i32(Observer::count(&raw const observer2), 3);
         rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
         AllocateUnaligned(allocator, space as *mut SpaceWithLinearArea, 384);
@@ -601,15 +601,15 @@ pub unsafe fn VerifyMemoryChunk(
     space: *mut LargeObjectSpace,
 ) {
     let heap = Isolate::heap(isolate);
-    let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+    rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
     TestMemoryAllocatorScope::ctor(
-        &raw mut test_allocator_scope,
+        test_allocator_scope,
         isolate,
         Heap::MaxReserved(heap),
         std::ptr::null_mut::<PageAllocator>(),
     );
-    let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
-    let memory_allocator = TestMemoryAllocatorScope::allocator(&raw mut test_allocator_scope);
+    let _test_allocator_scope = rt::guard(test_allocator_scope);
+    let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
     let _test_code_page_allocator_scope = rt::scoped(TestCodePageAllocatorScope::new(isolate, code_page_allocator));
     let page_allocator =
         MemoryAllocator::page_allocator(memory_allocator, BaseSpace::identity(space as *const BaseSpace));
@@ -1015,7 +1015,7 @@ impl SpacesTest_CompactionSpaceMerge_Test {
             compaction_space_destination_heap::kSameHeap,
         );
         let _compaction_space = rt::guard(&raw mut compaction_space);
-        rt::large!(allocator, MainAllocator);
+        rt::local!(allocator, MainAllocator);
         MainAllocator::ctor(allocator, heap, compaction_space.get() as *mut SpaceWithLinearArea, MainAllocator::kInGC);
         let _allocator = rt::guard(allocator);
         let range_1: *mut OldSpace = old_space;
@@ -1297,7 +1297,7 @@ impl SpacesTest_WriteBarriers_Test {
                     }
                 }
             }
-            rt::large!(allocator, MainAllocator);
+            rt::local!(allocator, MainAllocator);
             MainAllocator::ctor(
                 allocator,
                 heap,
@@ -1782,34 +1782,34 @@ impl SpacesTest_CodeRangeAddressReuse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut hint = rt::room!(CodeRangeAddressHint);
-        CodeRangeAddressHint::ctor(&raw mut hint);
-        let _hint = rt::guard(&raw mut hint);
+        rt::local!(hint, CodeRangeAddressHint);
+        CodeRangeAddressHint::ctor(hint);
+        let _hint = rt::guard(hint);
         let base_alignment = NormalPage::kPageSize as usize;
         // Create code ranges.
-        let code_range1 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 100, base_alignment);
+        let code_range1 = CodeRangeAddressHint::GetAddressHint(hint, 100, base_alignment);
         rt::check!(
             IsAligned_usize_usize(code_range1, base_alignment),
             V8_Fatal,
             c"IsAligned(code_range1, base_alignment)"
         );
-        let code_range2 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 200, base_alignment);
+        let code_range2 = CodeRangeAddressHint::GetAddressHint(hint, 200, base_alignment);
         rt::check!(
             IsAligned_usize_usize(code_range2, base_alignment),
             V8_Fatal,
             c"IsAligned(code_range2, base_alignment)"
         );
-        let code_range3 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 100, base_alignment);
+        let code_range3 = CodeRangeAddressHint::GetAddressHint(hint, 100, base_alignment);
         rt::check!(
             IsAligned_usize_usize(code_range3, base_alignment),
             V8_Fatal,
             c"IsAligned(code_range3, base_alignment)"
         );
         // Free two code ranges.
-        CodeRangeAddressHint::NotifyFreedCodeRange(&raw mut hint, code_range1, 100);
-        CodeRangeAddressHint::NotifyFreedCodeRange(&raw mut hint, code_range2, 200);
+        CodeRangeAddressHint::NotifyFreedCodeRange(hint, code_range1, 100);
+        CodeRangeAddressHint::NotifyFreedCodeRange(hint, code_range2, 200);
         // The next two code ranges should reuse the freed addresses.
-        let code_range4 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 100, base_alignment);
+        let code_range4 = CodeRangeAddressHint::GetAddressHint(hint, 100, base_alignment);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1837,7 +1837,7 @@ impl SpacesTest_CodeRangeAddressReuse_Test {
                 }
             }
         }
-        let code_range5 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 200, base_alignment);
+        let code_range5 = CodeRangeAddressHint::GetAddressHint(hint, 200, base_alignment);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1866,8 +1866,8 @@ impl SpacesTest_CodeRangeAddressReuse_Test {
             }
         }
         // Free the third code range and check address reuse.
-        CodeRangeAddressHint::NotifyFreedCodeRange(&raw mut hint, code_range3, 100);
-        let code_range6 = CodeRangeAddressHint::GetAddressHint(&raw mut hint, 100, base_alignment);
+        CodeRangeAddressHint::NotifyFreedCodeRange(hint, code_range3, 100);
+        let code_range6 = CodeRangeAddressHint::GetAddressHint(hint, 100, base_alignment);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1994,7 +1994,7 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(free_list, FreeList);
+        rt::local!(free_list, FreeList);
         FreeList::ctor(free_list, free_list_small_blocks_mode::kAllow);
         // Testing that all sizes below 256 bytes get assigned the correct category
         let mut size: usize = 0;
@@ -2312,7 +2312,7 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(free_list, FreeList);
+        rt::local!(free_list, FreeList);
         FreeList::ctor(free_list, free_list_small_blocks_mode::kAllow);
         let mut cat: i32 = kFirstCategory;
         while cat <= FreeList::kLastCategory {
@@ -2579,9 +2579,9 @@ impl SpacesTest_AllocationObserver_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2595,7 +2595,7 @@ impl SpacesTest_AllocationObserver_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         TestAllocationObserver_NewSpace_MainAllocator(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             Heap::new_space(Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(
@@ -2727,9 +2727,9 @@ impl SpacesTest_InlineAllocationObserverCadence_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2743,7 +2743,7 @@ impl SpacesTest_InlineAllocationObserverCadence_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         // Clear out any pre-existing garbage to make the test consistent
         // across snapshot/no-snapshot builds.
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
@@ -2868,9 +2868,9 @@ impl SpacesTest_TrustedSpaceNullPage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -2884,7 +2884,7 @@ impl SpacesTest_TrustedSpaceNullPage_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let trusted_space_base = IsolateGroup::GetTrustedPtrComprCageBase(Isolate::isolate_group(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         ));
@@ -3147,9 +3147,9 @@ impl SpacesTest_MutablePage_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut safepoint = rt::room!(IsolateSafepointScope);
-        IsolateSafepointScope::ctor(&raw mut safepoint, heap);
-        let _safepoint = rt::guard(&raw mut safepoint);
+        rt::local!(safepoint, IsolateSafepointScope);
+        IsolateSafepointScope::ctor(safepoint, heap);
+        let _safepoint = rt::guard(safepoint);
         let page_allocator = GetPlatformPageAllocator();
         let mut area_size: usize = 0;
         for _ in 0..100i32 {
@@ -3277,33 +3277,33 @@ impl SpacesTest_MemoryAllocator_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+        rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
         TestMemoryAllocatorScope::ctor(
-            &raw mut test_allocator_scope,
+            test_allocator_scope,
             isolate,
             Heap::MaxReserved(heap),
             std::ptr::null_mut::<PageAllocator>(),
         );
-        let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
-        let memory_allocator = TestMemoryAllocatorScope::allocator(&raw mut test_allocator_scope);
+        let _test_allocator_scope = rt::guard(test_allocator_scope);
+        let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut total_pages: i32 = 0;
-        let mut faked_space = rt::room!(OldSpace);
-        OldSpace::ctor(&raw mut faked_space, heap);
-        let _faked_space = rt::guard(&raw mut faked_space);
+        rt::local!(faked_space, OldSpace);
+        OldSpace::ctor(faked_space, heap);
+        let _faked_space = rt::guard(faked_space);
         rt::check!(
-            PagedSpaceBase::first_page(&raw mut faked_space.base.base).is_null(),
+            PagedSpaceBase::first_page(faked_space as *mut PagedSpaceBase).is_null(),
             V8_Fatal,
             c"!faked_space.first_page()"
         );
         rt::check!(
-            PagedSpaceBase::last_page(&raw mut faked_space.base.base).is_null(),
+            PagedSpaceBase::last_page(faked_space as *mut PagedSpaceBase).is_null(),
             V8_Fatal,
             c"!faked_space.last_page()"
         );
         let first_page = MemoryAllocator::AllocatePage(
             memory_allocator,
             memory_allocator_allocation_mode::kRegular,
-            &raw mut faked_space as *mut Space,
+            faked_space as *mut Space,
             NOT_EXECUTABLE,
         );
         {
@@ -3334,16 +3334,12 @@ impl SpacesTest_MemoryAllocator_Test {
                 return;
             }
         }
-        List_MutablePage::PushBack(
-            Space::memory_chunk_list(&raw mut faked_space.base.base.base.base),
-            first_page as *mut MutablePage,
-        );
+        List_MutablePage::PushBack(Space::memory_chunk_list(faked_space as *mut Space), first_page as *mut MutablePage);
         rt::check!(NormalPage::next_page(first_page).is_null(), V8_Fatal, c"(first_page->next_page()) == nullptr");
         total_pages = total_pages.wrapping_add(1);
         let mut p = first_page;
         while !p.is_null() {
-            let _cmp =
-                CmpEQImpl_Space_ptr_OldSpace_ptr(MutablePage::owner(p as *const MutablePage), &raw mut faked_space);
+            let _cmp = CmpEQImpl_Space_ptr_OldSpace_ptr(MutablePage::owner(p as *const MutablePage), faked_space);
             rt::check!(_cmp, V8_Fatal, c"p->owner() == &faked_space");
             p = NormalPage::next_page(p);
         }
@@ -3351,19 +3347,15 @@ impl SpacesTest_MemoryAllocator_Test {
         let other = MemoryAllocator::AllocatePage(
             memory_allocator,
             memory_allocator_allocation_mode::kRegular,
-            &raw mut faked_space as *mut Space,
+            faked_space as *mut Space,
             NOT_EXECUTABLE,
         );
         total_pages = total_pages.wrapping_add(1);
-        List_MutablePage::PushBack(
-            Space::memory_chunk_list(&raw mut faked_space.base.base.base.base),
-            other as *mut MutablePage,
-        );
+        List_MutablePage::PushBack(Space::memory_chunk_list(faked_space as *mut Space), other as *mut MutablePage);
         let mut page_count: i32 = 0;
         let mut p = first_page;
         while !p.is_null() {
-            let _cmp =
-                CmpEQImpl_Space_ptr_OldSpace_ptr(MutablePage::owner(p as *const MutablePage), &raw mut faked_space);
+            let _cmp = CmpEQImpl_Space_ptr_OldSpace_ptr(MutablePage::owner(p as *const MutablePage), faked_space);
             rt::check!(_cmp, V8_Fatal, c"p->owner() == &faked_space");
             page_count = page_count.wrapping_add(1);
             p = NormalPage::next_page(p);
@@ -3617,15 +3609,15 @@ impl SpacesTest_SemiSpaceNewSpace_Test {
         }
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+        rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
         TestMemoryAllocatorScope::ctor(
-            &raw mut test_allocator_scope,
+            test_allocator_scope,
             isolate,
             Heap::MaxReserved(heap),
             std::ptr::null_mut::<PageAllocator>(),
         );
-        let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
-        let memory_allocator = TestMemoryAllocatorScope::allocator(&raw mut test_allocator_scope);
+        let _test_allocator_scope = rt::guard(test_allocator_scope);
+        let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut allocation_info = LinearAllocationArea::new();
         let mut new_space = make_unique_3008(
             heap,
@@ -3634,7 +3626,7 @@ impl SpacesTest_SemiSpaceNewSpace_Test {
             Heap::InitialSemiSpaceSize(heap),
         );
         let _new_space = rt::guard(&raw mut new_space);
-        rt::large!(allocator, MainAllocator);
+        rt::local!(allocator, MainAllocator);
         MainAllocator::ctor_LocalHeap_ptr(
             allocator,
             Heap::main_thread_local_heap(heap),
@@ -3769,23 +3761,23 @@ impl SpacesTest_PagedNewSpace_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
-        let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+        rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
         TestMemoryAllocatorScope::ctor(
-            &raw mut test_allocator_scope,
+            test_allocator_scope,
             isolate,
             Heap::MaxReserved(heap),
             std::ptr::null_mut::<PageAllocator>(),
         );
-        let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
-        let memory_allocator = TestMemoryAllocatorScope::allocator(&raw mut test_allocator_scope);
+        let _test_allocator_scope = rt::guard(test_allocator_scope);
+        let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut allocation_info = LinearAllocationArea::new();
         let mut new_space = make_unique_PagedNewSpace_9fa9(
             heap,
@@ -3794,7 +3786,7 @@ impl SpacesTest_PagedNewSpace_Test {
             Heap::InitialSemiSpaceSize(heap),
         );
         let _new_space = rt::guard(&raw mut new_space);
-        rt::large!(allocator, MainAllocator);
+        rt::local!(allocator, MainAllocator);
         MainAllocator::ctor_LocalHeap_ptr(
             allocator,
             Heap::main_thread_local_heap(heap),
@@ -3925,18 +3917,18 @@ impl SpacesTestWithSmallHeap_OldSpace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_e382::i_isolate(this as *const WithIsolateScopeMixin_e382);
         let heap = Isolate::heap(isolate);
-        let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+        rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
         TestMemoryAllocatorScope::ctor(
-            &raw mut test_allocator_scope,
+            test_allocator_scope,
             isolate,
             Heap::MaxReserved(heap),
             std::ptr::null_mut::<PageAllocator>(),
         );
-        let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
+        let _test_allocator_scope = rt::guard(test_allocator_scope);
         let mut allocation_info = LinearAllocationArea::new();
         let mut old_space = make_unique_OldSpace_Heap_ptr_ref_0(heap);
         let _old_space = rt::guard(&raw mut old_space);
-        rt::large!(allocator, MainAllocator);
+        rt::local!(allocator, MainAllocator);
         MainAllocator::ctor_LocalHeap_ptr(
             allocator,
             Heap::main_thread_local_heap(heap),
@@ -4225,9 +4217,9 @@ impl SpacesTest_SizeOfInitialHeap_Test {
         if !Isolate::snapshot_available(isolate) {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let context = Context::New(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4240,9 +4232,9 @@ impl SpacesTest_SizeOfInitialHeap_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Skip this test on the custom snapshot builder.
         if !Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
@@ -4380,13 +4372,13 @@ impl SpacesTest_Regress777177_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4400,7 +4392,7 @@ impl SpacesTest_Regress777177_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let heap = Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         let old_space = Heap::old_space(heap);
         let old_space_allocator = HeapAllocator::old_space_allocator(Heap::allocator(heap));
@@ -4564,9 +4556,9 @@ impl SpacesTest_Regress791582_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             Context::New(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4580,7 +4572,7 @@ impl SpacesTest_Regress791582_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             ),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let heap = Isolate::heap(isolate);
         let new_space_allocator = HeapAllocator::new_space_allocator(Heap::allocator(heap));
@@ -4732,22 +4724,22 @@ impl SpacesTest_NoMemoryForNewPage_Test {
         let heap = Isolate::heap(isolate);
         // Memory allocator that will fail to allocate any pages.
         let mut failing_allocator = FailingPageAllocator::new();
-        let mut test_allocator_scope = rt::room!(TestMemoryAllocatorScope);
+        rt::local!(test_allocator_scope, TestMemoryAllocatorScope);
         TestMemoryAllocatorScope::ctor(
-            &raw mut test_allocator_scope,
+            test_allocator_scope,
             isolate,
             0,
             &raw mut failing_allocator as *mut PageAllocator,
         );
-        let _test_allocator_scope = rt::guard(&raw mut test_allocator_scope);
-        let memory_allocator = TestMemoryAllocatorScope::allocator(&raw mut test_allocator_scope);
-        let mut faked_space = rt::room!(OldSpace);
-        OldSpace::ctor(&raw mut faked_space, heap);
-        let _faked_space = rt::guard(&raw mut faked_space);
+        let _test_allocator_scope = rt::guard(test_allocator_scope);
+        let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
+        rt::local!(faked_space, OldSpace);
+        OldSpace::ctor(faked_space, heap);
+        let _faked_space = rt::guard(faked_space);
         let page = MemoryAllocator::AllocatePage(
             memory_allocator,
             memory_allocator_allocation_mode::kRegular,
-            &raw mut faked_space as *mut Space,
+            faked_space as *mut Space,
             NOT_EXECUTABLE,
         );
         rt::check!(page.is_null(), V8_Fatal, c"(page) == nullptr");
@@ -4849,10 +4841,10 @@ impl SpacesTest_ReadOnlySpaceMetrics_OnePage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope = rt::room!(ReadOnlySpaceScope);
-        ReadOnlySpaceScope::ctor(&raw mut scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let _scope = rt::guard(&raw mut scope);
-        let faked_space = ReadOnlySpaceScope::space(&raw mut scope);
+        rt::local!(scope, ReadOnlySpaceScope);
+        ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let _scope = rt::guard(scope);
+        let faked_space = ReadOnlySpaceScope::space(scope);
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -4983,10 +4975,10 @@ impl SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope = rt::room!(ReadOnlySpaceScope);
-        ReadOnlySpaceScope::ctor(&raw mut scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let _scope = rt::guard(&raw mut scope);
-        let faked_space = ReadOnlySpaceScope::space(&raw mut scope);
+        rt::local!(scope, ReadOnlySpaceScope);
+        ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let _scope = rt::guard(scope);
+        let faked_space = ReadOnlySpaceScope::space(scope);
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -5131,10 +5123,10 @@ impl SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope = rt::room!(ReadOnlySpaceScope);
-        ReadOnlySpaceScope::ctor(&raw mut scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let _scope = rt::guard(&raw mut scope);
-        let faked_space = ReadOnlySpaceScope::space(&raw mut scope);
+        rt::local!(scope, ReadOnlySpaceScope);
+        ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let _scope = rt::guard(scope);
+        let faked_space = ReadOnlySpaceScope::space(scope);
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -5283,13 +5275,13 @@ impl SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_stress_concurrent_allocation0 = rt::room!(FlagScope_bool);
+        rt::local!(scope_stress_concurrent_allocation0, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut scope_stress_concurrent_allocation0,
+            scope_stress_concurrent_allocation0,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let ___scope_stress_concurrent_allocation0 = rt::guard(&raw mut scope_stress_concurrent_allocation0);
+        let ___scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(TestWithHeapInternals::heap(
             this as *const TestWithHeapInternals,
         )) as *mut PagedSpace);

@@ -278,7 +278,7 @@ use crate::test_::shared::copies::src::base::logging::{
     CmpEQImpl_f64_f64, CmpEQImpl_f64_i32, CmpEQImpl_f7ec, CmpEQImpl_i32_u8, CmpNEImpl_0ad5,
 };
 use crate::test_::shared::copies::src::objects::casting::Cast_HeapNumber_Object_Handle;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn sum10(
     a0: isize,
@@ -308,14 +308,14 @@ pub unsafe fn sum3(a0: i32, a1: i32, a2: i32) -> i32 { a0.wrapping_add(a1).wrapp
 pub unsafe fn TestCallCFunction() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let fun_constant = CodeAssembler::ExternalConstant(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         ExternalReference::Create_usize(
             rt::fn_address_with(
                 sum10 as unsafe fn(isize, isize, isize, isize, isize, isize, isize, isize, isize, isize) -> isize,
@@ -326,65 +326,65 @@ pub unsafe fn TestCallCFunction() {
     );
     let type_intptr = MachineType::IntPtr();
     let result = CodeAssembler::UncheckedCast_IntPtrT(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeAssembler::CallCFunction_b990(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             fun_constant.to_Node_ptr(),
             optional_MachineType::new_MachineType_ref_0(type_intptr),
             {
-                let a_2 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 0);
+                let a_2 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 0);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_2)
             },
             {
-                let a_4 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 1);
+                let a_4 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_4)
             },
             {
-                let a_6 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 2);
+                let a_6 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 2);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_6)
             },
             {
-                let a_8 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 3);
+                let a_8 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 3);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_8)
             },
             {
-                let a_10 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 4);
+                let a_10 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 4);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_10)
             },
             {
-                let a_12 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 5);
+                let a_12 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 5);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_12)
             },
             {
-                let a_14 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 6);
+                let a_14 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 6);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_14)
             },
             {
-                let a_16 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 7);
+                let a_16 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 7);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_16)
             },
             {
-                let a_18 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 8);
+                let a_18 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 8);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_18)
             },
             {
-                let a_20 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 9);
+                let a_20 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 9);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_20)
             },
         ),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, result)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, result)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+    let _ft = rt::guard(ft);
+    let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
     let _cmp =
         CmpEQImpl_i32_i32(45, Cast_Smi_Object_Tagged(result.op_deref(), SourceLocation::CurrentIfDebug()).value());
     rt::check!(_cmp, V8_Fatal, c"45 == Cast<Smi>(*result).value()");
@@ -409,14 +409,14 @@ pub unsafe fn start_register_test_CallCFunction() {
 pub unsafe fn TestCallCFunctionWithCallerSavedRegisters() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let fun_constant = CodeAssembler::ExternalConstant(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         ExternalReference::Create_usize(
             rt::fn_address(sum3 as unsafe fn(i32, i32, i32) -> i32),
             ExternalReference::BUILTIN_CALL,
@@ -424,38 +424,38 @@ pub unsafe fn TestCallCFunctionWithCallerSavedRegisters() {
     );
     let type_intptr = MachineType::IntPtr();
     let result = CodeAssembler::UncheckedCast_IntPtrT(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeAssembler::CallCFunctionWithCallerSavedRegisters_6eb4(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             fun_constant.to_Node_ptr(),
             type_intptr,
             save_fp_regs_mode::kSave,
             {
-                let a_2 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 0);
+                let a_2 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 0);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_2)
             },
             {
-                let a_4 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 1);
+                let a_4 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_4)
             },
             {
-                let a_6 = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 2);
+                let a_6 = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 2);
                 make_pair_MachineType_ref_TNode_IntPtrT(type_intptr, a_6)
             },
         ),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, result)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, result)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+    let _ft = rt::guard(ft);
+    let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
     let _cmp =
         CmpEQImpl_i32_i32(3, Cast_Smi_Object_Tagged(result.op_deref(), SourceLocation::CurrentIfDebug()).value());
     rt::check!(_cmp, V8_Fatal, c"3 == Cast<Smi>(*result).value()");
@@ -481,130 +481,117 @@ pub unsafe fn TestStoreRawArgument() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let kRawArgumentsCount: u32 = 2;
     // clang-format off
     let mut inputs: [usize; 2] = [0x12345678_9abcdef1, 0xcafebaad_deadd00d];
     // clang-format on
     {
         let mode = CodeStubAssembler::SmiToInt32(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5c60c.p() }),
             ),
         );
-        let mut if_clear = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_clear, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_clear = rt::guard(&raw mut if_clear);
-        let mut if_float64 = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_float64,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_float64 = rt::guard(&raw mut if_float64);
-        let mut if_intptr = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_intptr,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_intptr = rt::guard(&raw mut if_intptr);
-        let mut if_int32 = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_int32, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_int32 = rt::guard(&raw mut if_int32);
-        let mut unreachable = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut unreachable,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _unreachable = rt::guard(&raw mut unreachable);
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut done, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _done = rt::guard(&raw mut done);
-        let mut labels: [*mut CodeAssemblerLabel; 4] =
-            [&raw mut if_clear, &raw mut if_float64, &raw mut if_intptr, &raw mut if_int32];
+        rt::local!(if_clear, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_clear, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_clear = rt::guard(if_clear);
+        rt::local!(if_float64, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_float64, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_float64 = rt::guard(if_float64);
+        rt::local!(if_intptr, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_intptr, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_intptr = rt::guard(if_intptr);
+        rt::local!(if_int32, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_int32, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_int32 = rt::guard(if_int32);
+        rt::local!(unreachable, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(unreachable, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _unreachable = rt::guard(unreachable);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
+        let mut labels: [*mut CodeAssemblerLabel; 4] = [if_clear, if_float64, if_intptr, if_int32];
         let mut modes: [i32; 4] = [kClear as i32, kInputAsFloat64 as i32, kInputAsIntPtr as i32, kInputAsInt32 as i32];
         CodeAssembler::Switch(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             mode.to_Node_ptr(),
-            &raw mut unreachable,
+            unreachable,
             &raw mut modes as *const i32,
             &raw mut labels as *mut *mut CodeAssemblerLabel,
             kModesCount as usize,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_clear);
+        CodeStubAssembler::Bind(m, if_clear);
         // Init with 64-bit zeros.
         for i in 0..kRawArgumentsCount {
             CodeStubAssembler::StoreRawArgument_Float64T(
-                &raw mut m,
+                m,
                 i,
-                CodeAssembler::Float64Constant(&raw mut m.base_CodeAssembler, bit_cast_f64_usize(&0)),
+                CodeAssembler::Float64Constant(m as *mut CodeAssembler, bit_cast_f64_usize(&0)),
             );
         }
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_float64);
+        CodeAssembler::Goto(m as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(m, if_float64);
         // Init with input[i] values as Float64T.
         for i in 0..kRawArgumentsCount {
             CodeStubAssembler::StoreRawArgument_Float64T(
-                &raw mut m,
+                m,
                 i,
                 CodeAssembler::Float64Constant(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     bit_cast_f64_usize((&raw mut inputs as *mut usize).offset(i as isize)),
                 ),
             );
         }
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_intptr);
+        CodeAssembler::Goto(m as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(m, if_intptr);
         // Init with input[i] values as IntPtrT.
         for i in 0..kRawArgumentsCount {
             CodeStubAssembler::StoreRawArgument_IntPtrT(
-                &raw mut m,
+                m,
                 i,
                 CodeAssembler::IntPtrConstant(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     *(&raw mut inputs as *mut usize).offset(i as isize) as isize,
                 ),
             );
         }
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_int32);
+        CodeAssembler::Goto(m as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(m, if_int32);
         // Init with input[i] values as Int32T.
         for i in 0..kRawArgumentsCount {
             CodeStubAssembler::StoreRawArgument_Int32T(
-                &raw mut m,
+                m,
                 i,
                 CodeAssembler::Int32Constant(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     *(&raw mut inputs as *mut usize).offset(i as isize) as i32,
                 ),
             );
         }
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut unreachable);
-        CodeAssembler::Unreachable(&raw mut m.base_CodeAssembler);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut done);
+        CodeAssembler::Goto(m as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(m, unreachable);
+        CodeAssembler::Unreachable(m as *mut CodeAssembler);
+        CodeStubAssembler::Bind(m, done);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     for i in 0..kRawArgumentsCount {
         let _cmp = CmpNEImpl_usize_usize(
             IsolateData::GetRawArgument_usize(Isolate::isolate_data(isolate), i),
@@ -614,7 +601,7 @@ pub unsafe fn TestStoreRawArgument() {
     }
     // Check clearing with zeros works.
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kClear as f64),
     )
     .ToHandleChecked();
@@ -624,12 +611,12 @@ pub unsafe fn TestStoreRawArgument() {
     }
     // Clear and set values as Float64.
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kClear as f64),
     )
     .ToHandleChecked();
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kInputAsFloat64 as f64),
     )
     .ToHandleChecked();
@@ -651,12 +638,12 @@ pub unsafe fn TestStoreRawArgument() {
     }
     // Clear and set values as IntPtrT.
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kClear as f64),
     )
     .ToHandleChecked();
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kInputAsIntPtr as f64),
     )
     .ToHandleChecked();
@@ -673,12 +660,12 @@ pub unsafe fn TestStoreRawArgument() {
     }
     // Clear and set values as Int32T.
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kClear as f64),
     )
     .ToHandleChecked();
     FunctionTester::Call_Handle_Number(
-        &raw mut ft,
+        ft,
         FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kInputAsInt32 as f64),
     )
     .ToHandleChecked();
@@ -722,42 +709,38 @@ pub unsafe fn TestNumberToString() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let input = CodeAssembler::Parameter_Number(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0eb4d.p() }),
         );
-        let mut bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut bailout, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _bailout = rt::guard(&raw mut bailout);
+        rt::local!(bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(bailout, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _bailout = rt::guard(bailout);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_String_(CodeStubAssembler::NumberToString_CodeAssemblerLabel_ptr(
-                &raw mut m,
-                input,
-                &raw mut bailout,
-            )),
+            m as *mut CodeAssembler,
+            TNode_Object::new_String_(CodeStubAssembler::NumberToString_CodeAssemblerLabel_ptr(m, input, bailout)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut bailout);
+        CodeStubAssembler::Bind(m, bailout);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // clang-format off
     let mut inputs: [f64; 40] = [
         1.0,
@@ -817,7 +800,7 @@ pub unsafe fn TestNumberToString() {
             number_cache_mode::kBoth,
         ));
         let mut result =
-            DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Object(&raw mut ft, input).ToHandleChecked());
+            DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Object(ft, input).ToHandleChecked());
         if IsUndefined(result.op_deref()) {
             // Query may fail if cache was resized, in which case the entry is not
             // added to the cache.
@@ -847,9 +830,7 @@ pub unsafe fn TestNumberToString() {
                 DirectHandle_Object::new_Object(input),
                 number_cache_mode::kBoth,
             ));
-            result = DirectHandle_Object::new_Object(
-                FunctionTester::Call_Handle_Object(&raw mut ft, input).ToHandleChecked(),
-            );
+            result = DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Object(ft, input).ToHandleChecked());
         }
         rt::check!(!IsUndefined(result.op_deref()), V8_Fatal, c"!IsUndefined(*result)");
         let _cmp = CmpEQImpl_55b2(expected.op_deref(), result.op_deref());
@@ -894,29 +875,29 @@ pub unsafe fn TestToUint32() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
     let input = CodeAssembler::Parameter_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2dded.p() }),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Number(CodeStubAssembler::ToUint32(&raw mut m, context, input)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Number(CodeStubAssembler::ToUint32(m, context, input)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // clang-format off
     let mut inputs: [f64; 31] = [
         nan(c"-1".as_ptr()),
@@ -994,9 +975,8 @@ pub unsafe fn TestToUint32() {
         // Check with Smi input.
         if IsSmi_Tagged_Object(input_obj.op_deref()) {
             let input_smi = Cast_Smi_Object_Handle(input_obj, SourceLocation::CurrentIfDebug());
-            let result = DirectHandle_Object::new_Object(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, input_smi).ToHandleChecked(),
-            );
+            let result =
+                DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Smi(ft, input_smi).ToHandleChecked());
             CheckToUint32Result(*(&raw mut expectations as *mut u32).offset(i as isize), result);
             input_num = FactoryBase_Factory::NewHeapNumber_0(
                 factory as *mut FactoryBase_Factory,
@@ -1007,9 +987,8 @@ pub unsafe fn TestToUint32() {
         }
         // Check with HeapNumber input.
         rt::check!(IsHeapNumber_Tagged_HeapObject(input_num.op_deref().base), V8_Fatal, c"IsHeapNumber(*input_num)");
-        let result = DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_HeapNumber(&raw mut ft, input_num).ToHandleChecked(),
-        );
+        let result =
+            DirectHandle_Object::new_Object(FunctionTester::Call_Handle_HeapNumber(ft, input_num).ToHandleChecked());
         CheckToUint32Result(*(&raw mut expectations as *mut u32).offset(i as isize), result);
     }
     // A couple of final cases for ToNumber conversions.
@@ -1017,7 +996,7 @@ pub unsafe fn TestToUint32() {
         0,
         DirectHandle_Object::new_Object(
             FunctionTester::Call_Handle_Undefined(
-                &raw mut ft,
+                ft,
                 FactoryBase_Factory::undefined_value(factory as *mut FactoryBase_Factory),
             )
             .ToHandleChecked(),
@@ -1026,18 +1005,15 @@ pub unsafe fn TestToUint32() {
     CheckToUint32Result(
         0,
         DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_Null(
-                &raw mut ft,
-                FactoryBase_Factory::null_value(factory as *mut FactoryBase_Factory),
-            )
-            .ToHandleChecked(),
+            FunctionTester::Call_Handle_Null(ft, FactoryBase_Factory::null_value(factory as *mut FactoryBase_Factory))
+                .ToHandleChecked(),
         ),
     );
     CheckToUint32Result(
         0,
         DirectHandle_Object::new_Object(
             FunctionTester::Call_Handle_False(
-                &raw mut ft,
+                ft,
                 FactoryBase_Factory::false_value(factory as *mut FactoryBase_Factory),
             )
             .ToHandleChecked(),
@@ -1046,18 +1022,15 @@ pub unsafe fn TestToUint32() {
     CheckToUint32Result(
         1,
         DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_True(
-                &raw mut ft,
-                FactoryBase_Factory::true_value(factory as *mut FactoryBase_Factory),
-            )
-            .ToHandleChecked(),
+            FunctionTester::Call_Handle_True(ft, FactoryBase_Factory::true_value(factory as *mut FactoryBase_Factory))
+                .ToHandleChecked(),
         ),
     );
     CheckToUint32Result(
         42,
         DirectHandle_Object::new_Object(
             FunctionTester::Call_Handle_String_(
-                &raw mut ft,
+                ft,
                 FactoryBase_Factory::NewStringFromAsciiChecked(
                     factory as *mut FactoryBase_Factory,
                     c"0x2A".as_ptr(),
@@ -1068,7 +1041,7 @@ pub unsafe fn TestToUint32() {
         ),
     );
     FunctionTester::CheckThrows(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Symbol(FactoryBase_Factory::match_symbol(factory as *mut FactoryBase_Factory)),
     );
 }
@@ -1091,30 +1064,27 @@ pub unsafe fn start_register_test_ToUint32() {
 
 pub unsafe fn IsValidPositiveSmiCase(isolate: *mut Isolate, value: isize) {
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m,
-            CodeStubAssembler::IsValidPositiveSmi(
-                &raw mut m,
-                CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, value),
-            ),
+            m,
+            CodeStubAssembler::IsValidPositiveSmi(m, CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, value)),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let maybe_handle = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(&raw mut ft));
+    let _ft = rt::guard(ft);
+    let maybe_handle = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let expected: bool = PlatformSmiTagging::IsValidSmi(value) && value >= 0;
     if expected {
         rt::check!(
@@ -1165,58 +1135,58 @@ pub unsafe fn start_register_test_IsValidPositiveSmi() {
 pub unsafe fn TestConvertAndClampRelativeIndex() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let index = CodeAssembler::Parameter_Number(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c1ead.p() }),
     );
     let length_number = CodeAssembler::Parameter_Number(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         2,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_53ad7.p() }),
     );
     let expected_relative_index = CodeAssembler::Parameter_Number(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         3,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e3664.p() }),
     );
     let length = TorqueGeneratedExportedMacrosAssembler::ChangeUintPtrNumberToUintPtr(
-        &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
         length_number,
     );
     let expected = TorqueGeneratedExportedMacrosAssembler::ChangeUintPtrNumberToUintPtr(
-        &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
         expected_relative_index,
     );
     let result = TorqueGeneratedExportedMacrosAssembler::ConvertAndClampRelativeIndex(
-        &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
         index,
         length,
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m,
+            m,
             CodeAssembler::WordEqual(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_WordT::new_UintPtrT(result),
                 TNode_WordT::new_UintPtrT(expected),
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let kMaxSmi = kSmiMaxValue as f64;
     let kMaxInt32 = i32::MAX as f64;
     let kMaxUInt32 = u32::MAX as f64;
@@ -1353,7 +1323,7 @@ pub unsafe fn TestConvertAndClampRelativeIndex() {
                 factory as *mut FactoryBase_Factory,
                 (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndex_Struct).add(i)).expected_result,
             ));
-            FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, index, length, expected);
+            FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, index, length, expected);
         }
         i = i.wrapping_add(1);
     }
@@ -1385,12 +1355,12 @@ pub struct TestConvertAndClampRelativeIndex_Struct {
 
 pub unsafe fn TestFixedArrayAccessSmiIndex() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let array = FactoryBase_Factory::NewFixedArray(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -1403,23 +1373,23 @@ pub unsafe fn TestFixedArrayAccessSmiIndex() {
         Smi::FromInt(733),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeStubAssembler::LoadFixedArrayElement_Smi(
-            &raw mut m,
-            CodeAssembler::HeapConstantNoHole_FixedArray(&raw mut m.base_CodeAssembler, array),
-            CodeStubAssembler::SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 4)),
+            m,
+            CodeAssembler::HeapConstantNoHole_FixedArray(m as *mut CodeAssembler, array),
+            CodeStubAssembler::SmiTag(m, CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 4)),
             0,
             check_bounds::kAlways,
         ),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(&raw mut ft));
+    let _ft = rt::guard(ft);
+    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let _cmp = CmpEQImpl_i32_i32(
         733,
         Cast_Smi_Object_Tagged(result.ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()).value(),
@@ -1445,25 +1415,25 @@ pub unsafe fn start_register_test_FixedArrayAccessSmiIndex() {
 
 pub unsafe fn TestLoadHeapNumberValue() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let number = FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 1234.0);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-            &raw mut m,
+            m,
             CodeAssembler::Signed_TNode_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Word32T::new_Uint32T(CodeAssembler::ChangeFloat64ToUint32(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     CodeStubAssembler::LoadHeapNumberValue(
-                        &raw mut m,
+                        m,
                         TNode_HeapObject::new_HeapNumber(CodeAssembler::HeapConstantNoHole_HeapNumber(
-                            &raw mut m.base_CodeAssembler,
+                            m as *mut CodeAssembler,
                             number,
                         )),
                     ),
@@ -1471,14 +1441,14 @@ pub unsafe fn TestLoadHeapNumberValue() {
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(&raw mut ft));
+    let _ft = rt::guard(ft);
+    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let _cmp = CmpEQImpl_i32_i32(
         1234,
         Cast_Smi_Object_Tagged(result.ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()).value(),
@@ -1504,33 +1474,33 @@ pub unsafe fn start_register_test_LoadHeapNumberValue() {
 
 pub unsafe fn TestLoadInstanceType() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let undefined = Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase_Factory
     ));
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-            &raw mut m,
+            m,
             TNode_Int32T::new_Uint16T(CodeStubAssembler::LoadInstanceType(
-                &raw mut m,
-                CodeAssembler::HeapConstantNoHole_HeapObject(&raw mut m.base_CodeAssembler, undefined),
+                m,
+                CodeAssembler::HeapConstantNoHole_HeapObject(m as *mut CodeAssembler, undefined),
             )),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(&raw mut ft));
+    let _ft = rt::guard(ft);
+    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let _cmp = CmpEQImpl_InstanceType_i32(
         ODDBALL_TYPE,
         Cast_Smi_Object_Tagged(result.ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()).value(),
@@ -1556,33 +1526,33 @@ pub unsafe fn start_register_test_LoadInstanceType() {
 
 pub unsafe fn TestDecodeWordFromWord32() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiTag(
-            &raw mut m,
+            m,
             CodeAssembler::Signed(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_WordT::new_UintPtrT(CodeStubAssembler::DecodeWordFromWord32_BitField_u32_3_3(
-                    &raw mut m,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0x2F)),
+                    m,
+                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0x2F)),
                 )),
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(&raw mut ft));
+    let _ft = rt::guard(ft);
+    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let _cmp = CmpEQImpl_i32_i32(
         5,
         Cast_Smi_Object_Tagged(result.ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()).value(),
@@ -1609,22 +1579,22 @@ pub unsafe fn start_register_test_DecodeWordFromWord32() {
 pub unsafe fn TestJSFunction() {
     let kNumParams: i32 = 2;
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-            &raw mut m,
+            m,
             CodeAssembler::Int32Add(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 CodeStubAssembler::SmiToInt32(
-                    &raw mut m,
+                    m,
                     CodeAssembler::Parameter_Smi(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         1,
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_4965a.p(),
@@ -1632,9 +1602,9 @@ pub unsafe fn TestJSFunction() {
                     ),
                 ),
                 CodeStubAssembler::SmiToInt32(
-                    &raw mut m,
+                    m,
                     CodeAssembler::Parameter_Smi(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         2,
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_42f2a.p(),
@@ -1644,15 +1614,15 @@ pub unsafe fn TestJSFunction() {
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_Smi_Handle_Smi(
-        &raw mut ft,
+        ft,
         handle_Smi(Smi::FromInt(23), isolate),
         handle_Smi(Smi::FromInt(34), isolate),
     ));
@@ -1682,24 +1652,24 @@ pub unsafe fn start_register_test_JSFunction() {
 pub unsafe fn TestComputeIntegerHash() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-            &raw mut m,
+            m,
             CodeAssembler::UncheckedCast_Int32T_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 CodeStubAssembler::ComputeSeededHash(
-                    &raw mut m,
+                    m,
                     CodeStubAssembler::SmiUntag(
-                        &raw mut m,
+                        m,
                         CodeAssembler::Parameter_Smi(
-                            &raw mut m.base_CodeAssembler,
+                            m as *mut CodeAssembler,
                             1,
                             SourceLocation::Current(source_location {
                                 __ptr_: __Cr_source_location___impl_value_665db.p(),
@@ -1710,20 +1680,19 @@ pub unsafe fn TestComputeIntegerHash() {
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let mut rand_gen = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    let _ft = rt::guard(ft);
+    rt::local!(rand_gen, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..1024i32 {
-        let k = RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue);
+        let k = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
         let key = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(k), isolate);
-        let result =
-            DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Smi(&raw mut ft, key).ToHandleChecked());
+        let result = DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Smi(ft, key).ToHandleChecked());
         let hash = ComputeSeededHash(k as u32, HashSeed::new_Isolate_ptr(isolate).seed());
         let expected = Smi::FromInt(hash as i32);
         let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(
@@ -1753,31 +1722,31 @@ pub unsafe fn start_register_test_ComputeIntegerHash() {
 pub unsafe fn TestToString() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_String_(TorqueGeneratedExportedMacrosAssembler::ToStringImpl(
-            &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler),
+            &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
+            CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler),
             CodeAssembler::Parameter_JSAny(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b6baf.p() }),
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let test_cases = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -1982,8 +1951,7 @@ pub unsafe fn TestToString() {
             ),
             isolate,
         );
-        let result =
-            DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Object(&raw mut ft, obj).ToHandleChecked());
+        let result = DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Object(ft, obj).ToHandleChecked());
         rt::check!(IsString(result.op_deref()), V8_Fatal, c"IsString(*result)");
         rt::check!(
             String_::Equals_Isolate_ptr(
@@ -2016,223 +1984,202 @@ pub unsafe fn start_register_test_ToString() {
 pub unsafe fn TestTryToName() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let key = CodeAssembler::Parameter_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3f54b.p() }),
         );
-        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(&raw mut m.base_CodeAssembler, 2);
+        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(m as *mut CodeAssembler, 2);
         let expected_arg = CodeAssembler::Parameter_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             3,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_53d6c.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_keyisindex = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_keyisindex,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_keyisindex = rt::guard(&raw mut if_keyisindex);
-        let mut if_keyisunique = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_keyisunique,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_keyisunique = rt::guard(&raw mut if_keyisunique);
-        let mut if_bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_bailout,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_bailout = rt::guard(&raw mut if_bailout);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_keyisindex, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_keyisindex, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_keyisindex = rt::guard(if_keyisindex);
+        rt::local!(if_keyisunique, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_keyisunique, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_keyisunique = rt::guard(if_keyisunique);
+        rt::local!(if_bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_bailout, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_bailout = rt::guard(if_bailout);
         {
-            let mut var_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_index, &raw mut m as *mut CodeAssembler);
-            let _var_index = rt::guard(&raw mut var_index);
-            let mut var_unique = rt::room!(TypedCodeAssemblerVariable_Name);
-            TypedCodeAssemblerVariable_Name::ctor(&raw mut var_unique, &raw mut m as *mut CodeAssembler);
-            let _var_unique = rt::guard(&raw mut var_unique);
-            let mut var_expected = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_expected, &raw mut m as *mut CodeAssembler);
-            let _var_expected = rt::guard(&raw mut var_expected);
+            rt::local!(var_index, TypedCodeAssemblerVariable_IntPtrT);
+            TypedCodeAssemblerVariable_IntPtrT::ctor(var_index, m as *mut CodeAssembler);
+            let _var_index = rt::guard(var_index);
+            rt::local!(var_unique, TypedCodeAssemblerVariable_Name);
+            TypedCodeAssemblerVariable_Name::ctor(var_unique, m as *mut CodeAssembler);
+            let _var_unique = rt::guard(var_unique);
+            rt::local!(var_expected, TypedCodeAssemblerVariable_IntPtrT);
+            TypedCodeAssemblerVariable_IntPtrT::ctor(var_expected, m as *mut CodeAssembler);
+            let _var_expected = rt::guard(var_expected);
             CodeStubAssembler::TryToName(
-                &raw mut m,
+                m,
                 key,
-                &raw mut if_keyisindex,
-                &raw mut var_index,
-                &raw mut if_keyisunique,
-                &raw mut var_unique,
-                &raw mut if_bailout,
+                if_keyisindex,
+                var_index,
+                if_keyisunique,
+                var_unique,
+                if_bailout,
                 std::ptr::null_mut::<CodeAssemblerLabel>(),
             );
-            CodeStubAssembler::Bind(&raw mut m, &raw mut if_keyisindex);
+            CodeStubAssembler::Bind(m, if_keyisindex);
             CodeAssembler::GotoIfNot(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                    &raw mut m,
+                    m,
                     TNode_0ae0::new_MaybeObject(expected_result),
                     TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         Smi::FromInt(kKeyIsIndex as i32),
                     )),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_80bd9.p() }),
                 )),
-                &raw mut failed,
+                failed,
                 goto_hint::kNone,
             );
-            let mut if_expectedissmi = rt::room!(CodeAssemblerLabel);
+            rt::local!(if_expectedissmi, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(if_expectedissmi, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _if_expectedissmi = rt::guard(if_expectedissmi);
+            rt::local!(if_expectedisheapnumber, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_expectedissmi,
-                &raw mut m as *mut CodeAssembler,
+                if_expectedisheapnumber,
+                m as *mut CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_expectedissmi = rt::guard(&raw mut if_expectedissmi);
-            let mut if_expectedisheapnumber = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                &raw mut if_expectedisheapnumber,
-                &raw mut m as *mut CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
-            );
-            let _if_expectedisheapnumber = rt::guard(&raw mut if_expectedisheapnumber);
-            let mut check_result = rt::room!(CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                &raw mut check_result,
-                &raw mut m as *mut CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
-            );
-            let _check_result = rt::guard(&raw mut check_result);
+            let _if_expectedisheapnumber = rt::guard(if_expectedisheapnumber);
+            rt::local!(check_result, CodeAssemblerLabel);
+            CodeAssemblerLabel::ctor(check_result, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+            let _check_result = rt::guard(check_result);
             CodeAssembler::Branch_TNode_IntegralT(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
-                    &raw mut m,
+                    m,
                     TNode_MaybeObject::new_Object(expected_arg),
                 )),
-                &raw mut if_expectedissmi,
-                &raw mut if_expectedisheapnumber,
+                if_expectedissmi,
+                if_expectedisheapnumber,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut m, &raw mut if_expectedissmi);
+            CodeStubAssembler::Bind(m, if_expectedissmi);
             TypedCodeAssemblerVariable_IntPtrT::op_assign(
-                &raw mut var_expected,
+                var_expected,
                 CodeStubAssembler::SmiUntag(
-                    &raw mut m,
+                    m,
                     CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 ),
             );
-            CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut check_result);
-            CodeStubAssembler::Bind(&raw mut m, &raw mut if_expectedisheapnumber);
-            let value = CodeStubAssembler::LoadHeapNumberValue(
-                &raw mut m,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
-                    &raw mut m.base_CodeAssembler,
-                    expected_arg,
-                    rt::EMPTY.as_ptr(),
-                )),
-            );
+            CodeAssembler::Goto(m as *mut CodeAssembler, check_result);
+            CodeStubAssembler::Bind(m, if_expectedisheapnumber);
+            let value =
+                CodeStubAssembler::LoadHeapNumberValue(
+                    m,
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
+                        &mut CodeAssembler::Cast_Object(m as *mut CodeAssembler, expected_arg, rt::EMPTY.as_ptr()),
+                    ),
+                );
             // We know this to be safe as all expected values are in intptr
             // range.
             TypedCodeAssemblerVariable_IntPtrT::op_assign(
-                &raw mut var_expected,
+                var_expected,
                 CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
-                    &raw mut m.base_CodeAssembler,
-                    CodeAssembler::ChangeFloat64ToUintPtr(&raw mut m.base_CodeAssembler, value),
+                    m as *mut CodeAssembler,
+                    CodeAssembler::ChangeFloat64ToUintPtr(m as *mut CodeAssembler, value),
                 ),
             );
-            CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut check_result);
-            CodeStubAssembler::Bind(&raw mut m, &raw mut check_result);
+            CodeAssembler::Goto(m as *mut CodeAssembler, check_result);
+            CodeStubAssembler::Bind(m, check_result);
             CodeAssembler::Branch_TNode_IntegralT(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrEqual(
-                    &raw mut m.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_expected)),
-                    TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_index)),
+                    m as *mut CodeAssembler,
+                    TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_expected)),
+                    TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_index)),
                 )),
-                &raw mut passed,
-                &raw mut failed,
+                passed,
+                failed,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut m, &raw mut if_keyisunique);
+            CodeStubAssembler::Bind(m, if_keyisunique);
             CodeAssembler::GotoIfNot(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                    &raw mut m,
+                    m,
                     TNode_0ae0::new_MaybeObject(expected_result),
                     TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         Smi::FromInt(kKeyIsUnique as i32),
                     )),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6dba0.p() }),
                 )),
-                &raw mut failed,
+                failed,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                    &raw mut m,
+                    m,
                     TNode_0ae0::new_Object(expected_arg),
-                    TNode_0ae0::new_Name(TypedCodeAssemblerVariable_Name::value(&raw const var_unique)),
+                    TNode_0ae0::new_Name(TypedCodeAssemblerVariable_Name::value(var_unique)),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9ccba.p() }),
                 )),
-                &raw mut passed,
-                &raw mut failed,
+                passed,
+                failed,
                 branch_hint::kNone,
             );
         }
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_bailout);
+        CodeStubAssembler::Bind(m, if_bailout);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryToName_Result__kBailout as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3aa8d.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_index = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(kKeyIsIndex as i32).base),
         isolate,
@@ -2248,20 +2195,20 @@ pub unsafe fn TestTryToName() {
     // TryToName(<zero smi>) => if_keyisindex: smi value.
     let key =
         Handle_Object::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base), isolate);
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_index, key);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_index, key);
     // TryToName(<positive smi>) => if_keyisindex: smi value.
     let key = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(153).base),
         isolate,
     );
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_index, key);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_index, key);
     // TryToName(<negative smi>) => if_keyisindex: smi value.
     // A subsequent bounds check needs to take care of this case.
     let key = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base),
         isolate,
     );
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_index, key);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_index, key);
     // TryToName(<heap number with int value>) => if_keyisindex: number.
     let key = Handle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -2271,7 +2218,7 @@ pub unsafe fn TestTryToName() {
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(153).base),
         isolate,
     );
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_index, index);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_index, index);
     // TryToName(<true>) => if_keyisunique: "true".
     let key =
         Handle_Object::new_True(FactoryBase_Factory::true_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
@@ -2279,7 +2226,7 @@ pub unsafe fn TestTryToName() {
         Isolate::factory(isolate),
         string_view { __data_: c"true".as_ptr(), __size_: 4 },
     ));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, unique);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, unique);
     // TryToName(<false>) => if_keyisunique: "false".
     let key = Handle_Object::new_False(FactoryBase_Factory::false_value(
         Isolate::factory(isolate) as *mut FactoryBase_Factory
@@ -2288,7 +2235,7 @@ pub unsafe fn TestTryToName() {
         Isolate::factory(isolate),
         string_view { __data_: c"false".as_ptr(), __size_: 5 },
     ));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, unique);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, unique);
     // TryToName(<null>) => if_keyisunique: "null".
     let key =
         Handle_Object::new_Null(FactoryBase_Factory::null_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
@@ -2296,7 +2243,7 @@ pub unsafe fn TestTryToName() {
         Isolate::factory(isolate),
         string_view { __data_: c"null".as_ptr(), __size_: 4 },
     ));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, unique);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, unique);
     // TryToName(<undefined>) => if_keyisunique: "undefined".
     let key = Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase_Factory
@@ -2305,16 +2252,16 @@ pub unsafe fn TestTryToName() {
         Isolate::factory(isolate),
         string_view { __data_: c"undefined".as_ptr(), __size_: 9 },
     ));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, unique);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, unique);
     // TryToName(<symbol>) => if_keyisunique: <symbol>.
     let key = Handle_Object::new_Symbol(Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, key);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, key);
     // TryToName(<internalized string>) => if_keyisunique: <internalized string>
     let key = Handle_Object::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string_view { __data_: c"test".as_ptr(), __size_: 4 },
     ));
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_unique, key);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_unique, key);
     // TryToName(<internalized number string>) => if_keyisindex: number.
     let key = Handle_Object::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
@@ -2324,7 +2271,7 @@ pub unsafe fn TestTryToName() {
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(153).base),
         isolate,
     );
-    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(&raw mut ft, key, expect_index, index);
+    FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, key, expect_index, index);
     // TryToName(<internalized uncacheable number string greater than
     // array index but less than MAX_SAFE_INTEGER>) => 32-bit platforms
     // take the if_keyisunique path, 64-bit platforms bail out because they
@@ -2333,21 +2280,21 @@ pub unsafe fn TestTryToName() {
         Isolate::factory(isolate),
         string_view { __data_: c"4294967296".as_ptr(), __size_: 10 },
     ));
-    FunctionTester::CheckTrue(&raw mut ft, key, expect_bailout);
+    FunctionTester::CheckTrue(ft, key, expect_bailout);
     // TryToName(<internalized uncacheable number string greater than
     // INT_MAX but less than array index>) => bailout.
     let key = Handle_Object::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string_view { __data_: c"4294967294".as_ptr(), __size_: 10 },
     ));
-    FunctionTester::CheckTrue(&raw mut ft, key, expect_bailout);
+    FunctionTester::CheckTrue(ft, key, expect_bailout);
     // TryToName(<internalized uncacheable number string less than
     // INT_MAX>) => bailout
     let key = Handle_Object::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string_view { __data_: c"2147483647".as_ptr(), __size_: 10 },
     ));
-    FunctionTester::CheckTrue(&raw mut ft, key, expect_bailout);
+    FunctionTester::CheckTrue(ft, key, expect_bailout);
     // TryToName(<non-internalized number string>) => if_keyisindex: number.
     let key = FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -2367,7 +2314,7 @@ pub unsafe fn TestTryToName() {
         isolate,
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_String_(key),
         expect_index,
         index,
@@ -2379,14 +2326,14 @@ pub unsafe fn TestTryToName() {
         allocation_type::kYoung,
     );
     rt::check!(!Name::HasHashCode(key.op_arrow().op_arrow() as *const Name), V8_Fatal, c"!key->HasHashCode()");
-    FunctionTester::CheckTrue(&raw mut ft, Handle_Object::new_String_(key), expect_bailout);
+    FunctionTester::CheckTrue(ft, Handle_Object::new_String_(key), expect_bailout);
     // TryToName(<non-internalized string>) => bailout.
     let key = Handle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         c"test".as_ptr(),
         allocation_type::kYoung,
     ));
-    FunctionTester::CheckTrue(&raw mut ft, key, expect_bailout);
+    FunctionTester::CheckTrue(ft, key, expect_bailout);
     // TryToName(<thin string>) => internalized version.
     let s = FactoryBase_Factory::NewStringFromAsciiChecked(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -2395,7 +2342,7 @@ pub unsafe fn TestTryToName() {
     );
     let internalized = Factory::InternalizeString_String_(Isolate::factory(isolate), s);
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_String_(s),
         expect_unique,
         Handle_Object::new_String_(internalized),
@@ -2410,7 +2357,7 @@ pub unsafe fn TestTryToName() {
     .ToHandleChecked();
     let internalized = Factory::InternalizeString_String_(Isolate::factory(isolate), s);
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_String_(s),
         expect_unique,
         Handle_Object::new_String_(internalized),
@@ -2441,38 +2388,37 @@ pub const TestTryToName_Result__kBailout: TestTryToName_Result_ = 2;
 pub unsafe fn TestEntryToIndex_GlobalDictionary() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut entry = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2c20a.p() }),
         ),
     );
-    let result = CodeStubAssembler::EntryToIndex_GlobalDictionary(&raw mut m, entry);
+    let result = CodeStubAssembler::EntryToIndex_GlobalDictionary(m, entry);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, result)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, result)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // Test a wide range of entries but staying linear in the first 100 entries.
     let mut entry: u32 = 0;
     while entry < HashTable_GlobalDictionary_a754::kMaxCapacity {
         let result = DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(entry as i32), isolate))
-                .ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(entry as i32), isolate)).ToHandleChecked(),
         );
         let _cmp = CmpEQImpl_i32_i32(
             HashTable_GlobalDictionary_a754::EntryToIndex(InternalIndex::new(entry as usize)),
@@ -2486,38 +2432,37 @@ pub unsafe fn TestEntryToIndex_GlobalDictionary() {
 pub unsafe fn TestEntryToIndex_NameDictionary() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut entry = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2e839.p() }),
         ),
     );
-    let result = CodeStubAssembler::EntryToIndex_NameDictionary(&raw mut m, entry);
+    let result = CodeStubAssembler::EntryToIndex_NameDictionary(m, entry);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, result)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, result)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // Test a wide range of entries but staying linear in the first 100 entries.
     let mut entry: u32 = 0;
     while entry < HashTable_NameDictionary_bcd9::kMaxCapacity {
         let result = DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(entry as i32), isolate))
-                .ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(entry as i32), isolate)).ToHandleChecked(),
         );
         let _cmp = CmpEQImpl_i32_i32(
             HashTable_NameDictionary_bcd9::EntryToIndex(InternalIndex::new(entry as usize)),
@@ -2567,128 +2512,124 @@ pub unsafe fn start_register_test_GlobalDictionaryEntryToIndex() {
 pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 4;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let mut dictionary = CodeAssembler::Parameter_GlobalDictionary(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5a35a.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6082e.p() }),
         );
         let expected_result = CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             3,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dde95.p() }),
         );
         let expected_arg = CodeAssembler::Parameter_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             4,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ace26.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_name_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_name_index, &raw mut m as *mut CodeAssembler);
-        let _var_name_index = rt::guard(&raw mut var_name_index);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, m as *mut CodeAssembler);
+        let _var_name_index = rt::guard(var_name_index);
         CodeStubAssembler::NameDictionaryLookup_GlobalDictionary(
-            &raw mut m,
+            m,
             dictionary,
             unique_name,
-            &raw mut if_found,
-            &raw mut var_name_index,
-            &raw mut if_not_found,
+            if_found,
+            var_name_index,
+            if_not_found,
             CodeStubAssembler::kFindExisting,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::GotoIfNot(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNameDictionaryLookup_GlobalDictionary_Result__kFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5416e.p() }),
             )),
-            &raw mut failed,
+            failed,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(
-                    &raw mut m,
+                    m,
                     CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 )),
-                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_name_index)),
+                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_name_index)),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNameDictionaryLookup_GlobalDictionary_Result__kNotFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b5f2b.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_found = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(
             Smi::FromInt(TestNameDictionaryLookup_GlobalDictionary_Result__kFound as i32).base,
@@ -2776,7 +2717,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
             isolate,
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object_Handl(
-            &raw mut ft,
+            ft,
             Handle_Object::new_GlobalDictionary(dictionary),
             Handle_Object::new_Name(*(&raw mut keys as *mut Handle_Name).add(i)),
             expect_found,
@@ -2825,7 +2766,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
         );
         rt::check!(entry.is_not_found(), V8_Fatal, c"entry.is_not_found()");
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_GlobalDictionary(dictionary),
             Handle_Object::new_Name(*(&raw mut non_existing_keys as *mut Handle_Name).add(i)),
             expect_not_found,
@@ -2837,128 +2778,124 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
 pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 4;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let mut dictionary = CodeAssembler::Parameter_NameDictionary(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_24ab2.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_70c1c.p() }),
         );
         let expected_result = CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             3,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_afb2a.p() }),
         );
         let expected_arg = CodeAssembler::Parameter_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             4,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5e742.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_name_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_name_index, &raw mut m as *mut CodeAssembler);
-        let _var_name_index = rt::guard(&raw mut var_name_index);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, m as *mut CodeAssembler);
+        let _var_name_index = rt::guard(var_name_index);
         CodeStubAssembler::NameDictionaryLookup_NameDictionary(
-            &raw mut m,
+            m,
             dictionary,
             unique_name,
-            &raw mut if_found,
-            &raw mut var_name_index,
-            &raw mut if_not_found,
+            if_found,
+            var_name_index,
+            if_not_found,
             CodeStubAssembler::kFindExisting,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::GotoIfNot(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNameDictionaryLookup_NameDictionary_Result__kFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94c2b.p() }),
             )),
-            &raw mut failed,
+            failed,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(
-                    &raw mut m,
+                    m,
                     CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 )),
-                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_name_index)),
+                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_name_index)),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNameDictionaryLookup_NameDictionary_Result__kNotFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_55ddc.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_found = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(
             Smi::FromInt(TestNameDictionaryLookup_NameDictionary_Result__kFound as i32).base,
@@ -3042,7 +2979,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
             isolate,
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object_Handl(
-            &raw mut ft,
+            ft,
             Handle_Object::new_NameDictionary(dictionary),
             Handle_Object::new_Name(*(&raw mut keys as *mut Handle_Name).add(i)),
             expect_found,
@@ -3091,7 +3028,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
         );
         rt::check!(entry.is_not_found(), V8_Fatal, c"entry.is_not_found()");
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_NameDictionary(dictionary),
             Handle_Object::new_Name(*(&raw mut non_existing_keys as *mut Handle_Name).add(i)),
             expect_not_found,
@@ -3150,130 +3087,119 @@ pub unsafe fn start_register_test_GlobalDictionaryLookup() {
 pub unsafe fn TestNumberDictionaryLookup() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 4;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let mut dictionary = CodeAssembler::Parameter_NumberDictionary(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a80d0.p() }),
         );
         let key = CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8d3d0.p() }),
             ),
         );
         let expected_result = CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             3,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_227a3.p() }),
         );
         let expected_arg = CodeAssembler::Parameter_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             4,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1bee6.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_entry = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_entry, &raw mut m as *mut CodeAssembler);
-        let _var_entry = rt::guard(&raw mut var_entry);
-        CodeStubAssembler::NumberDictionaryLookup(
-            &raw mut m,
-            dictionary,
-            key,
-            &raw mut if_found,
-            &raw mut var_entry,
-            &raw mut if_not_found,
-        );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, m as *mut CodeAssembler);
+        let _var_entry = rt::guard(var_entry);
+        CodeStubAssembler::NumberDictionaryLookup(m, dictionary, key, if_found, var_entry, if_not_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::GotoIfNot(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNumberDictionaryLookup_Result__kFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bf77c.p() }),
             )),
-            &raw mut failed,
+            failed,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(
-                    &raw mut m,
+                    m,
                     CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 )),
-                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_entry)),
+                TNode_WordT::new_IntPtrT(TypedCodeAssemblerVariable_IntPtrT::value(var_entry)),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Smi(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestNumberDictionaryLookup_Result__kNotFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_55deb.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_found = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(TestNumberDictionaryLookup_Result__kFound as i32).base),
         isolate,
@@ -3289,16 +3215,16 @@ pub unsafe fn TestNumberDictionaryLookup() {
         allocation_type::kYoung,
         USE_DEFAULT_MINIMUM_CAPACITY,
     );
-    rt::large!(keys, [u32; 1000]);
+    rt::local!(keys, [u32; 1000]);
     let fake_value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
         isolate,
     );
     let fake_details = PropertyDetails::Empty(property_cell_type::kNoCell);
-    let mut rand_gen = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rand_gen, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     for i in 0..kKeysCount {
-        let random_key = RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue);
+        let random_key = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
         *(keys as *mut u32).offset(i as isize) = random_key as u32;
         if HashTable_NumberDictionary_b611::FindEntry_Isolate(
             &raw mut (*dictionary.op_arrow().op_arrow()).base.base,
@@ -3335,7 +3261,7 @@ pub unsafe fn TestNumberDictionaryLookup() {
             isolate,
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object_Handl(
-            &raw mut ft,
+            ft,
             Handle_Object::new_NumberDictionary(dictionary),
             key,
             expect_found,
@@ -3345,7 +3271,7 @@ pub unsafe fn TestNumberDictionaryLookup() {
     // Now try querying random keys which do not exist in the dictionary.
     let mut i: i32 = 0;
     while i < kKeysCount {
-        let random_key = RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue);
+        let random_key = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
         let entry = HashTable_NumberDictionary_b611::FindEntry_Isolate(
             &raw mut (*dictionary.op_arrow().op_arrow()).base.base,
             isolate,
@@ -3360,7 +3286,7 @@ pub unsafe fn TestNumberDictionaryLookup() {
             isolate,
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_NumberDictionary(dictionary),
             key,
             expect_not_found,
@@ -3391,21 +3317,21 @@ pub const TestNumberDictionaryLookup_Result__kNotFound: TestNumberDictionaryLook
 pub unsafe fn TestTransitionLookup() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 4;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
         rt::temp!(t_1, TestTransitionLookup_TempAssembler);
-        TestTransitionLookup_TempAssembler::ctor(t_1.p(), CodeAssemblerTester::state(&raw mut asm_tester));
+        TestTransitionLookup_TempAssembler::ctor(t_1.p(), CodeAssemblerTester::state(asm_tester));
         TestTransitionLookup_TempAssembler::Generate(t_1.live());
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_found = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(TestTransitionLookup_Result__kFound as i32).base),
         isolate,
@@ -3418,12 +3344,12 @@ pub unsafe fn TestTransitionLookup() {
     let kKeysCount: i32 = 300;
     let root_map = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
     let mut keys: [Handle_Name; 300] = {
-        rt::large!(v_2, [Handle_Name; 300]);
+        rt::local!(v_2, [Handle_Name; 300]);
         rt::construct_array(v_2 as *mut Handle_Name, 300usize, |e_3| *e_3 = Handle_Name::new());
         *v_2
     };
-    let mut rand_gen = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rand_gen, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     let factory = Isolate::factory(isolate);
     let any = FieldType::Any_Isolate_ptr(isolate);
     for i in 0..kKeysCount {
@@ -3433,7 +3359,7 @@ pub unsafe fn TestTransitionLookup() {
         } else if i % 10 == 0 {
             name = Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld));
         } else {
-            let random_key = RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue);
+            let random_key = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
             name = Handle_Name::new_String_(CcTest::MakeName(c"p".as_ptr(), random_key));
         }
         *(&raw mut keys as *mut Handle_Name).offset(i as isize) = name;
@@ -3494,7 +3420,7 @@ pub unsafe fn TestTransitionLookup() {
                 isolate,
             );
             FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object_Handl(
-                &raw mut ft,
+                ft,
                 Handle_Object::new_TransitionArray(transitions),
                 Handle_Object::new_Name(name),
                 expect_found,
@@ -3503,7 +3429,7 @@ pub unsafe fn TestTransitionLookup() {
             positive_lookup_tested = true;
         } else {
             FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-                &raw mut ft,
+                ft,
                 Handle_Object::new_TransitionArray(transitions),
                 Handle_Object::new_Name(name),
                 expect_not_found,
@@ -3577,49 +3503,34 @@ impl TestTransitionLookup_TempAssembler {
             4,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a7feb.p() }),
         );
-        let mut passed = rt::room!(CodeAssemblerLabel);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut passed,
+            if_not_found,
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut failed,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_found,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut var_transition_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(
-            &raw mut var_transition_index,
-            &raw mut (*this).base.base_CodeAssembler,
-        );
-        let _var_transition_index = rt::guard(&raw mut var_transition_index);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(var_transition_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(var_transition_index, &raw mut (*this).base.base_CodeAssembler);
+        let _var_transition_index = rt::guard(var_transition_index);
         CodeStubAssembler::TransitionLookup(
             this as *mut CodeStubAssembler,
             name,
             transitions,
-            &raw mut if_found,
-            &raw mut var_transition_index,
-            &raw mut if_not_found,
+            if_found,
+            var_transition_index,
+            if_not_found,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_found);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_found);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -3631,7 +3542,7 @@ impl TestTransitionLookup_TempAssembler {
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_60785.p() }),
             )),
-            &raw mut failed,
+            failed,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
@@ -3641,15 +3552,15 @@ impl TestTransitionLookup_TempAssembler {
                 TNode_0ae0::new_Object(expected_arg),
                 TNode_0ae0::new_Smi(CodeStubAssembler::SmiTag(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_IntPtrT::value(&raw const var_transition_index),
+                    TypedCodeAssemblerVariable_IntPtrT::value(var_transition_index),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c6180.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_not_found);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
@@ -3661,16 +3572,16 @@ impl TestTransitionLookup_TempAssembler {
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_56caa.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut passed);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, passed);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut (*this).base.base_CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut failed);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, failed);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut (*this).base.base_CodeAssembler, false)),
@@ -3763,125 +3674,117 @@ pub unsafe fn AddProperties_Handle_Object_ptr(
 pub unsafe fn TestTryHasOwnProperty() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let object = CodeAssembler::Parameter_HeapObject(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0806a.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_70ad3.p() }),
         );
-        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(&raw mut m.base_CodeAssembler, 3);
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut if_bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_bailout,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_bailout = rt::guard(&raw mut if_bailout);
-        let map = CodeStubAssembler::LoadMap(&raw mut m, object);
-        let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut m, map);
+        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(m as *mut CodeAssembler, 3);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(if_bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_bailout, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_bailout = rt::guard(if_bailout);
+        let map = CodeStubAssembler::LoadMap(m, object);
+        let instance_type = CodeStubAssembler::LoadMapInstanceType(m, map);
         CodeStubAssembler::TryHasOwnProperty(
-            &raw mut m,
+            m,
             object,
             map,
             TNode_Int32T::new_Uint16T(instance_type),
             unique_name,
-            &raw mut if_found,
-            &raw mut if_not_found,
-            &raw mut if_bailout,
+            if_found,
+            if_not_found,
+            if_bailout,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryHasOwnProperty_Result__kFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b1883.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryHasOwnProperty_Result__kNotFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d9e40.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_bailout);
+        CodeStubAssembler::Bind(m, if_bailout);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryHasOwnProperty_Result__kBailout as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_65fb0.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let expect_found = Handle_Object::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(TestTryHasOwnProperty_Result__kFound as i32).base),
         isolate,
@@ -4160,7 +4063,7 @@ pub unsafe fn TestTryHasOwnProperty() {
                 c"JSReceiver::HasProperty(isolate, object, name).FromJust()"
             );
             FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-                &raw mut ft,
+                ft,
                 Handle_Object::new_JSObject(object),
                 Handle_Object::new_Name(name),
                 expect_found,
@@ -4207,7 +4110,7 @@ pub unsafe fn TestTryHasOwnProperty() {
                     c"!JSReceiver::HasProperty(isolate, object, name).FromJust()"
                 );
                 FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-                    &raw mut ft,
+                    ft,
                     Handle_Object::new_JSObject(object),
                     Handle_Object::new_Name(name),
                     expect_not_found,
@@ -4234,7 +4137,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSProxy(object),
         Handle_Object::new_Name(names[0]),
         expect_bailout,
@@ -4246,7 +4149,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         Handle_Object::new_Name(names[0]),
         expect_bailout,
@@ -4278,94 +4181,83 @@ pub unsafe fn TestTryGetOwnProperty() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let not_found_symbol = Factory::NewSymbol(factory, allocation_type::kOld);
     let bailout_symbol = Factory::NewSymbol(factory, allocation_type::kOld);
     {
         let object = CodeAssembler::Parameter_JSReceiver(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ce5b6.p() }),
         );
         let unique_name = CodeAssembler::Parameter_Name(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_23146.p() }),
         );
-        let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
-        let mut var_value = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_value, &raw mut m as *mut CodeAssembler);
-        let _var_value = rt::guard(&raw mut var_value);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut if_bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_bailout,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_bailout = rt::guard(&raw mut if_bailout);
-        let map = CodeStubAssembler::LoadMap(&raw mut m, TNode_HeapObject::new_JSReceiver(object));
-        let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut m, map);
+        let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
+        rt::local!(var_value, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_value, m as *mut CodeAssembler);
+        let _var_value = rt::guard(var_value);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(if_bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_bailout, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_bailout = rt::guard(if_bailout);
+        let map = CodeStubAssembler::LoadMap(m, TNode_HeapObject::new_JSReceiver(object));
+        let instance_type = CodeStubAssembler::LoadMapInstanceType(m, map);
         CodeStubAssembler::TryGetOwnProperty(
-            &raw mut m,
+            m,
             context,
             TNode_JSAny::new_JSReceiver(object),
             object,
             map,
             TNode_Int32T::new_Uint16T(instance_type),
             unique_name,
-            &raw mut if_found,
-            &raw mut var_value,
-            &raw mut if_not_found,
-            &raw mut if_bailout,
+            if_found,
+            var_value,
+            if_not_found,
+            if_bailout,
             CodeStubAssembler::kExpectingAnyReceiver,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeAssembler::UncheckedCast_Object_Object(
-                &raw mut m.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_value),
+                m as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Object::value(var_value),
             ),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Symbol(CodeAssembler::HeapConstantNoHole_Symbol(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 not_found_symbol,
             )),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_bailout);
+        CodeStubAssembler::Bind(m, if_bailout);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Symbol(CodeAssembler::HeapConstantNoHole_Symbol(
-                &raw mut m.base_CodeAssembler,
-                bailout_symbol,
-            )),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Symbol(CodeAssembler::HeapConstantNoHole_Symbol(m as *mut CodeAssembler, bailout_symbol)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let deleted_property_name = Handle_Name::new_String_(Factory::InternalizeUtf8String(
         factory,
         string_view { __data_: c"deleted".as_ptr(), __size_: 7 },
@@ -4440,11 +4332,7 @@ pub unsafe fn TestTryGetOwnProperty() {
             factory,
             string_view { __data_: c"a".as_ptr(), __size_: 1 },
         )),
-        Handle_Object::new_AccessorPair(CreateAccessorPair(
-            &raw mut ft,
-            c"() => 188;".as_ptr(),
-            c"() => 199;".as_ptr(),
-        )),
+        Handle_Object::new_AccessorPair(CreateAccessorPair(ft, c"() => 188;".as_ptr(), c"() => 199;".as_ptr())),
         Handle_Object::new_JSFunction(Factory::NewFunctionForTesting(
             factory,
             DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
@@ -4456,13 +4344,13 @@ pub unsafe fn TestTryGetOwnProperty() {
             factory,
             string_view { __data_: c"ccc".as_ptr(), __size_: 3 },
         )),
-        Handle_Object::new_AccessorPair(CreateAccessorPair(&raw mut ft, c"() => 88;".as_ptr(), std::ptr::null::<i8>())),
+        Handle_Object::new_AccessorPair(CreateAccessorPair(ft, c"() => 88;".as_ptr(), std::ptr::null::<i8>())),
         Handle_Object::new_Smi(handle_Smi(Smi::FromInt(1), isolate)),
         Handle_Object::new_String_(Factory::InternalizeUtf8String(
             factory,
             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
         )),
-        Handle_Object::new_AccessorPair(CreateAccessorPair(&raw mut ft, std::ptr::null::<i8>(), c"() => 99;".as_ptr())),
+        Handle_Object::new_AccessorPair(CreateAccessorPair(ft, std::ptr::null::<i8>(), c"() => 99;".as_ptr())),
         Handle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(factory as *mut FactoryBase_Factory, 4.2)),
         Handle_Object::new_Smi(handle_Smi(Smi::FromInt(153), isolate)),
         Handle_Object::new_JSObject(Factory::NewJSObject(
@@ -4478,8 +4366,8 @@ pub unsafe fn TestTryGetOwnProperty() {
         )),
         Handle_Object::new_Symbol(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
     ];
-    let mut rand_gen = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rand_gen, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     let mut objects = vector_Handle_JSObject::new();
     let _objects = rt::guard(&raw mut objects);
     // Fast object, no inobject properties.
@@ -4498,7 +4386,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         size_of::<[i8; 17]>(),
         &raw mut values as *mut Handle_Object,
         size_of::<[i8; 14]>(),
-        RandomNumberGenerator::NextInt(&raw mut rand_gen),
+        RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
         JS_OBJECT_TYPE,
@@ -4532,7 +4420,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         size_of::<[i8; 17]>(),
         &raw mut values as *mut Handle_Object,
         size_of::<[i8; 14]>(),
-        RandomNumberGenerator::NextInt(&raw mut rand_gen),
+        RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
         JS_OBJECT_TYPE,
@@ -4566,7 +4454,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         size_of::<[i8; 17]>(),
         &raw mut values as *mut Handle_Object,
         size_of::<[i8; 14]>(),
-        RandomNumberGenerator::NextInt(&raw mut rand_gen),
+        RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
         JS_OBJECT_TYPE,
@@ -4603,7 +4491,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         size_of::<[i8; 17]>(),
         &raw mut values as *mut Handle_Object,
         size_of::<[i8; 14]>(),
-        RandomNumberGenerator::NextInt(&raw mut rand_gen),
+        RandomNumberGenerator::NextInt(rand_gen),
     );
     JSObject::NormalizeProperties(
         isolate,
@@ -4648,7 +4536,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         size_of::<[i8; 17]>(),
         &raw mut values as *mut Handle_Object,
         size_of::<[i8; 14]>(),
-        RandomNumberGenerator::NextInt(&raw mut rand_gen),
+        RandomNumberGenerator::NextInt(rand_gen),
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
@@ -4701,7 +4589,7 @@ pub unsafe fn TestTryGetOwnProperty() {
                 .ToHandleChecked(),
             );
             let value = DirectHandle_Object::new_Object(
-                FunctionTester::Call_Handle_JSObject_Handle_Name(&raw mut ft, object, name).ToHandleChecked(),
+                FunctionTester::Call_Handle_JSObject_Handle_Name(ft, object, name).ToHandleChecked(),
             );
             rt::check!(
                 Object::SameValue(expected_value.op_deref(), value.op_deref()),
@@ -4750,7 +4638,7 @@ pub unsafe fn TestTryGetOwnProperty() {
                 );
                 rt::check!(IsUndefined(expected_value.op_deref()), V8_Fatal, c"IsUndefined(*expected_value)");
                 let value = DirectHandle_Object::new_Object(
-                    FunctionTester::Call_Handle_JSObject_Handle_Name(&raw mut ft, object, name).ToHandleChecked(),
+                    FunctionTester::Call_Handle_JSObject_Handle_Name(ft, object, name).ToHandleChecked(),
                 );
                 let _cmp = CmpEQImpl_79a0(not_found_symbol.op_deref(), value.op_deref());
                 rt::check!(_cmp, V8_Fatal, c"*not_found_symbol == *value");
@@ -4776,7 +4664,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
     let value = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_JSProxy_Handle_Name(&raw mut ft, object, names[0]).ToHandleChecked(),
+        FunctionTester::Call_Handle_JSProxy_Handle_Name(ft, object, names[0]).ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_79a0(bailout_symbol.op_deref(), value.op_deref());
     rt::check!(_cmp, V8_Fatal, c"*bailout_symbol == *value");
@@ -4788,7 +4676,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
     // Global proxies are not supported yet.
     let value = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_JSObject_Handle_Name(&raw mut ft, object, names[0]).ToHandleChecked(),
+        FunctionTester::Call_Handle_JSObject_Handle_Name(ft, object, names[0]).ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_79a0(bailout_symbol.op_deref(), value.op_deref());
     rt::check!(_cmp, V8_Fatal, c"*bailout_symbol == *value");
@@ -4823,152 +4711,140 @@ pub unsafe fn AddElement(
 pub unsafe fn TestTryLookupElement() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let object = CodeAssembler::Parameter_HeapObject(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8a4f1.p() }),
         );
         let index = CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cea29.p() }),
             ),
         );
-        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(&raw mut m.base_CodeAssembler, 3);
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut if_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_found, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_found = rt::guard(&raw mut if_found);
-        let mut if_not_found = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_not_found,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_not_found = rt::guard(&raw mut if_not_found);
-        let mut if_bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_bailout,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_bailout = rt::guard(&raw mut if_bailout);
-        let mut if_absent = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_absent,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_absent = rt::guard(&raw mut if_absent);
-        let map = CodeStubAssembler::LoadMap(&raw mut m, object);
-        let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut m, map);
+        let expected_result = CodeAssembler::UncheckedParameter_MaybeObject(m as *mut CodeAssembler, 3);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(if_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_found = rt::guard(if_found);
+        rt::local!(if_not_found, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_not_found, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_not_found = rt::guard(if_not_found);
+        rt::local!(if_bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_bailout, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_bailout = rt::guard(if_bailout);
+        rt::local!(if_absent, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_absent, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_absent = rt::guard(if_absent);
+        let map = CodeStubAssembler::LoadMap(m, object);
+        let instance_type = CodeStubAssembler::LoadMapInstanceType(m, map);
         CodeStubAssembler::TryLookupElement(
-            &raw mut m,
+            m,
             object,
             map,
             TNode_Int32T::new_Uint16T(instance_type),
             index,
-            &raw mut if_found,
-            &raw mut if_absent,
-            &raw mut if_not_found,
-            &raw mut if_bailout,
+            if_found,
+            if_absent,
+            if_not_found,
+            if_bailout,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_found);
+        CodeStubAssembler::Bind(m, if_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryLookupElement_Result__kFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1ac70.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_absent);
+        CodeStubAssembler::Bind(m, if_absent);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(kAbsent as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_44574.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_found);
+        CodeStubAssembler::Bind(m, if_not_found);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryLookupElement_Result__kNotFound as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_28c60.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_bailout);
+        CodeStubAssembler::Bind(m, if_bailout);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_MaybeObject(expected_result),
                 TNode_0ae0::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     Smi::FromInt(TestTryLookupElement_Result__kBailout as i32),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_30cb5.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut passed);
+        CodeStubAssembler::Bind(m, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut failed);
+        CodeStubAssembler::Bind(m, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let factory = Isolate::factory(isolate);
     let smi0 =
         Handle_Object::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base), isolate);
@@ -5018,7 +4894,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi0,
         expect_found,
@@ -5029,7 +4905,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi1,
         expect_found,
@@ -5040,7 +4916,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi7,
         expect_not_found,
@@ -5051,7 +4927,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi13,
         expect_not_found,
@@ -5062,7 +4938,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi42,
         expect_not_found,
@@ -5081,7 +4957,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi0,
         expect_found,
@@ -5092,7 +4968,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi1,
         expect_not_found,
@@ -5103,7 +4979,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi7,
         expect_not_found,
@@ -5114,7 +4990,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi13,
         expect_found,
@@ -5125,7 +5001,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi42,
         expect_not_found,
@@ -5144,7 +5020,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi0,
         expect_found,
@@ -5155,7 +5031,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi1,
         expect_found,
@@ -5166,7 +5042,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi7,
         expect_not_found,
@@ -5177,7 +5053,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi13,
         expect_not_found,
@@ -5188,7 +5064,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi42,
         expect_not_found,
@@ -5207,7 +5083,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi0,
         expect_found,
@@ -5218,7 +5094,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi1,
         expect_not_found,
@@ -5229,7 +5105,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi7,
         expect_not_found,
@@ -5240,7 +5116,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi13,
         expect_found,
@@ -5251,7 +5127,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSArray(object),
         smi42,
         expect_not_found,
@@ -5286,7 +5162,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSTypedArray(object),
         smi0,
         expect_found,
@@ -5301,30 +5177,30 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSTypedArray(object),
         smi1,
         expect_found,
     );
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(-10), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5332,23 +5208,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5356,23 +5232,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5386,23 +5262,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(0), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5410,23 +5286,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5434,23 +5310,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(-10), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5458,23 +5334,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5482,23 +5358,23 @@ pub unsafe fn TestTryLookupElement() {
     }
     {
         let smi = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), isolate);
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Smi_Handle(&raw mut key, isolate, smi);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_Smi_Handle(key, isolate, smi);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSTypedArray(object),
-            key,
+            *key,
             LookupIterator::DEFAULT,
         );
         rt::check!(
-            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(&raw mut it)),
+            !Maybe_bool::FromJust(&mut JSReceiver::HasProperty(it)),
             V8_Fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSTypedArray(object),
             Handle_Object::new_Smi(smi),
             expect_absent,
@@ -5532,7 +5408,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi0,
         expect_found,
@@ -5543,7 +5419,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi1,
         expect_found,
@@ -5554,7 +5430,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi7,
         expect_not_found,
@@ -5565,7 +5441,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi13,
         expect_found,
@@ -5576,7 +5452,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi42,
         expect_not_found,
@@ -5610,7 +5486,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi0,
         expect_found,
@@ -5621,7 +5497,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi1,
         expect_found,
@@ -5632,7 +5508,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi7,
         expect_not_found,
@@ -5643,7 +5519,7 @@ pub unsafe fn TestTryLookupElement() {
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi13,
         expect_found,
@@ -5654,7 +5530,7 @@ pub unsafe fn TestTryLookupElement() {
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi42,
         expect_not_found,
@@ -5683,7 +5559,7 @@ pub unsafe fn TestTryLookupElement() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSProxy(object),
         smi0,
         expect_bailout,
@@ -5695,7 +5571,7 @@ pub unsafe fn TestTryLookupElement() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_OBJECT_TYPE == object->map()->instance_type()");
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi0,
         expect_bailout,
@@ -5707,7 +5583,7 @@ pub unsafe fn TestTryLookupElement() {
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
     FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-        &raw mut ft,
+        ft,
         Handle_Object::new_JSObject(object),
         smi0,
         expect_bailout,
@@ -5740,63 +5616,63 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     {
         let map = CodeAssembler::Parameter_Map(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2fb9d.p() }),
         );
         let properties = CodeAssembler::Parameter_HeapObject(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_29480.p() }),
         );
         let elements = CodeAssembler::Parameter_FixedArray(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             3,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_67a0f.p() }),
         );
         let result = CodeStubAssembler::AllocateJSObjectFromMap(
-            &raw mut m,
+            m,
             map,
             optional_TNode_HeapObject::new_TNode_HeapObject_ref_0(properties),
             optional_TNode_FixedArray::new_TNode_FixedArray_ref_0(elements),
             Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kNoSlackTracking,
         );
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut done, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _done = rt::guard(&raw mut done);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
         CodeAssembler::GotoIfNot(
-            &raw mut m.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSArrayMap(&raw mut m, map)),
-            &raw mut done,
+            m as *mut CodeAssembler,
+            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSArrayMap(m, map)),
+            done,
             goto_hint::kNone,
         );
         // JS array verification requires the length field to be set.
         CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
-            &raw mut m,
+            m,
             TNode_HeapObject::new_JSObject(result),
             offset_of!(JSArray, length_) as i32,
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0),
+            CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0),
         );
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut done);
-        CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_JSObject(result));
+        CodeAssembler::Goto(m as *mut CodeAssembler, done);
+        CodeStubAssembler::Bind(m, done);
+        CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_JSObject(result));
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut maps: [Handle_Map; 2] = [
         handle_Map(JSFunction::initial_map(Isolate::object_function(isolate).op_arrow().op_arrow()), isolate),
         handle_Map(JSFunction::initial_map(Isolate::array_function(isolate).op_arrow().op_arrow()), isolate),
@@ -5809,8 +5685,7 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
     while i < size_of::<[i8; 2]>() {
         let map = *(&raw mut maps as *mut Handle_Map).add(i);
         let result = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
-            FunctionTester::Call_Handle_Map_7240(&raw mut ft, map, empty_fixed_array, empty_fixed_array)
-                .ToHandleChecked(),
+            FunctionTester::Call_Handle_Map_7240(ft, map, empty_fixed_array, empty_fixed_array).ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
         ));
         let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(
@@ -5848,7 +5723,7 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
     ));
     let result = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
         FunctionTester::Call_Handle_Map_1b6e(
-            &raw mut ft,
+            ft,
             handle_Map(HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base), isolate),
             properties,
             handle_FixedArrayBase(JSObject::elements(object.op_arrow().op_arrow().op_arrow()), isolate),
@@ -5893,24 +5768,24 @@ pub unsafe fn TestAllocationFoldingCSA() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
     let kNumArrays: u32 = 7;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let length = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1638e.p() }),
         ),
     );
     let result = CodeAssembler::UncheckedCast_FixedArray_FixedArrayBase(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeStubAssembler::AllocateFixedArray_IntPtrT(
-            &raw mut m,
+            m,
             PACKED_ELEMENTS,
             length,
             Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
@@ -5921,12 +5796,12 @@ pub unsafe fn TestAllocationFoldingCSA() {
     while i <= kNumArrays {
         let array_length = i.wrapping_mul(kTaggedSize as u32) as i32;
         let array = CodeStubAssembler::AllocateByteArray(
-            &raw mut m,
-            CodeAssembler::UintPtrConstant(&raw mut m.base_CodeAssembler, array_length as usize),
+            m,
+            CodeAssembler::UintPtrConstant(m as *mut CodeAssembler, array_length as usize),
             Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
-            &raw mut m,
+            m,
             result,
             i.wrapping_sub(1) as i32,
             TNode_Object::new_ByteArray(array),
@@ -5935,17 +5810,17 @@ pub unsafe fn TestAllocationFoldingCSA() {
         );
         i = i.wrapping_add(1);
     }
-    CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_FixedArray(result));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_FixedArray(result));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let fixed_array_length = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromUInt(kNumArrays), isolate);
     let result = DirectHandle_FixedArray::new_FixedArray(Cast_FixedArray_Object_Handle(
-        FunctionTester::Call_Handle_Smi(&raw mut ft, fixed_array_length).ToHandleChecked(),
+        FunctionTester::Call_Handle_Smi(ft, fixed_array_length).ToHandleChecked(),
         SourceLocation::CurrentIfDebug(),
     ));
     let _cmp = CmpEQImpl_u32_u32(
@@ -6028,30 +5903,30 @@ pub unsafe fn TestDictionaryAllocation_NameDictionary(
 ) {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let capacity = CodeAssembler::Parameter_Smi(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_467ea.p() }),
     );
-    let result = __Cr_function_fn_f97b0::call(csa_alloc, &raw mut m, CodeStubAssembler::SmiUntag(&raw mut m, capacity));
-    CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_NameDictionary(result));
-    let mut ft = rt::room!(FunctionTester);
+    let result = __Cr_function_fn_f97b0::call(csa_alloc, m, CodeStubAssembler::SmiUntag(m, capacity));
+    CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_NameDictionary(result));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: i32 = 0;
     while i < max_capacity {
         let result = DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
         ));
         let dict = DirectHandle_NameDictionary::new_NameDictionary(__Cr_function_fn_01326::call(alloc_, isolate, i));
@@ -6085,30 +5960,30 @@ pub unsafe fn TestDictionaryAllocation_OrderedHashMap(
 ) {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let capacity = CodeAssembler::Parameter_Smi(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ee50e.p() }),
     );
-    let result = __Cr_function_fn_54b69::call(csa_alloc, &raw mut m, CodeStubAssembler::SmiUntag(&raw mut m, capacity));
-    CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_OrderedHashMap(result));
-    let mut ft = rt::room!(FunctionTester);
+    let result = __Cr_function_fn_54b69::call(csa_alloc, m, CodeStubAssembler::SmiUntag(m, capacity));
+    CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_OrderedHashMap(result));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: i32 = 0;
     while i < max_capacity {
         let result = DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
         ));
         let dict = DirectHandle_OrderedHashMap::new_OrderedHashMap(__Cr_function_fn_42d1d::call(alloc_, isolate, i));
@@ -6139,30 +6014,30 @@ pub unsafe fn TestDictionaryAllocation_OrderedHashSet(
 ) {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let capacity = CodeAssembler::Parameter_Smi(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4a8a0.p() }),
     );
-    let result = __Cr_function_fn_9cf59::call(csa_alloc, &raw mut m, CodeStubAssembler::SmiUntag(&raw mut m, capacity));
-    CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_OrderedHashSet(result));
-    let mut ft = rt::room!(FunctionTester);
+    let result = __Cr_function_fn_9cf59::call(csa_alloc, m, CodeStubAssembler::SmiUntag(m, capacity));
+    CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_OrderedHashSet(result));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: i32 = 0;
     while i < max_capacity {
         let result = DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
         ));
         let dict = DirectHandle_OrderedHashSet::new_OrderedHashSet(__Cr_function_fn_66bd4::call(alloc_, isolate, i));
@@ -6193,30 +6068,30 @@ pub unsafe fn TestDictionaryAllocation_OrderedNameDictionary(
 ) {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let capacity = CodeAssembler::Parameter_Smi(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f6d35.p() }),
     );
-    let result = __Cr_function_fn_f4560::call(csa_alloc, &raw mut m, CodeStubAssembler::SmiUntag(&raw mut m, capacity));
-    CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, TNode_Object::new_OrderedNameDictionary(result));
-    let mut ft = rt::room!(FunctionTester);
+    let result = __Cr_function_fn_f4560::call(csa_alloc, m, CodeStubAssembler::SmiUntag(m, capacity));
+    CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode_Object::new_OrderedNameDictionary(result));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: i32 = 0;
     while i < max_capacity {
         let result = DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
-            FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
+            FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(i), isolate)).ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
         ));
         let dict = DirectHandle_OrderedNameDictionary::new_OrderedNameDictionary(__Cr_function_fn_9d78a::call(
@@ -6246,8 +6121,8 @@ pub unsafe fn TestAllocateNameDictionary() {
     let csa_alloc = TestAllocateNameDictionary_Lambda_2159 { _empty: 0 };
     let alloc_ = TestAllocateNameDictionary_Lambda_2162 { _empty: 0 };
     {
-        rt::large_temp!(t_1, __Cr_function_fn_f97b0);
-        rt::large_temp!(t_2, __Cr_function_fn_01326);
+        rt::temp!(t_1, __Cr_function_fn_f97b0);
+        rt::temp!(t_2, __Cr_function_fn_01326);
         __Cr_function_fn_f97b0::ctor_Lambda_void(t_1.p(), csa_alloc);
         TestDictionaryAllocation_NameDictionary(
             t_1.live(),
@@ -6310,8 +6185,8 @@ pub unsafe fn TestAllocateOrderedNameDictionary() {
     let csa_alloc = TestAllocateOrderedNameDictionary_Lambda_2169 { _empty: 0 };
     let alloc_ = TestAllocateOrderedNameDictionary_Lambda_2172 { _empty: 0 };
     {
-        rt::large_temp!(t_1, __Cr_function_fn_f4560);
-        rt::large_temp!(t_2, __Cr_function_fn_9d78a);
+        rt::temp!(t_1, __Cr_function_fn_f4560);
+        rt::temp!(t_2, __Cr_function_fn_9d78a);
         __Cr_function_fn_f4560::ctor_Lambda_void(t_1.p(), csa_alloc);
         TestDictionaryAllocation_OrderedNameDictionary(
             t_1.live(),
@@ -6375,8 +6250,8 @@ pub unsafe fn TestAllocateOrderedHashSet() {
     let csa_alloc = TestAllocateOrderedHashSet_Lambda_2180 { _empty: 0 };
     let alloc_ = TestAllocateOrderedHashSet_Lambda_2183 { _empty: 0 };
     {
-        rt::large_temp!(t_1, __Cr_function_fn_9cf59);
-        rt::large_temp!(t_2, __Cr_function_fn_66bd4);
+        rt::temp!(t_1, __Cr_function_fn_9cf59);
+        rt::temp!(t_2, __Cr_function_fn_66bd4);
         __Cr_function_fn_9cf59::ctor_Lambda_void(t_1.p(), csa_alloc);
         TestDictionaryAllocation_OrderedHashSet(
             t_1.live(),
@@ -6441,8 +6316,8 @@ pub unsafe fn TestAllocateOrderedHashMap() {
     let csa_alloc = TestAllocateOrderedHashMap_Lambda_2192 { _empty: 0 };
     let alloc_ = TestAllocateOrderedHashMap_Lambda_2195 { _empty: 0 };
     {
-        rt::large_temp!(t_1, __Cr_function_fn_54b69);
-        rt::large_temp!(t_2, __Cr_function_fn_42d1d);
+        rt::temp!(t_1, __Cr_function_fn_54b69);
+        rt::temp!(t_2, __Cr_function_fn_42d1d);
         __Cr_function_fn_54b69::ctor_Lambda_void(t_1.p(), csa_alloc);
         TestDictionaryAllocation_OrderedHashMap(
             t_1.live(),
@@ -6505,31 +6380,31 @@ impl TestAllocateOrderedHashMap_Lambda_2195 {
 pub unsafe fn TestPopAndReturnFromJSBuiltinWithStackParameters() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumStackParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumStackParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumStackParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         CodeAssembler::PopAndReturn(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeStubAssembler::SmiUntag(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_14407.p() }),
                 ),
             )
             .to_Node_ptr(),
-            CodeAssembler::SmiConstant_Tagged_Smi(&raw mut m.base_CodeAssembler, Smi::FromInt(1234)).to_Node_ptr(),
+            CodeAssembler::SmiConstant_Tagged_Smi(m as *mut CodeAssembler, Smi::FromInt(1234)).to_Node_ptr(),
         );
     }
     // Attempt to generate code must trigger CHECK failure in RawMachineAssebler.
     // PopAndReturn is not allowed in builtins with JS linkage and declared stack
     // parameters.
-    CodeAssemblerTester::GenerateCode(&raw mut asm_tester);
+    CodeAssemblerTester::GenerateCode(asm_tester);
 }
 
 pub static register_test_PopAndReturnFromJSBuiltinWithStackParameters: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6556,36 +6431,36 @@ pub unsafe fn TestPopAndReturnFromTFCBuiltinWithStackParameters() {
     let descriptor = FlattenIntoArrayWithMapFnDescriptor::new();
     let _cmp = CmpLTImpl_i32_i32(0, StaticCallInterfaceDescriptor_a8c4::GetStackParameterCount());
     rt::check!(_cmp, V8_Fatal, c"0 < Descriptor::GetStackParameterCount()");
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &FlattenIntoArrayWithMapFnDescriptor::new().base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         CodeAssembler::PopAndReturn(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeStubAssembler::SmiUntag(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Smi(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     0,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a854c.p() }),
                 ),
             )
             .to_Node_ptr(),
-            CodeAssembler::SmiConstant_Tagged_Smi(&raw mut m.base_CodeAssembler, Smi::FromInt(1234)).to_Node_ptr(),
+            CodeAssembler::SmiConstant_Tagged_Smi(m as *mut CodeAssembler, Smi::FromInt(1234)).to_Node_ptr(),
         );
     }
     // Attempt to generate code must trigger CHECK failure in RawMachineAssebler.
     // PopAndReturn is not allowed in builtins with JS linkage and declared stack
     // parameters.
-    CodeAssemblerTester::GenerateCode(&raw mut asm_tester);
+    CodeAssemblerTester::GenerateCode(asm_tester);
 }
 
 pub static register_test_PopAndReturnFromTFCBuiltinWithStackParameters: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6652,26 +6527,26 @@ pub unsafe fn CallFunctionWithStackPointerChecks_Handle_Smi_490e(
     mut args_8: Handle_Smi,
 ) {
     // Setup CSA for creating TFJ-style builtin.
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &JSTrampolineDescriptor::new().base.base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let mut context = CodeAssembler::Parameter_Context(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             JSTrampolineDescriptor::kContext as i32,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4bff5.p() }),
         );
         // GetStackPointer is available only when V8_CC_GNU is defined.
         let get_stack_ptr = CodeAssembler::ExternalConstant(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             ExternalReference::Create_usize(
                 rt::fn_address(GetStackPointer as unsafe fn() -> usize),
                 ExternalReference::BUILTIN_CALL,
@@ -6682,9 +6557,9 @@ pub unsafe fn CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         // This is a good-enough approximation for the stack pointer.
         let type_intptr = MachineType::IntPtr();
         let stack_pointer0 = CodeAssembler::UncheckedCast_WordT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeAssembler::CallCFunction(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 get_stack_ptr.to_Node_ptr(),
                 optional_MachineType::new_MachineType_ref_0(type_intptr),
             ),
@@ -6694,16 +6569,16 @@ pub unsafe fn CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         // loop in order to exaggerate the effect of potentially broken stack
         // pointer so that the GetStackPointer function will be able to notice it.
         {
-            rt::large_temp!(t_1, __Cr_function_fn_dc6de);
+            rt::temp!(t_1, __Cr_function_fn_dc6de);
             CodeStubAssembler::BuildFastLoop_IntPtrT(
-                &raw mut m,
-                CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 0),
-                CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 153),
+                m,
+                CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 0),
+                CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 153),
                 {
                     __Cr_function_fn_dc6de::__Cr_ctor_Lambda_void_Lambda_647_81114(
                         t_1.p(),
                         CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda {
-                            m: &raw mut m,
+                            m,
                             context: &raw mut context,
                             target: &raw mut target,
                             receiver: &raw mut receiver,
@@ -6722,32 +6597,32 @@ pub unsafe fn CallFunctionWithStackPointerChecks_Handle_Smi_490e(
             );
         }
         let stack_pointer1 = CodeAssembler::UncheckedCast_WordT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeAssembler::CallCFunction(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 get_stack_ptr.to_Node_ptr(),
                 optional_MachineType::new_MachineType_ref_0(type_intptr),
             ),
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
-            CodeAssembler::WordEqual(&raw mut m.base_CodeAssembler, stack_pointer0, stack_pointer1),
+            m,
+            CodeAssembler::WordEqual(m as *mut CodeAssembler, stack_pointer0, stack_pointer1),
         );
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 42)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 42)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         1,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new();
     for _ in 0..100i32 {
-        result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+        result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
         let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(Smi::FromInt(42), result.op_deref());
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == *result");
     }
@@ -6795,46 +6670,46 @@ impl CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda {
 pub unsafe fn TestPopAndReturnConstant() {
     let isolate = CcTest::InitIsolateOnce();
     // Setup CSA for creating TFJ-style builtin.
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &JSTrampolineDescriptor::new().base.base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     let kFormalParams: i32 = 0;
     let kActualParams: i32 = 4 + kJSArgcReceiverSlots;
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let argc = CodeAssembler::UncheckedParameter_Int32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             JSTrampolineDescriptor::kActualArgumentsCount as i32,
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeAssembler::Word32Equal_TNode_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Word32T::new_Int32T(argc),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, kActualParams)),
+                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, kActualParams)),
             ),
         );
         let pop_count = kActualParams;
         CodeAssembler::PopAndReturn(
-            &raw mut m.base_CodeAssembler,
-            CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, pop_count as isize).to_Node_ptr(),
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1234).to_Node_ptr(),
+            m as *mut CodeAssembler,
+            CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, pop_count as isize).to_Node_ptr(),
+            CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1234).to_Node_ptr(),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kFormalParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
     let receiver = Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -6844,7 +6719,7 @@ pub unsafe fn TestPopAndReturnConstant() {
     CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         isolate,
         Handle_Object::new_Smi(expected_result),
-        Handle_JSAny::new_JSFunction(ft.function),
+        Handle_JSAny::new_JSFunction((*ft).function),
         receiver,
         Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate),
         Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate),
@@ -6872,46 +6747,46 @@ pub unsafe fn start_register_test_PopAndReturnConstant() {
 pub unsafe fn TestPopAndReturnVariable() {
     let isolate = CcTest::InitIsolateOnce();
     // Setup CSA for creating TFJ-style builtin.
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &JSTrampolineDescriptor::new().base.base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     let kFormalParams: i32 = 0;
     let kActualParams: i32 = 4 + kJSArgcReceiverSlots;
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let argc = CodeAssembler::UncheckedParameter_Int32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             JSTrampolineDescriptor::kActualArgumentsCount as i32,
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeAssembler::Word32Equal_TNode_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Word32T::new_Int32T(argc),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, kActualParams)),
+                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, kActualParams)),
             ),
         );
         let pop_count = kActualParams;
         CodeAssembler::PopAndReturn(
-            &raw mut m.base_CodeAssembler,
-            CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, pop_count as isize).to_Node_ptr(),
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1234).to_Node_ptr(),
+            m as *mut CodeAssembler,
+            CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, pop_count as isize).to_Node_ptr(),
+            CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1234).to_Node_ptr(),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kFormalParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
     let receiver = Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -6921,7 +6796,7 @@ pub unsafe fn TestPopAndReturnVariable() {
     CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         isolate,
         Handle_Object::new_Smi(expected_result),
-        Handle_JSAny::new_JSFunction(ft.function),
+        Handle_JSAny::new_JSFunction((*ft).function),
         receiver,
         Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate),
         Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate),
@@ -6949,34 +6824,34 @@ pub unsafe fn start_register_test_PopAndReturnVariable() {
 pub unsafe fn TestOneToTwoByteStringCopy() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(StringBuiltinsAssembler);
-    StringBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, StringBuiltinsAssembler);
+    StringBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     StringBuiltinsAssembler::CopyStringCharacters_String_(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_84d1e.p() }),
         ),
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8be56.p() }),
         ),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 5),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 5),
         String_::ONE_BYTE_ENCODING,
         String_::TWO_BYTE_ENCODING,
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             Smi::FromInt(0),
         )),
     );
@@ -6991,14 +6866,14 @@ pub unsafe fn TestOneToTwoByteStringCopy() {
         allocation_type::kYoung,
     )
     .ToHandleChecked();
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call_Handle_String__Handle_String_(&raw mut ft, string1, string2);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call_Handle_String__Handle_String_(ft, string1, string2);
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = CmpEQImpl_u8_u16(
         *SeqOneByteString::GetChars(
@@ -7106,34 +6981,34 @@ pub unsafe fn start_register_test_OneToTwoByteStringCopy() {
 pub unsafe fn TestOneToOneByteStringCopy() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(StringBuiltinsAssembler);
-    StringBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, StringBuiltinsAssembler);
+    StringBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     StringBuiltinsAssembler::CopyStringCharacters_String_(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_493b5.p() }),
         ),
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_22abf.p() }),
         ),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 5),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 5),
         String_::ONE_BYTE_ENCODING,
         String_::ONE_BYTE_ENCODING,
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             Smi::FromInt(0),
         )),
     );
@@ -7148,14 +7023,14 @@ pub unsafe fn TestOneToOneByteStringCopy() {
         allocation_type::kYoung,
     )
     .ToHandleChecked();
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call_Handle_String__Handle_String_(&raw mut ft, string1, string2);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call_Handle_String__Handle_String_(ft, string1, string2);
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = CmpEQImpl_u8_u8(
         *SeqOneByteString::GetChars(
@@ -7263,34 +7138,34 @@ pub unsafe fn start_register_test_OneToOneByteStringCopy() {
 pub unsafe fn TestOneToOneByteStringCopyNonZeroStart() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(StringBuiltinsAssembler);
-    StringBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, StringBuiltinsAssembler);
+    StringBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     StringBuiltinsAssembler::CopyStringCharacters_String_(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6add1.p() }),
         ),
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_412b7.p() }),
         ),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 3),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 2),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 3),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 2),
         String_::ONE_BYTE_ENCODING,
         String_::ONE_BYTE_ENCODING,
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             Smi::FromInt(0),
         )),
     );
@@ -7305,14 +7180,14 @@ pub unsafe fn TestOneToOneByteStringCopyNonZeroStart() {
         allocation_type::kYoung,
     )
     .ToHandleChecked();
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call_Handle_String__Handle_String_(&raw mut ft, string1, string2);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call_Handle_String__Handle_String_(ft, string1, string2);
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = CmpEQImpl_u8_u8(
         *SeqOneByteString::GetChars(
@@ -7396,34 +7271,34 @@ pub unsafe fn start_register_test_OneToOneByteStringCopyNonZeroStart() {
 pub unsafe fn TestTwoToTwoByteStringCopy() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(StringBuiltinsAssembler);
-    StringBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, StringBuiltinsAssembler);
+    StringBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     StringBuiltinsAssembler::CopyStringCharacters_String_(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1f5d4.p() }),
         ),
         CodeAssembler::Parameter_String_(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0146f.p() }),
         ),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 0),
-        CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 5),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 0),
+        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 5),
         String_::TWO_BYTE_ENCODING,
         String_::TWO_BYTE_ENCODING,
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Smi(CodeAssembler::SmiConstant_Tagged_Smi(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             Smi::FromInt(0),
         )),
     );
@@ -7441,14 +7316,14 @@ pub unsafe fn TestTwoToTwoByteStringCopy() {
         allocation_type::kYoung,
     )
     .ToHandleChecked();
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call_Handle_String__Handle_String_(&raw mut ft, string1, string2);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call_Handle_String__Handle_String_(ft, string1, string2);
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = CmpEQImpl_u16_u16(
         *SeqTwoByteString::GetChars(
@@ -7556,64 +7431,64 @@ pub unsafe fn start_register_test_TwoToTwoByteStringCopy() {
 pub unsafe fn TestArguments() {
     let isolate = CcTest::InitIsolateOnce();
     // Setup CSA for creating TFJ-style builtin.
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &JSTrampolineDescriptor::new().base.base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let argc = CodeAssembler::UncheckedParameter_Int32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             JSTrampolineDescriptor::kActualArgumentsCount as i32,
         );
-        let mut arguments = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor(&raw mut arguments, &raw mut m, argc);
+        rt::local!(arguments, CodeStubArguments);
+        CodeStubArguments::ctor(arguments, m, argc);
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeStubAssembler::TaggedEqual(
-                &raw mut m,
-                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(&raw const arguments, 0)),
-                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 12)),
+                m,
+                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(arguments, 0)),
+                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 12)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8f367.p() }),
             ),
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeStubAssembler::TaggedEqual(
-                &raw mut m,
-                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(&raw const arguments, 1)),
-                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 13)),
+                m,
+                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(arguments, 1)),
+                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 13)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_837e0.p() }),
             ),
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeStubAssembler::TaggedEqual(
-                &raw mut m,
-                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(&raw const arguments, 2)),
-                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 14)),
+                m,
+                TNode_0ae0::new_JSAny(CodeStubArguments::AtIndex(arguments, 2)),
+                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 14)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e848a.p() }),
             ),
         );
-        CodeStubArguments::PopAndReturn(&raw mut arguments, CodeStubArguments::GetReceiver(&raw const arguments));
+        CodeStubArguments::PopAndReturn(arguments, CodeStubArguments::GetReceiver(arguments));
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new();
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_Handle_Smi_Handle_Smi(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7624,7 +7499,7 @@ pub unsafe fn TestArguments() {
     rt::check!(_cmp, V8_Fatal, c"*isolate->global_proxy() == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_9e0b(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7636,7 +7511,7 @@ pub unsafe fn TestArguments() {
     rt::check!(_cmp, V8_Fatal, c"*isolate->global_proxy() == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_87ec(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7671,69 +7546,63 @@ pub unsafe fn start_register_test_Arguments() {
 pub unsafe fn TestArgumentsForEach() {
     let isolate = CcTest::InitIsolateOnce();
     // Setup CSA for creating TFJ-style builtin.
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
+    rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallInterfaceDescriptor_ref(
-        &raw mut asm_tester,
+        asm_tester,
         isolate,
         &JSTrampolineDescriptor::new().base.base.base,
         c"test".as_ptr(),
     );
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let argc = CodeAssembler::UncheckedParameter_Int32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             JSTrampolineDescriptor::kActualArgumentsCount as i32,
         );
-        let mut arguments = rt::room!(CodeStubArguments);
-        CodeStubArguments::ctor(&raw mut arguments, &raw mut m, argc);
-        let mut sum = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut sum, &raw mut m as *mut CodeAssembler);
-        let _sum = rt::guard(&raw mut sum);
+        rt::local!(arguments, CodeStubArguments);
+        CodeStubArguments::ctor(arguments, m, argc);
+        rt::local!(sum, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(sum, m as *mut CodeAssembler);
+        let _sum = rt::guard(sum);
         let list = ZoneVector_CodeAssemblerVariable_ptr::new_initializer_list_CodeAssemblerVariable_ptr(
             initializer_list_CodeAssemblerVariable_ptr {
-                __begin_: &[&raw mut sum as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
+                __begin_: &[sum as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
                 __size_: 1,
             },
-            CodeAssembler::zone(&raw const m.base_CodeAssembler),
+            CodeAssembler::zone(m as *const CodeAssembler),
         );
-        TypedCodeAssemblerVariable_Smi::op_assign(
-            &raw mut sum,
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0),
-        );
+        TypedCodeAssemblerVariable_Smi::op_assign(sum, CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0));
         {
-            rt::large_temp!(t_1, __Cr_function_fn_12ddf);
+            rt::temp!(t_1, __Cr_function_fn_12ddf);
             __Cr_function_fn_12ddf::__Cr_ctor_Lambda_void_Lambda_647_4fcd0(
                 t_1.p(),
-                TestArgumentsForEach_Lambda { sum: &raw mut sum, m: &raw mut m },
+                TestArgumentsForEach_Lambda { sum, m },
             );
             CodeStubArguments::ForEach_ZoneVector_CodeAssemblerVariable_ptr_ref(
-                &raw const arguments,
+                arguments,
                 &raw const list,
                 t_1.live(),
                 TNode_IntPtrT::new(),
                 TNode_IntPtrT::new(),
             );
         }
-        CodeStubArguments::PopAndReturn(
-            &raw mut arguments,
-            TNode_JSAny::new_Smi(TypedCodeAssemblerVariable_Smi::value(&raw const sum)),
-        );
+        CodeStubArguments::PopAndReturn(arguments, TNode_JSAny::new_Smi(TypedCodeAssemblerVariable_Smi::value(sum)));
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new();
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_Handle_Smi_Handle_Smi(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7744,7 +7613,7 @@ pub unsafe fn TestArgumentsForEach() {
     rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(12 + 13 + 14) == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_9e0b(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7756,7 +7625,7 @@ pub unsafe fn TestArgumentsForEach() {
     rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(12 + 13 + 14 + 15) == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_87ec(
-            &raw mut ft,
+            ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(13), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(14), isolate),
@@ -7819,50 +7688,46 @@ impl TestArgumentsForEach_Lambda {
 pub unsafe fn TestIsDebugActive() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let mut if_active = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(&raw mut if_active, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-    let _if_active = rt::guard(&raw mut if_active);
-    let mut if_not_active = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(
-        &raw mut if_not_active,
-        &raw mut m as *mut CodeAssembler,
-        CodeAssemblerLabel::kNonDeferred,
-    );
-    let _if_not_active = rt::guard(&raw mut if_not_active);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    rt::local!(if_active, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(if_active, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _if_active = rt::guard(if_active);
+    rt::local!(if_not_active, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(if_not_active, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _if_not_active = rt::guard(if_not_active);
     CodeAssembler::Branch_TNode_IntegralT(
-        &raw mut m.base_CodeAssembler,
-        TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDebugActive(&raw mut m)),
-        &raw mut if_active,
-        &raw mut if_not_active,
+        m as *mut CodeAssembler,
+        TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDebugActive(m)),
+        if_active,
+        if_not_active,
         branch_hint::kNone,
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut if_active);
+    CodeStubAssembler::Bind(m, if_active);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(m)),
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut if_not_active);
+    CodeStubAssembler::Bind(m, if_not_active);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     rt::check!(!Debug::is_active(Isolate::debug(isolate)), V8_Fatal, c"!isolate->debug()->is_active()");
     let mut result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -7872,7 +7737,7 @@ pub unsafe fn TestIsDebugActive() {
     let debug_is_active = ExternalReference::address(&ExternalReference::debug_is_active_address(isolate)) as *mut bool;
     // Cheat to enable debug (TODO: do this properly).
     *debug_is_active = true;
-    result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+    result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
     let _cmp = CmpEQImpl_66f6(ReadOnlyRoots::new_Isolate_ptr(isolate).true_value(), result.op_deref());
     rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     // Reset debug mode.
@@ -7932,38 +7797,38 @@ pub unsafe fn start_register_test_ShortBuiltinCallsThreshold() {
 pub unsafe fn TestCallBuiltin() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let receiver = CodeAssembler::Parameter_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_41452.p() }),
     );
     let name = CodeAssembler::Parameter_Name(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         2,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_317e2.p() }),
     );
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let value = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Name(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         builtin::GetProperty,
         TNode_Object::new_Context(context),
         receiver,
         name,
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, value);
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, value);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let factory = Isolate::factory(isolate);
     let name = Handle_Name::new_String_(Factory::InternalizeUtf8String(
         factory,
@@ -7982,7 +7847,7 @@ pub unsafe fn TestCallBuiltin() {
         NONE,
     );
     let result = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_JSObject_Handle_Name(&raw mut ft, object, name).ToHandleChecked(),
+        FunctionTester::Call_Handle_JSObject_Handle_Name(ft, object, name).ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_5af9(value.op_deref(), result.op_deref());
     rt::check!(_cmp, V8_Fatal, c"*value == *result");
@@ -8007,37 +7872,37 @@ pub unsafe fn start_register_test_CallBuiltin() {
 pub unsafe fn TestTailCallBuiltin() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let receiver = CodeAssembler::Parameter_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_db616.p() }),
     );
     let name = CodeAssembler::Parameter_Name(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         2,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f132a.p() }),
     );
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     CodeAssembler::TailCallBuiltin_TNode_Object_TNode_Name(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         builtin::GetProperty,
         TNode_Object::new_Context(context),
         receiver,
         name,
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let factory = Isolate::factory(isolate);
     let name = Handle_Name::new_String_(Factory::InternalizeUtf8String(
         factory,
@@ -8056,7 +7921,7 @@ pub unsafe fn TestTailCallBuiltin() {
         NONE,
     );
     let result = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_JSObject_Handle_Name(&raw mut ft, object, name).ToHandleChecked(),
+        FunctionTester::Call_Handle_JSObject_Handle_Name(ft, object, name).ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_5af9(value.op_deref(), result.op_deref());
     rt::check!(_cmp, V8_Fatal, c"*value == *result");
@@ -8142,59 +8007,55 @@ impl AppendJSArrayCodeStubAssembler {
             kDontThrow,
         )
         .Check();
-        let mut args = rt::room!(CodeStubArguments);
+        rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
-            &raw mut args,
+            args,
             this as *mut CodeStubAssembler,
             CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 (Self::kNumParams + kJSArgcReceiverSlots) as isize,
             ),
         );
-        let mut arg_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut arg_index, &raw mut (*this).base.base_CodeAssembler);
-        let _arg_index = rt::guard(&raw mut arg_index);
-        let mut bailout = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut bailout,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _bailout = rt::guard(&raw mut bailout);
+        rt::local!(arg_index, TypedCodeAssemblerVariable_IntPtrT);
+        TypedCodeAssemblerVariable_IntPtrT::ctor(arg_index, &raw mut (*this).base.base_CodeAssembler);
+        let _arg_index = rt::guard(arg_index);
+        rt::local!(bailout, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(bailout, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _bailout = rt::guard(bailout);
         TypedCodeAssemblerVariable_IntPtrT::op_assign(
-            &raw mut arg_index,
+            arg_index,
             CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 0),
         );
         let length = CodeStubAssembler::BuildAppendJSArray_CodeStubArguments_ptr(
             this as *mut CodeStubAssembler,
             (*this).kind_,
             CodeAssembler::HeapConstantNoHole_JSArray(&raw mut (*this).base.base_CodeAssembler, array),
-            &raw mut args,
-            &raw mut arg_index,
-            &raw mut bailout,
+            args,
+            arg_index,
+            bailout,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Smi(length));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut bailout);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, bailout);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiTag(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_IntPtrT::value(&raw const arg_index),
+                    TypedCodeAssemblerVariable_IntPtrT::value(arg_index),
                     CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 2),
                 ),
             )),
         );
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
+            ft,
             DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(csa_tester)),
             Self::kNumParams,
         );
-        let _ft = rt::guard(&raw mut ft);
+        let _ft = rt::guard(ft);
         let result = DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_Object_22b1(&raw mut ft, o1, o2, o3, o4).ToHandleChecked(),
+            FunctionTester::Call_Handle_Object_22b1(ft, o1, o2, o3, o4).ToHandleChecked(),
         );
         let _cmp = CmpEQImpl_ElementsKind_ElementsKind(
             (*this).kind_,
@@ -8273,21 +8134,16 @@ impl AppendJSArrayCodeStubAssembler {
         initial_size: i32,
         result_size: i32,
     ) {
-        let mut asm_tester = rt::room!(CodeAssemblerTester);
-        CodeAssemblerTester::ctor_i32(
-            &raw mut asm_tester,
-            isolate,
-            JSParameterCount(Self::kNumParams),
-            c"test".as_ptr(),
-        );
-        let _asm_tester = rt::guard(&raw mut asm_tester);
-        let mut m = rt::room!(Self);
-        Self::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester), kind);
-        let _m = rt::guard(&raw mut m);
+        rt::local!(asm_tester, CodeAssemblerTester);
+        CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(Self::kNumParams), c"test".as_ptr());
+        let _asm_tester = rt::guard(asm_tester);
+        rt::local!(m, Self);
+        Self::ctor(m, CodeAssemblerTester::state(asm_tester), kind);
+        let _m = rt::guard(m);
         Self::TestAppendJSArrayImpl(
-            &raw mut m,
+            m,
             isolate,
-            &raw mut asm_tester,
+            asm_tester,
             Handle_Object::new_Tagged_Object_Isolate_ptr(o1, isolate),
             Handle_Object::new_Tagged_Object_Isolate_ptr(o2, isolate),
             Handle_Object::new_Tagged_Object_Isolate_ptr(o3, isolate),
@@ -8579,29 +8435,29 @@ pub unsafe fn CustomPromiseHook(type_: PromiseHookType, promise: Local_Promise, 
 pub unsafe fn TestIsPromiseHookEnabled() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m,
-            CodeStubAssembler::IsIsolatePromiseHookEnabledOrHasAsyncEventDelegate(&raw mut m),
+            m,
+            CodeStubAssembler::IsIsolatePromiseHookEnabledOrHasAsyncEventDelegate(m),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8611,7 +8467,7 @@ pub unsafe fn TestIsPromiseHookEnabled() {
     Isolate::SetPromiseHook(isolate, Some(CustomPromiseHook_plain));
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8621,7 +8477,7 @@ pub unsafe fn TestIsPromiseHookEnabled() {
     Isolate::SetPromiseHook(isolate, None);
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8649,28 +8505,28 @@ pub unsafe fn start_register_test_IsPromiseHookEnabled() {
 pub unsafe fn TestNewJSPromise() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_JSPromise(promise));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, TNode_Object::new_JSPromise(promise));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8697,30 +8553,30 @@ pub unsafe fn start_register_test_NewJSPromise() {
 pub unsafe fn TestNewJSPromise2() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise_PromiseState(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
         Promise::kRejected,
-        TNode_JSAny::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base.base_CodeAssembler, 1)),
+        TNode_JSAny::new_Smi(CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 1)),
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_JSPromise(promise));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, TNode_Object::new_JSPromise(promise));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8763,46 +8619,43 @@ pub unsafe fn start_register_test_NewJSPromise2() {
 pub unsafe fn TestIsSymbol() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let symbol = CodeAssembler::Parameter_HeapObject(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_73018.p() }),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m,
+            m,
             TorqueGeneratedExportedMacrosAssembler::IsSymbol(
-                &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+                &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
                 symbol,
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_Symbol(
-            &raw mut ft,
-            Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld),
-        )
-        .ToHandleChecked(),
+        FunctionTester::Call_Handle_Symbol(ft, Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld))
+            .ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_66f6(ReadOnlyRoots::new_Isolate_ptr(isolate).true_value(), result.op_deref());
     rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_InternalizedString(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::empty_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8830,46 +8683,43 @@ pub unsafe fn start_register_test_IsSymbol() {
 pub unsafe fn TestIsPrivateSymbol() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let symbol = CodeAssembler::Parameter_HeapObject(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7d878.p() }),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m,
+            m,
             TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
-                &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+                &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
                 symbol,
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut result = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_Symbol(
-            &raw mut ft,
-            Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld),
-        )
-        .ToHandleChecked(),
+        FunctionTester::Call_Handle_Symbol(ft, Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld))
+            .ToHandleChecked(),
     );
     let _cmp = CmpEQImpl_c5f2(ReadOnlyRoots::new_Isolate_ptr(isolate).false_value(), result.op_deref());
     rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_InternalizedString(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::empty_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8878,7 +8728,7 @@ pub unsafe fn TestIsPrivateSymbol() {
     rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
     result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Symbol(
-            &raw mut ft,
+            ft,
             Factory::NewPrivateSymbol(Isolate::factory(isolate), allocation_type::kOld),
         )
         .ToHandleChecked(),
@@ -8906,38 +8756,38 @@ pub unsafe fn start_register_test_IsPrivateSymbol() {
 pub unsafe fn TestPromiseHasHandler() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise_TNode_Object(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(
-            &raw mut m.base,
+            m as *mut CodeStubAssembler,
             TorqueGeneratedExportedMacrosAssembler::PromiseHasHandler(
-                &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+                &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
                 promise,
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -8965,35 +8815,38 @@ pub unsafe fn start_register_test_PromiseHasHandler() {
 pub unsafe fn TestCreatePromiseResolvingFunctionsContext() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
-    let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m.base, context);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
+    let native_context = CodeStubAssembler::LoadNativeContext(m as *mut CodeStubAssembler, context);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise_TNode_Object(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
     );
     let promise_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctionsContext(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
         promise,
-        CodeAssembler::BooleanConstant(&raw mut m.base.base_CodeAssembler, false),
+        CodeAssembler::BooleanConstant(&raw mut (*m).base.base_CodeAssembler, false),
         native_context,
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_Context(promise_context));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(
+        &raw mut (*m).base.base_CodeAssembler,
+        TNode_Object::new_Context(promise_context),
+    );
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+    let _ft = rt::guard(ft);
+    let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
     rt::check!(IsContext(result.op_deref()), V8_Fatal, c"IsContext(*result)");
     let context_js = Cast_Context_Object_DirectHandle(result, SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_aa9c(
@@ -9044,34 +8897,34 @@ pub unsafe fn start_register_test_CreatePromiseResolvingFunctionsContext() {
 pub unsafe fn TestCreatePromiseResolvingFunctions() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
-    let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m.base, context);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
+    let native_context = CodeStubAssembler::LoadNativeContext(m as *mut CodeStubAssembler, context);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise_TNode_Object(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
     );
     let funcs = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctions(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
         promise,
-        CodeAssembler::BooleanConstant(&raw mut m.base.base_CodeAssembler, false),
+        CodeAssembler::BooleanConstant(&raw mut (*m).base.base_CodeAssembler, false),
         native_context,
     );
     let resolve = funcs.resolve;
     let reject = funcs.reject;
-    let kSize = CodeAssembler::IntPtrConstant(&raw mut m.base.base_CodeAssembler, 2);
+    let kSize = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 2);
     let arr = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray_FixedArray(
         &mut CodeAssembler::Cast_FixedArrayBase(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             CodeStubAssembler::AllocateFixedArray_IntPtrT(
-                &raw mut m.base,
+                m as *mut CodeStubAssembler,
                 PACKED_ELEMENTS,
                 kSize,
                 Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
@@ -9081,7 +8934,7 @@ pub unsafe fn TestCreatePromiseResolvingFunctions() {
         ),
     );
     CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
-        &raw mut m.base,
+        m as *mut CodeStubAssembler,
         arr,
         0,
         TNode_Object::new_JSFunction(resolve),
@@ -9089,24 +8942,24 @@ pub unsafe fn TestCreatePromiseResolvingFunctions() {
         check_bounds::kAlways,
     );
     CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
-        &raw mut m.base,
+        m as *mut CodeStubAssembler,
         arr,
         1,
         TNode_Object::new_JSFunction(reject),
         UPDATE_WRITE_BARRIER,
         check_bounds::kAlways,
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_FixedArray(arr));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, TNode_Object::new_FixedArray(arr));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result_obj = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -9150,22 +9003,22 @@ pub unsafe fn start_register_test_CreatePromiseResolvingFunctions() {
 pub unsafe fn TestNewElementsCapacity() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiTag(
-            &raw mut m,
+            m,
             CodeStubAssembler::CalculateNewElementsCapacity_IntPtrT(
-                &raw mut m,
+                m,
                 CodeStubAssembler::SmiUntag(
-                    &raw mut m,
+                    m,
                     CodeAssembler::Parameter_Smi(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         1,
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_229a6.p(),
@@ -9175,15 +9028,15 @@ pub unsafe fn TestNewElementsCapacity() {
             ),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
-    let mut result_obj: Tagged_Smi = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    let mut result_obj: Tagged_Smi = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9194,7 +9047,7 @@ pub unsafe fn TestNewElementsCapacity() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9205,7 +9058,7 @@ pub unsafe fn TestNewElementsCapacity() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9216,7 +9069,7 @@ pub unsafe fn TestNewElementsCapacity() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1025), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9247,28 +9100,28 @@ pub unsafe fn start_register_test_NewElementsCapacity() {
 pub unsafe fn TestNewElementsCapacitySmi() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::CalculateNewElementsCapacity_Smi(
-            &raw mut m,
-            CodeAssembler::UncheckedParameter_Smi(&raw mut m.base_CodeAssembler, 1),
+            m,
+            CodeAssembler::UncheckedParameter_Smi(m as *mut CodeAssembler, 1),
         )),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(0), isolate);
-    let mut result_obj: Tagged_Smi = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    let mut result_obj: Tagged_Smi = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9279,7 +9132,7 @@ pub unsafe fn TestNewElementsCapacitySmi() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9290,7 +9143,7 @@ pub unsafe fn TestNewElementsCapacitySmi() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9301,7 +9154,7 @@ pub unsafe fn TestNewElementsCapacitySmi() {
         c"result_obj.value() == static_cast<int>(JSObject::NewElementsCapacity((*test_value).value()))"
     );
     test_value = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1025), isolate);
-    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, test_value).op_deref();
+    result_obj = FunctionTester::CallChecked_Smi_Handle_Smi(ft, test_value).op_deref();
     let _cmp = CmpEQImpl_i32_i32(
         result_obj.value(),
         JSObject::NewElementsCapacity(test_value.op_deref().value() as u32) as i32,
@@ -9332,45 +9185,45 @@ pub unsafe fn start_register_test_NewElementsCapacitySmi() {
 pub unsafe fn TestAllocateRootFunctionWithContext() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
-    let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m.base, context);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
+    let native_context = CodeStubAssembler::LoadNativeContext(m as *mut CodeStubAssembler, context);
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise_TNode_Object(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
     );
     let promise_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctionsContext(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         context,
         promise,
-        CodeAssembler::BooleanConstant(&raw mut m.base.base_CodeAssembler, false),
+        CodeAssembler::BooleanConstant(&raw mut (*m).base.base_CodeAssembler, false),
         native_context,
     );
     let resolve = CodeStubAssembler::AllocateRootFunctionWithContext_RootIndex(
-        &raw mut m.base,
+        m as *mut CodeStubAssembler,
         root_index::kPromiseCapabilityDefaultResolveSharedFun,
         promise_context,
         optional_TNode_NativeContext::__Cr_new_TNode_NativeContext_ref_0_TNode_NativeContext_ref_389_b4276(
             native_context,
         ),
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_JSFunction(resolve));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, TNode_Object::new_JSFunction(resolve));
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result_obj = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -9435,36 +9288,45 @@ pub unsafe fn start_register_test_AllocateRootFunctionWithContext() {
 pub unsafe fn TestCreatePromiseGetCapabilitiesExecutorContext() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(PromiseBuiltinsAssembler);
-    PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
-    let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m.base, context);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, PromiseBuiltinsAssembler);
+    PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
+    let native_context = CodeStubAssembler::LoadNativeContext(m as *mut CodeStubAssembler, context);
     let capability = TorqueGeneratedExportedMacrosAssembler::CreatePromiseCapability(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
-        TNode_Union_JSReceiver_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
-        TNode_Union_JSFunction_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
-        TNode_Union_JSFunction_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m.base)),
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
+        TNode_Union_JSReceiver_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
+        TNode_Union_JSFunction_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
+        TNode_Union_JSFunction_Undefined::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     let executor_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseCapabilitiesExecutorContext(
-        &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+        &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         native_context,
         capability,
     );
-    CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, TNode_Object::new_Context(executor_context));
-    let mut ft = rt::room!(FunctionTester);
+    CodeAssembler::Return_TNode_Object(
+        &raw mut (*m).base.base_CodeAssembler,
+        TNode_Object::new_Context(executor_context),
+    );
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let result_obj = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Undefined(
-            &raw mut ft,
+            ft,
             FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
         )
         .ToHandleChecked(),
@@ -9516,36 +9378,36 @@ pub unsafe fn TestNewPromiseCapability() {
     let isolate = CcTest::InitIsolateOnce();
     {
         let kNumParams: i32 = 0;
-        let mut asm_tester = rt::room!(CodeAssemblerTester);
-        CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-        let _asm_tester = rt::guard(&raw mut asm_tester);
-        let mut m = rt::room!(PromiseBuiltinsAssembler);
-        PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
-        let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m.base, context);
+        rt::local!(asm_tester, CodeAssemblerTester);
+        CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+        let _asm_tester = rt::guard(asm_tester);
+        rt::local!(m, PromiseBuiltinsAssembler);
+        PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
+        let native_context = CodeStubAssembler::LoadNativeContext(m as *mut CodeStubAssembler, context);
         let promise_constructor = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut m.base.base_TorqueGeneratedExportedMacrosAssembler,
+            &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
             TNode_Context::new_NativeContext(native_context),
             Context::PROMISE_FUNCTION_INDEX as i32,
         );
-        let debug_event = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(&raw mut m.base));
+        let debug_event = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(m as *mut CodeStubAssembler));
         let capability = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_True(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             builtin::NewPromiseCapability,
             TNode_Object::new_Context(context),
             promise_constructor,
             debug_event,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, capability);
-        let mut ft = rt::room!(FunctionTester);
+        CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, capability);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            ft,
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
-        let _ft = rt::guard(&raw mut ft);
-        let result_obj = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+        let _ft = rt::guard(ft);
+        let result_obj = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
         rt::check!(IsPromiseCapability(result_obj.op_deref()), V8_Fatal, c"IsPromiseCapability(*result_obj)");
         let result = Cast_5edc(result_obj, SourceLocation::CurrentIfDebug());
         rt::check!(
@@ -9640,37 +9502,37 @@ pub unsafe fn TestNewPromiseCapability() {
     }
     {
         let kNumParams: i32 = 1;
-        let mut asm_tester = rt::room!(CodeAssemblerTester);
-        CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-        let _asm_tester_2 = rt::guard(&raw mut asm_tester);
-        let mut m = rt::room!(PromiseBuiltinsAssembler);
-        PromiseBuiltinsAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m_2 = rt::guard(&raw mut m);
-        let context = CodeAssembler::GetJSContextParameter(&raw mut m.base.base_CodeAssembler);
+        rt::local!(asm_tester, CodeAssemblerTester);
+        CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+        let _asm_tester_2 = rt::guard(asm_tester);
+        rt::local!(m, PromiseBuiltinsAssembler);
+        PromiseBuiltinsAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m_2 = rt::guard(m);
+        let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
         let constructor = CodeAssembler::Parameter_Object(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7ed77.p() }),
         );
-        let debug_event = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(&raw mut m.base));
+        let debug_event = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(m as *mut CodeStubAssembler));
         let capability = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_True(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             builtin::NewPromiseCapability,
             TNode_Object::new_Context(context),
             constructor,
             debug_event,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut m.base.base_CodeAssembler, capability);
-        let mut ft = rt::room!(FunctionTester);
+        CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, capability);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            ft,
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
-        let _ft_2 = rt::guard(&raw mut ft);
+        let _ft_2 = rt::guard(ft);
         let constructor_fn = Cast_JSFunction_Object_Handle(Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&CompileRun(c"(function FakePromise(executor) {  var self = this;  function resolve(value) { self.resolvedValue = value; }  function reject(reason) { self.rejectedReason = reason; }  executor(resolve, reject);})".as_ptr())) as *const Data, false), SourceLocation::CurrentIfDebug());
         let result_obj = DirectHandle_Object::new_Object(
-            FunctionTester::Call_Handle_JSFunction(&raw mut ft, constructor_fn).ToHandleChecked(),
+            FunctionTester::Call_Handle_JSFunction(ft, constructor_fn).ToHandleChecked(),
         );
         rt::check!(IsPromiseCapability(result_obj.op_deref()), V8_Fatal, c"IsPromiseCapability(*result_obj)");
         let result = Cast_5edc(result_obj, SourceLocation::CurrentIfDebug());
@@ -9785,71 +9647,68 @@ pub unsafe fn start_register_test_NewPromiseCapability() {
 pub unsafe fn TestDirectMemoryTest8BitWord32Immediate() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut buffer: [i8; 8] = [1, 2, 4, 8, 17, 33, 65, 127];
     let element_count: i32 = 8;
-    let mut bad = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(&raw mut bad, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-    let _bad = rt::guard(&raw mut bad);
-    let buffer_node = CodeAssembler::PointerConstant(&raw mut m.base_CodeAssembler, &raw mut buffer as *mut rt::c_void);
+    rt::local!(bad, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _bad = rt::guard(bad);
+    let buffer_node = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::LoadBufferData_Uint8T(&raw mut m, buffer_node, i as i32);
+            let loaded = CodeStubAssembler::LoadBufferData_Uint8T(m, buffer_node, i as i32);
             let masked = TNode_Word32T::new_Int32T(CodeAssembler::Word32And_TNode_Int32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Int32T::new_Uint8T(loaded),
-                CodeAssembler::Int32Constant(
-                    &raw mut m.base_CodeAssembler,
-                    *(&raw mut buffer as *mut i8).add(j) as i32,
-                ),
+                CodeAssembler::Int32Constant(m as *mut CodeAssembler, *(&raw mut buffer as *mut i8).add(j) as i32),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1)),
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut bad);
+    CodeStubAssembler::Bind(m, bad);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
@@ -9872,75 +9731,69 @@ pub unsafe fn start_register_test_DirectMemoryTest8BitWord32Immediate() {
 pub unsafe fn TestDirectMemoryTest16BitWord32Immediate() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut buffer: [i16; 8] = [156, 2234, 4544, 8444, 1723, 3888, 658, 1278];
     let element_count: i32 = 8;
-    let mut bad = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(&raw mut bad, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-    let _bad = rt::guard(&raw mut bad);
-    let buffer_node = CodeAssembler::PointerConstant(&raw mut m.base_CodeAssembler, &raw mut buffer as *mut rt::c_void);
+    rt::local!(bad, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _bad = rt::guard(bad);
+    let buffer_node = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::LoadBufferData_Uint16T(
-                &raw mut m,
-                buffer_node,
-                i.wrapping_mul(size_of::<i16>()) as i32,
-            );
+            let loaded =
+                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node, i.wrapping_mul(size_of::<i16>()) as i32);
             let masked = TNode_Word32T::new_Int32T(CodeAssembler::Word32And_TNode_Int32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Int32T::new_Uint16T(loaded),
-                CodeAssembler::Int32Constant(
-                    &raw mut m.base_CodeAssembler,
-                    *(&raw mut buffer as *mut i16).add(j) as i32,
-                ),
+                CodeAssembler::Int32Constant(m as *mut CodeAssembler, *(&raw mut buffer as *mut i16).add(j) as i32),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1)),
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut bad);
+    CodeStubAssembler::Bind(m, bad);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
@@ -9963,105 +9816,105 @@ pub unsafe fn start_register_test_DirectMemoryTest16BitWord32Immediate() {
 pub unsafe fn TestDirectMemoryTest8BitWord32() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut buffer: [i8; 10] = [1, 2, 4, 8, 17, 33, 65, 127, 67, 38];
     let element_count: i32 = 10;
-    let mut bad = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(&raw mut bad, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-    let _bad = rt::guard(&raw mut bad);
+    rt::local!(bad, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _bad = rt::guard(bad);
     let mut constants: [TNode_Uint32T; 10] = {
-        rt::large!(v_1, [TNode_Uint32T; 10]);
+        rt::local!(v_1, [TNode_Uint32T; 10]);
         rt::construct_array(v_1 as *mut TNode_Uint32T, 10usize, |e_2| *e_2 = TNode_Uint32T::new());
         *v_1
     };
-    let buffer_node = CodeAssembler::PointerConstant(&raw mut m.base_CodeAssembler, &raw mut buffer as *mut rt::c_void);
+    let buffer_node = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         *(&raw mut constants as *mut TNode_Uint32T).add(i) =
-            TNode_Uint32T::new_Uint8T(CodeStubAssembler::LoadBufferData_Uint8T(&raw mut m, buffer_node, i as i32));
+            TNode_Uint32T::new_Uint8T(CodeStubAssembler::LoadBufferData_Uint8T(m, buffer_node, i as i32));
     }
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::LoadBufferData_Uint8T(&raw mut m, buffer_node, i as i32);
+            let loaded = CodeStubAssembler::LoadBufferData_Uint8T(m, buffer_node, i as i32);
             let mut masked = TNode_Word32T::new_Uint32T(CodeAssembler::Word32And_TNode_Uint32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Uint32T::new_Uint8T(loaded),
                 *(&raw mut constants as *mut TNode_Uint32T).add(j),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
             masked = TNode_Word32T::new_Uint32T(CodeAssembler::Word32And_TNode_Uint32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 *(&raw mut constants as *mut TNode_Uint32T).add(i),
                 *(&raw mut constants as *mut TNode_Uint32T).add(j),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1)),
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut bad);
+    CodeStubAssembler::Bind(m, bad);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
@@ -10084,150 +9937,139 @@ pub unsafe fn start_register_test_DirectMemoryTest8BitWord32() {
 pub unsafe fn TestDirectMemoryTest16BitWord32() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 0;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let mut buffer: [i16; 10] = [1, 2, 4, 8, 12345, 33, 65, 255, 67, 3823];
     let element_count: i32 = 10;
-    let mut bad = rt::room!(CodeAssemblerLabel);
-    CodeAssemblerLabel::ctor(&raw mut bad, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-    let _bad = rt::guard(&raw mut bad);
+    rt::local!(bad, CodeAssemblerLabel);
+    CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+    let _bad = rt::guard(bad);
     let mut constants: [TNode_Uint32T; 10] = {
-        rt::large!(v_1, [TNode_Uint32T; 10]);
+        rt::local!(v_1, [TNode_Uint32T; 10]);
         rt::construct_array(v_1 as *mut TNode_Uint32T, 10usize, |e_2| *e_2 = TNode_Uint32T::new());
         *v_1
     };
-    let buffer_node1 =
-        CodeAssembler::PointerConstant(&raw mut m.base_CodeAssembler, &raw mut buffer as *mut rt::c_void);
+    let buffer_node1 = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
-        *(&raw mut constants as *mut TNode_Uint32T).add(i) =
-            TNode_Uint32T::new_Uint16T(CodeStubAssembler::LoadBufferData_Uint16T(
-                &raw mut m,
-                buffer_node1,
-                i.wrapping_mul(size_of::<i16>()) as i32,
-            ));
+        *(&raw mut constants as *mut TNode_Uint32T).add(i) = TNode_Uint32T::new_Uint16T(
+            CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, i.wrapping_mul(size_of::<i16>()) as i32),
+        );
     }
-    let buffer_node2 =
-        CodeAssembler::PointerConstant(&raw mut m.base_CodeAssembler, &raw mut buffer as *mut rt::c_void);
+    let buffer_node2 = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let mut loaded = CodeStubAssembler::LoadBufferData_Uint16T(
-                &raw mut m,
-                buffer_node1,
-                i.wrapping_mul(size_of::<i16>()) as i32,
-            );
+            let mut loaded =
+                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, i.wrapping_mul(size_of::<i16>()) as i32);
             let mut masked = TNode_Word32T::new_Uint32T(CodeAssembler::Word32And_TNode_Uint32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Uint32T::new_Uint16T(loaded),
                 *(&raw mut constants as *mut TNode_Uint32T).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
             // Force a memory access relative to a high-number register.
-            loaded = CodeStubAssembler::LoadBufferData_Uint16T(
-                &raw mut m,
-                buffer_node2,
-                i.wrapping_mul(size_of::<i16>()) as i32,
-            );
+            loaded =
+                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node2, i.wrapping_mul(size_of::<i16>()) as i32);
             masked = TNode_Word32T::new_Uint32T(CodeAssembler::Word32And_TNode_Uint32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Uint32T::new_Uint16T(loaded),
                 *(&raw mut constants as *mut TNode_Uint32T).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
             masked = TNode_Word32T::new_Uint32T(CodeAssembler::Word32And_TNode_Uint32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 *(&raw mut constants as *mut TNode_Uint32T).add(i),
                 *(&raw mut constants as *mut TNode_Uint32T).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             } else {
                 CodeAssembler::GotoIf(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(CodeAssembler::Word32NotEqual(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         masked,
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, 0)),
+                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, 0)),
                     )),
-                    &raw mut bad,
+                    bad,
                     goto_hint::kNone,
                 );
             }
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1)),
     );
-    CodeStubAssembler::Bind(&raw mut m, &raw mut bad);
+    CodeStubAssembler::Bind(m, bad);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(1, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
@@ -10250,43 +10092,38 @@ pub unsafe fn start_register_test_DirectMemoryTest16BitWord32() {
 pub unsafe fn TestLoadJSArrayElementsMap() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
-        let native_context = CodeStubAssembler::LoadNativeContext(&raw mut m, context);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
+        let native_context = CodeStubAssembler::LoadNativeContext(m, context);
         let mut kind = CodeStubAssembler::SmiToInt32(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ba70d.p() }),
             ),
         );
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Map(CodeStubAssembler::LoadJSArrayElementsMap_TNode_Int32T(
-                &raw mut m,
-                kind,
-                native_context,
-            )),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Map(CodeStubAssembler::LoadJSArrayElementsMap_TNode_Int32T(m, kind, native_context)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut kind: i32 = 0;
     while kind <= HOLEY_DOUBLE_ELEMENTS as i32 {
-        let csa_result =
-            FunctionTester::CallChecked_Map_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(kind), isolate));
+        let csa_result = FunctionTester::CallChecked_Map_Handle_Smi(ft, handle_Smi(Smi::FromInt(kind), isolate));
         let elements_kind = kind as ElementsKind;
         let result = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
             Context::GetInitialJSArrayMap(
@@ -10320,29 +10157,29 @@ pub unsafe fn start_register_test_LoadJSArrayElementsMap() {
 pub unsafe fn TestIsWhiteSpaceOrLineTerminator() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let mut if_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_true, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_true = rt::guard(&raw mut if_true);
-        let mut if_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut if_false, &raw mut m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_false = rt::guard(&raw mut if_false);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        rt::local!(if_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_true, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_true = rt::guard(if_true);
+        rt::local!(if_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_false, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_false = rt::guard(if_false);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsWhiteSpaceOrLineTerminator(
-                &raw mut m.base_TorqueGeneratedExportedMacrosAssembler,
+                &raw mut (*m).base_TorqueGeneratedExportedMacrosAssembler,
                 CodeAssembler::UncheckedCast_Uint16T_Int32T(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     CodeStubAssembler::SmiToInt32(
-                        &raw mut m,
+                        m,
                         CodeAssembler::Parameter_Smi(
-                            &raw mut m.base_CodeAssembler,
+                            m as *mut CodeAssembler,
                             1,
                             SourceLocation::Current(source_location {
                                 __ptr_: __Cr_source_location___impl_value_27baa.p(),
@@ -10351,30 +10188,30 @@ pub unsafe fn TestIsWhiteSpaceOrLineTerminator() {
                     ),
                 ),
             )),
-            &raw mut if_true,
-            &raw mut if_false,
+            if_true,
+            if_false,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_true);
+        CodeStubAssembler::Bind(m, if_true);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(m)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut if_false);
+        CodeStubAssembler::Bind(m, if_false);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(&raw mut m)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(m)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let mut true_value = FunctionTester::true_value(&raw mut ft);
-    let mut false_value = FunctionTester::false_value(&raw mut ft);
+    let _ft = rt::guard(ft);
+    let mut true_value = FunctionTester::true_value(ft);
+    let mut false_value = FunctionTester::false_value(ft);
     for c in 0..0xFFFFu16 {
         let expected_value = DirectHandle_Object::new_Object(*if IsWhiteSpaceOrLineTerminator(c as u32) {
             &raw mut true_value
@@ -10382,7 +10219,7 @@ pub unsafe fn TestIsWhiteSpaceOrLineTerminator() {
             &raw mut false_value
         });
         FunctionTester::CheckCall_DirectHandle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             expected_value,
             Handle_Object::new_Smi(handle_Smi(Smi::FromInt(c as i32), isolate)),
         );
@@ -10409,103 +10246,95 @@ pub unsafe fn TestBranchIfNumberRelationalComparison() {
     let isolate = CcTest::InitIsolateOnce();
     let f = Isolate::factory(isolate);
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let mut return_true = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut return_true,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _return_true = rt::guard(&raw mut return_true);
-        let mut return_false = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut return_false,
-            &raw mut m as *mut CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _return_false = rt::guard(&raw mut return_false);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        rt::local!(return_true, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(return_true, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _return_true = rt::guard(return_true);
+        rt::local!(return_false, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(return_false, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _return_false = rt::guard(return_false);
         CodeStubAssembler::BranchIfNumberRelationalComparison(
-            &raw mut m,
+            m,
             operation::kGreaterThanOrEqual,
             CodeAssembler::Parameter_Number(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5e84b.p() }),
             ),
             CodeAssembler::Parameter_Number(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_faac2.p() }),
             ),
-            &raw mut return_true,
-            &raw mut return_false,
+            return_true,
+            return_false,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut return_true);
+        CodeStubAssembler::Bind(m, return_true);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, true)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut return_false);
+        CodeStubAssembler::Bind(m, return_false);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base_CodeAssembler, false)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(m as *mut CodeAssembler, false)),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
     );
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 1.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
     );
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 1.0)),
-        Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 1.0)),
-    );
-    FunctionTester::CheckFalse(
-        &raw mut ft,
-        Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 1.0)),
     );
     FunctionTester::CheckFalse(
-        &raw mut ft,
+        ft,
+        Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
+        Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 1.0)),
+    );
+    FunctionTester::CheckFalse(
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, 0.0)),
     );
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.0)),
     );
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.0)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.5)),
     );
     FunctionTester::CheckFalse(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.5)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.0)),
     );
     FunctionTester::CheckTrue(
-        &raw mut ft,
+        ft,
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.5)),
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(f as *mut FactoryBase_Factory, -1.5)),
     );
@@ -10530,36 +10359,36 @@ pub unsafe fn start_register_test_BranchIfNumberRelationalComparison() {
 pub unsafe fn TestIsNumberArrayIndex() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let number = CodeAssembler::Parameter_Number(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_543b9.p() }),
         );
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-                &raw mut m,
+                m,
                 CodeAssembler::UncheckedCast_Int32T_BoolT(
-                    &raw mut m.base_CodeAssembler,
-                    CodeStubAssembler::IsNumberArrayIndex(&raw mut m, number),
+                    m as *mut CodeAssembler,
+                    CodeStubAssembler::IsNumberArrayIndex(m, number),
                 ),
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut indices: [f64; 26] = [
         Smi::kMinValue as f64,
         -11.0,
@@ -10597,7 +10426,7 @@ pub unsafe fn TestIsNumberArrayIndex() {
         let mut array_index: u32 = 0;
         let _cmp = CmpEQImpl_bool_bool(
             Object::ToArrayIndex(index.op_deref(), &raw mut array_index),
-            FunctionTester::CallChecked_Smi_Handle_Object(&raw mut ft, index).op_deref().value() == 1,
+            FunctionTester::CallChecked_Smi_Handle_Object(ft, index).op_deref().value() == 1,
         );
         rt::check!(
             _cmp,
@@ -10627,89 +10456,89 @@ pub unsafe fn start_register_test_IsNumberArrayIndex() {
 pub unsafe fn TestNumberMinMax() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester_min = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester_min, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester_min = rt::guard(&raw mut asm_tester_min);
+    rt::local!(asm_tester_min, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester_min, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester_min = rt::guard(asm_tester_min);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester_min));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester_min));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::NumberMin(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8482b.p() }),
                 ),
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     2,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_36458.p() }),
                 ),
             )),
         );
     }
-    let mut ft_min = rt::room!(FunctionTester);
+    rt::local!(ft_min, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft_min,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester_min)),
+        ft_min,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester_min)),
         kNumParams,
     );
-    let _ft_min = rt::guard(&raw mut ft_min);
-    let mut asm_tester_max = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester_max, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester_max = rt::guard(&raw mut asm_tester_max);
+    let _ft_min = rt::guard(ft_min);
+    rt::local!(asm_tester_max, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester_max, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester_max = rt::guard(asm_tester_max);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester_max));
-        let _m_2 = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester_max));
+        let _m_2 = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::NumberMax(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_23d9a.p() }),
                 ),
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     2,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_18657.p() }),
                 ),
             )),
         );
     }
-    let mut ft_max = rt::room!(FunctionTester);
+    rt::local!(ft_max, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft_max,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester_max)),
+        ft_max,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester_max)),
         kNumParams,
     );
-    let _ft_max = rt::guard(&raw mut ft_max);
+    let _ft_max = rt::guard(ft_max);
     // Test smi values.
     let smi_1 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
     let smi_2 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate);
     let smi_5 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(5), isolate);
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_min, smi_1, smi_2).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_min, smi_1, smi_2).op_deref().value(),
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_min.CallChecked<Smi>(smi_1, smi_2)).value() == 1");
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_min, smi_2, smi_1).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_min, smi_2, smi_1).op_deref().value(),
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_min.CallChecked<Smi>(smi_2, smi_1)).value() == 1");
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_max, smi_1, smi_2).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_max, smi_1, smi_2).op_deref().value(),
         2,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_max.CallChecked<Smi>(smi_1, smi_2)).value() == 2");
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_max, smi_2, smi_1).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_max, smi_2, smi_1).op_deref().value(),
         2,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_max.CallChecked<Smi>(smi_2, smi_1)).value() == 2");
@@ -10732,90 +10561,63 @@ pub unsafe fn TestNumberMinMax() {
     ));
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, double_a, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, double_a, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_min.CallChecked<HeapNumber>(double_a, double_b)->value() == 2.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, double_b, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, double_b, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_min.CallChecked<HeapNumber>(double_b, double_a)->value() == 2.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, infinity, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, infinity, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_min.CallChecked<HeapNumber>(infinity, double_a)->value() == 2.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, double_a, infinity)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, double_a, infinity).op_arrow().op_arrow().op_arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_min.CallChecked<HeapNumber>(double_a, infinity)->value() == 2.5");
     rt::check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, nan, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow()
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, nan, double_a).op_arrow().op_arrow().op_arrow()
         )),
         V8_Fatal,
         c"std::isnan(ft_min.CallChecked<HeapNumber>(nan, double_a)->value())"
     );
     rt::check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_min, double_a, nan)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow()
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_min, double_a, nan).op_arrow().op_arrow().op_arrow()
         )),
         V8_Fatal,
         c"std::isnan(ft_min.CallChecked<HeapNumber>(double_a, nan)->value())"
     );
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, double_a, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, double_a, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_max.CallChecked<HeapNumber>(double_a, double_b)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, double_b, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, double_b, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_max.CallChecked<HeapNumber>(double_b, double_a)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, infinity, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, infinity, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         f64::INFINITY,
     );
@@ -10826,10 +10628,7 @@ pub unsafe fn TestNumberMinMax() {
     );
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, double_a, infinity)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, double_a, infinity).op_arrow().op_arrow().op_arrow(),
         ),
         f64::INFINITY,
     );
@@ -10840,60 +10639,42 @@ pub unsafe fn TestNumberMinMax() {
     );
     rt::check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, nan, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow()
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, nan, double_a).op_arrow().op_arrow().op_arrow()
         )),
         V8_Fatal,
         c"std::isnan(ft_max.CallChecked<HeapNumber>(nan, double_a)->value())"
     );
     rt::check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_max, double_a, nan)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow()
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_max, double_a, nan).op_arrow().op_arrow().op_arrow()
         )),
         V8_Fatal,
         c"std::isnan(ft_max.CallChecked<HeapNumber>(double_a, nan)->value())"
     );
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_f264(&raw mut ft_max, smi_1, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_f264(ft_max, smi_1, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_max.CallChecked<HeapNumber>(smi_1, double_b)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_c78c(&raw mut ft_max, double_b, smi_1)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_c78c(ft_max, double_b, smi_1).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_max.CallChecked<HeapNumber>(double_b, smi_1)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_f264(&raw mut ft_min, smi_5, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_f264(ft_min, smi_5, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_min.CallChecked<HeapNumber>(smi_5, double_b)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_c78c(&raw mut ft_min, double_b, smi_5)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_c78c(ft_min, double_b, smi_5).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
@@ -10919,78 +10700,78 @@ pub unsafe fn start_register_test_NumberMinMax() {
 pub unsafe fn TestNumberAddSub() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester_add = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester_add, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester_add = rt::guard(&raw mut asm_tester_add);
+    rt::local!(asm_tester_add, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester_add, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester_add = rt::guard(asm_tester_add);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester_add));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester_add));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::NumberAdd(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_273ac.p() }),
                 ),
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     2,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_321d2.p() }),
                 ),
             )),
         );
     }
-    let mut ft_add = rt::room!(FunctionTester);
+    rt::local!(ft_add, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft_add,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester_add)),
+        ft_add,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester_add)),
         kNumParams,
     );
-    let _ft_add = rt::guard(&raw mut ft_add);
-    let mut asm_tester_sub = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester_sub, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester_sub = rt::guard(&raw mut asm_tester_sub);
+    let _ft_add = rt::guard(ft_add);
+    rt::local!(asm_tester_sub, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester_sub, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester_sub = rt::guard(asm_tester_sub);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester_sub));
-        let _m_2 = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester_sub));
+        let _m_2 = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Number(CodeStubAssembler::NumberSub(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1defc.p() }),
                 ),
                 CodeAssembler::Parameter_Number(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     2,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9f1fa.p() }),
                 ),
             )),
         );
     }
-    let mut ft_sub = rt::room!(FunctionTester);
+    rt::local!(ft_sub, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft_sub,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester_sub)),
+        ft_sub,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester_sub)),
         kNumParams,
     );
-    let _ft_sub = rt::guard(&raw mut ft_sub);
+    let _ft_sub = rt::guard(ft_sub);
     // Test smi values.
     let smi_1 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
     let smi_2 = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate);
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_add, smi_1, smi_2).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_add, smi_1, smi_2).op_deref().value(),
         3,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_add.CallChecked<Smi>(smi_1, smi_2)).value() == 3");
     let _cmp = CmpEQImpl_i32_i32(
-        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(&raw mut ft_sub, smi_2, smi_1).op_deref().value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi_Handle_Smi(ft_sub, smi_2, smi_1).op_deref().value(),
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"(*ft_sub.CallChecked<Smi>(smi_2, smi_1)).value() == 1");
@@ -11005,20 +10786,14 @@ pub unsafe fn TestNumberAddSub() {
     ));
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_add, double_a, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_add, double_a, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         5.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_add.CallChecked<HeapNumber>(double_a, double_b)->value() == 5.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_5e13(&raw mut ft_sub, double_a, double_b)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_5e13(ft_sub, double_a, double_b).op_arrow().op_arrow().op_arrow(),
         ),
         -0.5,
     );
@@ -11028,7 +10803,7 @@ pub unsafe fn TestNumberAddSub() {
     let smi_min = Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(Smi::kMinValue), isolate);
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_Handle_Smi_Handle_Smi(&raw mut ft_add, smi_max, smi_1)
+            FunctionTester::CallChecked_HeapNumber_Handle_Smi_Handle_Smi(ft_add, smi_max, smi_1)
                 .op_arrow()
                 .op_arrow()
                 .op_arrow(),
@@ -11042,7 +10817,7 @@ pub unsafe fn TestNumberAddSub() {
     );
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_Handle_Smi_Handle_Smi(&raw mut ft_sub, smi_min, smi_1)
+            FunctionTester::CallChecked_HeapNumber_Handle_Smi_Handle_Smi(ft_sub, smi_min, smi_1)
                 .op_arrow()
                 .op_arrow()
                 .op_arrow(),
@@ -11056,40 +10831,28 @@ pub unsafe fn TestNumberAddSub() {
     );
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_f264(&raw mut ft_add, smi_1, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_f264(ft_add, smi_1, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_add.CallChecked<HeapNumber>(smi_1, double_a)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_c78c(&raw mut ft_add, double_a, smi_1)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_c78c(ft_add, double_a, smi_1).op_arrow().op_arrow().op_arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_add.CallChecked<HeapNumber>(double_a, smi_1)->value() == 3.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_f264(&raw mut ft_sub, smi_1, double_a)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_f264(ft_sub, smi_1, double_a).op_arrow().op_arrow().op_arrow(),
         ),
         -1.5,
     );
     rt::check!(_cmp, V8_Fatal, c"ft_sub.CallChecked<HeapNumber>(smi_1, double_a)->value() == -1.5");
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
-            FunctionTester::CallChecked_HeapNumber_c78c(&raw mut ft_sub, double_a, smi_1)
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            FunctionTester::CallChecked_HeapNumber_c78c(ft_sub, double_a, smi_1).op_arrow().op_arrow().op_arrow(),
         ),
         1.5,
     );
@@ -11115,19 +10878,19 @@ pub unsafe fn start_register_test_NumberAddSub() {
 pub unsafe fn TestCloneEmptyFixedArray() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::CloneFixedArray(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c1c07.p() }),
                 ),
@@ -11137,16 +10900,16 @@ pub unsafe fn TestCloneEmptyFixedArray() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::empty_fixed_array(Isolate::factory(isolate) as *mut FactoryBase_Factory);
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_u32_u32(
         0,
@@ -11179,19 +10942,19 @@ pub unsafe fn start_register_test_CloneEmptyFixedArray() {
 pub unsafe fn TestCloneFixedArray() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::CloneFixedArray(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d609.p() }),
                 ),
@@ -11201,13 +10964,13 @@ pub unsafe fn TestCloneFixedArray() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11219,7 +10982,7 @@ pub unsafe fn TestCloneFixedArray() {
         Smi::FromInt(1234),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_u32_u32(
         5,
@@ -11288,19 +11051,19 @@ pub unsafe fn start_register_test_CloneFixedArray() {
 pub unsafe fn TestCloneFixedArrayCOW() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::CloneFixedArray(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_34d3e.p() }),
                 ),
@@ -11310,13 +11073,13 @@ pub unsafe fn TestCloneFixedArrayCOW() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11333,7 +11096,7 @@ pub unsafe fn TestCloneFixedArrayCOW() {
         Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map()),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_f7ec(source.op_deref(), result);
     rt::check!(_cmp, V8_Fatal, c"*source == result");
@@ -11358,26 +11121,25 @@ pub unsafe fn start_register_test_CloneFixedArrayCOW() {
 pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let mut flags = Flags_ExtractFixedArrayFlag_i32::new();
         Flags_ExtractFixedArrayFlag_i32::op_or_assign(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays,
         );
-        let constant =
-            optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0));
+        let constant = optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_Smi(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4502a.p() }),
                 ),
@@ -11390,13 +11152,13 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11413,7 +11175,7 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
         Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map()),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpNEImpl_0ad5(source.op_deref(), result);
     rt::check!(_cmp, V8_Fatal, c"*source != result");
@@ -11484,13 +11246,13 @@ pub unsafe fn start_register_test_ExtractFixedArrayCOWForceCopy() {
 pub unsafe fn TestExtractFixedArraySimple() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let mut flags = Flags_ExtractFixedArrayFlag_i32::new();
         Flags_ExtractFixedArrayFlag_i32::op_or_assign(
             &raw mut flags,
@@ -11501,27 +11263,27 @@ pub unsafe fn TestExtractFixedArraySimple() {
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
         let p1_untagged = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a4b67.p() }),
             ),
         ));
         let p2_untagged = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 3,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2fb26.p() }),
             ),
         ));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_IntPtrT(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cdf5c.p() }),
                 ),
@@ -11534,13 +11296,13 @@ pub unsafe fn TestExtractFixedArraySimple() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11553,7 +11315,7 @@ pub unsafe fn TestExtractFixedArraySimple() {
     );
     let result_raw = DirectHandle_Object::new_Object(
         FunctionTester::Call_7796(
-            &raw mut ft,
+            ft,
             source,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate),
@@ -11604,13 +11366,13 @@ pub unsafe fn start_register_test_ExtractFixedArraySimple() {
 pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let mut flags = Flags_ExtractFixedArrayFlag_i32::new();
         Flags_ExtractFixedArrayFlag_i32::op_or_assign(
             &raw mut flags,
@@ -11620,16 +11382,14 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
-        let constant_1 =
-            optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 1));
-        let constant_2 =
-            optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 2));
+        let constant_1 = optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 1));
+        let constant_2 = optional_TNode_Smi::new_TNode_Smi_0(CodeAssembler::SmiConstant(m as *mut CodeAssembler, 2));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_Smi(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5a291.p() }),
                 ),
@@ -11642,13 +11402,13 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11660,7 +11420,7 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
         Smi::FromInt(1234),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_u32_u32(
         2,
@@ -11705,13 +11465,13 @@ pub unsafe fn start_register_test_ExtractFixedArraySimpleSmiConstant() {
 pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let mut flags = Flags_ExtractFixedArrayFlag_i32::new();
         Flags_ExtractFixedArrayFlag_i32::op_or_assign(
             &raw mut flags,
@@ -11721,20 +11481,16 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
-        let constant_1 = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(
-            &raw mut m.base_CodeAssembler,
-            1,
-        ));
-        let constant_2 = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(
-            &raw mut m.base_CodeAssembler,
-            2,
-        ));
+        let constant_1 =
+            optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1));
+        let constant_2 =
+            optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 2));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_IntPtrT(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f758b.p() }),
                 ),
@@ -11747,13 +11503,13 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11765,7 +11521,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
         Smi::FromInt(1234),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_u32_u32(
         2,
@@ -11810,27 +11566,23 @@ pub unsafe fn start_register_test_ExtractFixedArraySimpleIntPtrConstant() {
 pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let constant_1 = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(
-            &raw mut m.base_CodeAssembler,
-            1,
-        ));
-        let constant_2 = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(
-            &raw mut m.base_CodeAssembler,
-            2,
-        ));
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        let constant_1 =
+            optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1));
+        let constant_2 =
+            optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 2));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_IntPtrT(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f1b13.p() }),
                 ),
@@ -11845,13 +11597,13 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11863,7 +11615,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
         Smi::FromInt(1234),
     );
     let result_raw =
-        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(&raw mut ft, source).ToHandleChecked());
+        DirectHandle_Object::new_Object(FunctionTester::Call_Handle_FixedArray(ft, source).ToHandleChecked());
     let result = Cast_FixedArray_Object_Tagged(result_raw.op_deref(), SourceLocation::CurrentIfDebug());
     let _cmp = CmpEQImpl_u32_u32(
         2,
@@ -11908,35 +11660,35 @@ pub unsafe fn start_register_test_ExtractFixedArraySimpleIntPtrConstantNoDoubles
 pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
         let p1_untagged = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b8d4c.p() }),
             ),
         ));
         let p2_untagged = optional_TNode_IntPtrT::new_TNode_IntPtrT_0(CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 3,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_45bee.p() }),
             ),
         ));
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_FixedArrayBase(CodeStubAssembler::ExtractFixedArray_IntPtrT(
-                &raw mut m,
+                m,
                 CodeAssembler::Parameter_FixedArrayBase(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b3487.p() }),
                 ),
@@ -11951,13 +11703,13 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let source = FactoryBase_Factory::NewFixedArrayWithHoles(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         5,
@@ -11970,7 +11722,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
     );
     let result_raw = DirectHandle_Object::new_Object(
         FunctionTester::Call_7796(
-            &raw mut ft,
+            ft,
             source,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate),
@@ -12015,7 +11767,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
     FixedDoubleArray::set(source_double.op_arrow().op_arrow(), 4, 14.0);
     let double_result_raw = DirectHandle_Object::new_Object(
         FunctionTester::Call_3d53(
-            &raw mut ft,
+            ft,
             source_double,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate),
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(2), isolate),
@@ -12056,115 +11808,115 @@ pub unsafe fn start_register_test_ExtractFixedArraySimpleIntPtrParameters() {
 pub unsafe fn TestSingleInputPhiElimination() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let mut temp1 = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut temp1, &raw mut m as *mut CodeAssembler);
-        let _temp1 = rt::guard(&raw mut temp1);
-        let mut temp2 = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut temp2, &raw mut m as *mut CodeAssembler);
-        let _temp2 = rt::guard(&raw mut temp2);
-        let mut temp_label = rt::room!(CodeAssemblerLabel);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        rt::local!(temp1, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(temp1, m as *mut CodeAssembler);
+        let _temp1 = rt::guard(temp1);
+        rt::local!(temp2, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(temp2, m as *mut CodeAssembler);
+        let _temp2 = rt::guard(temp2);
+        rt::local!(temp_label, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
-            &raw mut temp_label,
-            &raw mut m as *mut CodeAssembler,
+            temp_label,
+            m as *mut CodeAssembler,
             initializer_list_CodeAssemblerVariable_ptr {
-                __begin_: &[&raw mut temp1 as *mut CodeAssemblerVariable, &raw mut temp2 as *mut CodeAssemblerVariable]
+                __begin_: &[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
                     as *const *mut CodeAssemblerVariable,
                 __size_: 2,
             },
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _temp_label = rt::guard(&raw mut temp_label);
-        let mut end_label = rt::room!(CodeAssemblerLabel);
+        let _temp_label = rt::guard(temp_label);
+        rt::local!(end_label, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
-            &raw mut end_label,
-            &raw mut m as *mut CodeAssembler,
+            end_label,
+            m as *mut CodeAssembler,
             initializer_list_CodeAssemblerVariable_ptr {
-                __begin_: &[&raw mut temp1 as *mut CodeAssemblerVariable, &raw mut temp2 as *mut CodeAssemblerVariable]
+                __begin_: &[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
                     as *const *mut CodeAssemblerVariable,
                 __size_: 2,
             },
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _end_label = rt::guard(&raw mut end_label);
+        let _end_label = rt::guard(end_label);
         TypedCodeAssemblerVariable_Smi::op_assign(
-            &raw mut temp1,
+            temp1,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fb4dd.p() }),
             ),
         );
         TypedCodeAssemblerVariable_Smi::op_assign(
-            &raw mut temp2,
+            temp2,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ed4b4.p() }),
             ),
         );
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m,
+                m,
                 TNode_0ae0::new_Object(CodeAssembler::Parameter_Object(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     0,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d83c6.p() }),
                 )),
                 TNode_0ae0::new_Object(CodeAssembler::Parameter_Object(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5b654.p() }),
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_afd8b.p() }),
             )),
-            &raw mut end_label,
-            &raw mut temp_label,
+            end_label,
+            temp_label,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m, &raw mut temp_label);
+        CodeStubAssembler::Bind(m, temp_label);
         TypedCodeAssemblerVariable_Smi::op_assign(
-            &raw mut temp1,
+            temp1,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0491c.p() }),
             ),
         );
         TypedCodeAssemblerVariable_Smi::op_assign(
-            &raw mut temp2,
+            temp2,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 2,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ee624.p() }),
             ),
         );
-        CodeAssembler::Goto(&raw mut m.base_CodeAssembler, &raw mut end_label);
-        CodeStubAssembler::Bind(&raw mut m, &raw mut end_label);
+        CodeAssembler::Goto(m as *mut CodeAssembler, end_label);
+        CodeStubAssembler::Bind(m, end_label);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeAssembler::UncheckedCast_Object_Smi(
-                &raw mut m.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Smi::value(&raw const temp1),
+                m as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Smi::value(temp1),
             ),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
 }
 
 pub static register_test_SingleInputPhiElimination: rt::Global<CcTest> = rt::Global::zeroed();
@@ -12186,25 +11938,25 @@ pub unsafe fn start_register_test_SingleInputPhiElimination() {
 pub unsafe fn TestIsDoubleElementsKind() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut ft_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut ft_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _ft_tester = rt::guard(&raw mut ft_tester);
+    rt::local!(ft_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(ft_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _ft_tester = rt::guard(ft_tester);
     {
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut ft_tester));
-        let _m = rt::guard(&raw mut m);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(ft_tester));
+        let _m = rt::guard(m);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
-                &raw mut m,
+                m,
                 CodeAssembler::UncheckedCast_Int32T_BoolT(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     CodeStubAssembler::IsDoubleElementsKind_TNode_Int32T(
-                        &raw mut m,
+                        m,
                         CodeStubAssembler::SmiToInt32(
-                            &raw mut m,
+                            m,
                             CodeAssembler::Parameter_Smi(
-                                &raw mut m.base_CodeAssembler,
+                                m as *mut CodeAssembler,
                                 1,
                                 SourceLocation::Current(source_location {
                                     __ptr_: __Cr_source_location___impl_value_e6954.p(),
@@ -12216,17 +11968,17 @@ pub unsafe fn TestIsDoubleElementsKind() {
             )),
         );
     }
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut ft_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(ft_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(PACKED_DOUBLE_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12240,7 +11992,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(HOLEY_DOUBLE_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12254,7 +12006,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(HOLEY_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12272,7 +12024,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(PACKED_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12290,7 +12042,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(PACKED_SMI_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12304,7 +12056,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(HOLEY_SMI_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12318,7 +12070,7 @@ pub unsafe fn TestIsDoubleElementsKind() {
     let _cmp = CmpEQImpl_i32_i32(
         Cast_Smi_Object_Handle(
             FunctionTester::Call_Handle_Smi(
-                &raw mut ft,
+                ft,
                 Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(DICTIONARY_ELEMENTS as i32), isolate),
             )
             .ToHandleChecked(),
@@ -12356,24 +12108,24 @@ pub unsafe fn TestCallJumpBuiltin(mode: CallJumpMode, builtin_call_jump_mode: Bu
         return;
     }
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let str_ = CodeAssembler::Parameter_String_(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9184e.p() }),
     );
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
-    let index = CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 2);
+    let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
+    let index = CodeAssembler::SmiConstant(m as *mut CodeAssembler, 2);
     if mode == call_jump_mode::kCall {
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             CodeAssembler::CallBuiltin_Object_TNode_String__TNode_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 builtin::StringRepeat,
                 TNode_Object::new_Context(context),
                 str_,
@@ -12382,7 +12134,7 @@ pub unsafe fn TestCallJumpBuiltin(mode: CallJumpMode, builtin_call_jump_mode: Bu
         );
     } else {
         CodeAssembler::TailCallBuiltin_TNode_String__TNode_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             builtin::StringRepeat,
             TNode_Object::new_Context(context),
             str_,
@@ -12392,17 +12144,17 @@ pub unsafe fn TestCallJumpBuiltin(mode: CallJumpMode, builtin_call_jump_mode: Bu
     let mut options = AssemblerOptions::Default_(isolate);
     options.builtin_call_jump_mode = builtin_call_jump_mode;
     options.isolate_independent_code = false;
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
+        ft,
         DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode_AssemblerOptions_ref(
-            &raw mut asm_tester,
+            asm_tester,
             &raw const options,
         )),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let result = FunctionTester::Call_Handle_String_(&raw mut ft, CcTest::MakeString(c"abcdef".as_ptr()));
+    let _ft = rt::guard(ft);
+    let result = FunctionTester::Call_Handle_String_(ft, CcTest::MakeString(c"abcdef".as_ptr()));
     rt::check!(
         String_::Equals_Isolate_ptr(
             isolate,
@@ -12545,31 +12297,30 @@ pub unsafe fn TestInstructionSchedulingCallerSavedRegisters() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).turbo_instruction_scheduling, true);
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let x = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_11a08.p() }),
         ),
     );
     let y = TNode_WordT::new_IntPtrT(CodeAssembler::WordOr_TNode_IntPtrT(
-        &raw mut m.base_CodeAssembler,
-        CodeAssembler::WordShr_TNode_IntPtrT(&raw mut m.base_CodeAssembler, x, 1),
-        CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 1),
+        m as *mut CodeAssembler,
+        CodeAssembler::WordShr_TNode_IntPtrT(m as *mut CodeAssembler, x, 1),
+        CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1),
     ));
-    let isolate_ptr =
-        CodeAssembler::ExternalConstant(&raw mut m.base_CodeAssembler, ExternalReference::isolate_address());
+    let isolate_ptr = CodeAssembler::ExternalConstant(m as *mut CodeAssembler, ExternalReference::isolate_address());
     CodeAssembler::CallCFunctionWithCallerSavedRegisters_1fa9(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeAssembler::ExternalConstant(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             ExternalReference::smi_lexicographic_compare_function(),
         )
         .to_Node_ptr(),
@@ -12578,40 +12329,39 @@ pub unsafe fn TestInstructionSchedulingCallerSavedRegisters() {
         make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_ptr),
         make_pair_MachineType_TNode_Smi(
             MachineType::TaggedSigned(),
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0),
+            CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0),
         ),
         make_pair_MachineType_TNode_Smi(
             MachineType::TaggedSigned(),
-            CodeAssembler::SmiConstant(&raw mut m.base_CodeAssembler, 0),
+            CodeAssembler::SmiConstant(m as *mut CodeAssembler, 0),
         ),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiTag(
-            &raw mut m,
+            m,
             CodeAssembler::Signed(
-                &raw mut m.base_CodeAssembler,
-                CodeAssembler::WordOr(&raw mut m.base_CodeAssembler, TNode_WordT::new_IntPtrT(x), y),
+                m as *mut CodeAssembler,
+                CodeAssembler::WordOr(m as *mut CodeAssembler, TNode_WordT::new_IntPtrT(x), y),
             ),
         )),
     );
     let options = AssemblerOptions::Default_(isolate);
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
+        ft,
         DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode_AssemblerOptions_ref(
-            &raw mut asm_tester,
+            asm_tester,
             &raw const options,
         )),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let input = Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         8.0,
     ));
-    let result =
-        MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_Object(&raw mut ft, input));
+    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_Object(ft, input));
     rt::check!(IsSmi_Tagged_Object(result.ToHandleChecked().op_deref()), V8_Fatal, c"IsSmi(*result.ToHandleChecked())");
     let _cmp = CmpEQImpl_f64_i32(Object::NumberValue_Tagged_Object(result.ToHandleChecked().op_deref()), 13);
     rt::check!(_cmp, V8_Fatal, c"Object::NumberValue(*result.ToHandleChecked()) == 13");
@@ -12645,28 +12395,28 @@ pub unsafe fn TestWasmInt32ToHeapNumber() {
     while i < size_of::<[i8; 7]>() {
         {
             let test_value = *(&raw mut test_values as *mut i32).add(i);
-            let mut asm_tester = rt::room!(CodeAssemblerTester);
-            CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-            let _asm_tester = rt::guard(&raw mut asm_tester);
-            let mut m = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-            let _m = rt::guard(&raw mut m);
-            let arg = CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, test_value);
+            rt::local!(asm_tester, CodeAssemblerTester);
+            CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+            let _asm_tester = rt::guard(asm_tester);
+            rt::local!(m, CodeStubAssembler);
+            CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+            let _m = rt::guard(m);
+            let arg = CodeAssembler::Int32Constant(m as *mut CodeAssembler, test_value);
             let call_result = CodeAssembler::CallBuiltin_Object_TNode_Int32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 builtin::WasmInt32ToHeapNumber,
-                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(&raw mut m)),
+                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(m)),
                 arg,
             );
-            CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, call_result);
-            let mut ft = rt::room!(FunctionTester);
+            CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, call_result);
+            rt::local!(ft, FunctionTester);
             FunctionTester::ctor_DirectHandle_Code(
-                &raw mut ft,
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+                ft,
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
                 kNumParams,
             );
-            let _ft = rt::guard(&raw mut ft);
-            let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+            let _ft = rt::guard(ft);
+            let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
             rt::check!(IsNumber(result.op_deref()), V8_Fatal, c"IsNumber(*result)");
             let expected = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -12735,44 +12485,44 @@ pub unsafe fn TestWasmTaggedNonSmiToInt32() {
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, -f64::NAN)),
     ];
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
     let arg = CodeAssembler::Parameter_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aae39.p() }),
     );
     let mut result: i32 = 0;
     let base: *mut Node =
-        CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, &raw mut result as usize as isize).to_Node_ptr();
+        CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, &raw mut result as usize as isize).to_Node_ptr();
     let value: *mut Node = CodeAssembler::CallBuiltin_Object_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         builtin::WasmTaggedNonSmiToInt32,
         TNode_Object::new_Context(context),
         arg,
     )
     .to_Node_ptr();
-    CodeAssembler::StoreNoWriteBarrier(&raw mut m.base_CodeAssembler, machine_representation::kWord32, base, value);
+    CodeAssembler::StoreNoWriteBarrier(m as *mut CodeAssembler, machine_representation::kWord32, base, value);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: usize = 0;
     while i < size_of::<[i8; 8]>() {
         let test_value = *(&raw mut test_values as *mut Handle_Object).add(i);
-        FunctionTester::Call_Handle_Object(&raw mut ft, test_value);
+        FunctionTester::Call_Handle_Object(ft, test_value);
         let expected = NumberToInt32(DirectHandle_Object::new_Object(test_value));
         let _cmp = CmpEQImpl_i32_i32(result, expected);
         rt::check!(_cmp, V8_Fatal, c"result == expected");
@@ -12807,28 +12557,28 @@ pub unsafe fn TestWasmFloat32ToNumber() {
     while i < size_of::<[i8; 7]>() {
         {
             let test_value = *(&raw mut test_values as *mut f32).add(i) as f64;
-            let mut asm_tester = rt::room!(CodeAssemblerTester);
-            CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-            let _asm_tester = rt::guard(&raw mut asm_tester);
-            let mut m = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-            let _m = rt::guard(&raw mut m);
-            let arg = CodeAssembler::Float32Constant(&raw mut m.base_CodeAssembler, test_value);
+            rt::local!(asm_tester, CodeAssemblerTester);
+            CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+            let _asm_tester = rt::guard(asm_tester);
+            rt::local!(m, CodeStubAssembler);
+            CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+            let _m = rt::guard(m);
+            let arg = CodeAssembler::Float32Constant(m as *mut CodeAssembler, test_value);
             let call_result = CodeAssembler::CallBuiltin_Object_TNode_Float32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 builtin::WasmFloat32ToNumber,
-                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(&raw mut m)),
+                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(m)),
                 arg,
             );
-            CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, call_result);
-            let mut ft = rt::room!(FunctionTester);
+            CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, call_result);
+            rt::local!(ft, FunctionTester);
             FunctionTester::ctor_DirectHandle_Code(
-                &raw mut ft,
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+                ft,
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
                 kNumParams,
             );
-            let _ft = rt::guard(&raw mut ft);
-            let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+            let _ft = rt::guard(ft);
+            let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
             rt::check!(IsNumber(result.op_deref()), V8_Fatal, c"IsNumber(*result)");
             let expected = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -12871,28 +12621,28 @@ pub unsafe fn TestWasmFloat64ToNumber() {
     while i < size_of::<[i8; 9]>() {
         {
             let test_value = *(&raw mut test_values as *mut f64).add(i);
-            let mut asm_tester = rt::room!(CodeAssemblerTester);
-            CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-            let _asm_tester = rt::guard(&raw mut asm_tester);
-            let mut m = rt::room!(CodeStubAssembler);
-            CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-            let _m = rt::guard(&raw mut m);
-            let arg = CodeAssembler::Float64Constant(&raw mut m.base_CodeAssembler, test_value);
+            rt::local!(asm_tester, CodeAssemblerTester);
+            CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+            let _asm_tester = rt::guard(asm_tester);
+            rt::local!(m, CodeStubAssembler);
+            CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+            let _m = rt::guard(m);
+            let arg = CodeAssembler::Float64Constant(m as *mut CodeAssembler, test_value);
             let call_result = CodeAssembler::CallBuiltin_Object_TNode_Float64T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 builtin::WasmFloat64ToNumber,
-                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(&raw mut m)),
+                TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(m)),
                 arg,
             );
-            CodeAssembler::Return_TNode_Object(&raw mut m.base_CodeAssembler, call_result);
-            let mut ft = rt::room!(FunctionTester);
+            CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, call_result);
+            rt::local!(ft, FunctionTester);
             FunctionTester::ctor_DirectHandle_Code(
-                &raw mut ft,
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+                ft,
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
                 kNumParams,
             );
-            let _ft = rt::guard(&raw mut ft);
-            let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+            let _ft = rt::guard(ft);
+            let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
             rt::check!(IsNumber(result.op_deref()), V8_Fatal, c"IsNumber(*result)");
             let expected = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -12964,44 +12714,44 @@ pub unsafe fn TestWasmTaggedToFloat64() {
         Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, -f64::NAN)),
     ];
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let context = CodeAssembler::GetJSContextParameter(&raw mut m.base_CodeAssembler);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let context = CodeAssembler::GetJSContextParameter(m as *mut CodeAssembler);
     let arg = CodeAssembler::Parameter_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a14ae.p() }),
     );
     let mut result: f64 = 0.0;
     let base: *mut Node =
-        CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, &raw mut result as usize as isize).to_Node_ptr();
+        CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, &raw mut result as usize as isize).to_Node_ptr();
     let value: *mut Node = CodeAssembler::CallBuiltin_Object_TNode_Object(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         builtin::WasmTaggedToFloat64,
         TNode_Object::new_Context(context),
         arg,
     )
     .to_Node_ptr();
-    CodeAssembler::StoreNoWriteBarrier(&raw mut m.base_CodeAssembler, machine_representation::kFloat64, base, value);
+    CodeAssembler::StoreNoWriteBarrier(m as *mut CodeAssembler, machine_representation::kFloat64, base, value);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let mut i: usize = 0;
     while i < size_of::<[i8; 13]>() {
         let test_value = *(&raw mut test_values as *mut Handle_Object).add(i);
-        FunctionTester::Call_Handle_Object(&raw mut ft, test_value);
+        FunctionTester::Call_Handle_Object(ft, test_value);
         let expected = NumberToFloat64(DirectHandle_Object::new_Object(test_value));
         if isnan_f64(expected) {
             rt::check!(isnan_f64(result), V8_Fatal, c"std::isnan(result)");
@@ -13032,46 +12782,46 @@ pub unsafe fn start_register_test_WasmTaggedToFloat64() {
 pub unsafe fn TestSmiUntagLeftShiftOptimization() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let param = CodeAssembler::UncheckedParameter_TaggedIndex(&raw mut m.base_CodeAssembler, 0);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let param = CodeAssembler::UncheckedParameter_TaggedIndex(m as *mut CodeAssembler, 0);
     let unoptimized = TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrMul_TNode_IntPtrT(
-        &raw mut m.base_CodeAssembler,
-        CodeStubAssembler::TaggedIndexToIntPtr(&raw mut m, param),
-        CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 8),
+        m as *mut CodeAssembler,
+        CodeStubAssembler::TaggedIndexToIntPtr(m, param),
+        CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 8),
     ));
     let optimized = CodeAssembler::WordShl(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_WordT::new_IntPtrT(CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_0ae0::new_TaggedIndex(param),
         )),
         3 - kSmiTagSize,
     );
     CodeAssembler::StaticAssert(
-        &raw mut m.base_CodeAssembler,
-        CodeAssembler::WordEqual(&raw mut m.base_CodeAssembler, unoptimized, optimized),
+        m as *mut CodeAssembler,
+        CodeAssembler::WordEqual(m as *mut CodeAssembler, unoptimized, optimized),
         c"unknown position".as_ptr(),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
     let options = AssemblerOptions::Default_(isolate);
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
+        ft,
         DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode_AssemblerOptions_ref(
-            &raw mut asm_tester,
+            asm_tester,
             &raw const options,
         )),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
 }
 
 pub static register_test_SmiUntagLeftShiftOptimization: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13092,12 +12842,12 @@ pub unsafe fn start_register_test_SmiUntagLeftShiftOptimization() {
 
 pub unsafe fn TestUnsignedSmiShiftLeft() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
     let shift_bits: i32 = BitField_u32_8_23::kShift;
     let base: i32 = 1i32.wrapping_shl(kSmiValueSize.wrapping_sub(shift_bits).wrapping_sub(1) as u32);
     let target = if SmiValuesAre32Bits() {
@@ -13105,30 +12855,30 @@ pub unsafe fn TestUnsignedSmiShiftLeft() {
     } else {
         base.wrapping_shl(shift_bits as u32) as u32 | 0x80000000
     } as i32;
-    let a = CodeAssembler::SmiConstant_Tagged_Smi(&raw mut m.base_CodeAssembler, Smi::FromInt(base));
-    let enum_index = CodeStubAssembler::UnsignedSmiShl(&raw mut m, a, shift_bits);
-    let raw = CodeStubAssembler::TruncateIntPtrToInt32(&raw mut m, CodeStubAssembler::SmiUntag(&raw mut m, enum_index));
-    let expected = CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, target);
+    let a = CodeAssembler::SmiConstant_Tagged_Smi(m as *mut CodeAssembler, Smi::FromInt(base));
+    let enum_index = CodeStubAssembler::UnsignedSmiShl(m, a, shift_bits);
+    let raw = CodeStubAssembler::TruncateIntPtrToInt32(m, CodeStubAssembler::SmiUntag(m, enum_index));
+    let expected = CodeAssembler::Int32Constant(m as *mut CodeAssembler, target);
     CodeStubAssembler::FastCheck(
-        &raw mut m,
+        m,
         CodeAssembler::Word32Equal_TNode_Word32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Word32T::new_Int32T(raw),
             TNode_Word32T::new_Int32T(expected),
         ),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call(&raw mut ft);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call(ft);
 }
 
 pub static register_test_UnsignedSmiShiftLeft: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13150,54 +12900,54 @@ pub unsafe fn start_register_test_UnsignedSmiShiftLeft() {
 pub unsafe fn TestSmiUntagComparisonOptimization() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let a = CodeAssembler::UncheckedParameter_Smi(&raw mut m.base_CodeAssembler, 0);
-    let b = CodeAssembler::UncheckedParameter_Smi(&raw mut m.base_CodeAssembler, 1);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let a = CodeAssembler::UncheckedParameter_Smi(m as *mut CodeAssembler, 0);
+    let b = CodeAssembler::UncheckedParameter_Smi(m as *mut CodeAssembler, 1);
     let unoptimized = CodeAssembler::UintPtrLessThan(
-        &raw mut m.base_CodeAssembler,
-        TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(&raw mut m, a)),
-        TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(&raw mut m, b)),
+        m as *mut CodeAssembler,
+        TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(m, a)),
+        TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(m, b)),
     );
     let optimized = CodeAssembler::Uint32LessThan(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_Word32T::new_Int32T(CodeStubAssembler::TruncateIntPtrToInt32(
-            &raw mut m,
-            CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(&raw mut m.base_CodeAssembler, TNode_0ae0::new_Smi(a)),
+            m,
+            CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(m as *mut CodeAssembler, TNode_0ae0::new_Smi(a)),
         )),
         TNode_Word32T::new_Int32T(CodeStubAssembler::TruncateIntPtrToInt32(
-            &raw mut m,
-            CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(&raw mut m.base_CodeAssembler, TNode_0ae0::new_Smi(b)),
+            m,
+            CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(m as *mut CodeAssembler, TNode_0ae0::new_Smi(b)),
         )),
     );
     CodeAssembler::StaticAssert(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         CodeAssembler::Word32Equal_TNode_Word32T(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             TNode_Word32T::new_BoolT(unoptimized),
             TNode_Word32T::new_BoolT(optimized),
         ),
         c"unknown position".as_ptr(),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
     let options = AssemblerOptions::Default_(isolate);
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
+        ft,
         DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode_AssemblerOptions_ref(
-            &raw mut asm_tester,
+            asm_tester,
             &raw const options,
         )),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
 }
 
 pub static register_test_SmiUntagComparisonOptimization: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13218,15 +12968,15 @@ pub unsafe fn start_register_test_SmiUntagComparisonOptimization() {
 
 pub unsafe fn TestPopCount() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let mut test_cases = rt::room!(vector_pair_u32_i32);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    rt::local!(test_cases, vector_pair_u32_i32);
     vector_pair_u32_i32::ctor(
-        &raw mut test_cases,
+        test_cases,
         initializer_list_pair_u32_i32 {
             __begin_: &[
                 pair_u32_i32::new_i32_i32_0(0, 0),
@@ -13239,39 +12989,37 @@ pub unsafe fn TestPopCount() {
             __size_: 6,
         },
     );
-    let _test_cases = rt::guard(&raw mut test_cases);
-    for test_case in rt::values(
-        vector_pair_u32_i32::begin(&raw const test_cases).__i_,
-        vector_pair_u32_i32::end(&raw const test_cases).__i_,
-    ) {
+    let _test_cases = rt::guard(test_cases);
+    for test_case in rt::values(vector_pair_u32_i32::begin(test_cases).__i_, vector_pair_u32_i32::end(test_cases).__i_)
+    {
         let value32 = test_case.first;
         let value64: usize = ((value32 as usize) << 32) | value32 as usize;
         let expected_pop32 = test_case.second;
         let expected_pop64: i32 = 2i32.wrapping_mul(expected_pop32);
         let pop32 = CodeStubAssembler::PopulationCount32(
-            &raw mut m,
-            TNode_Word32T::new_Uint32T(CodeAssembler::Uint32Constant(&raw mut m.base_CodeAssembler, value32)),
+            m,
+            TNode_Word32T::new_Uint32T(CodeAssembler::Uint32Constant(m as *mut CodeAssembler, value32)),
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeAssembler::Word32Equal_TNode_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Word32T::new_Int32T(pop32),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, expected_pop32)),
+                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, expected_pop32)),
             ),
         );
-        if CodeAssembler::Is64(&raw const m.base_CodeAssembler) {
+        if CodeAssembler::Is64(m as *const CodeAssembler) {
             let pop64 = CodeStubAssembler::PopulationCount64(
-                &raw mut m,
-                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(&raw mut m.base_CodeAssembler, value64)),
+                m,
+                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(m as *mut CodeAssembler, value64)),
             );
             CodeStubAssembler::FastCheck(
-                &raw mut m,
+                m,
                 CodeAssembler::Word64Equal(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_Word64T::new_Int64T(pop64),
                     TNode_Word64T::new_Int64T(CodeAssembler::Int64Constant(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_pop64 as isize,
                     )),
                 ),
@@ -13279,17 +13027,17 @@ pub unsafe fn TestPopCount() {
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call(&raw mut ft);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call(ft);
 }
 
 pub static register_test_PopCount: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13310,15 +13058,15 @@ pub unsafe fn start_register_test_PopCount() {
 
 pub unsafe fn TestCountTrailingZeros() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let mut test_cases = rt::room!(vector_pair_u32_i32);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    rt::local!(test_cases, vector_pair_u32_i32);
     vector_pair_u32_i32::ctor(
-        &raw mut test_cases,
+        test_cases,
         initializer_list_pair_u32_i32 {
             __begin_: &[
                 pair_u32_i32::new_i32_i32_0(1, 0),
@@ -13330,57 +13078,52 @@ pub unsafe fn TestCountTrailingZeros() {
             __size_: 5,
         },
     );
-    let _test_cases = rt::guard(&raw mut test_cases);
-    for test_case in rt::values(
-        vector_pair_u32_i32::begin(&raw const test_cases).__i_,
-        vector_pair_u32_i32::end(&raw const test_cases).__i_,
-    ) {
+    let _test_cases = rt::guard(test_cases);
+    for test_case in rt::values(vector_pair_u32_i32::begin(test_cases).__i_, vector_pair_u32_i32::end(test_cases).__i_)
+    {
         let value32 = test_case.first;
         let value64: usize = (value32 as usize) << 32;
         let expected_ctz32 = test_case.second;
         let expected_ctz64: i32 = expected_ctz32.wrapping_add(32);
         let pop32 = CodeStubAssembler::CountTrailingZeros32(
-            &raw mut m,
-            TNode_Word32T::new_Uint32T(CodeAssembler::Uint32Constant(&raw mut m.base_CodeAssembler, value32)),
+            m,
+            TNode_Word32T::new_Uint32T(CodeAssembler::Uint32Constant(m as *mut CodeAssembler, value32)),
         );
         CodeStubAssembler::FastCheck(
-            &raw mut m,
+            m,
             CodeAssembler::Word32Equal_TNode_Word32T(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 TNode_Word32T::new_Int32T(pop32),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut m.base_CodeAssembler, expected_ctz32)),
+                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(m as *mut CodeAssembler, expected_ctz32)),
             ),
         );
-        if CodeAssembler::Is64(&raw const m.base_CodeAssembler) {
+        if CodeAssembler::Is64(m as *const CodeAssembler) {
             let pop64_ext = CodeStubAssembler::CountTrailingZeros64(
-                &raw mut m,
-                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(
-                    &raw mut m.base_CodeAssembler,
-                    value32 as usize,
-                )),
+                m,
+                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(m as *mut CodeAssembler, value32 as usize)),
             );
             let pop64 = CodeStubAssembler::CountTrailingZeros64(
-                &raw mut m,
-                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(&raw mut m.base_CodeAssembler, value64)),
+                m,
+                TNode_Word64T::new_Uint64T(CodeAssembler::Uint64Constant(m as *mut CodeAssembler, value64)),
             );
             CodeStubAssembler::FastCheck(
-                &raw mut m,
+                m,
                 CodeAssembler::Word64Equal(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_Word64T::new_Int64T(pop64_ext),
                     TNode_Word64T::new_Int64T(CodeAssembler::Int64Constant(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_ctz32 as isize,
                     )),
                 ),
             );
             CodeStubAssembler::FastCheck(
-                &raw mut m,
+                m,
                 CodeAssembler::Word64Equal(
-                    &raw mut m.base_CodeAssembler,
+                    m as *mut CodeAssembler,
                     TNode_Word64T::new_Int64T(pop64),
                     TNode_Word64T::new_Int64T(CodeAssembler::Int64Constant(
-                        &raw mut m.base_CodeAssembler,
+                        m as *mut CodeAssembler,
                         expected_ctz64 as isize,
                     )),
                 ),
@@ -13388,17 +13131,17 @@ pub unsafe fn TestCountTrailingZeros() {
         }
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut m)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    FunctionTester::Call(&raw mut ft);
+    let _ft = rt::guard(ft);
+    FunctionTester::Call(ft);
 }
 
 pub static register_test_CountTrailingZeros: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13420,38 +13163,36 @@ pub unsafe fn start_register_test_CountTrailingZeros() {
 pub unsafe fn TestIntPtrMulHigh() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MIN);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MIN);
     let b = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d8c06.p() }),
         ),
     );
-    let res = CodeAssembler::IntPtrMulHigh(&raw mut m.base_CodeAssembler, a, b);
+    let res = CodeAssembler::IntPtrMulHigh(m as *mut CodeAssembler, a, b);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, res)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, res)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let _cmp = CmpEQImpl_i32_i32(
         -147694,
-        FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(295387), isolate))
-            .op_deref()
-            .value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi(ft, handle_Smi(Smi::FromInt(295387), isolate)).op_deref().value(),
     );
     rt::check!(_cmp, V8_Fatal, c"-147694 == (*ft.CallChecked<Smi>(handle(Smi::FromInt(295387), isolate))).value()");
     let _cmp = CmpEQImpl_i32_i32(-147694, SignedMulHigh32(i32::MIN, 295387));
@@ -13478,27 +13219,27 @@ pub unsafe fn start_register_test_IntPtrMulHigh() {
 
 pub unsafe fn TestIntPtrMulHighConstantFoldable() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MIN);
-    let b = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 295387);
-    let res = CodeAssembler::IntPtrMulHigh(&raw mut m.base_CodeAssembler, a, b);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MIN);
+    let b = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 295387);
+    let res = CodeAssembler::IntPtrMulHigh(m as *mut CodeAssembler, a, b);
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, res)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, res)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(-147694, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(-147694, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"-147694 == (*ft.CallChecked<Smi>()).value()");
     let _cmp = CmpEQImpl_i32_i32(-147694, SignedMulHigh32(i32::MIN, 295387));
     rt::check!(_cmp, V8_Fatal, c"-147694 == base::bits::SignedMulHigh32( std::numeric_limits<int32_t>::min(), 295387)");
@@ -13525,45 +13266,43 @@ pub unsafe fn start_register_test_IntPtrMulHighConstantFoldable() {
 pub unsafe fn TestUintPtrMulHigh() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MIN);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MIN);
     let b = CodeStubAssembler::SmiUntag(
-        &raw mut m,
+        m,
         CodeAssembler::Parameter_Smi(
-            &raw mut m.base_CodeAssembler,
+            m as *mut CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6edd6.p() }),
         ),
     );
     let res = CodeAssembler::Signed(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrMulHigh(
-            &raw mut m.base_CodeAssembler,
-            CodeAssembler::Unsigned(&raw mut m.base_CodeAssembler, TNode_WordT::new_IntPtrT(a)),
-            CodeAssembler::Unsigned(&raw mut m.base_CodeAssembler, TNode_WordT::new_IntPtrT(b)),
+            m as *mut CodeAssembler,
+            CodeAssembler::Unsigned(m as *mut CodeAssembler, TNode_WordT::new_IntPtrT(a)),
+            CodeAssembler::Unsigned(m as *mut CodeAssembler, TNode_WordT::new_IntPtrT(b)),
         )),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, res)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, res)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
-    let _ft = rt::guard(&raw mut ft);
+    let _ft = rt::guard(ft);
     let _cmp = CmpEQImpl_i32_i32(
         147693,
-        FunctionTester::CallChecked_Smi_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(295387), isolate))
-            .op_deref()
-            .value(),
+        FunctionTester::CallChecked_Smi_Handle_Smi(ft, handle_Smi(Smi::FromInt(295387), isolate)).op_deref().value(),
     );
     rt::check!(_cmp, V8_Fatal, c"147693 == (*ft.CallChecked<Smi>(handle(Smi::FromInt(295387), isolate))).value()");
     let _cmp = CmpEQImpl_i32_u32(147693, UnsignedMulHigh32(i32::MIN as u32, 295387));
@@ -13598,34 +13337,34 @@ pub unsafe fn start_register_test_UintPtrMulHigh() {
 
 pub unsafe fn TestUintPtrMulHighConstantFoldable() {
     let isolate = CcTest::InitIsolateOnce();
-    let mut asm_tester = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor(&raw mut asm_tester, isolate, c"test".as_ptr());
-    let _asm_tester = rt::guard(&raw mut asm_tester);
-    let mut m = rt::room!(CodeStubAssembler);
-    CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-    let _m = rt::guard(&raw mut m);
-    let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MIN);
-    let b = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, 295387);
+    rt::local!(asm_tester, CodeAssemblerTester);
+    CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
+    let _asm_tester = rt::guard(asm_tester);
+    rt::local!(m, CodeStubAssembler);
+    CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+    let _m = rt::guard(m);
+    let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MIN);
+    let b = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 295387);
     let res = CodeAssembler::Signed(
-        &raw mut m.base_CodeAssembler,
+        m as *mut CodeAssembler,
         TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrMulHigh(
-            &raw mut m.base_CodeAssembler,
-            CodeAssembler::Unsigned(&raw mut m.base_CodeAssembler, TNode_WordT::new_IntPtrT(a)),
-            CodeAssembler::Unsigned(&raw mut m.base_CodeAssembler, TNode_WordT::new_IntPtrT(b)),
+            m as *mut CodeAssembler,
+            CodeAssembler::Unsigned(m as *mut CodeAssembler, TNode_WordT::new_IntPtrT(a)),
+            CodeAssembler::Unsigned(m as *mut CodeAssembler, TNode_WordT::new_IntPtrT(b)),
         )),
     );
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m, res)),
+        m as *mut CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m, res)),
     );
-    let mut ft = rt::room!(FunctionTester);
+    rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
-        &raw mut ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+        ft,
+        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
-    let _ft = rt::guard(&raw mut ft);
-    let _cmp = CmpEQImpl_i32_i32(147693, FunctionTester::CallChecked_Smi(&raw mut ft).op_deref().value());
+    let _ft = rt::guard(ft);
+    let _cmp = CmpEQImpl_i32_i32(147693, FunctionTester::CallChecked_Smi(ft).op_deref().value());
     rt::check!(_cmp, V8_Fatal, c"147693 == (*ft.CallChecked<Smi>()).value()");
     let _cmp = CmpEQImpl_i32_u32(147693, UnsignedMulHigh32(i32::MIN as u32, 295387));
     rt::check!(
@@ -13661,123 +13400,109 @@ pub unsafe fn TestIntPtrMulWithOverflow() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 1;
     {
-        let mut asm_tester = rt::room!(CodeAssemblerTester);
-        CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-        let _asm_tester = rt::guard(&raw mut asm_tester);
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m = rt::guard(&raw mut m);
-        let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MIN);
+        rt::local!(asm_tester, CodeAssemblerTester);
+        CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+        let _asm_tester = rt::guard(asm_tester);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m = rt::guard(m);
+        let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MIN);
         let b = CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c0c46.p() }),
             ),
         );
-        let pair = CodeAssembler::IntPtrMulWithOverflow(&raw mut m.base_CodeAssembler, a, b);
-        let overflow = CodeAssembler::Projection_1_IntPtrT_BoolT(&raw mut m.base_CodeAssembler, pair);
+        let pair = CodeAssembler::IntPtrMulWithOverflow(m as *mut CodeAssembler, a, b);
+        let overflow = CodeAssembler::Projection_1_IntPtrT_BoolT(m as *mut CodeAssembler, pair);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(&raw mut m, overflow)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(m, overflow)),
         );
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            ft,
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
-        let _ft = rt::guard(&raw mut ft);
+        let _ft = rt::guard(ft);
         rt::check!(
             IsTrue(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(-1), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(-1), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsTrue(*ft.Call(handle(Smi::FromInt(-1), isolate)).ToHandleChecked())"
         );
         rt::check!(
             IsFalse(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(1), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(1), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsFalse(*ft.Call(handle(Smi::FromInt(1), isolate)).ToHandleChecked())"
         );
         rt::check!(
             IsTrue(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(2), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(2), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsTrue(*ft.Call(handle(Smi::FromInt(2), isolate)).ToHandleChecked())"
         );
         rt::check!(
             IsFalse(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(0), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(0), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsFalse(*ft.Call(handle(Smi::FromInt(0), isolate)).ToHandleChecked())"
         );
     }
     {
-        let mut asm_tester = rt::room!(CodeAssemblerTester);
-        CodeAssemblerTester::ctor_i32(&raw mut asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-        let _asm_tester_2 = rt::guard(&raw mut asm_tester);
-        let mut m = rt::room!(CodeStubAssembler);
-        CodeStubAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut asm_tester));
-        let _m_2 = rt::guard(&raw mut m);
-        let a = CodeAssembler::IntPtrConstant(&raw mut m.base_CodeAssembler, isize::MAX);
+        rt::local!(asm_tester, CodeAssemblerTester);
+        CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+        let _asm_tester_2 = rt::guard(asm_tester);
+        rt::local!(m, CodeStubAssembler);
+        CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
+        let _m_2 = rt::guard(m);
+        let a = CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, isize::MAX);
         let b = CodeStubAssembler::SmiUntag(
-            &raw mut m,
+            m,
             CodeAssembler::Parameter_Smi(
-                &raw mut m.base_CodeAssembler,
+                m as *mut CodeAssembler,
                 1,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a6153.p() }),
             ),
         );
-        let pair = CodeAssembler::IntPtrMulWithOverflow(&raw mut m.base_CodeAssembler, a, b);
-        let overflow = CodeAssembler::Projection_1_IntPtrT_BoolT(&raw mut m.base_CodeAssembler, pair);
+        let pair = CodeAssembler::IntPtrMulWithOverflow(m as *mut CodeAssembler, a, b);
+        let overflow = CodeAssembler::Projection_1_IntPtrT_BoolT(m as *mut CodeAssembler, pair);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(&raw mut m, overflow)),
+            m as *mut CodeAssembler,
+            TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(m, overflow)),
         );
-        let mut ft = rt::room!(FunctionTester);
+        rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
-            &raw mut ft,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut asm_tester)),
+            ft,
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
-        let _ft_2 = rt::guard(&raw mut ft);
+        let _ft_2 = rt::guard(ft);
         rt::check!(
             IsFalse(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(-1), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(-1), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsFalse(*ft.Call(handle(Smi::FromInt(-1), isolate)).ToHandleChecked())"
         );
         rt::check!(
             IsFalse(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(1), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(1), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsFalse(*ft.Call(handle(Smi::FromInt(1), isolate)).ToHandleChecked())"
         );
         rt::check!(
             IsTrue(
-                FunctionTester::Call_Handle_Smi(&raw mut ft, handle_Smi(Smi::FromInt(2), isolate))
-                    .ToHandleChecked()
-                    .op_deref()
+                FunctionTester::Call_Handle_Smi(ft, handle_Smi(Smi::FromInt(2), isolate)).ToHandleChecked().op_deref()
             ),
             V8_Fatal,
             c"IsTrue(*ft.Call(handle(Smi::FromInt(2), isolate)).ToHandleChecked())"

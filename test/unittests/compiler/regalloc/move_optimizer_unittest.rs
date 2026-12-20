@@ -130,9 +130,9 @@ impl MoveOptimizerTest {
             InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
             virtual_register,
             {
-                let mut v_1 = rt::room!(Constant);
-                Constant::ctor(&raw mut v_1, value);
-                v_1
+                rt::local!(v_1, Constant);
+                Constant::ctor(v_1, value);
+                *v_1
             },
         );
         InstructionSequenceTest::Const(virtual_register)
@@ -202,7 +202,7 @@ impl MoveOptimizerTest {
         InstructionSequenceTest::WireBlocks(this as *mut InstructionSequenceTest);
         if (*v8_flags.p()).trace_turbo.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_04b7(
                     op_shl_StdoutStream_i8_array_0(
@@ -213,16 +213,16 @@ impl MoveOptimizerTest {
                 )
             };
         }
-        let mut move_optimizer = rt::room!(MoveOptimizer);
+        rt::local!(move_optimizer, MoveOptimizer);
         MoveOptimizer::ctor(
-            &raw mut move_optimizer,
+            move_optimizer,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
         );
-        MoveOptimizer::Run(&raw mut move_optimizer);
+        MoveOptimizer::Run(move_optimizer);
         if (*v8_flags.p()).trace_turbo.to_bool() {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 op_shl_StdoutStream_04b7(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
@@ -3142,14 +3142,14 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
             return;
         }
         InstructionSequenceTest::WireBlocks(this as *mut InstructionSequenceTest);
-        let mut assessments = rt::room!(BlockAssessments);
+        rt::local!(assessments, BlockAssessments);
         BlockAssessments::ctor(
-            &raw mut assessments,
+            assessments,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
             InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
         );
-        let _assessments = rt::guard(&raw mut assessments);
+        let _assessments = rt::guard(assessments);
         let q0 = AllocatedOperand::new(
             LocationOperand::REGISTER,
             InstructionSequenceTest::kSimd128,
@@ -3166,12 +3166,12 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
         )
         .base
         .base;
-        BlockAssessments::AddDefinition(&raw mut assessments, q0, 10);
-        BlockAssessments::AddDefinition(&raw mut assessments, r0, 11);
+        BlockAssessments::AddDefinition(assessments, q0, 10);
+        BlockAssessments::AddDefinition(assessments, r0, 11);
         for i in 0..kSimd128Slots {
             let narrow =
                 AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord32, i).base.base;
-            BlockAssessments::AddDefinition(&raw mut assessments, narrow, 20i32.wrapping_add(i));
+            BlockAssessments::AddDefinition(assessments, narrow, 20i32.wrapping_add(i));
         }
         // Overwriting with a multi-slot move must drop all covered narrower slots.
         let wide_pm = Zone::New_ParallelMove_Zone_ptr(
@@ -3179,15 +3179,14 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
             &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         ParallelMove::AddMove(wide_pm, &raw const q0, &raw const wide_slot);
-        BlockAssessments::PerformParallelMoves(&raw mut assessments, wide_pm);
+        BlockAssessments::PerformParallelMoves(assessments, wide_pm);
         let _cmp = CmpEQImpl_b641(
-            map_b801::end(BlockAssessments::map(&raw mut assessments) as *mut map_b801),
-            map_b801::find(BlockAssessments::map(&raw mut assessments) as *mut map_b801, &raw const slot0),
+            map_b801::end(BlockAssessments::map(assessments) as *mut map_b801),
+            map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const slot0),
         );
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() == assessments.map().find(slot0)");
-        let wide_it =
-            map_b801::find(BlockAssessments::map(&raw mut assessments) as *mut map_b801, &raw const wide_slot);
-        let _cmp = CmpNEImpl_2600(map_b801::end(BlockAssessments::map(&raw mut assessments) as *mut map_b801), wide_it);
+        let wide_it = map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const wide_slot);
+        let _cmp = CmpNEImpl_2600(map_b801::end(BlockAssessments::map(assessments) as *mut map_b801), wide_it);
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() != wide_it");
         let _cmp = CmpEQImpl_i32_i32(
             10,
@@ -3203,15 +3202,14 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
             &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         ParallelMove::AddMove(narrow_pm, &raw const r0, &raw const slot0);
-        BlockAssessments::PerformParallelMoves(&raw mut assessments, narrow_pm);
+        BlockAssessments::PerformParallelMoves(assessments, narrow_pm);
         let _cmp = CmpEQImpl_b641(
-            map_b801::end(BlockAssessments::map(&raw mut assessments) as *mut map_b801),
-            map_b801::find(BlockAssessments::map(&raw mut assessments) as *mut map_b801, &raw const wide_slot),
+            map_b801::end(BlockAssessments::map(assessments) as *mut map_b801),
+            map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const wide_slot),
         );
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() == assessments.map().find(wide_slot)");
-        let slot0_it = map_b801::find(BlockAssessments::map(&raw mut assessments) as *mut map_b801, &raw const slot0);
-        let _cmp =
-            CmpNEImpl_2600(map_b801::end(BlockAssessments::map(&raw mut assessments) as *mut map_b801), slot0_it);
+        let slot0_it = map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const slot0);
+        let _cmp = CmpNEImpl_2600(map_b801::end(BlockAssessments::map(assessments) as *mut map_b801), slot0_it);
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() != slot0_it");
         let _cmp = CmpEQImpl_i32_i32(
             11,

@@ -194,7 +194,7 @@ use crate::src::wasm::wasm_objects::{
     WasmNull, WasmObject, WasmResumeData, WasmStackObject, WasmStringViewIter, WasmStruct, WasmSuspenderObject,
     WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Only Rust has these. C++ can't ask a class for its private fields.
 pub unsafe fn HeapObjectLayouts() -> *const i8 {
@@ -358,18 +358,18 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         );
         return 1;
     }
-    let mut folder = rt::room!(string);
-    string::ctor_0(&raw mut folder, *argv.add(1), rt::zeroed!(allocator_i8));
-    let _folder = rt::guard(&raw mut folder);
+    rt::local!(folder, string);
+    string::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator_i8));
+    let _folder = rt::guard(folder);
     {
         rt::temp!(t_2, string);
-        rt::large_temp!(t_1, ofstream);
+        rt::temp!(t_1, ofstream);
         ofstream::ctor_string_ref(
             t_1.p(),
             {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                     t_2.p(),
-                    &raw const folder,
+                    folder,
                     c"/layouts.json".as_ptr(),
                 );
                 t_2.live()
@@ -380,13 +380,13 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
     };
     {
         rt::temp!(t_4, string);
-        rt::large_temp!(t_3, ofstream);
+        rt::temp!(t_3, ofstream);
         ofstream::ctor_string_ref(
             t_3.p(),
             {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                     t_4.p(),
-                    &raw const folder,
+                    folder,
                     c"/instance-types.h".as_ptr(),
                 );
                 t_4.live()

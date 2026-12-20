@@ -117,10 +117,10 @@ impl FastApiBenchmark {
         options: FastApiCallbackOptions,
     ) -> u32 {
         let str_: Local_String_ = value.As_String_();
-        let mut view = rt::room!(String__ValueView);
-        String__ValueView::ctor(&raw mut view, options.isolate, str_);
-        let _view = rt::guard(&raw mut view);
-        String__ValueView::length(&raw const view)
+        rt::local!(view, String__ValueView);
+        String__ValueView::ctor(view, options.isolate, str_);
+        let _view = rt::guard(view);
+        String__ValueView::length(view)
     }
 
     pub unsafe fn FastStringValueView_plain(p0: usize, p1: usize, p2: *mut FastApiCallbackOptions) -> u32 {
@@ -147,12 +147,12 @@ impl FastApiBenchmark {
     #[inline]
     pub unsafe fn RegularString(info: *const FunctionCallbackInfo_Value) {
         let str_: Local_String_ = FunctionCallbackInfo_Value::op_index(info, 0).As_String_();
-        let mut view = rt::room!(String__ValueView);
-        String__ValueView::ctor(&raw mut view, FunctionCallbackInfo_Value::GetIsolate(info), str_);
-        let _view = rt::guard(&raw mut view);
+        rt::local!(view, String__ValueView);
+        String__ValueView::ctor(view, FunctionCallbackInfo_Value::GetIsolate(info), str_);
+        let _view = rt::guard(view);
         ReturnValue_Value::Set_u32(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            String__ValueView::length(&raw const view),
+            String__ValueView::length(view),
         );
     }
 
@@ -330,12 +330,9 @@ impl FastApiBenchmark {
 
     #[inline]
     pub unsafe fn CompileBenchmarkScript(this: *mut Self, source: *const i8) -> v8_Local_Script_c65f6 {
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(
-            &raw mut handle_scope,
-            BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate),
-        );
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate));
+        let _handle_scope = rt::guard(handle_scope);
         let context = Self::v8_context(this);
         let v8_source = v8_str(source);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -343,7 +340,7 @@ impl FastApiBenchmark {
             v8_source,
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
-        EscapableHandleScope::Escape_Script(&raw mut handle_scope, script)
+        EscapableHandleScope::Escape_Script(handle_scope, script)
     }
 
     #[inline]

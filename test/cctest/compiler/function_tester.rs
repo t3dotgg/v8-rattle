@@ -73,41 +73,37 @@ impl FunctionTester {
     }
 
     pub unsafe fn CheckThrows(this: *mut Self, a: Handle_Object) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_Handle_Object(this, a));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
     }
 
     pub unsafe fn CheckThrows_Handle_Object(this: *mut Self, a: Handle_Object, b: Handle_Object) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_Handle_Object_Handle_Object(this, a, b));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
     }
 
     pub unsafe fn CheckThrowsReturnMessage(this: *mut Self, a: Handle_Object, b: Handle_Object) -> Local_Message {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_Handle_Object_Handle_Object(this, a, b));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
-        TryCatch::Message(&raw const try_catch)
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
+        TryCatch::Message(try_catch)
     }
 
     pub unsafe fn compiler_CheckCall_DirectHandle_Object_Handle_Object_Handle_Object_d28a7(
@@ -195,10 +191,10 @@ impl FunctionTester {
     }
 
     pub unsafe fn Compile(this: *mut Self, f: Handle_JSFunction) -> Handle_JSFunction {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator((*this).isolate), c"Compile".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        Optimize(f, &raw mut zone, (*this).isolate, (*this).flags_)
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator((*this).isolate), c"Compile".as_ptr());
+        let _zone = rt::guard(zone);
+        Optimize(f, zone, (*this).isolate, (*this).flags_)
     }
 }
 

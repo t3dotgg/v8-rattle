@@ -120,7 +120,7 @@ use crate::src::sandbox::trusted_pointer_tag::kRegExpDataTrustedPointerTag;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, PrintF__IO_FILE_ptr};
 use crate::src::wasm::value_type::ValueKind;
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
     os: *mut ostream,
@@ -129,7 +129,7 @@ pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
     protected_literal_array: Tagged_ProtectedFixedArray,
     literal_array: Tagged_DeoptimizationLiteralArray,
 ) {
-    rt::large!(converter, NameConverter);
+    rt::local!(converter, NameConverter);
     NameConverter::ctor(converter);
     match opcode {
         translation_opcode::BEGIN_WITH_FEEDBACK
@@ -1863,7 +1863,7 @@ impl TranslatedState {
         registers: *mut RegisterValues,
         trace_file: *mut _IO_FILE,
     ) -> i32 {
-        rt::large!(converter, NameConverter);
+        rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let frame: *mut TranslatedFrame =
             SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, frame_index as usize);
@@ -2204,7 +2204,7 @@ impl TranslatedState {
         registers: *mut RegisterValues,
         trace_file: *mut _IO_FILE,
     ) -> i32 {
-        rt::large!(converter, NameConverter);
+        rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let frame: *mut TranslatedFrame =
             SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, frame_index as usize);
@@ -2884,27 +2884,27 @@ impl TranslatedState {
         let code = StackFrame::LookupCode(frame as *const StackFrame);
         let data =
             OptimizedJSFrame::GetDeoptimizationData(frame as *const OptimizedJSFrame, code, &raw mut deopt_index);
-        let mut it = rt::room!(DeoptimizationFrameTranslation_Iterator_);
+        rt::local!(it, DeoptimizationFrameTranslation_Iterator_);
         DeoptimizationFrameTranslation_Iterator_::ctor(
-            &raw mut it,
+            it,
             DeoptimizationData::FrameTranslation(data.op_arrow()),
             DeoptimizationData::TranslationIndex(data.op_arrow(), deopt_index).value(),
         );
         let actual_argc: u32 = JavaScriptFrame::GetActualArgumentCount(frame);
-        let mut literals = rt::room!(DeoptimizationLiteralProvider);
+        rt::local!(literals, DeoptimizationLiteralProvider);
         DeoptimizationLiteralProvider::ctor_Tagged_DeoptimizationLiteralArray(
-            &raw mut literals,
+            literals,
             DeoptimizationData::LiteralArray(data.op_arrow()),
         );
-        let _literals = rt::guard(&raw mut literals);
+        let _literals = rt::guard(literals);
         Self::Init(
             this,
             StackFrame::isolate(frame as *const StackFrame),
             StackFrame::fp(frame as *const StackFrame),
             StackFrame::fp(frame as *const StackFrame),
-            &raw mut it as *mut DeoptTranslationIterator,
+            it as *mut DeoptTranslationIterator,
             DeoptimizationData::ProtectedLiteralArray(data.op_arrow()),
-            &raw const literals,
+            literals,
             std::ptr::null_mut::<RegisterValues>(),
             std::ptr::null_mut::<_IO_FILE>(),
             Code::parameter_count_without_receiver(code.op_arrow()) as u32,
@@ -2950,7 +2950,7 @@ impl TranslatedState {
         for frame_index in 0..count {
             // Read the frame descriptor.
             {
-                rt::large_temp!(t_1, TranslatedFrame);
+                rt::temp!(t_1, TranslatedFrame);
                 Self::CreateNextTranslatedFrame(
                     t_1.p(),
                     this,
@@ -4183,22 +4183,14 @@ impl TranslatedState {
                 Self::isolate(this),
                 crate::include::v8_isolate::Isolate::kDeoptimizerDisableSpeculation,
             );
-            let mut nexus = rt::room!(FeedbackNexus);
-            FeedbackNexus::ctor(
-                &raw mut nexus,
-                Self::isolate(this),
-                (*this).feedback_vector_handle_,
-                (*this).feedback_slot_,
-            );
+            rt::local!(nexus, FeedbackNexus);
+            FeedbackNexus::ctor(nexus, Self::isolate(this), (*this).feedback_vector_handle_, (*this).feedback_slot_);
             match reason {
                 deoptimize_reason::kOutOfBounds => {
-                    FeedbackNexus::NextSpeculationMode(
-                        &raw mut nexus,
-                        speculation_mode::kDisallowBoundsCheckSpeculation,
-                    );
+                    FeedbackNexus::NextSpeculationMode(nexus, speculation_mode::kDisallowBoundsCheckSpeculation);
                 }
                 _ => {
-                    FeedbackNexus::SetSpeculationMode(&raw mut nexus, speculation_mode::kDisallowSpeculation);
+                    FeedbackNexus::SetSpeculationMode(nexus, speculation_mode::kDisallowSpeculation);
                 }
             }
             return true;

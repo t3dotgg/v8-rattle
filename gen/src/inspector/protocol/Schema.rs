@@ -105,19 +105,19 @@ pub static Domain_deserializer_descriptor_s_desc_guard: rt::StaticGuard = rt::St
 
 impl Domain {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"version".as_ptr() as *const [i8; 8]),
             &raw const (*this).m_version,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -256,32 +256,28 @@ impl DomainDispatcherImpl {
         let _out_domains = rt::guard(&raw mut out_domains);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8SchemaAgentImpl::getDomains(
-            &raw mut response,
-            (*this).m_backend as *mut V8SchemaAgentImpl,
-            &raw mut out_domains,
-        );
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8SchemaAgentImpl::getDomains(response, (*this).m_backend as *mut V8SchemaAgentImpl, &raw mut out_domains);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
             let _result = rt::guard(&raw mut result);
-            if DispatchResponse::IsSuccess(&raw const response) {
-                let mut serializer = rt::room!(ObjectSerializer);
-                ObjectSerializer::ctor(&raw mut serializer);
-                let _serializer = rt::guard(&raw mut serializer);
+            if DispatchResponse::IsSuccess(response) {
+                rt::local!(serializer, ObjectSerializer);
+                ObjectSerializer::ctor(serializer);
+                let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_2776(
-                    &raw mut serializer,
+                    serializer,
                     MakeSpan_8(c"domains".as_ptr() as *const [i8; 8]),
                     out_domains,
                 );
                 unique_ptr_Serializable::op_assign(
                     &raw mut result,
-                    &mut rt::scoped(ObjectSerializer::Finish(&raw mut serializer)).0,
+                    &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
                 unique_ptr_Serializable::op_assign(
@@ -292,7 +288,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new(&raw mut result),
             );
         }

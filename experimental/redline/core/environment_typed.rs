@@ -2593,7 +2593,7 @@ impl Environment {
             let mut list = vector_BuiltinFunction::new();
             let _list_2 = rt::guard(&raw mut list);
             {
-                rt::large!(t_166, [*const i8; 7]);
+                rt::local!(t_166, [*const i8; 7]);
                 *(t_166 as *mut *const i8) = c"add".as_ptr();
                 *(t_166 as *mut *const i8).add(1) = c"and".as_ptr();
                 *(t_166 as *mut *const i8).add(2) = c"exchange".as_ptr();
@@ -4304,7 +4304,7 @@ impl Environment {
             let mut list = vector_BuiltinFunction::new();
             let _list_3 = rt::guard(&raw mut list);
             {
-                rt::large!(t_353, [*const i8; 20]);
+                rt::local!(t_353, [*const i8; 20]);
                 *(t_353 as *mut *const i8) = c"getDate".as_ptr();
                 *(t_353 as *mut *const i8).add(1) = c"getDay".as_ptr();
                 *(t_353 as *mut *const i8).add(2) = c"getFullYear".as_ptr();
@@ -4339,7 +4339,7 @@ impl Environment {
                 }
             }
             {
-                rt::large!(t_354, [*const i8; 6]);
+                rt::local!(t_354, [*const i8; 6]);
                 *(t_354 as *mut *const i8) = c"toDateString".as_ptr();
                 *(t_354 as *mut *const i8).add(1) = c"toTimeString".as_ptr();
                 *(t_354 as *mut *const i8).add(2) = c"toString".as_ptr();
@@ -5321,7 +5321,7 @@ impl Environment {
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_432.live());
         }
         {
-            rt::large!(t_439, [*const i8; 12]);
+            rt::local!(t_439, [*const i8; 12]);
             *(t_439 as *mut *const i8) = c"Uint8Array".as_ptr();
             *(t_439 as *mut *const i8).add(1) = c"Int8Array".as_ptr();
             *(t_439 as *mut *const i8).add(2) = c"Uint8ClampedArray".as_ptr();
@@ -5526,7 +5526,7 @@ impl Environment {
             let mut list = vector_BuiltinFunction::new();
             let _list_4 = rt::guard(&raw mut list);
             {
-                rt::large!(t_457, [*const i8; 14]);
+                rt::local!(t_457, [*const i8; 14]);
                 *(t_457 as *mut *const i8) = c"big".as_ptr();
                 *(t_457 as *mut *const i8).add(1) = c"blink".as_ptr();
                 *(t_457 as *mut *const i8).add(2) = c"bold".as_ptr();
@@ -6795,9 +6795,9 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_560.live());
         }
-        let mut date_properties = rt::room!(vector_string_view);
+        rt::local!(date_properties, vector_string_view);
         vector_string_view::ctor_initializer_list_string_view(
-            &raw mut date_properties,
+            date_properties,
             initializer_list_string_view {
                 __begin_: &[
                     string_view { __data_: c"calendarId".as_ptr(), __size_: 10 },
@@ -6820,7 +6820,7 @@ impl Environment {
                 __size_: 16,
             },
         );
-        let _date_properties = rt::guard(&raw mut date_properties);
+        let _date_properties = rt::guard(date_properties);
         {
             rt::temp!(t_582, vector_ArgSpec);
             rt::temp!(t_583, vector_ArgSpec);
@@ -7134,7 +7134,7 @@ impl Environment {
                 js_type::kTemporalPlainDate,
                 t_569.live(),
                 {
-                    vector_string_view::ctor(t_581.p(), &raw const date_properties);
+                    vector_string_view::ctor(t_581.p(), date_properties);
                     t_581.live()
                 },
             );
@@ -7239,11 +7239,11 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_597.live());
         }
-        let mut date_time_properties = rt::room!(vector_string_view);
-        vector_string_view::ctor(&raw mut date_time_properties, &raw const date_properties);
-        let _date_time_properties = rt::guard(&raw mut date_time_properties);
+        rt::local!(date_time_properties, vector_string_view);
+        vector_string_view::ctor(date_time_properties, date_properties);
+        let _date_time_properties = rt::guard(date_time_properties);
         {
-            rt::large!(t_606, [*const i8; 6]);
+            rt::local!(t_606, [*const i8; 6]);
             *(t_606 as *mut *const i8) = c"hour".as_ptr();
             *(t_606 as *mut *const i8).add(1) = c"minute".as_ptr();
             *(t_606 as *mut *const i8).add(2) = c"second".as_ptr();
@@ -7253,7 +7253,7 @@ impl Environment {
             let range_9 = initializer_list_const_i8_ptr { __begin_: t_606 as *const *const i8, __size_: 6 };
             for at_9 in rt::each(range_9.begin(), range_9.end()) {
                 let p = string_view::__Cr_new_i8_ptr_1bb49(*at_9);
-                vector_string_view::__Cr_push_back_string_view_ref_d2951(&raw mut date_time_properties, &raw const p);
+                vector_string_view::__Cr_push_back_string_view_ref_d2951(date_time_properties, &raw const p);
             }
         }
         {
@@ -7595,7 +7595,7 @@ impl Environment {
                 js_type::kTemporalPlainDateTime,
                 t_607.live(),
                 {
-                    vector_string_view::ctor(t_620.p(), &raw const date_time_properties);
+                    vector_string_view::ctor(t_620.p(), date_time_properties);
                     t_620.live()
                 },
             );
@@ -8309,11 +8309,11 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_693.live());
         }
-        let mut zoned_properties = rt::room!(vector_string_view);
-        vector_string_view::ctor(&raw mut zoned_properties, &raw const date_time_properties);
-        let _zoned_properties = rt::guard(&raw mut zoned_properties);
+        rt::local!(zoned_properties, vector_string_view);
+        vector_string_view::ctor(zoned_properties, date_time_properties);
+        let _zoned_properties = rt::guard(zoned_properties);
         {
-            rt::large!(t_700, [*const i8; 6]);
+            rt::local!(t_700, [*const i8; 6]);
             *(t_700 as *mut *const i8) = c"timeZoneId".as_ptr();
             *(t_700 as *mut *const i8).add(1) = c"epochMilliseconds".as_ptr();
             *(t_700 as *mut *const i8).add(2) = c"epochNanoseconds".as_ptr();
@@ -8323,7 +8323,7 @@ impl Environment {
             let range_10 = initializer_list_const_i8_ptr { __begin_: t_700 as *const *const i8, __size_: 6 };
             for at_10 in rt::each(range_10.begin(), range_10.end()) {
                 let p = string_view::__Cr_new_i8_ptr_1bb49(*at_10);
-                vector_string_view::__Cr_push_back_string_view_ref_d2951(&raw mut zoned_properties, &raw const p);
+                vector_string_view::__Cr_push_back_string_view_ref_d2951(zoned_properties, &raw const p);
             }
         }
         {
@@ -8713,7 +8713,7 @@ impl Environment {
                 js_type::kTemporalZonedDateTime,
                 t_701.live(),
                 {
-                    vector_string_view::ctor(t_715.p(), &raw const zoned_properties);
+                    vector_string_view::ctor(t_715.p(), zoned_properties);
                     t_715.live()
                 },
             );
@@ -8968,7 +8968,7 @@ impl Environment {
             let mut list = vector_BuiltinFunction::new();
             let _list_5 = rt::guard(&raw mut list);
             {
-                rt::large!(t_759, [*const i8; 5]);
+                rt::local!(t_759, [*const i8; 5]);
                 *(t_759 as *mut *const i8) = c"getCalendars".as_ptr();
                 *(t_759 as *mut *const i8).add(1) = c"getCollations".as_ptr();
                 *(t_759 as *mut *const i8).add(2) = c"getHourCycles".as_ptr();

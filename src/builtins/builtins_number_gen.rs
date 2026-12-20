@@ -195,15 +195,15 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f60d4.p() }),
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithFeedbackDescriptor::kSlot);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_42acb(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_89bdc { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
@@ -272,9 +272,9 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Add_LhsIsStringConstant_Internalize_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler);
-        Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler);
+        Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_LhsIsStringConstant_Internalize_WithFeedback".as_ptr(),
@@ -282,10 +282,10 @@ impl Generate {
             37,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::Add_LhsIsStringConstant_Internalize_WithFeedback,
         );
-        Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler::GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl(&raw mut assembler);
+        Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler::GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl(assembler);
     }
 }
 
@@ -344,15 +344,15 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7fd27.p() }),
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithFeedbackDescriptor::kSlot);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_2be20(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_0ffad { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
@@ -421,9 +421,9 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Add_RhsIsStringConstant_Internalize_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler);
-        Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler);
+        Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_RhsIsStringConstant_Internalize_WithFeedback".as_ptr(),
@@ -431,10 +431,10 @@ impl Generate {
             39,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::Add_RhsIsStringConstant_Internalize_WithFeedback,
         );
-        Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler::GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl(&raw mut assembler);
+        Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler::GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl(assembler);
     }
 }
 
@@ -483,15 +483,15 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_daee6.p() }),
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, BinaryOp_BaselineDescriptor::kSlot);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_71af6(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_ebb7c { this_: this });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
@@ -542,9 +542,9 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Add_LhsIsStringConstant_Internalize_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_LhsIsStringConstant_Internalize_BaselineAssembler);
-        Add_LhsIsStringConstant_Internalize_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_LhsIsStringConstant_Internalize_BaselineAssembler);
+        Add_LhsIsStringConstant_Internalize_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_LhsIsStringConstant_Internalize_Baseline".as_ptr(),
@@ -552,11 +552,11 @@ impl Generate {
             57,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::Add_LhsIsStringConstant_Internalize_Baseline,
         );
         Add_LhsIsStringConstant_Internalize_BaselineAssembler::GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -606,15 +606,15 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5dde9.p() }),
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, BinaryOp_BaselineDescriptor::kSlot);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7e241(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_7e750 { this_: this });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
@@ -665,9 +665,9 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Add_RhsIsStringConstant_Internalize_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_RhsIsStringConstant_Internalize_BaselineAssembler);
-        Add_RhsIsStringConstant_Internalize_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_RhsIsStringConstant_Internalize_BaselineAssembler);
+        Add_RhsIsStringConstant_Internalize_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_RhsIsStringConstant_Internalize_Baseline".as_ptr(),
@@ -675,11 +675,11 @@ impl Generate {
             59,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::Add_RhsIsStringConstant_Internalize_Baseline,
         );
         Add_RhsIsStringConstant_Internalize_BaselineAssembler::GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -730,28 +730,23 @@ impl Add_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_59061(
                 t_1.p(),
                 Add_WithFeedbackAssembler_GenerateAdd_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_AddWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -808,17 +803,17 @@ impl Add_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Add_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_WithFeedbackAssembler);
-        Add_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_WithFeedbackAssembler);
+        Add_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             82,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_WithFeedback);
-        Add_WithFeedbackAssembler::GenerateAdd_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_WithFeedback);
+        Add_WithFeedbackAssembler::GenerateAdd_WithFeedbackImpl(assembler);
     }
 }
 
@@ -830,17 +825,17 @@ pub struct Subtract_WithFeedbackAssembler_GenerateSubtract_WithFeedbackImpl_Lamb
 
 impl Generate {
     pub unsafe fn Subtract_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Subtract_WithFeedbackAssembler);
-        Subtract_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Subtract_WithFeedbackAssembler);
+        Subtract_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Subtract_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             84,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Subtract_WithFeedback);
-        Subtract_WithFeedbackAssembler::GenerateSubtract_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Subtract_WithFeedback);
+        Subtract_WithFeedbackAssembler::GenerateSubtract_WithFeedbackImpl(assembler);
     }
 }
 
@@ -879,28 +874,23 @@ impl Subtract_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a67ee(
                 t_1.p(),
                 Subtract_WithFeedbackAssembler_GenerateSubtract_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_SubtractWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -968,17 +958,17 @@ pub struct Multiply_WithFeedbackAssembler_GenerateMultiply_WithFeedbackImpl_Lamb
 
 impl Generate {
     pub unsafe fn Multiply_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Multiply_WithFeedbackAssembler);
-        Multiply_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Multiply_WithFeedbackAssembler);
+        Multiply_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Multiply_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             85,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Multiply_WithFeedback);
-        Multiply_WithFeedbackAssembler::GenerateMultiply_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Multiply_WithFeedback);
+        Multiply_WithFeedbackAssembler::GenerateMultiply_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1017,28 +1007,23 @@ impl Multiply_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_9a189(
                 t_1.p(),
                 Multiply_WithFeedbackAssembler_GenerateMultiply_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_MultiplyWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1106,17 +1091,17 @@ pub struct Divide_WithFeedbackAssembler_GenerateDivide_WithFeedbackImpl_Lambda {
 
 impl Generate {
     pub unsafe fn Divide_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Divide_WithFeedbackAssembler);
-        Divide_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Divide_WithFeedbackAssembler);
+        Divide_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Divide_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             86,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Divide_WithFeedback);
-        Divide_WithFeedbackAssembler::GenerateDivide_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Divide_WithFeedback);
+        Divide_WithFeedbackAssembler::GenerateDivide_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1160,28 +1145,23 @@ impl Divide_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_feb90(
                 t_1.p(),
                 Divide_WithFeedbackAssembler_GenerateDivide_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_DivideWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1244,17 +1224,17 @@ pub struct Modulus_WithFeedbackAssembler_GenerateModulus_WithFeedbackImpl_Lambda
 
 impl Generate {
     pub unsafe fn Modulus_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Modulus_WithFeedbackAssembler);
-        Modulus_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Modulus_WithFeedbackAssembler);
+        Modulus_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Modulus_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             87,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Modulus_WithFeedback);
-        Modulus_WithFeedbackAssembler::GenerateModulus_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Modulus_WithFeedback);
+        Modulus_WithFeedbackAssembler::GenerateModulus_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1293,28 +1273,23 @@ impl Modulus_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_30a24(
                 t_1.p(),
                 Modulus_WithFeedbackAssembler_GenerateModulus_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_ModulusWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1382,17 +1357,17 @@ pub struct Exponentiate_WithFeedbackAssembler_GenerateExponentiate_WithFeedbackI
 
 impl Generate {
     pub unsafe fn Exponentiate_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Exponentiate_WithFeedbackAssembler);
-        Exponentiate_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Exponentiate_WithFeedbackAssembler);
+        Exponentiate_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Exponentiate_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             88,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Exponentiate_WithFeedback);
-        Exponentiate_WithFeedbackAssembler::GenerateExponentiate_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Exponentiate_WithFeedback);
+        Exponentiate_WithFeedbackAssembler::GenerateExponentiate_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1436,12 +1411,12 @@ impl Exponentiate_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_4f5eb(
                 t_1.p(),
                 Exponentiate_WithFeedbackAssembler_GenerateExponentiate_WithFeedbackImpl_Lambda {
@@ -1449,17 +1424,12 @@ impl Exponentiate_WithFeedbackAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ExponentiateWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1560,28 +1530,23 @@ impl BitwiseOr_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bdd09(
                 t_1.p(),
                 BitwiseOr_WithFeedbackAssembler_GenerateBitwiseOr_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_BitwiseOrWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1638,17 +1603,17 @@ impl BitwiseOr_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseOr_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOr_WithFeedbackAssembler);
-        BitwiseOr_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOr_WithFeedbackAssembler);
+        BitwiseOr_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOr_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             89,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOr_WithFeedback);
-        BitwiseOr_WithFeedbackAssembler::GenerateBitwiseOr_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseOr_WithFeedback);
+        BitwiseOr_WithFeedbackAssembler::GenerateBitwiseOr_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1698,12 +1663,12 @@ impl BitwiseXor_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a7b20(
                 t_1.p(),
                 BitwiseXor_WithFeedbackAssembler_GenerateBitwiseXor_WithFeedbackImpl_Lambda {
@@ -1711,17 +1676,12 @@ impl BitwiseXor_WithFeedbackAssembler {
                 },
             );
             BinaryOpAssembler::Generate_BitwiseXorWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1778,17 +1738,17 @@ impl BitwiseXor_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseXor_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXor_WithFeedbackAssembler);
-        BitwiseXor_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXor_WithFeedbackAssembler);
+        BitwiseXor_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXor_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             90,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXor_WithFeedback);
-        BitwiseXor_WithFeedbackAssembler::GenerateBitwiseXor_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseXor_WithFeedback);
+        BitwiseXor_WithFeedbackAssembler::GenerateBitwiseXor_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1838,12 +1798,12 @@ impl BitwiseAnd_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_f06c7(
                 t_1.p(),
                 BitwiseAnd_WithFeedbackAssembler_GenerateBitwiseAnd_WithFeedbackImpl_Lambda {
@@ -1851,17 +1811,12 @@ impl BitwiseAnd_WithFeedbackAssembler {
                 },
             );
             BinaryOpAssembler::Generate_BitwiseAndWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -1918,17 +1873,17 @@ impl BitwiseAnd_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseAnd_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAnd_WithFeedbackAssembler);
-        BitwiseAnd_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAnd_WithFeedbackAssembler);
+        BitwiseAnd_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAnd_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             91,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAnd_WithFeedback);
-        BitwiseAnd_WithFeedbackAssembler::GenerateBitwiseAnd_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseAnd_WithFeedback);
+        BitwiseAnd_WithFeedbackAssembler::GenerateBitwiseAnd_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1940,17 +1895,17 @@ pub struct ShiftLeft_WithFeedbackAssembler_GenerateShiftLeft_WithFeedbackImpl_La
 
 impl Generate {
     pub unsafe fn ShiftLeft_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeft_WithFeedbackAssembler);
-        ShiftLeft_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeft_WithFeedbackAssembler);
+        ShiftLeft_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeft_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             92,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeft_WithFeedback);
-        ShiftLeft_WithFeedbackAssembler::GenerateShiftLeft_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftLeft_WithFeedback);
+        ShiftLeft_WithFeedbackAssembler::GenerateShiftLeft_WithFeedbackImpl(assembler);
     }
 }
 
@@ -1989,28 +1944,23 @@ impl ShiftLeft_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c6a00(
                 t_1.p(),
                 ShiftLeft_WithFeedbackAssembler_GenerateShiftLeft_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
             BinaryOpAssembler::Generate_ShiftLeftWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -2078,17 +2028,17 @@ pub struct ShiftRight_WithFeedbackAssembler_GenerateShiftRight_WithFeedbackImpl_
 
 impl Generate {
     pub unsafe fn ShiftRight_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRight_WithFeedbackAssembler);
-        ShiftRight_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRight_WithFeedbackAssembler);
+        ShiftRight_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRight_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             93,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRight_WithFeedback);
-        ShiftRight_WithFeedbackAssembler::GenerateShiftRight_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftRight_WithFeedback);
+        ShiftRight_WithFeedbackAssembler::GenerateShiftRight_WithFeedbackImpl(assembler);
     }
 }
 
@@ -2127,12 +2077,12 @@ impl ShiftRight_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_326da(
                 t_1.p(),
                 ShiftRight_WithFeedbackAssembler_GenerateShiftRight_WithFeedbackImpl_Lambda {
@@ -2140,17 +2090,12 @@ impl ShiftRight_WithFeedbackAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ShiftRightWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -2218,17 +2163,20 @@ pub struct ShiftRightLogical_WithFeedbackAssembler_GenerateShiftRightLogical_Wit
 
 impl Generate {
     pub unsafe fn ShiftRightLogical_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogical_WithFeedbackAssembler);
-        ShiftRightLogical_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogical_WithFeedbackAssembler);
+        ShiftRightLogical_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogical_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             95,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogical_WithFeedback);
-        ShiftRightLogical_WithFeedbackAssembler::GenerateShiftRightLogical_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogical_WithFeedback,
+        );
+        ShiftRightLogical_WithFeedbackAssembler::GenerateShiftRightLogical_WithFeedbackImpl(assembler);
     }
 }
 
@@ -2269,12 +2217,12 @@ impl ShiftRightLogical_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_01171(
                 t_1.p(),
                 ShiftRightLogical_WithFeedbackAssembler_GenerateShiftRightLogical_WithFeedbackImpl_Lambda {
@@ -2282,17 +2230,12 @@ impl ShiftRightLogical_WithFeedbackAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ShiftRightLogicalWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
-                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
-                        t_2.p(),
-                        &raw mut binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                    BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
                 false,
@@ -2388,25 +2331,25 @@ impl Add_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_29d7f(
                 t_1.p(),
                 Add_Generic_BaselineAssembler_GenerateAdd_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_AddWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -2450,17 +2393,17 @@ impl Add_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Add_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_Generic_BaselineAssembler);
-        Add_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_Generic_BaselineAssembler);
+        Add_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             114,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_Generic_Baseline);
-        Add_Generic_BaselineAssembler::GenerateAdd_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_Generic_Baseline);
+        Add_Generic_BaselineAssembler::GenerateAdd_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2472,17 +2415,17 @@ pub struct Subtract_Generic_BaselineAssembler_GenerateSubtract_Generic_BaselineI
 
 impl Generate {
     pub unsafe fn Subtract_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Subtract_Generic_BaselineAssembler);
-        Subtract_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Subtract_Generic_BaselineAssembler);
+        Subtract_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Subtract_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             115,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Subtract_Generic_Baseline);
-        Subtract_Generic_BaselineAssembler::GenerateSubtract_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Subtract_Generic_Baseline);
+        Subtract_Generic_BaselineAssembler::GenerateSubtract_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2511,25 +2454,25 @@ impl Subtract_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_470c9(
                 t_1.p(),
                 Subtract_Generic_BaselineAssembler_GenerateSubtract_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_SubtractWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -2584,17 +2527,17 @@ pub struct Multiply_Generic_BaselineAssembler_GenerateMultiply_Generic_BaselineI
 
 impl Generate {
     pub unsafe fn Multiply_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Multiply_Generic_BaselineAssembler);
-        Multiply_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Multiply_Generic_BaselineAssembler);
+        Multiply_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Multiply_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             116,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Multiply_Generic_Baseline);
-        Multiply_Generic_BaselineAssembler::GenerateMultiply_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Multiply_Generic_Baseline);
+        Multiply_Generic_BaselineAssembler::GenerateMultiply_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2623,25 +2566,25 @@ impl Multiply_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c35be(
                 t_1.p(),
                 Multiply_Generic_BaselineAssembler_GenerateMultiply_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_MultiplyWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -2696,17 +2639,17 @@ pub struct Divide_Generic_BaselineAssembler_GenerateDivide_Generic_BaselineImpl_
 
 impl Generate {
     pub unsafe fn Divide_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Divide_Generic_BaselineAssembler);
-        Divide_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Divide_Generic_BaselineAssembler);
+        Divide_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Divide_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             117,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Divide_Generic_Baseline);
-        Divide_Generic_BaselineAssembler::GenerateDivide_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Divide_Generic_Baseline);
+        Divide_Generic_BaselineAssembler::GenerateDivide_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2740,25 +2683,25 @@ impl Divide_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7b6a8(
                 t_1.p(),
                 Divide_Generic_BaselineAssembler_GenerateDivide_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_DivideWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -2808,17 +2751,17 @@ pub struct Modulus_Generic_BaselineAssembler_GenerateModulus_Generic_BaselineImp
 
 impl Generate {
     pub unsafe fn Modulus_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Modulus_Generic_BaselineAssembler);
-        Modulus_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Modulus_Generic_BaselineAssembler);
+        Modulus_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Modulus_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             118,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Modulus_Generic_Baseline);
-        Modulus_Generic_BaselineAssembler::GenerateModulus_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Modulus_Generic_Baseline);
+        Modulus_Generic_BaselineAssembler::GenerateModulus_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2847,25 +2790,25 @@ impl Modulus_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_1192b(
                 t_1.p(),
                 Modulus_Generic_BaselineAssembler_GenerateModulus_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ModulusWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -2920,17 +2863,20 @@ pub struct Exponentiate_Generic_BaselineAssembler_GenerateExponentiate_Generic_B
 
 impl Generate {
     pub unsafe fn Exponentiate_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Exponentiate_Generic_BaselineAssembler);
-        Exponentiate_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Exponentiate_Generic_BaselineAssembler);
+        Exponentiate_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Exponentiate_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             119,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Exponentiate_Generic_Baseline);
-        Exponentiate_Generic_BaselineAssembler::GenerateExponentiate_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Exponentiate_Generic_Baseline,
+        );
+        Exponentiate_Generic_BaselineAssembler::GenerateExponentiate_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -2966,25 +2912,25 @@ impl Exponentiate_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_eafe7(
                 t_1.p(),
                 Exponentiate_Generic_BaselineAssembler_GenerateExponentiate_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ExponentiateWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3064,25 +3010,25 @@ impl BitwiseOr_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_0e969(
                 t_1.p(),
                 BitwiseOr_Generic_BaselineAssembler_GenerateBitwiseOr_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_BitwiseOrWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3126,17 +3072,17 @@ impl BitwiseOr_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseOr_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOr_Generic_BaselineAssembler);
-        BitwiseOr_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOr_Generic_BaselineAssembler);
+        BitwiseOr_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOr_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             120,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOr_Generic_Baseline);
-        BitwiseOr_Generic_BaselineAssembler::GenerateBitwiseOr_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseOr_Generic_Baseline);
+        BitwiseOr_Generic_BaselineAssembler::GenerateBitwiseOr_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3178,25 +3124,25 @@ impl BitwiseXor_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cd680(
                 t_1.p(),
                 BitwiseXor_Generic_BaselineAssembler_GenerateBitwiseXor_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_BitwiseXorWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3240,17 +3186,17 @@ impl BitwiseXor_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseXor_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXor_Generic_BaselineAssembler);
-        BitwiseXor_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXor_Generic_BaselineAssembler);
+        BitwiseXor_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXor_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             121,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXor_Generic_Baseline);
-        BitwiseXor_Generic_BaselineAssembler::GenerateBitwiseXor_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseXor_Generic_Baseline);
+        BitwiseXor_Generic_BaselineAssembler::GenerateBitwiseXor_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3292,25 +3238,25 @@ impl BitwiseAnd_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7cfa2(
                 t_1.p(),
                 BitwiseAnd_Generic_BaselineAssembler_GenerateBitwiseAnd_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_BitwiseAndWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3354,17 +3300,17 @@ impl BitwiseAnd_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseAnd_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAnd_Generic_BaselineAssembler);
-        BitwiseAnd_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAnd_Generic_BaselineAssembler);
+        BitwiseAnd_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAnd_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             122,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAnd_Generic_Baseline);
-        BitwiseAnd_Generic_BaselineAssembler::GenerateBitwiseAnd_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseAnd_Generic_Baseline);
+        BitwiseAnd_Generic_BaselineAssembler::GenerateBitwiseAnd_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3376,17 +3322,17 @@ pub struct ShiftLeft_Generic_BaselineAssembler_GenerateShiftLeft_Generic_Baselin
 
 impl Generate {
     pub unsafe fn ShiftLeft_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeft_Generic_BaselineAssembler);
-        ShiftLeft_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeft_Generic_BaselineAssembler);
+        ShiftLeft_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeft_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             123,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeft_Generic_Baseline);
-        ShiftLeft_Generic_BaselineAssembler::GenerateShiftLeft_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftLeft_Generic_Baseline);
+        ShiftLeft_Generic_BaselineAssembler::GenerateShiftLeft_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3417,25 +3363,25 @@ impl ShiftLeft_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b1333(
                 t_1.p(),
                 ShiftLeft_Generic_BaselineAssembler_GenerateShiftLeft_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ShiftLeftWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3490,17 +3436,17 @@ pub struct ShiftRight_Generic_BaselineAssembler_GenerateShiftRight_Generic_Basel
 
 impl Generate {
     pub unsafe fn ShiftRight_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRight_Generic_BaselineAssembler);
-        ShiftRight_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRight_Generic_BaselineAssembler);
+        ShiftRight_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRight_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             124,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRight_Generic_Baseline);
-        ShiftRight_Generic_BaselineAssembler::GenerateShiftRight_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftRight_Generic_Baseline);
+        ShiftRight_Generic_BaselineAssembler::GenerateShiftRight_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3531,25 +3477,25 @@ impl ShiftRight_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bc614(
                 t_1.p(),
                 ShiftRight_Generic_BaselineAssembler_GenerateShiftRight_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ShiftRightWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3604,17 +3550,20 @@ pub struct ShiftRightLogical_Generic_BaselineAssembler_GenerateShiftRightLogical
 
 impl Generate {
     pub unsafe fn ShiftRightLogical_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogical_Generic_BaselineAssembler);
-        ShiftRightLogical_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogical_Generic_BaselineAssembler);
+        ShiftRightLogical_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogical_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             125,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogical_Generic_Baseline);
-        ShiftRightLogical_Generic_BaselineAssembler::GenerateShiftRightLogical_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogical_Generic_Baseline,
+        );
+        ShiftRightLogical_Generic_BaselineAssembler::GenerateShiftRightLogical_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3645,12 +3594,12 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cb3e5(
                 t_1.p(),
                 ShiftRightLogical_Generic_BaselineAssembler_GenerateShiftRightLogical_Generic_BaselineImpl_Lambda {
@@ -3658,14 +3607,14 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ShiftRightLogicalWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3748,25 +3697,25 @@ impl AddSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b1cd6(
                 t_1.p(),
                 AddSmi_Generic_BaselineAssembler_GenerateAddSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_AddWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3810,17 +3759,17 @@ impl AddSmi_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn AddSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddSmi_Generic_BaselineAssembler);
-        AddSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddSmi_Generic_BaselineAssembler);
+        AddSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             126,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::AddSmi_Generic_Baseline);
-        AddSmi_Generic_BaselineAssembler::GenerateAddSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::AddSmi_Generic_Baseline);
+        AddSmi_Generic_BaselineAssembler::GenerateAddSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3832,17 +3781,20 @@ pub struct SubtractSmi_Generic_BaselineAssembler_GenerateSubtractSmi_Generic_Bas
 
 impl Generate {
     pub unsafe fn SubtractSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(SubtractSmi_Generic_BaselineAssembler);
-        SubtractSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, SubtractSmi_Generic_BaselineAssembler);
+        SubtractSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SubtractSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             127,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::SubtractSmi_Generic_Baseline);
-        SubtractSmi_Generic_BaselineAssembler::GenerateSubtractSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::SubtractSmi_Generic_Baseline,
+        );
+        SubtractSmi_Generic_BaselineAssembler::GenerateSubtractSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3873,25 +3825,25 @@ impl SubtractSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bb424(
                 t_1.p(),
                 SubtractSmi_Generic_BaselineAssembler_GenerateSubtractSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_SubtractWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -3946,17 +3898,20 @@ pub struct MultiplySmi_Generic_BaselineAssembler_GenerateMultiplySmi_Generic_Bas
 
 impl Generate {
     pub unsafe fn MultiplySmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MultiplySmi_Generic_BaselineAssembler);
-        MultiplySmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MultiplySmi_Generic_BaselineAssembler);
+        MultiplySmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MultiplySmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             128,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MultiplySmi_Generic_Baseline);
-        MultiplySmi_Generic_BaselineAssembler::GenerateMultiplySmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::MultiplySmi_Generic_Baseline,
+        );
+        MultiplySmi_Generic_BaselineAssembler::GenerateMultiplySmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -3987,25 +3942,25 @@ impl MultiplySmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bd88e(
                 t_1.p(),
                 MultiplySmi_Generic_BaselineAssembler_GenerateMultiplySmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_MultiplyWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4060,17 +4015,17 @@ pub struct DivideSmi_Generic_BaselineAssembler_GenerateDivideSmi_Generic_Baselin
 
 impl Generate {
     pub unsafe fn DivideSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DivideSmi_Generic_BaselineAssembler);
-        DivideSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DivideSmi_Generic_BaselineAssembler);
+        DivideSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DivideSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             129,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::DivideSmi_Generic_Baseline);
-        DivideSmi_Generic_BaselineAssembler::GenerateDivideSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::DivideSmi_Generic_Baseline);
+        DivideSmi_Generic_BaselineAssembler::GenerateDivideSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4106,25 +4061,25 @@ impl DivideSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_092a2(
                 t_1.p(),
                 DivideSmi_Generic_BaselineAssembler_GenerateDivideSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_DivideWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4174,17 +4129,17 @@ pub struct ModulusSmi_Generic_BaselineAssembler_GenerateModulusSmi_Generic_Basel
 
 impl Generate {
     pub unsafe fn ModulusSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ModulusSmi_Generic_BaselineAssembler);
-        ModulusSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ModulusSmi_Generic_BaselineAssembler);
+        ModulusSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ModulusSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             130,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ModulusSmi_Generic_Baseline);
-        ModulusSmi_Generic_BaselineAssembler::GenerateModulusSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ModulusSmi_Generic_Baseline);
+        ModulusSmi_Generic_BaselineAssembler::GenerateModulusSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4215,25 +4170,25 @@ impl ModulusSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_65b34(
                 t_1.p(),
                 ModulusSmi_Generic_BaselineAssembler_GenerateModulusSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ModulusWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4288,17 +4243,20 @@ pub struct ExponentiateSmi_Generic_BaselineAssembler_GenerateExponentiateSmi_Gen
 
 impl Generate {
     pub unsafe fn ExponentiateSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ExponentiateSmi_Generic_BaselineAssembler);
-        ExponentiateSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ExponentiateSmi_Generic_BaselineAssembler);
+        ExponentiateSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ExponentiateSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             131,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ExponentiateSmi_Generic_Baseline);
-        ExponentiateSmi_Generic_BaselineAssembler::GenerateExponentiateSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ExponentiateSmi_Generic_Baseline,
+        );
+        ExponentiateSmi_Generic_BaselineAssembler::GenerateExponentiateSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4334,12 +4292,12 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b5021(
                 t_1.p(),
                 ExponentiateSmi_Generic_BaselineAssembler_GenerateExponentiateSmi_Generic_BaselineImpl_Lambda {
@@ -4347,14 +4305,14 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ExponentiateWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4434,25 +4392,25 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_38847(
                 t_1.p(),
                 BitwiseOrSmi_Generic_BaselineAssembler_GenerateBitwiseOrSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_BitwiseOrWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4496,17 +4454,20 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseOrSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOrSmi_Generic_BaselineAssembler);
-        BitwiseOrSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOrSmi_Generic_BaselineAssembler);
+        BitwiseOrSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOrSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             132,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOrSmi_Generic_Baseline);
-        BitwiseOrSmi_Generic_BaselineAssembler::GenerateBitwiseOrSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseOrSmi_Generic_Baseline,
+        );
+        BitwiseOrSmi_Generic_BaselineAssembler::GenerateBitwiseOrSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4548,12 +4509,12 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a1ca5(
                 t_1.p(),
                 BitwiseXorSmi_Generic_BaselineAssembler_GenerateBitwiseXorSmi_Generic_BaselineImpl_Lambda {
@@ -4561,14 +4522,14 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
                 },
             );
             BinaryOpAssembler::Generate_BitwiseXorWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4612,17 +4573,20 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseXorSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXorSmi_Generic_BaselineAssembler);
-        BitwiseXorSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXorSmi_Generic_BaselineAssembler);
+        BitwiseXorSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXorSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             133,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXorSmi_Generic_Baseline);
-        BitwiseXorSmi_Generic_BaselineAssembler::GenerateBitwiseXorSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseXorSmi_Generic_Baseline,
+        );
+        BitwiseXorSmi_Generic_BaselineAssembler::GenerateBitwiseXorSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4664,12 +4628,12 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c35a6(
                 t_1.p(),
                 BitwiseAndSmi_Generic_BaselineAssembler_GenerateBitwiseAndSmi_Generic_BaselineImpl_Lambda {
@@ -4677,14 +4641,14 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
                 },
             );
             BinaryOpAssembler::Generate_BitwiseAndWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4728,17 +4692,20 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseAndSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAndSmi_Generic_BaselineAssembler);
-        BitwiseAndSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAndSmi_Generic_BaselineAssembler);
+        BitwiseAndSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAndSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             134,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAndSmi_Generic_Baseline);
-        BitwiseAndSmi_Generic_BaselineAssembler::GenerateBitwiseAndSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseAndSmi_Generic_Baseline,
+        );
+        BitwiseAndSmi_Generic_BaselineAssembler::GenerateBitwiseAndSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4750,17 +4717,20 @@ pub struct ShiftLeftSmi_Generic_BaselineAssembler_GenerateShiftLeftSmi_Generic_B
 
 impl Generate {
     pub unsafe fn ShiftLeftSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeftSmi_Generic_BaselineAssembler);
-        ShiftLeftSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeftSmi_Generic_BaselineAssembler);
+        ShiftLeftSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeftSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             135,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeftSmi_Generic_Baseline);
-        ShiftLeftSmi_Generic_BaselineAssembler::GenerateShiftLeftSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftLeftSmi_Generic_Baseline,
+        );
+        ShiftLeftSmi_Generic_BaselineAssembler::GenerateShiftLeftSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4791,25 +4761,25 @@ impl ShiftLeftSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_beec8(
                 t_1.p(),
                 ShiftLeftSmi_Generic_BaselineAssembler_GenerateShiftLeftSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
             BinaryOpAssembler::Generate_ShiftLeftWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4864,17 +4834,20 @@ pub struct ShiftRightSmi_Generic_BaselineAssembler_GenerateShiftRightSmi_Generic
 
 impl Generate {
     pub unsafe fn ShiftRightSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightSmi_Generic_BaselineAssembler);
-        ShiftRightSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightSmi_Generic_BaselineAssembler);
+        ShiftRightSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             136,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightSmi_Generic_Baseline);
-        ShiftRightSmi_Generic_BaselineAssembler::GenerateShiftRightSmi_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightSmi_Generic_Baseline,
+        );
+        ShiftRightSmi_Generic_BaselineAssembler::GenerateShiftRightSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -4905,12 +4878,12 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_03b3f(
                 t_1.p(),
                 ShiftRightSmi_Generic_BaselineAssembler_GenerateShiftRightSmi_Generic_BaselineImpl_Lambda {
@@ -4918,14 +4891,14 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
                 },
             );
             BinaryOpAssembler::Generate_ShiftRightWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -4980,19 +4953,20 @@ pub struct ShiftRightLogicalSmi_Generic_BaselineAssembler_GenerateShiftRightLogi
 
 impl Generate {
     pub unsafe fn ShiftRightLogicalSmi_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogicalSmi_Generic_BaselineAssembler);
-        ShiftRightLogicalSmi_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogicalSmi_Generic_BaselineAssembler);
+        ShiftRightLogicalSmi_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogicalSmi_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             137,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogicalSmi_Generic_Baseline);
-        ShiftRightLogicalSmi_Generic_BaselineAssembler::GenerateShiftRightLogicalSmi_Generic_BaselineImpl(
-            &raw mut assembler,
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogicalSmi_Generic_Baseline,
         );
+        ShiftRightLogicalSmi_Generic_BaselineAssembler::GenerateShiftRightLogicalSmi_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -5023,22 +4997,22 @@ impl ShiftRightLogicalSmi_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_964f8);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_e801a(t_1.p(), ShiftRightLogicalSmi_Generic_BaselineAssembler_GenerateShiftRightLogicalSmi_Generic_BaselineImpl_Lambda { this_: this });
             BinaryOpAssembler::Generate_ShiftRightLogicalWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 lhs,
                 rhs,
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_2.p(),
-                        &raw mut binop_asm,
+                        binop_asm,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -5120,13 +5094,13 @@ impl BitwiseNot_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), &raw mut a, bytecode_array, feedback_offset);
-            UnaryOpAssembler::Generate_BitwiseNotWithFeedback(&raw mut a, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_BitwiseNotWithFeedback(a, context, value, t_1.live())
         };
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
     }
@@ -5172,31 +5146,31 @@ impl BitwiseNot_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseNot_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseNot_WithFeedbackAssembler);
-        BitwiseNot_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseNot_WithFeedbackAssembler);
+        BitwiseNot_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNot_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             157,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseNot_WithFeedback);
-        BitwiseNot_WithFeedbackAssembler::GenerateBitwiseNot_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseNot_WithFeedback);
+        BitwiseNot_WithFeedbackAssembler::GenerateBitwiseNot_WithFeedbackImpl(assembler);
     }
 
     pub unsafe fn Decrement_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Decrement_WithFeedbackAssembler);
-        Decrement_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Decrement_WithFeedbackAssembler);
+        Decrement_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Decrement_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             159,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Decrement_WithFeedback);
-        Decrement_WithFeedbackAssembler::GenerateDecrement_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Decrement_WithFeedback);
+        Decrement_WithFeedbackAssembler::GenerateDecrement_WithFeedbackImpl(assembler);
     }
 }
 
@@ -5235,13 +5209,13 @@ impl Decrement_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), &raw mut a, bytecode_array, feedback_offset);
-            UnaryOpAssembler::Generate_DecrementWithFeedback(&raw mut a, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_DecrementWithFeedback(a, context, value, t_1.live())
         };
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
     }
@@ -5287,17 +5261,17 @@ impl Decrement_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Increment_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Increment_WithFeedbackAssembler);
-        Increment_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Increment_WithFeedbackAssembler);
+        Increment_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Increment_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             160,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Increment_WithFeedback);
-        Increment_WithFeedbackAssembler::GenerateIncrement_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Increment_WithFeedback);
+        Increment_WithFeedbackAssembler::GenerateIncrement_WithFeedbackImpl(assembler);
     }
 }
 
@@ -5331,13 +5305,13 @@ impl Increment_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), &raw mut a, bytecode_array, feedback_offset);
-            UnaryOpAssembler::Generate_IncrementWithFeedback(&raw mut a, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_IncrementWithFeedback(a, context, value, t_1.live())
         };
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
     }
@@ -5388,17 +5362,17 @@ impl Increment_WithFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Negate_WithFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Negate_WithFeedbackAssembler);
-        Negate_WithFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Negate_WithFeedbackAssembler);
+        Negate_WithFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate_WithFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             161,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Negate_WithFeedback);
-        Negate_WithFeedbackAssembler::GenerateNegate_WithFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Negate_WithFeedback);
+        Negate_WithFeedbackAssembler::GenerateNegate_WithFeedbackImpl(assembler);
     }
 }
 
@@ -5432,13 +5406,13 @@ impl Negate_WithFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
-            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), &raw mut a, bytecode_array, feedback_offset);
-            UnaryOpAssembler::Generate_NegateWithFeedback(&raw mut a, context, value, t_1.live())
+            rt::temp!(t_1, __Cr_function_fn_964f8);
+            UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
+            UnaryOpAssembler::Generate_NegateWithFeedback(a, context, value, t_1.live())
         };
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
     }
@@ -5514,19 +5488,19 @@ impl BitwiseNot_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_BitwiseNotWithFeedback(
-                &raw mut a,
+                a,
                 CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler),
                 value,
                 {
                     UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_1.p(),
-                        &raw mut a,
+                        a,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -5560,31 +5534,31 @@ impl BitwiseNot_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseNot_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseNot_Generic_BaselineAssembler);
-        BitwiseNot_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseNot_Generic_BaselineAssembler);
+        BitwiseNot_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNot_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             176,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseNot_Generic_Baseline);
-        BitwiseNot_Generic_BaselineAssembler::GenerateBitwiseNot_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseNot_Generic_Baseline);
+        BitwiseNot_Generic_BaselineAssembler::GenerateBitwiseNot_Generic_BaselineImpl(assembler);
     }
 
     pub unsafe fn Decrement_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Decrement_Generic_BaselineAssembler);
-        Decrement_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Decrement_Generic_BaselineAssembler);
+        Decrement_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Decrement_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             177,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Decrement_Generic_Baseline);
-        Decrement_Generic_BaselineAssembler::GenerateDecrement_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Decrement_Generic_Baseline);
+        Decrement_Generic_BaselineAssembler::GenerateDecrement_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -5615,19 +5589,19 @@ impl Decrement_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_DecrementWithFeedback(
-                &raw mut a,
+                a,
                 CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler),
                 value,
                 {
                     UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_1.p(),
-                        &raw mut a,
+                        a,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -5661,17 +5635,17 @@ impl Decrement_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Increment_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Increment_Generic_BaselineAssembler);
-        Increment_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Increment_Generic_BaselineAssembler);
+        Increment_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Increment_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             178,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Increment_Generic_Baseline);
-        Increment_Generic_BaselineAssembler::GenerateIncrement_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Increment_Generic_Baseline);
+        Increment_Generic_BaselineAssembler::GenerateIncrement_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -5697,19 +5671,19 @@ impl Increment_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_IncrementWithFeedback(
-                &raw mut a,
+                a,
                 CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler),
                 value,
                 {
                     UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_1.p(),
-                        &raw mut a,
+                        a,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -5748,17 +5722,17 @@ impl Increment_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Negate_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Negate_Generic_BaselineAssembler);
-        Negate_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Negate_Generic_BaselineAssembler);
+        Negate_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             179,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Negate_Generic_Baseline);
-        Negate_Generic_BaselineAssembler::GenerateNegate_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Negate_Generic_Baseline);
+        Negate_Generic_BaselineAssembler::GenerateNegate_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -5782,19 +5756,19 @@ impl Negate_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut a = rt::room!(UnaryOpAssembler);
-        UnaryOpAssembler::ctor(&raw mut a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(&raw mut a);
+        rt::local!(a, UnaryOpAssembler);
+        UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _a = rt::guard(a);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_964f8);
+            rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_NegateWithFeedback(
-                &raw mut a,
+                a,
                 CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler),
                 value,
                 {
                     UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(
                         t_1.p(),
-                        &raw mut a,
+                        a,
                         CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
                         feedback_offset,
                     );
@@ -5833,17 +5807,20 @@ impl Negate_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn LessThan_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThan_WithEmbeddedFeedbackAssembler);
-        LessThan_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThan_WithEmbeddedFeedbackAssembler);
+        LessThan_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThan_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             213,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThan_WithEmbeddedFeedback);
-        LessThan_WithEmbeddedFeedbackAssembler::GenerateLessThan_WithEmbeddedFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThan_WithEmbeddedFeedback,
+        );
+        LessThan_WithEmbeddedFeedbackAssembler::GenerateLessThan_WithEmbeddedFeedbackImpl(assembler);
     }
 }
 
@@ -5884,49 +5861,45 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             result = CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kLessThan,
                 lhs,
                 rhs,
                 context,
-                &raw mut var_type_feedback,
+                var_type_feedback,
             );
         }
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -5934,7 +5907,7 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -5985,19 +5958,20 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn LessThanOrEqual_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqual_WithEmbeddedFeedbackAssembler);
-        LessThanOrEqual_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqual_WithEmbeddedFeedbackAssembler);
+        LessThanOrEqual_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqual_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             214,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqual_WithEmbeddedFeedback);
-        LessThanOrEqual_WithEmbeddedFeedbackAssembler::GenerateLessThanOrEqual_WithEmbeddedFeedbackImpl(
-            &raw mut assembler,
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqual_WithEmbeddedFeedback,
         );
+        LessThanOrEqual_WithEmbeddedFeedbackAssembler::GenerateLessThanOrEqual_WithEmbeddedFeedbackImpl(assembler);
     }
 }
 
@@ -6038,49 +6012,45 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             result = CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kLessThanOrEqual,
                 lhs,
                 rhs,
                 context,
-                &raw mut var_type_feedback,
+                var_type_feedback,
             );
         }
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6088,7 +6058,7 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6139,17 +6109,20 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn GreaterThan_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThan_WithEmbeddedFeedbackAssembler);
-        GreaterThan_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThan_WithEmbeddedFeedbackAssembler);
+        GreaterThan_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThan_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             215,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThan_WithEmbeddedFeedback);
-        GreaterThan_WithEmbeddedFeedbackAssembler::GenerateGreaterThan_WithEmbeddedFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThan_WithEmbeddedFeedback,
+        );
+        GreaterThan_WithEmbeddedFeedbackAssembler::GenerateGreaterThan_WithEmbeddedFeedbackImpl(assembler);
     }
 }
 
@@ -6190,49 +6163,45 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             result = CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kGreaterThan,
                 lhs,
                 rhs,
                 context,
-                &raw mut var_type_feedback,
+                var_type_feedback,
             );
         }
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6240,7 +6209,7 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6291,18 +6260,21 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn GreaterThanOrEqual_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqual_WithEmbeddedFeedbackAssembler);
-        GreaterThanOrEqual_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqual_WithEmbeddedFeedbackAssembler);
+        GreaterThanOrEqual_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqual_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             216,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqual_WithEmbeddedFeedback);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqual_WithEmbeddedFeedback,
+        );
         GreaterThanOrEqual_WithEmbeddedFeedbackAssembler::GenerateGreaterThanOrEqual_WithEmbeddedFeedbackImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -6344,49 +6316,45 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             result = CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kGreaterThanOrEqual,
                 lhs,
                 rhs,
                 context,
-                &raw mut var_type_feedback,
+                var_type_feedback,
             );
         }
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6394,7 +6362,7 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6451,17 +6419,17 @@ pub struct LessThan_Generic_BaselineAssembler_GenerateLessThan_Generic_BaselineI
 
 impl Generate {
     pub unsafe fn LessThan_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThan_Generic_BaselineAssembler);
-        LessThan_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThan_Generic_BaselineAssembler);
+        LessThan_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThan_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             251,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThan_Generic_Baseline);
-        LessThan_Generic_BaselineAssembler::GenerateLessThan_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LessThan_Generic_Baseline);
+        LessThan_Generic_BaselineAssembler::GenerateLessThan_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -6490,31 +6458,27 @@ impl LessThan_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_f6717(
                     t_1.p(),
                     LessThan_Generic_BaselineAssembler_GenerateLessThan_Generic_BaselineImpl_Lambda { this_: this },
@@ -6525,23 +6489,23 @@ impl LessThan_Generic_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6549,7 +6513,7 @@ impl LessThan_Generic_BaselineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6597,17 +6561,20 @@ pub struct LessThanOrEqual_Generic_BaselineAssembler_GenerateLessThanOrEqual_Gen
 
 impl Generate {
     pub unsafe fn LessThanOrEqual_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqual_Generic_BaselineAssembler);
-        LessThanOrEqual_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqual_Generic_BaselineAssembler);
+        LessThanOrEqual_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqual_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             252,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqual_Generic_Baseline);
-        LessThanOrEqual_Generic_BaselineAssembler::GenerateLessThanOrEqual_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqual_Generic_Baseline,
+        );
+        LessThanOrEqual_Generic_BaselineAssembler::GenerateLessThanOrEqual_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -6638,31 +6605,27 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_6a679(
                     t_1.p(),
                     LessThanOrEqual_Generic_BaselineAssembler_GenerateLessThanOrEqual_Generic_BaselineImpl_Lambda {
@@ -6675,23 +6638,23 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6699,7 +6662,7 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6747,17 +6710,20 @@ pub struct GreaterThan_Generic_BaselineAssembler_GenerateGreaterThan_Generic_Bas
 
 impl Generate {
     pub unsafe fn GreaterThan_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThan_Generic_BaselineAssembler);
-        GreaterThan_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThan_Generic_BaselineAssembler);
+        GreaterThan_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThan_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             253,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThan_Generic_Baseline);
-        GreaterThan_Generic_BaselineAssembler::GenerateGreaterThan_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThan_Generic_Baseline,
+        );
+        GreaterThan_Generic_BaselineAssembler::GenerateGreaterThan_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -6788,31 +6754,27 @@ impl GreaterThan_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_52fb6(
                     t_1.p(),
                     GreaterThan_Generic_BaselineAssembler_GenerateGreaterThan_Generic_BaselineImpl_Lambda {
@@ -6825,23 +6787,23 @@ impl GreaterThan_Generic_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6849,7 +6811,7 @@ impl GreaterThan_Generic_BaselineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6897,19 +6859,20 @@ pub struct GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqu
 
 impl Generate {
     pub unsafe fn GreaterThanOrEqual_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqual_Generic_BaselineAssembler);
-        GreaterThanOrEqual_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqual_Generic_BaselineAssembler);
+        GreaterThanOrEqual_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqual_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             254,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqual_Generic_Baseline);
-        GreaterThanOrEqual_Generic_BaselineAssembler::GenerateGreaterThanOrEqual_Generic_BaselineImpl(
-            &raw mut assembler,
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqual_Generic_Baseline,
         );
+        GreaterThanOrEqual_Generic_BaselineAssembler::GenerateGreaterThanOrEqual_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -6940,31 +6903,27 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cc35b(t_1.p(), GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqual_Generic_BaselineImpl_Lambda { this_: this });
                 result = CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
@@ -6972,23 +6931,23 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -6996,7 +6955,7 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -7081,15 +7040,15 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
             AddStringConstantInternalizeWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_61dce.p() }),
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_811d6(t_1.p(), AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_266 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 TNode_Object::new_String_(left),
                 right,
@@ -7159,9 +7118,9 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
 
 impl Generate {
     pub unsafe fn AddLhsIsStringConstantInternalizeWithVector(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddLhsIsStringConstantInternalizeWithVectorAssembler);
-        AddLhsIsStringConstantInternalizeWithVectorAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddLhsIsStringConstantInternalizeWithVectorAssembler);
+        AddLhsIsStringConstantInternalizeWithVectorAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddLhsIsStringConstantInternalizeWithVector".as_ptr(),
@@ -7169,11 +7128,11 @@ impl Generate {
             257,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::AddLhsIsStringConstantInternalizeWithVector,
         );
         AddLhsIsStringConstantInternalizeWithVectorAssembler::GenerateAddLhsIsStringConstantInternalizeWithVectorImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -7242,15 +7201,15 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
             AddStringConstantInternalizeTrampolineDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f0ad5.p() }),
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_3f76f(t_1.p(), AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_280 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 TNode_Object::new_String_(left),
                 right,
@@ -7311,9 +7270,9 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
 
 impl Generate {
     pub unsafe fn AddLhsIsStringConstantInternalizeTrampoline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddLhsIsStringConstantInternalizeTrampolineAssembler);
-        AddLhsIsStringConstantInternalizeTrampolineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddLhsIsStringConstantInternalizeTrampolineAssembler);
+        AddLhsIsStringConstantInternalizeTrampolineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddLhsIsStringConstantInternalizeTrampoline".as_ptr(),
@@ -7321,11 +7280,11 @@ impl Generate {
             272,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::AddLhsIsStringConstantInternalizeTrampoline,
         );
         AddLhsIsStringConstantInternalizeTrampolineAssembler::GenerateAddLhsIsStringConstantInternalizeTrampolineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -7399,15 +7358,15 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
             AddStringConstantInternalizeWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fc2b2.p() }),
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_351f4(t_1.p(), AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_295 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 left,
                 TNode_Object::new_String_(right),
@@ -7477,9 +7436,9 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
 
 impl Generate {
     pub unsafe fn AddRhsIsStringConstantInternalizeWithVector(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddRhsIsStringConstantInternalizeWithVectorAssembler);
-        AddRhsIsStringConstantInternalizeWithVectorAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddRhsIsStringConstantInternalizeWithVectorAssembler);
+        AddRhsIsStringConstantInternalizeWithVectorAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddRhsIsStringConstantInternalizeWithVector".as_ptr(),
@@ -7487,11 +7446,11 @@ impl Generate {
             286,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::AddRhsIsStringConstantInternalizeWithVector,
         );
         AddRhsIsStringConstantInternalizeWithVectorAssembler::GenerateAddRhsIsStringConstantInternalizeWithVectorImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -7560,15 +7519,15 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
             AddStringConstantInternalizeTrampolineDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b4bf4.p() }),
         );
-        let mut binop_asm = rt::room!(BinaryOpAssembler);
-        BinaryOpAssembler::ctor(&raw mut binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _binop_asm = rt::guard(&raw mut binop_asm);
+        rt::local!(binop_asm, BinaryOpAssembler);
+        BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
+        let _binop_asm = rt::guard(binop_asm);
         let result: TNode_Object = {
-            rt::large_temp!(t_1, __Cr_function_fn_baa93);
-            rt::large_temp!(t_2, __Cr_function_fn_73995);
+            rt::temp!(t_1, __Cr_function_fn_baa93);
+            rt::temp!(t_2, __Cr_function_fn_73995);
             __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_66761(t_1.p(), AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_309 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
-                &raw mut binop_asm,
+                binop_asm,
                 t_1.live(),
                 left,
                 TNode_Object::new_String_(right),
@@ -7629,9 +7588,9 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
 
 impl Generate {
     pub unsafe fn AddRhsIsStringConstantInternalizeTrampoline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddRhsIsStringConstantInternalizeTrampolineAssembler);
-        AddRhsIsStringConstantInternalizeTrampolineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddRhsIsStringConstantInternalizeTrampolineAssembler);
+        AddRhsIsStringConstantInternalizeTrampolineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddRhsIsStringConstantInternalizeTrampoline".as_ptr(),
@@ -7639,11 +7598,11 @@ impl Generate {
             301,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base,
+            assembler as *mut CodeStubAssembler,
             builtin::AddRhsIsStringConstantInternalizeTrampoline,
         );
         AddRhsIsStringConstantInternalizeTrampolineAssembler::GenerateAddRhsIsStringConstantInternalizeTrampolineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -7674,17 +7633,17 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsString
 
 impl Generate {
     pub unsafe fn Equal_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_WithEmbeddedFeedbackAssembler);
-        Equal_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_WithEmbeddedFeedbackAssembler);
+        Equal_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             315,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_WithEmbeddedFeedback);
-        Equal_WithEmbeddedFeedbackAssembler::GenerateEqual_WithEmbeddedFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_WithEmbeddedFeedback);
+        Equal_WithEmbeddedFeedbackAssembler::GenerateEqual_WithEmbeddedFeedbackImpl(assembler);
     }
 }
 
@@ -7730,31 +7689,27 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_ea530(
                     t_1.p(),
                     Equal_WithEmbeddedFeedbackAssembler_GenerateEqual_WithEmbeddedFeedbackImpl_Lambda {
@@ -7766,21 +7721,21 @@ impl Equal_WithEmbeddedFeedbackAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -7788,7 +7743,7 @@ impl Equal_WithEmbeddedFeedbackAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -7845,17 +7800,20 @@ impl Equal_WithEmbeddedFeedbackAssembler_GenerateEqual_WithEmbeddedFeedbackImpl_
 
 impl Generate {
     pub unsafe fn StrictEqual_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_WithEmbeddedFeedbackAssembler);
-        StrictEqual_WithEmbeddedFeedbackAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_WithEmbeddedFeedbackAssembler);
+        StrictEqual_WithEmbeddedFeedbackAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_WithEmbeddedFeedback".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             343,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_WithEmbeddedFeedback);
-        StrictEqual_WithEmbeddedFeedbackAssembler::GenerateStrictEqual_WithEmbeddedFeedbackImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::StrictEqual_WithEmbeddedFeedback,
+        );
+        StrictEqual_WithEmbeddedFeedbackAssembler::GenerateStrictEqual_WithEmbeddedFeedbackImpl(assembler);
     }
 }
 
@@ -7891,14 +7849,13 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let result =
-            CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, &raw mut var_type_feedback);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        let result = CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -7942,17 +7899,17 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
 
 impl Generate {
     pub unsafe fn Equal_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_Generic_BaselineAssembler);
-        Equal_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_Generic_BaselineAssembler);
+        Equal_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             358,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_Generic_Baseline);
-        Equal_Generic_BaselineAssembler::GenerateEqual_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_Generic_Baseline);
+        Equal_Generic_BaselineAssembler::GenerateEqual_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -7986,31 +7943,27 @@ impl Equal_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a1827(
                     t_1.p(),
                     Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_Lambda { this_: this },
@@ -8020,23 +7973,23 @@ impl Equal_Generic_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    &raw mut var_type_feedback,
+                    var_type_feedback,
                 );
             }
         }
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
@@ -8044,7 +7997,7 @@ impl Equal_Generic_BaselineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -8085,17 +8038,20 @@ impl Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_Lambda {
 
 impl Generate {
     pub unsafe fn StrictEqual_Generic_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_Generic_BaselineAssembler);
-        StrictEqual_Generic_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_Generic_BaselineAssembler);
+        StrictEqual_Generic_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_Generic_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             390,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_Generic_Baseline);
-        StrictEqual_Generic_BaselineAssembler::GenerateStrictEqual_Generic_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::StrictEqual_Generic_Baseline,
+        );
+        StrictEqual_Generic_BaselineAssembler::GenerateStrictEqual_Generic_BaselineImpl(assembler);
     }
 }
 
@@ -8126,14 +8082,13 @@ impl StrictEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        let mut var_type_feedback = rt::room!(TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(&raw mut var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
-        let _var_type_feedback = rt::guard(&raw mut var_type_feedback);
-        let result =
-            CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, &raw mut var_type_feedback);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
+        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        let _var_type_feedback = rt::guard(var_type_feedback);
+        let result = CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(&raw const var_type_feedback),
+            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
             CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
             feedback_offset,
         );
@@ -8168,45 +8123,48 @@ impl StrictEqual_Generic_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn IncrementAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(IncrementAndTryPatchCodeAssembler);
-        IncrementAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, IncrementAndTryPatchCodeAssembler);
+        IncrementAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"IncrementAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             433,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::IncrementAndTryPatchCode);
-        IncrementAndTryPatchCodeAssembler::GenerateIncrementAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::IncrementAndTryPatchCode);
+        IncrementAndTryPatchCodeAssembler::GenerateIncrementAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Increment_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Increment_None_BaselineAssembler);
-        Increment_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Increment_None_BaselineAssembler);
+        Increment_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Increment_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             433,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Increment_None_Baseline);
-        Increment_None_BaselineAssembler::GenerateIncrement_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Increment_None_Baseline);
+        Increment_None_BaselineAssembler::GenerateIncrement_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Increment_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Increment_SignedSmall_BaselineAssembler);
-        Increment_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Increment_SignedSmall_BaselineAssembler);
+        Increment_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Increment_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             433,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Increment_SignedSmall_Baseline);
-        Increment_SignedSmall_BaselineAssembler::GenerateIncrement_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Increment_SignedSmall_Baseline,
+        );
+        Increment_SignedSmall_BaselineAssembler::GenerateIncrement_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -8393,45 +8351,48 @@ impl Increment_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn DecrementAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DecrementAndTryPatchCodeAssembler);
-        DecrementAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DecrementAndTryPatchCodeAssembler);
+        DecrementAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DecrementAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             434,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::DecrementAndTryPatchCode);
-        DecrementAndTryPatchCodeAssembler::GenerateDecrementAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::DecrementAndTryPatchCode);
+        DecrementAndTryPatchCodeAssembler::GenerateDecrementAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Decrement_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Decrement_None_BaselineAssembler);
-        Decrement_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Decrement_None_BaselineAssembler);
+        Decrement_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Decrement_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             434,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Decrement_None_Baseline);
-        Decrement_None_BaselineAssembler::GenerateDecrement_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Decrement_None_Baseline);
+        Decrement_None_BaselineAssembler::GenerateDecrement_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Decrement_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Decrement_SignedSmall_BaselineAssembler);
-        Decrement_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Decrement_SignedSmall_BaselineAssembler);
+        Decrement_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Decrement_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             434,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Decrement_SignedSmall_Baseline);
-        Decrement_SignedSmall_BaselineAssembler::GenerateDecrement_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Decrement_SignedSmall_Baseline,
+        );
+        Decrement_SignedSmall_BaselineAssembler::GenerateDecrement_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -8618,45 +8579,45 @@ impl Decrement_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn NegateAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(NegateAndTryPatchCodeAssembler);
-        NegateAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, NegateAndTryPatchCodeAssembler);
+        NegateAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"NegateAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             435,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::NegateAndTryPatchCode);
-        NegateAndTryPatchCodeAssembler::GenerateNegateAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::NegateAndTryPatchCode);
+        NegateAndTryPatchCodeAssembler::GenerateNegateAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Negate_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Negate_None_BaselineAssembler);
-        Negate_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Negate_None_BaselineAssembler);
+        Negate_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             435,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Negate_None_Baseline);
-        Negate_None_BaselineAssembler::GenerateNegate_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Negate_None_Baseline);
+        Negate_None_BaselineAssembler::GenerateNegate_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Negate_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Negate_SignedSmall_BaselineAssembler);
-        Negate_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Negate_SignedSmall_BaselineAssembler);
+        Negate_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             435,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Negate_SignedSmall_Baseline);
-        Negate_SignedSmall_BaselineAssembler::GenerateNegate_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Negate_SignedSmall_Baseline);
+        Negate_SignedSmall_BaselineAssembler::GenerateNegate_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -9024,59 +8985,62 @@ impl BitwiseNot_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseNotAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseNotAndTryPatchCodeAssembler);
-        BitwiseNotAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseNotAndTryPatchCodeAssembler);
+        BitwiseNotAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNotAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             436,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseNotAndTryPatchCode);
-        BitwiseNotAndTryPatchCodeAssembler::GenerateBitwiseNotAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseNotAndTryPatchCode);
+        BitwiseNotAndTryPatchCodeAssembler::GenerateBitwiseNotAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn BitwiseNot_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseNot_None_BaselineAssembler);
-        BitwiseNot_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseNot_None_BaselineAssembler);
+        BitwiseNot_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNot_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             436,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseNot_None_Baseline);
-        BitwiseNot_None_BaselineAssembler::GenerateBitwiseNot_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseNot_None_Baseline);
+        BitwiseNot_None_BaselineAssembler::GenerateBitwiseNot_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn BitwiseNot_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseNot_SignedSmall_BaselineAssembler);
-        BitwiseNot_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseNot_SignedSmall_BaselineAssembler);
+        BitwiseNot_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseNot_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             436,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseNot_SignedSmall_Baseline);
-        BitwiseNot_SignedSmall_BaselineAssembler::GenerateBitwiseNot_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseNot_SignedSmall_Baseline,
+        );
+        BitwiseNot_SignedSmall_BaselineAssembler::GenerateBitwiseNot_SignedSmall_BaselineImpl(assembler);
     }
 
     pub unsafe fn Negate_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Negate_Number_BaselineAssembler);
-        Negate_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Negate_Number_BaselineAssembler);
+        Negate_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Negate_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             440,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Negate_Number_Baseline);
-        Negate_Number_BaselineAssembler::GenerateNegate_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Negate_Number_Baseline);
+        Negate_Number_BaselineAssembler::GenerateNegate_Number_BaselineImpl(assembler);
     }
 }
 
@@ -9131,73 +9095,76 @@ impl Negate_Number_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn StrictEqualAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqualAndTryPatchCodeAssembler);
-        StrictEqualAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqualAndTryPatchCodeAssembler);
+        StrictEqualAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqualAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             503,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqualAndTryPatchCode);
-        StrictEqualAndTryPatchCodeAssembler::GenerateStrictEqualAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqualAndTryPatchCode);
+        StrictEqualAndTryPatchCodeAssembler::GenerateStrictEqualAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn StrictEqual_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_None_BaselineAssembler);
-        StrictEqual_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_None_BaselineAssembler);
+        StrictEqual_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             503,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_None_Baseline);
-        StrictEqual_None_BaselineAssembler::GenerateStrictEqual_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqual_None_Baseline);
+        StrictEqual_None_BaselineAssembler::GenerateStrictEqual_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn StrictEqual_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_Number_BaselineAssembler);
-        StrictEqual_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_Number_BaselineAssembler);
+        StrictEqual_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             503,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_Number_Baseline);
-        StrictEqual_Number_BaselineAssembler::GenerateStrictEqual_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqual_Number_Baseline);
+        StrictEqual_Number_BaselineAssembler::GenerateStrictEqual_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn StrictEqual_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_SignedSmall_BaselineAssembler);
-        StrictEqual_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_SignedSmall_BaselineAssembler);
+        StrictEqual_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             503,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_SignedSmall_Baseline);
-        StrictEqual_SignedSmall_BaselineAssembler::GenerateStrictEqual_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::StrictEqual_SignedSmall_Baseline,
+        );
+        StrictEqual_SignedSmall_BaselineAssembler::GenerateStrictEqual_SignedSmall_BaselineImpl(assembler);
     }
 
     pub unsafe fn StrictEqual_String_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_String_BaselineAssembler);
-        StrictEqual_String_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_String_BaselineAssembler);
+        StrictEqual_String_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_String_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             503,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_String_Baseline);
-        StrictEqual_String_BaselineAssembler::GenerateStrictEqual_String_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqual_String_Baseline);
+        StrictEqual_String_BaselineAssembler::GenerateStrictEqual_String_BaselineImpl(assembler);
     }
 }
 
@@ -9526,73 +9493,73 @@ impl StrictEqual_String_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn EqualAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(EqualAndTryPatchCodeAssembler);
-        EqualAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, EqualAndTryPatchCodeAssembler);
+        EqualAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"EqualAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             504,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::EqualAndTryPatchCode);
-        EqualAndTryPatchCodeAssembler::GenerateEqualAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::EqualAndTryPatchCode);
+        EqualAndTryPatchCodeAssembler::GenerateEqualAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Equal_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_None_BaselineAssembler);
-        Equal_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_None_BaselineAssembler);
+        Equal_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             504,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_None_Baseline);
-        Equal_None_BaselineAssembler::GenerateEqual_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_None_Baseline);
+        Equal_None_BaselineAssembler::GenerateEqual_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Equal_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_Number_BaselineAssembler);
-        Equal_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_Number_BaselineAssembler);
+        Equal_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             504,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_Number_Baseline);
-        Equal_Number_BaselineAssembler::GenerateEqual_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_Number_Baseline);
+        Equal_Number_BaselineAssembler::GenerateEqual_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Equal_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_SignedSmall_BaselineAssembler);
-        Equal_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_SignedSmall_BaselineAssembler);
+        Equal_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             504,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_SignedSmall_Baseline);
-        Equal_SignedSmall_BaselineAssembler::GenerateEqual_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_SignedSmall_Baseline);
+        Equal_SignedSmall_BaselineAssembler::GenerateEqual_SignedSmall_BaselineImpl(assembler);
     }
 
     pub unsafe fn Equal_String_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_String_BaselineAssembler);
-        Equal_String_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_String_BaselineAssembler);
+        Equal_String_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_String_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             504,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_String_Baseline);
-        Equal_String_BaselineAssembler::GenerateEqual_String_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_String_Baseline);
+        Equal_String_BaselineAssembler::GenerateEqual_String_BaselineImpl(assembler);
     }
 }
 
@@ -9921,17 +9888,17 @@ pub struct StrictEqual_Symbol_BaselineAssembler_GenerateStrictEqual_Symbol_Basel
 
 impl Generate {
     pub unsafe fn StrictEqual_Symbol_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_Symbol_BaselineAssembler);
-        StrictEqual_Symbol_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_Symbol_BaselineAssembler);
+        StrictEqual_Symbol_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_Symbol_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             522,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_Symbol_Baseline);
-        StrictEqual_Symbol_BaselineAssembler::GenerateStrictEqual_Symbol_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqual_Symbol_Baseline);
+        StrictEqual_Symbol_BaselineAssembler::GenerateStrictEqual_Symbol_BaselineImpl(assembler);
     }
 }
 
@@ -9963,7 +9930,7 @@ impl StrictEqual_Symbol_BaselineAssembler {
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d36d8);
+            rt::temp!(t_1, __Cr_function_fn_d36d8);
             __Cr_function_fn_d36d8::__Cr_ctor_Lambda_void_Lambda_647_2e815(
                 t_1.p(),
                 StrictEqual_Symbol_BaselineAssembler_GenerateStrictEqual_Symbol_BaselineImpl_Lambda { this_: this },
@@ -10029,17 +9996,20 @@ pub struct StrictEqual_Receiver_BaselineAssembler_GenerateStrictEqual_Receiver_B
 
 impl Generate {
     pub unsafe fn StrictEqual_Receiver_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_Receiver_BaselineAssembler);
-        StrictEqual_Receiver_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_Receiver_BaselineAssembler);
+        StrictEqual_Receiver_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_Receiver_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             523,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_Receiver_Baseline);
-        StrictEqual_Receiver_BaselineAssembler::GenerateStrictEqual_Receiver_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::StrictEqual_Receiver_Baseline,
+        );
+        StrictEqual_Receiver_BaselineAssembler::GenerateStrictEqual_Receiver_BaselineImpl(assembler);
     }
 }
 
@@ -10071,7 +10041,7 @@ impl StrictEqual_Receiver_BaselineAssembler {
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d36d8);
+            rt::temp!(t_1, __Cr_function_fn_d36d8);
             __Cr_function_fn_d36d8::__Cr_ctor_Lambda_void_Lambda_647_39de3(
                 t_1.p(),
                 StrictEqual_Receiver_BaselineAssembler_GenerateStrictEqual_Receiver_BaselineImpl_Lambda { this_: this },
@@ -10134,18 +10104,21 @@ pub struct StrictEqual_InternalizedString_BaselineAssembler_GenerateStrictEqual_
 
 impl Generate {
     pub unsafe fn StrictEqual_InternalizedString_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_InternalizedString_BaselineAssembler);
-        StrictEqual_InternalizedString_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_InternalizedString_BaselineAssembler);
+        StrictEqual_InternalizedString_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_InternalizedString_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             524,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_InternalizedString_Baseline);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::StrictEqual_InternalizedString_Baseline,
+        );
         StrictEqual_InternalizedString_BaselineAssembler::GenerateStrictEqual_InternalizedString_BaselineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -10178,7 +10151,7 @@ impl StrictEqual_InternalizedString_BaselineAssembler {
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d36d8);
+            rt::temp!(t_1, __Cr_function_fn_d36d8);
             __Cr_function_fn_d36d8::__Cr_ctor_Lambda_void_Lambda_647_4b68c(t_1.p(), StrictEqual_InternalizedString_BaselineAssembler_GenerateStrictEqual_InternalizedString_BaselineImpl_Lambda { this_: this });
             CodeStubAssembler::GenerateTypedTaggedEqual(
                 this as *mut CodeStubAssembler,
@@ -10238,17 +10211,17 @@ pub struct Equal_Receiver_BaselineAssembler_GenerateEqual_Receiver_BaselineImpl_
 
 impl Generate {
     pub unsafe fn Equal_Receiver_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_Receiver_BaselineAssembler);
-        Equal_Receiver_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_Receiver_BaselineAssembler);
+        Equal_Receiver_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_Receiver_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             525,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_Receiver_Baseline);
-        Equal_Receiver_BaselineAssembler::GenerateEqual_Receiver_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_Receiver_Baseline);
+        Equal_Receiver_BaselineAssembler::GenerateEqual_Receiver_BaselineImpl(assembler);
     }
 }
 
@@ -10283,7 +10256,7 @@ impl Equal_Receiver_BaselineAssembler {
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d36d8);
+            rt::temp!(t_1, __Cr_function_fn_d36d8);
             __Cr_function_fn_d36d8::__Cr_ctor_Lambda_void_Lambda_647_a83a3(
                 t_1.p(),
                 Equal_Receiver_BaselineAssembler_GenerateEqual_Receiver_BaselineImpl_Lambda { this_: this },
@@ -10341,17 +10314,20 @@ pub struct Equal_InternalizedString_BaselineAssembler_GenerateEqual_Internalized
 
 impl Generate {
     pub unsafe fn Equal_InternalizedString_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_InternalizedString_BaselineAssembler);
-        Equal_InternalizedString_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_InternalizedString_BaselineAssembler);
+        Equal_InternalizedString_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_InternalizedString_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             526,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_InternalizedString_Baseline);
-        Equal_InternalizedString_BaselineAssembler::GenerateEqual_InternalizedString_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Equal_InternalizedString_Baseline,
+        );
+        Equal_InternalizedString_BaselineAssembler::GenerateEqual_InternalizedString_BaselineImpl(assembler);
     }
 }
 
@@ -10388,7 +10364,7 @@ impl Equal_InternalizedString_BaselineAssembler {
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d36d8);
+            rt::temp!(t_1, __Cr_function_fn_d36d8);
             __Cr_function_fn_d36d8::__Cr_ctor_Lambda_void_Lambda_647_fd807(
                 t_1.p(),
                 Equal_InternalizedString_BaselineAssembler_GenerateEqual_InternalizedString_BaselineImpl_Lambda {
@@ -10442,17 +10418,17 @@ impl Equal_InternalizedString_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn StrictEqual_Any_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(StrictEqual_Any_BaselineAssembler);
-        StrictEqual_Any_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, StrictEqual_Any_BaselineAssembler);
+        StrictEqual_Any_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"StrictEqual_Any_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             529,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::StrictEqual_Any_Baseline);
-        StrictEqual_Any_BaselineAssembler::GenerateStrictEqual_Any_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::StrictEqual_Any_Baseline);
+        StrictEqual_Any_BaselineAssembler::GenerateStrictEqual_Any_BaselineImpl(assembler);
     }
 }
 
@@ -10508,17 +10484,17 @@ impl StrictEqual_Any_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Equal_Any_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Equal_Any_BaselineAssembler);
-        Equal_Any_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Equal_Any_BaselineAssembler);
+        Equal_Any_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Equal_Any_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             537,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Equal_Any_Baseline);
-        Equal_Any_BaselineAssembler::GenerateEqual_Any_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Equal_Any_Baseline);
+        Equal_Any_BaselineAssembler::GenerateEqual_Any_BaselineImpl(assembler);
     }
 }
 
@@ -10550,28 +10526,24 @@ impl Equal_Any_BaselineAssembler {
             Compare_WithEmbeddedFeedbackOffsetDescriptor::kRight,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_68891.p() }),
         );
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_exception, &raw mut (*this).base.base_CodeAssembler);
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssemblerLabel::kDeferred,
-        );
-        let _if_exception = rt::guard(&raw mut if_exception);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
+        let _if_exception = rt::guard(if_exception);
         let mut result = TNode_Boolean::new();
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_baa93);
+                rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_38bbd(
                     t_1.p(),
                     Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda { this_: this },
@@ -10586,12 +10558,12 @@ impl Equal_Any_BaselineAssembler {
             }
         }
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_exception);
+        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeAssembler::CallRuntime_Object_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
             TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -10624,59 +10596,62 @@ impl Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda {
 
 impl Generate {
     pub unsafe fn LessThanAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanAndTryPatchCodeAssembler);
-        LessThanAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanAndTryPatchCodeAssembler);
+        LessThanAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             606,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanAndTryPatchCode);
-        LessThanAndTryPatchCodeAssembler::GenerateLessThanAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LessThanAndTryPatchCode);
+        LessThanAndTryPatchCodeAssembler::GenerateLessThanAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn LessThan_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThan_None_BaselineAssembler);
-        LessThan_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThan_None_BaselineAssembler);
+        LessThan_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThan_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             606,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThan_None_Baseline);
-        LessThan_None_BaselineAssembler::GenerateLessThan_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LessThan_None_Baseline);
+        LessThan_None_BaselineAssembler::GenerateLessThan_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn LessThan_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThan_Number_BaselineAssembler);
-        LessThan_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThan_Number_BaselineAssembler);
+        LessThan_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThan_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             606,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThan_Number_Baseline);
-        LessThan_Number_BaselineAssembler::GenerateLessThan_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::LessThan_Number_Baseline);
+        LessThan_Number_BaselineAssembler::GenerateLessThan_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn LessThan_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThan_SignedSmall_BaselineAssembler);
-        LessThan_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThan_SignedSmall_BaselineAssembler);
+        LessThan_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThan_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             606,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThan_SignedSmall_Baseline);
-        LessThan_SignedSmall_BaselineAssembler::GenerateLessThan_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThan_SignedSmall_Baseline,
+        );
+        LessThan_SignedSmall_BaselineAssembler::GenerateLessThan_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -10941,61 +10916,71 @@ impl LessThan_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn LessThanOrEqualAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqualAndTryPatchCodeAssembler);
-        LessThanOrEqualAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqualAndTryPatchCodeAssembler);
+        LessThanOrEqualAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqualAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             607,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqualAndTryPatchCode);
-        LessThanOrEqualAndTryPatchCodeAssembler::GenerateLessThanOrEqualAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqualAndTryPatchCode,
+        );
+        LessThanOrEqualAndTryPatchCodeAssembler::GenerateLessThanOrEqualAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn LessThanOrEqual_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqual_None_BaselineAssembler);
-        LessThanOrEqual_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqual_None_BaselineAssembler);
+        LessThanOrEqual_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqual_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             607,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqual_None_Baseline);
-        LessThanOrEqual_None_BaselineAssembler::GenerateLessThanOrEqual_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqual_None_Baseline,
+        );
+        LessThanOrEqual_None_BaselineAssembler::GenerateLessThanOrEqual_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn LessThanOrEqual_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqual_Number_BaselineAssembler);
-        LessThanOrEqual_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqual_Number_BaselineAssembler);
+        LessThanOrEqual_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqual_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             607,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqual_Number_Baseline);
-        LessThanOrEqual_Number_BaselineAssembler::GenerateLessThanOrEqual_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqual_Number_Baseline,
+        );
+        LessThanOrEqual_Number_BaselineAssembler::GenerateLessThanOrEqual_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn LessThanOrEqual_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(LessThanOrEqual_SignedSmall_BaselineAssembler);
-        LessThanOrEqual_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, LessThanOrEqual_SignedSmall_BaselineAssembler);
+        LessThanOrEqual_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"LessThanOrEqual_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             607,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::LessThanOrEqual_SignedSmall_Baseline);
-        LessThanOrEqual_SignedSmall_BaselineAssembler::GenerateLessThanOrEqual_SignedSmall_BaselineImpl(
-            &raw mut assembler,
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::LessThanOrEqual_SignedSmall_Baseline,
         );
+        LessThanOrEqual_SignedSmall_BaselineAssembler::GenerateLessThanOrEqual_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -11266,59 +11251,62 @@ impl LessThanOrEqual_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn GreaterThanAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanAndTryPatchCodeAssembler);
-        GreaterThanAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanAndTryPatchCodeAssembler);
+        GreaterThanAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             608,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanAndTryPatchCode);
-        GreaterThanAndTryPatchCodeAssembler::GenerateGreaterThanAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::GreaterThanAndTryPatchCode);
+        GreaterThanAndTryPatchCodeAssembler::GenerateGreaterThanAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn GreaterThan_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThan_None_BaselineAssembler);
-        GreaterThan_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThan_None_BaselineAssembler);
+        GreaterThan_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThan_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             608,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThan_None_Baseline);
-        GreaterThan_None_BaselineAssembler::GenerateGreaterThan_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::GreaterThan_None_Baseline);
+        GreaterThan_None_BaselineAssembler::GenerateGreaterThan_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn GreaterThan_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThan_Number_BaselineAssembler);
-        GreaterThan_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThan_Number_BaselineAssembler);
+        GreaterThan_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThan_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             608,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThan_Number_Baseline);
-        GreaterThan_Number_BaselineAssembler::GenerateGreaterThan_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::GreaterThan_Number_Baseline);
+        GreaterThan_Number_BaselineAssembler::GenerateGreaterThan_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn GreaterThan_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThan_SignedSmall_BaselineAssembler);
-        GreaterThan_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThan_SignedSmall_BaselineAssembler);
+        GreaterThan_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThan_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             608,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThan_SignedSmall_Baseline);
-        GreaterThan_SignedSmall_BaselineAssembler::GenerateGreaterThan_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThan_SignedSmall_Baseline,
+        );
+        GreaterThan_SignedSmall_BaselineAssembler::GenerateGreaterThan_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -11587,60 +11575,72 @@ impl GreaterThan_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn GreaterThanOrEqualAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqualAndTryPatchCodeAssembler);
-        GreaterThanOrEqualAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqualAndTryPatchCodeAssembler);
+        GreaterThanOrEqualAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqualAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             609,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqualAndTryPatchCode);
-        GreaterThanOrEqualAndTryPatchCodeAssembler::GenerateGreaterThanOrEqualAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqualAndTryPatchCode,
+        );
+        GreaterThanOrEqualAndTryPatchCodeAssembler::GenerateGreaterThanOrEqualAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn GreaterThanOrEqual_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqual_None_BaselineAssembler);
-        GreaterThanOrEqual_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqual_None_BaselineAssembler);
+        GreaterThanOrEqual_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqual_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             609,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqual_None_Baseline);
-        GreaterThanOrEqual_None_BaselineAssembler::GenerateGreaterThanOrEqual_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqual_None_Baseline,
+        );
+        GreaterThanOrEqual_None_BaselineAssembler::GenerateGreaterThanOrEqual_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn GreaterThanOrEqual_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqual_Number_BaselineAssembler);
-        GreaterThanOrEqual_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqual_Number_BaselineAssembler);
+        GreaterThanOrEqual_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqual_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             609,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqual_Number_Baseline);
-        GreaterThanOrEqual_Number_BaselineAssembler::GenerateGreaterThanOrEqual_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqual_Number_Baseline,
+        );
+        GreaterThanOrEqual_Number_BaselineAssembler::GenerateGreaterThanOrEqual_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn GreaterThanOrEqual_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(GreaterThanOrEqual_SignedSmall_BaselineAssembler);
-        GreaterThanOrEqual_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, GreaterThanOrEqual_SignedSmall_BaselineAssembler);
+        GreaterThanOrEqual_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"GreaterThanOrEqual_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             609,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::GreaterThanOrEqual_SignedSmall_Baseline);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::GreaterThanOrEqual_SignedSmall_Baseline,
+        );
         GreaterThanOrEqual_SignedSmall_BaselineAssembler::GenerateGreaterThanOrEqual_SignedSmall_BaselineImpl(
-            &raw mut assembler,
+            assembler,
         );
     }
 }
@@ -12170,115 +12170,118 @@ impl Add_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn AddAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AddAndTryPatchCodeAssembler);
-        AddAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AddAndTryPatchCodeAssembler);
+        AddAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AddAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             657,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::AddAndTryPatchCode);
-        AddAndTryPatchCodeAssembler::GenerateAddAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::AddAndTryPatchCode);
+        AddAndTryPatchCodeAssembler::GenerateAddAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Add_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_None_BaselineAssembler);
-        Add_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_None_BaselineAssembler);
+        Add_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             657,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_None_Baseline);
-        Add_None_BaselineAssembler::GenerateAdd_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_None_Baseline);
+        Add_None_BaselineAssembler::GenerateAdd_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Add_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_Number_BaselineAssembler);
-        Add_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_Number_BaselineAssembler);
+        Add_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             657,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_Number_Baseline);
-        Add_Number_BaselineAssembler::GenerateAdd_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_Number_Baseline);
+        Add_Number_BaselineAssembler::GenerateAdd_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Add_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_SignedSmall_BaselineAssembler);
-        Add_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_SignedSmall_BaselineAssembler);
+        Add_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             657,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_SignedSmall_Baseline);
-        Add_SignedSmall_BaselineAssembler::GenerateAdd_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_SignedSmall_Baseline);
+        Add_SignedSmall_BaselineAssembler::GenerateAdd_SignedSmall_BaselineImpl(assembler);
     }
 
     pub unsafe fn SubtractAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(SubtractAndTryPatchCodeAssembler);
-        SubtractAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, SubtractAndTryPatchCodeAssembler);
+        SubtractAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"SubtractAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             658,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::SubtractAndTryPatchCode);
-        SubtractAndTryPatchCodeAssembler::GenerateSubtractAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::SubtractAndTryPatchCode);
+        SubtractAndTryPatchCodeAssembler::GenerateSubtractAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Subtract_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Subtract_None_BaselineAssembler);
-        Subtract_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Subtract_None_BaselineAssembler);
+        Subtract_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Subtract_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             658,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Subtract_None_Baseline);
-        Subtract_None_BaselineAssembler::GenerateSubtract_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Subtract_None_Baseline);
+        Subtract_None_BaselineAssembler::GenerateSubtract_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Subtract_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Subtract_Number_BaselineAssembler);
-        Subtract_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Subtract_Number_BaselineAssembler);
+        Subtract_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Subtract_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             658,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Subtract_Number_Baseline);
-        Subtract_Number_BaselineAssembler::GenerateSubtract_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Subtract_Number_Baseline);
+        Subtract_Number_BaselineAssembler::GenerateSubtract_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Subtract_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Subtract_SignedSmall_BaselineAssembler);
-        Subtract_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Subtract_SignedSmall_BaselineAssembler);
+        Subtract_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Subtract_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             658,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Subtract_SignedSmall_Baseline);
-        Subtract_SignedSmall_BaselineAssembler::GenerateSubtract_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Subtract_SignedSmall_Baseline,
+        );
+        Subtract_SignedSmall_BaselineAssembler::GenerateSubtract_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -12544,59 +12547,62 @@ impl Subtract_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn MultiplyAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(MultiplyAndTryPatchCodeAssembler);
-        MultiplyAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, MultiplyAndTryPatchCodeAssembler);
+        MultiplyAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"MultiplyAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             659,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::MultiplyAndTryPatchCode);
-        MultiplyAndTryPatchCodeAssembler::GenerateMultiplyAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::MultiplyAndTryPatchCode);
+        MultiplyAndTryPatchCodeAssembler::GenerateMultiplyAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Multiply_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Multiply_None_BaselineAssembler);
-        Multiply_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Multiply_None_BaselineAssembler);
+        Multiply_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Multiply_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             659,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Multiply_None_Baseline);
-        Multiply_None_BaselineAssembler::GenerateMultiply_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Multiply_None_Baseline);
+        Multiply_None_BaselineAssembler::GenerateMultiply_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Multiply_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Multiply_Number_BaselineAssembler);
-        Multiply_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Multiply_Number_BaselineAssembler);
+        Multiply_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Multiply_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             659,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Multiply_Number_Baseline);
-        Multiply_Number_BaselineAssembler::GenerateMultiply_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Multiply_Number_Baseline);
+        Multiply_Number_BaselineAssembler::GenerateMultiply_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Multiply_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Multiply_SignedSmall_BaselineAssembler);
-        Multiply_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Multiply_SignedSmall_BaselineAssembler);
+        Multiply_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Multiply_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             659,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Multiply_SignedSmall_Baseline);
-        Multiply_SignedSmall_BaselineAssembler::GenerateMultiply_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Multiply_SignedSmall_Baseline,
+        );
+        Multiply_SignedSmall_BaselineAssembler::GenerateMultiply_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -12862,59 +12868,59 @@ impl Multiply_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn DivideAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(DivideAndTryPatchCodeAssembler);
-        DivideAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, DivideAndTryPatchCodeAssembler);
+        DivideAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"DivideAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             660,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::DivideAndTryPatchCode);
-        DivideAndTryPatchCodeAssembler::GenerateDivideAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::DivideAndTryPatchCode);
+        DivideAndTryPatchCodeAssembler::GenerateDivideAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Divide_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Divide_None_BaselineAssembler);
-        Divide_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Divide_None_BaselineAssembler);
+        Divide_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Divide_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             660,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Divide_None_Baseline);
-        Divide_None_BaselineAssembler::GenerateDivide_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Divide_None_Baseline);
+        Divide_None_BaselineAssembler::GenerateDivide_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Divide_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Divide_Number_BaselineAssembler);
-        Divide_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Divide_Number_BaselineAssembler);
+        Divide_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Divide_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             660,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Divide_Number_Baseline);
-        Divide_Number_BaselineAssembler::GenerateDivide_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Divide_Number_Baseline);
+        Divide_Number_BaselineAssembler::GenerateDivide_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Divide_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Divide_SignedSmall_BaselineAssembler);
-        Divide_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Divide_SignedSmall_BaselineAssembler);
+        Divide_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Divide_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             660,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Divide_SignedSmall_Baseline);
-        Divide_SignedSmall_BaselineAssembler::GenerateDivide_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Divide_SignedSmall_Baseline);
+        Divide_SignedSmall_BaselineAssembler::GenerateDivide_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -13180,59 +13186,62 @@ impl Divide_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn ModulusAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ModulusAndTryPatchCodeAssembler);
-        ModulusAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ModulusAndTryPatchCodeAssembler);
+        ModulusAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ModulusAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             661,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ModulusAndTryPatchCode);
-        ModulusAndTryPatchCodeAssembler::GenerateModulusAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ModulusAndTryPatchCode);
+        ModulusAndTryPatchCodeAssembler::GenerateModulusAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn Modulus_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Modulus_None_BaselineAssembler);
-        Modulus_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Modulus_None_BaselineAssembler);
+        Modulus_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Modulus_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             661,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Modulus_None_Baseline);
-        Modulus_None_BaselineAssembler::GenerateModulus_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Modulus_None_Baseline);
+        Modulus_None_BaselineAssembler::GenerateModulus_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn Modulus_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Modulus_Number_BaselineAssembler);
-        Modulus_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Modulus_Number_BaselineAssembler);
+        Modulus_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Modulus_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             661,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Modulus_Number_Baseline);
-        Modulus_Number_BaselineAssembler::GenerateModulus_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Modulus_Number_Baseline);
+        Modulus_Number_BaselineAssembler::GenerateModulus_Number_BaselineImpl(assembler);
     }
 
     pub unsafe fn Modulus_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Modulus_SignedSmall_BaselineAssembler);
-        Modulus_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Modulus_SignedSmall_BaselineAssembler);
+        Modulus_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Modulus_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             661,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Modulus_SignedSmall_Baseline);
-        Modulus_SignedSmall_BaselineAssembler::GenerateModulus_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Modulus_SignedSmall_Baseline,
+        );
+        Modulus_SignedSmall_BaselineAssembler::GenerateModulus_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -13552,31 +13561,31 @@ impl Add_String_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Add_String_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Add_String_BaselineAssembler);
-        Add_String_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Add_String_BaselineAssembler);
+        Add_String_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Add_String_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             664,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Add_String_Baseline);
-        Add_String_BaselineAssembler::GenerateAdd_String_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Add_String_Baseline);
+        Add_String_BaselineAssembler::GenerateAdd_String_BaselineImpl(assembler);
     }
 
     pub unsafe fn ExponentiateAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ExponentiateAndTryPatchCodeAssembler);
-        ExponentiateAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ExponentiateAndTryPatchCodeAssembler);
+        ExponentiateAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ExponentiateAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             672,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ExponentiateAndTryPatchCode);
-        ExponentiateAndTryPatchCodeAssembler::GenerateExponentiateAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ExponentiateAndTryPatchCode);
+        ExponentiateAndTryPatchCodeAssembler::GenerateExponentiateAndTryPatchCodeImpl(assembler);
     }
 }
 
@@ -13655,17 +13664,17 @@ impl ExponentiateAndTryPatchCodeAssembler {
 
 impl Generate {
     pub unsafe fn Exponentiate_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Exponentiate_None_BaselineAssembler);
-        Exponentiate_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Exponentiate_None_BaselineAssembler);
+        Exponentiate_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Exponentiate_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             683,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Exponentiate_None_Baseline);
-        Exponentiate_None_BaselineAssembler::GenerateExponentiate_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::Exponentiate_None_Baseline);
+        Exponentiate_None_BaselineAssembler::GenerateExponentiate_None_BaselineImpl(assembler);
     }
 }
 
@@ -13738,17 +13747,20 @@ impl Exponentiate_None_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn Exponentiate_Number_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(Exponentiate_Number_BaselineAssembler);
-        Exponentiate_Number_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, Exponentiate_Number_BaselineAssembler);
+        Exponentiate_Number_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"Exponentiate_Number_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             695,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::Exponentiate_Number_Baseline);
-        Exponentiate_Number_BaselineAssembler::GenerateExponentiate_Number_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::Exponentiate_Number_Baseline,
+        );
+        Exponentiate_Number_BaselineAssembler::GenerateExponentiate_Number_BaselineImpl(assembler);
     }
 }
 
@@ -14016,45 +14028,48 @@ impl BitwiseOr_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseOrAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOrAndTryPatchCodeAssembler);
-        BitwiseOrAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOrAndTryPatchCodeAssembler);
+        BitwiseOrAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOrAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             736,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOrAndTryPatchCode);
-        BitwiseOrAndTryPatchCodeAssembler::GenerateBitwiseOrAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseOrAndTryPatchCode);
+        BitwiseOrAndTryPatchCodeAssembler::GenerateBitwiseOrAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn BitwiseOr_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOr_None_BaselineAssembler);
-        BitwiseOr_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOr_None_BaselineAssembler);
+        BitwiseOr_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOr_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             736,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOr_None_Baseline);
-        BitwiseOr_None_BaselineAssembler::GenerateBitwiseOr_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseOr_None_Baseline);
+        BitwiseOr_None_BaselineAssembler::GenerateBitwiseOr_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn BitwiseOr_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseOr_SignedSmall_BaselineAssembler);
-        BitwiseOr_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseOr_SignedSmall_BaselineAssembler);
+        BitwiseOr_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseOr_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             736,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseOr_SignedSmall_Baseline);
-        BitwiseOr_SignedSmall_BaselineAssembler::GenerateBitwiseOr_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseOr_SignedSmall_Baseline,
+        );
+        BitwiseOr_SignedSmall_BaselineAssembler::GenerateBitwiseOr_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -14259,45 +14274,48 @@ impl BitwiseXor_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseXorAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXorAndTryPatchCodeAssembler);
-        BitwiseXorAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXorAndTryPatchCodeAssembler);
+        BitwiseXorAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXorAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             737,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXorAndTryPatchCode);
-        BitwiseXorAndTryPatchCodeAssembler::GenerateBitwiseXorAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseXorAndTryPatchCode);
+        BitwiseXorAndTryPatchCodeAssembler::GenerateBitwiseXorAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn BitwiseXor_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXor_None_BaselineAssembler);
-        BitwiseXor_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXor_None_BaselineAssembler);
+        BitwiseXor_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXor_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             737,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXor_None_Baseline);
-        BitwiseXor_None_BaselineAssembler::GenerateBitwiseXor_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseXor_None_Baseline);
+        BitwiseXor_None_BaselineAssembler::GenerateBitwiseXor_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn BitwiseXor_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseXor_SignedSmall_BaselineAssembler);
-        BitwiseXor_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseXor_SignedSmall_BaselineAssembler);
+        BitwiseXor_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseXor_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             737,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseXor_SignedSmall_Baseline);
-        BitwiseXor_SignedSmall_BaselineAssembler::GenerateBitwiseXor_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseXor_SignedSmall_Baseline,
+        );
+        BitwiseXor_SignedSmall_BaselineAssembler::GenerateBitwiseXor_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -14502,87 +14520,93 @@ impl BitwiseAnd_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn BitwiseAndAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAndAndTryPatchCodeAssembler);
-        BitwiseAndAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAndAndTryPatchCodeAssembler);
+        BitwiseAndAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAndAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             738,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAndAndTryPatchCode);
-        BitwiseAndAndTryPatchCodeAssembler::GenerateBitwiseAndAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseAndAndTryPatchCode);
+        BitwiseAndAndTryPatchCodeAssembler::GenerateBitwiseAndAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn BitwiseAnd_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAnd_None_BaselineAssembler);
-        BitwiseAnd_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAnd_None_BaselineAssembler);
+        BitwiseAnd_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAnd_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             738,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAnd_None_Baseline);
-        BitwiseAnd_None_BaselineAssembler::GenerateBitwiseAnd_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::BitwiseAnd_None_Baseline);
+        BitwiseAnd_None_BaselineAssembler::GenerateBitwiseAnd_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn BitwiseAnd_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(BitwiseAnd_SignedSmall_BaselineAssembler);
-        BitwiseAnd_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, BitwiseAnd_SignedSmall_BaselineAssembler);
+        BitwiseAnd_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"BitwiseAnd_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             738,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::BitwiseAnd_SignedSmall_Baseline);
-        BitwiseAnd_SignedSmall_BaselineAssembler::GenerateBitwiseAnd_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::BitwiseAnd_SignedSmall_Baseline,
+        );
+        BitwiseAnd_SignedSmall_BaselineAssembler::GenerateBitwiseAnd_SignedSmall_BaselineImpl(assembler);
     }
 
     pub unsafe fn ShiftLeftAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeftAndTryPatchCodeAssembler);
-        ShiftLeftAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeftAndTryPatchCodeAssembler);
+        ShiftLeftAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeftAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             739,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeftAndTryPatchCode);
-        ShiftLeftAndTryPatchCodeAssembler::GenerateShiftLeftAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftLeftAndTryPatchCode);
+        ShiftLeftAndTryPatchCodeAssembler::GenerateShiftLeftAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn ShiftLeft_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeft_None_BaselineAssembler);
-        ShiftLeft_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeft_None_BaselineAssembler);
+        ShiftLeft_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeft_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             739,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeft_None_Baseline);
-        ShiftLeft_None_BaselineAssembler::GenerateShiftLeft_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftLeft_None_Baseline);
+        ShiftLeft_None_BaselineAssembler::GenerateShiftLeft_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn ShiftLeft_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftLeft_SignedSmall_BaselineAssembler);
-        ShiftLeft_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftLeft_SignedSmall_BaselineAssembler);
+        ShiftLeft_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftLeft_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             739,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftLeft_SignedSmall_Baseline);
-        ShiftLeft_SignedSmall_BaselineAssembler::GenerateShiftLeft_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftLeft_SignedSmall_Baseline,
+        );
+        ShiftLeft_SignedSmall_BaselineAssembler::GenerateShiftLeft_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -14787,45 +14811,48 @@ impl ShiftLeft_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn ShiftRightAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightAndTryPatchCodeAssembler);
-        ShiftRightAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightAndTryPatchCodeAssembler);
+        ShiftRightAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             740,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightAndTryPatchCode);
-        ShiftRightAndTryPatchCodeAssembler::GenerateShiftRightAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftRightAndTryPatchCode);
+        ShiftRightAndTryPatchCodeAssembler::GenerateShiftRightAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn ShiftRight_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRight_None_BaselineAssembler);
-        ShiftRight_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRight_None_BaselineAssembler);
+        ShiftRight_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRight_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             740,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRight_None_Baseline);
-        ShiftRight_None_BaselineAssembler::GenerateShiftRight_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(assembler as *mut CodeStubAssembler, builtin::ShiftRight_None_Baseline);
+        ShiftRight_None_BaselineAssembler::GenerateShiftRight_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn ShiftRight_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRight_SignedSmall_BaselineAssembler);
-        ShiftRight_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRight_SignedSmall_BaselineAssembler);
+        ShiftRight_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRight_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             740,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRight_SignedSmall_Baseline);
-        ShiftRight_SignedSmall_BaselineAssembler::GenerateShiftRight_SignedSmall_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRight_SignedSmall_Baseline,
+        );
+        ShiftRight_SignedSmall_BaselineAssembler::GenerateShiftRight_SignedSmall_BaselineImpl(assembler);
     }
 }
 
@@ -15030,47 +15057,54 @@ impl ShiftRight_SignedSmall_BaselineAssembler {
 
 impl Generate {
     pub unsafe fn ShiftRightLogicalAndTryPatchCode(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogicalAndTryPatchCodeAssembler);
-        ShiftRightLogicalAndTryPatchCodeAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogicalAndTryPatchCodeAssembler);
+        ShiftRightLogicalAndTryPatchCodeAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogicalAndTryPatchCode".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             741,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogicalAndTryPatchCode);
-        ShiftRightLogicalAndTryPatchCodeAssembler::GenerateShiftRightLogicalAndTryPatchCodeImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogicalAndTryPatchCode,
+        );
+        ShiftRightLogicalAndTryPatchCodeAssembler::GenerateShiftRightLogicalAndTryPatchCodeImpl(assembler);
     }
 
     pub unsafe fn ShiftRightLogical_None_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogical_None_BaselineAssembler);
-        ShiftRightLogical_None_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogical_None_BaselineAssembler);
+        ShiftRightLogical_None_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogical_None_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             741,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogical_None_Baseline);
-        ShiftRightLogical_None_BaselineAssembler::GenerateShiftRightLogical_None_BaselineImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogical_None_Baseline,
+        );
+        ShiftRightLogical_None_BaselineAssembler::GenerateShiftRightLogical_None_BaselineImpl(assembler);
     }
 
     pub unsafe fn ShiftRightLogical_SignedSmall_Baseline(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(ShiftRightLogical_SignedSmall_BaselineAssembler);
-        ShiftRightLogical_SignedSmall_BaselineAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, ShiftRightLogical_SignedSmall_BaselineAssembler);
+        ShiftRightLogical_SignedSmall_BaselineAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"ShiftRightLogical_SignedSmall_Baseline".as_ptr(),
             c"../../src/builtins/builtins-number-gen.cc".as_ptr(),
             741,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base, builtin::ShiftRightLogical_SignedSmall_Baseline);
-        ShiftRightLogical_SignedSmall_BaselineAssembler::GenerateShiftRightLogical_SignedSmall_BaselineImpl(
-            &raw mut assembler,
+        CodeStubAssembler::EmitBuiltinProlog(
+            assembler as *mut CodeStubAssembler,
+            builtin::ShiftRightLogical_SignedSmall_Baseline,
         );
+        ShiftRightLogical_SignedSmall_BaselineAssembler::GenerateShiftRightLogical_SignedSmall_BaselineImpl(assembler);
     }
 }
 

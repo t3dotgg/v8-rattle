@@ -566,12 +566,12 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
         let mut names: [Handle_String_; 10] = {
-            rt::large!(v_1, [Handle_String_; 10]);
+            rt::local!(v_1, [Handle_String_; 10]);
             rt::construct_array(v_1 as *mut Handle_String_, 10usize, |e_2| *e_2 = Handle_String_::new());
             *v_1
         };
         let mut maps: [Handle_Map; 10] = {
-            rt::large!(v_3, [Handle_Map; 10]);
+            rt::local!(v_3, [Handle_Map; 10]);
             rt::construct_array(v_3 as *mut Handle_Map, 10usize, |e_4| *e_4 = Handle_Map::new());
             *v_3
         };
@@ -583,7 +583,7 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
             c"IsSmi(map0->raw_transitions())"
         );
         for i in 0..PROPS_COUNT {
-            rt::large!(buffer, array_i8_64);
+            rt::local!(buffer, array_i8_64);
             SNPrintF(span_i8::new_i8_64(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name =
                 Factory::InternalizeUtf8String(factory, string_view::__Cr_new_i8_ptr_1bb49(array_i8_64::data(buffer)));
@@ -755,7 +755,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
         );
         let ATTRS_COUNT: i32 = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
         let mut attr_maps: [Handle_Map; 8] = {
-            rt::large!(v_1, [Handle_Map; 8]);
+            rt::local!(v_1, [Handle_Map; 8]);
             rt::construct_array(v_1 as *mut Handle_Map, 8usize, |e_2| *e_2 = Handle_Map::new());
             *v_1
         };
@@ -914,12 +914,12 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
         let mut names: [Handle_String_; 10] = {
-            rt::large!(v_1, [Handle_String_; 10]);
+            rt::local!(v_1, [Handle_String_; 10]);
             rt::construct_array(v_1 as *mut Handle_String_, 10usize, |e_2| *e_2 = Handle_String_::new());
             *v_1
         };
         let mut maps: [Handle_Map; 10] = {
-            rt::large!(v_3, [Handle_Map; 10]);
+            rt::local!(v_3, [Handle_Map; 10]);
             rt::construct_array(v_3 as *mut Handle_Map, 10usize, |e_4| *e_4 = Handle_Map::new());
             *v_3
         };
@@ -931,7 +931,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         );
         // Some number of fields.
         for i in 0..PROPS_COUNT {
-            rt::large!(buffer, array_i8_64);
+            rt::local!(buffer, array_i8_64);
             SNPrintF(span_i8::new_i8_64(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name =
                 Factory::InternalizeUtf8String(factory, string_view::__Cr_new_i8_ptr_1bb49(array_i8_64::data(buffer)));
@@ -958,7 +958,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         }
         let ATTRS_COUNT: i32 = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
         let mut attr_maps: [Handle_Map; 8] = {
-            rt::large!(v_5, [Handle_Map; 8]);
+            rt::local!(v_5, [Handle_Map; 8]);
             rt::construct_array(v_5 as *mut Handle_Map, 8usize, |e_6| *e_6 = Handle_Map::new());
             *v_5
         };
@@ -1148,15 +1148,15 @@ pub static TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSize
 
 impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterRehashing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rehash_snapshot = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut rehash_snapshot, &raw mut (*v8_flags.p()).rehash_snapshot, true);
-        let _rehash_snapshot = rt::guard(&raw mut rehash_snapshot);
-        let mut hash_seed = rt::room!(FlagScope_usize);
-        FlagScope_usize::ctor(&raw mut hash_seed, &raw mut (*v8_flags.p()).hash_seed, 42);
-        let _hash_seed = rt::guard(&raw mut hash_seed);
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(rehash_snapshot, FlagScope_bool);
+        FlagScope_bool::ctor(rehash_snapshot, &raw mut (*v8_flags.p()).rehash_snapshot, true);
+        let _rehash_snapshot = rt::guard(rehash_snapshot);
+        rt::local!(hash_seed, FlagScope_usize);
+        FlagScope_usize::ctor(hash_seed, &raw mut (*v8_flags.p()).hash_seed, 42);
+        let _hash_seed = rt::guard(hash_seed);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
         let mut blob = rt::room!(StartupData);
         let initial_size: i32 = TransitionArray::kMaxElementsForLinearSearch - 3;
@@ -1166,14 +1166,14 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
         );
         let _allocator = rt::guard(&raw mut allocator);
         {
-            rt::large!(testing_params, Isolate_CreateParams);
+            rt::local!(testing_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(testing_params);
             let _testing_params = rt::guard(testing_params);
             (*testing_params).array_buffer_allocator = allocator.get();
-            let mut creator = rt::room!(SnapshotCreator);
-            SnapshotCreator::ctor(&raw mut creator, testing_params);
-            let _creator = rt::guard(&raw mut creator);
-            let isolate = SnapshotCreator::GetIsolate(&raw mut creator);
+            rt::local!(creator, SnapshotCreator);
+            SnapshotCreator::ctor(creator, testing_params);
+            let _creator = rt::guard(creator);
+            let isolate = SnapshotCreator::GetIsolate(creator);
             {
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let context = Context::New(
@@ -1186,9 +1186,9 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
                 // Get the cached map for empty objects
                 let i_isolate = isolate as *mut Isolate;
                 let obj = Object::New(isolate);
@@ -1253,7 +1253,7 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 )
                 .Check();
                 SnapshotCreator::SetDefaultContext(
-                    &raw mut creator,
+                    creator,
                     context,
                     SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1267,14 +1267,14 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 );
                 rt::check!(_cmp, V8_Fatal, c"initial_size == transitions.NumberOfTransitions()");
             }
-            blob = SnapshotCreator::CreateBlob(&raw mut creator, snapshot_creator_function_code_handling::kClear);
+            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
             rt::check!(StartupData::CanBeRehashed(&raw const blob), V8_Fatal, c"blob.CanBeRehashed()");
         }
         // Create a new isolate from the snapshot with rehashing enabled.
-        let mut hash_seed_rehash = rt::room!(FlagScope_usize);
-        FlagScope_usize::ctor(&raw mut hash_seed_rehash, &raw mut (*v8_flags.p()).hash_seed, 1337);
-        let _hash_seed_rehash = rt::guard(&raw mut hash_seed_rehash);
-        rt::large!(testing_params, Isolate_CreateParams);
+        rt::local!(hash_seed_rehash, FlagScope_usize);
+        FlagScope_usize::ctor(hash_seed_rehash, &raw mut (*v8_flags.p()).hash_seed, 1337);
+        let _hash_seed_rehash = rt::guard(hash_seed_rehash);
+        rt::local!(testing_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(testing_params);
         let _testing_params_2 = rt::guard(testing_params);
         (*testing_params).array_buffer_allocator = allocator.get();
@@ -1300,9 +1300,9 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::check!(!context.base.base.IsEmpty(), V8_Fatal, c"!context.IsEmpty()");
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
             // Get the cached map for empty objects.
             let i_isolate = isolate as *mut Isolate;
             let obj = Object::New(isolate);
@@ -1541,15 +1541,15 @@ pub static TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithin
 
 impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinearSearchSize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rehash_snapshot = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut rehash_snapshot, &raw mut (*v8_flags.p()).rehash_snapshot, true);
-        let _rehash_snapshot = rt::guard(&raw mut rehash_snapshot);
-        let mut hash_seed = rt::room!(FlagScope_usize);
-        FlagScope_usize::ctor(&raw mut hash_seed, &raw mut (*v8_flags.p()).hash_seed, 42);
-        let _hash_seed = rt::guard(&raw mut hash_seed);
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(rehash_snapshot, FlagScope_bool);
+        FlagScope_bool::ctor(rehash_snapshot, &raw mut (*v8_flags.p()).rehash_snapshot, true);
+        let _rehash_snapshot = rt::guard(rehash_snapshot);
+        rt::local!(hash_seed, FlagScope_usize);
+        FlagScope_usize::ctor(hash_seed, &raw mut (*v8_flags.p()).hash_seed, 42);
+        let _hash_seed = rt::guard(hash_seed);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
         let mut blob = rt::room!(StartupData);
         // Stay within linear search size.
@@ -1559,14 +1559,14 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
         );
         let _allocator = rt::guard(&raw mut allocator);
         {
-            rt::large!(testing_params, Isolate_CreateParams);
+            rt::local!(testing_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(testing_params);
             let _testing_params = rt::guard(testing_params);
             (*testing_params).array_buffer_allocator = allocator.get();
-            let mut creator = rt::room!(SnapshotCreator);
-            SnapshotCreator::ctor(&raw mut creator, testing_params);
-            let _creator = rt::guard(&raw mut creator);
-            let isolate = SnapshotCreator::GetIsolate(&raw mut creator);
+            rt::local!(creator, SnapshotCreator);
+            SnapshotCreator::ctor(creator, testing_params);
+            let _creator = rt::guard(creator);
+            let isolate = SnapshotCreator::GetIsolate(creator);
             {
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let context = Context::New(
@@ -1579,9 +1579,9 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
                 let i_isolate = isolate as *mut Isolate;
                 let obj = Object::New(isolate);
                 let first_map = direct_handle_Map(
@@ -1643,7 +1643,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                 )
                 .Check();
                 SnapshotCreator::SetDefaultContext(
-                    &raw mut creator,
+                    creator,
                     context,
                     SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1656,14 +1656,14 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                 );
                 rt::check!(_cmp, V8_Fatal, c"initial_size == transitions.NumberOfTransitions()");
             }
-            blob = SnapshotCreator::CreateBlob(&raw mut creator, snapshot_creator_function_code_handling::kClear);
+            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
             rt::check!(StartupData::CanBeRehashed(&raw const blob), V8_Fatal, c"blob.CanBeRehashed()");
         }
         // Deserialize with a different hash seed to trigger rehashing.
-        let mut hash_seed_rehash = rt::room!(FlagScope_usize);
-        FlagScope_usize::ctor(&raw mut hash_seed_rehash, &raw mut (*v8_flags.p()).hash_seed, 1337);
-        let _hash_seed_rehash = rt::guard(&raw mut hash_seed_rehash);
-        rt::large!(testing_params, Isolate_CreateParams);
+        rt::local!(hash_seed_rehash, FlagScope_usize);
+        FlagScope_usize::ctor(hash_seed_rehash, &raw mut (*v8_flags.p()).hash_seed, 1337);
+        let _hash_seed_rehash = rt::guard(hash_seed_rehash);
+        rt::local!(testing_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(testing_params);
         let _testing_params_2 = rt::guard(testing_params);
         (*testing_params).array_buffer_allocator = allocator.get();
@@ -1689,9 +1689,9 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::check!(!context.base.base.IsEmpty(), V8_Fatal, c"!context.IsEmpty()");
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
             let i_isolate = isolate as *mut Isolate;
             let obj = Object::New(isolate);
             let first_map = direct_handle_Map(
@@ -1705,7 +1705,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
             );
             // Collect existing transition keys from the rehashed array.
             let mut keys: [Handle_String_; 16] = {
-                rt::large!(v_2, [Handle_String_; 16]);
+                rt::local!(v_2, [Handle_String_; 16]);
                 rt::construct_array(v_2 as *mut Handle_String_, 16usize, |e_3| *e_3 = Handle_String_::new());
                 *v_2
             };
@@ -1866,12 +1866,12 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
         let kCount: i32 = TransitionArray::kMaxElementsForLinearSearch / 2;
         let map0 = DirectHandle_Map::new_Map(Map::Create(isolate, 0));
         let mut names: [Handle_String_; 16] = {
-            rt::large!(v_1, [Handle_String_; 16]);
+            rt::local!(v_1, [Handle_String_; 16]);
             rt::construct_array(v_1 as *mut Handle_String_, 16usize, |e_2| *e_2 = Handle_String_::new());
             *v_1
         };
         for i in 0..kCount {
-            rt::large!(buffer, array_i8_64);
+            rt::local!(buffer, array_i8_64);
             SNPrintF(span_i8::new_i8_64(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name =
                 Factory::InternalizeUtf8String(factory, string_view::__Cr_new_i8_ptr_1bb49(array_i8_64::data(buffer)));

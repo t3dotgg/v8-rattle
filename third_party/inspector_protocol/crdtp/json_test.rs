@@ -124,26 +124,23 @@ impl JsonEncoder_OverlongEncodings_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         // We encode 0x7f, which is the DEL ascii character, as a 4 byte UTF8
         // sequence. This is called an overlong encoding, because only 1 byte
         // is needed to represent 0x7f as UTF8.
-        let mut chars = rt::room!(vector_u8);
+        rt::local!(chars, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut chars,
+            chars,
             initializer_list_u8 { __begin_: &[0xf0u8, 0x80, 0x81, 0xbf] as *const [u8; 4] as *const u8, __size_: 4 },
         );
-        let _chars = rt::guard(&raw mut chars);
+        let _chars = rt::guard(chars);
         let this_1 = writer.op_arrow();
-        ((**(this_1 as *const *const ParserHandler_vtable)).HandleString8)(
-            this_1,
-            SpanFrom_vector_u8_void(&raw const chars),
-        );
+        ((**(this_1 as *const *const ParserHandler_vtable)).HandleString8)(this_1, SpanFrom_vector_u8_void(chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_5f47a(
@@ -151,7 +148,7 @@ impl JsonEncoder_OverlongEncodings_Test {
                 c"\"\\\"\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"\"".as_ptr() as *const [i8; 3],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -268,17 +265,17 @@ impl JsonEncoder_NotAContinuationByte_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         // |world| encodes the globe as a 4 byte UTF8 sequence. So, naturally, it'll
         // have a start byte, followed by three continuation bytes.
-        let mut world = rt::room!(string);
-        string::ctor_0(&raw mut world, c"🌎".as_ptr(), rt::zeroed!(allocator_i8));
-        let _world = rt::guard(&raw mut world);
+        rt::local!(world, string);
+        string::ctor_0(world, c"🌎".as_ptr(), rt::zeroed!(allocator_i8));
+        let _world = rt::guard(world);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -286,7 +283,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 c"4u".as_ptr(),
                 c"world.size()".as_ptr(),
                 &4,
-                &string::size(&raw const world),
+                &string::size(world),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -313,7 +310,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 &raw mut gtest_ar,
                 c"world[1] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
-                &(*string::op_index(&raw mut world, 1) as i32 & 0xc0),
+                &(*string::op_index(world, 1) as i32 & 0xc0),
                 &0x80,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -341,7 +338,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 &raw mut gtest_ar,
                 c"world[2] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
-                &(*string::op_index(&raw mut world, 2) as i32 & 0xc0),
+                &(*string::op_index(world, 2) as i32 & 0xc0),
                 &0x80,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -369,7 +366,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 &raw mut gtest_ar,
                 c"world[3] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
-                &(*string::op_index(&raw mut world, 3) as i32 & 0xc0),
+                &(*string::op_index(world, 3) as i32 & 0xc0),
                 &0x80,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -398,8 +395,8 @@ impl JsonEncoder_NotAContinuationByte_Test {
         // 'H', of "Hello".
         let mut chars = vector_u8::new();
         let _chars = rt::guard(&raw mut chars);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut (*string::op_index(&raw mut world, 0) as u8));
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut (*string::op_index(&raw mut world, 1) as u8));
+        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut (*string::op_index(world, 0) as u8));
+        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut (*string::op_index(world, 1) as u8));
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut b'!');
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut b'?');
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut chars, &mut b'H');
@@ -419,7 +416,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 c"\"\\\"Hello\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"Hello\"".as_ptr() as *const [i8; 8],
-                &raw const out,
+                out,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -540,26 +537,26 @@ impl JsonEncoder_EscapesLoneHighSurrogates_Test {
         // invalid code points in the range from 0xD800 to 0xDBFF. In
         // unescaped form, these cannot be represented in well-formed UTF-8 or
         // UTF-16.
-        let mut chars = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(chars, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut chars,
+            chars,
             initializer_list_u16 {
                 __begin_: &[b'a' as u16, 0xd800, b'b' as u16, 0xdada, b'c' as u16, 0xdbff, b'd' as u16]
                     as *const [u16; 7] as *const u16,
                 __size_: 7,
             },
         );
-        let _chars = rt::guard(&raw mut chars);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _chars = rt::guard(chars);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString16)(
             this_1,
-            span_const_u16::new_vector_u16_ref(&raw mut chars),
+            span_const_u16::new_vector_u16_ref(chars),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -568,7 +565,7 @@ impl JsonEncoder_EscapesLoneHighSurrogates_Test {
                 c"\"\\\"a\\\\ud800b\\\\udadac\\\\udbffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"a\\ud800b\\udadac\\udbffd\"".as_ptr() as *const [i8; 25],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -689,26 +686,26 @@ impl JsonEncoder_EscapesLoneLowSurrogates_Test {
         // invalid code points in the range from 0xDC00 to 0xDFFF. In
         // unescaped form, these cannot be represented in well-formed UTF-8 or
         // UTF-16.
-        let mut chars = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(chars, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut chars,
+            chars,
             initializer_list_u16 {
                 __begin_: &[b'a' as u16, 0xdc00, b'b' as u16, 0xdede, b'c' as u16, 0xdfff, b'd' as u16]
                     as *const [u16; 7] as *const u16,
                 __size_: 7,
             },
         );
-        let _chars = rt::guard(&raw mut chars);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _chars = rt::guard(chars);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString16)(
             this_1,
-            span_const_u16::new_vector_u16_ref(&raw mut chars),
+            span_const_u16::new_vector_u16_ref(chars),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -717,7 +714,7 @@ impl JsonEncoder_EscapesLoneLowSurrogates_Test {
                 c"\"\\\"a\\\\udc00b\\\\udedec\\\\udfffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"a\\udc00b\\udedec\\udfffd\"".as_ptr() as *const [i8; 25],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -835,26 +832,26 @@ impl JsonEncoder_EscapesFFFF_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // This tests that the JSON encoder will escape the UTF16 input 0xffff as
         // \uffff; useful to check this since it's an edge case.
-        let mut chars = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(chars, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut chars,
+            chars,
             initializer_list_u16 {
                 __begin_: &[b'a' as u16, b'b' as u16, b'c' as u16, 0xffff, b'd' as u16] as *const [u16; 5]
                     as *const u16,
                 __size_: 5,
             },
         );
-        let _chars = rt::guard(&raw mut chars);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _chars = rt::guard(chars);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString16)(
             this_1,
-            span_const_u16::new_vector_u16_ref(&raw mut chars),
+            span_const_u16::new_vector_u16_ref(chars),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -863,7 +860,7 @@ impl JsonEncoder_EscapesFFFF_Test {
                 c"\"\\\"abc\\\\uffffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"abc\\uffffd\"".as_ptr() as *const [i8; 13],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -980,22 +977,22 @@ impl JsonEncoder_Passes0x7FString8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut chars = rt::room!(vector_u8);
+        rt::local!(chars, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut chars,
+            chars,
             initializer_list_u8 { __begin_: &[b'a', 0x7f, b'b'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
-        let _chars = rt::guard(&raw mut chars);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _chars = rt::guard(chars);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString8)(
             this_1,
-            span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut chars),
+            span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(chars),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1004,7 +1001,7 @@ impl JsonEncoder_Passes0x7FString8_Test {
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"a\x7fb\"".as_ptr() as *const [i8; 6],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1121,25 +1118,25 @@ impl JsonEncoder_Passes0x7FString16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut chars16 = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(chars16, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut chars16,
+            chars16,
             initializer_list_u16 {
                 __begin_: &[b'a' as u16, 0x7f, b'b' as u16] as *const [u16; 3] as *const u16,
                 __size_: 3,
             },
         );
-        let _chars16 = rt::guard(&raw mut chars16);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _chars16 = rt::guard(chars16);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString16)(
             this_1,
-            span_const_u16::new_vector_u16_ref(&raw mut chars16),
+            span_const_u16::new_vector_u16_ref(chars16),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1148,7 +1145,7 @@ impl JsonEncoder_Passes0x7FString16_Test {
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
                 c"\"a\x7fb\"".as_ptr() as *const [i8; 6],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1265,20 +1262,20 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleArrayBegin)(this_1);
         {
             // This means we're trying to emit a string that consists solely of an
             // incomplete UTF-8 sequence. So the string in the JSON output is empty.
-            let mut world_utf8 = rt::room!(string);
-            string::ctor_0(&raw mut world_utf8, c"🌎".as_ptr(), rt::zeroed!(allocator_i8));
-            let _world_utf8 = rt::guard(&raw mut world_utf8);
+            rt::local!(world_utf8, string);
+            string::ctor_0(world_utf8, c"🌎".as_ptr(), rt::zeroed!(allocator_i8));
+            let _world_utf8 = rt::guard(world_utf8);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -1286,7 +1283,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     c"4u".as_ptr(),
                     c"world_utf8.size()".as_ptr(),
                     &4,
-                    &string::size(&raw const world_utf8),
+                    &string::size(world_utf8),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1307,18 +1304,15 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     return;
                 }
             }
-            let mut chars = rt::room!(vector_u8);
+            rt::local!(chars, vector_u8);
             vector_u8::ctor___wrap_iter_i8_ptr_0(
-                &raw mut chars,
-                string::begin(&raw mut world_utf8),
-                string::begin(&raw mut world_utf8).__Cr_op_add_isize_const_25494(3),
+                chars,
+                string::begin(world_utf8),
+                string::begin(world_utf8).__Cr_op_add_isize_const_25494(3),
             );
-            let _chars = rt::guard(&raw mut chars);
+            let _chars = rt::guard(chars);
             let this_5 = writer.op_arrow();
-            ((**(this_5 as *const *const ParserHandler_vtable)).HandleString8)(
-                this_5,
-                SpanFrom_vector_u8_void(&raw const chars),
-            );
+            ((**(this_5 as *const *const ParserHandler_vtable)).HandleString8)(this_5, SpanFrom_vector_u8_void(chars));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_891de(
@@ -1326,7 +1320,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     c"\"[\\\"\\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"[\"\"".as_ptr() as *const [i8; 4],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1348,21 +1342,14 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
             }
         }
         {
-            let mut msg = rt::room!(string);
-            string::ctor_0(&raw mut msg, c"Hello, \xf0\x9f\x8c".as_ptr(), rt::zeroed!(allocator_i8));
-            let _msg = rt::guard(&raw mut msg);
-            let mut chars = rt::room!(vector_u8);
-            vector_u8::ctor___wrap_iter_i8_ptr_0(
-                &raw mut chars,
-                string::begin(&raw mut msg),
-                string::end(&raw mut msg),
-            );
-            let _chars_2 = rt::guard(&raw mut chars);
+            rt::local!(msg, string);
+            string::ctor_0(msg, c"Hello, \xf0\x9f\x8c".as_ptr(), rt::zeroed!(allocator_i8));
+            let _msg = rt::guard(msg);
+            rt::local!(chars, vector_u8);
+            vector_u8::ctor___wrap_iter_i8_ptr_0(chars, string::begin(msg), string::end(msg));
+            let _chars_2 = rt::guard(chars);
             let this_9 = writer.op_arrow();
-            ((**(this_9 as *const *const ParserHandler_vtable)).HandleString8)(
-                this_9,
-                SpanFrom_vector_u8_void(&raw const chars),
-            );
+            ((**(this_9 as *const *const ParserHandler_vtable)).HandleString8)(this_9, SpanFrom_vector_u8_void(chars));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_32d06(
@@ -1370,7 +1357,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     c"\"[\\\"\\\",\\\"Hello, \\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"[\"\",\"Hello, \"".as_ptr() as *const [i8; 14],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1488,11 +1475,11 @@ impl JsonStdStringWriterTest_HelloWorld_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleMapBegin)(this_1);
@@ -1510,19 +1497,16 @@ impl JsonStdStringWriterTest_HelloWorld_Test {
                 t_3.live()
             });
         }
-        let mut key = rt::room!(string);
-        string::ctor_0(&raw mut key, c"msg1-as-utf8".as_ptr(), rt::zeroed!(allocator_i8));
-        let _key = rt::guard(&raw mut key);
-        let mut value = rt::room!(string);
-        string::ctor_0(&raw mut value, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator_i8));
-        let _value = rt::guard(&raw mut value);
+        rt::local!(key, string);
+        string::ctor_0(key, c"msg1-as-utf8".as_ptr(), rt::zeroed!(allocator_i8));
+        let _key = rt::guard(key);
+        rt::local!(value, string);
+        string::ctor_0(value, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator_i8));
+        let _value = rt::guard(value);
         let this_4 = writer.op_arrow();
-        ((**(this_4 as *const *const ParserHandler_vtable)).HandleString8)(this_4, SpanFrom_string_ref(&raw const key));
+        ((**(this_4 as *const *const ParserHandler_vtable)).HandleString8)(this_4, SpanFrom_string_ref(key));
         let this_5 = writer.op_arrow();
-        ((**(this_5 as *const *const ParserHandler_vtable)).HandleString8)(
-            this_5,
-            SpanFrom_string_ref(&raw const value),
-        );
+        ((**(this_5 as *const *const ParserHandler_vtable)).HandleString8)(this_5, SpanFrom_string_ref(value));
         {
             rt::temp!(t_6, string);
             WriteUTF8AsUTF16(writer.get(), {
@@ -1641,7 +1625,7 @@ impl JsonStdStringWriterTest_HelloWorld_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_77189(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), c"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}".as_ptr() as *const [i8; 172], &raw const out);
+            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_77189(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), c"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}".as_ptr() as *const [i8; 172], out);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1763,11 +1747,11 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
         // are rendered as integers (no decimal point / rounding), even when we
         // encode them from double. Javascript's Number is an IEE754 double, so
         // it has 53 bits to represent integers.
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleMapBegin)(this_1);
@@ -1879,7 +1863,7 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_4ac8b(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), c"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}".as_ptr() as *const [i8; 89], &raw const out);
+            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_4ac8b(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), c"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}".as_ptr() as *const [i8; 89], out);
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2001,11 +1985,11 @@ impl JsonStdStringWriterTest_RepresentingNonFiniteValuesAsNull_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // JSON can't represent +Infinity, -Infinity, or NaN.
         // So in practice it's mapped to null.
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleMapBegin)(this_1);
@@ -2066,7 +2050,7 @@ impl JsonStdStringWriterTest_RepresentingNonFiniteValuesAsNull_Test {
                 c"\"{\\\"Infinity\\\":null,\\\"-Infinity\\\":null,\\\"NaN\\\":null}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"Infinity\":null,\"-Infinity\":null,\"NaN\":null}".as_ptr() as *const [i8; 46],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2191,11 +2175,11 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
         // as base64. The following three examples are taken from
         // https://en.wikipedia.org/wiki/Base64.
         {
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out = rt::guard(&raw mut out);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out = rt::guard(out);
             let mut status = Status::new();
-            let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut writer = NewJSONEncoder(out, &raw mut status);
             let _writer = rt::guard(&raw mut writer);
             {
                 let mut t_3 = rt::room!([u8; 3]);
@@ -2261,7 +2245,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     c"\"\\\"TWFu\\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"\"TWFu\"".as_ptr() as *const [i8; 7],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2283,11 +2267,11 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
             }
         }
         {
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_2 = rt::guard(&raw mut out);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_2 = rt::guard(out);
             let mut status = Status::new();
-            let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut writer = NewJSONEncoder(out, &raw mut status);
             let _writer_2 = rt::guard(&raw mut writer);
             {
                 let mut t_13 = rt::room!([u8; 2]);
@@ -2353,7 +2337,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     c"\"\\\"TWE=\\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"\"TWE=\"".as_ptr() as *const [i8; 7],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2375,11 +2359,11 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
             }
         }
         {
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_3 = rt::guard(&raw mut out);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_3 = rt::guard(out);
             let mut status = Status::new();
-            let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut writer = NewJSONEncoder(out, &raw mut status);
             let _writer_3 = rt::guard(&raw mut writer);
             {
                 let mut t_23 = rt::room!([u8; 1]);
@@ -2445,7 +2429,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     c"\"\\\"TQ==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"\"TQ==\"".as_ptr() as *const [i8; 7],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2467,11 +2451,11 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
             }
         }
         {
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_4 = rt::guard(&raw mut out);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_4 = rt::guard(out);
             let mut status = Status::new();
-            let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut writer = NewJSONEncoder(out, &raw mut status);
             let _writer_4 = rt::guard(&raw mut writer);
             {
                 let mut t_33 = rt::room!([u8; 13]);
@@ -2538,7 +2522,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     c"\"\\\"SGVsbG8sIHdvcmxkLg==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
                     c"\"SGVsbG8sIHdvcmxkLg==\"".as_ptr() as *const [i8; 23],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2659,11 +2643,11 @@ impl JsonStdStringWriterTest_HandlesErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // When an error is sent via HandleError, it saves it in the provided
         // status and clears the output.
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleMapBegin)(this_1);
@@ -2720,7 +2704,7 @@ impl JsonStdStringWriterTest_HandlesErrors_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2841,11 +2825,11 @@ impl JsonStdStringWriterTest_DoubleToString_LeadingZero_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // In JSON, .1 must be rendered as 0.1, and -.7 must be rendered as -0.7.
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleArrayBegin)(this_1);
@@ -2862,7 +2846,7 @@ impl JsonStdStringWriterTest_DoubleToString_LeadingZero_Test {
                 c"\"[0.1,-0.7]\"".as_ptr(),
                 c"out".as_ptr(),
                 c"[0.1,-0.7]".as_ptr() as *const [i8; 11],
-                &raw const out,
+                out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3224,10 +3208,10 @@ impl JsonParserTest_SimpleDictionary_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 42}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 42}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -3399,10 +3383,10 @@ impl JsonParserTest_UsAsciiDelCornerCase_Test {
         // character according to Unicode, it's not considered a control
         // character in https://tools.ietf.org/html/rfc7159#section-7, so
         // it can be placed directly into the JSON string, without JSON escaping.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": \"a\x7f\"}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": \"a\x7f\"}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -3476,9 +3460,9 @@ impl JsonParserTest_UsAsciiDelCornerCase_Test {
         // character with ' ', so this simple roundtrip tests the routines in
         // encoding_test_helper.h, to make test failures of the above easier to
         // diagnose.
-        let mut utf16 = rt::room!(__Cr_vector_u16_afb8d);
-        UTF8ToUTF16(&raw mut utf16, SpanFrom_string_ref(&raw const json));
-        let _utf16 = rt::guard(&raw mut utf16);
+        rt::local!(utf16, __Cr_vector_u16_afb8d);
+        UTF8ToUTF16(utf16, SpanFrom_string_ref(json));
+        let _utf16 = rt::guard(utf16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3487,9 +3471,9 @@ impl JsonParserTest_UsAsciiDelCornerCase_Test {
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"UTF16ToUTF8(SpanFrom(utf16))".as_ptr(),
-                    &raw const json,
+                    json,
                     {
-                        UTF16ToUTF8(t_9.p(), SpanFrom_vector_u16_void(&raw const utf16));
+                        UTF16ToUTF8(t_9.p(), SpanFrom_vector_u16_void(utf16));
                         t_9.live()
                     },
                 );
@@ -3608,14 +3592,10 @@ impl JsonParserTest_Whitespace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(
-            &raw mut json,
-            c"\n  {\n\"msg\"\n: \x0b\"Hello, world.\"\t\r}\t".as_ptr(),
-            rt::zeroed!(allocator_i8),
-        );
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"\n  {\n\"msg\"\n: \x0b\"Hello, world.\"\t\r}\t".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -3782,14 +3762,10 @@ impl JsonParserTest_NestedDictionary_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(
-            &raw mut json,
-            c"{\"foo\": {\"bar\": {\"baz\": 1}, \"bar2\": 2}}".as_ptr(),
-            rt::zeroed!(allocator_i8),
-        );
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": {\"bar\": {\"baz\": 1}, \"bar2\": 2}}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -3949,10 +3925,10 @@ impl JsonParserTest_Doubles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 3.1415, \"bar\": 31415e-4}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 3.1415, \"bar\": 31415e-4}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -4113,10 +4089,10 @@ impl JsonParserTest_Unicode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Globe character. 0xF0 0x9F 0x8C 0x8E in utf8, 0xD83C 0xDF0E in utf16.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"msg\": \"Hello, \\uD83C\\uDF0E.\"}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"msg\": \"Hello, \\uD83C\\uDF0E.\"}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -4285,13 +4261,10 @@ impl JsonParserTest_Unicode_ParseUtf16_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // We provide the moon with json escape, but the earth as utf16 input.
         // Either way they arrive as utf8 (after decoding in log_.str()).
-        let mut json = rt::room!(__Cr_vector_u16_afb8d);
-        UTF8ToUTF16(&raw mut json, SpanFrom(c"{\"space\": \"🌎 \\uD83C\\uDF19.\"}".as_ptr()));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON_span_const_u16(
-            SpanFrom_vector_u16_void(&raw const json),
-            &raw mut (*this).base.log_ as *mut ParserHandler,
-        );
+        rt::local!(json, __Cr_vector_u16_afb8d);
+        UTF8ToUTF16(json, SpanFrom(c"{\"space\": \"🌎 \\uD83C\\uDF19.\"}".as_ptr()));
+        let _json = rt::guard(json);
+        ParseJSON_span_const_u16(SpanFrom_vector_u16_void(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -4462,10 +4435,10 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Example with both ways of encoding code point 0xFFFF in a JSON string.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"escape\": \"\xef\xbf\xbf or \\uffff\"}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"escape\": \"\xef\xbf\xbf or \\uffff\"}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -4563,16 +4536,16 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
                 return;
             }
         }
-        let mut expected = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(expected, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut expected,
+            expected,
             initializer_list_u16 {
                 __begin_: &[0xffffu16, b' ' as u16, b'o' as u16, b'r' as u16, b' ' as u16, 0xffff] as *const [u16; 6]
                     as *const u16,
                 __size_: 6,
             },
         );
-        let _expected = rt::guard(&raw mut expected);
+        let _expected = rt::guard(expected);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4581,7 +4554,7 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"log_.raw_log_string16()[1]".as_ptr(),
-                    &raw const expected,
+                    expected,
                     vector_vector_u16::op_index(
                         {
                             Log::raw_log_string16(t_13.p(), &raw const (*this).base.log_);
@@ -4709,14 +4682,14 @@ impl JsonParserTest_Unicode_ParseUtf8_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // We provide the moon with json escape, but the earth as utf8 input.
         // Either way they arrive as utf8 (after decoding in log_.str()).
-        let mut json = rt::room!(string);
+        rt::local!(json, string);
         string::ctor_0(
-            &raw mut json,
+            json,
             c"{\"escapes\": \"\\uD83C\\uDF19\",\"2 byte\":\"гласность\",\"3 byte\":\"屋\",\"4 byte\":\"🌎\"}".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -4880,10 +4853,10 @@ impl JsonParserTest_UnprocessedInputRemainsError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Trailing junk after the valid JSON.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 3.1415} junk".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        let junk_idx = string::find_i8_ptr_usize_const(&raw const json, c"junk".as_ptr(), 0);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 3.1415} junk".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        let junk_idx = string::find_i8_ptr_usize_const(json, c"junk".as_ptr(), 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -4911,7 +4884,7 @@ impl JsonParserTest_UnprocessedInputRemainsError_Test {
                 }
             }
         }
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5094,10 +5067,10 @@ impl JsonParserTest_StackLimitExceededError_BelowLimit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // kStackLimit is 300 (see json_parser.cc). First let's
         // try with a small nested example.
-        let mut json_3 = rt::room!(string);
-        MakeNestedJson(&raw mut json_3, 3);
-        let _json_3 = rt::guard(&raw mut json_3);
-        ParseJSON(SpanFrom_string_ref(&raw const json_3), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json_3, string);
+        MakeNestedJson(json_3, 3);
+        let _json_3 = rt::guard(json_3);
+        ParseJSON(SpanFrom_string_ref(json_3), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Log::status(&raw const (*this).base.log_).ok()),
@@ -5262,14 +5235,11 @@ impl JsonParserTest_StackLimitExceededError_AtLimit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Now with kStackLimit (300).
-        let mut json_limit = rt::room!(string);
-        MakeNestedJson(&raw mut json_limit, 300);
-        let _json_limit = rt::guard(&raw mut json_limit);
+        rt::local!(json_limit, string);
+        MakeNestedJson(json_limit, 300);
+        let _json_limit = rt::guard(json_limit);
         ParseJSON(
-            span_const_u8::new_const_u8_ptr(
-                string::data(&raw mut json_limit) as *const u8,
-                string::size(&raw const json_limit),
-            ),
+            span_const_u8::new_const_u8_ptr(string::data(json_limit) as *const u8, string::size(json_limit)),
             &raw mut (*this).base.log_ as *mut ParserHandler,
         );
         {
@@ -5407,10 +5377,10 @@ impl JsonParserTest_StackLimitExceededError_AboveLimit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Now with kStackLimit + 1 (301) - it exceeds in the innermost instance.
-        let mut exceeded = rt::room!(string);
-        MakeNestedJson(&raw mut exceeded, 301);
-        let _exceeded = rt::guard(&raw mut exceeded);
-        ParseJSON(SpanFrom_string_ref(&raw const exceeded), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(exceeded, string);
+        MakeNestedJson(exceeded, 301);
+        let _exceeded = rt::guard(exceeded);
+        ParseJSON(SpanFrom_string_ref(exceeded), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5547,10 +5517,10 @@ impl JsonParserTest_StackLimitExceededError_WayAboveLimit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Now way past the limit. Still, the point of exceeding is 301.
-        let mut far_out = rt::room!(string);
-        MakeNestedJson(&raw mut far_out, 320);
-        let _far_out = rt::guard(&raw mut far_out);
-        ParseJSON(SpanFrom_string_ref(&raw const far_out), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(far_out, string);
+        MakeNestedJson(far_out, 320);
+        let _far_out = rt::guard(far_out);
+        ParseJSON(SpanFrom_string_ref(far_out), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5682,10 +5652,10 @@ impl JsonParserTest_NoInputError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5850,10 +5820,10 @@ impl JsonParserTest_InvalidTokenError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"|".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"|".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6019,10 +5989,10 @@ impl JsonParserTest_InvalidNumberError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Mantissa exceeds max (the constant used here is int64_t max).
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"1E9223372036854775807".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"1E9223372036854775807".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6188,10 +6158,10 @@ impl JsonParserTest_InvalidStringError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // \x22 is an unsupported escape sequence
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"\"foo\\x22\"".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"\"foo\\x22\"".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6357,10 +6327,10 @@ impl JsonParserTest_UnexpectedArrayEndError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"[1,2,]".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"[1,2,]".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6527,10 +6497,10 @@ impl JsonParserTest_CommaOrArrayEndExpectedError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"[1,2 2".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"[1,2 2".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6698,10 +6668,10 @@ impl JsonParserTest_StringLiteralExpectedError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // There's an error because the key bar, a string, is not terminated.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 3.1415, \"bar: 31415e-4}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 3.1415, \"bar: 31415e-4}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6866,10 +6836,10 @@ impl JsonParserTest_ColonExpectedError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\", 42}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\", 42}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7035,10 +7005,10 @@ impl JsonParserTest_UnexpectedMapEndError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 42, }".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 42, }".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7206,10 +7176,10 @@ impl JsonParserTest_CommaOrMapEndExpectedError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // The second separator should be a comma.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"foo\": 3.1415: \"bar\": 0}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"foo\": 3.1415: \"bar\": 0}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7374,10 +7344,10 @@ impl JsonParserTest_ValueExpectedError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
-        ParseJSON(SpanFrom_string_ref(&raw const json), &raw mut (*this).base.log_ as *mut ParserHandler);
+        rt::local!(json, string);
+        string::ctor_0(json, c"}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
+        ParseJSON(SpanFrom_string_ref(json), &raw mut (*this).base.log_ as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7634,7 +7604,7 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_string {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(jsons, array_string_7);
+        rt::local!(jsons, array_string_7);
         string::ctor_0(
             &raw mut (*jsons).__elems_ as *mut string,
             c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(),
@@ -7664,25 +7634,25 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_string {
         string::ctor_0((&raw mut (*jsons).__elems_ as *mut string).add(6), c"[]".as_ptr(), rt::zeroed!(allocator_i8));
         let _jsons = rt::guard(jsons);
         for json_in in rt::each(array_string_7::begin(jsons).__i_, array_string_7::end(jsons).__i_) {
-            let mut gtest_trace_717 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_717, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_717,
+                gtest_trace_717,
                 c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                 717,
                 json_in,
             );
-            let _gtest_trace_717 = rt::guard(&raw mut gtest_trace_717);
-            let mut json = rt::room!(string);
+            let _gtest_trace_717 = rt::guard(gtest_trace_717);
+            rt::local!(json, string);
             string::ctor___wrap_iter_const_i8_ptr_0(
-                &raw mut json,
+                json,
                 string::begin_const(json_in),
                 string::end_const(json_in),
                 rt::zeroed!(allocator_i8),
             );
-            let _json = rt::guard(&raw mut json);
+            let _json = rt::guard(json);
             let mut cbor = vector_u8::new();
             let _cbor = rt::guard(&raw mut cbor);
-            let status = ConvertJSONToCBOR(SpanFrom_string_ref(&raw const json), &raw mut cbor);
+            let status = ConvertJSONToCBOR(SpanFrom_string_ref(json), &raw mut cbor);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -7717,10 +7687,10 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_string {
                     }
                 }
             }
-            let mut roundtrip_json = rt::room!(string);
-            string::ctor(&raw mut roundtrip_json);
-            let _roundtrip_json = rt::guard(&raw mut roundtrip_json);
-            let status = ConvertCBORToJSON(SpanFrom_vector_u8_void(&raw const cbor), &raw mut roundtrip_json);
+            rt::local!(roundtrip_json, string);
+            string::ctor(roundtrip_json);
+            let _roundtrip_json = rt::guard(roundtrip_json);
+            let status = ConvertCBORToJSON(SpanFrom_vector_u8_void(&raw const cbor), roundtrip_json);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -7761,8 +7731,8 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_string {
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"roundtrip_json".as_ptr(),
-                    &raw const json,
-                    &raw const roundtrip_json,
+                    json,
+                    roundtrip_json,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7837,7 +7807,7 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_vector_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(jsons, array_string_7);
+        rt::local!(jsons, array_string_7);
         string::ctor_0(
             &raw mut (*jsons).__elems_ as *mut string,
             c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(),
@@ -7867,24 +7837,20 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_vector_u8 {
         string::ctor_0((&raw mut (*jsons).__elems_ as *mut string).add(6), c"[]".as_ptr(), rt::zeroed!(allocator_i8));
         let _jsons = rt::guard(jsons);
         for json_in in rt::each(array_string_7::begin(jsons).__i_, array_string_7::end(jsons).__i_) {
-            let mut gtest_trace_717 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_717, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_717,
+                gtest_trace_717,
                 c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                 717,
                 json_in,
             );
-            let _gtest_trace_717 = rt::guard(&raw mut gtest_trace_717);
-            let mut json = rt::room!(vector_u8);
-            vector_u8::ctor___wrap_iter_const_i8_ptr_0(
-                &raw mut json,
-                string::begin_const(json_in),
-                string::end_const(json_in),
-            );
-            let _json = rt::guard(&raw mut json);
+            let _gtest_trace_717 = rt::guard(gtest_trace_717);
+            rt::local!(json, vector_u8);
+            vector_u8::ctor___wrap_iter_const_i8_ptr_0(json, string::begin_const(json_in), string::end_const(json_in));
+            let _json = rt::guard(json);
             let mut cbor = vector_u8::new();
             let _cbor = rt::guard(&raw mut cbor);
-            let status = ConvertJSONToCBOR(SpanFrom_vector_u8_void(&raw const json), &raw mut cbor);
+            let status = ConvertJSONToCBOR(SpanFrom_vector_u8_void(json), &raw mut cbor);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -7963,7 +7929,7 @@ impl ConvertJSONToCBORTest_RoundTripValidJson_Test_vector_u8 {
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"roundtrip_json".as_ptr(),
-                    &raw const json,
+                    json,
                     &raw const roundtrip_json,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -8074,9 +8040,9 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_string {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json16 = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(json16, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut json16,
+            json16,
             initializer_list_u16 {
                 __begin_: &[
                     b'{' as u16,
@@ -8117,11 +8083,10 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_string {
                 __size_: 34,
             },
         );
-        let _json16 = rt::guard(&raw mut json16);
+        let _json16 = rt::guard(json16);
         let mut cbor = vector_u8::new();
         let _cbor = rt::guard(&raw mut cbor);
-        let status =
-            ConvertJSONToCBOR_span_const_u16(span_const_u16::new_vector_u16_ref(&raw mut json16), &raw mut cbor);
+        let status = ConvertJSONToCBOR_span_const_u16(span_const_u16::new_vector_u16_ref(json16), &raw mut cbor);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8156,10 +8121,10 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_string {
                 }
             }
         }
-        let mut roundtrip_json = rt::room!(string);
-        string::ctor(&raw mut roundtrip_json);
-        let _roundtrip_json = rt::guard(&raw mut roundtrip_json);
-        let status = ConvertCBORToJSON(SpanFrom_vector_u8_void(&raw const cbor), &raw mut roundtrip_json);
+        rt::local!(roundtrip_json, string);
+        string::ctor(roundtrip_json);
+        let _roundtrip_json = rt::guard(roundtrip_json);
+        let status = ConvertCBORToJSON(SpanFrom_vector_u8_void(&raw const cbor), roundtrip_json);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8194,29 +8159,29 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_string {
                 }
             }
         }
-        let mut json = rt::room!(string);
+        rt::local!(json, string);
         string::ctor_0(
-            &raw mut json,
+            json,
             c"{\"msg\":\"Hello, \\ud83c\\udf0e.\",\"lst\":[1,2,3]}".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _json = rt::guard(&raw mut json);
-        let mut expected_json = rt::room!(string);
+        let _json = rt::guard(json);
+        rt::local!(expected_json, string);
         string::ctor___wrap_iter_i8_ptr_0(
-            &raw mut expected_json,
-            string::begin(&raw mut json),
-            string::end(&raw mut json),
+            expected_json,
+            string::begin(json),
+            string::end(json),
             rt::zeroed!(allocator_i8),
         );
-        let _expected_json = rt::guard(&raw mut expected_json);
+        let _expected_json = rt::guard(expected_json);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_string_string(
                 &raw mut gtest_ar,
                 c"expected_json".as_ptr(),
                 c"roundtrip_json".as_ptr(),
-                &raw const expected_json,
-                &raw const roundtrip_json,
+                expected_json,
+                roundtrip_json,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8290,9 +8255,9 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_vector_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut json16 = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(json16, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut json16,
+            json16,
             initializer_list_u16 {
                 __begin_: &[
                     b'{' as u16,
@@ -8333,11 +8298,10 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_vector_u8 {
                 __size_: 34,
             },
         );
-        let _json16 = rt::guard(&raw mut json16);
+        let _json16 = rt::guard(json16);
         let mut cbor = vector_u8::new();
         let _cbor = rt::guard(&raw mut cbor);
-        let status =
-            ConvertJSONToCBOR_span_const_u16(span_const_u16::new_vector_u16_ref(&raw mut json16), &raw mut cbor);
+        let status = ConvertJSONToCBOR_span_const_u16(span_const_u16::new_vector_u16_ref(json16), &raw mut cbor);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8409,27 +8373,23 @@ impl ConvertJSONToCBORTest_RoundTripValidJson16_Test_vector_u8 {
                 }
             }
         }
-        let mut json = rt::room!(string);
+        rt::local!(json, string);
         string::ctor_0(
-            &raw mut json,
+            json,
             c"{\"msg\":\"Hello, \\ud83c\\udf0e.\",\"lst\":[1,2,3]}".as_ptr(),
             rt::zeroed!(allocator_i8),
         );
-        let _json = rt::guard(&raw mut json);
-        let mut expected_json = rt::room!(vector_u8);
-        vector_u8::ctor___wrap_iter_i8_ptr_0(
-            &raw mut expected_json,
-            string::begin(&raw mut json),
-            string::end(&raw mut json),
-        );
-        let _expected_json = rt::guard(&raw mut expected_json);
+        let _json = rt::guard(json);
+        rt::local!(expected_json, vector_u8);
+        vector_u8::ctor___wrap_iter_i8_ptr_0(expected_json, string::begin(json), string::end(json));
+        let _expected_json = rt::guard(expected_json);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_vector_u8_vector_u8(
                 &raw mut gtest_ar,
                 c"expected_json".as_ptr(),
                 c"roundtrip_json".as_ptr(),
-                &raw const expected_json,
+                expected_json,
                 &raw const roundtrip_json,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);

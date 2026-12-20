@@ -124,9 +124,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -134,7 +134,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -157,7 +157,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -209,9 +209,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -219,7 +219,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -242,7 +242,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -297,9 +297,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -307,7 +307,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -330,7 +330,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -385,9 +385,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -395,7 +395,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -418,7 +418,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -479,9 +479,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -489,7 +489,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -512,7 +512,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -564,9 +564,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -574,7 +574,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -597,7 +597,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -707,9 +707,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -717,7 +717,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -740,7 +740,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -805,9 +805,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -815,7 +815,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -838,7 +838,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -890,9 +890,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -900,7 +900,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -923,7 +923,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -975,9 +975,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -985,7 +985,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1008,7 +1008,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1062,9 +1062,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1072,7 +1072,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1095,7 +1095,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1157,9 +1157,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1167,7 +1167,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1190,7 +1190,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1244,9 +1244,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1254,7 +1254,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1277,7 +1277,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1322,9 +1322,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1332,7 +1332,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1355,7 +1355,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1457,9 +1457,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1467,7 +1467,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1490,7 +1490,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1535,9 +1535,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1545,7 +1545,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1568,7 +1568,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1626,9 +1626,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1636,7 +1636,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1659,7 +1659,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1710,9 +1710,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1720,7 +1720,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1743,7 +1743,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1794,9 +1794,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1804,7 +1804,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1827,7 +1827,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1885,9 +1885,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1895,7 +1895,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1918,7 +1918,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -1973,9 +1973,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -1983,7 +1983,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -2006,7 +2006,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
@@ -2057,9 +2057,9 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
     }
     let receiver =
         Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject(receiver),
         DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
@@ -2067,7 +2067,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
+    if LookupIterator::state(it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -2090,7 +2090,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
         );
     }
     let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true)),
+        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
         SourceLocation::CurrentIfDebug(),
     );
     if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {

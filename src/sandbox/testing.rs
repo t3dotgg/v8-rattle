@@ -77,7 +77,7 @@ use crate::src::wasm::wasm_objects::{
     WasmContinuationObject, WasmFuncRef, WasmGlobalObject, WasmInstanceObject, WasmMemoryObject, WasmModuleObject,
     WasmResumeData, WasmStackObject, WasmTableObject, WasmTagObject,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub static SandboxTesting_mode_: rt::Global<SandboxTesting_Mode> = rt::Global::new(sandbox_testing_mode::kDisabled);
 
@@ -129,7 +129,7 @@ pub unsafe fn IsCrashInSafeMemoryRegion(faultaddr: usize, access_type: SandboxTe
     if access_type == sandbox_testing_memory_access_type::kExecute {
         return false;
     }
-    rt::large!(parser, SignalSafeMapsParser);
+    rt::local!(parser, SignalSafeMapsParser);
     SignalSafeMapsParser::ctor(parser, -1, true);
     let _parser = rt::guard(parser);
     if !SignalSafeMapsParser::IsValid(parser) {
@@ -345,7 +345,7 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
             // and false negatives (e.g. a stack overflow on the main thread that
             // "jumps over" the first page of the gap region), but is probably good
             // enough in practice.
-            rt::large!(attr, pthread_attr_t);
+            rt::local!(attr, pthread_attr_t);
             let mut pthread_error = pthread_getattr_np(pthread_self(), attr);
             if pthread_error == 0 {
                 let mut stack_base: usize = 0;
@@ -398,7 +398,7 @@ pub unsafe fn InstallCrashFilter() {
     // thread. Stack pointer corruption or stack overflows on background threads
     // may therefore still cause the signal handler to crash.
     OS::EnsureAlternativeSignalStackIsAvailableForCurrentThread();
-    rt::large!(action, sigaction);
+    rt::local!(action, sigaction);
     rt::memset_inline(action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     (*action).sa_flags = 4 | 0x08000000;
     *(*action).__sigaction_handler.sa_sigaction() =
@@ -1684,7 +1684,7 @@ impl SandboxTesting {
         let all_fields: *mut unordered_map_InstanceType_fa78 = Self::GetFieldOffsetMap();
         let fields_it = unordered_map_InstanceType_fa78::find(all_fields, &raw const instance_type);
         if op_eq___hash_map_iterator_b739_ref(fields_it, unordered_map_InstanceType_fa78::end(all_fields)) {
-            rt::large!(error, ostringstream);
+            rt::local!(error, ostringstream);
             ostringstream::ctor(error);
             let _error = rt::guard(error);
             {
@@ -1706,7 +1706,7 @@ impl SandboxTesting {
         let obj_fields: *mut unordered_map_string_i32 = &raw mut (*fields_it.op_arrow()).second;
         let offset_it = unordered_map_string_i32::find(obj_fields, field_name);
         if op_eq___hash_map_iterator_2f15_ref(offset_it, unordered_map_string_i32::end(obj_fields)) {
-            rt::large!(error, ostringstream);
+            rt::local!(error, ostringstream);
             ostringstream::ctor(error);
             let _error_2 = rt::guard(error);
             {

@@ -2363,11 +2363,11 @@ pub unsafe fn swap_UniqueArray_CallSiteFeedback(
     __x: *mut UniqueArray_CallSiteFeedback,
     __y: *mut UniqueArray_CallSiteFeedback,
 ) {
-    let mut t = rt::room!(UniqueArray_CallSiteFeedback);
-    UniqueArray_CallSiteFeedback::ctor_CallSiteFeedback(&raw mut t, __x);
-    let ___t = rt::guard(&raw mut t);
+    rt::local!(t, UniqueArray_CallSiteFeedback);
+    UniqueArray_CallSiteFeedback::ctor_CallSiteFeedback(t, __x);
+    let ___t = rt::guard(t);
     UniqueArray_CallSiteFeedback::op_assign_CallSiteFeedback(__x, __y);
-    UniqueArray_CallSiteFeedback::op_assign_CallSiteFeedback(__y, &raw mut t);
+    UniqueArray_CallSiteFeedback::op_assign_CallSiteFeedback(__y, t);
 }
 
 #[inline]
@@ -3975,10 +3975,10 @@ pub unsafe fn swap_Zone_ptr(__x: *mut *mut Zone, __y: *mut *mut Zone) {
 
 #[inline]
 pub unsafe fn swap_ZoneList_CharacterRange(__x: *mut ZoneList_CharacterRange, __y: *mut ZoneList_CharacterRange) {
-    let mut t = rt::room!(ZoneList_CharacterRange);
-    ZoneList_CharacterRange::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneList_CharacterRange);
+    ZoneList_CharacterRange::ctor(t, __x);
     ZoneList_CharacterRange::op_assign(__x, __y);
-    ZoneList_CharacterRange::op_assign(__y, &raw mut t);
+    ZoneList_CharacterRange::op_assign(__y, t);
 }
 
 #[inline]
@@ -3986,18 +3986,18 @@ pub unsafe fn swap_ZoneVector_pair_i32_Node_ptr(
     __x: *mut ZoneVector_pair_i32_Node_ptr,
     __y: *mut ZoneVector_pair_i32_Node_ptr,
 ) {
-    let mut t = rt::room!(ZoneVector_pair_i32_Node_ptr);
-    ZoneVector_pair_i32_Node_ptr::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_pair_i32_Node_ptr);
+    ZoneVector_pair_i32_Node_ptr::ctor(t, __x);
     ZoneVector_pair_i32_Node_ptr::op_assign(__x, __y);
-    ZoneVector_pair_i32_Node_ptr::op_assign(__y, &raw mut t);
+    ZoneVector_pair_i32_Node_ptr::op_assign(__y, t);
 }
 
 #[inline]
 pub unsafe fn swap_ZoneVector_SourcePosition(__x: *mut ZoneVector_SourcePosition, __y: *mut ZoneVector_SourcePosition) {
-    let mut t = rt::room!(ZoneVector_SourcePosition);
-    ZoneVector_SourcePosition::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_SourcePosition);
+    ZoneVector_SourcePosition::ctor(t, __x);
     ZoneVector_SourcePosition::op_assign(__x, __y);
-    ZoneVector_SourcePosition::op_assign(__y, &raw mut t);
+    ZoneVector_SourcePosition::op_assign(__y, t);
 }
 
 #[inline]
@@ -4005,10 +4005,10 @@ pub unsafe fn swap_ZoneVector_Instruction_ptr(
     __x: *mut ZoneVector_Instruction_ptr,
     __y: *mut ZoneVector_Instruction_ptr,
 ) {
-    let mut t = rt::room!(ZoneVector_Instruction_ptr);
-    ZoneVector_Instruction_ptr::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_Instruction_ptr);
+    ZoneVector_Instruction_ptr::ctor(t, __x);
     ZoneVector_Instruction_ptr::op_assign(__x, __y);
-    ZoneVector_Instruction_ptr::op_assign(__y, &raw mut t);
+    ZoneVector_Instruction_ptr::op_assign(__y, t);
 }
 
 #[inline]
@@ -4033,34 +4033,34 @@ pub unsafe fn swap_ZoneVector_Node_ptr_ptr(
 
 #[inline]
 pub unsafe fn swap_ZoneVector_Block_ptr(__x: *mut ZoneVector_Block_ptr, __y: *mut ZoneVector_Block_ptr) {
-    let mut t = rt::room!(ZoneVector_Block_ptr);
-    ZoneVector_Block_ptr::internal_ctor_ZoneVector_Block_ptr_ref_ecf56(&raw mut t, __x);
+    rt::local!(t, ZoneVector_Block_ptr);
+    ZoneVector_Block_ptr::internal_ctor_ZoneVector_Block_ptr_ref_ecf56(t, __x);
     ZoneVector_Block_ptr::internal_op_assign_ZoneVector_Block_ptr_ref_7c3ca(__x, __y);
-    ZoneVector_Block_ptr::internal_op_assign_ZoneVector_Block_ptr_ref_7c3ca(__y, &raw mut t);
+    ZoneVector_Block_ptr::internal_op_assign_ZoneVector_Block_ptr_ref_7c3ca(__y, t);
 }
 
 #[inline]
 pub unsafe fn swap_ZoneVector_BlockIndex(__x: *mut ZoneVector_BlockIndex, __y: *mut ZoneVector_BlockIndex) {
-    let mut t = rt::room!(ZoneVector_BlockIndex);
-    ZoneVector_BlockIndex::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_BlockIndex);
+    ZoneVector_BlockIndex::ctor(t, __x);
     ZoneVector_BlockIndex::op_assign(__x, __y);
-    ZoneVector_BlockIndex::op_assign(__y, &raw mut t);
+    ZoneVector_BlockIndex::op_assign(__y, t);
 }
 
 #[inline]
 pub unsafe fn swap_ZoneVector_OpIndex(__x: *mut ZoneVector_OpIndex, __y: *mut ZoneVector_OpIndex) {
-    let mut t = rt::room!(ZoneVector_OpIndex);
-    ZoneVector_OpIndex::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_OpIndex);
+    ZoneVector_OpIndex::ctor(t, __x);
     ZoneVector_OpIndex::op_assign(__x, __y);
-    ZoneVector_OpIndex::op_assign(__y, &raw mut t);
+    ZoneVector_OpIndex::op_assign(__y, t);
 }
 
 #[inline]
 pub unsafe fn swap_ZoneVector_Type(__x: *mut ZoneVector_Type, __y: *mut ZoneVector_Type) {
-    let mut t = rt::room!(ZoneVector_Type);
-    ZoneVector_Type::ctor(&raw mut t, __x);
+    rt::local!(t, ZoneVector_Type);
+    ZoneVector_Type::ctor(t, __x);
     ZoneVector_Type::op_assign(__x, __y);
-    ZoneVector_Type::op_assign(__y, &raw mut t);
+    ZoneVector_Type::op_assign(__y, t);
 }
 
 #[inline]
@@ -4068,10 +4068,10 @@ pub unsafe fn swap_ZoneVector_Node_ptr(
     __x: *mut internal_ZoneVector_Node_ptr_61005,
     __y: *mut internal_ZoneVector_Node_ptr_61005,
 ) {
-    let mut t = rt::room!(internal_ZoneVector_Node_ptr_61005);
-    internal_ZoneVector_Node_ptr_61005::internal_ctor_ZoneVector_Node_ptr_ref_db217(&raw mut t, __x);
+    rt::local!(t, internal_ZoneVector_Node_ptr_61005);
+    internal_ZoneVector_Node_ptr_61005::internal_ctor_ZoneVector_Node_ptr_ref_db217(t, __x);
     internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(__x, __y);
-    internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(__y, &raw mut t);
+    internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(__y, t);
 }
 
 #[inline]
@@ -5048,11 +5048,11 @@ pub unsafe fn swap_CachedDebuggingCode(
     __x: *mut DebugInfoImpl_CachedDebuggingCode,
     __y: *mut DebugInfoImpl_CachedDebuggingCode,
 ) {
-    let mut t = rt::room!(DebugInfoImpl_CachedDebuggingCode);
-    DebugInfoImpl_CachedDebuggingCode::ctor(&raw mut t, __x);
-    let ___t = rt::guard(&raw mut t);
+    rt::local!(t, DebugInfoImpl_CachedDebuggingCode);
+    DebugInfoImpl_CachedDebuggingCode::ctor(t, __x);
+    let ___t = rt::guard(t);
     DebugInfoImpl_CachedDebuggingCode::op_assign(__x, __y);
-    DebugInfoImpl_CachedDebuggingCode::op_assign(__y, &raw mut t);
+    DebugInfoImpl_CachedDebuggingCode::op_assign(__y, t);
 }
 
 #[inline]

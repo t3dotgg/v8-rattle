@@ -109,12 +109,12 @@ pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let symbol = DirectHandle_Symbol::new_Symbol(RuntimeArguments::at_Symbol(&raw const args, 0));
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-    IncrementalStringBuilder::AppendCStringLiteral_8(&raw mut builder, c"Symbol(".as_ptr() as *const [i8; 8]);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
+    IncrementalStringBuilder::AppendCStringLiteral_8(builder, c"Symbol(".as_ptr() as *const [i8; 8]);
     if IsString_Tagged_HeapObject(Symbol::description(symbol.op_arrow().op_arrow().op_arrow()).base) {
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             direct_handle_String_(
                 Cast_String__c240(
                     Symbol::description(symbol.op_arrow().op_arrow().op_arrow()),
@@ -124,10 +124,10 @@ pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(
             ),
         );
     }
-    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b')');
+    IncrementalStringBuilder::AppendCharacter(builder, b')');
     let mut result__ = DirectHandle_String_::new();
     let isolate__ = isolate;
-    if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );

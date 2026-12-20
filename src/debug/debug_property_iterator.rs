@@ -239,9 +239,9 @@ impl DebugPropertyIterator {
         if (*this).stage_ == Self::kExoticIndices {
             return true;
         }
-        let mut key = rt::room!(PropertyKey);
-        PropertyKey::ctor_DirectHandle(&raw mut key, (*this).isolate_, Self::raw_name(this));
-        key.is_element()
+        rt::local!(key, PropertyKey);
+        PropertyKey::ctor_DirectHandle(key, (*this).isolate_, Self::raw_name(this));
+        (*key).is_element()
     }
 
     pub unsafe fn FillKeysForCurrentPrototypeAndStage(this: *mut Self) -> bool {
@@ -310,26 +310,26 @@ pub unsafe fn GetNativeAccessorDescriptorInternal(
     name: DirectHandle_Name,
 ) -> Flags_NativeAccessorType_i32 {
     let isolate = Isolate::Current();
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
-    if key.is_element() {
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_DirectHandle(key, isolate, name);
+    if (*key).is_element() {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
-        key,
+        *key,
         LookupIterator::OWN,
     );
-    if !LookupIterator::IsFound(&raw const it) {
+    if !LookupIterator::IsFound(it) {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }
-    if LookupIterator::state(&raw const it) != LookupIterator::ACCESSOR {
+    if LookupIterator::state(it) != LookupIterator::ACCESSOR {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }
-    let structure = LookupIterator::GetAccessors(&raw const it);
+    let structure = LookupIterator::GetAccessors(it);
     if !IsAccessorInfo(structure.op_deref()) {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }

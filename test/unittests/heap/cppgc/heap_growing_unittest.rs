@@ -386,25 +386,25 @@ impl HeapGrowingTest_ConservativeGCInvoked_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
         let mut constraints = Heap_ResourceConstraints::new();
         // Force GC at the first update.
         constraints.initial_heap_size_bytes = 1;
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -527,26 +527,26 @@ impl HeapGrowingTest_InitialHeapSize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
         let mut constraints = Heap_ResourceConstraints::new();
         // Use larger size to avoid running into small heap optimizations.
         let kObjectSize: usize = 10 * HeapGrowing::kMinLimitIncrease;
         constraints.initial_heap_size_bytes = kObjectSize;
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         FakeAllocate(stats_collector, kObjectSize.wrapping_sub(1));
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
@@ -672,23 +672,23 @@ impl HeapGrowingTest_ConstantGrowingFactor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Use larger size to avoid running into small heap optimizations.
         let kObjectSize: usize = 10 * HeapGrowing::kMinLimitIncrease;
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
         let mut gc = FakeGarbageCollector::new(stats_collector);
         let mut constraints = Heap_ResourceConstraints::new();
         // Force GC at the first update.
         constraints.initial_heap_size_bytes = HeapGrowing::kMinLimitIncrease;
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             &raw mut gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -752,7 +752,7 @@ impl HeapGrowingTest_ConstantGrowingFactor_Test {
                 c"1.5 * kObjectSize".as_ptr(),
                 c"growing.limit_for_atomic_gc()".as_ptr(),
                 &(1.5 * kObjectSize as f64),
-                &HeapGrowing::limit_for_atomic_gc(&raw const growing),
+                &HeapGrowing::limit_for_atomic_gc(growing),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -871,23 +871,23 @@ impl HeapGrowingTest_SmallHeapGrowing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Larger constant to avoid running into special handling for smaller heaps.
         let kLargeAllocation: usize = 100 * kMB;
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
         let mut gc = FakeGarbageCollector::new(stats_collector);
         let mut constraints = Heap_ResourceConstraints::new();
         // Force GC at the first update.
         constraints.initial_heap_size_bytes = 1;
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             &raw mut gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -951,7 +951,7 @@ impl HeapGrowingTest_SmallHeapGrowing_Test {
                 c"1 + HeapGrowing::kMinLimitIncrease".as_ptr(),
                 c"growing.limit_for_atomic_gc()".as_ptr(),
                 &(1 + HeapGrowing::kMinLimitIncrease),
-                &HeapGrowing::limit_for_atomic_gc(&raw const growing),
+                &HeapGrowing::limit_for_atomic_gc(growing),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1068,23 +1068,23 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
         let constraints = Heap_ResourceConstraints::new();
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -1132,7 +1132,7 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
             )
         };
         // Allocate 1 byte less the limit for atomic gc to trigger incremental gc.
-        FakeAllocate(stats_collector, HeapGrowing::limit_for_atomic_gc(&raw const growing).wrapping_sub(1));
+        FakeAllocate(stats_collector, HeapGrowing::limit_for_atomic_gc(growing).wrapping_sub(1));
     }
 }
 
@@ -1230,23 +1230,23 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(stats_collector, StatsCollector);
+        rt::local!(stats_collector, StatsCollector);
         StatsCollector::ctor(stats_collector, *kNoPlatform.p());
         let _stats_collector = rt::guard(stats_collector);
-        rt::large!(gc, MockGarbageCollector);
+        rt::local!(gc, MockGarbageCollector);
         MockGarbageCollector::ctor(gc);
         let _gc = rt::guard(gc);
         let constraints = Heap_ResourceConstraints::new();
-        let mut growing = rt::room!(HeapGrowing);
+        rt::local!(growing, HeapGrowing);
         HeapGrowing::ctor(
-            &raw mut growing,
+            growing,
             gc as *mut GarbageCollector,
             stats_collector,
             constraints,
             heap_marking_type::kIncrementalAndConcurrent,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
-        let _growing = rt::guard(&raw mut growing);
+        let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher_a673);
             rt::temp!(t_2, Matcher_GCConfig);
@@ -1294,7 +1294,7 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
             )
         };
         // Allocate 1 byte less the limit for atomic gc to trigger incremental gc.
-        let bytes_for_incremental_gc: usize = HeapGrowing::limit_for_atomic_gc(&raw const growing).wrapping_sub(1);
+        let bytes_for_incremental_gc: usize = HeapGrowing::limit_for_atomic_gc(growing).wrapping_sub(1);
         FakeAllocate(stats_collector, bytes_for_incremental_gc);
         Mock::VerifyAndClearExpectations(gc as *mut rt::c_void);
         {

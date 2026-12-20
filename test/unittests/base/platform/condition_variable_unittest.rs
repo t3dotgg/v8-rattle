@@ -79,19 +79,19 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for n in 0..10i32 {
-            let mut mutex = rt::room!(Mutex);
-            Mutex::ctor(&raw mut mutex);
-            let _mutex = rt::guard(&raw mut mutex);
-            let mut cv = rt::room!(ConditionVariable);
-            ConditionVariable::ctor(&raw mut cv);
-            let _cv = rt::guard(&raw mut cv);
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut mutex));
-            ConditionVariable::NotifyOne(&raw mut cv);
+            rt::local!(mutex, Mutex);
+            Mutex::ctor(mutex);
+            let _mutex = rt::guard(mutex);
+            rt::local!(cv, ConditionVariable);
+            ConditionVariable::ctor(cv);
+            let _cv = rt::guard(cv);
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
+            ConditionVariable::NotifyOne(cv);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ConditionVariable::WaitFor(
-                        &raw mut cv,
-                        &raw mut mutex,
+                        cv,
+                        mutex,
                         &TimeDelta::FromMicroseconds(n as isize),
                     )),
                     expected_result: false,
@@ -127,12 +127,12 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
                     }
                 }
             }
-            ConditionVariable::NotifyAll(&raw mut cv);
+            ConditionVariable::NotifyAll(cv);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ConditionVariable::WaitFor(
-                        &raw mut cv,
-                        &raw mut mutex,
+                        cv,
+                        mutex,
                         &TimeDelta::FromMicroseconds(n as isize),
                     )),
                     expected_result: false,
@@ -349,7 +349,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(threads, [ThreadWithMutexAndConditionVariable; 128]);
+        rt::local!(threads, [ThreadWithMutexAndConditionVariable; 128]);
         rt::construct_array(threads as *mut ThreadWithMutexAndConditionVariable, 128usize, |e_1| {
             ThreadWithMutexAndConditionVariable::ctor(e_1)
         });
@@ -974,24 +974,24 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(threads, [ThreadWithSharedMutexAndConditionVariable; 128]);
+        rt::local!(threads, [ThreadWithSharedMutexAndConditionVariable; 128]);
         rt::construct_array(threads as *mut ThreadWithSharedMutexAndConditionVariable, 128usize, |e_1| {
             ThreadWithSharedMutexAndConditionVariable::ctor(e_1)
         });
         let _threads = rt::guard(threads);
-        let mut cv = rt::room!(ConditionVariable);
-        ConditionVariable::ctor(&raw mut cv);
-        let _cv = rt::guard(&raw mut cv);
-        let mut mutex = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex);
-        let _mutex = rt::guard(&raw mut mutex);
+        rt::local!(cv, ConditionVariable);
+        ConditionVariable::ctor(cv);
+        let _cv = rt::guard(cv);
+        rt::local!(mutex, Mutex);
+        Mutex::ctor(mutex);
+        let _mutex = rt::guard(mutex);
         for n in 0..ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount {
-            (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).mutex_ = &raw mut mutex;
-            (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).cv_ = &raw mut cv;
+            (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).mutex_ = mutex;
+            (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).cv_ = cv;
         }
         // Start all threads.
         {
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             for n in 0..ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount
             {
                 {
@@ -1083,19 +1083,19 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
         }
         // Wait for all threads to start.
         {
-            let _lock_guard_2 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_2 = rt::scoped(MutexGuard::new(mutex));
             let mut n: i32 =
                 ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount - 1;
             while n >= 0 {
                 while !(*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).running_ {
-                    ConditionVariable::Wait(&raw mut cv, &raw mut mutex);
+                    ConditionVariable::Wait(cv, mutex);
                 }
                 n = n.wrapping_sub(1);
             }
         }
         // Make sure that all threads are running.
         {
-            let _lock_guard_3 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_3 = rt::scoped(MutexGuard::new(mutex));
             for n in 0..ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount
             {
                 {
@@ -1180,7 +1180,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
         }
         // Tell all threads to quit.
         {
-            let _lock_guard_4 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_4 = rt::scoped(MutexGuard::new(mutex));
             let mut n: i32 =
                 ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount - 1;
             while n >= 0 {
@@ -1266,21 +1266,21 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                 (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).running_ = false;
                 n = n.wrapping_sub(1);
             }
-            ConditionVariable::NotifyAll(&raw mut cv);
+            ConditionVariable::NotifyAll(cv);
         }
         // Wait for all threads to quit.
         {
-            let _lock_guard_5 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_5 = rt::scoped(MutexGuard::new(mutex));
             for n in 0..ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount
             {
                 while !(*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).finished_ {
-                    ConditionVariable::Wait(&raw mut cv, &raw mut mutex);
+                    ConditionVariable::Wait(cv, mutex);
                 }
             }
         }
         // Make sure all threads are finished.
         {
-            let _lock_guard_6 = rt::scoped(MutexGuard::new(&raw mut mutex));
+            let _lock_guard_6 = rt::scoped(MutexGuard::new(mutex));
             let mut n: i32 =
                 ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount - 1;
             while n >= 0 {
@@ -1663,12 +1663,12 @@ impl ConditionVariable_LoopIncrement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut mutex = rt::room!(Mutex);
-        Mutex::ctor(&raw mut mutex);
-        let _mutex = rt::guard(&raw mut mutex);
-        let mut cv = rt::room!(ConditionVariable);
-        ConditionVariable::ctor(&raw mut cv);
-        let _cv = rt::guard(&raw mut cv);
+        rt::local!(mutex, Mutex);
+        Mutex::ctor(mutex);
+        let _mutex = rt::guard(mutex);
+        rt::local!(cv, ConditionVariable);
+        ConditionVariable::ctor(cv);
+        let _cv = rt::guard(cv);
         for thread_count in 1..ConditionVariable_LoopIncrement_Test_TestBody_kMaxThreadCount {
             let limit: i32 = thread_count.wrapping_mul(10);
             let mut counter: i32 = 0;
@@ -1676,7 +1676,7 @@ impl ConditionVariable_LoopIncrement_Test {
             let threads = rt::operator_new(rt::array_size::<*mut Thread>(thread_count as usize, 0)) as *mut *mut Thread;
             for n in 0..thread_count {
                 let p_2 = rt::operator_new(size_of::<LoopIncrementThread>()) as *mut LoopIncrementThread;
-                LoopIncrementThread::ctor(p_2, n, &raw mut counter, limit, thread_count, &raw mut cv, &raw mut mutex);
+                LoopIncrementThread::ctor(p_2, n, &raw mut counter, limit, thread_count, cv, mutex);
                 *threads.offset(n as isize) = p_2 as *mut Thread;
             }
             // Start all threads.

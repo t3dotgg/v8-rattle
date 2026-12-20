@@ -156,10 +156,10 @@ impl HeapProfiler {
         Heap::CollectAllAvailableGarbage(Self::heap(this), garbage_collection_reason::kHeapProfiler);
         *ret = vector_Local_Value::new();
         let _js_objects_found = rt::guard(ret);
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             'next: {
                 if TrustedHeapLayout::InCodeSpace(obj) {
@@ -190,7 +190,7 @@ impl HeapProfiler {
                 }
                 vector_Local_Value::push_back(ret, &raw const data);
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
         _js_objects_found.forget();
     }
@@ -306,13 +306,10 @@ pub struct HeapProfiler_TakeSnapshot_Lambda {
 impl HeapProfiler_TakeSnapshot_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let mut use_cpp_class_name = rt::room!(CppClassNamesAsHeapObjectNameScope);
-        CppClassNamesAsHeapObjectNameScope::ctor(
-            &raw mut use_cpp_class_name,
-            Heap::cpp_heap(HeapProfiler::heap((*this).this_)),
-        );
-        let _use_cpp_class_name = rt::guard(&raw mut use_cpp_class_name);
-        rt::large!(generator, HeapSnapshotGenerator);
+        rt::local!(use_cpp_class_name, CppClassNamesAsHeapObjectNameScope);
+        CppClassNamesAsHeapObjectNameScope::ctor(use_cpp_class_name, Heap::cpp_heap(HeapProfiler::heap((*this).this_)));
+        let _use_cpp_class_name = rt::guard(use_cpp_class_name);
+        rt::local!(generator, HeapSnapshotGenerator);
         HeapSnapshotGenerator::ctor(
             generator,
             *(*this).result,
@@ -405,7 +402,7 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
         HeapSnapshot::ctor(p_7, (*this).this_);
         let mut result = unique_ptr_HeapSnapshot::new_default_delete_HeapSnapshot_0(p_7);
         let _result = rt::guard(&raw mut result);
-        rt::large!(generator, HeapSnapshotGenerator);
+        rt::local!(generator, HeapSnapshotGenerator);
         HeapSnapshotGenerator::ctor(
             generator,
             result.get(),
@@ -418,14 +415,14 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
         if !HeapSnapshotGenerator::GenerateSnapshotAfterGC(generator) {
             return;
         }
-        rt::large!(stream, FileOutputStream);
+        rt::local!(stream, FileOutputStream);
         FileOutputStream::ctor(stream, string::c_str(&raw const filename));
         let _stream = rt::guard(stream);
         if FileOutputStream::IsOpen(stream) {
-            let mut serializer = rt::room!(HeapSnapshotJSONSerializer);
-            HeapSnapshotJSONSerializer::ctor(&raw mut serializer, result.get());
-            let _serializer = rt::guard(&raw mut serializer);
-            HeapSnapshotJSONSerializer::Serialize(&raw mut serializer, stream as *mut OutputStream);
+            rt::local!(serializer, HeapSnapshotJSONSerializer);
+            HeapSnapshotJSONSerializer::ctor(serializer, result.get());
+            let _serializer = rt::guard(serializer);
+            HeapSnapshotJSONSerializer::Serialize(serializer, stream as *mut OutputStream);
             PrintF(c"Wrote heap snapshot to %s.\n".as_ptr(), rt::va!(string::c_str(&raw const filename)));
         } else {
             PrintF(
@@ -456,14 +453,14 @@ impl HeapProfiler {
         if snapshot.is_null() {
             return;
         }
-        rt::large!(stream, FileOutputStream);
+        rt::local!(stream, FileOutputStream);
         FileOutputStream::ctor(stream, string::c_str(filename));
         let _stream = rt::guard(stream);
         if FileOutputStream::IsOpen(stream) {
-            let mut serializer = rt::room!(HeapSnapshotJSONSerializer);
-            HeapSnapshotJSONSerializer::ctor(&raw mut serializer, snapshot);
-            let _serializer = rt::guard(&raw mut serializer);
-            HeapSnapshotJSONSerializer::Serialize(&raw mut serializer, stream as *mut OutputStream);
+            rt::local!(serializer, HeapSnapshotJSONSerializer);
+            HeapSnapshotJSONSerializer::ctor(serializer, snapshot);
+            let _serializer = rt::guard(serializer);
+            HeapSnapshotJSONSerializer::Serialize(serializer, stream as *mut OutputStream);
         } else {
             Self::RemoveSnapshot(this, snapshot);
         }
@@ -471,13 +468,13 @@ impl HeapProfiler {
 
     pub unsafe fn TakeSnapshotToString(ret: *mut string, this: *mut Self, options: HeapProfiler_HeapSnapshotOptions) {
         let snapshot = Self::TakeSnapshot(this, options);
-        rt::large!(stream, StringOutputStream);
+        rt::local!(stream, StringOutputStream);
         StringOutputStream::ctor(stream);
         let _stream = rt::guard(stream);
-        let mut serializer = rt::room!(HeapSnapshotJSONSerializer);
-        HeapSnapshotJSONSerializer::ctor(&raw mut serializer, snapshot);
-        let _serializer = rt::guard(&raw mut serializer);
-        HeapSnapshotJSONSerializer::Serialize(&raw mut serializer, stream as *mut OutputStream);
+        rt::local!(serializer, HeapSnapshotJSONSerializer);
+        HeapSnapshotJSONSerializer::ctor(serializer, snapshot);
+        let _serializer = rt::guard(serializer);
+        HeapSnapshotJSONSerializer::Serialize(serializer, stream as *mut OutputStream);
         StringOutputStream::str_(ret, stream);
     }
 
@@ -630,11 +627,11 @@ impl HeapProfiler {
     }
 
     pub unsafe fn FindHeapObjectById(this: *mut Self, id: u32) -> DirectHandle_HeapObject {
-        let mut iterator = rt::room!(CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(&raw mut iterator, Self::heap(this), HeapObjectIterator::kFilterUnreachable);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, CombinedHeapObjectIterator);
+        CombinedHeapObjectIterator::ctor(iterator, Self::heap(this), HeapObjectIterator::kFilterUnreachable);
+        let _iterator = rt::guard(iterator);
         // Make sure that the object with the given id is still reachable.
-        let mut obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+        let mut obj = CombinedHeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             if HeapObjectsMap::FindEntry((*this).ids_.op_arrow(), obj.address()) == id {
                 if IsInaccessible(obj) {
@@ -645,7 +642,7 @@ impl HeapProfiler {
                 }
                 return DirectHandle_HeapObject::new_Tagged_HeapObject_Isolate_ptr(obj, Self::isolate(this));
             }
-            obj = CombinedHeapObjectIterator::Next(&raw mut iterator);
+            obj = CombinedHeapObjectIterator::Next(iterator);
         }
         DirectHandle_HeapObject::new()
     }
@@ -701,14 +698,14 @@ impl HeapProfiler_QueryObjects_Lambda {
             let _handle_scope = rt::scoped(HandleScope::new(HeapProfiler::isolate((*this).this_)));
             let mut on_heap_typed_arrays = vector_Handle_JSTypedArray::new();
             let _on_heap_typed_arrays = rt::guard(&raw mut on_heap_typed_arrays);
-            let mut heap_iterator = rt::room!(CombinedHeapObjectIterator);
+            rt::local!(heap_iterator, CombinedHeapObjectIterator);
             CombinedHeapObjectIterator::ctor(
-                &raw mut heap_iterator,
+                heap_iterator,
                 HeapProfiler::heap((*this).this_),
                 HeapObjectIterator::kFilterUnreachable,
             );
-            let _heap_iterator = rt::guard(&raw mut heap_iterator);
-            let mut heap_obj = CombinedHeapObjectIterator::Next(&raw mut heap_iterator);
+            let _heap_iterator = rt::guard(heap_iterator);
+            let mut heap_obj = CombinedHeapObjectIterator::Next(heap_iterator);
             while !heap_obj.is_null() {
                 'next: {
                     if IsInaccessible(heap_obj) {
@@ -736,7 +733,7 @@ impl HeapProfiler_QueryObjects_Lambda {
                         );
                     }
                 }
-                heap_obj = CombinedHeapObjectIterator::Next(&raw mut heap_iterator);
+                heap_obj = CombinedHeapObjectIterator::Next(heap_iterator);
             }
             for typed_array in rt::each(
                 vector_Handle_JSTypedArray::begin(&raw mut on_heap_typed_arrays).__i_,
@@ -750,14 +747,14 @@ impl HeapProfiler_QueryObjects_Lambda {
         // We should return accurate information about live objects, so we need to
         // collect all garbage first.
         Heap::CollectAllAvailableGarbage(HeapProfiler::heap((*this).this_), garbage_collection_reason::kHeapProfiler);
-        let mut heap_iterator = rt::room!(CombinedHeapObjectIterator);
+        rt::local!(heap_iterator, CombinedHeapObjectIterator);
         CombinedHeapObjectIterator::ctor(
-            &raw mut heap_iterator,
+            heap_iterator,
             HeapProfiler::heap((*this).this_),
             HeapObjectIterator::kFilterUnreachable,
         );
-        let _heap_iterator_2 = rt::guard(&raw mut heap_iterator);
-        let mut heap_obj = CombinedHeapObjectIterator::Next(&raw mut heap_iterator);
+        let _heap_iterator_2 = rt::guard(heap_iterator);
+        let mut heap_obj = CombinedHeapObjectIterator::Next(heap_iterator);
         while !heap_obj.is_null() {
             'next: {
                 if IsInaccessible(heap_obj) {
@@ -782,7 +779,7 @@ impl HeapProfiler_QueryObjects_Lambda {
                     &raw mut v8_obj,
                 );
             }
-            heap_obj = CombinedHeapObjectIterator::Next(&raw mut heap_iterator);
+            heap_obj = CombinedHeapObjectIterator::Next(heap_iterator);
         }
     }
 }

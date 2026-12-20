@@ -95,9 +95,9 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
@@ -334,9 +334,9 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         let mut otherObject1_ctx1 = Local_Value::new();
         let mut otherObject2_ctx1 = Local_Value::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, context1);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, context1);
+            let _scope = rt::guard(scope);
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context1,
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, source),
@@ -375,9 +375,9 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         let mut otherObject1_ctx2 = Local_Value::new();
         let mut otherObject2_ctx2 = Local_Value::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, context2);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, context2);
+            let _scope_2 = rt::guard(scope);
             templateLiteral2 =
                 v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut v8_TestWithIsolate, context2, source);
             otherObject1_ctx2 = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(

@@ -191,13 +191,13 @@ impl CodeSerializer {
 
     // static
     pub unsafe fn Serialize(isolate: *mut Isolate, info: Handle_SharedFunctionInfo) -> *mut ScriptCompiler_CachedData {
-        let mut histogram_timer = rt::room!(NestedTimedHistogramScope);
+        rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
-            &raw mut histogram_timer,
+            histogram_timer,
             Counters::compile_serialize(Isolate::counters(isolate)),
             std::ptr::null_mut::<Isolate>(),
         );
-        let _histogram_timer = rt::guard(&raw mut histogram_timer);
+        let _histogram_timer = rt::guard(histogram_timer);
         let mut trace_event_unique_category_group_enabled101: *const u8 =
             Acquire_Load_isize(CodeSerializer_Serialize_trace_event_unique_atomic101.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled101.is_null() {
@@ -266,9 +266,9 @@ impl CodeSerializer {
             );
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
-        rt::large!(cs, Self);
+        rt::local!(cs, Self);
         Self::ctor(cs, isolate, {
-            rt::large!(v_2, SerializedCodeData_SourceHash);
+            rt::local!(v_2, SerializedCodeData_SourceHash);
             SerializedCodeData_SourceHash::ctor_DirectHandle_String_(
                 v_2,
                 source,
@@ -325,16 +325,16 @@ impl CodeSerializer {
             TrustedSectionSerializer::FinishSection(&raw mut (*this).trusted_serializer_);
             Serializer::FinishUntrustedSection(this as *mut Serializer);
         }
-        let mut data = rt::room!(SerializedCodeData);
+        rt::local!(data, SerializedCodeData);
         SerializedCodeData::ctor_vector_u8_ptr(
-            &raw mut data,
+            data,
             Serializer::Payload(this as *const Serializer),
             TrustedSectionSerializer::ExternalReferencesPayload(&raw const (*this).trusted_serializer_),
             Serializer::Payload(&raw const (*this).trusted_serializer_.base),
             this,
         );
-        let _data = rt::guard(&raw mut data);
-        SerializedCodeData::GetScriptData(&raw mut data)
+        let _data = rt::guard(data);
+        SerializedCodeData::GetScriptData(data)
     }
 
     pub unsafe fn SerializeTrustedExternalReference(
@@ -585,9 +585,9 @@ pub unsafe fn CreateInterpreterDataForDeserializedCode(
         );
     }
     let name_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(name, isolate);
-    let mut iter = rt::room!(SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut iter, isolate, script.op_deref());
-    let mut shared_info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+    rt::local!(iter, SharedFunctionInfo_ScriptIterator);
+    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.op_deref());
+    let mut shared_info = SharedFunctionInfo_ScriptIterator::Next(iter);
     while !shared_info.base.is_null() {
         'next: {
             let is_compiled = IsCompiledScope::new_Tagged_SharedFunctionInfo(shared_info, isolate);
@@ -638,7 +638,7 @@ pub unsafe fn CreateInterpreterDataForDeserializedCode(
                 column_num,
             );
         }
-        shared_info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+        shared_info = SharedFunctionInfo_ScriptIterator::Next(iter);
     }
 }
 
@@ -704,7 +704,7 @@ impl StressOffThreadDeserializeThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_isolate, LocalIsolate);
+        rt::local!(local_isolate, LocalIsolate);
         LocalIsolate::ctor(
             local_isolate,
             (*this).isolate_,
@@ -713,9 +713,9 @@ impl StressOffThreadDeserializeThread {
         );
         let _local_isolate = rt::guard(local_isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(local_isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, local_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, local_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         CodeSerializer::StartDeserializeOffThread(
             local_isolate,
             (*this).cached_data_,
@@ -828,9 +828,9 @@ pub unsafe fn FinalizeDeserialization(
             );
         }
     }
-    let mut iter = rt::room!(SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut iter, isolate, script.op_deref());
-    let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+    rt::local!(iter, SharedFunctionInfo_ScriptIterator);
+    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.op_deref());
+    let mut info = SharedFunctionInfo_ScriptIterator::Next(iter);
     while !info.base.is_null() {
         'next: {
             if !SharedFunctionInfo::is_compiled(info.op_arrow()) {
@@ -866,7 +866,7 @@ pub unsafe fn FinalizeDeserialization(
                 column_num,
             );
         }
-        info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+        info = SharedFunctionInfo_ScriptIterator::Next(iter);
     }
 }
 
@@ -877,16 +877,16 @@ pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(isolate: *mut Isolate, scr
     // concurrent sparkplug and baseline batch compilation mode which consumes
     // little main thread execution time.
     if (*v8_flags.p()).concurrent_sparkplug.to_bool() && (*v8_flags.p()).baseline_batch_compilation.to_bool() {
-        let mut iter = rt::room!(SharedFunctionInfo_ScriptIterator);
-        SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut iter, isolate, script);
-        let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+        rt::local!(iter, SharedFunctionInfo_ScriptIterator);
+        SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script);
+        let mut info = SharedFunctionInfo_ScriptIterator::Next(iter);
         while !info.base.is_null() {
             if SharedFunctionInfo::cached_tiering_decision(info.op_arrow()) != cached_tiering_decision::kPending
                 && CanCompileWithBaseline(isolate, info)
             {
                 BaselineBatchCompiler::EnqueueSFI(Isolate::baseline_batch_compiler(isolate), info);
             }
-            info = SharedFunctionInfo_ScriptIterator::Next(&raw mut iter);
+            info = SharedFunctionInfo_ScriptIterator::Next(iter);
         }
     }
 }
@@ -918,7 +918,7 @@ impl CodeSerializer {
         maybe_cached_script: MaybeDirectHandle_Script,
     ) -> MaybeDirectHandle_SharedFunctionInfo {
         if (*v8_flags.p()).stress_background_compile.to_bool() {
-            rt::large!(thread, StressOffThreadDeserializeThread);
+            rt::local!(thread, StressOffThreadDeserializeThread);
             StressOffThreadDeserializeThread::ctor(thread, isolate, cached_data);
             let _thread = rt::guard(thread);
             rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -941,13 +941,13 @@ impl CodeSerializer {
         }
         let mut sanity_check_result: ScriptCompiler_CachedData_CompatibilityCheckResult =
             ScriptCompiler_CachedData::kSuccess;
-        let mut scd = rt::room!(SerializedCodeData);
+        rt::local!(scd, SerializedCodeData);
         SerializedCodeData::FromCachedData(
-            &raw mut scd,
+            scd,
             isolate,
             cached_data,
             {
-                rt::large!(v_1, SerializedCodeData_SourceHash);
+                rt::local!(v_1, SerializedCodeData_SourceHash);
                 SerializedCodeData_SourceHash::ctor_DirectHandle_String_(
                     v_1,
                     source,
@@ -959,7 +959,7 @@ impl CodeSerializer {
             },
             &raw mut sanity_check_result,
         );
-        let _scd = rt::guard(&raw mut scd);
+        let _scd = rt::guard(scd);
         if sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(ToString(sanity_check_result)));
@@ -970,11 +970,11 @@ impl CodeSerializer {
             );
             return MaybeDirectHandle_SharedFunctionInfo::new();
         }
-        if SerializedCodeData::IsEmpty(&raw const scd) {
+        if SerializedCodeData::IsEmpty(scd) {
             return MaybeDirectHandle_SharedFunctionInfo::new();
         }
         // Deserialize.
-        let maybe_result = ObjectDeserializer::DeserializeSharedFunctionInfo(isolate, &raw const scd, source);
+        let maybe_result = ObjectDeserializer::DeserializeSharedFunctionInfo(isolate, scd, source);
         let mut result = DirectHandle_SharedFunctionInfo::new();
         if !maybe_result.ToHandle_SharedFunctionInfo(&raw mut result) {
             // Deserializing may fail if the reservations cannot be fulfilled.
@@ -989,7 +989,7 @@ impl CodeSerializer {
         // single-threaded.
         let mut cached_script = DirectHandle_Script::new();
         if maybe_cached_script.ToHandle_Script(&raw mut cached_script) {
-            rt::large!(merge, BackgroundMergeTask);
+            rt::local!(merge, BackgroundMergeTask);
             BackgroundMergeTask::ctor(merge);
             let _merge = rt::guard(merge);
             BackgroundMergeTask::SetUpOnMainThread(merge, isolate, cached_script);
@@ -1066,25 +1066,22 @@ impl CodeSerializer {
         cached_data: *mut AlignedCachedData,
         data: *mut OffThreadDeserializeData,
     ) {
-        let mut scd = rt::room!(SerializedCodeData);
+        rt::local!(scd, SerializedCodeData);
         SerializedCodeData::FromCachedDataWithoutSource(
-            &raw mut scd,
+            scd,
             local_isolate,
             cached_data,
             &raw mut (*data).sanity_check_result,
         );
-        let _scd = rt::guard(&raw mut scd);
+        let _scd = rt::guard(scd);
         if (*data).sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             return;
         }
-        if SerializedCodeData::IsEmpty(&raw const scd) {
+        if SerializedCodeData::IsEmpty(scd) {
             return;
         }
-        let local_maybe_result = OffThreadObjectDeserializer::DeserializeSharedFunctionInfo(
-            local_isolate,
-            &raw const scd,
-            &raw mut (*data).scripts,
-        );
+        let local_maybe_result =
+            OffThreadObjectDeserializer::DeserializeSharedFunctionInfo(local_isolate, scd, &raw mut (*data).scripts);
         (*data).maybe_result =
             LocalHeap::NewPersistentMaybeHandle_3424(LocalIsolate::heap(local_isolate), local_maybe_result);
         unique_ptr_PersistentHandles::op_assign(
@@ -1107,11 +1104,11 @@ impl CodeSerializer {
         // as StartDeserializeOffThread may still be running concurrently on a
         // background thread. Full rejection and histogram reporting happen in
         // FinishOffThreadDeserialize.
-        let mut scd = rt::room!(SerializedCodeData);
-        SerializedCodeData::ctor(&raw mut scd, cached_data);
-        let _scd = rt::guard(&raw mut scd);
+        rt::local!(scd, SerializedCodeData);
+        SerializedCodeData::ctor(scd, cached_data);
+        let _scd = rt::guard(scd);
         let sanity_check_result =
-            SerializedCodeData::SanityCheckJustSource_Isolate_ptr(&raw const scd, isolate, source, script_details);
+            SerializedCodeData::SanityCheckJustSource_Isolate_ptr(scd, isolate, source, script_details);
         (*data).source_sanity_check_result =
             optional_CompatibilityCheckResult::new_CompatibilityCheckResult_ref_0(sanity_check_result);
         sanity_check_result == ScriptCompiler_CachedData::kSuccess
@@ -1135,9 +1132,9 @@ impl CodeSerializer {
         // FromPartiallySanityCheckedCachedData call that the sanity_check_result
         // holds the result of the off-thread sanity check.
         let mut sanity_check_result = (*data).sanity_check_result;
-        let mut scd = rt::room!(SerializedCodeData);
+        rt::local!(scd, SerializedCodeData);
         SerializedCodeData::FromPartiallySanityCheckedCachedData(
-            &raw mut scd,
+            scd,
             isolate,
             cached_data,
             data,
@@ -1145,7 +1142,7 @@ impl CodeSerializer {
             script_details,
             &raw mut sanity_check_result,
         );
-        let _scd = rt::guard(&raw mut scd);
+        let _scd = rt::guard(scd);
         if sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(ToString(sanity_check_result)));
@@ -1289,7 +1286,7 @@ impl SerializedCodeData {
                 DirectHandle_FixedArray::new_FixedArray((*script_details).wrapped_arguments.ToHandleChecked());
         }
         Self::SanityCheckJustSource(this, {
-            rt::large!(v_1, SerializedCodeData_SourceHash);
+            rt::local!(v_1, SerializedCodeData_SourceHash);
             SerializedCodeData_SourceHash::ctor_DirectHandle_String_(
                 v_1,
                 source,
@@ -1368,7 +1365,7 @@ impl SerializedCodeData {
     }
 
     pub unsafe fn GetHeaderSourceHash(this: *const Self) -> SerializedCodeData_SourceHash {
-        rt::large!(v_1, SerializedCodeData_SourceHash);
+        rt::local!(v_1, SerializedCodeData_SourceHash);
         SerializedCodeData_SourceHash::ctor(v_1, (*this).base.data_.offset(Self::kSourceHashOffset as isize));
         *v_1
     }
@@ -1410,7 +1407,7 @@ impl SerializedCodeData_SourceHash {
         isolate: *mut Isolate,
     ) {
         if (*v8_flags.p()).code_cache_source_hash_sha256.to_bool() {
-            rt::large!(ctx, sha256_state_st);
+            rt::local!(ctx, sha256_state_st);
             SHA256_Init(ctx);
             // Hash compilation-affecting metadata bits into the SHA-256 context.
             // Only IsModule() in ScriptOriginOptions affects how JS source text is
@@ -1560,11 +1557,11 @@ impl SerializedCodeData {
         expected_source_hash: SerializedCodeData_SourceHash,
         rejection_result: *mut ScriptCompiler_CachedData_CompatibilityCheckResult,
     ) {
-        let mut scd = rt::room!(Self);
-        Self::ctor(&raw mut scd, cached_data);
-        let _scd = rt::guard(&raw mut scd);
+        rt::local!(scd, Self);
+        Self::ctor(scd, cached_data);
+        let _scd = rt::guard(scd);
         *rejection_result = Self::SanityCheck(
-            &raw const scd,
+            scd,
             Snapshot::ExtractReadOnlySnapshotChecksum(Isolate::snapshot_blob(isolate)),
             expected_source_hash,
         );
@@ -1573,7 +1570,7 @@ impl SerializedCodeData {
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
         }
-        *ret = Self::new(&raw mut scd);
+        *ret = Self::new(scd);
     }
 
     pub unsafe fn FromCachedDataWithoutSource(
@@ -1582,11 +1579,11 @@ impl SerializedCodeData {
         cached_data: *mut AlignedCachedData,
         rejection_result: *mut ScriptCompiler_CachedData_CompatibilityCheckResult,
     ) {
-        let mut scd = rt::room!(Self);
-        Self::ctor(&raw mut scd, cached_data);
-        let _scd = rt::guard(&raw mut scd);
+        rt::local!(scd, Self);
+        Self::ctor(scd, cached_data);
+        let _scd = rt::guard(scd);
         *rejection_result = Self::SanityCheckWithoutSource(
-            &raw const scd,
+            scd,
             Snapshot::ExtractReadOnlySnapshotChecksum(LocalIsolate::snapshot_blob(local_isolate)),
         );
         if *rejection_result != ScriptCompiler_CachedData::kSuccess {
@@ -1594,7 +1591,7 @@ impl SerializedCodeData {
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
         }
-        *ret = Self::new(&raw mut scd);
+        *ret = Self::new(scd);
     }
 
     pub unsafe fn FromPartiallySanityCheckedCachedData(
@@ -1615,22 +1612,21 @@ impl SerializedCodeData {
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
         }
-        let mut scd = rt::room!(Self);
-        Self::ctor(&raw mut scd, cached_data);
-        let _scd = rt::guard(&raw mut scd);
+        rt::local!(scd, Self);
+        Self::ctor(scd, cached_data);
+        let _scd = rt::guard(scd);
         if (*data).source_sanity_check_result.base.base.base.base.base.has_value() {
             *rejection_result =
                 *optional_CompatibilityCheckResult::op_deref(&raw const (*data).source_sanity_check_result);
         } else {
-            *rejection_result =
-                Self::SanityCheckJustSource_Isolate_ptr(&raw const scd, isolate, source, script_details);
+            *rejection_result = Self::SanityCheckJustSource_Isolate_ptr(scd, isolate, source, script_details);
         }
         if *rejection_result != ScriptCompiler_CachedData::kSuccess {
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
         }
-        *ret = Self::new(&raw mut scd);
+        *ret = Self::new(scd);
     }
 }
 

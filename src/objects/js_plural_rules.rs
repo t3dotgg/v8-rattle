@@ -129,14 +129,14 @@ impl JSPluralRules {
         service: *const i8,
     ) -> MaybeDirectHandle_JSPluralRules {
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSPluralRules::new_JSPluralRules(DirectHandle_JSPluralRules::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle_JSReceiver::new();
@@ -230,12 +230,12 @@ impl JSPluralRules {
         // 11. Let r be ResolveLocale(%PluralRules%.[[AvailableLocales]],
         // requestedLocales, opt, %PluralRules%.[[RelevantExtensionKeys]],
         // localeData).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -441,18 +441,13 @@ impl PluralRulesAvailableLocales {
         .is_null()
             && U_SUCCESS(status) != 0
         {
-            let mut str_ = rt::room!(string);
-            string::ctor_0(&raw mut str_, locale, rt::zeroed!(allocator_i8));
-            let _str = rt::guard(&raw mut str_);
+            rt::local!(str_, string);
+            string::ctor_0(str_, locale, rt::zeroed!(allocator_i8));
+            let _str = rt::guard(str_);
             if len > 3 {
-                replace___wrap_iter_i8_ptr_i8(
-                    string::begin(&raw mut str_),
-                    string::end(&raw mut str_),
-                    &(b'_' as i8),
-                    &(b'-' as i8),
-                );
+                replace___wrap_iter_i8_ptr_i8(string::begin(str_), string::end(str_), &(b'_' as i8), &(b'-' as i8));
             }
-            set_string::__Cr_insert_string_ref_2a76d(&raw mut (*this).set_, &raw mut str_);
+            set_string::__Cr_insert_string_ref_2a76d(&raw mut (*this).set_, str_);
         }
     }
 

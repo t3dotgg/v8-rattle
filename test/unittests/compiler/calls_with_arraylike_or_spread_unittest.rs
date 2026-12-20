@@ -101,18 +101,18 @@ impl CallsWithArrayLikeOrSpreadTest {
         updated_call_opcode1: IrOpcode_Value,
         updated_call_opcode2: IrOpcode_Value,
     ) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
-        let mut turbo_optimize_apply = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut turbo_optimize_apply, &raw mut (*v8_flags.p()).turbo_optimize_apply, true);
-        let _turbo_optimize_apply = rt::guard(&raw mut turbo_optimize_apply);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        rt::local!(turbo_optimize_apply, FlagScope_bool);
+        FlagScope_bool::ctor(turbo_optimize_apply, &raw mut (*v8_flags.p()).turbo_optimize_apply, true);
+        let _turbo_optimize_apply = rt::guard(turbo_optimize_apply);
         // Note: Make sure to not capture stack locations (e.g. `this`) here since
         // these lambdas are executed on another thread.
-        rt::large!(apply_call_observer, ModificationObserver);
+        rt::local!(apply_call_observer, ModificationObserver);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_addf3);
-            rt::large_temp!(t_2, __Cr_function_fn_83bf0);
+            rt::temp!(t_1, __Cr_function_fn_addf3);
+            rt::temp!(t_2, __Cr_function_fn_83bf0);
             __Cr_function_fn_addf3::__Cr_ctor_Lambda_void_Lambda_647_06967(
                 t_1.p(),
                 CallsWithArrayLikeOrSpreadTest_CompileRunWithNodeObserver_Lambda_32 { initial_call_opcode },
@@ -733,12 +733,12 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceCAPICallWithArrayLike_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
-        let mut turbo_optimize_apply = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut turbo_optimize_apply, &raw mut (*v8_flags.p()).turbo_optimize_apply, true);
-        let _turbo_optimize_apply = rt::guard(&raw mut turbo_optimize_apply);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        rt::local!(turbo_optimize_apply, FlagScope_bool);
+        FlagScope_bool::ctor(turbo_optimize_apply, &raw mut (*v8_flags.p()).turbo_optimize_apply, true);
+        let _turbo_optimize_apply = rt::guard(turbo_optimize_apply);
         let sum = FunctionTemplate::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Some(SumF),
@@ -799,11 +799,10 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceCAPICallWithArrayLike_Test {
             V8_Fatal,
             c"context() ->Global() ->Set(context(), NewString(\"p\"), instance1) .FromJust()"
         );
-        let mut js_code = rt::room!(string);
-        string::ctor_0(&raw mut js_code, c"function bar(a, b) { return sum.apply(p, [a, b]); }%PrepareFunctionForOptimization(bar);bar(20, 22);%OptimizeFunctionOnNextCall(bar);bar(20, 22);".as_ptr(), rt::zeroed!(allocator_i8));
-        let _js_code = rt::guard(&raw mut js_code);
-        let result_value =
-            v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(&raw const js_code));
+        rt::local!(js_code, string);
+        string::ctor_0(js_code, c"function bar(a, b) { return sum.apply(p, [a, b]); }%PrepareFunctionForOptimization(bar);bar(20, 22);%OptimizeFunctionOnNextCall(bar);bar(20, 22);".as_ptr(), rt::zeroed!(allocator_i8));
+        let _js_code = rt::guard(js_code);
+        let result_value = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(js_code));
         rt::check!(
             Value::IsNumber(Local_Value::op_arrow(&raw const result_value)),
             V8_Fatal,

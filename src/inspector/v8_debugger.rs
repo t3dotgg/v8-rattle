@@ -346,7 +346,7 @@ impl V8Debugger {
                 Self::quitMessageLoopIfAgentsFinishedInstrumentation(this);
             } else {
                 {
-                    rt::large_temp!(t_1, __Cr_function_fn_313fc);
+                    rt::temp!(t_1, __Cr_function_fn_313fc);
                     V8InspectorImpl::forEachSession((*this).m_inspector, (*this).m_pausedContextGroupId, {
                         __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_03b0f(
                             t_1.p(),
@@ -421,10 +421,10 @@ impl V8Debugger {
         let mut scripts = vector_Global_Script::new();
         let _scripts = rt::guard(&raw mut scripts);
         GetLoadedScripts((*this).m_isolate, &raw mut scripts);
-        let mut contextScripts = rt::room!(map_i32_unordered_set_i32);
-        map_i32_unordered_set_i32::ctor(&raw mut contextScripts);
-        let _contextScripts = rt::guard(&raw mut contextScripts);
-        GetContextScripts((*this).m_isolate, &raw mut contextScripts);
+        rt::local!(contextScripts, map_i32_unordered_set_i32);
+        map_i32_unordered_set_i32::ctor(contextScripts);
+        let _contextScripts = rt::guard(contextScripts);
+        GetContextScripts((*this).m_isolate, contextScripts);
         let mut i: usize = 0;
         while i < vector_Global_Script::size(&raw const scripts) {
             'next: {
@@ -438,8 +438,8 @@ impl V8Debugger {
                 let mut contextId: i32 = 0;
                 if !Script::IsEmbedded(v8_Local_Script_dacc5::op_arrow(&raw const script)) {
                     let scriptId = Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script));
-                    let mut begin_1 = map_i32_unordered_set_i32::begin(&raw mut contextScripts);
-                    let end_1 = map_i32_unordered_set_i32::end(&raw mut contextScripts);
+                    let mut begin_1 = map_i32_unordered_set_i32::begin(contextScripts);
+                    let end_1 = map_i32_unordered_set_i32::end(contextScripts);
                     'outer: while op_ne___map_iterator_dd60_ref(begin_1, end_1) {
                         'next2: {
                             let parts: *const pair_const_i32_unordered_set_i32 =
@@ -586,7 +586,7 @@ impl V8Debugger {
     pub unsafe fn quitMessageLoopIfAgentsFinishedInstrumentation(this: *mut Self) {
         let mut allAgentsFinishedInstrumentation: bool = true;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, (*this).m_pausedContextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_a5c2d(
                     t_1.p(),
@@ -808,9 +808,9 @@ impl V8Debugger {
     ) {
         let _location = rt::guard(&raw mut location);
         (*this).m_targetContextGroupId = targetContextGroupId;
-        let mut v8Location = rt::room!(Location);
+        rt::local!(v8Location, Location);
         Location::ctor_i32(
-            &raw mut v8Location,
+            v8Location,
             crate::gen_::src::inspector::protocol::Debugger::Location::getLineNumber(location.op_arrow()),
             crate::gen_::src::inspector::protocol::Debugger::Location::getColumnNumber(location.op_arrow(), 0),
         );
@@ -820,7 +820,7 @@ impl V8Debugger {
             V8DebuggerScript::setBreakpoint(
                 script,
                 t_1.live(),
-                &raw mut v8Location,
+                v8Location,
                 &raw mut (*this).m_continueToLocationBreakpointId,
             )
         } {
@@ -935,7 +935,7 @@ impl V8Debugger {
         let isOOMBreak: bool = breakReasons.contains(break_reason::kOOM);
         let mut hasAgents: bool = false;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_f6856(
                     t_1.p(),
@@ -950,9 +950,9 @@ impl V8Debugger {
         if vector_i32::size(breakpointIds) == 1
             && *vector_i32::op_index_const(breakpointIds, 0) == (*this).m_continueToLocationBreakpointId
         {
-            let mut contextScope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut contextScope, pausedContext);
-            let _contextScope = rt::guard(&raw mut contextScope);
+            rt::local!(contextScope, Context_Scope);
+            Context_Scope::ctor(contextScope, pausedContext);
+            let _contextScope = rt::guard(contextScope);
             if !Self::shouldContinueToCurrentLocation(this) {
                 return;
             }
@@ -963,11 +963,11 @@ impl V8Debugger {
         // here with JavaScript execution disallowed. Like the pause message loop,
         // the paused and resumed notifications can reach an embedder channel that
         // runs JavaScript.
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_script, (*this).m_isolate);
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, (*this).m_isolate);
+        let _allow_script = rt::guard(allow_script);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_313fc);
+            rt::temp!(t_2, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_c1e3b(
                     t_2.p(),
@@ -985,11 +985,11 @@ impl V8Debugger {
             });
         }
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, pausedContext);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, pausedContext);
+            let _scope = rt::guard(scope);
             {
-                rt::large_temp!(t_3, __Cr_function_fn_313fc);
+                rt::temp!(t_3, __Cr_function_fn_313fc);
                 V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                     __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_bd440(
                         t_3.p(),
@@ -1003,7 +1003,7 @@ impl V8Debugger {
             (*this).m_pausedContextGroupId = 0;
         }
         {
-            rt::large_temp!(t_5, __Cr_function_fn_313fc);
+            rt::temp!(t_5, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_1da66(
                     t_5.p(),
@@ -1188,7 +1188,7 @@ impl V8Debugger {
         let isolate = (*this).m_isolate;
         let client = V8InspectorImpl::client((*this).m_inspector);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession(
                 (*this).m_inspector,
                 V8InspectorImpl::contextGroupId((*this).m_inspector, contextId),
@@ -1254,7 +1254,7 @@ impl V8Debugger {
         let contextGroupId = V8InspectorImpl::contextGroupId_Local_Context((*this).m_inspector, pausedContext);
         let mut hasAgents: bool = false;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_afa06(
                     t_1.p(),
@@ -1269,7 +1269,7 @@ impl V8Debugger {
         (*this).m_pausedContextGroupId = contextGroupId;
         (*this).m_instrumentationPause = true;
         {
-            rt::large_temp!(t_2, __Cr_function_fn_313fc);
+            rt::temp!(t_2, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_c4b59(
                     t_2.p(),
@@ -1279,9 +1279,9 @@ impl V8Debugger {
             });
         }
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, pausedContext);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, pausedContext);
+            let _scope = rt::guard(scope);
             let this_3 = V8InspectorImpl::client((*this).m_inspector);
             ((**(this_3 as *const *const V8InspectorClient_vtable)).runMessageLoopOnInstrumentationPause)(
                 this_3,
@@ -1294,7 +1294,7 @@ impl V8Debugger {
         (*this).m_instrumentationPause = false;
         hasAgents = false;
         {
-            rt::large_temp!(t_4, __Cr_function_fn_313fc);
+            rt::temp!(t_4, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_8d546(
                     t_4.p(),
@@ -1407,18 +1407,18 @@ impl V8Debugger {
         }
         let mut hasAgents: bool = false;
         let mut allBlackboxed: bool = true;
-        let mut scriptId = rt::room!(String16);
-        String16::fromInteger(&raw mut scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
-        let _scriptId = rt::guard(&raw mut scriptId);
+        rt::local!(scriptId, String16);
+        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        let _scriptId = rt::guard(scriptId);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_4ab85(
                     t_1.p(),
                     V8Debugger_IsFunctionBlackboxed_Lambda {
                         hasAgents: &raw mut hasAgents,
                         allBlackboxed: &raw mut allBlackboxed,
-                        scriptId: &raw mut scriptId,
+                        scriptId,
                         start,
                         end,
                     },
@@ -1461,18 +1461,18 @@ impl V8Debugger {
         }
         let mut hasAgents: bool = false;
         let mut allShouldBeSkipped: bool = true;
-        let mut scriptId = rt::room!(String16);
-        String16::fromInteger(&raw mut scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
-        let _scriptId = rt::guard(&raw mut scriptId);
+        rt::local!(scriptId, String16);
+        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        let _scriptId = rt::guard(scriptId);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_2053c(
                     t_1.p(),
                     V8Debugger_ShouldBeSkipped_Lambda {
                         hasAgents: &raw mut hasAgents,
                         allShouldBeSkipped: &raw mut allShouldBeSkipped,
-                        scriptId: &raw mut scriptId,
+                        scriptId,
                         line,
                         column,
                     },
@@ -1519,20 +1519,15 @@ impl V8Debugger {
             return false;
         }
         let mut shouldEnter: bool = false;
-        let mut scriptId = rt::room!(String16);
-        String16::fromInteger(&raw mut scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
-        let _scriptId = rt::guard(&raw mut scriptId);
+        rt::local!(scriptId, String16);
+        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        let _scriptId = rt::guard(scriptId);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_02704(
                     t_1.p(),
-                    V8Debugger_ShouldEnterFunction_Lambda {
-                        shouldEnter: &raw mut shouldEnter,
-                        scriptId: &raw mut scriptId,
-                        start,
-                        end,
-                    },
+                    V8Debugger_ShouldEnterFunction_Lambda { shouldEnter: &raw mut shouldEnter, scriptId, start, end },
                 );
                 t_1.live()
             });
@@ -1575,9 +1570,9 @@ impl V8Debugger {
         }
         let message = CreateMessageFromException(Self::isolate(this), exception);
         let origin = Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message));
-        let mut url = rt::room!(String16);
-        String16::ctor(&raw mut url);
-        let _url = rt::guard(&raw mut url);
+        rt::local!(url, String16);
+        String16::ctor(url);
+        let _url = rt::guard(url);
         if Value::IsString(Local_Value::op_arrow(&ScriptOrigin::ResourceName(&raw const origin))) {
             {
                 rt::temp!(t_1, String16);
@@ -1586,7 +1581,7 @@ impl V8Debugger {
                     Self::isolate(this),
                     ScriptOrigin::ResourceName(&raw const origin).As_String_(),
                 );
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut url, t_1.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_1.live())
             };
         }
         // The message text is prepended to the exception text itself so we don't
@@ -1599,7 +1594,7 @@ impl V8Debugger {
             messageText,
             exception,
             detailedMessage,
-            toStringView(&raw const url),
+            toStringView(url),
             Message::GetLineNumber(Local_Message::op_arrow(&raw const message), context).FromMaybe(&0) as u32,
             Message::GetStartColumn(Local_Message::op_arrow(&raw const message)).wrapping_add(1) as u32,
             unique_ptr_V8StackTrace::new_V8StackTraceImpl_7ff3(
@@ -1687,9 +1682,9 @@ impl V8Debugger {
 
     pub unsafe fn currentExternalParent(this: *mut Self) -> V8StackTraceId {
         if vector_V8StackTraceId::empty(&raw const (*this).m_currentExternalParent) {
-            let mut v_1 = rt::room!(V8StackTraceId);
-            V8StackTraceId::ctor(&raw mut v_1);
-            v_1
+            rt::local!(v_1, V8StackTraceId);
+            V8StackTraceId::ctor(v_1);
+            *v_1
         } else {
             *vector_V8StackTraceId::back(&raw mut (*this).m_currentExternalParent)
         }
@@ -1767,16 +1762,16 @@ impl V8Debugger {
                 if !Self::addInternalObject(this, context, scope, v8_internal_value_type::kScope) {
                     return MaybeLocal_Value::new();
                 }
-                let mut nameSuffix = rt::room!(String16);
-                toProtocolStringWithTypeCheck(&raw mut nameSuffix, (*this).m_isolate, {
+                rt::local!(nameSuffix, String16);
+                toProtocolStringWithTypeCheck(nameSuffix, (*this).m_isolate, {
                     let this_4 = iterator.op_arrow();
                     ((**(this_4 as *const *const ScopeIterator_vtable)).GetFunctionDebugName)(this_4)
                 });
-                let _nameSuffix = rt::guard(&raw mut nameSuffix);
-                let mut description = rt::room!(String16);
-                String16::ctor(&raw mut description);
-                let _description = rt::guard(&raw mut description);
-                if String16::length(&raw const nameSuffix) != 0 {
+                let _nameSuffix = rt::guard(nameSuffix);
+                rt::local!(description, String16);
+                String16::ctor(description);
+                let _description = rt::guard(description);
+                if String16::length(nameSuffix) != 0 {
                     {
                         rt::temp!(t_6, String16);
                         rt::temp!(t_7, String16);
@@ -1784,7 +1779,7 @@ impl V8Debugger {
                         String16::op_add(
                             t_5.p(),
                             {
-                                op_add(t_6.p(), c" (".as_ptr(), &raw const nameSuffix);
+                                op_add(t_6.p(), c" (".as_ptr(), nameSuffix);
                                 t_6.live()
                             },
                             {
@@ -1792,7 +1787,7 @@ impl V8Debugger {
                                 t_7.live()
                             },
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut nameSuffix, t_5.live())
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(nameSuffix, t_5.live())
                     };
                 }
                 let this_8 = iterator.op_arrow();
@@ -1800,71 +1795,71 @@ impl V8Debugger {
                     ScopeIterator::ScopeTypeGlobal => {
                         {
                             rt::temp!(t_9, String16);
-                            op_add(t_9.p(), c"Global".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_9.live())
+                            op_add(t_9.p(), c"Global".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_9.live())
                         };
                     }
                     ScopeIterator::ScopeTypeLocal => {
                         {
                             rt::temp!(t_10, String16);
-                            op_add(t_10.p(), c"Local".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_10.live())
+                            op_add(t_10.p(), c"Local".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_10.live())
                         };
                     }
                     ScopeIterator::ScopeTypeWith => {
                         {
                             rt::temp!(t_11, String16);
-                            op_add(t_11.p(), c"With Block".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_11.live())
+                            op_add(t_11.p(), c"With Block".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_11.live())
                         };
                     }
                     ScopeIterator::ScopeTypeClosure => {
                         {
                             rt::temp!(t_12, String16);
-                            op_add(t_12.p(), c"Closure".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_12.live())
+                            op_add(t_12.p(), c"Closure".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_12.live())
                         };
                     }
                     ScopeIterator::ScopeTypeCatch => {
                         {
                             rt::temp!(t_13, String16);
-                            op_add(t_13.p(), c"Catch".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_13.live())
+                            op_add(t_13.p(), c"Catch".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_13.live())
                         };
                     }
                     ScopeIterator::ScopeTypeBlock => {
                         {
                             rt::temp!(t_14, String16);
-                            op_add(t_14.p(), c"Block".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_14.live())
+                            op_add(t_14.p(), c"Block".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_14.live())
                         };
                     }
                     ScopeIterator::ScopeTypeScript => {
                         {
                             rt::temp!(t_15, String16);
-                            op_add(t_15.p(), c"Script".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_15.live())
+                            op_add(t_15.p(), c"Script".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_15.live())
                         };
                     }
                     ScopeIterator::ScopeTypeEval => {
                         {
                             rt::temp!(t_16, String16);
-                            op_add(t_16.p(), c"Eval".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_16.live())
+                            op_add(t_16.p(), c"Eval".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_16.live())
                         };
                     }
                     ScopeIterator::ScopeTypeModule => {
                         {
                             rt::temp!(t_17, String16);
-                            op_add(t_17.p(), c"Module".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_17.live())
+                            op_add(t_17.p(), c"Module".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_17.live())
                         };
                     }
                     ScopeIterator::ScopeTypeWasmExpressionStack => {
                         {
                             rt::temp!(t_18, String16);
-                            op_add(t_18.p(), c"Wasm Expression Stack".as_ptr(), &raw const nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut description, t_18.live())
+                            op_add(t_18.p(), c"Wasm Expression Stack".as_ptr(), nameSuffix);
+                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_18.live())
                         };
                     }
                     _ => {}
@@ -1875,7 +1870,7 @@ impl V8Debugger {
                     context,
                     scope,
                     Local_Name::new_String_(toV8StringInternalized((*this).m_isolate, c"description".as_ptr())),
-                    Local_Value::new_String_(toV8String((*this).m_isolate, &raw const description)),
+                    Local_Value::new_String_(toV8String((*this).m_isolate, description)),
                 );
                 createDataProperty_Local_Object(
                     context,
@@ -2200,9 +2195,9 @@ impl V8Debugger {
             &raw mut predicate as *mut QueryObjectPredicate,
             &raw mut v8_objects,
         );
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         let resultArray = Array::New(
             V8InspectorImpl::isolate((*this).m_inspector),
             vector_Global_Object::size(&raw const v8_objects) as i32,
@@ -2408,18 +2403,18 @@ impl V8Debugger {
     pub unsafe fn storeCurrentStackTrace(this: *mut Self, description: *const StringView) -> V8StackTraceId {
         if (*this).m_maxAsyncCallStackDepth == 0 {
             return {
-                let mut v_1 = rt::room!(V8StackTraceId);
-                V8StackTraceId::ctor(&raw mut v_1);
-                v_1
+                rt::local!(v_1, V8StackTraceId);
+                V8StackTraceId::ctor(v_1);
+                *v_1
             };
         }
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let contextGroupId = Self::currentContextGroupId(this);
         if contextGroupId == 0 {
             return {
-                let mut v_2 = rt::room!(V8StackTraceId);
-                V8StackTraceId::ctor(&raw mut v_2);
-                v_2
+                rt::local!(v_2, V8StackTraceId);
+                V8StackTraceId::ctor(v_2);
+                *v_2
             };
         }
         let kDontSkipFrames: i32 = 0;
@@ -2431,9 +2426,9 @@ impl V8Debugger {
         let _asyncStack = rt::guard(&raw mut asyncStack);
         if !asyncStack.to_bool() {
             return {
-                let mut v_4 = rt::room!(V8StackTraceId);
-                V8StackTraceId::ctor(&raw mut v_4);
-                v_4
+                rt::local!(v_4, V8StackTraceId);
+                V8StackTraceId::ctor(v_4);
+                *v_4
             };
         }
         let id = AsyncStackTrace::store(
@@ -2450,15 +2445,15 @@ impl V8Debugger {
         {
             let mut t_6 = rt::room!(V8DebuggerId);
             {
-                let mut v_5 = rt::room!(V8StackTraceId);
+                rt::local!(v_5, V8StackTraceId);
                 t_6 = Self::debuggerIdFor(this, contextGroupId);
                 V8StackTraceId::ctor_usize_pair_isize_isize_bool(
-                    &raw mut v_5,
+                    v_5,
                     id,
                     V8DebuggerId::pair(&raw const t_6),
                     shouldPause,
                 );
-                v_5
+                *v_5
             }
         }
     }
@@ -2719,7 +2714,7 @@ impl V8Debugger {
             stackSize = V8StackTraceImpl::kDefaultMaxCallStackSizeToCapture;
         } else {
             {
-                rt::large_temp!(t_1, __Cr_function_fn_313fc);
+                rt::temp!(t_1, __Cr_function_fn_313fc);
                 V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
                     __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_3ecc7(
                         t_1.p(),
@@ -2800,13 +2795,13 @@ impl V8Debugger {
         let lineNumber = crate::include::v8_script::Location::GetLineNumber(&raw mut location);
         let columnNumber = crate::include::v8_script::Location::GetColumnNumber(&raw mut location);
         let mut key = V8Debugger_CachedStackFrameKey { scriptId, lineNumber, columnNumber };
-        let mut functionName = rt::room!(String16);
+        rt::local!(functionName, String16);
         toProtocolString(
-            &raw mut functionName,
+            functionName,
             Self::isolate(this),
             StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const v8Frame)),
         );
-        let _functionName = rt::guard(&raw mut functionName);
+        let _functionName = rt::guard(functionName);
         let it = unordered_map_b4ef::find(&raw mut (*this).m_cachedStackFrames, &raw const key);
         let mut stackFrame = shared_ptr_StackFrame::new();
         let _stackFrame = rt::guard(&raw mut stackFrame);
@@ -2819,19 +2814,19 @@ impl V8Debugger {
         {
             if String16::op_eq(
                 crate::src::inspector::v8_stack_trace_impl::StackFrame::functionName(stackFrame.op_arrow()),
-                &raw const functionName,
+                functionName,
             ) {
                 _stackFrame.forget();
                 return stackFrame;
             }
         }
-        let mut sourceURL = rt::room!(String16);
+        rt::local!(sourceURL, String16);
         toProtocolString(
-            &raw mut sourceURL,
+            sourceURL,
             Self::isolate(this),
             StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
         );
-        let _sourceURL = rt::guard(&raw mut sourceURL);
+        let _sourceURL = rt::guard(sourceURL);
         let hasSourceURLComment = Local_String_::op_ne_String_(
             &StackFrame::GetScriptName(Local_StackFrame::op_arrow(&raw const v8Frame)),
             &StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
@@ -2840,9 +2835,9 @@ impl V8Debugger {
         shared_ptr_StackFrame::op_assign(
             &raw mut stackFrame,
             &mut rt::scoped(make_shared_StackFrame_3693(
-                &raw mut functionName,
+                functionName,
                 scriptId,
-                &raw mut sourceURL,
+                sourceURL,
                 lineNumber,
                 columnNumber,
                 hasSourceURLComment,

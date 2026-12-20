@@ -225,6 +225,9 @@ pub mod root {
     pub const kNumberOfRoots: i32 = 27;
 }
 
+pub static RootVisitor_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal11RootVisitorE"));
+
 // Abstract base class for visiting, and optionally modifying, the
 // pointers contained in roots. Used in GC and serialization/deserialization.
 #[repr(C)]
@@ -248,7 +251,7 @@ pub struct RootVisitor {
 
 pub static RootVisitor_VTABLE: rt::Const<(rt::VTable<RootVisitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: RootVisitor_TYPE_INFO.p(),
     slots: RootVisitor_vtable {
         destroy: RootVisitor::dtor,
         delete: |p0| unsafe {
@@ -353,6 +356,9 @@ impl RootVisitor {
     pub unsafe fn collector(this: *const Self) -> GarbageCollector { garbage_collector::MARK_COMPACTOR }
 }
 
+pub static ObjectVisitor_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal13ObjectVisitorE"));
+
 // Abstract base class for visiting, and optionally modifying, the
 // pointers contained in Objects. Used in GC and serialization/deserialization.
 #[repr(C)]
@@ -392,7 +398,7 @@ pub struct ObjectVisitor {
 
 pub static ObjectVisitor_VTABLE: rt::Const<(rt::VTable<ObjectVisitor_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ObjectVisitor_TYPE_INFO.p(),
     slots: ObjectVisitor_vtable {
         destroy: ObjectVisitor::dtor,
         delete: |p0| unsafe {
@@ -604,6 +610,9 @@ impl ObjectVisitor {
     }
 }
 
+pub static ObjectVisitorWithCageBases_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal26ObjectVisitorWithCageBasesE", ObjectVisitor_TYPE_INFO.p()));
+
 // Helper version of ObjectVisitor that also takes care of caching base values
 // of the main pointer compression cage and for the code cage.
 #[repr(C)]
@@ -646,7 +655,7 @@ pub struct ObjectVisitorWithCageBases_vtable {
 pub static ObjectVisitorWithCageBases_VTABLE: rt::Const<(rt::VTable<ObjectVisitorWithCageBases_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ObjectVisitorWithCageBases_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: ObjectVisitorWithCageBases_vtable {
             destroy: ObjectVisitorWithCageBases::dtor,
             delete: |p0| unsafe {

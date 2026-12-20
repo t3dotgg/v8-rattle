@@ -3242,7 +3242,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor);
+        rt::local!(phase, Assembler_GraphVisitor);
         Assembler_GraphVisitor::ctor(
             phase,
             (*this).data_,
@@ -3261,9 +3261,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3271,7 +3271,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3283,7 +3283,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_1f74(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_edd0);
+        rt::local!(phase, Assembler_GraphVisitor_edd0);
         Assembler_GraphVisitor_edd0::ctor(
             phase,
             (*this).data_,
@@ -3302,9 +3302,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3312,7 +3312,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3324,7 +3324,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_BranchEliminationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_d67f);
+        rt::local!(phase, Assembler_GraphVisitor_d67f);
         Assembler_GraphVisitor_d67f::ctor(
             phase,
             (*this).data_,
@@ -3343,9 +3343,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3353,7 +3353,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3365,7 +3365,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_DeadCodeEliminationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_1320);
+        rt::local!(phase, Assembler_GraphVisitor_1320);
         Assembler_GraphVisitor_1320::ctor(
             phase,
             (*this).data_,
@@ -3384,9 +3384,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3394,7 +3394,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3406,7 +3406,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_DuplicationOptimizationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_7f3a);
+        rt::local!(phase, Assembler_GraphVisitor_7f3a);
         Assembler_GraphVisitor_7f3a::ctor(
             phase,
             (*this).data_,
@@ -3425,9 +3425,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3435,7 +3435,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3447,7 +3447,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_e7b4(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_f472);
+        rt::local!(phase, Assembler_GraphVisitor_f472);
         Assembler_GraphVisitor_f472::ctor(
             phase,
             (*this).data_,
@@ -3466,9 +3466,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3476,7 +3476,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3488,7 +3488,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_LateLoadEliminationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_accf);
+        rt::local!(phase, Assembler_GraphVisitor_accf);
         Assembler_GraphVisitor_accf::ctor(
             phase,
             (*this).data_,
@@ -3507,9 +3507,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3517,7 +3517,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3529,7 +3529,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_LoadStoreSimplificationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_fe30);
+        rt::local!(phase, Assembler_GraphVisitor_fe30);
         Assembler_GraphVisitor_fe30::ctor(
             phase,
             (*this).data_,
@@ -3548,9 +3548,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3558,7 +3558,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3570,7 +3570,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_LoopPeelingReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_LoopPeelingReducer);
+        rt::local!(phase, Assembler_GraphVisitor_LoopPeelingReducer);
         Assembler_GraphVisitor_LoopPeelingReducer::ctor(
             phase,
             (*this).data_,
@@ -3589,9 +3589,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3599,7 +3599,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3611,7 +3611,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_MachineLoweringReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_04bb);
+        rt::local!(phase, Assembler_GraphVisitor_04bb);
         Assembler_GraphVisitor_04bb::ctor(
             phase,
             (*this).data_,
@@ -3630,9 +3630,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3640,7 +3640,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3652,7 +3652,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_MachineOptimizationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_01e4);
+        rt::local!(phase, Assembler_GraphVisitor_01e4);
         Assembler_GraphVisitor_01e4::ctor(
             phase,
             (*this).data_,
@@ -3671,9 +3671,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3681,7 +3681,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3693,7 +3693,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_SelectLoweringReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_4f84);
+        rt::local!(phase, Assembler_GraphVisitor_4f84);
         Assembler_GraphVisitor_4f84::ctor(
             phase,
             (*this).data_,
@@ -3712,9 +3712,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3722,7 +3722,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3734,7 +3734,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_StoreStoreEliminationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_79d5);
+        rt::local!(phase, Assembler_GraphVisitor_79d5);
         Assembler_GraphVisitor_79d5::ctor(
             phase,
             (*this).data_,
@@ -3753,9 +3753,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3763,7 +3763,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3775,7 +3775,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_ValueNumberingReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_f4d1);
+        rt::local!(phase, Assembler_GraphVisitor_f4d1);
         Assembler_GraphVisitor_f4d1::ctor(
             phase,
             (*this).data_,
@@ -3794,9 +3794,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3804,7 +3804,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3816,7 +3816,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn Run_WasmLoadEliminationReducer(this: *mut Self, trace_reductions: bool) {
-        rt::large!(phase, Assembler_GraphVisitor_d259);
+        rt::local!(phase, Assembler_GraphVisitor_d259);
         Assembler_GraphVisitor_d259::ctor(
             phase,
             (*this).data_,
@@ -3835,9 +3835,9 @@ impl TestInstance {
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
                 let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
-                let mut temp = rt::room!(set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(&raw mut temp, &raw mut (*captured).generated_output);
-                let _temp = rt::guard(&raw mut temp);
+                rt::local!(temp, set_OpIndex);
+                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
                 let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
                 let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
@@ -3845,7 +3845,7 @@ impl TestInstance {
                     let index: OpIndex = begin_2.op_deref();
                     let origin =
                         *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(&raw const temp, &raw const origin) {
+                    if set_OpIndex::contains(temp, &raw const origin) {
                         set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
@@ -3882,7 +3882,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn BuildFrameState(this: *mut Self) -> OpIndex {
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         // Closure
@@ -5981,7 +5981,7 @@ impl ReducerTest {
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, is_wasm: bool) {
         let test_info = UnitTest::current_test_info(UnitTest::GetInstance());
-        rt::large!(file_name, stringstream);
+        rt::local!(file_name, stringstream);
         stringstream::ctor(file_name);
         let _file_name = rt::guard(file_name);
         let code_kind: CodeKind = if is_wasm { code_kind::WASM_FUNCTION } else { code_kind::FOR_TESTING_JS };

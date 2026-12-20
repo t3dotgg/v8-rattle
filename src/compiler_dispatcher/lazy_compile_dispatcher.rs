@@ -656,7 +656,7 @@ impl LazyCompileDispatcher {
         // TODO(leszeks): Using a full task manager for a single cancellable task is
         // overkill, we could probably do the cancelling ourselves.
         {
-            rt::large_temp!(t_2, __Cr_function_fn_0d7c3);
+            rt::temp!(t_2, __Cr_function_fn_0d7c3);
             rt::temp!(t_3, unique_ptr_CancelableIdleTask);
             TaskRunner::PostIdleTask(
                 (*this).taskrunner_.op_arrow(),
@@ -691,7 +691,7 @@ impl LazyCompileDispatcher_ScheduleIdleTaskFromAnyThread_Lambda {
 
 impl LazyCompileDispatcher {
     pub unsafe fn DoBackgroundWork(this: *mut Self, delegate: *mut JobDelegate) {
-        rt::large!(isolate, LocalIsolate);
+        rt::local!(isolate, LocalIsolate);
         LocalIsolate::ctor(
             isolate,
             (*this).isolate_,
@@ -700,10 +700,10 @@ impl LazyCompileDispatcher {
         );
         let _isolate = rt::guard(isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
-        rt::large!(reusable_state, ReusableUnoptimizedCompileState);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
+        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor_LocalIsolate_ptr(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
         loop {

@@ -54,14 +54,14 @@ pub unsafe fn EvaluateConstantExpression(
         }
         constant_expression_kind::kI32Const => {
             return {
-                rt::large!(t_1, WasmValue);
+                rt::local!(t_1, WasmValue);
                 WasmValue::ctor_i32(t_1, expr.i32_value());
                 variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(t_1)
             };
         }
         constant_expression_kind::kRefNull => {
             return {
-                rt::large!(t_2, WasmValue);
+                rt::local!(t_2, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_2,
                     DirectHandle_Object::new_Object(if expected.base.use_wasm_null() {
@@ -89,7 +89,7 @@ pub unsafe fn EvaluateConstantExpression(
                 kOnlyInternalFunction,
             );
             return {
-                rt::large!(t_3, WasmValue);
+                rt::local!(t_3, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_3,
                     DirectHandle_Object::new_WasmFuncRef(value),
@@ -117,7 +117,7 @@ pub unsafe fn EvaluateConstantExpression(
                 // We use FullValidationTag so we do not have to create another template
                 // instance of WasmFullDecoder, which would cost us >50Kb binary code
                 // size.
-                rt::large!(decoder, WasmFullDecoder_a2bc);
+                rt::local!(decoder, WasmFullDecoder_a2bc);
                 WasmFullDecoder_a2bc::ctor_5849(
                     decoder,
                     zone,

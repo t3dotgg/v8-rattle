@@ -90180,7 +90180,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_8748,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_8748::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_8748::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_8748_AssembleOutputGraphTailCall_Lambda::call_OpIndex_fdf4(
@@ -90198,7 +90198,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_b633,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_b633::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_b633::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_b633_AssembleOutputGraphTailCall_Lambda::call_OpIndex_78c7(
@@ -90216,7 +90216,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_e438,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_e438::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_e438::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_e438_AssembleOutputGraphTailCall_Lambda::call_OpIndex_28c7(
@@ -90234,7 +90234,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_9afe,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_9afe::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_9afe::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_9afe_AssembleOutputGraphTailCall_Lambda::call_OpIndex_1f2c(
@@ -90252,7 +90252,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_ba90,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_ba90::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_ba90::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_ba90_AssembleOutputGraphTailCall_Lambda::call_OpIndex_426d(
@@ -90270,7 +90270,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_1a8e,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_1a8e::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_1a8e::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_1a8e_AssembleOutputGraphTailCall_Lambda::call_OpIndex_d430(
@@ -90288,7 +90288,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_849e,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_849e::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_849e::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_849e_AssembleOutputGraphTailCall_Lambda::call_OpIndex_571c(
@@ -90306,7 +90306,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_f1ab,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_f1ab::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_f1ab::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_f1ab_AssembleOutputGraphTailCall_Lambda::call_OpIndex_b924(
@@ -90324,7 +90324,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_d438,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_d438::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_d438::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_d438_AssembleOutputGraphTailCall_Lambda::call_OpIndex_40d2(
@@ -90342,7 +90342,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_34b4,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_34b4::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_34b4::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_34b4_AssembleOutputGraphTailCall_Lambda::call_OpIndex_c34e(
@@ -90360,7 +90360,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_84ab,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_84ab::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_84ab::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_84ab_AssembleOutputGraphTailCall_Lambda::call_OpIndex_1fe6(
@@ -90378,7 +90378,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_84fc,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_84fc::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_84fc::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_84fc_AssembleOutputGraphTailCall_Lambda::call_OpIndex_b031(
@@ -90396,7 +90396,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_cf74,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_cf74::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_cf74::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_cf74_AssembleOutputGraphTailCall_Lambda::call_OpIndex_8c01(
@@ -90414,7 +90414,7 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_ea42,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_ea42::Map(mapper, Self::callee(this));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_16);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
         OutputGraphAssembler_ea42::Map_16(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_ea42_AssembleOutputGraphTailCall_Lambda::call_OpIndex_c46c(
@@ -90434,7 +90434,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_8748,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_8748::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_8748::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_8748_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90451,7 +90451,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_b633,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_b633::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_b633::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_b633_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90468,7 +90468,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_e438,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_e438::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_e438::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_e438_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90485,7 +90485,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_9afe,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_9afe::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_9afe::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_9afe_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90502,7 +90502,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_ba90,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_ba90::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_ba90::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_ba90_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90519,7 +90519,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_1a8e,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_1a8e::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_1a8e::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_1a8e_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90536,7 +90536,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_849e,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_849e::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_849e::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_849e_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90553,7 +90553,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_f1ab,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_f1ab::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_f1ab::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_f1ab_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90570,7 +90570,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_d438,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_d438::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_d438::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_d438_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90587,7 +90587,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_34b4,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_34b4::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_34b4::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_34b4_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90604,7 +90604,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_84ab,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_84ab::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_84ab::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_84ab_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90621,7 +90621,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_84fc,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_84fc::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_84fc::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_84fc_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90638,7 +90638,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_cf74,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_cf74::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_cf74::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_cf74_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90655,7 +90655,7 @@ impl ReturnOp {
         mapper: *mut OutputGraphAssembler_ea42,
     ) -> OpIndex {
         let mapped_pop_count = OutputGraphAssembler_ea42::Map(mapper, Self::pop_count(this).base);
-        rt::large!(mapped_return_values, SmallVector_OpIndex_4);
+        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
         OutputGraphAssembler_ea42::Map_4(mapped_return_values, mapper, Self::return_values(this));
         let _mapped_return_values = rt::guard(mapped_return_values);
         OutputGraphAssembler_ea42_AssembleOutputGraphReturn_Lambda::call_OpIndex_Vector_OpIndex(
@@ -90673,7 +90673,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_8748_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_8748,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_8748::Map_4(
             mapped_inputs,
             mapper,
@@ -90692,7 +90692,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_b633_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_b633,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_b633::Map_4(
             mapped_inputs,
             mapper,
@@ -90711,7 +90711,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_e438_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_e438,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_e438::Map_4(
             mapped_inputs,
             mapper,
@@ -90730,7 +90730,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_9afe_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_9afe,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_9afe::Map_4(
             mapped_inputs,
             mapper,
@@ -90749,7 +90749,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_ba90_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_ba90,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_ba90::Map_4(
             mapped_inputs,
             mapper,
@@ -90768,7 +90768,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_1a8e_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_1a8e,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_1a8e::Map_4(
             mapped_inputs,
             mapper,
@@ -90787,7 +90787,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_849e_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_849e,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_849e::Map_4(
             mapped_inputs,
             mapper,
@@ -90806,7 +90806,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_f1ab_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_f1ab,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_f1ab::Map_4(
             mapped_inputs,
             mapper,
@@ -90825,7 +90825,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_d438_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_d438,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_d438::Map_4(
             mapped_inputs,
             mapper,
@@ -90844,7 +90844,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_34b4_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_34b4,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_34b4::Map_4(
             mapped_inputs,
             mapper,
@@ -90863,7 +90863,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_84ab_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_84ab,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_84ab::Map_4(
             mapped_inputs,
             mapper,
@@ -90882,7 +90882,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_84fc_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_84fc,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_84fc::Map_4(
             mapped_inputs,
             mapper,
@@ -90901,7 +90901,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_cf74_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_cf74,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_cf74::Map_4(
             mapped_inputs,
             mapper,
@@ -90920,7 +90920,7 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_ea42_AssembleOutputGraphMakeTuple_Lambda,
         mapper: *mut OutputGraphAssembler_ea42,
     ) -> OpIndex {
-        rt::large!(mapped_inputs, SmallVector_OpIndex_4);
+        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
         OutputGraphAssembler_ea42::Map_4(
             mapped_inputs,
             mapper,
@@ -91581,7 +91581,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_8748::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_8748::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_8748::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_8748::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_8748_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_7c89(
@@ -91605,7 +91605,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_b633::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_b633::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_b633::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_b633::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_b633_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_bfcb(
@@ -91629,7 +91629,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_e438::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_e438::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_e438::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_e438::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_e438_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_19a6(
@@ -91653,7 +91653,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_9afe::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_9afe::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_9afe::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_9afe::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_9afe_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_e9ae(
@@ -91677,7 +91677,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_ba90::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_ba90::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_ba90::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_ba90::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_ba90_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_e7df(
@@ -91701,7 +91701,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_1a8e::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_1a8e::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_1a8e::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_1a8e::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_1a8e_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_69c8(
@@ -91725,7 +91725,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_849e::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_849e::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_849e::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_849e::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_849e_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_3b2c(
@@ -91749,7 +91749,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_f1ab::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_f1ab::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_f1ab::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_f1ab::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_f1ab_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_f098(
@@ -91773,7 +91773,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_d438::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_d438::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_d438::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_d438::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_d438_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_808f(
@@ -91797,7 +91797,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_34b4::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_34b4::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_34b4::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_34b4::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_34b4_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_7854(
@@ -91821,7 +91821,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_84ab::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_84ab::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_84ab::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_84ab::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_84ab_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_8ae6(
@@ -91845,7 +91845,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_84fc::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_84fc::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_84fc::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_84fc::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_84fc_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_ae01(
@@ -91869,7 +91869,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_cf74::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_cf74::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_cf74::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_cf74::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_cf74_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_b48b(
@@ -91893,7 +91893,7 @@ impl FastApiCallOp {
             V_LazyFrameState::new_OpIndex(OutputGraphAssembler_ea42::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = OutputGraphAssembler_ea42::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V_Context::new_OpIndex(OutputGraphAssembler_ea42::Map(mapper, Self::context(this).base));
-        rt::large!(mapped_arguments, SmallVector_OpIndex_8);
+        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
         OutputGraphAssembler_ea42::Map_8(mapped_arguments, mapper, Self::arguments(this));
         let _mapped_arguments = rt::guard(mapped_arguments);
         OutputGraphAssembler_ea42_AssembleOutputGraphFastApiCall_Lambda::call_V_LazyFrameState_546d(

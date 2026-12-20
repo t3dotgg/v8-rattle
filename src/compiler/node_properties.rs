@@ -35,7 +35,7 @@ use crate::src::copies::base::hashing::{hash_combine_usize_i32, hash_combine_usi
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl NodeProperties {
     // static
@@ -658,11 +658,10 @@ impl NodeProperties {
                 MapRef::IsPrimitiveMap(&HeapObjectRef::map(&raw const value, broker))
             }
             _ => {
-                let mut inference = rt::room!(MapInference);
-                MapInference::ctor(&raw mut inference, broker, receiver, effect);
-                let _inference = rt::guard(&raw mut inference);
-                !MapInference::HaveMaps(&raw const inference)
-                    || !MapInference::AllOfInstanceTypesAreJSReceiver(&raw const inference)
+                rt::local!(inference, MapInference);
+                MapInference::ctor(inference, broker, receiver, effect);
+                let _inference = rt::guard(inference);
+                !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAreJSReceiver(inference)
             }
         }
     }

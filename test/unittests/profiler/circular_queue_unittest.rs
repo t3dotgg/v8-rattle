@@ -70,7 +70,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxRecordsInQueue: i32 = 4;
-        rt::large!(scq, SamplingCircularQueue_isize_4);
+        rt::local!(scq, SamplingCircularQueue_isize_4);
         SamplingCircularQueue_isize_4::ctor(scq);
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         for i in 1..1i32.wrapping_add(kMaxRecordsInQueue) as isize {
@@ -294,18 +294,18 @@ impl CircularQueueTest_SamplingCircularQueueMultithreading_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kRecordsPerChunk: i32 = 4;
-        rt::large!(scq, SamplingCircularQueue_isize_12);
+        rt::local!(scq, SamplingCircularQueue_isize_12);
         SamplingCircularQueue_isize_12::ctor(scq);
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
-        rt::large!(producer1, ProducerThread);
+        rt::local!(producer1, ProducerThread);
         ProducerThread::ctor(producer1, scq, kRecordsPerChunk, 1, semaphore);
         let _producer1 = rt::guard(producer1);
-        rt::large!(producer2, ProducerThread);
+        rt::local!(producer2, ProducerThread);
         ProducerThread::ctor(producer2, scq, kRecordsPerChunk, 10, semaphore);
         let _producer2 = rt::guard(producer2);
-        rt::large!(producer3, ProducerThread);
+        rt::local!(producer3, ProducerThread);
         ProducerThread::ctor(producer3, scq, kRecordsPerChunk, 20, semaphore);
         let _producer3 = rt::guard(producer3);
         rt::check!(SamplingCircularQueue_isize_12::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");

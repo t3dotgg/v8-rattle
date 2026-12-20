@@ -64,17 +64,17 @@ pub unsafe fn log_range_reduction(m_x: f64, log_table: *const LogRR, sum: *mut D
         let mut t_5 = rt::room!([usize; 2]);
         let mut t_6 = rt::room!([usize; 2]);
         if vv4 < 0 {
-            let mut v_1 = rt::room!(DyadicFloat_128);
+            rt::local!(v_1, DyadicFloat_128);
             t_5 = [vv4.wrapping_neg() as usize, (vv4.wrapping_neg() >> 64) as usize];
             BigInt_128_0::ctor_2(&raw mut t_2, &raw const t_5);
-            DyadicFloat_128::ctor_Sign(&raw mut v_1, Sign::NEG, -125, t_2);
-            v_1
+            DyadicFloat_128::ctor_Sign(v_1, Sign::NEG, -125, t_2);
+            *v_1
         } else {
-            let mut v_3 = rt::room!(DyadicFloat_128);
+            rt::local!(v_3, DyadicFloat_128);
             t_6 = [vv4 as usize, (vv4 >> 64) as usize];
             BigInt_128_0::ctor_2(&raw mut t_4, &raw const t_6);
-            DyadicFloat_128::ctor_Sign(&raw mut v_3, Sign::POS, -125, t_4);
-            v_3
+            DyadicFloat_128::ctor_Sign(v_3, Sign::POS, -125, t_4);
+            *v_3
         }
     }
 }

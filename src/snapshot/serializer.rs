@@ -153,7 +153,7 @@ use crate::src::utils::identity_map::{
 use crate::src::utils::memcopy::CopyChars_u16_u8;
 use crate::src::utils::utils::{ComputeAddressHash, PrintF};
 use crate::src::wasm::wasm_code_manager::WasmCode;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Serializer {
     #[inline(always)]
@@ -741,12 +741,12 @@ impl Serializer {
             vector_u32::resize(&raw mut candidates, SerializerDeserializer::kFixedBackrefCount as usize);
         }
         // -1: not selected; -2: selected, awaiting 1st occurrence; >= 0: fixed slot.
-        let mut fixed_slot = rt::room!(vector_i16);
-        vector_i16::ctor_usize(&raw mut fixed_slot, vector_u32::size(&raw const (*this).backref_counts_), &-1);
-        let _fixed_slot = rt::guard(&raw mut fixed_slot);
+        rt::local!(fixed_slot, vector_i16);
+        vector_i16::ctor_usize(fixed_slot, vector_u32::size(&raw const (*this).backref_counts_), &-1);
+        let _fixed_slot = rt::guard(fixed_slot);
         for index in rt::values(vector_u32::begin(&raw mut candidates).__i_, vector_u32::end(&raw mut candidates).__i_)
         {
-            *vector_i16::op_index(&raw mut fixed_slot, index as usize) = -2;
+            *vector_i16::op_index(fixed_slot, index as usize) = -2;
         }
         let data = SnapshotByteSink::MutableData(&raw mut (*this).sink_);
         let mut read_pos: usize = 0;
@@ -756,13 +756,13 @@ impl Serializer {
             vector_BackrefLocation::begin(&raw mut (*this).backref_locations_).__i_,
             vector_BackrefLocation::end(&raw mut (*this).backref_locations_).__i_,
         ) {
-            let slot = *vector_i16::op_index(&raw mut fixed_slot, (*loc).index as usize);
+            let slot = *vector_i16::op_index(fixed_slot, (*loc).index as usize);
             if slot == -1 {
                 continue;
             }
             if slot == -2 {
                 *data.add((*loc).position) = SerializerDeserializer::kRegisterFixedBackref;
-                *vector_i16::op_index(&raw mut fixed_slot, (*loc).index as usize) = next_slot;
+                *vector_i16::op_index(fixed_slot, (*loc).index as usize) = next_slot;
                 next_slot = next_slot.wrapping_add(1);
                 continue;
             }

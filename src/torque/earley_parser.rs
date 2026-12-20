@@ -142,13 +142,12 @@ impl Rule {
         let mut results = vector_ParseResult::new();
         let _results = rt::guard(&raw mut results);
         {
-            let mut range_1 = rt::room!(vector_const_Item_ptr);
-            Item::Children(&raw mut range_1, completed_item);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for child in rt::values(
-                vector_const_Item_ptr::begin(&raw mut range_1).__i_,
-                vector_const_Item_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_const_Item_ptr);
+            Item::Children(range_1, completed_item);
+            let ___range2 = rt::guard(range_1);
+            for child in
+                rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
+            {
                 if child.is_null() {
                     continue;
                 }
@@ -164,12 +163,12 @@ impl Rule {
             }
         }
         let mut matched_input = Item::GetMatchedInput(completed_item, tokens);
-        let mut pos_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(pos_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut pos_scope,
+            pos_scope,
             &raw mut matched_input.pos,
         );
-        let _pos_scope = rt::guard(&raw mut pos_scope);
+        let _pos_scope = rt::guard(pos_scope);
         let mut iterator = ParseResultIterator::new(
             &mut rt::scoped(vector_ParseResult::new_vector_ParseResult_ref(&raw mut results)).0,
             matched_input,
@@ -223,18 +222,16 @@ impl Item {
                 return;
             }
         }
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         let mut first: bool = true;
         {
-            let mut range_1 = rt::room!(vector_const_Item_ptr);
-            Self::Children(&raw mut range_1, this);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for item in rt::values(
-                vector_const_Item_ptr::begin(&raw mut range_1).__i_,
-                vector_const_Item_ptr::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_const_Item_ptr);
+            Self::Children(range_1, this);
+            let ___range2 = rt::guard(range_1);
+            for item in rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
+            {
                 if item.is_null() {
                     continue;
                 }
@@ -260,7 +257,7 @@ impl Item {
 
     pub unsafe fn CheckAmbiguity(this: *const Self, other: *const Self, tokens: *const LexerResult) {
         if (*this).child_ != (*other).child_ {
-            rt::large!(s, stringstream);
+            rt::local!(s, stringstream);
             stringstream::ctor(s);
             let _s = rt::guard(s);
             {
@@ -312,7 +309,7 @@ impl Item {
             }
         }
         if (*this).prev_ != (*other).prev_ {
-            rt::large!(s, stringstream);
+            rt::local!(s, stringstream);
             stringstream::ctor(s);
             let _s_2 = rt::guard(s);
             {
@@ -402,12 +399,12 @@ impl Lexer {
             let token_end = pos;
             LineAndColumnTracker::Advance(&raw mut line_column_tracker, token_start, token_end);
             if symbol.is_null() {
-                let mut pos_scope = rt::room!(ContextualVariable_e4cb_Scope);
+                rt::local!(pos_scope, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-                    &raw mut pos_scope,
+                    pos_scope,
                     &mut LineAndColumnTracker::ToSourcePosition(&raw mut line_column_tracker),
                 );
-                let _pos_scope = rt::guard(&raw mut pos_scope);
+                let _pos_scope = rt::guard(pos_scope);
                 {
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);
@@ -527,16 +524,16 @@ pub unsafe fn RunEarleyAlgorithm(
     // Worklist for items at the next position.
     let mut future_items = vector_Item::new();
     let _future_items = rt::guard(&raw mut future_items);
-    let mut source_position = rt::room!(ContextualVariable_e4cb_Scope);
+    rt::local!(source_position, ContextualVariable_e4cb_Scope);
     ContextualVariable_e4cb_Scope::ctor_SourcePosition(
-        &raw mut source_position,
+        source_position,
         &mut SourcePosition {
             source: *ContextualVariable_CurrentSourceFile_SourceId::Get(),
             start: LineAndColumn::Invalid(),
             end: LineAndColumn::Invalid(),
         },
     );
-    let _source_position = rt::guard(&raw mut source_position);
+    let _source_position = rt::guard(source_position);
     let _completed_items = rt::scoped(vector_const_Item_ptr::new());
     let mut waiting = node_hash_map_3b20::new();
     let _waiting = rt::guard(&raw mut waiting);
@@ -682,9 +679,9 @@ pub unsafe fn RunEarleyAlgorithm(
             )
         };
     }
-    let mut reason = rt::room!(string);
-    string::ctor(&raw mut reason);
-    let _reason = rt::guard(&raw mut reason);
+    rt::local!(reason, string);
+    string::ctor(reason);
+    let _reason = rt::guard(reason);
     let last_item: *const Item = *vector_const_Item_ptr::back(&raw mut debug_trace);
     if Item::pos(last_item) < vector_Symbol_ptr::size(&raw const (*tokens).token_symbols) {
         let mut next_token = rt::room!(string);
@@ -696,7 +693,7 @@ pub unsafe fn RunEarleyAlgorithm(
         {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut reason, {
+            string::__Cr_op_assign_string_ref_7549b(reason, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_5.p(),
                     {
@@ -713,13 +710,13 @@ pub unsafe fn RunEarleyAlgorithm(
             })
         };
     } else {
-        string::op_assign_i8_ptr(&raw mut reason, c"unexpected end of input".as_ptr());
+        string::op_assign_i8_ptr(reason, c"unexpected end of input".as_ptr());
     }
     {
         rt::temp!(t_7, string);
         {
             ReportError_string({
-                op_add_i8_char_traits_i8_allocator_i8(t_7.p(), c"Parser Error: ".as_ptr(), &raw const reason);
+                op_add_i8_char_traits_i8_allocator_i8(t_7.p(), c"Parser Error: ".as_ptr(), reason);
                 t_7.live()
             });
             return rt::nothing();
@@ -5982,11 +5979,11 @@ impl AsSingletonVector_Declaration_ptr_801d_Lambda {
 impl AsSingletonVector_Declaration_ptr_4c8c_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeNamespaceDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeNamespaceDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6000,7 +5997,7 @@ impl AsSingletonVector_Declaration_ptr_4c8c_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6018,11 +6015,11 @@ impl AsSingletonVector_Declaration_ptr_4c8c_Lambda {
 impl AsSingletonVector_Declaration_ptr_9706_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeCppIncludeDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeCppIncludeDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6036,7 +6033,7 @@ impl AsSingletonVector_Declaration_ptr_9706_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6054,11 +6051,11 @@ impl AsSingletonVector_Declaration_ptr_9706_Lambda {
 impl AsSingletonVector_Declaration_ptr_9437_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeBitFieldStructDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeBitFieldStructDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6072,7 +6069,7 @@ impl AsSingletonVector_Declaration_ptr_9437_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6090,11 +6087,11 @@ impl AsSingletonVector_Declaration_ptr_9437_Lambda {
 impl AsSingletonVector_Declaration_ptr_a709_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeExternalRuntime(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeExternalRuntime(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6108,7 +6105,7 @@ impl AsSingletonVector_Declaration_ptr_a709_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6126,11 +6123,11 @@ impl AsSingletonVector_Declaration_ptr_a709_Lambda {
 impl AsSingletonVector_Declaration_ptr_9b49_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeIntrinsicDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeIntrinsicDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6144,7 +6141,7 @@ impl AsSingletonVector_Declaration_ptr_9b49_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6162,11 +6159,11 @@ impl AsSingletonVector_Declaration_ptr_9b49_Lambda {
 impl AsSingletonVector_Declaration_ptr_a44e_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeExternConstDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeExternConstDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6180,7 +6177,7 @@ impl AsSingletonVector_Declaration_ptr_a44e_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6198,11 +6195,11 @@ impl AsSingletonVector_Declaration_ptr_a44e_Lambda {
 impl AsSingletonVector_Declaration_ptr_801d_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut optional_ParseResult, this: *const Self, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_ParseResult);
-        MakeStructDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        if !optional_ParseResult::to_bool(&raw const result) {
-            optional_ParseResult::ctor(ret, &raw mut result);
+        rt::local!(result, optional_ParseResult);
+        MakeStructDeclaration(result, child_results);
+        let _result = rt::guard(result);
+        if !optional_ParseResult::to_bool(result) {
+            optional_ParseResult::ctor(ret, result);
             return;
         }
         *ret = {
@@ -6216,7 +6213,7 @@ impl AsSingletonVector_Declaration_ptr_801d_Lambda {
                         initializer_list_Declaration_ptr {
                             __begin_: {
                                 t_2 = [*ParseResult::Cast_Declaration_ptr(optional_ParseResult::__Cr_op_deref_7f188(
-                                    &raw mut result,
+                                    result,
                                 ))];
                                 &raw const t_2
                             } as *const *mut Declaration,
@@ -6564,10 +6561,10 @@ impl Grammar {
 
     #[inline]
     pub unsafe fn Parse(ret: *mut optional_ParseResult, this: *mut Self, input: *const string) {
-        let mut tokens = rt::room!(LexerResult);
-        rt::ok!(Lexer::RunLexer(&raw mut tokens, Self::lexer(this), input));
-        let _tokens = rt::guard(&raw mut tokens);
-        rt::ok!(ParseTokens(ret, (*this).start_, &raw const tokens));
+        rt::local!(tokens, LexerResult);
+        rt::ok!(Lexer::RunLexer(tokens, Self::lexer(this), input));
+        let _tokens = rt::guard(tokens);
+        rt::ok!(ParseTokens(ret, (*this).start_, tokens));
     }
 
     #[inline]
@@ -6578,10 +6575,10 @@ impl Grammar {
         input: *const string,
         origin: SourcePosition,
     ) {
-        let mut tokens = rt::room!(LexerResult);
-        rt::ok!(Lexer::RunLexer_SourcePosition(&raw mut tokens, Self::lexer(this), input, origin));
-        let _tokens = rt::guard(&raw mut tokens);
-        rt::ok!(ParseTokens(ret, start, &raw const tokens));
+        rt::local!(tokens, LexerResult);
+        rt::ok!(Lexer::RunLexer_SourcePosition(tokens, Self::lexer(this), input, origin));
+        let _tokens = rt::guard(tokens);
+        rt::ok!(ParseTokens(ret, start, tokens));
     }
 
     #[inline]
@@ -7098,21 +7095,21 @@ impl Grammar {
         ret: *mut optional_ParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut result = rt::room!(optional_string);
+        rt::local!(result, optional_string);
         {
             rt::temp!(t_1, string);
-            optional_string::__Cr_ctor_string_0_string_ref_389_3ce25(&raw mut result, {
+            optional_string::__Cr_ctor_string_0_string_ref_389_3ce25(result, {
                 ParseResultIterator::NextAs_string(t_1.p(), child_results);
                 t_1.live()
             });
         }
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         *ret = {
             rt::temp!(t_2, optional_string);
             rt::temp!(t_3, ParseResult);
             optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
                 *t_3.p() = ParseResult::new_optional_string({
-                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), &raw mut result);
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), result);
                     t_2.live()
                 });
                 t_3.live()
@@ -7419,21 +7416,21 @@ impl Grammar {
 
     #[inline]
     pub unsafe fn CastParseResult_0566(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-        let mut result = rt::room!(optional_AnnotationParameter);
+        rt::local!(result, optional_AnnotationParameter);
         {
             rt::temp!(t_1, AnnotationParameter);
-            optional_AnnotationParameter::ctor_AnnotationParameter_0(&raw mut result, {
+            optional_AnnotationParameter::ctor_AnnotationParameter_0(result, {
                 ParseResultIterator::NextAs_AnnotationParameter(t_1.p(), child_results);
                 t_1.live()
             });
         }
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         *ret = {
             rt::temp!(t_2, optional_AnnotationParameter);
             rt::temp!(t_3, ParseResult);
             optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
                 *t_3.p() = ParseResult::new_optional_AnnotationParameter({
-                    optional_AnnotationParameter::ctor(t_2.p(), &raw mut result);
+                    optional_AnnotationParameter::ctor(t_2.p(), result);
                     t_2.live()
                 });
                 t_3.live()

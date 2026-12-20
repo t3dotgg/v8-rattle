@@ -181,7 +181,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_47_0b95(
     parts_4: FormattedStringPart_usize,
     parts_5: impl__FormattedStringPart_i8_array_5c014,
 ) -> array_i8_47 {
-    rt::large!(message, array_i8_47);
+    rt::local!(message, array_i8_47);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -219,7 +219,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_12_fad0_plain(p0: u32) -> arra
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_12_fad0(parts: FormattedStringPart_i32) -> array_i8_12 {
-    rt::large!(message, array_i8_12);
+    rt::local!(message, array_i8_12);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -241,7 +241,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_35_18ed(
     parts_2: impl__FormattedStringPart_i8_array_5b722,
     parts_3: FormattedStringPart_usize,
 ) -> array_i8_35 {
-    rt::large!(message, array_i8_35);
+    rt::local!(message, array_i8_35);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
@@ -259,7 +259,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_21_4459_plain(p0: usize) -> ar
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_21_4459(parts: FormattedStringPart_usize) -> array_i8_21 {
-    rt::large!(message, array_i8_21);
+    rt::local!(message, array_i8_21);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(

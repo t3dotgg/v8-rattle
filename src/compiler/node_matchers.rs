@@ -1639,22 +1639,20 @@ impl Int32ScaleMatcher {
         if Node::InputCount(node) < 2 {
             return this;
         }
-        let mut m = rt::room!(Int32BinopMatcher);
-        Int32BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Int32BinopMatcher);
+        Int32BinopMatcher::ctor(m, node);
         if Node::opcode(node) == 401 {
-            if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
-                let value = *ValueMatcher_i32_27::ResolvedValue(
-                    Int32BinopMatcher::right(&raw const m) as *const ValueMatcher_i32_27
-                );
+            if (*Int32BinopMatcher::right(m)).base.HasResolvedValue() {
+                let value =
+                    *ValueMatcher_i32_27::ResolvedValue(Int32BinopMatcher::right(m) as *const ValueMatcher_i32_27);
                 if value >= 0 && value <= 3 {
                     this.scale_ = value;
                 }
             }
         } else if Node::opcode(node) == 410 {
-            if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
-                let value = *ValueMatcher_i32_27::ResolvedValue(
-                    Int32BinopMatcher::right(&raw const m) as *const ValueMatcher_i32_27
-                );
+            if (*Int32BinopMatcher::right(m)).base.HasResolvedValue() {
+                let value =
+                    *ValueMatcher_i32_27::ResolvedValue(Int32BinopMatcher::right(m) as *const ValueMatcher_i32_27);
                 if value == 1 {
                     this.scale_ = 0;
                 } else if value == 2 {
@@ -1688,26 +1686,20 @@ impl Int64ScaleMatcher {
         if Node::InputCount(node) < 2 {
             return this;
         }
-        let mut m = rt::room!(Int64BinopMatcher);
-        Int64BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Int64BinopMatcher);
+        Int64BinopMatcher::ctor(m, node);
         if Node::opcode(node) == 421 {
-            if ValueMatcher_isize_28::HasResolvedValue(
-                Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
-            ) {
-                let value = *ValueMatcher_isize_28::ResolvedValue(
-                    Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
-                );
+            if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(m) as *const ValueMatcher_isize_28) {
+                let value =
+                    *ValueMatcher_isize_28::ResolvedValue(Int64BinopMatcher::right(m) as *const ValueMatcher_isize_28);
                 if value >= 0 && value <= 3 {
                     this.scale_ = value as i32;
                 }
             }
         } else if Node::opcode(node) == 432 {
-            if ValueMatcher_isize_28::HasResolvedValue(
-                Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
-            ) {
-                let value = *ValueMatcher_isize_28::ResolvedValue(
-                    Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
-                );
+            if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(m) as *const ValueMatcher_isize_28) {
+                let value =
+                    *ValueMatcher_isize_28::ResolvedValue(Int64BinopMatcher::right(m) as *const ValueMatcher_isize_28);
                 if value == 1 {
                     this.scale_ = 0;
                 } else if value == 2 {

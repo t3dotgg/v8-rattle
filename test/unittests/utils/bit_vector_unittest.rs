@@ -80,12 +80,12 @@ impl BitVectorTest_SmallBitVector_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 1);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 1)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 1)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -119,10 +119,10 @@ impl BitVectorTest_SmallBitVector_Test {
                 }
             }
         }
-        BitVector::Remove(&raw mut v, 0);
+        BitVector::Remove(v, 0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 0)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -156,15 +156,15 @@ impl BitVectorTest_SmallBitVector_Test {
                 }
             }
         }
-        BitVector::Add(&raw mut v, 0);
-        BitVector::Add(&raw mut v, 1);
-        let mut w = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut w, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut w, 1);
-        BitVector::Intersect(&raw mut v, &raw const w);
+        BitVector::Add(v, 0);
+        BitVector::Add(v, 1);
+        rt::local!(w, BitVector);
+        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(w, 1);
+        BitVector::Intersect(v, w);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 0)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -200,7 +200,7 @@ impl BitVectorTest_SmallBitVector_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 1)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 1)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -332,14 +332,14 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 64, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 27);
-        BitVector::Add(&raw mut v, 30);
-        BitVector::Add(&raw mut v, 31);
-        BitVector::Add(&raw mut v, 33);
-        let mut iter = BitVector::begin(&raw const v);
-        let end = BitVector::end(&raw const v);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 64, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 27);
+        BitVector::Add(v, 30);
+        BitVector::Add(v, 31);
+        BitVector::Add(v, 33);
+        let mut iter = BitVector::begin(v);
+        let end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_Iterator__Iterator_(
@@ -638,8 +638,8 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
                 }
             }
         }
-        let mut riter = BitVector::rbegin(&raw const v);
-        let rend = BitVector::rend(&raw const v);
+        let mut riter = BitVector::rbegin(v);
+        let rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_ReverseIterator_ReverseIterator(
@@ -1034,16 +1034,16 @@ impl BitVectorTest_Union_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 0);
-        let mut w = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut w, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut w, 1);
-        BitVector::Union(&raw mut v, &raw const w);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 0);
+        rt::local!(w, BitVector);
+        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(w, 1);
+        BitVector::Union(v, w);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 0)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1079,7 +1079,7 @@ impl BitVectorTest_Union_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 1)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 1)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1209,15 +1209,15 @@ impl BitVectorTest_CopyFrom_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 0);
-        let mut w = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut w, 15, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::CopyFrom(&raw mut w, &raw const v);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 0);
+        rt::local!(w, BitVector);
+        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::CopyFrom(w, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const w, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(w, 0)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1251,12 +1251,12 @@ impl BitVectorTest_CopyFrom_Test {
                 }
             }
         }
-        BitVector::Add(&raw mut w, 1);
-        let mut u = rt::room!(BitVector);
-        BitVector::ctor_BitVector_ref_Zone_ptr(&raw mut u, &raw const w, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(w, 1);
+        rt::local!(u, BitVector);
+        BitVector::ctor_BitVector_ref_Zone_ptr(u, w, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const u, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(u, 0)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1292,7 +1292,7 @@ impl BitVectorTest_CopyFrom_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const u, 1)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(u, 1)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1326,10 +1326,10 @@ impl BitVectorTest_CopyFrom_Test {
                 }
             }
         }
-        BitVector::Union(&raw mut v, &raw const w);
+        BitVector::Union(v, w);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 0)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1365,7 +1365,7 @@ impl BitVectorTest_CopyFrom_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 1)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 1)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1495,16 +1495,16 @@ impl BitVectorTest_Union2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 0);
-        let mut w = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut w, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut w, 33);
-        BitVector::Union(&raw mut v, &raw const w);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 0);
+        rt::local!(w, BitVector);
+        BitVector::ctor_i32(w, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(w, 33);
+        BitVector::Union(v, w);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 0)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 0)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1540,7 +1540,7 @@ impl BitVectorTest_Union2_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 33)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1670,17 +1670,17 @@ impl BitVectorTest_Intersect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 32);
-        BitVector::Add(&raw mut v, 33);
-        let mut w = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut w, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut w, 33);
-        BitVector::Intersect(&raw mut v, &raw const w);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 32);
+        BitVector::Add(v, 33);
+        rt::local!(w, BitVector);
+        BitVector::ctor_i32(w, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(w, 33);
+        BitVector::Intersect(v, w);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 32)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1716,7 +1716,7 @@ impl BitVectorTest_Intersect_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 33)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1750,12 +1750,12 @@ impl BitVectorTest_Intersect_Test {
                 }
             }
         }
-        let mut r = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut r, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::CopyFrom(&raw mut r, &raw const v);
+        rt::local!(r, BitVector);
+        BitVector::ctor_i32(r, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::CopyFrom(r, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const r, 32)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(r, 32)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1791,7 +1791,7 @@ impl BitVectorTest_Intersect_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const r, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(r, 33)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1921,13 +1921,13 @@ impl BitVectorTest_Resize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 35, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 32);
-        BitVector::Add(&raw mut v, 33);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 32);
+        BitVector::Add(v, 33);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 32)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1963,7 +1963,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 33)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1999,7 +1999,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2035,7 +2035,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 34)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 34)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2069,10 +2069,10 @@ impl BitVectorTest_Resize_Test {
                 }
             }
         }
-        BitVector::Resize(&raw mut v, 50, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Resize(v, 50, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 32)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -2108,7 +2108,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 33)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -2144,7 +2144,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -2180,7 +2180,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 34)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 34)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2216,7 +2216,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 43)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 43)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -2250,10 +2250,10 @@ impl BitVectorTest_Resize_Test {
                 }
             }
         }
-        BitVector::Resize(&raw mut v, 300, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Resize(v, 300, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 32)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -2289,7 +2289,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 33)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 33)),
                 expected_result: true,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -2325,7 +2325,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -2361,7 +2361,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 34)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 34)),
                 expected_result: false,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -2397,7 +2397,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 43)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 43)),
                 expected_result: false,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -2433,7 +2433,7 @@ impl BitVectorTest_Resize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 243)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 243)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -2566,13 +2566,13 @@ impl BitVectorTest_BigBitVectorIterator_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Big BitVector with big and small entries.
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 500, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 27);
-        BitVector::Add(&raw mut v, 300);
-        BitVector::Add(&raw mut v, 499);
-        let mut iter = BitVector::begin(&raw const v);
-        let mut end = BitVector::end(&raw const v);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 500, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 27);
+        BitVector::Add(v, 300);
+        BitVector::Add(v, 499);
+        let mut iter = BitVector::begin(v);
+        let mut end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_Iterator__Iterator_(
@@ -2765,8 +2765,8 @@ impl BitVectorTest_BigBitVectorIterator_Test {
                 }
             }
         }
-        let mut riter = BitVector::rbegin(&raw const v);
-        let mut rend = BitVector::rend(&raw const v);
+        let mut riter = BitVector::rbegin(v);
+        let mut rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_ReverseIterator_ReverseIterator(
@@ -2960,12 +2960,12 @@ impl BitVectorTest_BigBitVectorIterator_Test {
             }
         }
         // Remove small entries, add another big one.
-        BitVector::Resize(&raw mut v, 1000, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Remove(&raw mut v, 27);
-        BitVector::Remove(&raw mut v, 300);
-        BitVector::Add(&raw mut v, 500);
-        iter = BitVector::begin(&raw const v);
-        end = BitVector::end(&raw const v);
+        BitVector::Resize(v, 1000, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Remove(v, 27);
+        BitVector::Remove(v, 300);
+        BitVector::Add(v, 500);
+        iter = BitVector::begin(v);
+        end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_Iterator__Iterator_(
@@ -3103,8 +3103,8 @@ impl BitVectorTest_BigBitVectorIterator_Test {
                 }
             }
         }
-        riter = BitVector::rbegin(&raw const v);
-        rend = BitVector::rend(&raw const v);
+        riter = BitVector::rbegin(v);
+        rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_ReverseIterator_ReverseIterator(
@@ -3340,13 +3340,13 @@ impl BitVectorTest_MoveConstructorInline_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 30, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 12);
-        BitVector::Add(&raw mut v, 29);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 30, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 12);
+        BitVector::Add(v, 29);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 12)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3382,7 +3382,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 29)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3418,7 +3418,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3454,7 +3454,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 28)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -3488,11 +3488,11 @@ impl BitVectorTest_MoveConstructorInline_Test {
                 }
             }
         }
-        let mut a = rt::room!(BitVector);
-        BitVector::ctor_BitVector_ref(&raw mut a, &raw mut v);
+        rt::local!(a, BitVector);
+        BitVector::ctor_BitVector_ref(a, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 12)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -3528,7 +3528,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 29)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -3564,7 +3564,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -3600,7 +3600,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 28)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -3638,15 +3638,15 @@ impl BitVectorTest_MoveConstructorInline_Test {
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            let mut t_33 = rt::room!(BitVector);
-            BitVector::ctor_i32(&raw mut t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(&raw mut v, &raw mut t_33)
+            rt::local!(t_33, BitVector);
+            BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::op_assign(v, t_33)
         };
-        BitVector::Add(&raw mut v, 22);
-        BitVector::Add(&raw mut v, 28);
+        BitVector::Add(v, 22);
+        BitVector::Add(v, 28);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 12)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -3682,7 +3682,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 29)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -3718,7 +3718,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -3754,7 +3754,7 @@ impl BitVectorTest_MoveConstructorInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 28)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -3886,13 +3886,13 @@ impl BitVectorTest_MoveAssignInline_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 30, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 12);
-        BitVector::Add(&raw mut v, 29);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 30, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 12);
+        BitVector::Add(v, 29);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 12)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3928,7 +3928,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 29)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3964,7 +3964,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -4000,7 +4000,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 28)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -4034,12 +4034,12 @@ impl BitVectorTest_MoveAssignInline_Test {
                 }
             }
         }
-        let mut a = rt::room!(BitVector);
-        BitVector::ctor(&raw mut a);
-        BitVector::op_assign(&raw mut a, &raw mut v);
+        rt::local!(a, BitVector);
+        BitVector::ctor(a);
+        BitVector::op_assign(a, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 12)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -4075,7 +4075,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 29)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -4111,7 +4111,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -4147,7 +4147,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 28)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -4185,15 +4185,15 @@ impl BitVectorTest_MoveAssignInline_Test {
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            let mut t_33 = rt::room!(BitVector);
-            BitVector::ctor_i32(&raw mut t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(&raw mut v, &raw mut t_33)
+            rt::local!(t_33, BitVector);
+            BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::op_assign(v, t_33)
         };
-        BitVector::Add(&raw mut v, 22);
-        BitVector::Add(&raw mut v, 28);
+        BitVector::Add(v, 22);
+        BitVector::Add(v, 28);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 12)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 12)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -4229,7 +4229,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 29)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 29)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -4265,7 +4265,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -4301,7 +4301,7 @@ impl BitVectorTest_MoveAssignInline_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 28)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 28)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -4433,13 +4433,13 @@ impl BitVectorTest_MoveConstructorLarge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 200, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 31);
-        BitVector::Add(&raw mut v, 133);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 200, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 31);
+        BitVector::Add(v, 133);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 31)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4475,7 +4475,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 133)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -4511,7 +4511,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -4547,7 +4547,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 134)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -4581,11 +4581,11 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                 }
             }
         }
-        let mut a = rt::room!(BitVector);
-        BitVector::ctor_BitVector_ref(&raw mut a, &raw mut v);
+        rt::local!(a, BitVector);
+        BitVector::ctor_BitVector_ref(a, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 31)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -4621,7 +4621,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 133)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -4657,7 +4657,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -4693,7 +4693,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 134)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -4731,15 +4731,15 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            let mut t_33 = rt::room!(BitVector);
-            BitVector::ctor_i32(&raw mut t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(&raw mut v, &raw mut t_33)
+            rt::local!(t_33, BitVector);
+            BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::op_assign(v, t_33)
         };
-        BitVector::Add(&raw mut v, 22);
-        BitVector::Add(&raw mut v, 134);
+        BitVector::Add(v, 22);
+        BitVector::Add(v, 134);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 31)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -4775,7 +4775,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 133)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -4811,7 +4811,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -4847,7 +4847,7 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 134)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -4979,13 +4979,13 @@ impl BitVectorTest_MoveAssignLarge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut v, 200, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::Add(&raw mut v, 31);
-        BitVector::Add(&raw mut v, 133);
+        rt::local!(v, BitVector);
+        BitVector::ctor_i32(v, 200, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Add(v, 31);
+        BitVector::Add(v, 133);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 31)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -5021,7 +5021,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 133)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -5057,7 +5057,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 22)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -5093,7 +5093,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const v, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 134)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -5127,12 +5127,12 @@ impl BitVectorTest_MoveAssignLarge_Test {
                 }
             }
         }
-        let mut a = rt::room!(BitVector);
-        BitVector::ctor(&raw mut a);
-        BitVector::op_assign(&raw mut a, &raw mut v);
+        rt::local!(a, BitVector);
+        BitVector::ctor(a);
+        BitVector::op_assign(a, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 31)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -5168,7 +5168,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 133)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -5204,7 +5204,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -5240,7 +5240,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 134)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -5278,15 +5278,15 @@ impl BitVectorTest_MoveAssignLarge_Test {
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            let mut t_33 = rt::room!(BitVector);
-            BitVector::ctor_i32(&raw mut t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(&raw mut v, &raw mut t_33)
+            rt::local!(t_33, BitVector);
+            BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::op_assign(v, t_33)
         };
-        BitVector::Add(&raw mut v, 22);
-        BitVector::Add(&raw mut v, 134);
+        BitVector::Add(v, 22);
+        BitVector::Add(v, 134);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 31)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 31)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -5322,7 +5322,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 133)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 133)),
                 expected_result: true,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -5358,7 +5358,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 22)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 22)),
                 expected_result: false,
             };
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
@@ -5394,7 +5394,7 @@ impl BitVectorTest_MoveAssignLarge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(&raw const a, 134)),
+                assertion_result: AssertionResult::new_bool_0(BitVector::Contains(a, 134)),
                 expected_result: false,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -5529,7 +5529,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kLength: i32 = 250;
         {
-            rt::large!(t_1, [i32; 11]);
+            rt::local!(t_1, [i32; 11]);
             *(t_1 as *mut i32) = 0;
             *(t_1 as *mut i32).add(1) = 1;
             *(t_1 as *mut i32).add(2) = 7;
@@ -5544,7 +5544,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
             let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 11 };
             for start in rt::values(range_1.begin(), range_1.end()) {
                 {
-                    rt::large!(t_2, [i32; 12]);
+                    rt::local!(t_2, [i32; 12]);
                     *(t_2 as *mut i32) = 0;
                     *(t_2 as *mut i32).add(1) = 1;
                     *(t_2 as *mut i32).add(2) = 2;
@@ -5562,9 +5562,9 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                         if start.wrapping_add(count) > kLength {
                             continue;
                         }
-                        let mut added = rt::room!(BitVector);
-                        BitVector::ctor_i32(&raw mut added, kLength, TestWithZone::zone(this as *mut TestWithZone));
-                        BitVector::Add_i32(&raw mut added, start, count);
+                        rt::local!(added, BitVector);
+                        BitVector::ctor_i32(added, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::Add_i32(added, start, count);
                         for i in 0..kLength {
                             let expected: bool = i >= start && i < start.wrapping_add(count);
                             {
@@ -5574,7 +5574,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                     c"expected".as_ptr(),
                                     c"added.Contains(i)".as_ptr(),
                                     &raw const expected,
-                                    &BitVector::Contains(&raw const added, i),
+                                    &BitVector::Contains(added, i),
                                 );
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5595,10 +5595,10 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                 }
                             }
                         }
-                        let mut removed = rt::room!(BitVector);
-                        BitVector::ctor_i32(&raw mut removed, kLength, TestWithZone::zone(this as *mut TestWithZone));
-                        BitVector::AddAll(&raw mut removed);
-                        BitVector::Remove_i32(&raw mut removed, start, count);
+                        rt::local!(removed, BitVector);
+                        BitVector::ctor_i32(removed, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::AddAll(removed);
+                        BitVector::Remove_i32(removed, start, count);
                         for i in 0..kLength {
                             let expected: bool = i < start || i >= start.wrapping_add(count);
                             {
@@ -5608,7 +5608,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                     c"expected".as_ptr(),
                                     c"removed.Contains(i)".as_ptr(),
                                     &raw const expected,
-                                    &BitVector::Contains(&raw const removed, i),
+                                    &BitVector::Contains(removed, i),
                                 );
                                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5629,20 +5629,20 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                 }
                             }
                         }
-                        let mut src = rt::room!(BitVector);
-                        BitVector::ctor_i32(&raw mut src, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        rt::local!(src, BitVector);
+                        BitVector::ctor_i32(src, kLength, TestWithZone::zone(this as *mut TestWithZone));
                         for i in 0..kLength {
                             if i.wrapping_mul(7).wrapping_add(3) % 5 < 2 {
-                                BitVector::Add(&raw mut src, i);
+                                BitVector::Add(src, i);
                             }
                         }
-                        let mut dst_ones = rt::room!(BitVector);
-                        BitVector::ctor_i32(&raw mut dst_ones, kLength, TestWithZone::zone(this as *mut TestWithZone));
-                        BitVector::AddAll(&raw mut dst_ones);
-                        BitVector::CopyFrom_i32(&raw mut dst_ones, &raw const src, start, count);
-                        let mut dst_zeros = rt::room!(BitVector);
-                        BitVector::ctor_i32(&raw mut dst_zeros, kLength, TestWithZone::zone(this as *mut TestWithZone));
-                        BitVector::CopyFrom_i32(&raw mut dst_zeros, &raw const src, start, count);
+                        rt::local!(dst_ones, BitVector);
+                        BitVector::ctor_i32(dst_ones, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::AddAll(dst_ones);
+                        BitVector::CopyFrom_i32(dst_ones, src, start, count);
+                        rt::local!(dst_zeros, BitVector);
+                        BitVector::ctor_i32(dst_zeros, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::CopyFrom_i32(dst_zeros, src, start, count);
                         for i in 0..kLength {
                             if i >= start && i < start.wrapping_add(count) {
                                 {
@@ -5651,8 +5651,8 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                         &raw mut gtest_ar,
                                         c"src.Contains(i)".as_ptr(),
                                         c"dst_ones.Contains(i)".as_ptr(),
-                                        &BitVector::Contains(&raw const src, i),
-                                        &BitVector::Contains(&raw const dst_ones, i),
+                                        &BitVector::Contains(src, i),
+                                        &BitVector::Contains(dst_ones, i),
                                     );
                                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5678,8 +5678,8 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                         &raw mut gtest_ar,
                                         c"src.Contains(i)".as_ptr(),
                                         c"dst_zeros.Contains(i)".as_ptr(),
-                                        &BitVector::Contains(&raw const src, i),
-                                        &BitVector::Contains(&raw const dst_zeros, i),
+                                        &BitVector::Contains(src, i),
+                                        &BitVector::Contains(dst_zeros, i),
                                     );
                                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5702,10 +5702,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                             } else {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::new_bool_0(BitVector::Contains(
-                                            &raw const dst_ones,
-                                            i,
-                                        )),
+                                        assertion_result: AssertionResult::new_bool_0(BitVector::Contains(dst_ones, i)),
                                         expected_result: true,
                                     };
                                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -5743,8 +5740,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
                                         assertion_result: AssertionResult::new_bool_0(BitVector::Contains(
-                                            &raw const dst_zeros,
-                                            i,
+                                            dst_zeros, i,
                                         )),
                                         expected_result: false,
                                     };

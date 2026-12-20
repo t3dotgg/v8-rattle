@@ -120,7 +120,7 @@ impl BasicBlock {
 
     pub unsafe fn Print(this: *mut Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                 op_shl_StdoutStream_BasicBlock_0(t_1.live(), this),
@@ -218,7 +218,7 @@ impl Schedule {
     pub unsafe fn PlanNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     op_shl_StdoutStream_Id_0(
@@ -250,7 +250,7 @@ impl Schedule {
     pub unsafe fn AddNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     op_shl_StdoutStream_Id_0(

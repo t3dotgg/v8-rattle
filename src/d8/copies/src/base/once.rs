@@ -18,7 +18,7 @@ pub unsafe fn CallOnce_FunctionCallbackInfo_Value_ptr(
 ) {
     if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_8bb1e(
                 t_1.p(),
                 CallOnce_FunctionCallbackInfo_Value_ptr_Lambda { init_func, args },

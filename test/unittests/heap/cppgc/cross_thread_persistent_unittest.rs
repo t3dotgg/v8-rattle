@@ -245,27 +245,27 @@ impl CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut holder = rt::room!(BasicCrossThreadPersistent_GCed_9b4e);
+        rt::local!(holder, BasicCrossThreadPersistent_GCed_9b4e);
         BasicCrossThreadPersistent_GCed_9b4e::ctor(
-            &raw mut holder,
+            holder,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9fd93.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         {
-            rt::large!(runner, Runner);
+            rt::local!(runner, Runner);
             {
                 rt::temp!(t_1, CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda);
                 let v_2 = t_1.p();
-                BasicCrossThreadPersistent_GCed_9b4e::internal_ctor_BasicCrossThreadPersistent_GCed_9b4e_ref_Source_e9311(&raw mut (*v_2).obj, &raw mut holder, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78198.p() }));
+                BasicCrossThreadPersistent_GCed_9b4e::internal_ctor_BasicCrossThreadPersistent_GCed_9b4e_ref_Source_e9311(&raw mut (*v_2).obj, holder, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78198.p() }));
                 Runner::local_ctor_Lambda_Lambda_31_75c08(runner, t_1.live());
             }
             let _runner = rt::guard(runner);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_b15f(&raw mut holder),
+                    assertion_result: AssertionResult::new_b15f(holder),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -551,53 +551,53 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut in_ = rt::room!(BasicCrossThreadPersistent_GCed_7daa);
+        rt::local!(in_, BasicCrossThreadPersistent_GCed_7daa);
         BasicCrossThreadPersistent_GCed_7daa::ctor(
-            &raw mut in_,
+            in_,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4babb.p() }),
         );
-        let _in = rt::guard(&raw mut in_);
+        let _in = rt::guard(in_);
         // Set up |out| with an object that is always retained to ensure that the
         // different thread indeed moves back an empty handle.
-        let mut out_holder = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a);
+        rt::local!(out_holder, internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::ctor(
-            &raw mut out_holder,
+            out_holder,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c4a6f.p() }),
         );
-        let _out_holder = rt::guard(&raw mut out_holder);
-        let mut out = rt::room!(BasicCrossThreadPersistent_GCed_7daa);
+        let _out_holder = rt::guard(out_holder);
+        rt::local!(out, BasicCrossThreadPersistent_GCed_7daa);
         BasicCrossThreadPersistent_GCed_7daa::ctor_GCed_ref(
-            &raw mut out,
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::op_deref(&raw const out_holder),
+            out,
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::op_deref(out_holder),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_216d3.p() }),
         );
-        let _out = rt::guard(&raw mut out);
+        let _out = rt::guard(out);
         {
-            let mut temporary_holder = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a);
+            rt::local!(temporary_holder, internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a);
             internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::ctor_GCed_ref(
-                &raw mut temporary_holder,
-                BasicCrossThreadPersistent_GCed_7daa::op_deref(&raw const in_),
+                temporary_holder,
+                BasicCrossThreadPersistent_GCed_7daa::op_deref(in_),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dbe36.p() }),
             );
-            let _temporary_holder = rt::guard(&raw mut temporary_holder);
-            rt::large!(runner, Runner);
+            let _temporary_holder = rt::guard(temporary_holder);
+            rt::local!(runner, Runner);
             {
                 rt::temp!(t_1, CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda);
                 let v_2 = t_1.p();
-                BasicCrossThreadPersistent_GCed_7daa::internal_ctor_BasicCrossThreadPersistent_GCed_7daa_ref_Source_67350(&raw mut (*v_2).obj, &raw mut in_, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0cf3b.p() }));
-                (*v_2).out = &raw mut out;
+                BasicCrossThreadPersistent_GCed_7daa::internal_ctor_BasicCrossThreadPersistent_GCed_7daa_ref_Source_67350(&raw mut (*v_2).obj, in_, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0cf3b.p() }));
+                (*v_2).out = out;
                 Runner::local_ctor_Lambda_Lambda_31_390b4(runner, t_1.live());
             }
             let _runner = rt::guard(runner);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_5c6f(&raw mut in_),
+                    assertion_result: AssertionResult::new_5c6f(in_),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -634,7 +634,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_5c6f(&raw mut out),
+                    assertion_result: AssertionResult::new_5c6f(out),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -724,7 +724,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                     }
                 }
             }
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::Clear(&raw mut temporary_holder);
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_ca67a::Clear(temporary_holder);
             TestWithHeap::PreciseGC(&raw mut (*this).base.base);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -757,10 +757,8 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
             Thread::Join(runner as *mut Thread);
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_5c6f(&raw mut out),
-                expected_result: false,
-            };
+            let mut gtest_are_ =
+                AssertionResultExpectation { assertion_result: AssertionResult::new_5c6f(out), expected_result: false };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -941,24 +939,24 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Destroy a handle on a different thread while at the same time invoking a
         // garbage collection on the original thread.
-        let mut holder = rt::room!(BasicCrossThreadPersistent_GCed_9b4e);
+        rt::local!(holder, BasicCrossThreadPersistent_GCed_9b4e);
         BasicCrossThreadPersistent_GCed_9b4e::ctor(
-            &raw mut holder,
+            holder,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_88f86.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
-        rt::large!(runner, Runner);
+        let _holder = rt::guard(holder);
+        rt::local!(runner, Runner);
         Runner::local_ctor_Lambda_Lambda_31_04185(
             runner,
-            CrossThreadPersistentTest_DestroyRacingWithGC_Test_TestBody_Lambda { obj: &raw mut holder },
+            CrossThreadPersistentTest_DestroyRacingWithGC_Test_TestBody_Lambda { obj: holder },
         );
         let _runner = rt::guard(runner);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_b15f(&raw mut holder),
+                assertion_result: AssertionResult::new_b15f(holder),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -997,7 +995,7 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
         Thread::Join(runner as *mut Thread);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_b15f(&raw mut holder),
+                assertion_result: AssertionResult::new_b15f(holder),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);

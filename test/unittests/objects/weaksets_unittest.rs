@@ -329,12 +329,12 @@ impl WeakSetsTest_WeakSet_Weakness_Test {
         );
         rt::check!(GlobalHandles::IsWeak(key.base.location()), V8_Fatal, c"global_handles->IsWeak(key.location())");
         // We need to invoke GC without stack here, otherwise the object may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             Isolate::heap(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
         let _cmp = CmpEQImpl_i32_i32(1, *NumberOfWeakCalls.p());
         rt::check!(_cmp, V8_Fatal, c"1 == NumberOfWeakCalls");
@@ -710,12 +710,12 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         let heap = Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
@@ -779,9 +779,9 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
         }
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         // We need to invoke GC without stack, otherwise no compaction is performed.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
     }
 
@@ -886,12 +886,12 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let factory =
             Isolate::factory(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         let heap = Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
@@ -910,7 +910,7 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak set with keys on an evacuation candidate.
         let mut keys: [Handle_JSObject; 32] = {
-            rt::large!(v_2, [Handle_JSObject; 32]);
+            rt::local!(v_2, [Handle_JSObject; 32]);
             rt::construct_array(v_2 as *mut Handle_JSObject, 32usize, |e_3| *e_3 = Handle_JSObject::new());
             *v_2
         };
@@ -965,9 +965,9 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
         }
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         // We need to invoke GC without stack, otherwise no compaction is performed.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);

@@ -3111,20 +3111,20 @@ pub unsafe fn PrintError(function: *mut Function, message: *const i8) {
 }
 
 pub unsafe fn FailAssert(function: *mut Function, message: *const i8, file: *const i8, line: isize) {
-    let mut stack = rt::room!(vector_pair_const_i8_ptr_i32);
+    rt::local!(stack, vector_pair_const_i8_ptr_i32);
     vector_pair_const_i8_ptr_i32::ctor(
-        &raw mut stack,
+        stack,
         CodeAssembler::GetMacroSourcePositionStack(function as *const CodeAssembler),
     );
-    let _stack = rt::guard(&raw mut stack);
+    let _stack = rt::guard(stack);
     vector_pair_const_i8_ptr_i32::__Cr_push_back_pair_const_i8_ptr_i32_ref_aebd7(
-        &raw mut stack,
+        stack,
         &mut pair_const_i8_ptr_i32::new_i8_ptr_ref_i32_0(file, line as i32),
     );
     CodeStubAssembler::FailAssert(
         function as *mut CodeStubAssembler,
         message,
-        &raw const stack,
+        stack,
         initializer_list_pair_TNode_Object_const_i8_ptr::new(),
     );
 }

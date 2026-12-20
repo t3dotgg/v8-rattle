@@ -694,7 +694,7 @@ impl JSGenericLoweringReducer_eca8 {
         kind: Object_Conversion,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> OpIndex {
-        rt::large!(done, Label_Object);
+        rt::local!(done, Label_Object);
         Label_Object::ctor_1927(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
         AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Object(

@@ -72,11 +72,11 @@ impl SimplifiedLoweringVerifier {
         rt::check!(NodeProperties::IsTyped(node), V8_Fatal, c"NodeProperties::IsTyped(node)");
         let node_type = NodeProperties::GetType(node);
         if !Type::Is(type_, node_type) {
-            rt::large!(type_str, ostringstream);
+            rt::local!(type_str, ostringstream);
             ostringstream::ctor(type_str);
             let _type_str = rt::guard(type_str);
             Type::PrintTo(type_, type_str as *mut ostream);
-            rt::large!(node_type_str, ostringstream);
+            rt::local!(node_type_str, ostringstream);
             ostringstream::ctor(node_type_str);
             let _node_type_str = rt::guard(node_type_str);
             Type::PrintTo(&raw const node_type, node_type_str as *mut ostream);
@@ -107,7 +107,7 @@ impl SimplifiedLoweringVerifier {
     }
 
     pub unsafe fn ReportInvalidTypeCombination(this: *mut Self, node: *mut Node, types: *const vector_Type) {
-        rt::large!(types_str, ostringstream);
+        rt::local!(types_str, ostringstream);
         ostringstream::ctor(types_str);
         let _types_str = rt::guard(types_str);
         let mut i: usize = 0;
@@ -118,7 +118,7 @@ impl SimplifiedLoweringVerifier {
             Type::PrintTo(vector_Type::op_index(types, i), types_str as *mut ostream);
             i = i.wrapping_add(1);
         }
-        rt::large!(graph_str, ostringstream);
+        rt::local!(graph_str, ostringstream);
         ostringstream::ctor(graph_str);
         let _graph_str = rt::guard(graph_str);
         Node::Print_ostream_ref(node, graph_str as *mut ostream, 2);

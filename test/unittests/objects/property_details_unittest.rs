@@ -55,7 +55,7 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
                 };
                 for constness in rt::values(range_2.begin(), range_2.end()) {
                     {
-                        rt::large!(t_3, [PropertyCellType; 5]);
+                        rt::local!(t_3, [PropertyCellType; 5]);
                         *(t_3 as *mut PropertyCellType) = property_cell_type::kConstant;
                         *(t_3 as *mut PropertyCellType).add(1) = property_cell_type::kConstantType;
                         *(t_3 as *mut PropertyCellType).add(2) = property_cell_type::kMutable;
@@ -294,13 +294,12 @@ impl PropertyDetailsTest_AsByte_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut range_1 = rt::room!(vector_PropertyDetails);
-            make_details(&raw mut range_1);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for mut original in rt::values(
-                vector_PropertyDetails::begin(&raw mut range_1).__i_,
-                vector_PropertyDetails::end(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_PropertyDetails);
+            make_details(range_1);
+            let ___range2 = rt::guard(range_1);
+            for mut original in
+                rt::values(vector_PropertyDetails::begin(range_1).__i_, vector_PropertyDetails::end(range_1).__i_)
+            {
                 if original.cell_type() != property_cell_type::kNoCell {
                     continue;
                 }

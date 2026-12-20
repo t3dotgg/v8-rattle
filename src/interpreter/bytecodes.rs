@@ -3529,20 +3529,20 @@ impl Bytecodes {
         operand_scale: OperandScale,
         separator: *const i8,
     ) {
-        let mut value = rt::room!(string);
-        string::ctor_0(&raw mut value, Self::ToString(bytecode), rt::zeroed!(allocator_i8));
-        let _value = rt::guard(&raw mut value);
+        rt::local!(value, string);
+        string::ctor_0(value, Self::ToString(bytecode), rt::zeroed!(allocator_i8));
+        let _value = rt::guard(value);
         if operand_scale > operand_scale::kSingle {
             let prefix_bytecode = Self::OperandScaleToPrefixBytecode(operand_scale);
-            let mut suffix = rt::room!(string);
-            string::ctor_0(&raw mut suffix, Self::ToString(prefix_bytecode), rt::zeroed!(allocator_i8));
-            let _suffix = rt::guard(&raw mut suffix);
+            rt::local!(suffix, string);
+            string::ctor_0(suffix, Self::ToString(prefix_bytecode), rt::zeroed!(allocator_i8));
+            let _suffix = rt::guard(suffix);
             string::__Cr_ctor_string_ref_366d5(
                 ret,
-                string::append_string_ref(string::append(&raw mut value, separator), &raw const suffix),
+                string::append_string_ref(string::append(value, separator), suffix),
             );
         } else {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut value);
+            string::__Cr_ctor_string_ref_c350e(ret, value);
         }
     }
 

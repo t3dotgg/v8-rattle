@@ -31,7 +31,7 @@ use crate::src::objects::visitors::RootVisitor;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl StackGuard {
     #[inline]

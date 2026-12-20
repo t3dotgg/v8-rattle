@@ -353,15 +353,15 @@ impl FunctionCallbackArguments {
         // v8::FunctionCallbackInfo structure might start at different positions in
         // values_ array depending on whether it's a construct call or not.
         let info = Self::slot_at(this, 0).base.location() as *mut FunctionCallbackInfo_Value;
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             if is_construct { exception_context::kConstructor } else { exception_context::kOperation },
             info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(info);
         let result: Tagged_Object =
             Self::slot_at(this, FunctionCallbackInfo_Value::kReturnValueIndex as u32).op_deref();
@@ -460,15 +460,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_Object::new();
         }
         let callback_info: *const PropertyCallbackInfo_Integer = Self::GetPropertyCallbackInfo_Integer(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedQuery,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), callback_info);
         if intercepted == intercepted::kNo {
             return DirectHandle_Object::new();
@@ -500,15 +500,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedGetter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), callback_info);
         if intercepted == intercepted::kNo {
             return DirectHandle_JSAny::new();
@@ -540,15 +540,15 @@ impl PropertyCallbackArguments {
             return Handle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedDescriptor,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), callback_info);
         if intercepted == intercepted::kNo {
             return Handle_JSAny::new();
@@ -582,15 +582,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedSetter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(
             rt::same_bytes(Utils::ToLocal(name)),
             rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),
@@ -625,15 +625,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedDefiner,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), desc, callback_info);
         intercepted
     }
@@ -663,15 +663,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedDeleter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), callback_info);
         intercepted
     }
@@ -709,15 +709,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_Object::new();
         }
         let callback_info: *const PropertyCallbackInfo_Integer = Self::GetPropertyCallbackInfo_Integer(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedQuery,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(index, callback_info);
         if intercepted == intercepted::kNo {
             return DirectHandle_Object::new();
@@ -749,15 +749,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedGetter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(index, callback_info);
         if intercepted == intercepted::kNo {
             return DirectHandle_JSAny::new();
@@ -789,15 +789,15 @@ impl PropertyCallbackArguments {
             return Handle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedDescriptor,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(index, callback_info);
         if intercepted == intercepted::kNo {
             return Handle_JSAny::new();
@@ -831,15 +831,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedSetter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted =
             rt::known(f)(index, rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)), callback_info);
         intercepted
@@ -871,15 +871,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedDefiner,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(index, desc, callback_info);
         intercepted
     }
@@ -908,15 +908,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kIndexedDeleter,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         let intercepted: Intercepted = rt::known(f)(index, callback_info);
         intercepted
     }
@@ -957,15 +957,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_JSObjectOrUndefined::new();
         }
         let callback_info: *const PropertyCallbackInfo_Array = Self::GetPropertyCallbackInfo_Array(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kNamedEnumerator,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(callback_info);
         let result = DirectHandle_JSAny::new_JSAny(Self::GetReturnValue_JSAny(this));
         Cast_b84c(result, SourceLocation::CurrentIfDebug())
@@ -1000,15 +1000,15 @@ impl PropertyCallbackArguments {
             return 0;
         }
         let callback_info: *const PropertyCallbackInfo_void = Self::GetPropertyCallbackInfo_void(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kUnknown,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(
             rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),
             start_index,
@@ -1041,15 +1041,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kUnknown,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(callback_info);
         DirectHandle_JSAny::new_JSAny(Self::GetReturnValue_JSAny(this))
     }
@@ -1084,15 +1084,15 @@ impl PropertyCallbackArguments {
             return DirectHandle_JSAny::new();
         }
         let callback_info: *const PropertyCallbackInfo_Value = Self::GetPropertyCallbackInfo_Value(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kAttributeGet,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(rt::same_bytes(Utils::ToLocal(name)), callback_info);
         DirectHandle_JSAny::new_JSAny(Self::GetReturnValue_JSAny(this))
     }
@@ -1136,15 +1136,15 @@ impl PropertyCallbackArguments {
             return false;
         }
         let callback_info: *const PropertyCallbackInfo_Boolean = Self::GetPropertyCallbackInfo_Boolean(this);
-        let mut call_scope = rt::room!(ExternalCallbackScope);
+        rt::local!(call_scope, ExternalCallbackScope);
         ExternalCallbackScope::ctor(
-            &raw mut call_scope,
+            call_scope,
             isolate,
             rt::fn_address(f),
             exception_context::kAttributeSet,
             callback_info as *const rt::c_void,
         );
-        let _call_scope = rt::guard(&raw mut call_scope);
+        let _call_scope = rt::guard(call_scope);
         rt::known(f)(
             rt::same_bytes(Utils::ToLocal(name)),
             rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),

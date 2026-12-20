@@ -78,25 +78,25 @@ impl BytecodeExpectationsParser {
     pub unsafe fn ParseHeader(ret: *mut BytecodeExpectationsHeaderOptions, this: *mut Self) {
         BytecodeExpectationsHeaderOptions::ctor(ret);
         let _options = rt::guard(ret);
-        let mut line = rt::room!(string);
-        string::ctor(&raw mut line);
-        let _line = rt::guard(&raw mut line);
+        rt::local!(line, string);
+        string::ctor(line);
+        let _line = rt::guard(line);
         // Skip to the beginning of the options header.
-        while Self::GetLine(this, &raw mut line) {
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const line, c"---".as_ptr()) {
+        while Self::GetLine(this, line) {
+            if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                 break;
             }
         }
-        while Self::GetLine(this, &raw mut line) {
-            let mut v: *const i8 = GetHeaderParam(string::to_string_view(&raw const line), c"module".as_ptr());
+        while Self::GetLine(this, line) {
+            let mut v: *const i8 = GetHeaderParam(string::to_string_view(line), c"module".as_ptr());
             if !v.is_null() {
                 (*ret).module = ParseBoolean(v);
             } else {
-                v = GetHeaderParam(string::to_string_view(&raw const line), c"wrap".as_ptr());
+                v = GetHeaderParam(string::to_string_view(line), c"wrap".as_ptr());
                 if !v.is_null() {
                     (*ret).wrap = ParseBoolean(v);
                 } else {
-                    v = GetHeaderParam(string::to_string_view(&raw const line), c"test function name".as_ptr());
+                    v = GetHeaderParam(string::to_string_view(line), c"test function name".as_ptr());
                     if !v.is_null() {
                         {
                             rt::temp!(t_1, string);
@@ -104,30 +104,27 @@ impl BytecodeExpectationsParser {
                             string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).test_function_name, t_1.live())
                         };
                     } else {
-                        v = GetHeaderParam(string::to_string_view(&raw const line), c"top level".as_ptr());
+                        v = GetHeaderParam(string::to_string_view(line), c"top level".as_ptr());
                         if !v.is_null() {
                             (*ret).top_level = ParseBoolean(v);
                         } else {
-                            v = GetHeaderParam(string::to_string_view(&raw const line), c"print callee".as_ptr());
+                            v = GetHeaderParam(string::to_string_view(line), c"print callee".as_ptr());
                             if !v.is_null() {
                                 (*ret).print_callee = ParseBoolean(v);
                             } else {
-                                v = GetHeaderParam(string::to_string_view(&raw const line), c"extra flags".as_ptr());
+                                v = GetHeaderParam(string::to_string_view(line), c"extra flags".as_ptr());
                                 if !v.is_null() {
                                     {
                                         rt::temp!(t_2, string);
                                         string::ctor_0(t_2.p(), v, rt::zeroed!(allocator_i8));
                                         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).extra_flags, t_2.live())
                                     };
-                                } else if string::empty(&raw const line) {
+                                } else if string::empty(line) {
                                     continue;
-                                } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const line, c"---".as_ptr()) {
+                                } else if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                                     break;
                                 } else {
-                                    V8_Fatal(
-                                        c"Unrecognised option: %s".as_ptr(),
-                                        rt::va!(string::c_str(&raw const line)),
-                                    );
+                                    V8_Fatal(c"Unrecognised option: %s".as_ptr(), rt::va!(string::c_str(line)));
                                 }
                             }
                         }
@@ -139,13 +136,13 @@ impl BytecodeExpectationsParser {
     }
 
     pub unsafe fn ReadNextSnippet(this: *mut Self, string_out: *mut string, line_out: *mut i32) -> bool {
-        let mut line = rt::room!(string);
-        string::ctor(&raw mut line);
-        let _line = rt::guard(&raw mut line);
+        rt::local!(line, string);
+        string::ctor(line);
+        let _line = rt::guard(line);
         let mut found_begin_snippet: bool = false;
         string::clear(string_out);
-        while Self::GetLine(this, &raw mut line) {
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const line, c"snippet: \"".as_ptr()) {
+        while Self::GetLine(this, line) {
+            if op_eq_i8_char_traits_i8_allocator_i8(line, c"snippet: \"".as_ptr()) {
                 found_begin_snippet = true;
                 *line_out = (*this).current_line_;
                 continue;
@@ -153,24 +150,24 @@ impl BytecodeExpectationsParser {
             if !found_begin_snippet {
                 continue;
             }
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const line, c"\"".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(line, c"\"".as_ptr()) {
                 return true;
             }
-            if string::size(&raw const line) == 0 {
+            if string::size(line) == 0 {
                 string::append(string_out, c"\n".as_ptr());
                 continue;
             }
-            let _cmp = CmpGEImpl_usize_u32(string::size(&raw const line), 2);
+            let _cmp = CmpGEImpl_usize_u32(string::size(line), 2);
             rt::check!(_cmp, V8_Fatal, c"line.size() >= 2u");
             {
                 rt::temp!(t_1, string);
-                UnescapeString(t_1.p(), &raw const line);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut line, t_1.live())
+                UnescapeString(t_1.p(), line);
+                string::__Cr_op_assign_string_ref_7549b(line, t_1.live())
             };
             string::append___wrap_iter_i8_ptr_0(
                 string_out,
-                string::begin(&raw mut line).__Cr_op_add_isize_const_25494(2),
-                string::end(&raw mut line),
+                string::begin(line).__Cr_op_add_isize_const_25494(2),
+                string::end(line),
             );
             string::op_add_assign(string_out, b'\n' as i8);
         }
@@ -180,16 +177,16 @@ impl BytecodeExpectationsParser {
     pub unsafe fn ReadToNextSeparator(ret: *mut string, this: *mut Self) {
         string::ctor(ret);
         let _out = rt::guard(ret);
-        let mut line = rt::room!(string);
-        string::ctor(&raw mut line);
-        let _line = rt::guard(&raw mut line);
-        while Self::GetLine(this, &raw mut line) {
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const line, c"---".as_ptr()) {
+        rt::local!(line, string);
+        string::ctor(line);
+        let _line = rt::guard(line);
+        while Self::GetLine(this, line) {
+            if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                 break;
             }
             {
                 rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), &raw const line, c"\n".as_ptr());
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), line, c"\n".as_ptr());
                 string::op_add_assign_string_ref(ret, t_1.live())
             };
         }
@@ -198,11 +195,11 @@ impl BytecodeExpectationsParser {
 }
 
 pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *const i8) {
-    let mut directory_path = rt::room!(path);
-    path::ctor_const_i8_ptr_void(&raw mut directory_path, raw_directory_path, path::auto_format);
-    let _directory_path = rt::guard(&raw mut directory_path);
-    if !exists(&raw const directory_path) {
-        if path::is_relative(&raw const directory_path) {
+    rt::local!(directory_path, path);
+    path::ctor_const_i8_ptr_void(directory_path, raw_directory_path, path::auto_format);
+    let _directory_path = rt::guard(directory_path);
+    if !exists(directory_path) {
+        if path::is_relative(directory_path) {
             // The directory path is likely to be relative to the V8 source -- if the
             // CWD is an output directory, then the V8 source is likely to be two
             // levels up from that.
@@ -219,17 +216,17 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                         );
                         t_2.live()
                     },
-                    &raw const directory_path,
+                    directory_path,
                 );
-                path::op_assign(&raw mut directory_path, t_1.live())
+                path::op_assign(directory_path, t_1.live())
             };
         }
     }
-    if !exists(&raw const directory_path) {
+    if !exists(directory_path) {
         *ret = vector_path::new();
         return;
     }
-    if !is_directory(&raw const directory_path) {
+    if !is_directory(directory_path) {
         *ret = vector_path::new();
         return;
     }
@@ -237,7 +234,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
     let _ret = rt::guard(ret);
     {
         let mut range_1 = rt::room!(directory_iterator);
-        directory_iterator::ctor(&raw mut range_1, &raw const directory_path);
+        directory_iterator::ctor(&raw mut range_1, directory_path);
         let ___range2 = rt::guard(&raw mut range_1);
         let mut begin_1 = begin(directory_iterator::filesystem_new_directory_iterator_ref_42798(range_1));
         let ___begin2 = rt::guard(&raw mut begin_1);

@@ -436,7 +436,7 @@ impl StraightForwardRegisterAllocator {
                                 break 'next;
                             }
                             // Calculate the post dominating hole for each target.
-                            rt::large!(holes, SmallVector_ControlNode_ptr_16);
+                            rt::local!(holes, SmallVector_ControlNode_ptr_16);
                             SmallVector_ControlNode_ptr_16::ctor(
                                 holes,
                                 num_targets as usize,
@@ -838,10 +838,10 @@ impl StraightForwardRegisterAllocator {
                                 );
                                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                                     {
-                                        let mut t_5 = rt::room!(ProcessingState);
+                                        rt::local!(t_5, ProcessingState);
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
-                                            Self::GetCurrentState(&raw mut t_5, this);
-                                            &raw mut t_5
+                                            Self::GetCurrentState(t_5, this);
+                                            t_5
                                         })
                                     };
                                     ostream::__Cr_op_shl_fn_54236(
@@ -889,10 +889,10 @@ impl StraightForwardRegisterAllocator {
                                 );
                                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                                     {
-                                        let mut t_6 = rt::room!(ProcessingState);
+                                        rt::local!(t_6, ProcessingState);
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
-                                            Self::GetCurrentState(&raw mut t_6, this);
-                                            &raw mut t_6
+                                            Self::GetCurrentState(t_6, this);
+                                            t_6
                                         })
                                     };
                                     ostream::__Cr_op_shl_fn_54236(
@@ -923,10 +923,10 @@ impl StraightForwardRegisterAllocator {
                                 Self::SetLoopPhiRegisterHint_Register(this, phi, allocation.base.GetRegister());
                                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                                     {
-                                        let mut t_7 = rt::room!(ProcessingState);
+                                        rt::local!(t_7, ProcessingState);
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
-                                            Self::GetCurrentState(&raw mut t_7, this);
-                                            &raw mut t_7
+                                            Self::GetCurrentState(t_7, this);
+                                            t_7
                                         })
                                     };
                                     ostream::__Cr_op_shl_fn_54236(
@@ -962,10 +962,10 @@ impl StraightForwardRegisterAllocator {
                         );
                         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                             {
-                                let mut t_9 = rt::room!(ProcessingState);
+                                rt::local!(t_9, ProcessingState);
                                 MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
-                                    Self::GetCurrentState(&raw mut t_9, this);
-                                    &raw mut t_9
+                                    Self::GetCurrentState(t_9, this);
+                                    t_9
                                 })
                             };
                             ostream::__Cr_op_shl_fn_54236(
@@ -1266,10 +1266,10 @@ impl StraightForwardRegisterAllocator {
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             {
-                let mut t_1 = rt::room!(ProcessingState);
+                rt::local!(t_1, ProcessingState);
                 MaglevPrintingVisitor::Process_NodeBase_ptr((*this).printing_visitor_.op_arrow(), node, {
-                    Self::GetCurrentState(&raw mut t_1, this);
-                    &raw mut t_1
+                    Self::GetCurrentState(t_1, this);
+                    t_1
                 })
             };
             op_shl_char_traits_i8_i8_ptr(
@@ -1612,10 +1612,10 @@ impl StraightForwardRegisterAllocator {
         if NodeBase::Is_Abort(node as *const NodeBase) {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
-                    let mut t_1 = rt::room!(ProcessingState);
+                    rt::local!(t_1, ProcessingState);
                     MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
-                        Self::GetCurrentState(&raw mut t_1, this);
-                        &raw mut t_1
+                        Self::GetCurrentState(t_1, this);
+                        t_1
                     })
                 };
             }
@@ -1623,10 +1623,10 @@ impl StraightForwardRegisterAllocator {
             Self::AllocateEagerDeopt(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
-                    let mut t_2 = rt::room!(ProcessingState);
+                    rt::local!(t_2, ProcessingState);
                     MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
-                        Self::GetCurrentState(&raw mut t_2, this);
-                        &raw mut t_2
+                        Self::GetCurrentState(t_2, this);
+                        t_2
                     })
                 };
             }
@@ -1683,10 +1683,10 @@ impl StraightForwardRegisterAllocator {
                 }
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     {
-                        let mut t_3 = rt::room!(ProcessingState);
+                        rt::local!(t_3, ProcessingState);
                         MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
-                            Self::GetCurrentState(&raw mut t_3, this);
-                            &raw mut t_3
+                            Self::GetCurrentState(t_3, this);
+                            t_3
                         })
                     };
                 }
@@ -1701,10 +1701,10 @@ impl StraightForwardRegisterAllocator {
                 Self::VerifyRegisterState(this);
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     {
-                        let mut t_4 = rt::room!(ProcessingState);
+                        rt::local!(t_4, ProcessingState);
                         MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
-                            Self::GetCurrentState(&raw mut t_4, this);
-                            &raw mut t_4
+                            Self::GetCurrentState(t_4, this);
+                            t_4
                         })
                     };
                 }
@@ -1804,10 +1804,10 @@ impl StraightForwardRegisterAllocator {
                     Self::SetLoopPhiRegisterHint_Register(this, phi, reg);
                     if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                         {
-                            let mut t_2 = rt::room!(ProcessingState);
+                            rt::local!(t_2, ProcessingState);
                             MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
-                                Self::GetCurrentState(&raw mut t_2, this);
-                                &raw mut t_2
+                                Self::GetCurrentState(t_2, this);
+                                t_2
                             })
                         };
                         ostream::__Cr_op_shl_fn_54236(

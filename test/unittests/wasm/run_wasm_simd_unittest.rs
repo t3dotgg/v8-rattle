@@ -1031,7 +1031,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S128Globals_Test {
 }
 
 pub unsafe fn RunWasm_S128Globals(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input and output vectors.
@@ -1060,7 +1060,7 @@ pub unsafe fn RunWasm_S128Globals(execution_tier: TestExecutionTier) {
             *array_i32_4::op_index(&raw mut g0_val, i as usize) = x;
         }
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_Simd128(v_1, Simd128::new_array_i32_4(g0_val));
             *v_1
         });
@@ -1274,7 +1274,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4Splat_Test {
 }
 
 pub unsafe fn RunWasm_F32x4Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -1515,7 +1515,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_F32x4ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input/output vector.
@@ -1806,7 +1806,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4ConvertI32x4_Test {
 }
 
 pub unsafe fn RunWasm_F32x4ConvertI32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
@@ -1887,7 +1887,7 @@ pub unsafe fn RunF128CompareOpConstImmTest_f64_isize(
         if !PlatformCanRepresent_f64(x) {
             continue;
         }
-        rt::large!(r, WasmRunner_i32_f64);
+        rt::local!(r, WasmRunner_i32_f64);
         WasmRunner_i32_f64::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up globals to hold mask output for left and right cases
@@ -1903,7 +1903,7 @@ pub unsafe fn RunF128CompareOpConstImmTest_f64_isize(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<f64>() {
             WriteLittleEndianValue_f64_f64_ptr((&raw mut (*const_buffer)[0] as *mut f64).add(i), x);
         }
@@ -2019,7 +2019,7 @@ pub unsafe fn RunF128CompareOpConstImmTest_f32_i32(
         if !PlatformCanRepresent_f32(x) {
             continue;
         }
-        rt::large!(r, WasmRunner_i32_f32);
+        rt::local!(r, WasmRunner_i32_f32);
         WasmRunner_i32_f32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up globals to hold mask output for left and right cases
@@ -2035,7 +2035,7 @@ pub unsafe fn RunF128CompareOpConstImmTest_f32_i32(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<f32>() {
             WriteLittleEndianValue_f32_f32_ptr((&raw mut (*const_buffer)[0] as *mut f32).add(i), x);
         }
@@ -6315,7 +6315,7 @@ pub unsafe fn RunShiftAddTestSequence_i32(
     imm: i32,
     shift_fn: Option<unsafe fn(i32, i32) -> i32>,
 ) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // globals to store results for left and right cases
@@ -6416,7 +6416,7 @@ pub unsafe fn RunShiftAddTestSequence_isize(
     imm: i32,
     shift_fn: Option<unsafe fn(isize, i32) -> isize>,
 ) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // globals to store results for left and right cases
@@ -6517,7 +6517,7 @@ pub unsafe fn RunShiftAddTestSequence_i16(
     imm: i32,
     shift_fn: Option<unsafe fn(i16, i32) -> i16>,
 ) {
-    rt::large!(r, WasmRunner_i32_i16);
+    rt::local!(r, WasmRunner_i32_i16);
     WasmRunner_i32_i16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // globals to store results for left and right cases
@@ -6618,7 +6618,7 @@ pub unsafe fn RunShiftAddTestSequence_i8(
     imm: i32,
     shift_fn: Option<unsafe fn(i8, i32) -> i8>,
 ) {
-    rt::large!(r, WasmRunner_i32_i8);
+    rt::local!(r, WasmRunner_i32_i8);
     WasmRunner_i32_i8::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // globals to store results for left and right cases
@@ -8160,7 +8160,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2Splat_Test {
 }
 
 pub unsafe fn RunWasm_I64x2Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -8399,7 +8399,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ExtractLane_Test {
 }
 
 pub unsafe fn RunWasm_I64x2ExtractLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI64.to_ValueType());
@@ -8649,7 +8649,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_I64x2ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input/output vector.
@@ -11534,7 +11534,7 @@ pub unsafe fn RunICompareOpConstImmTest_i32(
 ) {
     let range_1 = ValueHelper::GetVector_i32();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up global to hold mask output for left and right cases
@@ -11550,7 +11550,7 @@ pub unsafe fn RunICompareOpConstImmTest_i32(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<i32>() {
             WriteLittleEndianValue_i32_i32_ptr((&raw mut (*const_buffer)[0] as *mut i32).add(i), x);
         }
@@ -11654,7 +11654,7 @@ pub unsafe fn RunICompareOpConstImmTest_isize(
 ) {
     let range_1 = ValueHelper::GetVector_isize();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up global to hold mask output for left and right cases
@@ -11670,7 +11670,7 @@ pub unsafe fn RunICompareOpConstImmTest_isize(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<isize>() {
             WriteLittleEndianValue_isize_isize_ptr((&raw mut (*const_buffer)[0] as *mut isize).add(i), x);
         }
@@ -11776,7 +11776,7 @@ pub unsafe fn RunICompareOpConstImmTest_i16(
 ) {
     let range_1 = ValueHelper::GetVector_i16();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_i16);
+        rt::local!(r, WasmRunner_i32_i16);
         WasmRunner_i32_i16::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up global to hold mask output for left and right cases
@@ -11792,7 +11792,7 @@ pub unsafe fn RunICompareOpConstImmTest_i16(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<i16>() {
             WriteLittleEndianValue_i16_i16_ptr((&raw mut (*const_buffer)[0] as *mut i16).add(i), x);
         }
@@ -11896,7 +11896,7 @@ pub unsafe fn RunICompareOpConstImmTest_i8(
 ) {
     let range_1 = ValueHelper::GetVector_i8();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_i8);
+        rt::local!(r, WasmRunner_i32_i8);
         WasmRunner_i32_i8::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Set up global to hold mask output for left and right cases
@@ -11912,7 +11912,7 @@ pub unsafe fn RunICompareOpConstImmTest_i8(
         // write the result.
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<i8>() {
             WriteLittleEndianValue_i8_i8_ptr((&raw mut (*const_buffer)[0] as *mut i8).add(i), x);
         }
@@ -13405,7 +13405,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2Splat_Test {
 }
 
 pub unsafe fn RunWasm_F64x2Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_f64);
+    rt::local!(r, WasmRunner_i32_f64);
     WasmRunner_i32_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -13646,7 +13646,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2ExtractLane_Test {
 }
 
 pub unsafe fn RunWasm_F64x2ExtractLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f64_f64);
+    rt::local!(r, WasmRunner_f64_f64);
     WasmRunner_f64_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let param1: u8 = 0;
@@ -13897,7 +13897,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_F64x2ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up globals to hold input/output vector.
@@ -14183,7 +14183,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2ExtractLaneWithI64x2_Test {
 }
 
 pub unsafe fn RunWasm_F64x2ExtractLaneWithI64x2(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -14456,7 +14456,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ExtractWithF64x2_Test {
 }
 
 pub unsafe fn RunWasm_I64x2ExtractWithF64x2(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15920,7 +15920,7 @@ pub unsafe fn RunWasm_F64x2NearestInt(execution_tier: TestExecutionTier) {
 }
 
 pub unsafe fn RunF64x2ConvertLowI32x4Test_i32(execution_tier: TestExecutionTier, opcode: WasmOpcode) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -15968,7 +15968,7 @@ pub unsafe fn RunF64x2ConvertLowI32x4Test_i32(execution_tier: TestExecutionTier,
 }
 
 pub unsafe fn RunF64x2ConvertLowI32x4Test_u32(execution_tier: TestExecutionTier, opcode: WasmOpcode) {
-    rt::large!(r, WasmRunner_i32_u32);
+    rt::local!(r, WasmRunner_i32_u32);
     WasmRunner_i32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -16424,7 +16424,7 @@ pub unsafe fn RunWasm_F64x2ConvertLowI32x4U(execution_tier: TestExecutionTier) {
 }
 
 pub unsafe fn RunI32x4TruncSatF64x2Test_i32(execution_tier: TestExecutionTier, opcode: WasmOpcode) {
-    rt::large!(r, WasmRunner_i32_f64);
+    rt::local!(r, WasmRunner_i32_f64);
     WasmRunner_i32_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -16472,7 +16472,7 @@ pub unsafe fn RunI32x4TruncSatF64x2Test_i32(execution_tier: TestExecutionTier, o
 }
 
 pub unsafe fn RunI32x4TruncSatF64x2Test_u32(execution_tier: TestExecutionTier, opcode: WasmOpcode) {
-    rt::large!(r, WasmRunner_i32_f64);
+    rt::local!(r, WasmRunner_i32_f64);
     WasmRunner_i32_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -17130,7 +17130,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4DemoteF64x2Zero_Test {
 }
 
 pub unsafe fn RunWasm_F32x4DemoteF64x2Zero(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_f64);
+    rt::local!(r, WasmRunner_i32_f64);
     WasmRunner_i32_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -17383,7 +17383,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2PromoteLowF32x4_Test {
 }
 
 pub unsafe fn RunWasm_F64x2PromoteLowF32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -17636,7 +17636,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x2PromoteLowF32x4WithS128Load64Zero_Test
 
 pub unsafe fn RunWasm_F64x2PromoteLowF32x4WithS128Load64Zero(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let g = TestingModuleBuilder::AddGlobal(
@@ -17690,7 +17690,7 @@ pub unsafe fn RunWasm_F64x2PromoteLowF32x4WithS128Load64Zero(execution_tier: Tes
     }
     {
         // OOB tests.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
@@ -22126,7 +22126,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2MulDistinctLanes_Test {
 }
 
 pub unsafe fn RunWasm_I64x2MulDistinctLanes(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Distinct lanes to detect lane mix-ups.
@@ -22157,12 +22157,12 @@ pub unsafe fn RunWasm_I64x2MulDistinctLanes(execution_tier: TestExecutionTier) {
     );
     for test in rt::each_in(i64x2_mul_test_cases.p()) {
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_Simd128(v_1, SimdForGlobal_isize_2(&raw const (*test).lhs));
             *v_1
         });
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g1, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_Simd128(v_2, SimdForGlobal_isize_2(&raw const (*test).rhs));
             *v_2
         });
@@ -22388,7 +22388,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4Splat_Test {
 }
 
 pub unsafe fn RunWasm_I32x4Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -22625,7 +22625,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_I32x4ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input/output vector.
@@ -22916,7 +22916,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8Splat_Test {
 }
 
 pub unsafe fn RunWasm_I16x8Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -23167,7 +23167,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_I16x8ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input/output vector.
@@ -23514,7 +23514,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16BitMask_Test {
 }
 
 pub unsafe fn RunWasm_I8x16BitMask(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let value1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -23773,7 +23773,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8BitMask_Test {
 }
 
 pub unsafe fn RunWasm_I16x8BitMask(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let value1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -24032,7 +24032,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4BitMask_Test {
 }
 
 pub unsafe fn RunWasm_I32x4BitMask(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let value1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -24291,7 +24291,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2BitMask_Test {
 }
 
 pub unsafe fn RunWasm_I64x2BitMask(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let value1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -24532,7 +24532,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16Splat_Test {
 }
 
 pub unsafe fn RunWasm_I8x16Splat(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
@@ -24783,7 +24783,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ReplaceLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold input/output vector.
@@ -25270,7 +25270,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ConvertF32x4_Test {
 }
 
 pub unsafe fn RunWasm_I32x4ConvertF32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_f32);
+    rt::local!(r, WasmRunner_i32_f32);
     WasmRunner_i32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
@@ -25544,7 +25544,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ConvertI16x8_Test {
 }
 
 pub unsafe fn RunWasm_I32x4ConvertI16x8(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create four output vectors to hold signed and unsigned results.
@@ -25851,7 +25851,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ConvertI32x4_Test {
 }
 
 pub unsafe fn RunWasm_I64x2ConvertI32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create four output vectors to hold signed and unsigned results.
@@ -26579,7 +26579,7 @@ pub unsafe fn RunExtAddPairwiseTest_i16_i32(
     mut interleaving_shuffle: array_i8_16,
 ) {
     let num_lanes = (kSimd128Size as usize / size_of::<i32>()) as i32;
-    rt::large!(r, WasmRunner_i32_i16_i16);
+    rt::local!(r, WasmRunner_i32_i16_i16);
     WasmRunner_i32_i16_i16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -26654,7 +26654,7 @@ pub unsafe fn RunExtAddPairwiseTest_i8_i16(
     mut interleaving_shuffle: array_i8_16,
 ) {
     let num_lanes = (kSimd128Size as usize / size_of::<i16>()) as i32;
-    rt::large!(r, WasmRunner_i32_i8_i8);
+    rt::local!(r, WasmRunner_i32_i8_i8);
     WasmRunner_i32_i8_i8::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -26729,7 +26729,7 @@ pub unsafe fn RunExtAddPairwiseTest_u8_u16(
     mut interleaving_shuffle: array_i8_16,
 ) {
     let num_lanes = (kSimd128Size as usize / size_of::<u16>()) as i32;
-    rt::large!(r, WasmRunner_i32_u8_u8);
+    rt::local!(r, WasmRunner_i32_u8_u8);
     WasmRunner_i32_u8_u8::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -26804,7 +26804,7 @@ pub unsafe fn RunExtAddPairwiseTest_u16_u32(
     mut interleaving_shuffle: array_i8_16,
 ) {
     let num_lanes = (kSimd128Size as usize / size_of::<u32>()) as i32;
-    rt::large!(r, WasmRunner_i32_u16_u16);
+    rt::local!(r, WasmRunner_i32_u16_u16);
     WasmRunner_i32_u16_u16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -29345,7 +29345,7 @@ pub unsafe fn RunS128ConstBinOpTest_i32(
 ) {
     let range_1 = ValueHelper::GetVector_i32();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Global to hold output.
@@ -29357,7 +29357,7 @@ pub unsafe fn RunS128ConstBinOpTest_i32(
         // and execute the op with a const as the second argument
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<i32>() {
             WriteLittleEndianValue_i32_i32_ptr((&raw mut (*const_buffer)[0] as *mut i32).add(i), x);
         }
@@ -29480,7 +29480,7 @@ pub unsafe fn RunS128ConstBinOpTest_i16(
 ) {
     let range_1 = ValueHelper::GetVector_i16();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32_i16);
+        rt::local!(r, WasmRunner_i32_i16);
         WasmRunner_i32_i16::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Global to hold output.
@@ -29492,7 +29492,7 @@ pub unsafe fn RunS128ConstBinOpTest_i16(
         // and execute the op with a const as the second argument
         let value: u8 = 0;
         let temp = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(const_buffer, [u8; 16]);
+        rt::local!(const_buffer, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<i16>() {
             WriteLittleEndianValue_i16_i16_ptr((&raw mut (*const_buffer)[0] as *mut i16).add(i), x);
         }
@@ -35047,7 +35047,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8ConvertI8x16_Test {
 }
 
 pub unsafe fn RunWasm_I16x8ConvertI8x16(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create four output vectors to hold signed and unsigned results.
@@ -35354,7 +35354,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8ConvertI32x4_Test {
 }
 
 pub unsafe fn RunWasm_I16x8ConvertI32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create output vectors to hold signed and unsigned results.
@@ -41618,7 +41618,7 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -41684,7 +41684,7 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_i16_i16);
+    rt::local!(r, WasmRunner_i32_i16_i16);
     WasmRunner_i32_i16_i16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -41748,7 +41748,7 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_i8_i8);
+    rt::local!(r, WasmRunner_i32_i8_i8);
     WasmRunner_i32_i8_i8::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -41812,7 +41812,7 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_u8_u8);
+    rt::local!(r, WasmRunner_i32_u8_u8);
     WasmRunner_i32_u8_u8::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -41876,7 +41876,7 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_u32_u32);
+    rt::local!(r, WasmRunner_i32_u32_u32);
     WasmRunner_i32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -41942,7 +41942,7 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(
     splat: WasmOpcode,
     half: MulHalf,
 ) {
-    rt::large!(r, WasmRunner_i32_u16_u16);
+    rt::local!(r, WasmRunner_i32_u16_u16);
     WasmRunner_i32_u16_u16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let lane_to_zero: i32 = if half == mul_half::kLow { 1 } else { 0 };
@@ -44528,7 +44528,7 @@ pub unsafe fn RunExtMulAddOptimizationTest_i16_i32(
     wide_add: WasmOpcode,
     addop: *mut __Cr_function_fn_1f54a,
 ) {
-    rt::large!(r, WasmRunner_i32_i16_i32);
+    rt::local!(r, WasmRunner_i32_i16_i32);
     WasmRunner_i32_i16_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -44598,7 +44598,7 @@ pub unsafe fn RunExtMulAddOptimizationTest_i8_i16(
     wide_add: WasmOpcode,
     addop: *mut __Cr_function_fn_d9fbb,
 ) {
-    rt::large!(r, WasmRunner_i32_i8_i16);
+    rt::local!(r, WasmRunner_i32_i8_i16);
     WasmRunner_i32_i8_i16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -44668,7 +44668,7 @@ pub unsafe fn RunExtMulAddOptimizationTest_u8_u16(
     wide_add: WasmOpcode,
     addop: *mut __Cr_function_fn_60121,
 ) {
-    rt::large!(r, WasmRunner_i32_u8_u16);
+    rt::local!(r, WasmRunner_i32_u8_u16);
     WasmRunner_i32_u8_u16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -44738,7 +44738,7 @@ pub unsafe fn RunExtMulAddOptimizationTest_u16_u32(
     wide_add: WasmOpcode,
     addop: *mut __Cr_function_fn_00860,
 ) {
-    rt::large!(r, WasmRunner_i32_u16_u32);
+    rt::local!(r, WasmRunner_i32_u16_u32);
     WasmRunner_i32_u16_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -45632,7 +45632,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8ExtMulLowI8x16UAddOptimization_Test {
 
 pub unsafe fn RunWasm_I16x8ExtMulHighI8x16SAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_d9fbb);
+        rt::temp!(t_1, __Cr_function_fn_d9fbb);
         __Cr_function_fn_d9fbb::ctor_fn_void(t_1.p(), Some(AddWithWraparound_i16));
         RunExtMulAddOptimizationTest_i8_i16(
             execution_tier,
@@ -45647,7 +45647,7 @@ pub unsafe fn RunWasm_I16x8ExtMulHighI8x16SAddOptimization(execution_tier: TestE
 
 pub unsafe fn RunWasm_I16x8ExtMulHighI8x16UAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_60121);
+        rt::temp!(t_1, __Cr_function_fn_60121);
         __Cr_function_fn_60121::ctor_plus_u16_void(t_1.p(), rt::zeroed!(plus_u16));
         RunExtMulAddOptimizationTest_u8_u16(
             execution_tier,
@@ -45662,7 +45662,7 @@ pub unsafe fn RunWasm_I16x8ExtMulHighI8x16UAddOptimization(execution_tier: TestE
 
 pub unsafe fn RunWasm_I16x8ExtMulLowI8x16SAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_d9fbb);
+        rt::temp!(t_1, __Cr_function_fn_d9fbb);
         __Cr_function_fn_d9fbb::ctor_fn_void(t_1.p(), Some(AddWithWraparound_i16));
         RunExtMulAddOptimizationTest_i8_i16(
             execution_tier,
@@ -45677,7 +45677,7 @@ pub unsafe fn RunWasm_I16x8ExtMulLowI8x16SAddOptimization(execution_tier: TestEx
 
 pub unsafe fn RunWasm_I16x8ExtMulLowI8x16UAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_60121);
+        rt::temp!(t_1, __Cr_function_fn_60121);
         __Cr_function_fn_60121::ctor_plus_u16_void(t_1.p(), rt::zeroed!(plus_u16));
         RunExtMulAddOptimizationTest_u8_u16(
             execution_tier,
@@ -46522,7 +46522,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ExtMulLowI16x8UAddOptimization_Test {
 
 pub unsafe fn RunWasm_I32x4ExtMulHighI16x8SAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_1f54a);
+        rt::temp!(t_1, __Cr_function_fn_1f54a);
         __Cr_function_fn_1f54a::ctor_fn_void(t_1.p(), Some(AddWithWraparound_i32));
         RunExtMulAddOptimizationTest_i16_i32(
             execution_tier,
@@ -46537,7 +46537,7 @@ pub unsafe fn RunWasm_I32x4ExtMulHighI16x8SAddOptimization(execution_tier: TestE
 
 pub unsafe fn RunWasm_I32x4ExtMulHighI16x8UAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_00860);
+        rt::temp!(t_1, __Cr_function_fn_00860);
         __Cr_function_fn_00860::ctor_plus_u32_void(t_1.p(), rt::zeroed!(plus_u32));
         RunExtMulAddOptimizationTest_u16_u32(
             execution_tier,
@@ -46552,7 +46552,7 @@ pub unsafe fn RunWasm_I32x4ExtMulHighI16x8UAddOptimization(execution_tier: TestE
 
 pub unsafe fn RunWasm_I32x4ExtMulLowI16x8SAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_1f54a);
+        rt::temp!(t_1, __Cr_function_fn_1f54a);
         __Cr_function_fn_1f54a::ctor_fn_void(t_1.p(), Some(AddWithWraparound_i32));
         RunExtMulAddOptimizationTest_i16_i32(
             execution_tier,
@@ -46567,7 +46567,7 @@ pub unsafe fn RunWasm_I32x4ExtMulLowI16x8SAddOptimization(execution_tier: TestEx
 
 pub unsafe fn RunWasm_I32x4ExtMulLowI16x8UAddOptimization(execution_tier: TestExecutionTier) {
     {
-        rt::large_temp!(t_1, __Cr_function_fn_00860);
+        rt::temp!(t_1, __Cr_function_fn_00860);
         __Cr_function_fn_00860::ctor_plus_u32_void(t_1.p(), rt::zeroed!(plus_u32));
         RunExtMulAddOptimizationTest_u16_u32(
             execution_tier,
@@ -46777,7 +46777,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4DotI16x8S_Test {
 }
 
 pub unsafe fn RunWasm_I32x4DotI16x8S(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i16_i16);
+    rt::local!(r, WasmRunner_i32_i16_i16);
     WasmRunner_i32_i16_i16::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -48249,7 +48249,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16Popcnt_Test {
 }
 
 pub unsafe fn RunWasm_I8x16Popcnt(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Global to hold output.
@@ -48499,7 +48499,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ConvertI16x8_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ConvertI16x8(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Create output vectors to hold signed and unsigned results.
@@ -54961,7 +54961,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S32x4Select_Test {
 }
 
 pub unsafe fn RunWasm_S32x4Select(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -55307,7 +55307,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S16x8Select_Test {
 }
 
 pub unsafe fn RunWasm_S16x8Select(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -55653,7 +55653,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S8x16Select_Test {
 }
 
 pub unsafe fn RunWasm_S8x16Select(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -56004,7 +56004,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S32x4NonCanonicalSelect_Test {
 }
 
 pub unsafe fn RunWasm_S32x4NonCanonicalSelect(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -56353,7 +56353,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S16x8NonCanonicalSelect_Test {
 }
 
 pub unsafe fn RunWasm_S16x8NonCanonicalSelect(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -56702,7 +56702,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S8x16NonCanonicalSelect_Test {
 }
 
 pub unsafe fn RunWasm_S8x16NonCanonicalSelect(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let val1: u8 = 0;
@@ -56855,7 +56855,7 @@ pub unsafe fn RunBinaryLaneOpTest_i8(
     simd_op: WasmOpcode,
     expected: *const array_i8_16,
 ) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up two test patterns as globals, e.g. [0, 1, 2, 3] and [4, 5, 6, 7].
@@ -56863,19 +56863,19 @@ pub unsafe fn RunBinaryLaneOpTest_i8(
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     let g1 =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
-    rt::large!(src0_val, array_i8_16);
-    rt::large!(src1_val, array_i8_16);
+    rt::local!(src0_val, array_i8_16);
+    rt::local!(src1_val, array_i8_16);
     for i in 0..RunBinaryLaneOpTest_i8_kElems {
         *array_i8_16::op_index(src0_val, i as usize) = i as i8;
         *array_i8_16::op_index(src1_val, i as usize) = RunBinaryLaneOpTest_i8_kElems.wrapping_add(i) as i8;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src0_val));
         *v_1
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g1, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*src1_val));
         *v_2
     });
@@ -65210,7 +65210,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S8x16Blend_Test {
 }
 
 pub unsafe fn RunWasm_S8x16Blend(execution_tier: TestExecutionTier) {
-    rt::large!(expected, array_i8_16);
+    rt::local!(expected, array_i8_16);
     for bias in 1..kSimd128Size {
         for i in 0..bias {
             *array_i8_16::op_index(expected, i as usize) = i as i8;
@@ -65419,7 +65419,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S8x16Concat_Test {
 }
 
 pub unsafe fn RunWasm_S8x16Concat(execution_tier: TestExecutionTier) {
-    rt::large!(expected, array_i8_16);
+    rt::local!(expected, array_i8_16);
     // n is offset or bias of concatenation.
     for n in 1..kSimd128Size {
         let mut i: i32 = 0;
@@ -65642,7 +65642,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ShuffleOfShuffleLowQuarter_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ShuffleOfShuffleLowQuarter(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let dst =
@@ -65653,26 +65653,26 @@ pub unsafe fn RunWasm_I8x16ShuffleOfShuffleLowQuarter(execution_tier: TestExecut
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     let src_c =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
-    rt::large!(src_a_val, array_i8_16);
-    rt::large!(src_b_val, array_i8_16);
-    rt::large!(src_c_val, array_i8_16);
+    rt::local!(src_a_val, array_i8_16);
+    rt::local!(src_b_val, array_i8_16);
+    rt::local!(src_c_val, array_i8_16);
     for i in 0..kSimd128Size {
         *array_i8_16::op_index(src_a_val, i as usize) = i as i8;
         *array_i8_16::op_index(src_b_val, i as usize) = 100i32.wrapping_add(i) as i8;
         *array_i8_16::op_index(src_c_val, i as usize) = 200i32.wrapping_add(i) as i8;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_a, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src_a_val));
         *v_1
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_b, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*src_b_val));
         *v_2
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_c, {
-        rt::large!(v_3, WasmValue);
+        rt::local!(v_3, WasmValue);
         WasmValue::ctor_Simd128(v_3, Simd128::new_array_i8_16(*src_c_val));
         *v_3
     });
@@ -65959,7 +65959,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ShuffleOfShuffleHighQuarter_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ShuffleOfShuffleHighQuarter(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let dst =
@@ -65970,26 +65970,26 @@ pub unsafe fn RunWasm_I8x16ShuffleOfShuffleHighQuarter(execution_tier: TestExecu
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     let src_c =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
-    rt::large!(src_a_val, array_i8_16);
-    rt::large!(src_b_val, array_i8_16);
-    rt::large!(src_c_val, array_i8_16);
+    rt::local!(src_a_val, array_i8_16);
+    rt::local!(src_b_val, array_i8_16);
+    rt::local!(src_c_val, array_i8_16);
     for i in 0..kSimd128Size {
         *array_i8_16::op_index(src_a_val, i as usize) = i as i8;
         *array_i8_16::op_index(src_b_val, i as usize) = 100i32.wrapping_add(i) as i8;
         *array_i8_16::op_index(src_c_val, i as usize) = 200i32.wrapping_add(i) as i8;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_a, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src_a_val));
         *v_1
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_b, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*src_b_val));
         *v_2
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src_c, {
-        rt::large!(v_3, WasmValue);
+        rt::local!(v_3, WasmValue);
         WasmValue::ctor_Simd128(v_3, Simd128::new_array_i8_16(*src_c_val));
         *v_3
     });
@@ -66269,7 +66269,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleShufps_Test {
 
 pub unsafe fn RunWasm_ShuffleShufps(execution_tier: TestExecutionTier) {
     // We reverse engineer the shufps immediates into 8x16 shuffles.
-    rt::large!(expected, array_i8_16);
+    rt::local!(expected, array_i8_16);
     for mask in 0..256i32 {
         // Each iteration of this loop sets byte[i] of the 32x4 lanes.
         // Low 2 lanes (2-bits each) select from first input.
@@ -66491,7 +66491,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ShuffleWithZeroInput_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ShuffleWithZeroInput(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let dst =
@@ -66499,12 +66499,12 @@ pub unsafe fn RunWasm_I8x16ShuffleWithZeroInput(execution_tier: TestExecutionTie
     let src1 =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     // src0 is zero, it's used to zero extend src1
-    rt::large!(src1_val, array_i8_16);
+    rt::local!(src1_val, array_i8_16);
     for i in 0..RunWasm_I8x16ShuffleWithZeroInput_kElems {
         *array_i8_16::op_index(src1_val, i as usize) = i as i8;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src1, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src1_val));
         *v_1
     });
@@ -66823,7 +66823,7 @@ pub unsafe fn RunWasm_I8x16Swizzle(execution_tier: TestExecutionTier) {
     // swizzle since the expected result is a no-op, using [16-31] will result in
     // all 0s.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let dst = TestingModuleBuilder::AddGlobal(
@@ -66859,12 +66859,12 @@ pub unsafe fn RunWasm_I8x16Swizzle(execution_tier: TestExecutionTier) {
         );
         for si in rt::values((*swizzle_test_vector.p()).begin(), (*swizzle_test_vector.p()).end()) {
             TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src0, {
-                rt::large!(v_1, WasmValue);
+                rt::local!(v_1, WasmValue);
                 WasmValue::ctor_Simd128(v_1, SimdForGlobal_i8_16(&raw const si.input));
                 *v_1
             });
             TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src1, {
-                rt::large!(v_2, WasmValue);
+                rt::local!(v_2, WasmValue);
                 WasmValue::ctor_Simd128(v_2, SimdForGlobal_i8_16(&raw const si.indices));
                 *v_2
             });
@@ -66885,7 +66885,7 @@ pub unsafe fn RunWasm_I8x16Swizzle(execution_tier: TestExecutionTier) {
     }
     // We have an optimization for constant indices, test this case.
     for si in rt::values((*swizzle_test_vector.p()).begin(), (*swizzle_test_vector.p()).end()) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let dst = TestingModuleBuilder::AddGlobal(
@@ -66933,7 +66933,7 @@ pub unsafe fn RunWasm_I8x16Swizzle(execution_tier: TestExecutionTier) {
             },
         );
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src0, {
-            rt::large!(v_3, WasmValue);
+            rt::local!(v_3, WasmValue);
             WasmValue::ctor_Simd128(v_3, SimdForGlobal_i8_16(&raw const si.input));
             *v_3
         });
@@ -66958,7 +66958,7 @@ pub const RunWasm_I8x16Swizzle_kElems: i32 = (kSimd128Size as usize / size_of::<
 // Combine 3 shuffles a, b, and c by applying both a and b and then applying c
 // to those two results.
 pub unsafe fn Combine(a: *const array_i8_16, b: *const array_i8_16, c: *const array_i8_16) -> array_i8_16 {
-    rt::large!(result, array_i8_16);
+    rt::local!(result, array_i8_16);
     for i in 0..kSimd128Size {
         *array_i8_16::op_index(result, i as usize) =
             if (*array_i8_16::op_index_const(c, i as usize) as i32) < kSimd128Size {
@@ -67240,7 +67240,7 @@ pub unsafe fn BuildShuffle(shuffles: *const vector_array_i8_16, buffer: *mut vec
 }
 
 pub unsafe fn RunWasmCode(execution_tier: TestExecutionTier, code: *const vector_u8, result: *mut array_i8_16) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Set up two test patterns as globals, e.g. [0, 1, 2, 3] and [4, 5, 6, 7].
@@ -67248,19 +67248,19 @@ pub unsafe fn RunWasmCode(execution_tier: TestExecutionTier, code: *const vector
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     let src1 =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
-    rt::large!(src0_val, array_i8_16);
-    rt::large!(src1_val, array_i8_16);
+    rt::local!(src0_val, array_i8_16);
+    rt::local!(src1_val, array_i8_16);
     for i in 0..kSimd128Size {
         *array_i8_16::op_index(src0_val, i as usize) = i as i8;
         *array_i8_16::op_index(src1_val, i as usize) = kSimd128Size.wrapping_add(i) as i8;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src0, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src0_val));
         *v_1
     });
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src1, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*src1_val));
         *v_2
     });
@@ -67475,7 +67475,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReductionTest2_Test {
 }
 
 pub unsafe fn RunWasm_ReductionTest2(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
 }
@@ -67677,7 +67677,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReductionTest4_Test {
 }
 
 pub unsafe fn RunWasm_ReductionTest4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let zero = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -68103,7 +68103,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReductionTest8_Test {
 }
 
 pub unsafe fn RunWasm_ReductionTest8(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let zero = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -68530,7 +68530,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReductionTest16_Test {
 }
 
 pub unsafe fn RunWasm_ReductionTest16(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let zero = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -68962,7 +68962,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4ExtractWithF32x4_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4ExtractWithF32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -69215,7 +69215,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdF32x4ExtractWithI32x4_Test {
 }
 
 pub unsafe fn RunWasm_SimdF32x4ExtractWithI32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -69468,7 +69468,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdF32x4ExtractLane_Test {
 }
 
 pub unsafe fn RunWasm_SimdF32x4ExtractLane(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f32);
+    rt::local!(r, WasmRunner_f32);
     WasmRunner_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
@@ -69717,7 +69717,7 @@ pub unsafe fn RunWasm_SimdF32x4AddWithI32x4(execution_tier: TestExecutionTier) {
     // representable as a float.
     let kOne: i32 = 0x3F800000;
     let kTwo: i32 = 0x40000000;
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -69990,7 +69990,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4AddWithF32x4_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4AddWithF32x4(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -70255,7 +70255,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4Local_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4Local(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -70491,7 +70491,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4SplatFromExtract_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4SplatFromExtract(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -70733,7 +70733,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4For_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4For(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -71138,7 +71138,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdF32x4For_Test {
 }
 
 pub unsafe fn RunWasm_SimdF32x4For(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -71480,7 +71480,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4GetGlobal_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4GetGlobal(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Pad the globals with a few unused slots to get a non-zero offset.
@@ -71493,7 +71493,7 @@ pub unsafe fn RunWasm_SimdI32x4GetGlobal(execution_tier: TestExecutionTier) {
     {
         let mut t_2 = rt::room!(array_i32_4);
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), global, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             t_2 = array_i32_4 { __elems_: [0, 1, 2, 3] };
             WasmValue::ctor_Simd128(v_1, SimdForGlobal_i32_4(&raw const t_2));
             *v_1
@@ -71819,7 +71819,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdI32x4SetGlobal_Test {
 }
 
 pub unsafe fn RunWasm_SimdI32x4SetGlobal(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Pad the globals with a few unused slots to get a non-zero offset.
@@ -72113,7 +72113,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdF32x4GetGlobal_Test {
 }
 
 pub unsafe fn RunWasm_SimdF32x4GetGlobal(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let global =
@@ -72121,7 +72121,7 @@ pub unsafe fn RunWasm_SimdF32x4GetGlobal(execution_tier: TestExecutionTier) {
     {
         let mut t_2 = rt::room!(array_f32_4);
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), global, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             t_2 = array_f32_4 { __elems_: [0.0f64 as f32, 1.5f64 as f32, 2.25f64 as f32, 3.5f64 as f32] };
             WasmValue::ctor_Simd128(v_1, SimdForGlobal_f32_4(&raw const t_2));
             *v_1
@@ -72443,7 +72443,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdF32x4SetGlobal_Test {
 }
 
 pub unsafe fn RunWasm_SimdF32x4SetGlobal(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let global =
@@ -72729,7 +72729,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdLoadStoreLoad_Test {
 
 pub unsafe fn RunWasm_SimdLoadStoreLoad(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -72798,7 +72798,7 @@ pub unsafe fn RunWasm_SimdLoadStoreLoad(execution_tier: TestExecutionTier) {
     }
     {
         // OOB tests for loads.
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -72836,7 +72836,7 @@ pub unsafe fn RunWasm_SimdLoadStoreLoad(execution_tier: TestExecutionTier) {
     }
     {
         // OOB tests for stores.
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -73083,7 +73083,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_SimdLoadStoreLoadMemargOffset_Test {
 
 pub unsafe fn RunWasm_SimdLoadStoreLoadMemargOffset(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -73144,7 +73144,7 @@ pub unsafe fn RunWasm_SimdLoadStoreLoadMemargOffset(execution_tier: TestExecutio
     }
     // OOB tests for loads with offsets.
     for offset in (kWasmPageSize - (kSimd128Size - 1) as usize) as u32..kWasmPageSize as u32 {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -73181,7 +73181,7 @@ pub unsafe fn RunWasm_SimdLoadStoreLoadMemargOffset(execution_tier: TestExecutio
     }
     // OOB tests for stores with offsets
     for offset in (kWasmPageSize - (kSimd128Size - 1) as usize) as u32..kWasmPageSize as u32 {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -73426,7 +73426,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S128Load8SplatOffset_Test {
 pub unsafe fn RunWasm_S128Load8SplatOffset(execution_tier: TestExecutionTier) {
     // This offset is [82, 22] when encoded, which contains valid opcodes.
     let offset: i32 = 4354;
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -73482,7 +73482,7 @@ pub unsafe fn RunLoadSplatTest_i32(execution_tier: TestExecutionTier, op: WasmOp
     let lanes = (16 / size_of::<i32>()) as i32;
     let mem_index: i32 = 16;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -73538,7 +73538,7 @@ pub unsafe fn RunLoadSplatTest_i32(execution_tier: TestExecutionTier, op: WasmOp
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -73582,7 +73582,7 @@ pub unsafe fn RunLoadSplatTest_isize(execution_tier: TestExecutionTier, op: Wasm
     let lanes = (16 / size_of::<isize>()) as i32;
     let mem_index: i32 = 16;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -73639,7 +73639,7 @@ pub unsafe fn RunLoadSplatTest_isize(execution_tier: TestExecutionTier, op: Wasm
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_isize(
@@ -73683,7 +73683,7 @@ pub unsafe fn RunLoadSplatTest_i16(execution_tier: TestExecutionTier, op: WasmOp
     let lanes = (16 / size_of::<i16>()) as i32;
     let mem_index: i32 = 16;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -73739,7 +73739,7 @@ pub unsafe fn RunLoadSplatTest_i16(execution_tier: TestExecutionTier, op: WasmOp
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i16(
@@ -73783,7 +73783,7 @@ pub unsafe fn RunLoadSplatTest_i8(execution_tier: TestExecutionTier, op: WasmOpc
     let lanes = (16 / size_of::<i8>()) as i32;
     let mem_index: i32 = 16;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -73839,7 +73839,7 @@ pub unsafe fn RunLoadSplatTest_i8(execution_tier: TestExecutionTier, op: WasmOpc
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -74690,7 +74690,7 @@ pub unsafe fn RunLoadExtendTest_i32_isize(execution_tier: TestExecutionTier, op:
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -74753,7 +74753,7 @@ pub unsafe fn RunLoadExtendTest_i32_isize(execution_tier: TestExecutionTier, op:
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -74814,7 +74814,7 @@ pub unsafe fn RunLoadExtendTest_i32_isize(execution_tier: TestExecutionTier, op:
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -74862,7 +74862,7 @@ pub unsafe fn RunLoadExtendTest_i16_i32(execution_tier: TestExecutionTier, op: W
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -74925,7 +74925,7 @@ pub unsafe fn RunLoadExtendTest_i16_i32(execution_tier: TestExecutionTier, op: W
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -74984,7 +74984,7 @@ pub unsafe fn RunLoadExtendTest_i16_i32(execution_tier: TestExecutionTier, op: W
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i16(
@@ -75032,7 +75032,7 @@ pub unsafe fn RunLoadExtendTest_i8_i16(execution_tier: TestExecutionTier, op: Wa
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -75095,7 +75095,7 @@ pub unsafe fn RunLoadExtendTest_i8_i16(execution_tier: TestExecutionTier, op: Wa
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -75154,7 +75154,7 @@ pub unsafe fn RunLoadExtendTest_i8_i16(execution_tier: TestExecutionTier, op: Wa
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -75202,7 +75202,7 @@ pub unsafe fn RunLoadExtendTest_u8_u16(execution_tier: TestExecutionTier, op: Wa
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -75265,7 +75265,7 @@ pub unsafe fn RunLoadExtendTest_u8_u16(execution_tier: TestExecutionTier, op: Wa
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -75324,7 +75324,7 @@ pub unsafe fn RunLoadExtendTest_u8_u16(execution_tier: TestExecutionTier, op: Wa
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_u8(
@@ -75372,7 +75372,7 @@ pub unsafe fn RunLoadExtendTest_u32_usize(execution_tier: TestExecutionTier, op:
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -75435,7 +75435,7 @@ pub unsafe fn RunLoadExtendTest_u32_usize(execution_tier: TestExecutionTier, op:
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -75496,7 +75496,7 @@ pub unsafe fn RunLoadExtendTest_u32_usize(execution_tier: TestExecutionTier, op:
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_u32(
@@ -75544,7 +75544,7 @@ pub unsafe fn RunLoadExtendTest_u16_u32(execution_tier: TestExecutionTier, op: W
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -75607,7 +75607,7 @@ pub unsafe fn RunLoadExtendTest_u16_u32(execution_tier: TestExecutionTier, op: W
     }
     // Test for offset.
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -75666,7 +75666,7 @@ pub unsafe fn RunLoadExtendTest_u16_u32(execution_tier: TestExecutionTier, op: W
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_u16(
@@ -76918,7 +76918,7 @@ pub unsafe fn RunLoadZeroTest_i32(execution_tier: TestExecutionTier, op: WasmOpc
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let mut t_2: tuple_i32_ptr_const_WasmGlobal_ptr =
@@ -76967,7 +76967,7 @@ pub unsafe fn RunLoadZeroTest_i32(execution_tier: TestExecutionTier, op: WasmOpc
     }
     {
         // Use memarg to specific offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let mut t_4: tuple_i32_ptr_const_WasmGlobal_ptr =
@@ -77010,7 +77010,7 @@ pub unsafe fn RunLoadZeroTest_i32(execution_tier: TestExecutionTier, op: WasmOpc
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -77062,7 +77062,7 @@ pub unsafe fn RunLoadZeroTest_isize(execution_tier: TestExecutionTier, op: WasmO
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let mut t_2: tuple_isize_ptr_const_WasmGlobal_ptr =
@@ -77112,7 +77112,7 @@ pub unsafe fn RunLoadZeroTest_isize(execution_tier: TestExecutionTier, op: WasmO
     }
     {
         // Use memarg to specific offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         let mut t_4: tuple_isize_ptr_const_WasmGlobal_ptr =
@@ -77156,7 +77156,7 @@ pub unsafe fn RunLoadZeroTest_isize(execution_tier: TestExecutionTier, op: WasmO
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_isize(
@@ -77660,7 +77660,7 @@ pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: Wa
     };
     let check_results = RunLoadLaneTest_i32_Lambda_3796 { global: &raw mut global };
     for lane_index in 0..lanes_s {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunLoadLaneTest_i32_Lambda_3783::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -77672,7 +77672,7 @@ pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: Wa
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunLoadLaneTest_i32_Lambda_3783::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -77684,7 +77684,7 @@ pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: Wa
     {
         // Use memarg to specify offset.
         let lane_index: i32 = 0;
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunLoadLaneTest_i32_Lambda_3783::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -77693,7 +77693,7 @@ pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: Wa
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -77755,7 +77755,7 @@ pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: 
     };
     let check_results = RunLoadLaneTest_isize_Lambda_3796 { global: &raw mut global };
     for lane_index in 0..lanes_s {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunLoadLaneTest_isize_Lambda_3783::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -77767,7 +77767,7 @@ pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: 
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunLoadLaneTest_isize_Lambda_3783::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -77779,7 +77779,7 @@ pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: 
     {
         // Use memarg to specify offset.
         let lane_index: i32 = 0;
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunLoadLaneTest_isize_Lambda_3783::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -77788,7 +77788,7 @@ pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: 
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_isize(
@@ -77850,7 +77850,7 @@ pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: Wa
     };
     let check_results = RunLoadLaneTest_i16_Lambda_3796 { global: &raw mut global };
     for lane_index in 0..lanes_s {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunLoadLaneTest_i16_Lambda_3783::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -77862,7 +77862,7 @@ pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: Wa
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunLoadLaneTest_i16_Lambda_3783::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -77874,7 +77874,7 @@ pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: Wa
     {
         // Use memarg to specify offset.
         let lane_index: i32 = 0;
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunLoadLaneTest_i16_Lambda_3783::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -77883,7 +77883,7 @@ pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: Wa
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i16(
@@ -77945,7 +77945,7 @@ pub unsafe fn RunLoadLaneTest_i8(execution_tier: TestExecutionTier, load_op: Was
     };
     let check_results = RunLoadLaneTest_i8_Lambda_3796 { global: &raw mut global };
     for lane_index in 0..lanes_s {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunLoadLaneTest_i8_Lambda_3783::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -77957,7 +77957,7 @@ pub unsafe fn RunLoadLaneTest_i8(execution_tier: TestExecutionTier, load_op: Was
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunLoadLaneTest_i8_Lambda_3783::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -77969,7 +77969,7 @@ pub unsafe fn RunLoadLaneTest_i8(execution_tier: TestExecutionTier, load_op: Was
     {
         // Use memarg to specify offset.
         let lane_index: i32 = 0;
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunLoadLaneTest_i8_Lambda_3783::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -77978,7 +77978,7 @@ pub unsafe fn RunLoadLaneTest_i8(execution_tier: TestExecutionTier, load_op: Was
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -79178,7 +79178,7 @@ pub unsafe fn RunStoreLaneTest_i32(execution_tier: TestExecutionTier, store_op: 
     let build_fn = RunStoreLaneTest_i32_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i32_Lambda_3891 { _empty: 0 };
     for lane_index in 0..lanes {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunStoreLaneTest_i32_Lambda_3880::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -79190,7 +79190,7 @@ pub unsafe fn RunStoreLaneTest_i32(execution_tier: TestExecutionTier, store_op: 
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunStoreLaneTest_i32_Lambda_3880::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -79201,7 +79201,7 @@ pub unsafe fn RunStoreLaneTest_i32(execution_tier: TestExecutionTier, store_op: 
     }
     {
         // Use memarg for offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunStoreLaneTest_i32_Lambda_3880::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -79210,7 +79210,7 @@ pub unsafe fn RunStoreLaneTest_i32(execution_tier: TestExecutionTier, store_op: 
     }
     // OOB stores
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -79262,7 +79262,7 @@ pub unsafe fn RunStoreLaneTest_isize(execution_tier: TestExecutionTier, store_op
     let build_fn = RunStoreLaneTest_isize_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_isize_Lambda_3891 { _empty: 0 };
     for lane_index in 0..lanes {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunStoreLaneTest_isize_Lambda_3880::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -79274,7 +79274,7 @@ pub unsafe fn RunStoreLaneTest_isize(execution_tier: TestExecutionTier, store_op
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunStoreLaneTest_isize_Lambda_3880::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -79285,7 +79285,7 @@ pub unsafe fn RunStoreLaneTest_isize(execution_tier: TestExecutionTier, store_op
     }
     {
         // Use memarg for offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunStoreLaneTest_isize_Lambda_3880::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -79294,7 +79294,7 @@ pub unsafe fn RunStoreLaneTest_isize(execution_tier: TestExecutionTier, store_op
     }
     // OOB stores
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_isize(
@@ -79346,7 +79346,7 @@ pub unsafe fn RunStoreLaneTest_i16(execution_tier: TestExecutionTier, store_op: 
     let build_fn = RunStoreLaneTest_i16_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i16_Lambda_3891 { _empty: 0 };
     for lane_index in 0..lanes {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunStoreLaneTest_i16_Lambda_3880::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -79358,7 +79358,7 @@ pub unsafe fn RunStoreLaneTest_i16(execution_tier: TestExecutionTier, store_op: 
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunStoreLaneTest_i16_Lambda_3880::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -79369,7 +79369,7 @@ pub unsafe fn RunStoreLaneTest_i16(execution_tier: TestExecutionTier, store_op: 
     }
     {
         // Use memarg for offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunStoreLaneTest_i16_Lambda_3880::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -79378,7 +79378,7 @@ pub unsafe fn RunStoreLaneTest_i16(execution_tier: TestExecutionTier, store_op: 
     }
     // OOB stores
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i16(
@@ -79430,7 +79430,7 @@ pub unsafe fn RunStoreLaneTest_i8(execution_tier: TestExecutionTier, store_op: W
     let build_fn = RunStoreLaneTest_i8_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i8_Lambda_3891 { _empty: 0 };
     for lane_index in 0..lanes {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         RunStoreLaneTest_i8_Lambda_3880::call(&raw const build_fn, r, mem_index, lane_index, 0, 0);
@@ -79442,7 +79442,7 @@ pub unsafe fn RunStoreLaneTest_i8(execution_tier: TestExecutionTier, store_op: W
     let mut alignment: u8 = 0;
     while alignment as i32 <= max_alignment {
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, execution_tier);
             let _r_2 = rt::guard(r);
             RunStoreLaneTest_i8_Lambda_3880::call(&raw const build_fn, r, mem_index, 0, alignment, 0);
@@ -79453,7 +79453,7 @@ pub unsafe fn RunStoreLaneTest_i8(execution_tier: TestExecutionTier, store_op: W
     }
     {
         // Use memarg for offset.
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         RunStoreLaneTest_i8_Lambda_3880::call(&raw const build_fn, r, 0, 0, 0, mem_index as u8);
@@ -79462,7 +79462,7 @@ pub unsafe fn RunStoreLaneTest_i8(execution_tier: TestExecutionTier, store_op: W
     }
     // OOB stores
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -80877,7 +80877,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S32x4AnyTrue_Test {
 }
 
 pub unsafe fn RunWasm_S32x4AnyTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -81106,7 +81106,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S16x8AnyTrue_Test {
 }
 
 pub unsafe fn RunWasm_S16x8AnyTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -81335,7 +81335,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S8x16AnyTrue_Test {
 }
 
 pub unsafe fn RunWasm_S8x16AnyTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -81570,7 +81570,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_V128AnytrueWithNegativeZero_Test {
 }
 
 pub unsafe fn RunWasm_V128AnytrueWithNegativeZero(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -81797,7 +81797,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2AllTrue_Test {
 }
 
 pub unsafe fn RunWasm_I64x2AllTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
 }
@@ -81999,7 +81999,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4AllTrue_Test {
 }
 
 pub unsafe fn RunWasm_I32x4AllTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -82228,7 +82228,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8AllTrue_Test {
 }
 
 pub unsafe fn RunWasm_I16x8AllTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -82457,7 +82457,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16AllTrue_Test {
 }
 
 pub unsafe fn RunWasm_I8x16AllTrue(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -82685,7 +82685,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_BitSelect_Test {
 }
 
 pub unsafe fn RunWasm_BitSelect(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -82736,7 +82736,7 @@ pub unsafe fn RunWasm_BitSelect(execution_tier: TestExecutionTier) {
 }
 
 pub unsafe fn RunSimdConstTest(execution_tier: TestExecutionTier, expected: *const array_u8_16) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g0 =
@@ -82981,7 +82981,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S128Const_Test {
 }
 
 pub unsafe fn RunWasm_S128Const(execution_tier: TestExecutionTier) {
-    rt::large!(expected, array_u8_16);
+    rt::local!(expected, array_u8_16);
     // Test for generic constant
     for i in 0..kSimd128Size {
         *array_u8_16::op_index(expected, i as usize) = i as u8;
@@ -83406,7 +83406,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S128ConstAllOnes_Test {
 }
 
 pub unsafe fn RunWasm_S128ConstAllOnes(execution_tier: TestExecutionTier) {
-    rt::large!(expected, array_u8_16);
+    rt::local!(expected, array_u8_16);
     // Test for generic constant
     for i in 0..kSimd128Size {
         *array_u8_16::op_index(expected, i as usize) = 0xff;
@@ -85218,7 +85218,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x8ExtractLaneU_I8x16Splat_Test {
 
 pub unsafe fn RunWasm_I16x8ExtractLaneU_I8x16Splat(execution_tier: TestExecutionTier) {
     // Test that we are correctly signed/unsigned extending when extracting.
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let simd_val = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -85260,20 +85260,20 @@ pub unsafe fn RunAddExtAddPairwiseTest_i32_i16(
     extAddInput: array_i16_8,
     expectedOutput: array_i32_4,
 ) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let x =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), x, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, SimdForGlobal_i32_4(&raw const addInput));
         *v_1
     });
     let y =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), y, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, SimdForGlobal_i16_8(&raw const extAddInput));
         *v_2
     });
@@ -85351,20 +85351,20 @@ pub unsafe fn RunAddExtAddPairwiseTest_i16_i8(
     extAddInput: array_i8_16,
     expectedOutput: array_i16_8,
 ) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let x =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), x, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, SimdForGlobal_i16_8(&raw const addInput));
         *v_1
     });
     let y =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), y, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, SimdForGlobal_i8_16(&raw const extAddInput));
         *v_2
     });
@@ -85442,20 +85442,20 @@ pub unsafe fn RunAddExtAddPairwiseTest_u32_u16(
     extAddInput: array_u16_8,
     expectedOutput: array_u32_4,
 ) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let x =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), x, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_Simd128(v_1, SimdForGlobal_u32_4(&raw const addInput));
         *v_1
     });
     let y =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), y, {
-        rt::large!(v_2, WasmValue);
+        rt::local!(v_2, WasmValue);
         WasmValue::ctor_Simd128(v_2, SimdForGlobal_u16_8(&raw const extAddInput));
         *v_2
     });
@@ -87011,7 +87011,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_Regress_12237_Test {
 }
 
 pub unsafe fn RunWasm_Regress_12237(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let g =
@@ -87262,7 +87262,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16X8ExtractLaneS_Test {
 }
 
 pub unsafe fn RunWasm_I16X8ExtractLaneS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let int_val = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -87552,7 +87552,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16X8ExtractLaneI_Test {
 }
 
 pub unsafe fn RunWasm_I16X8ExtractLaneI(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let int_val = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -87842,7 +87842,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ExtractLaneS_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ExtractLaneS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let int_val = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -88192,7 +88192,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x16ExtractLaneI_Test {
 }
 
 pub unsafe fn RunWasm_I8x16ExtractLaneI(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let int_val = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
@@ -88342,13 +88342,13 @@ pub unsafe fn RunWasm_I8x16ExtractLaneI(execution_tier: TestExecutionTier) {
 }
 
 pub unsafe fn RunSimd256ConstTest(expected: *const array_u8_16) {
-    let mut scope_wasm_revectorize0 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize0, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize0 = rt::guard(&raw mut scope_wasm_revectorize0);
+    rt::local!(scope_wasm_revectorize0, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize0, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize0 = rt::guard(scope_wasm_revectorize0);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -88359,11 +88359,11 @@ pub unsafe fn RunSimd256ConstTest(expected: *const array_u8_16) {
     let param1: u8 = 0;
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_51));
@@ -88372,7 +88372,7 @@ pub unsafe fn RunSimd256ConstTest(expected: *const array_u8_16) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -88616,13 +88616,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractF128_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize1 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize1, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize1 = rt::guard(&raw mut scope_wasm_revectorize1);
+        rt::local!(scope_wasm_revectorize1, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize1, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize1 = rt::guard(scope_wasm_revectorize1);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_isize_i32_i32_i32);
+        rt::local!(r, WasmRunner_isize_i32_i32_i32);
         WasmRunner_isize_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -88645,11 +88645,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractF128_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_52));
@@ -88658,7 +88658,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractF128_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -94222,13 +94222,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8Abs_Test {
 }
 
 pub unsafe fn RunExtAddPairwiseRevecTest_i16_i32(ext_add_pairwise: WasmOpcode) {
-    let mut scope_wasm_revectorize2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize2 = rt::guard(&raw mut scope_wasm_revectorize2);
+    rt::local!(scope_wasm_revectorize2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // [intput1(128bit)|intput2(128bit)|output(256bit)]
@@ -94243,11 +94243,11 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i16_i32(ext_add_pairwise: WasmOpcode) {
     let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -94256,7 +94256,7 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i16_i32(ext_add_pairwise: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -94341,13 +94341,13 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i16_i32(ext_add_pairwise: WasmOpcode) {
 }
 
 pub unsafe fn RunExtAddPairwiseRevecTest_i8_i16(ext_add_pairwise: WasmOpcode) {
-    let mut scope_wasm_revectorize2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize2 = rt::guard(&raw mut scope_wasm_revectorize2);
+    rt::local!(scope_wasm_revectorize2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // [intput1(128bit)|intput2(128bit)|output(256bit)]
@@ -94362,11 +94362,11 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i8_i16(ext_add_pairwise: WasmOpcode) {
     let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -94375,7 +94375,7 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i8_i16(ext_add_pairwise: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -94460,13 +94460,13 @@ pub unsafe fn RunExtAddPairwiseRevecTest_i8_i16(ext_add_pairwise: WasmOpcode) {
 }
 
 pub unsafe fn RunExtAddPairwiseRevecTest_u8_u16(ext_add_pairwise: WasmOpcode) {
-    let mut scope_wasm_revectorize2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize2 = rt::guard(&raw mut scope_wasm_revectorize2);
+    rt::local!(scope_wasm_revectorize2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // [intput1(128bit)|intput2(128bit)|output(256bit)]
@@ -94481,11 +94481,11 @@ pub unsafe fn RunExtAddPairwiseRevecTest_u8_u16(ext_add_pairwise: WasmOpcode) {
     let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -94494,7 +94494,7 @@ pub unsafe fn RunExtAddPairwiseRevecTest_u8_u16(ext_add_pairwise: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -94579,13 +94579,13 @@ pub unsafe fn RunExtAddPairwiseRevecTest_u8_u16(ext_add_pairwise: WasmOpcode) {
 }
 
 pub unsafe fn RunExtAddPairwiseRevecTest_u16_u32(ext_add_pairwise: WasmOpcode) {
-    let mut scope_wasm_revectorize2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize2 = rt::guard(&raw mut scope_wasm_revectorize2);
+    rt::local!(scope_wasm_revectorize2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // [intput1(128bit)|intput2(128bit)|output(256bit)]
@@ -94600,11 +94600,11 @@ pub unsafe fn RunExtAddPairwiseRevecTest_u16_u32(ext_add_pairwise: WasmOpcode) {
     let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -94613,7 +94613,7 @@ pub unsafe fn RunExtAddPairwiseRevecTest_u16_u32(ext_add_pairwise: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -95632,13 +95632,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256Select_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize3 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize3, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize3 = rt::guard(&raw mut scope_wasm_revectorize3);
+        rt::local!(scope_wasm_revectorize3, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize3, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize3 = rt::guard(scope_wasm_revectorize3);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32_i32_i32);
         WasmRunner_i32_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -95659,11 +95659,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256Select_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -95675,7 +95675,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256Select_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -99446,13 +99446,13 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_55_fn(
     expected_op: Option<unsafe fn(i32, i32) -> isize>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -99481,11 +99481,11 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -99494,7 +99494,7 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -99641,13 +99641,13 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_59_fn(
     expected_op: Option<unsafe fn(i32, i32) -> isize>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -99676,11 +99676,11 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -99689,7 +99689,7 @@ pub unsafe fn RunExtMulRevecTest_i32_isize_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -99836,13 +99836,13 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_55_fn(
     expected_op: Option<unsafe fn(i16, i16) -> i32>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -99871,11 +99871,11 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -99884,7 +99884,7 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -100031,13 +100031,13 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_59_fn(
     expected_op: Option<unsafe fn(i16, i16) -> i32>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -100066,11 +100066,11 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -100079,7 +100079,7 @@ pub unsafe fn RunExtMulRevecTest_i16_i32_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -100226,13 +100226,13 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_55_fn(
     expected_op: Option<unsafe fn(i8, i8) -> i16>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -100261,11 +100261,11 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -100274,7 +100274,7 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -100421,13 +100421,13 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_59_fn(
     expected_op: Option<unsafe fn(i8, i8) -> i16>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -100456,11 +100456,11 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -100469,7 +100469,7 @@ pub unsafe fn RunExtMulRevecTest_i8_i16_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -100616,13 +100616,13 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_55_fn(
     expected_op: Option<unsafe fn(u8, u8) -> u16>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -100651,11 +100651,11 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -100664,7 +100664,7 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -100811,13 +100811,13 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_59_fn(
     expected_op: Option<unsafe fn(u8, u8) -> u16>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -100846,11 +100846,11 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -100859,7 +100859,7 @@ pub unsafe fn RunExtMulRevecTest_u8_u16_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -101006,13 +101006,13 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_55_fn(
     expected_op: Option<unsafe fn(u32, u32) -> usize>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -101041,11 +101041,11 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -101054,7 +101054,7 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -101201,13 +101201,13 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_59_fn(
     expected_op: Option<unsafe fn(u32, u32) -> usize>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -101236,11 +101236,11 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -101249,7 +101249,7 @@ pub unsafe fn RunExtMulRevecTest_u32_usize_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -101396,13 +101396,13 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_55_fn(
     expected_op: Option<unsafe fn(u16, u16) -> u32>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -101431,11 +101431,11 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_55_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -101444,7 +101444,7 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_55_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -101591,13 +101591,13 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_59_fn(
     expected_op: Option<unsafe fn(u16, u16) -> u32>,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+    rt::local!(scope_wasm_revectorize4, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -101626,11 +101626,11 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_59_fn(
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -101639,7 +101639,7 @@ pub unsafe fn RunExtMulRevecTest_u16_u32_59_fn(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102033,13 +102033,13 @@ pub unsafe fn RunExtMulRevecTestSplat_i32_isize_59_fn(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(i32, i32) -> isize>,
 ) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102070,11 +102070,11 @@ pub unsafe fn RunExtMulRevecTestSplat_i32_isize_59_fn(
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102083,7 +102083,7 @@ pub unsafe fn RunExtMulRevecTestSplat_i32_isize_59_fn(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102206,13 +102206,13 @@ pub unsafe fn RunExtMulRevecTestSplat_i16_i32_59_fn(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(i16, i16) -> i32>,
 ) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102243,11 +102243,11 @@ pub unsafe fn RunExtMulRevecTestSplat_i16_i32_59_fn(
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102256,7 +102256,7 @@ pub unsafe fn RunExtMulRevecTestSplat_i16_i32_59_fn(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102376,13 +102376,13 @@ pub unsafe fn RunExtMulRevecTestSplat_i16_i32_59_fn(
 }
 
 pub unsafe fn RunExtMulRevecTestSplat_i8_i16_59_fn(opcode: WasmOpcode, expected_op: Option<unsafe fn(i8, i8) -> i16>) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102413,11 +102413,11 @@ pub unsafe fn RunExtMulRevecTestSplat_i8_i16_59_fn(opcode: WasmOpcode, expected_
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102426,7 +102426,7 @@ pub unsafe fn RunExtMulRevecTestSplat_i8_i16_59_fn(opcode: WasmOpcode, expected_
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102546,13 +102546,13 @@ pub unsafe fn RunExtMulRevecTestSplat_i8_i16_59_fn(opcode: WasmOpcode, expected_
 }
 
 pub unsafe fn RunExtMulRevecTestSplat_u8_u16_59_fn(opcode: WasmOpcode, expected_op: Option<unsafe fn(u8, u8) -> u16>) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102583,11 +102583,11 @@ pub unsafe fn RunExtMulRevecTestSplat_u8_u16_59_fn(opcode: WasmOpcode, expected_
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102596,7 +102596,7 @@ pub unsafe fn RunExtMulRevecTestSplat_u8_u16_59_fn(opcode: WasmOpcode, expected_
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102719,13 +102719,13 @@ pub unsafe fn RunExtMulRevecTestSplat_u32_usize_59_fn(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(u32, u32) -> usize>,
 ) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102756,11 +102756,11 @@ pub unsafe fn RunExtMulRevecTestSplat_u32_usize_59_fn(
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102769,7 +102769,7 @@ pub unsafe fn RunExtMulRevecTestSplat_u32_usize_59_fn(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -102892,13 +102892,13 @@ pub unsafe fn RunExtMulRevecTestSplat_u16_u32_59_fn(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(u16, u16) -> u32>,
 ) {
-    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    rt::local!(scope_wasm_revectorize5, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn perform extmul on two 128 bit vectors a and b, store the result in
@@ -102929,11 +102929,11 @@ pub unsafe fn RunExtMulRevecTestSplat_u16_u32_59_fn(
     let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -102942,7 +102942,7 @@ pub unsafe fn RunExtMulRevecTestSplat_u16_u32_59_fn(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -103224,13 +103224,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtMulContinuousLoadRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize6 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize6, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize6 = rt::guard(&raw mut scope_wasm_revectorize6);
+        rt::local!(scope_wasm_revectorize6, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize6, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize6 = rt::guard(scope_wasm_revectorize6);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let lanes = (kSimd128Size as usize / size_of::<i8>()) as u32;
@@ -103249,11 +103249,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtMulContinuousLoadRevec_Test {
         let v6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_52));
@@ -103262,7 +103262,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtMulContinuousLoadRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Simulates the clusterfuzz case:
             // v1 and v2 are sequentially loaded.
             // v3 and v4 use v1 and v2 sequentially and are stored sequentially,
@@ -105652,13 +105652,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4AddRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize7 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize7, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize7 = rt::guard(&raw mut scope_wasm_revectorize7);
+        rt::local!(scope_wasm_revectorize7, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize7, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize7 = rt::guard(scope_wasm_revectorize7);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -105676,11 +105676,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4AddRevec_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -105692,7 +105692,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4AddRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Add a F32x8 vector by a constant vector and store the result to memory.
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -105903,13 +105903,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtractRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize8 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize8, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize8 = rt::guard(&raw mut scope_wasm_revectorize8);
+        rt::local!(scope_wasm_revectorize8, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize8, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -105925,11 +105925,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtractRevec_Test {
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -105941,7 +105941,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtractRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load a F32x8 vector, calculate the Abs and store the result to memory.
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -106138,13 +106138,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtract2Revec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize9 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize9, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize9 = rt::guard(&raw mut scope_wasm_revectorize9);
+        rt::local!(scope_wasm_revectorize9, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize9, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize9 = rt::guard(scope_wasm_revectorize9);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -106159,11 +106159,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtract2Revec_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -106175,7 +106175,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreExtract2Revec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load two F32x4 vectors, calculate the Abs and store to memory. Sum up the
             // two F32x4 vectors from both temp and memory. Revectorization still
             // succeeds as we can omit the lane 0 extract on x64.
@@ -106376,13 +106376,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractCallParameterRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize10 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize10, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize10 = rt::guard(&raw mut scope_wasm_revectorize10);
+        rt::local!(scope_wasm_revectorize10, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize10, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize10 = rt::guard(scope_wasm_revectorize10);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -106419,11 +106419,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractCallParameterRevec_Test {
             },
         );
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -106435,7 +106435,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractCallParameterRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Add a F32x8 vector by a constant vector and store the result to memory.
             // Call a wasm function using the Simd128 result in temp3 as a parameter.
             // Revectorization still succeeds even we omit the lane 0 extract on x64.
@@ -106613,13 +106613,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtractCallParameterRevec_Test {
 }
 
 pub unsafe fn RunExtractByShuffleRevecTest(shuffle: *const array_i8_16) {
-    let mut scope_wasm_revectorize11 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize11, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize11 = rt::guard(&raw mut scope_wasm_revectorize11);
+    rt::local!(scope_wasm_revectorize11, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize11, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize11 = rt::guard(scope_wasm_revectorize11);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // Build fn to add a i32x8 vector by a constant splat, shuffle the two i32x4
@@ -106646,11 +106646,11 @@ pub unsafe fn RunExtractByShuffleRevecTest(shuffle: *const array_i8_16) {
     let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_55));
@@ -106659,7 +106659,7 @@ pub unsafe fn RunExtractByShuffleRevecTest(shuffle: *const array_i8_16) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -107279,13 +107279,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreOOBRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize12 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize12, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize12 = rt::guard(&raw mut scope_wasm_revectorize12);
+        rt::local!(scope_wasm_revectorize12, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize12, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize12 = rt::guard(scope_wasm_revectorize12);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -107299,11 +107299,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreOOBRevec_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -107315,7 +107315,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_LoadStoreOOBRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load a F32x8 vector, calculate the Abs and store the result to memory.
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -107495,13 +107495,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReversedLoadStoreExtractRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize13 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize13, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize13 = rt::guard(&raw mut scope_wasm_revectorize13);
+        rt::local!(scope_wasm_revectorize13, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize13, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize13 = rt::guard(scope_wasm_revectorize13);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -107517,11 +107517,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReversedLoadStoreExtractRevec_Test {
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -107533,7 +107533,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReversedLoadStoreExtractRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load a F32x8 vector and store the result to memory in the order from the
             // high 128-bit address.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -107725,13 +107725,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReturnUseSimd128Revec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize14 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize14, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize14 = rt::guard(&raw mut scope_wasm_revectorize14);
+        rt::local!(scope_wasm_revectorize14, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize14, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize14 = rt::guard(scope_wasm_revectorize14);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -107752,11 +107752,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReturnUseSimd128Revec_Test {
             WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
         let temp3 = WasmFunctionCompiler::AllocateLocal(t, kWasmS128.to_ValueType());
         let temp4 = WasmFunctionCompiler::AllocateLocal(t, kWasmS128.to_ValueType());
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -107765,7 +107765,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ReturnUseSimd128Revec_Test {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         // Load a F32x8 vector, calculate the Abs and store the result to memory.
         // Return the partial Simd128 result.
         WasmFunctionCompiler::Build_initializer_list_const_u8(
@@ -107964,13 +107964,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_TupleUseSimd128Revec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize15 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize15, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize15 = rt::guard(&raw mut scope_wasm_revectorize15);
+        rt::local!(scope_wasm_revectorize15, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize15, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize15 = rt::guard(scope_wasm_revectorize15);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -108030,11 +108030,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_TupleUseSimd128Revec_Test {
         // Load a F32x8 vector, calculate the Abs and store the result to memory.
         // Call function t. The return values will be projected and used in
         // MakeTupleOp with drop.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -108043,7 +108043,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_TupleUseSimd128Revec_Test {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -108219,13 +108219,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4ShuffleForSplatRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize16 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize16, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize16 = rt::guard(&raw mut scope_wasm_revectorize16);
+        rt::local!(scope_wasm_revectorize16, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize16, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize16 = rt::guard(scope_wasm_revectorize16);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32_i32_i32);
+        rt::local!(r, WasmRunner_f32_i32_i32);
         WasmRunner_f32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -108243,11 +108243,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4ShuffleForSplatRevec_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -108259,7 +108259,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x4ShuffleForSplatRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Add a F32x8 vector to a splat shuffle vector and store the result to
             // memory.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -108549,13 +108549,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ShuffleSplatRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize17 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize17, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize17 = rt::guard(&raw mut scope_wasm_revectorize17);
+        rt::local!(scope_wasm_revectorize17, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize17, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize17 = rt::guard(scope_wasm_revectorize17);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -108573,11 +108573,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ShuffleSplatRevec_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmI32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -108589,7 +108589,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4ShuffleSplatRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Add a F32x8 vector to a splat shuffle vector and store the result to
             // memory.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -108880,13 +108880,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ShuffleForSplatRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize18 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize18, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize18 = rt::guard(&raw mut scope_wasm_revectorize18);
+        rt::local!(scope_wasm_revectorize18, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize18, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32_isize);
+        rt::local!(r, WasmRunner_i32_i32_i32_isize);
         WasmRunner_i32_i32_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -108903,11 +108903,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ShuffleForSplatRevec_Test {
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -108919,7 +108919,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x2ShuffleForSplatRevec_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -109186,9 +109186,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize19 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize19, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize19 = rt::guard(&raw mut scope_wasm_revectorize19);
+        rt::local!(scope_wasm_revectorize19, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize19, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -109200,7 +109200,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test {
         let check_results =
             RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test_TestBody_Lambda_6042 { memory: &raw mut memory };
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test_TestBody_Lambda_6005::call(
@@ -109222,7 +109222,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test {
             );
         }
         {
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test_TestBody_Lambda_6005::call(
@@ -109313,11 +109313,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test_TestBody_Lambda_6005 {
         );
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_60));
@@ -109326,7 +109326,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufd_Test_TestBody_Lambda_6005 {
                 result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -109524,13 +109524,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize20 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize20, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize20 = rt::guard(&raw mut scope_wasm_revectorize20);
+        rt::local!(scope_wasm_revectorize20, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize20, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize20 = rt::guard(scope_wasm_revectorize20);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -109543,11 +109543,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_60));
@@ -109556,7 +109556,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -109754,7 +109754,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
                 },
             );
         }
-        let mut test_case = rt::room!(pair_vector_i32_vector_i32);
+        rt::local!(test_case, pair_vector_i32_vector_i32);
         {
             let mut t_4 = rt::room!([i32; 8]);
             rt::temp!(t_2, vector_i32);
@@ -109770,7 +109770,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
                     __size_: 8,
                 },
             );
-            pair_vector_i32_vector_i32::ctor_cfd2(&raw mut test_case, t_2.live(), {
+            pair_vector_i32_vector_i32::ctor_cfd2(test_case, t_2.live(), {
                 vector_i32::ctor_initializer_list_i32(
                     t_3.p(),
                     initializer_list_i32 {
@@ -109784,24 +109784,24 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleVpshufdExpectFail_Test {
                 t_3.live()
             });
         }
-        let _test_case = rt::guard(&raw mut test_case);
-        let mut input = rt::room!(vector_i32);
-        vector_i32::ctor_vector_i32_ref(&raw mut input, &raw const test_case.first);
-        let _input = rt::guard(&raw mut input);
-        let mut expected_output = rt::room!(vector_i32);
-        vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const test_case.second);
-        let _expected_output = rt::guard(&raw mut expected_output);
+        let _test_case = rt::guard(test_case);
+        rt::local!(input, vector_i32);
+        vector_i32::ctor_vector_i32_ref(input, &raw const (*test_case).first);
+        let _input = rt::guard(input);
+        rt::local!(expected_output, vector_i32);
+        vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*test_case).second);
+        let _expected_output = rt::guard(expected_output);
         for i in 0..8i32 {
             TestingModuleBuilder::WriteMemory_i32(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(i as isize),
-                *vector_i32::op_index(&raw mut input, i as usize),
+                *vector_i32::op_index(input, i as usize),
             );
         }
         CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
         for i in 0..8i32 {
             let _cmp = CmpEQImpl_i32_i32(
-                *vector_i32::op_index(&raw mut expected_output, i as usize),
+                *vector_i32::op_index(expected_output, i as usize),
                 TestingModuleBuilder::ReadMemory_i32(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i.wrapping_add(8) as isize),
@@ -109914,13 +109914,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleShufps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize21 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize21, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize21 = rt::guard(&raw mut scope_wasm_revectorize21);
+        rt::local!(scope_wasm_revectorize21, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize21, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize21 = rt::guard(scope_wasm_revectorize21);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -109933,11 +109933,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleShufps_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_61));
@@ -109946,7 +109946,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleShufps_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -110150,7 +110150,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleShufps_Test {
                 },
             );
         }
-        let mut test_cases = rt::room!(vector_pair_vector_i32_vector_i32);
+        rt::local!(test_cases, vector_pair_vector_i32_vector_i32);
         {
             let mut t_6 = rt::room!([i32; 16]);
             rt::temp!(t_4, vector_i32);
@@ -110182,38 +110182,38 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleShufps_Test {
                 t_5.live()
             });
             vector_pair_vector_i32_vector_i32::ctor(
-                &raw mut test_cases,
+                test_cases,
                 initializer_list_pair_vector_i32_vector_i32 {
                     __begin_: t_2.live() as *const pair_vector_i32_vector_i32,
                     __size_: 1,
                 },
             );
         }
-        let _test_cases = rt::guard(&raw mut test_cases);
-        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(&raw mut test_cases);
-        let end_1 = vector_pair_vector_i32_vector_i32::end(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
+        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(test_cases);
+        let end_1 = vector_pair_vector_i32_vector_i32::end(test_cases);
         while !op_eq___wrap_iter_pair_vector_i32_vector_i32_ptr_ref(begin_1, end_1) {
             {
-                let mut pair = rt::room!(pair_vector_i32_vector_i32);
-                pair_vector_i32_vector_i32::ctor(&raw mut pair, begin_1.op_deref());
-                let _pair = rt::guard(&raw mut pair);
-                let mut input = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut input, &raw const pair.first);
-                let _input = rt::guard(&raw mut input);
-                let mut expected_output = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const pair.second);
-                let _expected_output = rt::guard(&raw mut expected_output);
+                rt::local!(pair, pair_vector_i32_vector_i32);
+                pair_vector_i32_vector_i32::ctor(pair, begin_1.op_deref());
+                let _pair = rt::guard(pair);
+                rt::local!(input, vector_i32);
+                vector_i32::ctor_vector_i32_ref(input, &raw const (*pair).first);
+                let _input = rt::guard(input);
+                rt::local!(expected_output, vector_i32);
+                vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*pair).second);
+                let _expected_output = rt::guard(expected_output);
                 for i in 0..16i32 {
                     TestingModuleBuilder::WriteMemory_i32(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset(i as isize),
-                        *vector_i32::op_index(&raw mut input, i as usize),
+                        *vector_i32::op_index(input, i as usize),
                     );
                 }
                 CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
                 for i in 0..8i32 {
                     let _cmp = CmpEQImpl_i32_i32(
-                        *vector_i32::op_index(&raw mut expected_output, i as usize),
+                        *vector_i32::op_index(expected_output, i as usize),
                         TestingModuleBuilder::ReadMemory_i32(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset(i.wrapping_add(16) as isize),
@@ -110329,13 +110329,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackLow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize22 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize22, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize22 = rt::guard(&raw mut scope_wasm_revectorize22);
+        rt::local!(scope_wasm_revectorize22, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize22, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize22 = rt::guard(scope_wasm_revectorize22);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -110349,11 +110349,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackLow_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_62));
@@ -110362,7 +110362,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackLow_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -110566,7 +110566,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackLow_Test {
                 },
             );
         }
-        let mut test_cases = rt::room!(vector_pair_vector_i32_vector_i32);
+        rt::local!(test_cases, vector_pair_vector_i32_vector_i32);
         {
             let mut t_6 = rt::room!([i32; 16]);
             rt::temp!(t_4, vector_i32);
@@ -110598,38 +110598,38 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackLow_Test {
                 t_5.live()
             });
             vector_pair_vector_i32_vector_i32::ctor(
-                &raw mut test_cases,
+                test_cases,
                 initializer_list_pair_vector_i32_vector_i32 {
                     __begin_: t_2.live() as *const pair_vector_i32_vector_i32,
                     __size_: 1,
                 },
             );
         }
-        let _test_cases = rt::guard(&raw mut test_cases);
-        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(&raw mut test_cases);
-        let end_1 = vector_pair_vector_i32_vector_i32::end(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
+        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(test_cases);
+        let end_1 = vector_pair_vector_i32_vector_i32::end(test_cases);
         while !op_eq___wrap_iter_pair_vector_i32_vector_i32_ptr_ref(begin_1, end_1) {
             {
-                let mut pair = rt::room!(pair_vector_i32_vector_i32);
-                pair_vector_i32_vector_i32::ctor(&raw mut pair, begin_1.op_deref());
-                let _pair = rt::guard(&raw mut pair);
-                let mut input = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut input, &raw const pair.first);
-                let _input = rt::guard(&raw mut input);
-                let mut expected_output = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const pair.second);
-                let _expected_output = rt::guard(&raw mut expected_output);
+                rt::local!(pair, pair_vector_i32_vector_i32);
+                pair_vector_i32_vector_i32::ctor(pair, begin_1.op_deref());
+                let _pair = rt::guard(pair);
+                rt::local!(input, vector_i32);
+                vector_i32::ctor_vector_i32_ref(input, &raw const (*pair).first);
+                let _input = rt::guard(input);
+                rt::local!(expected_output, vector_i32);
+                vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*pair).second);
+                let _expected_output = rt::guard(expected_output);
                 for i in 0..16i32 {
                     TestingModuleBuilder::WriteMemory_i32(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset(i as isize),
-                        *vector_i32::op_index(&raw mut input, i as usize),
+                        *vector_i32::op_index(input, i as usize),
                     );
                 }
                 CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
                 for i in 0..8i32 {
                     let _cmp = CmpEQImpl_i32_i32(
-                        *vector_i32::op_index(&raw mut expected_output, i as usize),
+                        *vector_i32::op_index(expected_output, i as usize),
                         TestingModuleBuilder::ReadMemory_i32(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset(i.wrapping_add(16) as isize),
@@ -110746,13 +110746,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackHigh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize23 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize23, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize23 = rt::guard(&raw mut scope_wasm_revectorize23);
+        rt::local!(scope_wasm_revectorize23, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize23, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize23 = rt::guard(scope_wasm_revectorize23);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -110766,11 +110766,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackHigh_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_62));
@@ -110779,7 +110779,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackHigh_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -110983,7 +110983,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackHigh_Test {
                 },
             );
         }
-        let mut test_cases = rt::room!(vector_pair_vector_i32_vector_i32);
+        rt::local!(test_cases, vector_pair_vector_i32_vector_i32);
         {
             let mut t_6 = rt::room!([i32; 16]);
             rt::temp!(t_4, vector_i32);
@@ -111015,38 +111015,38 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32ShuffleS32x8UnpackHigh_Test {
                 t_5.live()
             });
             vector_pair_vector_i32_vector_i32::ctor(
-                &raw mut test_cases,
+                test_cases,
                 initializer_list_pair_vector_i32_vector_i32 {
                     __begin_: t_2.live() as *const pair_vector_i32_vector_i32,
                     __size_: 1,
                 },
             );
         }
-        let _test_cases = rt::guard(&raw mut test_cases);
-        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(&raw mut test_cases);
-        let end_1 = vector_pair_vector_i32_vector_i32::end(&raw mut test_cases);
+        let _test_cases = rt::guard(test_cases);
+        let mut begin_1 = vector_pair_vector_i32_vector_i32::begin(test_cases);
+        let end_1 = vector_pair_vector_i32_vector_i32::end(test_cases);
         while !op_eq___wrap_iter_pair_vector_i32_vector_i32_ptr_ref(begin_1, end_1) {
             {
-                let mut pair = rt::room!(pair_vector_i32_vector_i32);
-                pair_vector_i32_vector_i32::ctor(&raw mut pair, begin_1.op_deref());
-                let _pair = rt::guard(&raw mut pair);
-                let mut input = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut input, &raw const pair.first);
-                let _input = rt::guard(&raw mut input);
-                let mut expected_output = rt::room!(vector_i32);
-                vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const pair.second);
-                let _expected_output = rt::guard(&raw mut expected_output);
+                rt::local!(pair, pair_vector_i32_vector_i32);
+                pair_vector_i32_vector_i32::ctor(pair, begin_1.op_deref());
+                let _pair = rt::guard(pair);
+                rt::local!(input, vector_i32);
+                vector_i32::ctor_vector_i32_ref(input, &raw const (*pair).first);
+                let _input = rt::guard(input);
+                rt::local!(expected_output, vector_i32);
+                vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*pair).second);
+                let _expected_output = rt::guard(expected_output);
                 for i in 0..16i32 {
                     TestingModuleBuilder::WriteMemory_i32(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset(i as isize),
-                        *vector_i32::op_index(&raw mut input, i as usize),
+                        *vector_i32::op_index(input, i as usize),
                     );
                 }
                 CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
                 for i in 0..8i32 {
                     let _cmp = CmpEQImpl_i32_i32(
-                        *vector_i32::op_index(&raw mut expected_output, i as usize),
+                        *vector_i32::op_index(expected_output, i as usize),
                         TestingModuleBuilder::ReadMemory_i32(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset(i.wrapping_add(16) as isize),
@@ -111162,13 +111162,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize24 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize24, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize24 = rt::guard(&raw mut scope_wasm_revectorize24);
+        rt::local!(scope_wasm_revectorize24, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize24, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize24 = rt::guard(scope_wasm_revectorize24);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -111181,11 +111181,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
         {
             let verify_s256load8x8u =
                 RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test_TestBody_Lambda { _empty: 0 };
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::__Cr_ctor_Lambda_void_Lambda_647_cdf6c(t_1.p(), verify_s256load8x8u);
@@ -111194,7 +111194,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -111405,7 +111405,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
                 },
             );
         }
-        let mut test_case = rt::room!(pair_vector_i8_vector_i32);
+        rt::local!(test_case, pair_vector_i8_vector_i32);
         {
             let mut t_4 = rt::room!([i8; 8]);
             rt::temp!(t_2, vector_i8);
@@ -111421,7 +111421,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
                     __size_: 8,
                 },
             );
-            pair_vector_i8_vector_i32::ctor_a8f1(&raw mut test_case, t_2.live(), {
+            pair_vector_i8_vector_i32::ctor_a8f1(test_case, t_2.live(), {
                 vector_i32::ctor_initializer_list_i32(
                     t_3.p(),
                     initializer_list_i32 {
@@ -111435,25 +111435,25 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8U_Test {
                 t_3.live()
             });
         }
-        let _test_case = rt::guard(&raw mut test_case);
-        let mut input = rt::room!(vector_i8);
-        vector_i8::ctor(&raw mut input, &raw const test_case.first);
-        let _input = rt::guard(&raw mut input);
-        let mut expected_output = rt::room!(vector_i32);
-        vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const test_case.second);
-        let _expected_output = rt::guard(&raw mut expected_output);
+        let _test_case = rt::guard(test_case);
+        rt::local!(input, vector_i8);
+        vector_i8::ctor(input, &raw const (*test_case).first);
+        let _input = rt::guard(input);
+        rt::local!(expected_output, vector_i32);
+        vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*test_case).second);
+        let _expected_output = rt::guard(expected_output);
         for i in 0..8i32 {
             TestingModuleBuilder::WriteMemory_i8(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(i as isize),
-                *vector_i8::op_index(&raw mut input, i as usize),
+                *vector_i8::op_index(input, i as usize),
             );
         }
         CommonWasmRunner_i8::Call(r as *mut CommonWasmRunner_i8);
         let memory_int32_t = memory as *mut i32;
         for i in 0..8i32 {
             let _cmp = CmpEQImpl_i32_i32(
-                *vector_i32::op_index(&raw mut expected_output, i as usize),
+                *vector_i32::op_index(expected_output, i as usize),
                 TestingModuleBuilder::ReadMemory_i32(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory_int32_t.offset(i.wrapping_add(2) as isize),
@@ -111595,13 +111595,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize25 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize25, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize25 = rt::guard(&raw mut scope_wasm_revectorize25);
+        rt::local!(scope_wasm_revectorize25, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize25, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize25 = rt::guard(scope_wasm_revectorize25);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -111611,11 +111611,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail1_Test {
         );
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -111627,7 +111627,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail1_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -111946,13 +111946,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize26 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize26, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize26 = rt::guard(&raw mut scope_wasm_revectorize26);
+        rt::local!(scope_wasm_revectorize26, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize26, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize26 = rt::guard(scope_wasm_revectorize26);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -111964,11 +111964,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail2_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut all_zero = array_u8_16 { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -111980,7 +111980,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail2_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -112367,13 +112367,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize27 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize27, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize27 = rt::guard(&raw mut scope_wasm_revectorize27);
+        rt::local!(scope_wasm_revectorize27, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize27, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize27 = rt::guard(scope_wasm_revectorize27);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -112384,11 +112384,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail3_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut all_zero = array_u8_16 { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -112400,7 +112400,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail3_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -112783,13 +112783,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail4_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize28 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize28, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize28 = rt::guard(&raw mut scope_wasm_revectorize28);
+        rt::local!(scope_wasm_revectorize28, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize28, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize28 = rt::guard(scope_wasm_revectorize28);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -112800,11 +112800,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail4_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut all_zero = array_u8_16 { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -112816,7 +112816,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail4_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -113193,9 +113193,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize29 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize29, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize29 = rt::guard(&raw mut scope_wasm_revectorize29);
+        rt::local!(scope_wasm_revectorize29, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize29, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize29 = rt::guard(scope_wasm_revectorize29);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -113212,7 +113212,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test {
             };
         {
             // shuffle[i] < 16, is_swizzle.
-            rt::large!(r, WasmRunner_i8);
+            rt::local!(r, WasmRunner_i8);
             WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestBody_Lambda_6537::call(
@@ -113236,7 +113236,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test {
             );
         }
         {
-            rt::large!(r, WasmRunner_i8);
+            rt::local!(r, WasmRunner_i8);
             WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestBody_Lambda_6537::call(
@@ -113260,7 +113260,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test {
             );
         }
         {
-            rt::large!(r, WasmRunner_i8);
+            rt::local!(r, WasmRunner_i8);
             WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
             let _r_3 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestBody_Lambda_6537::call(
@@ -113285,7 +113285,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test {
         }
         {
             // b != S128Zero.
-            rt::large!(r, WasmRunner_i8);
+            rt::local!(r, WasmRunner_i8);
             WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
             let _r_4 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestBody_Lambda_6537::call(
@@ -113384,11 +113384,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestB
             address_type::kI32,
         );
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -113397,7 +113397,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UExpectFail5_Test_TestB
                 expected_result::kFail,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -113684,13 +113684,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize30 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize30, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize30 = rt::guard(&raw mut scope_wasm_revectorize30);
+        rt::local!(scope_wasm_revectorize30, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize30, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize30 = rt::guard(scope_wasm_revectorize30);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i8);
+        rt::local!(r, WasmRunner_i8);
         WasmRunner_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -113704,11 +113704,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
             // Revectorization is expected to succeed despite the intervening store
             // between load and shuffles, since the vector load-transform is emitted
             // at the load's own position and can't observe the later store.
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -113720,7 +113720,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -113975,7 +113975,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
             );
         }
         // Initialize memory with test values matching Load8x8U test case
-        let mut test_case = rt::room!(pair_vector_i8_vector_i32);
+        rt::local!(test_case, pair_vector_i8_vector_i32);
         {
             let mut t_4 = rt::room!([i8; 8]);
             rt::temp!(t_2, vector_i8);
@@ -113991,7 +113991,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
                     __size_: 8,
                 },
             );
-            pair_vector_i8_vector_i32::ctor_a8f1(&raw mut test_case, t_2.live(), {
+            pair_vector_i8_vector_i32::ctor_a8f1(test_case, t_2.live(), {
                 vector_i32::ctor_initializer_list_i32(
                     t_3.p(),
                     initializer_list_i32 {
@@ -114005,18 +114005,18 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
                 t_3.live()
             });
         }
-        let _test_case = rt::guard(&raw mut test_case);
-        let mut input = rt::room!(vector_i8);
-        vector_i8::ctor(&raw mut input, &raw const test_case.first);
-        let _input = rt::guard(&raw mut input);
-        let mut expected_output = rt::room!(vector_i32);
-        vector_i32::ctor_vector_i32_ref(&raw mut expected_output, &raw const test_case.second);
-        let _expected_output = rt::guard(&raw mut expected_output);
+        let _test_case = rt::guard(test_case);
+        rt::local!(input, vector_i8);
+        vector_i8::ctor(input, &raw const (*test_case).first);
+        let _input = rt::guard(input);
+        rt::local!(expected_output, vector_i32);
+        vector_i32::ctor_vector_i32_ref(expected_output, &raw const (*test_case).second);
+        let _expected_output = rt::guard(expected_output);
         for i in 0..8i32 {
             TestingModuleBuilder::WriteMemory_i8(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(i as isize),
-                *vector_i8::op_index(&raw mut input, i as usize),
+                *vector_i8::op_index(input, i as usize),
             );
         }
         CommonWasmRunner_i8::Call(r as *mut CommonWasmRunner_i8);
@@ -114030,7 +114030,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8USideEffectCheck_Test {
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory_int32_t.offset(i.wrapping_add(2) as isize),
             );
-            let _cmp = CmpEQImpl_i32_i32(*vector_i32::op_index(&raw mut expected_output, i as usize), result);
+            let _cmp = CmpEQImpl_i32_i32(*vector_i32::op_index(expected_output, i as usize), result);
             rt::check!(_cmp, V8_Fatal, c"expected_output[i] == result");
         }
     }
@@ -114144,13 +114144,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UDifferentBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize31 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize31, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize31 = rt::guard(&raw mut scope_wasm_revectorize31);
+        rt::local!(scope_wasm_revectorize31, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize31, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize31 = rt::guard(scope_wasm_revectorize31);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -114162,11 +114162,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UDifferentBlock_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut all_zero = array_u8_16 { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -114175,7 +114175,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load8x8UDifferentBlock_Test {
                 expected_result::kFail,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -114510,13 +114510,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load32SplatDifferentBlock_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize32 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize32, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize32 = rt::guard(&raw mut scope_wasm_revectorize32);
+        rt::local!(scope_wasm_revectorize32, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize32, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize32 = rt::guard(scope_wasm_revectorize32);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -114527,11 +114527,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load32SplatDifferentBlock_Test
         // Splat pattern: shuffle selecting lane 2 (bytes 8-11) repeated
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -114540,7 +114540,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ShuffleToS256Load32SplatDifferentBlock_Test
                 expected_result::kFail,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(r as *mut WasmRunnerBase, initializer_list_const_u8 { __begin_: &[
             kExprI32Const as u8,
             (0i32 & ((1 << 7) - 1)) as u8,
@@ -114672,23 +114672,23 @@ pub unsafe fn RunLoadSplatRevecTest_i32_0(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i32>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
     let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -114697,7 +114697,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -114811,14 +114811,14 @@ pub unsafe fn RunLoadSplatRevecTest_i32_0(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -114827,7 +114827,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -114945,23 +114945,23 @@ pub unsafe fn RunLoadSplatRevecTest_i32_1(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i32>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
     let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -114970,7 +114970,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -115104,14 +115104,14 @@ pub unsafe fn RunLoadSplatRevecTest_i32_1(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115120,7 +115120,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -115258,23 +115258,23 @@ pub unsafe fn RunLoadSplatRevecTest_isize_0(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<isize>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
     let mut memory: *mut isize = std::ptr::null_mut::<isize>();
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115283,7 +115283,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_isize(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<isize>()) as u32,
@@ -115399,14 +115399,14 @@ pub unsafe fn RunLoadSplatRevecTest_isize_0(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115415,7 +115415,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_isize(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<isize>()) as u32,
@@ -115533,23 +115533,23 @@ pub unsafe fn RunLoadSplatRevecTest_isize_1(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<isize>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
     let mut memory: *mut isize = std::ptr::null_mut::<isize>();
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115558,7 +115558,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_isize(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<isize>()) as u32,
@@ -115694,14 +115694,14 @@ pub unsafe fn RunLoadSplatRevecTest_isize_1(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115710,7 +115710,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_isize(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<isize>()) as u32,
@@ -115848,23 +115848,23 @@ pub unsafe fn RunLoadSplatRevecTest_i16_0(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i16>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
     let mut memory: *mut i16 = std::ptr::null_mut::<i16>();
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -115873,7 +115873,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -115987,14 +115987,14 @@ pub unsafe fn RunLoadSplatRevecTest_i16_0(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116003,7 +116003,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -116121,23 +116121,23 @@ pub unsafe fn RunLoadSplatRevecTest_i16_1(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i16>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
     let mut memory: *mut i16 = std::ptr::null_mut::<i16>();
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116146,7 +116146,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -116280,14 +116280,14 @@ pub unsafe fn RunLoadSplatRevecTest_i16_1(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116296,7 +116296,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -116434,23 +116434,23 @@ pub unsafe fn RunLoadSplatRevecTest_i8_0(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i8>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
     let mut memory: *mut i8 = std::ptr::null_mut::<i8>();
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116459,7 +116459,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -116573,14 +116573,14 @@ pub unsafe fn RunLoadSplatRevecTest_i8_0(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116589,7 +116589,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_0(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -116707,23 +116707,23 @@ pub unsafe fn RunLoadSplatRevecTest_i8_1(
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize33 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize33 = rt::guard(&raw mut scope_wasm_revectorize33);
+    rt::local!(scope_wasm_revectorize33, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize33, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize33 = rt::guard(scope_wasm_revectorize33);
     let lanes = (16 / size_of::<i8>()) as i32;
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
     let mut memory: *mut i8 = std::ptr::null_mut::<i8>();
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116732,7 +116732,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -116866,14 +116866,14 @@ pub unsafe fn RunLoadSplatRevecTest_i8_1(
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -116882,7 +116882,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_1(
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         memory = TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -117876,21 +117876,21 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256ReorderedLoad32Splat_Test {
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        let mut scope_wasm_revectorize34 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize34, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize34 = rt::guard(&raw mut scope_wasm_revectorize34);
+        rt::local!(scope_wasm_revectorize34, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize34, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize34 = rt::guard(scope_wasm_revectorize34);
         let mem_index: i32 = 64;
         let offset: u8 = 16;
         let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
         {
-            rt::large!(r, WasmRunner_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32);
             WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -117902,7 +117902,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256ReorderedLoad32Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             memory = TestingModuleBuilder::AddMemoryElems_i32(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 (kWasmPageSize / 4) as u32,
@@ -118022,14 +118022,14 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256ReorderedLoad32Splat_Test {
         }
         // Test for OOB.
         {
-            rt::large!(r, WasmRunner_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32);
             WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+                rt::temp!(t_2, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -118041,7 +118041,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256ReorderedLoad32Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+            let _ts_scope_2 = rt::guard(ts_scope);
             memory = TestingModuleBuilder::AddMemoryElems_i32(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 (kWasmPageSize / 4) as u32,
@@ -118216,23 +118216,23 @@ pub unsafe fn RunLoadExtendRevecTest_i32_isize_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<i32>()) as i32;
     let lanes_t = (16 / size_of::<isize>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118241,7 +118241,7 @@ pub unsafe fn RunLoadExtendRevecTest_i32_isize_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -118332,14 +118332,14 @@ pub unsafe fn RunLoadExtendRevecTest_i32_isize_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118348,7 +118348,7 @@ pub unsafe fn RunLoadExtendRevecTest_i32_isize_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i32>()) as u32,
@@ -118426,23 +118426,23 @@ pub unsafe fn RunLoadExtendRevecTest_i16_i32_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<i16>()) as i32;
     let lanes_t = (16 / size_of::<i32>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118451,7 +118451,7 @@ pub unsafe fn RunLoadExtendRevecTest_i16_i32_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -118540,14 +118540,14 @@ pub unsafe fn RunLoadExtendRevecTest_i16_i32_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118556,7 +118556,7 @@ pub unsafe fn RunLoadExtendRevecTest_i16_i32_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_i16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i16>()) as u32,
@@ -118634,23 +118634,23 @@ pub unsafe fn RunLoadExtendRevecTest_i8_i16_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<i8>()) as i32;
     let lanes_t = (16 / size_of::<i16>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118659,7 +118659,7 @@ pub unsafe fn RunLoadExtendRevecTest_i8_i16_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -118748,14 +118748,14 @@ pub unsafe fn RunLoadExtendRevecTest_i8_i16_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118764,7 +118764,7 @@ pub unsafe fn RunLoadExtendRevecTest_i8_i16_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_i8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<i8>()) as u32,
@@ -118842,23 +118842,23 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<u8>()) as i32;
     let lanes_t = (16 / size_of::<u16>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118867,7 +118867,7 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u8>()) as u32,
@@ -118956,14 +118956,14 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -118972,7 +118972,7 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_u8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u8>()) as u32,
@@ -119050,23 +119050,23 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_1(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<u8>()) as i32;
     let lanes_t = (16 / size_of::<u16>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119075,7 +119075,7 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_1(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u8>()) as u32,
@@ -119164,14 +119164,14 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_1(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119180,7 +119180,7 @@ pub unsafe fn RunLoadExtendRevecTest_u8_u16_1(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_u8(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u8>()) as u32,
@@ -119258,23 +119258,23 @@ pub unsafe fn RunLoadExtendRevecTest_u32_usize_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<u32>()) as i32;
     let lanes_t = (16 / size_of::<usize>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119283,7 +119283,7 @@ pub unsafe fn RunLoadExtendRevecTest_u32_usize_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_u32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u32>()) as u32,
@@ -119374,14 +119374,14 @@ pub unsafe fn RunLoadExtendRevecTest_u32_usize_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119390,7 +119390,7 @@ pub unsafe fn RunLoadExtendRevecTest_u32_usize_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_u32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u32>()) as u32,
@@ -119468,23 +119468,23 @@ pub unsafe fn RunLoadExtendRevecTest_u16_u32_0(op: WasmOpcode) {
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    let mut scope_wasm_revectorize35 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize35 = rt::guard(&raw mut scope_wasm_revectorize35);
+    rt::local!(scope_wasm_revectorize35, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize35, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize35 = rt::guard(scope_wasm_revectorize35);
     let lanes_s = (16 / size_of::<u16>()) as i32;
     let lanes_t = (16 / size_of::<u32>()) as i32;
     let offset_s: u8 = 8;
     let offset: u8 = 16;
     let mem_index: i32 = 0;
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119493,7 +119493,7 @@ pub unsafe fn RunLoadExtendRevecTest_u16_u32_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let memory = TestingModuleBuilder::AddMemoryElems_u16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u16>()) as u32,
@@ -119582,14 +119582,14 @@ pub unsafe fn RunLoadExtendRevecTest_u16_u32_0(op: WasmOpcode) {
     }
     // Test for OOB.
     {
-        rt::large!(r, WasmRunner_i32_u32);
+        rt::local!(r, WasmRunner_i32_u32);
         WasmRunner_i32_u32::ctor(r, test_execution_tier::kTurbofan);
         let _r_2 = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+            rt::temp!(t_2, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_2.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -119598,7 +119598,7 @@ pub unsafe fn RunLoadExtendRevecTest_u16_u32_0(op: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+        let _ts_scope_2 = rt::guard(ts_scope);
         TestingModuleBuilder::AddMemoryElems_u16(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             (kWasmPageSize / size_of::<u16>()) as u32,
@@ -120396,13 +120396,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize36 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize36, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize36 = rt::guard(&raw mut scope_wasm_revectorize36);
+        rt::local!(scope_wasm_revectorize36, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize36, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize36 = rt::guard(scope_wasm_revectorize36);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i8);
+        rt::local!(r, WasmRunner_i32_i8);
         WasmRunner_i32_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -120412,11 +120412,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32Splat_Test {
         );
         let param1: i8 = 0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -120428,7 +120428,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I8x32Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -120577,13 +120577,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x16Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize37 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize37, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize37 = rt::guard(&raw mut scope_wasm_revectorize37);
+        rt::local!(scope_wasm_revectorize37, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize37, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize37 = rt::guard(scope_wasm_revectorize37);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i16);
+        rt::local!(r, WasmRunner_i32_i16);
         WasmRunner_i32_i16::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -120593,11 +120593,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x16Splat_Test {
         );
         let param1: i16 = 0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -120609,7 +120609,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I16x16Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -120758,13 +120758,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize38 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize38, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize38 = rt::guard(&raw mut scope_wasm_revectorize38);
+        rt::local!(scope_wasm_revectorize38, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize38, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize38 = rt::guard(scope_wasm_revectorize38);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -120774,11 +120774,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8Splat_Test {
         );
         let param1: i32 = 0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -120790,7 +120790,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -120939,13 +120939,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8SplatConst_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize39 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize39, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize39 = rt::guard(&raw mut scope_wasm_revectorize39);
+        rt::local!(scope_wasm_revectorize39, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize39, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize39 = rt::guard(scope_wasm_revectorize39);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -120955,11 +120955,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8SplatConst_Test {
         );
         let x: i32 = 5;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -120971,7 +120971,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x8SplatConst_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -121127,13 +121127,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_Simd256AsSimd128_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize40 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize40, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize40 = rt::guard(&raw mut scope_wasm_revectorize40);
+        rt::local!(scope_wasm_revectorize40, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize40, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize40 = rt::guard(scope_wasm_revectorize40);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -121147,11 +121147,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_Simd256AsSimd128_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -121163,7 +121163,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_Simd256AsSimd128_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -121450,13 +121450,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x4Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize41 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize41, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize41 = rt::guard(&raw mut scope_wasm_revectorize41);
+        rt::local!(scope_wasm_revectorize41, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize41, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize41 = rt::guard(scope_wasm_revectorize41);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_isize);
+        rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -121466,11 +121466,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x4Splat_Test {
         );
         let param1: isize = 0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -121482,7 +121482,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I64x4Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -121631,16 +121631,16 @@ impl RunWasmSimdTest_RunWasmTurbofan_F16x16Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize42 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize42, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize42 = rt::guard(&raw mut scope_wasm_revectorize42);
-        let mut scope_wasm_fp1643 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_fp1643, &raw mut (*v8_flags.p()).wasm_fp16, true);
-        let ___scope_wasm_fp1643 = rt::guard(&raw mut scope_wasm_fp1643);
+        rt::local!(scope_wasm_revectorize42, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize42, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize42 = rt::guard(scope_wasm_revectorize42);
+        rt::local!(scope_wasm_fp1643, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_fp1643, &raw mut (*v8_flags.p()).wasm_fp16, true);
+        let ___scope_wasm_fp1643 = rt::guard(scope_wasm_fp1643);
         if !CpuFeatures::IsSupported(AVX2) || !CpuFeatures::IsSupported(F16C) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_f32);
+        rt::local!(r, WasmRunner_i32_f32);
         WasmRunner_i32_f32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -121650,11 +121650,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_F16x16Splat_Test {
         );
         let param1: f32 = 0.0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -121666,7 +121666,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F16x16Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -121827,13 +121827,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x8Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize44 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize44, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize44 = rt::guard(&raw mut scope_wasm_revectorize44);
+        rt::local!(scope_wasm_revectorize44, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize44, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize44 = rt::guard(scope_wasm_revectorize44);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_f32);
+        rt::local!(r, WasmRunner_i32_f32);
         WasmRunner_i32_f32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -121843,11 +121843,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x8Splat_Test {
         );
         let param1: f32 = 0.0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -121859,7 +121859,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F32x8Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -122019,13 +122019,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x4Splat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize45 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize45, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize45 = rt::guard(&raw mut scope_wasm_revectorize45);
+        rt::local!(scope_wasm_revectorize45, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize45, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize45 = rt::guard(scope_wasm_revectorize45);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_f64);
+        rt::local!(r, WasmRunner_i32_f64);
         WasmRunner_i32_f64::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f64(
@@ -122035,11 +122035,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x4Splat_Test {
         );
         let param1: f64 = 0.0;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -122051,7 +122051,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_F64x4Splat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -122210,13 +122210,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_Phi_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize46 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize46, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize46 = rt::guard(&raw mut scope_wasm_revectorize46);
+        rt::local!(scope_wasm_revectorize46, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize46, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize46 = rt::guard(scope_wasm_revectorize46);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let iteration: i32 = 8;
@@ -122245,11 +122245,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_Phi_Test {
         let sum2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -122261,7 +122261,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_Phi_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -122500,13 +122500,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIdenticalLoad_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize47 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize47, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize47 = rt::guard(&raw mut scope_wasm_revectorize47);
+        rt::local!(scope_wasm_revectorize47, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize47, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize47 = rt::guard(scope_wasm_revectorize47);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -122518,11 +122518,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIdenticalLoad_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -122531,7 +122531,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIdenticalLoad_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load from [0:15], the two loads are indentical.
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -122704,13 +122704,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackedNodesNoExtract_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize48 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize48, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize48 = rt::guard(&raw mut scope_wasm_revectorize48);
+        rt::local!(scope_wasm_revectorize48, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize48, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize48 = rt::guard(scope_wasm_revectorize48);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -122721,11 +122721,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackedNodesNoExtract_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -122734,7 +122734,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackedNodesNoExtract_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load from [0:15] and [4:19] which are inconsecutive and will be
             // force-packed. Use first load in temp1 in another store that is not
             // revectorized. Revectorization succeeds without getting extract node.
@@ -122928,13 +122928,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadsAtSameAddr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize49 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize49, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize49 = rt::guard(&raw mut scope_wasm_revectorize49);
+        rt::local!(scope_wasm_revectorize49, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize49, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize49 = rt::guard(scope_wasm_revectorize49);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -122945,11 +122945,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadsAtSameAddr_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -122958,7 +122958,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadsAtSameAddr_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load from [0:15], the two loads are identical.
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -123132,13 +123132,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInContinuousLoad_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize50 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize50, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize50 = rt::guard(&raw mut scope_wasm_revectorize50);
+        rt::local!(scope_wasm_revectorize50, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize50, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize50 = rt::guard(scope_wasm_revectorize50);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -123149,11 +123149,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInContinuousLoad_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -123162,7 +123162,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInContinuousLoad_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load from [0:15] and [48:63] which are incontinuous, calculate the data
             // by Not and Abs and stores the results to [16:31] and [32:47] which are
             // continuous. By force-packing the incontinuous loads, we still revectorize
@@ -123347,13 +123347,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIncontinuousLoadsReversed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize51 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize51, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize51 = rt::guard(&raw mut scope_wasm_revectorize51);
+        rt::local!(scope_wasm_revectorize51, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize51, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize51 = rt::guard(scope_wasm_revectorize51);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -123364,11 +123364,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIncontinuousLoadsReversed_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -123377,7 +123377,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIncontinuousLoadsReversed_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Loads from [48:63] and [0:15] which are incontinuous, calculate the data
             // by Not and Abs and stores the results in reversed order to [16:31] and
             // [32:47] which are continuous. By force-packing the incontinuous loads, we
@@ -123560,13 +123560,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecReduce_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize52 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize52, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize52 = rt::guard(&raw mut scope_wasm_revectorize52);
+        rt::local!(scope_wasm_revectorize52, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize52, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize52 = rt::guard(scope_wasm_revectorize52);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_isize_i32);
+        rt::local!(r, WasmRunner_isize_i32);
         WasmRunner_isize_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let count: u32 = 8;
@@ -123586,11 +123586,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecReduce_Test {
         let sum = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -123602,7 +123602,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecReduce_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -123788,13 +123788,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadSplat_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize53 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize53, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize53 = rt::guard(&raw mut scope_wasm_revectorize53);
+        rt::local!(scope_wasm_revectorize53, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize53, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize53 = rt::guard(scope_wasm_revectorize53);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -123805,11 +123805,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadSplat_Test {
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -123818,7 +123818,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadSplat_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -124004,16 +124004,16 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize54 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize54, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize54 = rt::guard(&raw mut scope_wasm_revectorize54);
+        rt::local!(scope_wasm_revectorize54, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize54, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize54 = rt::guard(scope_wasm_revectorize54);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
         // Use load32x2_s for the force packing test.
         {
             // Test ForcePackType::kSplat
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -124024,11 +124024,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
             let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             {
-                let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+                rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                    rt::temp!(t_1, __Cr_function_fn_23b6b);
                     TSSimd256VerifyScope::ctor(
-                        &raw mut ts_scope,
+                        ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
                             __Cr_function_fn_23b6b::ctor_fn_void(
@@ -124040,7 +124040,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
                         expected_result::kPass,
                     );
                 }
-                let _ts_scope = rt::guard(&raw mut ts_scope);
+                let _ts_scope = rt::guard(ts_scope);
                 WasmRunnerBase::Build_initializer_list_const_u8(
                     r as *mut WasmRunnerBase,
                     initializer_list_const_u8 {
@@ -124143,7 +124143,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
         }
         {
             // Test ForcePackType::kGeneral
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -124155,11 +124155,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
             let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             {
                 // incontinuous load32x2_s
-                let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+                rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+                    rt::temp!(t_2, __Cr_function_fn_23b6b);
                     TSSimd256VerifyScope::ctor(
-                        &raw mut ts_scope,
+                        ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
                             __Cr_function_fn_23b6b::ctor_fn_void(
@@ -124171,7 +124171,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadExtend_Test {
                         expected_result::kPass,
                     );
                 }
-                let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+                let _ts_scope_2 = rt::guard(ts_scope);
                 WasmRunnerBase::Build_initializer_list_const_u8(
                     r as *mut WasmRunnerBase,
                     initializer_list_const_u8 {
@@ -124393,15 +124393,15 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadLane_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize55 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize55, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize55 = rt::guard(&raw mut scope_wasm_revectorize55);
+        rt::local!(scope_wasm_revectorize55, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize55, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize55 = rt::guard(scope_wasm_revectorize55);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
         // Use Load32Lane for the force packing test.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -124415,11 +124415,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadLane_Test {
             let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             {
-                let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+                rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                    rt::temp!(t_1, __Cr_function_fn_23b6b);
                     TSSimd256VerifyScope::ctor(
-                        &raw mut ts_scope,
+                        ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
                             __Cr_function_fn_23b6b::ctor_fn_void(
@@ -124431,7 +124431,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadLane_Test {
                         expected_result::kPass,
                     );
                 }
-                let _ts_scope = rt::guard(&raw mut ts_scope);
+                let _ts_scope = rt::guard(ts_scope);
                 //  Load lanes from a[0] and temp1 at lane 0 and 2 respectively.
                 //  Calculate the data by Not and Abs and stores the results to b[0:3] and
                 //  b[4:7] which are continuous. By force-packing the two load lanes, we
@@ -124628,13 +124628,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i32_isize(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -124658,11 +124658,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i32_isize(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -124671,7 +124671,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i32_isize(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -124786,13 +124786,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i16_i32(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -124816,11 +124816,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i16_i32(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -124829,7 +124829,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i16_i32(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -124944,13 +124944,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i8_i16(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -124974,11 +124974,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i8_i16(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -124987,7 +124987,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_i8_i16(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -125102,13 +125102,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u8_u16(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -125132,11 +125132,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u8_u16(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -125145,7 +125145,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u8_u16(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -125260,13 +125260,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u32_usize(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -125290,11 +125290,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u32_usize(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -125303,7 +125303,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u32_usize(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -125418,13 +125418,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u16_u32(
     opcode2: WasmOpcode,
     revec_result: ExpectedResult,
 ) {
-    let mut scope_wasm_revectorize56 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize56 = rt::guard(&raw mut scope_wasm_revectorize56);
+    rt::local!(scope_wasm_revectorize56, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize56, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize56 = rt::guard(scope_wasm_revectorize56);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -125448,11 +125448,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u16_u32(
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -125461,7 +125461,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePack_u16_u32(
                 revec_result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -125769,13 +125769,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIntToIntExtension_Test {
 // Similar with RunIntToIntExtensionRevecForcePack, but two stores share an int
 // to int extension op.
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i32_isize(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -125800,11 +125800,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i32_isize(opcode: WasmOpco
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -125813,7 +125813,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i32_isize(opcode: WasmOpco
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -125908,13 +125908,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i32_isize(opcode: WasmOpco
 }
 
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i16_i32(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -125939,11 +125939,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i16_i32(opcode: WasmOpcode
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -125952,7 +125952,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i16_i32(opcode: WasmOpcode
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126047,13 +126047,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i16_i32(opcode: WasmOpcode
 }
 
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i8_i16(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -126078,11 +126078,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i8_i16(opcode: WasmOpcode)
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -126091,7 +126091,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i8_i16(opcode: WasmOpcode)
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126186,13 +126186,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_i8_i16(opcode: WasmOpcode)
 }
 
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u8_u16(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -126217,11 +126217,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u8_u16(opcode: WasmOpcode)
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -126230,7 +126230,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u8_u16(opcode: WasmOpcode)
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126325,13 +126325,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u8_u16(opcode: WasmOpcode)
 }
 
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u32_usize(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -126356,11 +126356,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u32_usize(opcode: WasmOpco
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -126369,7 +126369,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u32_usize(opcode: WasmOpco
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126464,13 +126464,13 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u32_usize(opcode: WasmOpco
 }
 
 pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u16_u32(opcode: WasmOpcode) {
-    let mut scope_wasm_revectorize57 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize57 = rt::guard(&raw mut scope_wasm_revectorize57);
+    rt::local!(scope_wasm_revectorize57, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize57, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize57 = rt::guard(scope_wasm_revectorize57);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     // v128 a = v128.load(param1);
@@ -126495,11 +126495,11 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u16_u32(opcode: WasmOpcode
     let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let offset: u8 = 16;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -126508,7 +126508,7 @@ pub unsafe fn RunIntToIntExtensionRevecForcePackSplat_u16_u32(opcode: WasmOpcode
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126722,13 +126722,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackIntToIntExtensionSplat_Test {
 // Similar to RunIntToIntExtensionRevecForcePackSplat, but uses load-splat
 // as the unary input so this test covers the load-splat packing path.
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i32_isize(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<i32>()) as u32;
@@ -126745,11 +126745,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i32_isize(opcode1: WasmOpcode) 
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -126758,7 +126758,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i32_isize(opcode1: WasmOpcode) 
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126827,13 +126827,13 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i32_isize(opcode1: WasmOpcode) 
 }
 
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i16_i32(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<i16>()) as u32;
@@ -126850,11 +126850,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i16_i32(opcode1: WasmOpcode) {
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -126863,7 +126863,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i16_i32(opcode1: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -126932,13 +126932,13 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i16_i32(opcode1: WasmOpcode) {
 }
 
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i8_i16(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<i8>()) as u32;
@@ -126955,11 +126955,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i8_i16(opcode1: WasmOpcode) {
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -126968,7 +126968,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i8_i16(opcode1: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -127037,13 +127037,13 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_i8_i16(opcode1: WasmOpcode) {
 }
 
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u8_u16(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<u8>()) as u32;
@@ -127060,11 +127060,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u8_u16(opcode1: WasmOpcode) {
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -127073,7 +127073,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u8_u16(opcode1: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -127142,13 +127142,13 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u8_u16(opcode1: WasmOpcode) {
 }
 
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u32_usize(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<u32>()) as u32;
@@ -127165,11 +127165,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u32_usize(opcode1: WasmOpcode) 
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -127178,7 +127178,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u32_usize(opcode1: WasmOpcode) 
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -127247,13 +127247,13 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u32_usize(opcode1: WasmOpcode) 
 }
 
 pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u16_u32(opcode1: WasmOpcode) {
-    let mut scope_wasm_revectorize58 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize58 = rt::guard(&raw mut scope_wasm_revectorize58);
+    rt::local!(scope_wasm_revectorize58, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize58, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize58 = rt::guard(scope_wasm_revectorize58);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let count = ((3 * kSimd128Size) as usize / size_of::<u16>()) as u32;
@@ -127270,11 +127270,11 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u16_u32(opcode1: WasmOpcode) {
     {
         // Use Load32Splat as the unary-extension input. This should take the
         // load-splat path and produce a Simd256Unary node.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
@@ -127283,7 +127283,7 @@ pub unsafe fn RunIntToIntExtensionRevecLoadSplat_u16_u32(opcode1: WasmOpcode) {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -127514,9 +127514,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize59 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize59, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize59 = rt::guard(&raw mut scope_wasm_revectorize59);
+        rt::local!(scope_wasm_revectorize59, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize59, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize59 = rt::guard(scope_wasm_revectorize59);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -127619,7 +127619,7 @@ pub struct RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test_TestBody_Lamb
 impl RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, ext0: WasmOpcode, ext1: WasmOpcode, expected: ExpectedResult) {
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -127633,11 +127633,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test_TestBody_Lambda {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -127646,7 +127646,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test_TestBody_Lambda {
                 expected,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         // temp3 = v128.load(param1)
         // temp1 = ext0(temp3)
         // temp2 = ext1(temp3)
@@ -127781,13 +127781,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackI16x16ConvertI8x16ExpectFail_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize60 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize60, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize60 = rt::guard(&raw mut scope_wasm_revectorize60);
+        rt::local!(scope_wasm_revectorize60, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize60, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize60 = rt::guard(scope_wasm_revectorize60);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -127802,11 +127802,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackI16x16ConvertI8x16ExpectFail_Test 
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -127815,7 +127815,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackI16x16ConvertI8x16ExpectFail_Test 
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // ExprI16x8SConvertI8x16Low use the result of another
             // ExprI16x8SConvertI8x16Low so the force pack should fail.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -127985,13 +127985,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInternalI16x16ConvertI8x16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize61 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize61, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize61 = rt::guard(&raw mut scope_wasm_revectorize61);
+        rt::local!(scope_wasm_revectorize61, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize61, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize61 = rt::guard(scope_wasm_revectorize61);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -128013,11 +128013,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInternalI16x16ConvertI8x16_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -128026,7 +128026,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInternalI16x16ConvertI8x16_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -128240,16 +128240,16 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize62 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize62, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize62 = rt::guard(&raw mut scope_wasm_revectorize62);
+        rt::local!(scope_wasm_revectorize62, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize62, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize62 = rt::guard(scope_wasm_revectorize62);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
         // Use load32_zero for the force packing test.
         {
             // Test ForcePackType::kSplat
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -128260,11 +128260,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
             let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             {
-                let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+                rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                    rt::temp!(t_1, __Cr_function_fn_23b6b);
                     TSSimd256VerifyScope::ctor(
-                        &raw mut ts_scope,
+                        ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
                             __Cr_function_fn_23b6b::ctor_fn_void(
@@ -128276,7 +128276,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
                         expected_result::kPass,
                     );
                 }
-                let _ts_scope = rt::guard(&raw mut ts_scope);
+                let _ts_scope = rt::guard(ts_scope);
                 WasmRunnerBase::Build_initializer_list_const_u8(
                     r as *mut WasmRunnerBase,
                     initializer_list_const_u8 {
@@ -128360,7 +128360,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
         }
         {
             // Test ForcePackType::kGeneral
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -128371,11 +128371,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
             let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
             {
-                let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+                rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::large_temp!(t_2, __Cr_function_fn_23b6b);
+                    rt::temp!(t_2, __Cr_function_fn_23b6b);
                     TSSimd256VerifyScope::ctor(
-                        &raw mut ts_scope,
+                        ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
                             __Cr_function_fn_23b6b::ctor_fn_void(
@@ -128387,7 +128387,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackLoadZero_Test {
                         expected_result::kPass,
                     );
                 }
-                let _ts_scope_2 = rt::guard(&raw mut ts_scope);
+                let _ts_scope_2 = rt::guard(ts_scope);
                 WasmRunnerBase::Build_initializer_list_const_u8(
                     r as *mut WasmRunnerBase,
                     initializer_list_const_u8 {
@@ -128580,13 +128580,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputWithSideEffect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize63 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize63, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize63 = rt::guard(&raw mut scope_wasm_revectorize63);
+        rt::local!(scope_wasm_revectorize63, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize63, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize63 = rt::guard(scope_wasm_revectorize63);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -128604,11 +128604,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputWithSideEffect_Test {
         let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -128617,7 +128617,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputWithSideEffect_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Use I16x8SConvertI8x16Low for the force packing and test revectorization
             // failed due to side effect in the input tree.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -128821,13 +128821,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize64 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize64, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize64 = rt::guard(&raw mut scope_wasm_revectorize64);
+        rt::local!(scope_wasm_revectorize64, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize64, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize64 = rt::guard(scope_wasm_revectorize64);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -128841,11 +128841,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -128854,7 +128854,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Force-pack temp4 with a I32x4ConvertI16x8Low node and reduced by
             // I32x4Add. Build another SLP tree that will force-pack two
             // I32x4SConvertI16x8Low nodes, one of which will use temp4 as an input.
@@ -129119,13 +129119,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize65 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize65, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize65 = rt::guard(&raw mut scope_wasm_revectorize65);
+        rt::local!(scope_wasm_revectorize65, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize65, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize65 = rt::guard(scope_wasm_revectorize65);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i32(
@@ -129142,11 +129142,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs2_Test {
         let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -129155,7 +129155,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithForcePackedInputs2_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Force-packed temp3 and temp4 from the first SLP tree.
             // Attempt to force-pack the inputs of temp2 and temp5, but fails as temp4
             // is already force-packed.
@@ -129381,13 +129381,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize66 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize66, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize66 = rt::guard(&raw mut scope_wasm_revectorize66);
+        rt::local!(scope_wasm_revectorize66, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize66, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize66 = rt::guard(scope_wasm_revectorize66);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -129407,11 +129407,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsExpectFail_Test {
         let temp8 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -129420,7 +129420,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Force-pack two I32x4ConvertI16x8Low nodes, the one with bigger OpIndex
             // has an input from temp4. Later in the same SLP tree, we will try to
             // force-pack temp4 with temp7 from another tree branch. We should forbid
@@ -129652,13 +129652,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_TwoForcePackExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize67 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize67, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize67 = rt::guard(&raw mut scope_wasm_revectorize67);
+        rt::local!(scope_wasm_revectorize67, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize67, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize67 = rt::guard(scope_wasm_revectorize67);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_i8(
@@ -129673,11 +129673,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_TwoForcePackExpectFail_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -129686,7 +129686,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_TwoForcePackExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // ExprI16x8SConvertI8x16Low will use the result of another
             // ExprI16x8SConvertI8x16Low so the force pack should fail due to input
             // dependency. ForcePack another two ExprI16x8SConvertI8x16Low nodes that
@@ -129893,13 +129893,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize68 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize68, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize68 = rt::guard(&raw mut scope_wasm_revectorize68);
+        rt::local!(scope_wasm_revectorize68, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize68, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize68 = rt::guard(scope_wasm_revectorize68);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -129915,11 +129915,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test {
         let temp5 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -129928,7 +129928,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Force-pack two I32x4ConvertI16x8Low nodes, the one with bigger OpIndex
             // has an input tree from temp4 that will be reduced earlier. Input temp3
             // will be revisited in ReduceInputsOfOp.
@@ -130114,13 +130114,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test_TestBody_Lamb
 }
 
 pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_0() {
-    let mut scope_wasm_revectorize69 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize69, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize69 = rt::guard(&raw mut scope_wasm_revectorize69);
+    rt::local!(scope_wasm_revectorize69, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize69, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize69 = rt::guard(scope_wasm_revectorize69);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -130141,11 +130141,11 @@ pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_0() {
     let add3: u8 = temp3;
     let add4: u8 = temp4;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -130154,7 +130154,7 @@ pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_0() {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         // Test force-packing two f32x4 replace_lanes(2, 3) or (3, 4) in
         // ForcePackNode, and intersected replace_lanes(3, 4) or (2, 3) in
         // IntersectPackNode. Reduce the ForcePackNode and IntersectPackNode in
@@ -130294,13 +130294,13 @@ pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_0() {
 }
 
 pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_1() {
-    let mut scope_wasm_revectorize69 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize69, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-    let ___scope_wasm_revectorize69 = rt::guard(&raw mut scope_wasm_revectorize69);
+    rt::local!(scope_wasm_revectorize69, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_revectorize69, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize69 = rt::guard(scope_wasm_revectorize69);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -130321,11 +130321,11 @@ pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_1() {
     let add3: u8 = temp4;
     let add4: u8 = temp3;
     {
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -130334,7 +130334,7 @@ pub unsafe fn RunForcePackF32x4ReplaceLaneIntersectTest_1() {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         // Test force-packing two f32x4 replace_lanes(2, 3) or (3, 4) in
         // ForcePackNode, and intersected replace_lanes(3, 4) or (2, 3) in
         // IntersectPackNode. Reduce the ForcePackNode and IntersectPackNode in
@@ -130724,13 +130724,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithIntersectedInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize70 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize70, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize70 = rt::guard(&raw mut scope_wasm_revectorize70);
+        rt::local!(scope_wasm_revectorize70, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize70, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize70 = rt::guard(scope_wasm_revectorize70);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_f32(
@@ -130748,11 +130748,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithIntersectedInputs_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -130761,7 +130761,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackWithIntersectedInputs_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Force-pack two replace_lanes(temp3, temp4) and intersected
             // replace_lanes(temp4, temp5) in IntersectPackNode in another tree. Then
             // force-packing (temp2, temp6), where temp5 is input of temp6 and is
@@ -131019,13 +131019,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize71 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize71, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize71 = rt::guard(&raw mut scope_wasm_revectorize71);
+        rt::local!(scope_wasm_revectorize71, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize71, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize71 = rt::guard(scope_wasm_revectorize71);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -131047,11 +131047,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge1_Test {
         // Build an SLPTree with default, ForcePackNode and IntersectPackNode. Build
         // another SLPTree that will merge with the default and IntersectPackNode.
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -131060,7 +131060,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge1_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -131355,13 +131355,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize72 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize72, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize72 = rt::guard(&raw mut scope_wasm_revectorize72);
+        rt::local!(scope_wasm_revectorize72, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize72, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize72 = rt::guard(scope_wasm_revectorize72);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -131385,11 +131385,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge2_Test {
         // (4, 4) and expand the existing revetorizable_intersect_node map entries.
         // This test will ensure no missing IntersectPackNode after the merge.
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -131398,7 +131398,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge2_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -131708,13 +131708,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize73 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize73, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize73 = rt::guard(&raw mut scope_wasm_revectorize73);
+        rt::local!(scope_wasm_revectorize73, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize73, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize73 = rt::guard(scope_wasm_revectorize73);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -131738,11 +131738,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge3_Test {
         // and create another IntersectPackNode(4, 1), where temp4 is part of an
         // IntersectPackNode while not exists in any PackNode.
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -131751,7 +131751,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_IntersectPackNodeMerge3_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -132069,13 +132069,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackExtractInputsTest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize74 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize74, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize74 = rt::guard(&raw mut scope_wasm_revectorize74);
+        rt::local!(scope_wasm_revectorize74, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize74, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize74 = rt::guard(scope_wasm_revectorize74);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -132093,16 +132093,16 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackExtractInputsTest_Test {
         let temp6 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp7 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
-        rt::large!(c, [u8; 16]);
+        rt::local!(c, [u8; 16]);
         for i in 0..kSimd128Size as usize / size_of::<f32>() {
             WriteLittleEndianValue_f32_f32_ptr((c as *mut f32).add(i), 0.1);
         }
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_59));
@@ -132111,7 +132111,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackExtractInputsTest_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Test force-packing two f32x4 replace_lanes(2, 6), while input of node 6:
             // node 5 will also be packed and emit additional Extract128 node due to
             // used by unpacked nodes.
@@ -132388,13 +132388,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecCommutativeOp_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize75 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize75, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize75 = rt::guard(&raw mut scope_wasm_revectorize75);
+        rt::local!(scope_wasm_revectorize75, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize75, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize75 = rt::guard(scope_wasm_revectorize75);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32_i32);
         WasmRunner_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -132416,11 +132416,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecCommutativeOp_Test {
         let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -132432,7 +132432,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_RevecCommutativeOp_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -133022,13 +133022,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8U_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize76 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize76, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize76 = rt::guard(&raw mut scope_wasm_revectorize76);
+        rt::local!(scope_wasm_revectorize76, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize76, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize76 = rt::guard(scope_wasm_revectorize76);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -133043,11 +133043,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8U_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -133059,7 +133059,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8U_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -133334,13 +133334,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8S_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize77 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize77, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize77 = rt::guard(&raw mut scope_wasm_revectorize77);
+        rt::local!(scope_wasm_revectorize77, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize77, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize77 = rt::guard(scope_wasm_revectorize77);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -133355,11 +133355,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8S_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -133371,7 +133371,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16_UConvertF32x8S_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -133646,13 +133646,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8U_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize78 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize78, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize78 = rt::guard(&raw mut scope_wasm_revectorize78);
+        rt::local!(scope_wasm_revectorize78, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize78, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize78 = rt::guard(scope_wasm_revectorize78);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -133667,11 +133667,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8U_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -133683,7 +133683,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8U_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -133958,13 +133958,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8S_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize79 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize79, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize79 = rt::guard(&raw mut scope_wasm_revectorize79);
+        rt::local!(scope_wasm_revectorize79, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize79, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize79 = rt::guard(scope_wasm_revectorize79);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -133979,11 +133979,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8S_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -133995,7 +133995,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI8x16ConvertF32x8S_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -134270,13 +134270,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8U_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize80 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize80, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize80 = rt::guard(&raw mut scope_wasm_revectorize80);
+        rt::local!(scope_wasm_revectorize80, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize80, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize80 = rt::guard(scope_wasm_revectorize80);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -134291,11 +134291,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8U_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -134307,7 +134307,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8U_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -134582,13 +134582,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8S_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize81 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize81, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize81 = rt::guard(&raw mut scope_wasm_revectorize81);
+        rt::local!(scope_wasm_revectorize81, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize81, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize81 = rt::guard(scope_wasm_revectorize81);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -134603,11 +134603,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8S_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -134619,7 +134619,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8_UConvertF32x8S_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -134894,13 +134894,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8U_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize82 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize82, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize82 = rt::guard(&raw mut scope_wasm_revectorize82);
+        rt::local!(scope_wasm_revectorize82, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize82, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize82 = rt::guard(scope_wasm_revectorize82);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -134915,11 +134915,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8U_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -134931,7 +134931,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8U_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -135206,13 +135206,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8S_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize83 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize83, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize83 = rt::guard(&raw mut scope_wasm_revectorize83);
+        rt::local!(scope_wasm_revectorize83, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize83, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize83 = rt::guard(scope_wasm_revectorize83);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -135227,11 +135227,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8S_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -135243,7 +135243,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendI16x8ConvertF32x8S_Test {
                     expected_result::kPass,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -135518,7 +135518,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -135530,11 +135530,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail1_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: i32 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -135546,7 +135546,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail1_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -135759,7 +135759,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -135771,11 +135771,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail2_Test {
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: i32 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -135787,7 +135787,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail2_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -135990,13 +135990,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize84 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize84, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize84 = rt::guard(&raw mut scope_wasm_revectorize84);
+        rt::local!(scope_wasm_revectorize84, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize84, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize84 = rt::guard(scope_wasm_revectorize84);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -136011,11 +136011,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail3_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -136027,7 +136027,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail3_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -136300,13 +136300,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail4_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize85 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize85, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize85 = rt::guard(&raw mut scope_wasm_revectorize85);
+        rt::local!(scope_wasm_revectorize85, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize85, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize85 = rt::guard(scope_wasm_revectorize85);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -136321,11 +136321,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail4_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -136337,7 +136337,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail4_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -136624,13 +136624,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail5_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize86 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize86, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize86 = rt::guard(&raw mut scope_wasm_revectorize86);
+        rt::local!(scope_wasm_revectorize86, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize86, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize86 = rt::guard(scope_wasm_revectorize86);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -136645,11 +136645,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail5_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -136661,7 +136661,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail5_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -136935,13 +136935,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail6_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize87 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize87, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize87 = rt::guard(&raw mut scope_wasm_revectorize87);
+        rt::local!(scope_wasm_revectorize87, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize87, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize87 = rt::guard(scope_wasm_revectorize87);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -136956,11 +136956,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail6_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -136972,7 +136972,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail6_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -137253,13 +137253,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail7_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize88 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize88, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize88 = rt::guard(&raw mut scope_wasm_revectorize88);
+        rt::local!(scope_wasm_revectorize88, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize88, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize88 = rt::guard(scope_wasm_revectorize88);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -137274,11 +137274,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail7_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -137290,7 +137290,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail7_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -137571,13 +137571,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize89 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize89, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize89 = rt::guard(&raw mut scope_wasm_revectorize89);
+        rt::local!(scope_wasm_revectorize89, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize89, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize89 = rt::guard(scope_wasm_revectorize89);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -137592,11 +137592,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail8_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -137608,7 +137608,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail8_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -137889,13 +137889,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail9_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize90 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize90, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize90 = rt::guard(&raw mut scope_wasm_revectorize90);
+        rt::local!(scope_wasm_revectorize90, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize90, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize90 = rt::guard(scope_wasm_revectorize90);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i16(
@@ -137911,11 +137911,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail9_Test {
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -137927,7 +137927,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail9_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -138217,9 +138217,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize91 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize91, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize91 = rt::guard(&raw mut scope_wasm_revectorize91);
+        rt::local!(scope_wasm_revectorize91, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize91, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize91 = rt::guard(scope_wasm_revectorize91);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -138237,7 +138237,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
                 memory: &raw mut memory,
             };
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10409.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10411.p(), expected_result::kPass);
@@ -138256,7 +138256,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
             }
         }
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10425.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10427.p(), expected_result::kPass);
@@ -138276,7 +138276,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
         }
         // extract_lane_index is continuous, but not starting from 0 or 8.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_3 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10442.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10444.p(), expected_result::kFail);
@@ -138296,7 +138296,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
         }
         // extract_lane_index is not continuous.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_4 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10459.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10461.p(), expected_result::kFail);
@@ -138316,7 +138316,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
         }
         // extract_lane_index is not continuous.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_5 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10476.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10478.p(), expected_result::kFail);
@@ -138336,7 +138336,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test {
         }
         // The order of replace_lane_index is reversed.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_6 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_Lambda_10304::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_extract_lane_index_10493.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_TestBody_replace_lane_index_10495.p(), expected_result::kFail);
@@ -138436,11 +138436,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_Te
         let output1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(
@@ -138452,7 +138452,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail10_Test_Te
                 result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -138738,9 +138738,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize92 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize92, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize92 = rt::guard(&raw mut scope_wasm_revectorize92);
+        rt::local!(scope_wasm_revectorize92, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize92, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize92 = rt::guard(scope_wasm_revectorize92);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -138758,7 +138758,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
                 memory: &raw mut memory,
             };
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10622.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10624.p(), expected_result::kPass);
@@ -138777,7 +138777,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
             }
         }
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10638.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10640.p(), expected_result::kPass);
@@ -138797,7 +138797,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
         }
         // extract_lane_index is continuous, but not starting from 0 or 8.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_3 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10655.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10657.p(), expected_result::kFail);
@@ -138817,7 +138817,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
         }
         // extract_lane_index is not continuous.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_4 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10672.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10674.p(), expected_result::kFail);
@@ -138837,7 +138837,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
         }
         // extract_lane_index is not continuous.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_5 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10689.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10691.p(), expected_result::kFail);
@@ -138857,7 +138857,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test {
         }
         // The order of replace_lane_index is reversed.
         {
-            rt::large!(r, WasmRunner_i32_i32_i32);
+            rt::local!(r, WasmRunner_i32_i32_i32);
             WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_6 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_Lambda_10517::call(&raw const build_fn, r, RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_extract_lane_index_10706.p(), RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_TestBody_replace_lane_index_10708.p(), expected_result::kFail);
@@ -138957,11 +138957,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_Te
         let output1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let output2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let offset: u8 = 16;
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(
@@ -138973,7 +138973,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendIntToF32x4RevecExpectedFail11_Test_Te
                 result,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -139259,13 +139259,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ChangeIndexFromI32ToI64ExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize93 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize93, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize93 = rt::guard(&raw mut scope_wasm_revectorize93);
+        rt::local!(scope_wasm_revectorize93, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize93, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize93 = rt::guard(scope_wasm_revectorize93);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -139276,11 +139276,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ChangeIndexFromI32ToI64ExpectFail_Test {
         let param1: i32 = 0;
         let offset: i32 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -139292,7 +139292,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ChangeIndexFromI32ToI64ExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -139443,9 +139443,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize94 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize94, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize94 = rt::guard(&raw mut scope_wasm_revectorize94);
+        rt::local!(scope_wasm_revectorize94, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize94, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize94 = rt::guard(scope_wasm_revectorize94);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -139454,7 +139454,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test {
             RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda { memory: &raw mut memory };
         {
             // Splat from same constant(1)
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda::call(
@@ -139468,7 +139468,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test {
         }
         {
             // Splat from different constant(0 and 1)
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda::call(
@@ -139482,7 +139482,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test {
         }
         {
             // Non-continuous store
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_3 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda::call(
@@ -139564,11 +139564,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda {
             address_type::kI32,
         );
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -139580,7 +139580,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ConstSplatRevec_Test_TestBody_Lambda {
                     expect,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -139693,13 +139693,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4SplatRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize95 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize95, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize95 = rt::guard(&raw mut scope_wasm_revectorize95);
+        rt::local!(scope_wasm_revectorize95, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize95, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize95 = rt::guard(scope_wasm_revectorize95);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i32(
@@ -139710,11 +139710,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4SplatRevecExpectFail_Test {
         let param1: i32 = 0;
         let param2: i32 = 1;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -139726,7 +139726,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_I32x4SplatRevecExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -139889,13 +139889,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_DifferentOpcodeRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize96 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize96, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize96 = rt::guard(&raw mut scope_wasm_revectorize96);
+        rt::local!(scope_wasm_revectorize96, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize96, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize96 = rt::guard(scope_wasm_revectorize96);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i8);
+        rt::local!(r, WasmRunner_i32_i8);
         WasmRunner_i32_i8::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_i8(
@@ -139910,11 +139910,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_DifferentOpcodeRevecExpectFail_Test {
             *array_u8_16::op_index(&raw mut expected, i as usize) = i as u8;
         }
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -139926,7 +139926,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_DifferentOpcodeRevecExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list_const_u8 {
@@ -140100,9 +140100,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize97 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize97, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize97 = rt::guard(&raw mut scope_wasm_revectorize97);
+        rt::local!(scope_wasm_revectorize97, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize97, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize97 = rt::guard(scope_wasm_revectorize97);
         if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
             return;
         }
@@ -140120,7 +140120,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test {
         };
         {
             let index = i32::MAX as u32;
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test_TestBody_Lambda_10871::call(
@@ -140150,7 +140150,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test {
         }
         {
             let index: u32 = u32::MAX;
-            rt::large!(r, WasmRunner_i32);
+            rt::local!(r, WasmRunner_i32);
             WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
             let _r_2 = rt::guard(r);
             RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test_TestBody_Lambda_10871::call(
@@ -140250,11 +140250,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test_TestBod
             address_type::kI32,
             optional_usize::new(),
         );
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -140263,7 +140263,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_OffsetAddIndexMayOverflowRevec_Test_TestBod
                 expect,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -140409,13 +140409,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_StoreContantIndexRevec_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize98 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize98, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize98 = rt::guard(&raw mut scope_wasm_revectorize98);
+        rt::local!(scope_wasm_revectorize98, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize98, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize98 = rt::guard(scope_wasm_revectorize98);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32);
+        rt::local!(r, WasmRunner_f32);
         WasmRunner_f32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_f32(
@@ -140429,11 +140429,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_StoreContantIndexRevec_Test {
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -140445,7 +140445,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_StoreContantIndexRevec_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Load a F32x8 vector, calculate the Abs and store the result to memory.
             // Expect revectoriztion fails due to unequal constant store indices.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -140652,13 +140652,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_GlobalGetRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize99 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize99, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize99 = rt::guard(&raw mut scope_wasm_revectorize99);
+        rt::local!(scope_wasm_revectorize99, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize99, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize99 = rt::guard(scope_wasm_revectorize99);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32);
+        rt::local!(r, WasmRunner_f32);
         WasmRunner_f32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let g0 = TestingModuleBuilder::AddGlobal(
@@ -140680,11 +140680,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_GlobalGetRevecExpectFail_Test {
         let temp4 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -140696,7 +140696,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_GlobalGetRevecExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Get a F32x8 vector from global, calculate the Abs and store the result to
             // memory. Expect revectorization to fail due to unsupported GlobalGetOp.
             WasmRunnerBase::Build_initializer_list_const_u8(
@@ -140772,12 +140772,12 @@ impl RunWasmSimdTest_RunWasmTurbofan_GlobalGetRevecExpectFail_Test {
             );
         }
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
-            rt::large!(v_2, WasmValue);
+            rt::local!(v_2, WasmValue);
             WasmValue::ctor_Simd128(v_2, Simd128::new_array_f32_4(array_f32_4 { __elems_: [-1.0, -1.0, -1.0, -1.0] }));
             *v_2
         });
         TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g1, {
-            rt::large!(v_3, WasmValue);
+            rt::local!(v_3, WasmValue);
             WasmValue::ctor_Simd128(v_3, Simd128::new_array_f32_4(array_f32_4 { __elems_: [2.0, 2.0, 2.0, 2.0] }));
             *v_3
         });
@@ -140885,13 +140885,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_CallParameterRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize100 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize100, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize100 = rt::guard(&raw mut scope_wasm_revectorize100);
+        rt::local!(scope_wasm_revectorize100, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize100, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize100 = rt::guard(scope_wasm_revectorize100);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_f32);
+        rt::local!(r, WasmRunner_f32);
         WasmRunner_f32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemoryElems_f32(
@@ -140911,11 +140911,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_CallParameterRevecExpectFail_Test {
         let temp2 = WasmFunctionCompiler::AllocateLocal(t, kWasmF32.to_ValueType());
         let offset: u8 = 16;
         {
-            let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+            rt::local!(ts_scope, TSSimd256VerifyScope);
             {
-                rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+                rt::temp!(t_1, __Cr_function_fn_23b6b);
                 TSSimd256VerifyScope::ctor(
-                    &raw mut ts_scope,
+                    ts_scope,
                     WasmFunctionCompiler::zone(t),
                     {
                         __Cr_function_fn_23b6b::ctor_fn_void(
@@ -140927,7 +140927,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_CallParameterRevecExpectFail_Test {
                     expected_result::kFail,
                 );
             }
-            let _ts_scope = rt::guard(&raw mut ts_scope);
+            let _ts_scope = rt::guard(ts_scope);
             // Get a F32x4 vector from parameter, calculate the Abs and store the result
             // to memory. Expect revectorization to fail due to unsupported ParameterOp.
             WasmFunctionCompiler::Build_initializer_list_const_u8(
@@ -141118,13 +141118,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_DidntTrowRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize101 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize101, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize101 = rt::guard(&raw mut scope_wasm_revectorize101);
+        rt::local!(scope_wasm_revectorize101, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize101, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize101 = rt::guard(scope_wasm_revectorize101);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -141163,11 +141163,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_DidntTrowRevecExpectFail_Test {
         );
         // Call function t twice. Adds up the return value to produce a reducer seed.
         // Revectorization fails anyway due to unsupported DidntTrow operation.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -141176,7 +141176,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_DidntTrowRevecExpectFail_Test {
                 expected_result::kFail,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -141304,13 +141304,13 @@ impl RunWasmSimdTest_RunWasmTurbofan_ProjectionRevecExpectFail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_wasm_revectorize102 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize102, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize102 = rt::guard(&raw mut scope_wasm_revectorize102);
+        rt::local!(scope_wasm_revectorize102, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize102, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize102 = rt::guard(scope_wasm_revectorize102);
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
         let param1: u8 = 0;
@@ -141357,11 +141357,11 @@ impl RunWasmSimdTest_RunWasmTurbofan_ProjectionRevecExpectFail_Test {
         // ops after drop. The Simd128 Projections will be identified as
         // revectorization seed from inputs of I32x4Add. Revectorization fails due to
         // unsupported Projection operation.
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveAnySimd256Op));
@@ -141370,7 +141370,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ProjectionRevecExpectFail_Test {
                 expected_result::kFail,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -141511,17 +141511,17 @@ impl RunWasmSimdTest_RunWasmTurbofan_RegressStoreInfoCompareCollision_Test {
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
-        let mut scope_wasm_revectorize103 = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize103, &raw mut (*v8_flags.p()).wasm_revectorize, true);
-        let ___scope_wasm_revectorize103 = rt::guard(&raw mut scope_wasm_revectorize103);
-        rt::large!(r, WasmRunner_i32_i32);
+        rt::local!(scope_wasm_revectorize103, FlagScope_bool);
+        FlagScope_bool::ctor(scope_wasm_revectorize103, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize103 = rt::guard(scope_wasm_revectorize103);
+        rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
-        let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+        rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+            rt::temp!(t_1, __Cr_function_fn_23b6b);
             TSSimd256VerifyScope::ctor(
-                &raw mut ts_scope,
+                ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
                     __Cr_function_fn_23b6b::__Cr_ctor_Lambda_void_Lambda_647_da41f(
@@ -141535,7 +141535,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_RegressStoreInfoCompareCollision_Test {
                 expected_result::kPass,
             );
         }
-        let _ts_scope = rt::guard(&raw mut ts_scope);
+        let _ts_scope = rt::guard(ts_scope);
         let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         TestingModuleBuilder::AddMemoryElems_i32(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),

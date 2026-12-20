@@ -648,25 +648,25 @@ impl FilterGroupsCompileVisitor {
         quantifier_id_remapping: *const ZoneMap_i32_i32,
         lookaround_id_remapping: *const ZoneMap_i32_i32,
     ) {
-        let mut visitor = rt::room!(Self);
-        Self::ctor(&raw mut visitor, assembler, zone, quantifier_id_remapping, lookaround_id_remapping);
-        let _visitor = rt::guard(&raw mut visitor);
+        rt::local!(visitor, Self);
+        Self::ctor(visitor, assembler, zone, quantifier_id_remapping, lookaround_id_remapping);
+        let _visitor = rt::guard(visitor);
         ((**(tree as *const *const Tree_vtable)).Accept)(
             tree,
-            &raw mut visitor as *mut Visitor,
+            visitor as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        while !list_BFEntry_ZoneAllocator_BFEntry::empty(&raw const visitor.nodes_.base) {
+        while !list_BFEntry_ZoneAllocator_BFEntry::empty(&raw const (*visitor).nodes_.base) {
             let entry: *mut FilterGroupsCompileVisitor_BFEntry =
-                list_BFEntry_ZoneAllocator_BFEntry::front(&raw mut visitor.nodes_.base);
-            BytecodeAssembler::Bind(visitor.assembler_, &raw mut (*entry).label);
-            visitor.can_compile_node_ = true;
+                list_BFEntry_ZoneAllocator_BFEntry::front(&raw mut (*visitor).nodes_.base);
+            BytecodeAssembler::Bind((*visitor).assembler_, &raw mut (*entry).label);
+            (*visitor).can_compile_node_ = true;
             ((**((*entry).node as *const *const Tree_vtable)).Accept)(
                 (*entry).node,
-                &raw mut visitor as *mut Visitor,
+                visitor as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            list_BFEntry_ZoneAllocator_BFEntry::pop_front(&raw mut visitor.nodes_.base);
+            list_BFEntry_ZoneAllocator_BFEntry::pop_front(&raw mut (*visitor).nodes_.base);
         }
     }
 
@@ -973,7 +973,7 @@ impl CompileVisitor {
 
     #[inline]
     pub unsafe fn Compile(ret: *mut ZoneList_Instruction, tree: *mut Tree, flags: Flags, zone: *mut Zone) {
-        rt::large!(compiler, Self);
+        rt::local!(compiler, Self);
         Self::ctor(compiler, zone);
         let _compiler = rt::guard(compiler);
         if !IsSticky(flags)

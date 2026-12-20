@@ -1342,7 +1342,7 @@ impl BranchEliminationReducer_2711 {
     #[inline]
     pub unsafe fn ReplayMissingPredecessors(this: *mut Self, new_block: *mut Block) {
         // Collect blocks that need to be replayed.
-        rt::large!(missing_blocks, SmallVector_Block_ptr_32);
+        rt::local!(missing_blocks, SmallVector_Block_ptr_32);
         SmallVector_Block_ptr_32::ctor(missing_blocks);
         let _missing_blocks = rt::guard(missing_blocks);
         let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
@@ -1433,7 +1433,7 @@ impl BranchEliminationReducer_6d30 {
     #[inline]
     pub unsafe fn ReplayMissingPredecessors(this: *mut Self, new_block: *mut Block) {
         // Collect blocks that need to be replayed.
-        rt::large!(missing_blocks, SmallVector_Block_ptr_32);
+        rt::local!(missing_blocks, SmallVector_Block_ptr_32);
         SmallVector_Block_ptr_32::ctor(missing_blocks);
         let _missing_blocks = rt::guard(missing_blocks);
         let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(

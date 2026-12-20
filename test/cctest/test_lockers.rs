@@ -124,17 +124,17 @@ impl DeoptimizeCodeThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, (*this).isolate_);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, (*this).isolate_);
+        let _locker = rt::guard(locker);
         Isolate::Enter((*this).isolate_);
         {
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
                 Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             // This code triggers deoptimization of some function that will be
             // used in a different thread.
             CompileRun((*this).source_);
@@ -152,9 +152,9 @@ pub unsafe fn UnlockForDeoptimization(info: *const FunctionCallbackInfo_Value) {
     {
         // Exits and unlocks the isolate.
         Isolate::Exit(isolate);
-        let mut unlocker = rt::room!(Unlocker);
-        Unlocker::ctor(&raw mut unlocker, isolate);
-        let _unlocker = rt::guard(&raw mut unlocker);
+        rt::local!(unlocker, Unlocker);
+        Unlocker::ctor(unlocker, isolate);
+        let _unlocker = rt::guard(unlocker);
         rt::check!(Thread::Start(deoptimizer as *mut Thread), V8_Fatal, c"deoptimizer->Start()");
         // Waits for deoptimization to finish.
         Thread::Join(deoptimizer as *mut Thread);
@@ -177,9 +177,9 @@ pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo_V
         {
             // Exits and unlocks the thread.
             Isolate::Exit(isolate);
-            let mut unlocker = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlocker, isolate);
-            let _unlocker = rt::guard(&raw mut unlocker);
+            rt::local!(unlocker, Unlocker);
+            Unlocker::ctor(unlocker, isolate);
+            let _unlocker = rt::guard(unlocker);
             rt::check!(Thread::Start(deoptimizer as *mut Thread), V8_Fatal, c"deoptimizer->Start()");
             // Waits for the deoptimizing thread to finish.
             Thread::Join(deoptimizer as *mut Thread);
@@ -192,15 +192,15 @@ pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo_V
 
 pub unsafe fn TestLazyDeoptimizationMultithread() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::New(create_params);
     {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, isolate);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, isolate);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -216,13 +216,13 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
         let trigger_deopt: *const i8 = c"obj = { y: 0, x: 1 };".as_ptr();
         // We use the isolate to pass arguments to the UnlockForDeoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
-        rt::large!(deoptimize_thread, DeoptimizeCodeThread);
+        rt::local!(deoptimize_thread, DeoptimizeCodeThread);
         DeoptimizeCodeThread::ctor(deoptimize_thread, isolate, context, trigger_deopt);
         let _deoptimize_thread = rt::guard(deoptimize_thread);
         Isolate::SetData(isolate, 0, deoptimize_thread as *mut rt::c_void);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::New(
@@ -285,15 +285,15 @@ pub unsafe fn start_register_test_LazyDeoptimizationMultithread() {
 
 pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::New(create_params);
     {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, isolate);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, isolate);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -309,15 +309,15 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         let trigger_deopt: *const i8 = c"%DeoptimizeFunction(f);".as_ptr();
         // We use the isolate to pass arguments to the UnlockForDeoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
-        rt::large!(deoptimize_thread, DeoptimizeCodeThread);
+        rt::local!(deoptimize_thread, DeoptimizeCodeThread);
         DeoptimizeCodeThread::ctor(deoptimize_thread, isolate, context, trigger_deopt);
         let _deoptimize_thread = rt::guard(deoptimize_thread);
         Isolate::SetData(isolate, 0, deoptimize_thread as *mut rt::c_void);
         let mut ready_to_deopt: bool = false;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::New(
@@ -382,15 +382,15 @@ pub unsafe fn start_register_test_LazyDeoptimizationMultithreadWithNatives() {
 
 pub unsafe fn TestEagerDeoptimizationMultithread() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::New(create_params);
     {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, isolate);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, isolate);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -406,15 +406,15 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         let trigger_deopt: *const i8 = c"f({y: 0, x: 1});".as_ptr();
         // We use the isolate to pass arguments to the UnlockForDeoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
-        rt::large!(deoptimize_thread, DeoptimizeCodeThread);
+        rt::local!(deoptimize_thread, DeoptimizeCodeThread);
         DeoptimizeCodeThread::ctor(deoptimize_thread, isolate, context, trigger_deopt);
         let _deoptimize_thread = rt::guard(deoptimize_thread);
         Isolate::SetData(isolate, 0, deoptimize_thread as *mut rt::c_void);
         let mut ready_to_deopt: bool = false;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::New(
@@ -532,16 +532,16 @@ impl KangarooThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         {
-            let mut locker = rt::room!(Locker);
-            Locker::ctor(&raw mut locker, (*this).isolate_);
-            let _locker = rt::guard(&raw mut locker);
+            rt::local!(locker, Locker);
+            Locker::ctor(locker, (*this).isolate_);
+            let _locker = rt::guard(locker);
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
                 Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let v = CompileRun(c"getValue()".as_ptr());
             rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
             let _cmp = CmpEQImpl_i32_i32(
@@ -554,16 +554,16 @@ impl KangarooThread {
             rt::check!(_cmp, V8_Fatal, c"30 == static_cast<int>(v->NumberValue(context).FromJust())");
         }
         {
-            let mut locker = rt::room!(Locker);
-            Locker::ctor(&raw mut locker, (*this).isolate_);
-            let _locker_2 = rt::guard(&raw mut locker);
+            rt::local!(locker, Locker);
+            Locker::ctor(locker, (*this).isolate_);
+            let _locker_2 = rt::guard(locker);
             let _isolate_scope_2 = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _scope_2 = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
                 Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
             let v = CompileRun(c"getValue()".as_ptr());
             rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
             let _cmp = CmpEQImpl_i32_i32(
@@ -580,7 +580,7 @@ impl KangarooThread {
 }
 
 pub unsafe fn TestKangarooIsolates() {
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -588,9 +588,9 @@ pub unsafe fn TestKangarooIsolates() {
     let mut thread1 = unique_ptr_KangarooThread::new_default_delete_KangarooThread_0();
     let _thread1 = rt::guard(&raw mut thread1);
     {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, isolate);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, isolate);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -603,9 +603,9 @@ pub unsafe fn TestKangarooIsolates() {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         CompileRun(c"function getValue() { return 30; }".as_ptr());
         let p_1 = rt::operator_new(size_of::<KangarooThread>()) as *mut KangarooThread;
         KangarooThread::ctor(p_1, isolate, context);
@@ -804,21 +804,21 @@ impl IsolateLockingThreadWithLocalContext {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, (*this).isolate_);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, (*this).isolate_);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut local_context = rt::room!(LocalContext);
+        rt::local!(local_context, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut local_context,
+            local_context,
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _local_context = rt::guard(&raw mut local_context);
-        CalcFibAndCheck(LocalContext::local(&raw const local_context));
+        let _local_context = rt::guard(local_context);
+        CalcFibAndCheck(LocalContext::local(local_context));
     }
 }
 
@@ -847,7 +847,7 @@ pub unsafe fn TestIsolateLockingStress() {
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
     vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -920,38 +920,38 @@ impl IsolateNestedLockingThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock = rt::room!(Locker);
-        Locker::ctor(&raw mut lock, (*this).isolate_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, Locker);
+        Locker::ctor(lock, (*this).isolate_);
+        let _lock = rt::guard(lock);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut local_context = rt::room!(LocalContext);
+        rt::local!(local_context, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut local_context,
+            local_context,
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _local_context = rt::guard(&raw mut local_context);
+        let _local_context = rt::guard(local_context);
         {
-            let mut another_lock = rt::room!(Locker);
-            Locker::ctor(&raw mut another_lock, (*this).isolate_);
-            let _another_lock = rt::guard(&raw mut another_lock);
-            CalcFibAndCheck(LocalContext::local(&raw const local_context));
+            rt::local!(another_lock, Locker);
+            Locker::ctor(another_lock, (*this).isolate_);
+            let _another_lock = rt::guard(another_lock);
+            CalcFibAndCheck(LocalContext::local(local_context));
         }
         {
-            let mut another_lock = rt::room!(Locker);
-            Locker::ctor(&raw mut another_lock, (*this).isolate_);
-            let _another_lock_2 = rt::guard(&raw mut another_lock);
-            CalcFibAndCheck(LocalContext::local(&raw const local_context));
+            rt::local!(another_lock, Locker);
+            Locker::ctor(another_lock, (*this).isolate_);
+            let _another_lock_2 = rt::guard(another_lock);
+            CalcFibAndCheck(LocalContext::local(local_context));
         }
     }
 }
 
 pub unsafe fn TestIsolateNestedLocking() {
     let kNThreads: i32 = 100;
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -1029,32 +1029,32 @@ impl SeparateIsolatesLocksNonexclusiveThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock = rt::room!(Locker);
-        Locker::ctor(&raw mut lock, (*this).isolate1_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, Locker);
+        Locker::ctor(lock, (*this).isolate1_);
+        let _lock = rt::guard(lock);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate1_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate1_));
-        let mut local_context = rt::room!(LocalContext);
+        rt::local!(local_context, LocalContext);
         LocalContext::ctor_Isolate_ptr(
-            &raw mut local_context,
+            local_context,
             (*this).isolate1_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _local_context = rt::guard(&raw mut local_context);
-        rt::large!(threadB, IsolateLockingThreadWithLocalContext);
+        let _local_context = rt::guard(local_context);
+        rt::local!(threadB, IsolateLockingThreadWithLocalContext);
         IsolateLockingThreadWithLocalContext::ctor(threadB, (*this).isolate2_);
         let _threadB = rt::guard(threadB);
         JoinableThread::Start(threadB as *mut JoinableThread);
-        CalcFibAndCheck(LocalContext::local(&raw const local_context));
+        CalcFibAndCheck(LocalContext::local(local_context));
         JoinableThread::Join(threadB as *mut JoinableThread);
     }
 }
 
 pub unsafe fn TestSeparateIsolatesLocksNonexclusive() {
     let kNThreads: i32 = 100;
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -1148,15 +1148,15 @@ impl LockIsolateAndCalculateFibSharedContextThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock = rt::room!(Locker);
-        Locker::ctor(&raw mut lock, (*this).isolate_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, Locker);
+        Locker::ctor(lock, (*this).isolate_);
+        let _lock = rt::guard(lock);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         CalcFibAndCheck(context);
     }
 }
@@ -1205,9 +1205,9 @@ impl LockerUnlockerThread {
     pub unsafe fn Run(this: *mut Self) {
         Isolate::DiscardThreadSpecificMetadata((*this).isolate_);
         {
-            let mut lock = rt::room!(Locker);
-            Locker::ctor(&raw mut lock, (*this).isolate_);
-            let _lock = rt::guard(&raw mut lock);
+            rt::local!(lock, Locker);
+            Locker::ctor(lock, (*this).isolate_);
+            let _lock = rt::guard(lock);
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context = Context::New(
@@ -1221,27 +1221,27 @@ impl LockerUnlockerThread {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
                 CalcFibAndCheck(context);
             }
             {
-                rt::large!(thread, LockIsolateAndCalculateFibSharedContextThread);
+                rt::local!(thread, LockIsolateAndCalculateFibSharedContextThread);
                 LockIsolateAndCalculateFibSharedContextThread::ctor(thread, (*this).isolate_, context);
                 let _thread = rt::guard(thread);
                 Isolate::Exit((*this).isolate_);
-                let mut unlocker = rt::room!(Unlocker);
-                Unlocker::ctor(&raw mut unlocker, (*this).isolate_);
-                let _unlocker = rt::guard(&raw mut unlocker);
+                rt::local!(unlocker, Unlocker);
+                Unlocker::ctor(unlocker, (*this).isolate_);
+                let _unlocker = rt::guard(unlocker);
                 JoinableThread::Start(thread as *mut JoinableThread);
                 JoinableThread::Join(thread as *mut JoinableThread);
             }
             Isolate::Enter((*this).isolate_);
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope_2 = rt::guard(context_scope);
                 CalcFibAndCheck(context);
             }
         }
@@ -1255,7 +1255,7 @@ pub unsafe fn TestLockerUnlocker() {
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
     vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -1327,9 +1327,9 @@ impl LockTwiceAndUnlockThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock = rt::room!(Locker);
-        Locker::ctor(&raw mut lock, (*this).isolate_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, Locker);
+        Locker::ctor(lock, (*this).isolate_);
+        let _lock = rt::guard(lock);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = Context::New(
@@ -1343,32 +1343,32 @@ impl LockTwiceAndUnlockThread {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             CalcFibAndCheck(context);
         }
         {
-            let mut second_lock = rt::room!(Locker);
-            Locker::ctor(&raw mut second_lock, (*this).isolate_);
-            let _second_lock = rt::guard(&raw mut second_lock);
+            rt::local!(second_lock, Locker);
+            Locker::ctor(second_lock, (*this).isolate_);
+            let _second_lock = rt::guard(second_lock);
             {
-                rt::large!(thread, LockIsolateAndCalculateFibSharedContextThread);
+                rt::local!(thread, LockIsolateAndCalculateFibSharedContextThread);
                 LockIsolateAndCalculateFibSharedContextThread::ctor(thread, (*this).isolate_, context);
                 let _thread = rt::guard(thread);
                 Isolate::Exit((*this).isolate_);
-                let mut unlocker = rt::room!(Unlocker);
-                Unlocker::ctor(&raw mut unlocker, (*this).isolate_);
-                let _unlocker = rt::guard(&raw mut unlocker);
+                rt::local!(unlocker, Unlocker);
+                Unlocker::ctor(unlocker, (*this).isolate_);
+                let _unlocker = rt::guard(unlocker);
                 JoinableThread::Start(thread as *mut JoinableThread);
                 JoinableThread::Join(thread as *mut JoinableThread);
             }
         }
         Isolate::Enter((*this).isolate_);
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
             CalcFibAndCheck(context);
         }
     }
@@ -1379,7 +1379,7 @@ pub unsafe fn TestLockTwiceAndUnlock() {
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
     vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -1463,9 +1463,9 @@ impl LockAndUnlockDifferentIsolatesThread {
     pub unsafe fn Run(this: *mut Self) {
         let mut thread = unique_ptr_8c68::new_71dc();
         let _thread = rt::guard(&raw mut thread);
-        let mut lock1 = rt::room!(Locker);
-        Locker::ctor(&raw mut lock1, (*this).isolate1_);
-        let _lock1 = rt::guard(&raw mut lock1);
+        rt::local!(lock1, Locker);
+        Locker::ctor(lock1, (*this).isolate1_);
+        let _lock1 = rt::guard(lock1);
         rt::check!(Locker::IsLocked((*this).isolate1_), V8_Fatal, c"v8::Locker::IsLocked(isolate1_)");
         rt::check!(!Locker::IsLocked((*this).isolate2_), V8_Fatal, c"!v8::Locker::IsLocked(isolate2_)");
         {
@@ -1482,9 +1482,9 @@ impl LockAndUnlockDifferentIsolatesThread {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context1);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context1);
+                let _context_scope = rt::guard(context_scope);
                 CalcFibAndCheck(context1);
             }
             let p_1 = rt::operator_new(size_of::<LockIsolateAndCalculateFibSharedContextThread>())
@@ -1493,12 +1493,12 @@ impl LockAndUnlockDifferentIsolatesThread {
             unique_ptr_8c68::reset(&raw mut thread, p_1);
         }
         {
-            let mut unlock1 = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlock1, (*this).isolate1_);
-            let _unlock1 = rt::guard(&raw mut unlock1);
-            let mut lock2 = rt::room!(Locker);
-            Locker::ctor(&raw mut lock2, (*this).isolate2_);
-            let _lock2 = rt::guard(&raw mut lock2);
+            rt::local!(unlock1, Unlocker);
+            Unlocker::ctor(unlock1, (*this).isolate1_);
+            let _unlock1 = rt::guard(unlock1);
+            rt::local!(lock2, Locker);
+            Locker::ctor(lock2, (*this).isolate2_);
+            let _lock2 = rt::guard(lock2);
             rt::check!(!Locker::IsLocked((*this).isolate1_), V8_Fatal, c"!v8::Locker::IsLocked(isolate1_)");
             rt::check!(Locker::IsLocked((*this).isolate2_), V8_Fatal, c"v8::Locker::IsLocked(isolate2_)");
             let _isolate_scope_2 = rt::scoped(Isolate_Scope::new((*this).isolate2_));
@@ -1514,16 +1514,16 @@ impl LockAndUnlockDifferentIsolatesThread {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context2);
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context2);
+                let _context_scope_2 = rt::guard(context_scope);
                 CalcFibAndCheck(context2);
             }
             rt::check!(!Locker::IsLocked((*this).isolate1_), V8_Fatal, c"!v8::Locker::IsLocked(isolate1_)");
             rt::check!(Locker::IsLocked((*this).isolate2_), V8_Fatal, c"v8::Locker::IsLocked(isolate2_)");
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context2);
-            let _context_scope_3 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context2);
+            let _context_scope_3 = rt::guard(context_scope);
             JoinableThread::Start(thread.op_arrow() as *mut JoinableThread);
             CalcFibAndCheck(context2);
             JoinableThread::Join(thread.op_arrow() as *mut JoinableThread);
@@ -1532,13 +1532,13 @@ impl LockAndUnlockDifferentIsolatesThread {
 }
 
 pub unsafe fn TestLockAndUnlockDifferentIsolates() {
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate1 = Isolate::New(create_params);
     let isolate2 = Isolate::New(create_params);
-    rt::large!(thread, LockAndUnlockDifferentIsolatesThread);
+    rt::local!(thread, LockAndUnlockDifferentIsolatesThread);
     LockAndUnlockDifferentIsolatesThread::ctor(thread, isolate1, isolate2);
     let _thread = rt::guard(thread);
     JoinableThread::Start(thread as *mut JoinableThread);
@@ -1611,9 +1611,9 @@ impl LockUnlockLockThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock1 = rt::room!(Locker);
-        Locker::ctor(&raw mut lock1, (*this).isolate_);
-        let _lock1 = rt::guard(&raw mut lock1);
+        rt::local!(lock1, Locker);
+        Locker::ctor(lock1, (*this).isolate_);
+        let _lock1 = rt::guard(lock1);
         rt::check!(Locker::IsLocked((*this).isolate_), V8_Fatal, c"v8::Locker::IsLocked(isolate_)");
         rt::check!(!Locker::IsLocked(CcTest::isolate()), V8_Fatal, c"!v8::Locker::IsLocked(CcTest::isolate())");
         {
@@ -1621,30 +1621,30 @@ impl LockUnlockLockThread {
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
                 Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             CalcFibAndCheck(context);
         }
         {
-            let mut unlock1 = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlock1, (*this).isolate_);
-            let _unlock1 = rt::guard(&raw mut unlock1);
+            rt::local!(unlock1, Unlocker);
+            Unlocker::ctor(unlock1, (*this).isolate_);
+            let _unlock1 = rt::guard(unlock1);
             rt::check!(!Locker::IsLocked((*this).isolate_), V8_Fatal, c"!v8::Locker::IsLocked(isolate_)");
             rt::check!(!Locker::IsLocked(CcTest::isolate()), V8_Fatal, c"!v8::Locker::IsLocked(CcTest::isolate())");
             {
-                let mut lock2 = rt::room!(Locker);
-                Locker::ctor(&raw mut lock2, (*this).isolate_);
-                let _lock2 = rt::guard(&raw mut lock2);
+                rt::local!(lock2, Locker);
+                Locker::ctor(lock2, (*this).isolate_);
+                let _lock2 = rt::guard(lock2);
                 let _isolate_scope_2 = rt::scoped(Isolate_Scope::new((*this).isolate_));
                 let _handle_scope_2 = rt::scoped(HandleScope::new((*this).isolate_));
                 rt::check!(Locker::IsLocked((*this).isolate_), V8_Fatal, c"v8::Locker::IsLocked(isolate_)");
                 rt::check!(!Locker::IsLocked(CcTest::isolate()), V8_Fatal, c"!v8::Locker::IsLocked(CcTest::isolate())");
                 let context =
                     Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope_2 = rt::guard(context_scope);
                 CalcFibAndCheck(context);
             }
         }
@@ -1653,7 +1653,7 @@ impl LockUnlockLockThread {
 
 pub unsafe fn TestLockUnlockLockMultithreaded() {
     let kNThreads: i32 = 100;
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -1662,9 +1662,9 @@ pub unsafe fn TestLockUnlockLockMultithreaded() {
     let _threads = rt::guard(&raw mut threads);
     vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
     {
-        let mut locker_ = rt::room!(Locker);
-        Locker::ctor(&raw mut locker_, isolate);
-        let _locker_ = rt::guard(&raw mut locker_);
+        rt::local!(locker_, Locker);
+        Locker::ctor(locker_, isolate);
+        let _locker_ = rt::guard(locker_);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1750,34 +1750,34 @@ impl LockUnlockLockDefaultIsolateThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut lock1 = rt::room!(Locker);
-        Locker::ctor(&raw mut lock1, CcTest::isolate());
-        let _lock1 = rt::guard(&raw mut lock1);
+        rt::local!(lock1, Locker);
+        Locker::ctor(lock1, CcTest::isolate());
+        let _lock1 = rt::guard(lock1);
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(CcTest::isolate()));
             let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
             let context =
                 Local_Context::New_PersistentBase_Context_ref(CcTest::isolate(), &raw const (*this).context_.base);
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             CalcFibAndCheck(context);
         }
         {
-            let mut unlock1 = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlock1, CcTest::isolate());
-            let _unlock1 = rt::guard(&raw mut unlock1);
+            rt::local!(unlock1, Unlocker);
+            Unlocker::ctor(unlock1, CcTest::isolate());
+            let _unlock1 = rt::guard(unlock1);
             {
-                let mut lock2 = rt::room!(Locker);
-                Locker::ctor(&raw mut lock2, CcTest::isolate());
-                let _lock2 = rt::guard(&raw mut lock2);
+                rt::local!(lock2, Locker);
+                Locker::ctor(lock2, CcTest::isolate());
+                let _lock2 = rt::guard(lock2);
                 let _isolate_scope_2 = rt::scoped(Isolate_Scope::new(CcTest::isolate()));
                 let _handle_scope_2 = rt::scoped(HandleScope::new(CcTest::isolate()));
                 let context =
                     Local_Context::New_PersistentBase_Context_ref(CcTest::isolate(), &raw const (*this).context_.base);
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope_2 = rt::guard(context_scope);
                 CalcFibAndCheck(context);
             }
         }
@@ -1791,9 +1791,9 @@ pub unsafe fn TestLockUnlockLockDefaultIsolateMultithreaded() {
     vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
     Isolate::Exit(CcTest::isolate());
     {
-        let mut locker_ = rt::room!(Locker);
-        Locker::ctor(&raw mut locker_, CcTest::isolate());
-        let _locker_ = rt::guard(&raw mut locker_);
+        rt::local!(locker_, Locker);
+        Locker::ctor(locker_, CcTest::isolate());
+        let _locker_ = rt::guard(locker_);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(CcTest::isolate()));
         let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
         let context = Context::New(
@@ -1835,15 +1835,15 @@ pub unsafe fn start_register_test_LockUnlockLockDefaultIsolateMultithreaded() {
 
 pub unsafe fn TestRegress1433() {
     for _ in 0..10i32 {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
         let isolate = Isolate::New(create_params);
         {
-            let mut lock = rt::room!(Locker);
-            Locker::ctor(&raw mut lock, isolate);
-            let _lock = rt::guard(&raw mut lock);
+            rt::local!(lock, Locker);
+            Locker::ctor(lock, isolate);
+            let _lock = rt::guard(lock);
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::New(
@@ -1856,9 +1856,9 @@ pub unsafe fn TestRegress1433() {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let source = v8_str(c"1+1".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
@@ -1869,9 +1869,9 @@ pub unsafe fn TestRegress1433() {
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
             ));
-            let mut utf8 = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut utf8, isolate, result);
-            let _utf8 = rt::guard(&raw mut utf8);
+            rt::local!(utf8, String__Utf8Value);
+            String__Utf8Value::ctor(utf8, isolate, result);
+            let _utf8 = rt::guard(utf8);
         }
         Isolate::Dispose(isolate);
     }
@@ -1940,7 +1940,7 @@ impl IsolateGenesisThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();

@@ -317,25 +317,21 @@ impl JSSharedOperatorTest_InstancesAreGloballyShared_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_735d3::GetParam();
-        let mut javascript1 = rt::room!(JSOperatorBuilder);
-        JSOperatorBuilder::ctor(&raw mut javascript1, TestWithZone::zone(this as *mut TestWithZone));
-        let mut javascript2 = rt::room!(JSOperatorBuilder);
-        JSOperatorBuilder::ctor(&raw mut javascript2, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(javascript1, JSOperatorBuilder);
+        JSOperatorBuilder::ctor(javascript1, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(javascript2, JSOperatorBuilder);
+        JSOperatorBuilder::ctor(javascript2, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_57a7(
                 &raw mut gtest_ar,
                 c"(javascript1.*sop.constructor)()".as_ptr(),
                 c"(javascript2.*sop.constructor)()".as_ptr(),
-                &(*sop)
-                    .constructor
-                    .get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(&raw mut javascript1)(
-                    (*sop).constructor.adjust(&raw mut javascript1),
+                &(*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript1)(
+                    (*sop).constructor.adjust(javascript1),
                 ),
-                &(*sop)
-                    .constructor
-                    .get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(&raw mut javascript2)(
-                    (*sop).constructor.adjust(&raw mut javascript2),
+                &(*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript2)(
+                    (*sop).constructor.adjust(javascript2),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -496,12 +492,12 @@ impl JSSharedOperatorTest_NumberOfInputsAndOutputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut javascript = rt::room!(JSOperatorBuilder);
-        JSOperatorBuilder::ctor(&raw mut javascript, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(javascript, JSOperatorBuilder);
+        JSOperatorBuilder::ctor(javascript, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_735d3::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(&raw mut javascript)(
-                (*sop).constructor.adjust(&raw mut javascript),
+            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+                (*sop).constructor.adjust(javascript),
             );
         let context_input_count: i32 = 1;
         {
@@ -880,12 +876,12 @@ impl JSSharedOperatorTest_OpcodeIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut javascript = rt::room!(JSOperatorBuilder);
-        JSOperatorBuilder::ctor(&raw mut javascript, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(javascript, JSOperatorBuilder);
+        JSOperatorBuilder::ctor(javascript, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_735d3::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(&raw mut javascript)(
-                (*sop).constructor.adjust(&raw mut javascript),
+            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+                (*sop).constructor.adjust(javascript),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1052,12 +1048,12 @@ impl JSSharedOperatorTest_Properties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut javascript = rt::room!(JSOperatorBuilder);
-        JSOperatorBuilder::ctor(&raw mut javascript, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(javascript, JSOperatorBuilder);
+        JSOperatorBuilder::ctor(javascript, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_735d3::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(&raw mut javascript)(
-                (*sop).constructor.adjust(&raw mut javascript),
+            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+                (*sop).constructor.adjust(javascript),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);

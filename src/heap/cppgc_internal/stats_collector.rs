@@ -257,7 +257,7 @@ pub unsafe fn GetCycleEventForMetricRecorder(
     memory_after_bytes: isize,
     memory_freed_bytes: isize,
 ) -> MetricRecorder_GCCycle {
-    rt::large!(event, MetricRecorder_GCCycle);
+    rt::local!(event, MetricRecorder_GCCycle);
     MetricRecorder_GCCycle::ctor(event);
     (*event).type_ = if type_ == collection_type::kMajor {
         metric_recorder_gc_cycle_type::kMajor
@@ -327,7 +327,7 @@ impl StatsCollector {
         (*this).current_.sweeping_type = sweeping_type;
         (*this).previous_ = (*this).current_;
         {
-            rt::large!(t_1, StatsCollector_Event);
+            rt::local!(t_1, StatsCollector_Event);
             StatsCollector_Event::ctor(t_1);
             (*this).current_ = *t_1;
         }

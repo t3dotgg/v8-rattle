@@ -359,7 +359,7 @@ use crate::src::utils::allocation::Malloced;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::FeedbackSlot;
 use crate::src::zone::zone::Zone;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Helper for copies by value.
 #[repr(C)]
@@ -3809,13 +3809,13 @@ impl detail_DeferredCodeInfoImpl_fn_ref_8622a {
 impl detail_DeferredCodeInfoImpl_Lambda_d2518 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_17f9(
             (*this).function,
             &mut tuple_cat_a92e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3826,13 +3826,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_d2518 {
 impl detail_DeferredCodeInfoImpl_Lambda_b95f9 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_49ca(
             (*this).function,
             &mut tuple_cat_7115(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3843,13 +3843,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_b95f9 {
 impl detail_DeferredCodeInfoImpl_Lambda_baf0c {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_49ca(
             (*this).function,
             &mut tuple_cat_7115(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3860,13 +3860,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_baf0c {
 impl detail_DeferredCodeInfoImpl_Lambda_6cb66 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_9bc7(
             (*this).function,
             &mut tuple_cat_3e7a(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3877,13 +3877,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_6cb66 {
 impl detail_DeferredCodeInfoImpl_Lambda_a9bde {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_f029(
             (*this).function,
             &mut tuple_cat_d1a2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3894,13 +3894,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_a9bde {
 impl detail_DeferredCodeInfoImpl_Lambda_3ef32 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_7b0f(
             (*this).function,
             &mut tuple_cat_8003(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3911,13 +3911,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_3ef32 {
 impl detail_DeferredCodeInfoImpl_Lambda_21f23 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_2673(
             (*this).function,
             &mut tuple_cat_8d37(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3928,13 +3928,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_21f23 {
 impl detail_DeferredCodeInfoImpl_Lambda_82fe9 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3b12(
             (*this).function,
             &mut tuple_cat_46bd(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3945,13 +3945,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_82fe9 {
 impl detail_DeferredCodeInfoImpl_Lambda_351d2 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_81c7(
             (*this).function,
             &mut tuple_cat_6c96(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3962,13 +3962,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_351d2 {
 impl detail_DeferredCodeInfoImpl_Lambda_3496c {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_791c(
             (*this).function,
             &mut tuple_cat_fe2d(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3979,13 +3979,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_3496c {
 impl detail_DeferredCodeInfoImpl_Lambda_19b27 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_a1e5(
             (*this).function,
             &mut tuple_cat_041e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -3996,13 +3996,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_19b27 {
 impl detail_DeferredCodeInfoImpl_Lambda_69740 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_08a3(
             (*this).function,
             &mut tuple_cat_9f5a(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4013,13 +4013,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_69740 {
 impl detail_DeferredCodeInfoImpl_Lambda_f50a8 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_aca8(
             (*this).function,
             &mut tuple_cat_88e2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4030,13 +4030,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_f50a8 {
 impl detail_DeferredCodeInfoImpl_Lambda_1e757 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_0669(
             (*this).function,
             &mut tuple_cat_e458(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4047,13 +4047,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_1e757 {
 impl detail_DeferredCodeInfoImpl_Lambda_8eb36 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_0e0a(
             (*this).function,
             &mut tuple_cat_3974(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4064,13 +4064,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_8eb36 {
 impl detail_DeferredCodeInfoImpl_Lambda_feee7 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_fde0(
             (*this).function,
             &mut tuple_cat_206b(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4081,13 +4081,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_feee7 {
 impl detail_DeferredCodeInfoImpl_Lambda_d3db8 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_a0b6(
             (*this).function,
             &mut tuple_cat_fbcf(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4098,13 +4098,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_d3db8 {
 impl detail_DeferredCodeInfoImpl_Lambda_896d3 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_320b(
             (*this).function,
             &mut tuple_cat_3f6f(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4115,13 +4115,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_896d3 {
 impl detail_DeferredCodeInfoImpl_Lambda_14c67 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3798(
             (*this).function,
             &mut tuple_cat_56c7(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4132,13 +4132,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_14c67 {
 impl detail_DeferredCodeInfoImpl_Lambda_a5e8c {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_e15e(
             (*this).function,
             &mut tuple_cat_6770(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4149,13 +4149,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_a5e8c {
 impl detail_DeferredCodeInfoImpl_Lambda_04300 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_2e09(
             (*this).function,
             &mut tuple_cat_1cb2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4166,13 +4166,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_04300 {
 impl detail_DeferredCodeInfoImpl_Lambda_7fbc9 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_769f(
             (*this).function,
             &mut tuple_cat_018e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4183,13 +4183,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_7fbc9 {
 impl detail_DeferredCodeInfoImpl_Lambda_e36f5 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_6db6(
             (*this).function,
             &mut tuple_cat_5e25(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4200,13 +4200,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_e36f5 {
 impl detail_DeferredCodeInfoImpl_Lambda_b916e {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_5b89(
             (*this).function,
             &mut tuple_cat_3590(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4217,13 +4217,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_b916e {
 impl detail_DeferredCodeInfoImpl_Lambda_2eff9 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_46ec(
             (*this).function,
             &mut tuple_cat_ecc6(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4234,13 +4234,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_2eff9 {
 impl detail_DeferredCodeInfoImpl_Lambda_0b099 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_aeb6(
             (*this).function,
             &mut tuple_cat_2178(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4251,13 +4251,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_0b099 {
 impl detail_DeferredCodeInfoImpl_Lambda_a3ffe {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_e4f3(
             (*this).function,
             &mut tuple_cat_7a46(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4268,13 +4268,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_a3ffe {
 impl detail_DeferredCodeInfoImpl_Lambda_97260 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3cab(
             (*this).function,
             &mut tuple_cat_3c01(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4285,13 +4285,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_97260 {
 impl detail_DeferredCodeInfoImpl_Lambda_fcd64 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_4f01(
             (*this).function,
             &mut tuple_cat_7d3c(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4302,13 +4302,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_fcd64 {
 impl detail_DeferredCodeInfoImpl_Lambda_a0a88 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_7c50(
             (*this).function,
             &mut tuple_cat_0509(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4319,13 +4319,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_a0a88 {
 impl detail_DeferredCodeInfoImpl_Lambda_3535b {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3768(
             (*this).function,
             &mut tuple_cat_52e4(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4336,13 +4336,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_3535b {
 impl detail_DeferredCodeInfoImpl_Lambda_b787d {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3768(
             (*this).function,
             &mut tuple_cat_52e4(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4353,13 +4353,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_b787d {
 impl detail_DeferredCodeInfoImpl_Lambda_4f35e {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_f75b(
             (*this).function,
             &mut tuple_cat_5ed1(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4370,13 +4370,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_4f35e {
 impl detail_DeferredCodeInfoImpl_Lambda_0bf56 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_0e7c(
             (*this).function,
             &mut tuple_cat_73d3(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4387,13 +4387,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_0bf56 {
 impl detail_DeferredCodeInfoImpl_Lambda_e9484 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_0e7c(
             (*this).function,
             &mut tuple_cat_73d3(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4404,13 +4404,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_e9484 {
 impl detail_DeferredCodeInfoImpl_Lambda_ab1a9 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_b933(
             (*this).function,
             &mut tuple_cat_9fca(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4421,13 +4421,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_ab1a9 {
 impl detail_DeferredCodeInfoImpl_Lambda_dabb1 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_dd1c(
             (*this).function,
             &mut tuple_cat_1d31(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4438,13 +4438,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_dabb1 {
 impl detail_DeferredCodeInfoImpl_Lambda_63de3 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_d761(
             (*this).function,
             &mut tuple_cat_92a6(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4455,13 +4455,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_63de3 {
 impl detail_DeferredCodeInfoImpl_Lambda_cb3aa {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3379(
             (*this).function,
             &mut tuple_cat_a789(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4472,13 +4472,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_cb3aa {
 impl detail_DeferredCodeInfoImpl_Lambda_d6650 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_b0ed(
             (*this).function,
             &mut tuple_cat_61d2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4489,13 +4489,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_d6650 {
 impl detail_DeferredCodeInfoImpl_Lambda_d8f4b {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_6be5(
             (*this).function,
             &mut tuple_cat_5ce1(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4506,13 +4506,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_d8f4b {
 impl detail_DeferredCodeInfoImpl_Lambda_38333 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_6888(
             (*this).function,
             &mut tuple_cat_ab67(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4523,13 +4523,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_38333 {
 impl detail_DeferredCodeInfoImpl_Lambda_89e1b {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_8b20(
             (*this).function,
             &mut tuple_cat_0345(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4540,13 +4540,13 @@ impl detail_DeferredCodeInfoImpl_Lambda_89e1b {
 impl detail_DeferredCodeInfoImpl_fn_ref_ee403 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_181d(
             (*this).function,
             &mut tuple_cat_4b72(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4557,13 +4557,13 @@ impl detail_DeferredCodeInfoImpl_fn_ref_ee403 {
 impl detail_DeferredCodeInfoImpl_fn_ref_f5983 {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_0cb2(
             (*this).function,
             &mut tuple_cat_e434(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4574,13 +4574,13 @@ impl detail_DeferredCodeInfoImpl_fn_ref_f5983 {
 impl detail_DeferredCodeInfoImpl_fn_ref_1674b {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_9f15(
             (*this).function,
             &mut tuple_cat_4532(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4591,13 +4591,13 @@ impl detail_DeferredCodeInfoImpl_fn_ref_1674b {
 impl detail_DeferredCodeInfoImpl_fn_ref_8622a {
     #[inline]
     pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            &raw mut scratch_scope,
+            scratch_scope,
             masm,
             &raw const (*this).deferred_scratch_,
         );
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3cd4(
             (*this).function,
             &mut tuple_cat_5e72(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
@@ -4615,13 +4615,13 @@ impl MaglevAssembler {
         args_4: *mut Register,
         args_5: *mut RegisterSnapshot,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_a67a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4640,13 +4640,13 @@ impl MaglevAssembler {
         args_3: *mut ZoneLabelRef,
         args_4: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_8aff(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4664,13 +4664,13 @@ impl MaglevAssembler {
         args_3: *mut ZoneLabelRef,
         args_4: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_cdba(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4689,13 +4689,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_8f94(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4717,13 +4717,13 @@ impl MaglevAssembler {
         args_6: *mut RegisterSnapshot,
         args_7: *mut MaglevAssembler_ValueIsCompressed,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_b760(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4747,13 +4747,13 @@ impl MaglevAssembler {
         args_6: *mut RegisterSnapshot,
         args_7: *mut MaglevAssembler_ValueIsCompressed,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_b61b(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4777,13 +4777,13 @@ impl MaglevAssembler {
         args_6: *mut RegisterSnapshot,
         args_7: *mut TrustedPointerTag,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_9bc3(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4805,13 +4805,13 @@ impl MaglevAssembler {
         args_4: *mut Builtin,
         args_5: *const i32,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_e319(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4831,13 +4831,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut *mut CheckedObjectToIndex,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_be83(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4856,13 +4856,13 @@ impl MaglevAssembler {
         args_3: *mut MapCompare,
         args_4: *mut *mut CheckMapsWithMigrationAndDeopt,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_8a8e(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4881,13 +4881,13 @@ impl MaglevAssembler {
         args_4: *mut MapCompare,
         args_5: *mut *mut CheckMapsWithMigration,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_1c33(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4908,13 +4908,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut *mut MigrateMapIfNeeded,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_e249(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4935,13 +4935,13 @@ impl MaglevAssembler {
         args_4: *mut *mut LoadContextSlot,
         args_5: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_d754(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4962,13 +4962,13 @@ impl MaglevAssembler {
         args_5: *const RegisterSnapshot,
         args_6: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_609e(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -4988,13 +4988,13 @@ impl MaglevAssembler {
         args_3: *mut ZoneLabelRef,
         args_4: *mut DeoptimizeReason,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_5c2a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5016,13 +5016,13 @@ impl MaglevAssembler {
         args_7: *mut ZoneLabelRef,
         args_8: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_b845(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5042,13 +5042,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut CheckDerivedConstructResult_GenerateCode_Lambda,
         args: *mut *mut CheckDerivedConstructResult,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_a088(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5070,13 +5070,13 @@ impl MaglevAssembler {
         args_9: *mut ZoneLabelRef,
         args_10: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_e120(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5102,13 +5102,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut *mut MaybeGrowFastElements,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_8108(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5130,13 +5130,13 @@ impl MaglevAssembler {
         args_5: *mut ZoneLabelRef,
         args_6: *mut *mut Int32ToNumber,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_747a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5157,13 +5157,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut *mut Uint32ToNumber,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_eb47(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5183,13 +5183,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut *mut IntPtrToNumber,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_6232(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5207,13 +5207,13 @@ impl MaglevAssembler {
         args: *mut Register,
         args_3: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_d8c8(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5232,13 +5232,13 @@ impl MaglevAssembler {
         args_5: *mut *mut ToNumberOrNumeric,
         args_6: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_37cc(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5256,13 +5256,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda,
         args: *mut *mut ThrowReferenceErrorIfTdzHole,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_76e8(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5276,13 +5276,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda,
         args: *mut *mut ThrowSuperNotCalledIfTdzHole,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_75dd(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5296,13 +5296,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda,
         args: *mut *mut ThrowSuperAlreadyCalledIfNotTdzHole,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_10bd(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5316,13 +5316,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut ThrowIfNotCallable_GenerateCode_Lambda,
         args: *mut *mut ThrowIfNotCallable,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_594a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5336,13 +5336,13 @@ impl MaglevAssembler {
         deferred_code_gen: *mut ThrowIfNotSuperConstructor_GenerateCode_Lambda,
         args: *mut *mut ThrowIfNotSuperConstructor,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_08e4(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
         );
@@ -5359,13 +5359,13 @@ impl MaglevAssembler {
         args_4: *mut Register,
         args_5: *mut Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_3879(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5388,13 +5388,13 @@ impl MaglevAssembler {
         args_7: *mut ZoneLabelRef,
         args_8: *mut optional_Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_bf37(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5420,13 +5420,13 @@ impl MaglevAssembler {
         args_7: *mut ZoneLabelRef,
         args_8: *mut optional_Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_947a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5447,13 +5447,13 @@ impl MaglevAssembler {
         args: *mut ZoneLabelRef,
         args_3: *mut *mut HandleNoHeapWritesInterrupt,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_5205(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5471,13 +5471,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_924a(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5497,13 +5497,13 @@ impl MaglevAssembler {
         args_4: *mut ZoneLabelRef,
         args_5: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_e9a2(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5524,13 +5524,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_5e04(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5553,13 +5553,13 @@ impl MaglevAssembler {
         args_6: *mut Register,
         args_7: *mut Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_253d(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5580,13 +5580,13 @@ impl MaglevAssembler {
         args_3: *mut Register,
         args_4: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_1683(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5606,13 +5606,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_3249(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5632,13 +5632,13 @@ impl MaglevAssembler {
         args_3: *mut ZoneLabelRef,
         args_4: *mut Register,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_45a7(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5656,13 +5656,13 @@ impl MaglevAssembler {
         args_3: *mut Register,
         args_4: *mut *mut Int32ModulusWithOverflow,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_b87c(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5681,13 +5681,13 @@ impl MaglevAssembler {
         args_4: *mut Register,
         args_5: *mut *mut Int32ModulusWithOverflow,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_104f(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5706,13 +5706,13 @@ impl MaglevAssembler {
         args_3: *mut Register,
         args_4: *mut *mut Int32DivideWithOverflow,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_f10e(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5732,13 +5732,13 @@ impl MaglevAssembler {
         args_5: *mut i32,
         args_6: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_6053(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5760,13 +5760,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut ZoneLabelRef,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_d1fd(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5786,13 +5786,13 @@ impl MaglevAssembler {
         args_3: *mut *mut Node,
         args_4: *mut ReduceInterruptBudgetType,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_72ba(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -5812,13 +5812,13 @@ impl MaglevAssembler {
         args_5: *mut Register,
         args_6: *mut FeedbackSlot,
     ) -> *mut Label {
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
         let deferred_code = Zone::New_90a7(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(&raw mut scratch_scope),
+            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
             deferred_code_gen,
             args,
             args_3,
@@ -6378,10 +6378,10 @@ impl MaglevAssembler {
         if !FlagValues::slow_debug_code.to_bool() {
             return;
         }
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         Self::LoadContextCellState(this, scratch, cell);
         Self::CompareInt32AndAssert(this, scratch, state, condition, abort_reason::kUnexpectedValue);
     }
@@ -13965,11 +13965,11 @@ impl MaglevAssembler {
     pub unsafe fn CallBuiltinImpl(this: *mut Self, builtin: Builtin) {
         // Temporaries have to be reset before calling CallBuiltin, in case it uses
         // temporaries that alias register parameters.
-        let mut reset_temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut reset_temps, this);
-        let _reset_temps = rt::guard(&raw mut reset_temps);
+        rt::local!(reset_temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(reset_temps, this);
+        let _reset_temps = rt::guard(reset_temps);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::ResetToDefault(
-            &raw mut reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MacroAssembler::CallBuiltin(this as *mut MacroAssembler, builtin);
     }
@@ -15182,11 +15182,11 @@ impl MaglevAssembler {
     pub unsafe fn CallRuntime(this: *mut Self, fid: Runtime_FunctionId) {
         // Temporaries have to be reset before calling CallRuntime, in case it uses
         // temporaries that alias register parameters.
-        let mut reset_temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut reset_temps, this);
-        let _reset_temps = rt::guard(&raw mut reset_temps);
+        rt::local!(reset_temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(reset_temps, this);
+        let _reset_temps = rt::guard(reset_temps);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::ResetToDefault(
-            &raw mut reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MacroAssembler::CallRuntime(this as *mut MacroAssembler, fid);
     }
@@ -15195,11 +15195,11 @@ impl MaglevAssembler {
     pub unsafe fn CallRuntime_i32(this: *mut Self, fid: Runtime_FunctionId, num_args: i32) {
         // Temporaries have to be reset before calling CallRuntime, in case it uses
         // temporaries that alias register parameters.
-        let mut reset_temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut reset_temps, this);
-        let _reset_temps = rt::guard(&raw mut reset_temps);
+        rt::local!(reset_temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(reset_temps, this);
+        let _reset_temps = rt::guard(reset_temps);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::ResetToDefault(
-            &raw mut reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            reset_temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MacroAssembler::CallRuntime_i32(this as *mut MacroAssembler, fid, num_args);
     }
@@ -15389,10 +15389,10 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn JumpIfString(this: *mut Self, heap_object: Register, target: *mut Label, distance: Label_Distance) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         MacroAssembler::LoadCompressedMap(this as *mut MacroAssembler, scratch, heap_object);
         Self::JumpIfStringMap(this, scratch, target, distance, true);
     }
@@ -15404,10 +15404,10 @@ impl MaglevAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         MacroAssembler::LoadCompressedMap(this as *mut MacroAssembler, scratch, heap_object);
         Self::JumpIfStringMap(this, scratch, target, distance, false);
     }
@@ -15756,9 +15756,9 @@ impl MaglevAssembler {
         mut is_false: ZoneLabelRef,
         fallthrough_when_true: bool,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
         if check_type == check_type::kCheckHeapObject {
             // Check if {{value}} is Smi. Going through JumpIfSmi rather than a
             // CheckSmi condition lets arm64 use tbz instead of tst+b.eq.
@@ -15798,7 +15798,7 @@ impl MaglevAssembler {
         // Reuse the condition flags from the above int32 compare to also check for
         // the true value itself.
         Self::JumpIf(this, kEqual, ZoneLabelRef::op_deref(&raw mut is_true), Label::kFar);
-        let mut map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        let mut map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         MacroAssembler::LoadMap(this as *mut MacroAssembler, map, value);
         if !CompilationDependencies::DependOnNoUndetectableObjectsProtector(JSHeapBroker::dependencies(
             MaglevCompilationInfo::broker(Self::compilation_info(this)),
@@ -15966,10 +15966,10 @@ impl MaglevAssembler_ToBoolean_Lambda_270 {
         mut is_true: ZoneLabelRef,
         mut is_false: ZoneLabelRef,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        MaglevAssembler_TemporaryRegisterScope::IncludeScratch(&raw mut temps, map);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        MaglevAssembler_TemporaryRegisterScope::IncludeScratch(temps, map);
         MaglevAssembler::TestInt32AndJumpIfAllClear(
             masm,
             FieldMemOperand(value, offset_of!(BigInt, base.bitfield_) as i32),
@@ -16062,10 +16062,10 @@ impl MaglevAssembler {
         match NodeBase::properties(&raw const (*value).base.base).value_representation() {
             value_representation::kInt32 => {
                 let mut done = Label::new();
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::Move_Register_Operand(this, scratch, src);
                 Self::SmiTagInt32AndJumpIfSuccess(this, dst, scratch, &raw mut done, Label::kNear);
                 // If smi tagging fails, instead of bailing out (deopting), we change
@@ -16077,10 +16077,10 @@ impl MaglevAssembler {
             }
             value_representation::kUint32 => {
                 let mut done = Label::new();
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps_2 = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps_2 = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::Move_Register_Operand(this, scratch, src);
                 Self::SmiTagUint32AndJumpIfSuccess(this, dst, scratch, &raw mut done, Label::kNear);
                 // If smi tagging fails, instead of bailing out (deopting), we change
@@ -16110,10 +16110,10 @@ impl MaglevAssembler {
             }
             value_representation::kIntPtr => {
                 let mut done = Label::new();
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps_3 = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps_3 = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::Move_Register_Operand(this, scratch, src);
                 Self::SmiTagIntPtrAndJumpIfSuccess(this, dst, scratch, &raw mut done, Label::kNear);
                 // If smi tagging fails, instead of bailing out (deopting), we change
@@ -16150,10 +16150,10 @@ impl MaglevAssembler {
         // any writes to scratch registers
         match literal {
             test_type_of_flags_literal_flag::kNumber => {
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::JumpIfSmi(this, object, is_true, true_distance);
                 Self::CompareMapWithRoot(this, object, root_index::kHeapNumberMap, scratch);
                 Self::Branch_Label_ptr(
@@ -16233,10 +16233,10 @@ impl MaglevAssembler {
                 return;
             }
             test_type_of_flags_literal_flag::kUndefined => {
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps_2 = rt::guard(&raw mut temps);
-                let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps_2 = rt::guard(temps);
+                let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::JumpIfSmi(this, object, is_false, false_distance);
                 // Check it has the undetectable bit set and it is not null.
                 MacroAssembler::LoadMap(this as *mut MacroAssembler, map, object);
@@ -16266,10 +16266,10 @@ impl MaglevAssembler {
                 return;
             }
             test_type_of_flags_literal_flag::kFunction => {
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps_3 = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps_3 = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::JumpIfSmi(this, object, is_false, false_distance);
                 // Check if callable bit is set and not undetectable.
                 MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, object);
@@ -16286,10 +16286,10 @@ impl MaglevAssembler {
                 return;
             }
             test_type_of_flags_literal_flag::kObject => {
-                let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-                MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-                let _temps_4 = rt::guard(&raw mut temps);
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+                MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+                let _temps_4 = rt::guard(temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Self::JumpIfSmi(this, object, is_false, false_distance);
                 // If the object is null then return true.
                 Self::JumpIfRoot(this, object, root_index::kNullValue, is_true, true_distance);
@@ -16356,10 +16356,10 @@ impl MaglevAssembler {
         if value_can_be_smi != 0 {
             Self::JumpIfSmi(this, value, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         }
-        let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, this);
-        let _temp = rt::guard(&raw mut temp);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temp);
+        rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temp, this);
+        let _temp = rt::guard(temp);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temp);
         MacroAssembler::CheckPageFlag(
             this as *mut MacroAssembler,
             object,
@@ -16401,10 +16401,10 @@ impl MaglevAssembler {
         if value_can_be_smi != 0 {
             Self::JumpIfSmi(this, value, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         }
-        let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, this);
-        let _temp = rt::guard(&raw mut temp);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temp);
+        rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temp, this);
+        let _temp = rt::guard(temp);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temp);
         MacroAssembler::CheckPageFlag(
             this as *mut MacroAssembler,
             object,
@@ -16481,10 +16481,10 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
         {
             // Use the value as the scratch register if possible, since
             // CheckPageFlag emits slightly better code when value == scratch.
-            let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, masm);
-            let _temp = rt::guard(&raw mut temp);
-            let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temp);
+            rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temp, masm);
+            let _temp = rt::guard(temp);
+            let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temp);
             if value.base.op_ne(object.base) && !register_snapshot.live_registers.has(value) {
                 scratch = value;
             }
@@ -16514,9 +16514,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
         }
         MacroAssembler::PushAll(masm as *mut MacroAssembler, saved);
         {
-            let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, masm);
-            let _temp_2 = rt::guard(&raw mut temp);
+            rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temp, masm);
+            let _temp_2 = rt::guard(temp);
             if object.base.op_ne(stub_object_reg.base) {
                 MaglevAssembler::Move_Register(masm, stub_object_reg, object);
                 object = stub_object_reg;
@@ -16591,10 +16591,10 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         {
             // Use the value as the scratch register if possible, since
             // CheckPageFlag emits slightly better code when value == scratch.
-            let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, masm);
-            let _temp = rt::guard(&raw mut temp);
-            let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temp);
+            rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temp, masm);
+            let _temp = rt::guard(temp);
+            let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temp);
             if value.base.op_ne(object.base) && !register_snapshot.live_registers.has(value) {
                 scratch = value;
             }
@@ -16624,9 +16624,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         }
         MacroAssembler::PushAll(masm as *mut MacroAssembler, saved);
         {
-            let mut temp = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temp, masm);
-            let _temp_2 = rt::guard(&raw mut temp);
+            rt::local!(temp, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temp, masm);
+            let _temp_2 = rt::guard(temp);
             if offset.base.op_eq(stub_object_reg.base) || offset.base.op_eq(slot_reg.base) {
                 // Move the offset into a scratch register before setting up
                 // stub_object_reg or slot_reg, in case it aliases one of them and
@@ -16634,7 +16634,7 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
                 // TODO(leszeks): We could instead be smarter in
                 // SetSlotAddressForFixedArrayElement and allow the slot_reg to
                 // alias either object or offset.
-                let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temp);
+                let mut scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temp);
                 MaglevAssembler::Move_Register(masm, scratch, offset);
                 offset = scratch;
             }
@@ -16855,10 +16855,10 @@ impl MaglevAssembler {
             // Make sure the return value is preserved across the live register
             // restoring pop all.
             return_val = kReturnRegister0;
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-            let _temps = rt::guard(&raw mut temps);
-            let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+            let _temps = rt::guard(temps);
+            let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
             if (*register_snapshot).live_registers.has(return_val) {
                 Self::Move_Register(this, scratch, return_val);
                 return_val = scratch;
@@ -16983,14 +16983,14 @@ impl MaglevAssembler {
         mut node: *mut ReduceInterruptBudgetForLoop,
         mut feedback_slot: FeedbackSlot,
     ) {
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
         let mut scratch0 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut scratch1 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let osr_state = scratch1;
         Self::Move_Handle_HeapObject(
@@ -17402,20 +17402,20 @@ impl SaveRegisterStateForCall {
     pub unsafe fn DefineSafepoint(this: *mut Self) {
         // TODO(leszeks): Avoid emitting safepoints when there are no registers to
         // save.
-        let mut safepoint = rt::room!(MaglevSafepointTableBuilder_Safepoint);
+        rt::local!(safepoint, MaglevSafepointTableBuilder_Safepoint);
         MaglevSafepointTableBuilder::DefineSafepoint(
-            &raw mut safepoint,
+            safepoint,
             MaglevAssembler::safepoint_table_builder((*this).masm),
             (*this).masm as *mut Assembler,
         );
-        let _safepoint = rt::guard(&raw mut safepoint);
+        let _safepoint = rt::guard(safepoint);
         let mut pushed_reg_index: i32 = 0;
         let mut begin_1: RegListBase_Register_Iterator_ = (*this).snapshot_.live_registers.begin();
         let end_1: RegListBase_Register_Iterator_ = (*this).snapshot_.live_registers.end();
         while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
             let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
             if (*this).snapshot_.live_tagged_registers.has(reg) {
-                MaglevSafepointTableBuilder_Safepoint::DefineTaggedRegister(&raw mut safepoint, pushed_reg_index);
+                MaglevSafepointTableBuilder_Safepoint::DefineTaggedRegister(safepoint, pushed_reg_index);
             }
             pushed_reg_index = pushed_reg_index.wrapping_add(1);
             RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
@@ -17424,7 +17424,7 @@ impl SaveRegisterStateForCall {
             (*this).snapshot_.live_double_registers.Count().wrapping_mul((kDoubleSize / kSystemPointerSize) as u32)
                 as i32;
         MaglevSafepointTableBuilder_Safepoint::SetNumExtraSpillSlots(
-            &raw mut safepoint,
+            safepoint,
             pushed_reg_index.wrapping_add(num_double_slots) as u8,
         );
     }

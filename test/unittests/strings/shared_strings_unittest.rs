@@ -217,7 +217,7 @@ impl MultiClientIsolateTest {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -252,7 +252,7 @@ impl MultiClientIsolateTest {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -657,13 +657,13 @@ impl SharedStringsTest_StringShare_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut resource_factory = ExternalResourceFactory::new();
         let _resource_factory = rt::guard(&raw mut resource_factory);
         let mut test = MultiClientIsolateTest::new();
@@ -985,9 +985,9 @@ impl SharedStringsTest_SharedStringInGlobalHandle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
@@ -1213,12 +1213,12 @@ impl WorkerIsolateThread {
             {
                 // We need to invoke GC without stack, otherwise some objects may
                 // survive.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     crate::src::execution::isolate::Isolate::heap(i_client),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 Heap::CollectGarbageShared(
                     crate::src::execution::isolate::Isolate::heap(i_client),
                     crate::src::execution::isolate::Isolate::main_thread_local_heap(i_client),
@@ -1293,16 +1293,16 @@ impl SharedStringsTest_SharedStringInClientGlobalHandle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        rt::large!(thread, WorkerIsolateThread);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(thread, WorkerIsolateThread);
         WorkerIsolateThread::ctor(thread, c"worker".as_ptr(), &raw mut test);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -1568,22 +1568,22 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
         if !(*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut no_stress_concurrent_allocation = rt::room!(FlagScope_bool);
+        rt::local!(no_stress_concurrent_allocation, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut no_stress_concurrent_allocation,
+            no_stress_concurrent_allocation,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(&raw mut no_stress_concurrent_allocation);
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
@@ -1600,13 +1600,13 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
             V8_Fatal,
             c"shared_heap->Contains(*shared_string)"
         );
-        rt::large!(thread, ClientIsolateThreadForPagePromotions);
+        rt::local!(thread, ClientIsolateThreadForPagePromotions);
         ClientIsolateThreadForPagePromotions::ctor(
             thread,
             c"worker".as_ptr(),
             &raw mut test,
             &raw mut shared_string,
-            &raw const manual_gc_scope,
+            manual_gc_scope,
         );
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -1734,29 +1734,25 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncreme
         if !(*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut no_stress_concurrent_allocation = rt::room!(FlagScope_bool);
+        rt::local!(no_stress_concurrent_allocation, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut no_stress_concurrent_allocation,
+            no_stress_concurrent_allocation,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(&raw mut no_stress_concurrent_allocation);
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
-        let mut no_incremental_marking_task = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut no_incremental_marking_task,
-            &raw mut (*v8_flags.p()).incremental_marking_task,
-            false,
-        );
-        let _no_incremental_marking_task = rt::guard(&raw mut no_incremental_marking_task);
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+        rt::local!(no_incremental_marking_task, FlagScope_bool);
+        FlagScope_bool::ctor(no_incremental_marking_task, &raw mut (*v8_flags.p()).incremental_marking_task, false);
+        let _no_incremental_marking_task = rt::guard(no_incremental_marking_task);
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
@@ -1775,13 +1771,13 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncreme
         let marking = Heap::incremental_marking(shared_heap);
         rt::check!(IncrementalMarking::IsStopped(marking), V8_Fatal, c"marking->IsStopped()");
         {
-            let mut safepoint_scope = rt::room!(SafepointScope);
+            rt::local!(safepoint_scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut safepoint_scope,
+                safepoint_scope,
                 shared_isolate,
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+            let _safepoint_scope = rt::guard(safepoint_scope);
             GCTracer::StartCycle(
                 Heap::tracer(shared_heap),
                 garbage_collector::MARK_COMPACTOR,
@@ -1796,13 +1792,13 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncreme
                 c"testing".as_ptr(),
             );
         }
-        rt::large!(thread, ClientIsolateThreadForPagePromotions);
+        rt::local!(thread, ClientIsolateThreadForPagePromotions);
         ClientIsolateThreadForPagePromotions::ctor(
             thread,
             c"worker".as_ptr(),
             &raw mut test,
             &raw mut shared_string,
-            &raw const manual_gc_scope,
+            manual_gc_scope,
         );
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2023,9 +2019,9 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
             );
             // We need to ensure that the shared GC does not scan the stack for this
             // client, otherwise some objects may survive.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             // Wait for main thread to do a shared GC.
             while (*this).wakeup_counter_ < 1 {
                 PumpMessageLoop(V8::GetCurrentPlatform(), Self::isolate(this), message_loop_behavior::kWaitForWork);
@@ -2117,22 +2113,22 @@ impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
         if !(*v8_flags.p()).minor_ms.to_bool() {
             return;
         }
-        let mut no_stress_concurrent_allocation = rt::room!(FlagScope_bool);
+        rt::local!(no_stress_concurrent_allocation, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut no_stress_concurrent_allocation,
+            no_stress_concurrent_allocation,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(&raw mut no_stress_concurrent_allocation);
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
         let isolate = MultiClientIsolateTest::main_isolate(&raw const test);
@@ -2140,9 +2136,9 @@ impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
         let shared_isolate = crate::src::execution::isolate::Isolate::shared_space_isolate(i_isolate);
         let shared_heap = crate::src::execution::isolate::Isolate::heap(shared_isolate);
         // We need to invoke GC without stack, otherwise some objects may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, shared_heap);
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, shared_heap);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         // Create two weak references to Strings. One should die, the other should be
         // kept alive by the client isolate.
         let mut live_weak_ref = Persistent_String_::new();
@@ -2184,13 +2180,13 @@ impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
             );
             PersistentBase_String_::SetWeak(&raw mut dead_weak_ref.base);
         }
-        rt::large!(thread, ClientIsolateThreadForRetainingByRememberedSet);
+        rt::local!(thread, ClientIsolateThreadForRetainingByRememberedSet);
         ClientIsolateThreadForRetainingByRememberedSet::ctor(
             thread,
             c"worker".as_ptr(),
             &raw mut test,
             &raw mut live_weak_ref,
-            &raw const manual_gc_scope,
+            manual_gc_scope,
         );
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2475,16 +2471,16 @@ impl SharedStringsTest_Regress1424955_Test {
         if FlagValues::verify_heap.to_bool() {
             return;
         }
-        let mut shared_heap = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_heap, &raw mut (*v8_flags.p()).shared_heap, true);
-        let _shared_heap = rt::guard(&raw mut shared_heap);
+        rt::local!(shared_heap, FlagScope_bool);
+        FlagScope_bool::ctor(shared_heap, &raw mut (*v8_flags.p()).shared_heap, true);
+        let _shared_heap = rt::guard(shared_heap);
         FlagList::EnforceFlagImplications();
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
-        rt::large!(thread, Regress1424955ClientIsolateThread);
+        rt::local!(thread, Regress1424955ClientIsolateThread);
         Regress1424955ClientIsolateThread::ctor(thread, c"worker".as_ptr(), &raw mut test);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2653,9 +2649,9 @@ impl ClientIsolateThreadForConservativePinningScope {
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(client));
             let _handle_scope = rt::scoped(HandleScope::new(i_client));
-            let mut conservative_pinning_scope = rt::room!(ConservativePinningScope);
-            ConservativePinningScope::ctor(&raw mut conservative_pinning_scope, heap);
-            let _conservative_pinning_scope = rt::guard(&raw mut conservative_pinning_scope);
+            rt::local!(conservative_pinning_scope, ConservativePinningScope);
+            ConservativePinningScope::ctor(conservative_pinning_scope, heap);
+            let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
             // The main isolate's conservative stack visitor will find this on the
             // client isolate's stack, so `object` will be retained and not move
             // during GC.
@@ -2785,42 +2781,38 @@ impl SharedStringsTest_ConservativePinningScopeInClientIsolate_Test {
         if (*v8_flags.p()).conservative_stack_scanning.to_bool() {
             return;
         }
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
-        let mut no_scavenger_conservative_object_pinning = rt::room!(FlagScope_bool);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
+        rt::local!(no_scavenger_conservative_object_pinning, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut no_scavenger_conservative_object_pinning,
+            no_scavenger_conservative_object_pinning,
             &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning,
             false,
         );
-        let _no_scavenger_conservative_object_pinning = rt::guard(&raw mut no_scavenger_conservative_object_pinning);
-        let mut no_precise_object_pinning = rt::room!(FlagScope_bool);
+        let _no_scavenger_conservative_object_pinning = rt::guard(no_scavenger_conservative_object_pinning);
+        rt::local!(no_precise_object_pinning, FlagScope_bool);
+        FlagScope_bool::ctor(no_precise_object_pinning, &raw mut (*v8_flags.p()).precise_object_pinning, false);
+        let _no_precise_object_pinning = rt::guard(no_precise_object_pinning);
+        rt::local!(no_scavenger_precise_object_pinning, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut no_precise_object_pinning,
-            &raw mut (*v8_flags.p()).precise_object_pinning,
-            false,
-        );
-        let _no_precise_object_pinning = rt::guard(&raw mut no_precise_object_pinning);
-        let mut no_scavenger_precise_object_pinning = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut no_scavenger_precise_object_pinning,
+            no_scavenger_precise_object_pinning,
             &raw mut (*v8_flags.p()).scavenger_precise_object_pinning,
             false,
         );
-        let _no_scavenger_precise_object_pinning = rt::guard(&raw mut no_scavenger_precise_object_pinning);
+        let _no_scavenger_precise_object_pinning = rt::guard(no_scavenger_precise_object_pinning);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        rt::large!(thread, ClientIsolateThreadForConservativePinningScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(thread, ClientIsolateThreadForConservativePinningScope);
         ClientIsolateThreadForConservativePinningScope::ctor(
             thread,
             c"worker".as_ptr(),
             &raw mut test,
-            &raw const manual_gc_scope,
+            manual_gc_scope,
         );
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2936,9 +2928,9 @@ impl SharedStringsTest_InternalizeWithoutSharedStringTable_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
@@ -3131,9 +3123,9 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
@@ -3396,9 +3388,9 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);
@@ -3605,9 +3597,9 @@ impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut shared_strings = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(&raw mut shared_strings);
+        rt::local!(shared_strings, FlagScope_bool);
+        FlagScope_bool::ctor(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
+        let _shared_strings = rt::guard(shared_strings);
         FlagList::EnforceFlagImplications();
         let mut test = MultiClientIsolateTest::new();
         let _test = rt::guard(&raw mut test);

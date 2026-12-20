@@ -2055,6 +2055,9 @@ impl Scanner {
     }
 }
 
+pub static Utf16CharacterStream_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal20Utf16CharacterStreamE"));
+
 // ---------------------------------------------------------------------
 // Buffered stream of UTF-16 code units, using an internal UTF-16 buffer.
 // A code unit is a 16 bit value representing either a 16 bit code point
@@ -2098,7 +2101,7 @@ pub struct Utf16CharacterStream {
 pub static Utf16CharacterStream_VTABLE: rt::Const<(rt::VTable<Utf16CharacterStream_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: Utf16CharacterStream_TYPE_INFO.p(),
         slots: Utf16CharacterStream_vtable {
             destroy: Utf16CharacterStream::dtor,
             delete: |p0| unsafe {

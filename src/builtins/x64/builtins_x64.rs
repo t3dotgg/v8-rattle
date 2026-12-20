@@ -160,7 +160,7 @@ use crate::src::wasm::wasm_linkage::{kFpParamRegisters, kFpReturnRegisters, kGpP
 use crate::src::wasm::wasm_objects::{
     OnResume, WasmImportData, WasmResumeData, WasmSuspenderObject, WasmTrustedInstanceData, on_resume,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Generate {
     pub unsafe fn Adaptor(masm: *mut MacroAssembler, formal_parameter_count: i32, address: usize) {
@@ -193,18 +193,18 @@ pub unsafe fn Generate_PushArguments(
     let mut loop_ = Label::new();
     let mut entry = Label::new();
     Assembler::leaq_Register_Operand(masm as *mut Assembler, counter, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, argc, -kJSArgcReceiverSlots);
         *v_1
     });
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut entry, Label::kFar);
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
-    rt::large!(value, Operand);
+    rt::local!(value, Operand);
     Operand::ctor_Register_Register_ScaleFactor_i32(value, array, counter, times_system_pointer_size, 0);
     if element_type == arguments_element_type::kHandle {
         Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, *value);
         {
-            rt::large!(t_2, Operand);
+            rt::local!(t_2, Operand);
             Operand::ctor_Register_i32(t_2, kScratchRegister, 0);
             *value = *t_2;
         }
@@ -224,7 +224,7 @@ pub unsafe fn Generate_JSBuiltinsConstructStubHelper(masm: *mut MacroAssembler) 
         MacroAssembler::Push_Register(masm, rsi);
         MacroAssembler::Push_Register(masm, rax);
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kFixedFrameSizeAboveFp + kSystemPointerSize);
             *v_1
         });
@@ -235,7 +235,7 @@ pub unsafe fn Generate_JSBuiltinsConstructStubHelper(masm: *mut MacroAssembler) 
         MacroAssembler::PushRoot(masm, root_index::kTdzHoleValue);
         MacroAssembler::InvokeFunction(masm, rdi, rdx, rax, invoke_type::kCall, argument_adaption_mode::kAdapt);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ConstructFrameConstants::kLengthOffset);
             *v_2
         });
@@ -302,17 +302,17 @@ impl Generate {
         MacroAssembler::Push_Register(masm, rax);
         Assembler::movq_Register_Register(masm as *mut Assembler, r8, rax);
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kFixedFrameSizeAboveFp + kSystemPointerSize);
             *v_1
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rdi, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ConstructFrameConstants::kConstructorOffset);
             *v_2
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, ConstructFrameConstants::kLengthOffset);
             *v_3
         });
@@ -348,14 +348,14 @@ impl Generate {
         );
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, rsp, 0 * kSystemPointerSize);
             *v_4
         });
         MacroAssembler::JumpIfRoot(masm, rax, root_index::kTdzHoleValue, &raw mut do_throw, kResultCheckDistance);
         Assembler::bind(masm as *mut Assembler, &raw mut leave_and_return);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, ConstructFrameConstants::kLengthOffset);
             *v_5
         });
@@ -375,7 +375,7 @@ impl Generate {
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut use_receiver, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rbp, ConstructFrameConstants::kContextOffset);
             *v_6
         });
@@ -383,7 +383,7 @@ impl Generate {
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rbp, ConstructFrameConstants::kContextOffset);
             *v_7
         });
@@ -466,7 +466,7 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, Generate_JSEntryVariant_kOffsetToContextSlot);
             *v_1
         },
@@ -752,7 +752,7 @@ impl Generate {
             FieldOperand(rdx, offset_of!(JSGeneratorObject, parameters_and_registers_) as i32),
         );
         Assembler::leal_Register_Operand(masm as *mut Assembler, index, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, argc, -1);
             *v_1
         });
@@ -843,7 +843,7 @@ impl Generate {
 pub unsafe fn LeaveInterpreterFrame(masm: *mut MacroAssembler, scratch1: Register, scratch2: Register) {
     let params_size = scratch1;
     Assembler::movq_Register_Operand(masm as *mut Assembler, params_size, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
         *v_1
     });
@@ -854,7 +854,7 @@ pub unsafe fn LeaveInterpreterFrame(masm: *mut MacroAssembler, scratch1: Registe
     );
     let actual_params_size = scratch2;
     Assembler::movq_Register_Operand(masm as *mut Assembler, actual_params_size, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
         *v_2
     });
@@ -899,7 +899,7 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     Assembler::incl_Register(masm as *mut Assembler, bytecode_offset);
     Assembler::testb_Register_Immediate(masm as *mut Assembler, bytecode, Immediate::new(1));
     Assembler::movzxbq_Register_Operand(masm as *mut Assembler, bytecode, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_1, bytecode_array, bytecode_offset, times_1, 0);
         *v_1
     });
@@ -935,7 +935,7 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut end, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut not_jump_loop);
     Assembler::movzxbl_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_2, bytecode_size_table, bytecode, times_1, 0);
         *v_2
     });
@@ -1078,7 +1078,7 @@ impl Generate {
             FieldOperand(kInterpreterBytecodeArrayRegister, offset_of!(BytecodeArray, max_arguments_) as i32),
         );
         Assembler::leaq_Register_Operand(masm as *mut Assembler, r11, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rcx, r11, times_system_pointer_size, 0);
             *v_1
         });
@@ -1121,7 +1121,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rbp, rcx, times_system_pointer_size, 0);
                 *v_2
             },
@@ -1166,7 +1166,7 @@ impl Generate {
             )),
         );
         Assembler::movzxbq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_3,
                 kInterpreterBytecodeArrayRegister,
@@ -1177,7 +1177,7 @@ impl Generate {
             *v_3
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, kJavaScriptCallCodeStartRegister, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_4,
                 kInterpreterDispatchTableRegister,
@@ -1213,19 +1213,19 @@ impl Generate {
         }
         Assembler::call_Register(masm as *mut Assembler, kJavaScriptCallCodeStartRegister);
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_5
         });
         MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
-            rt::large!(v_6, Operand);
+            rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
             *v_6
         });
         // Either return, or advance to the next bytecode and dispatch.
         let mut do_return = Label::new();
         Assembler::movzxbq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_7,
                 kInterpreterBytecodeArrayRegister,
@@ -1251,13 +1251,13 @@ impl Generate {
         Assembler::ret_(masm as *mut Assembler, 0);
         Assembler::bind(masm as *mut Assembler, &raw mut budget_interrupt);
         MacroAssembler::Push(masm, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rbp, StandardFrameConstants::kFunctionOffset);
             *v_8
         });
         MacroAssembler::CallRuntime_i32(masm, Runtime::kBytecodeBudgetInterrupt_Ignition, 1);
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-            rt::large!(v_9, Operand);
+            rt::local!(v_9, Operand);
             Operand::ctor_Register_i32(v_9, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_9
         });
@@ -1272,7 +1272,7 @@ impl Generate {
         MacroAssembler::Move_Tagged_Smi(
             masm,
             {
-                rt::large!(v_10, Operand);
+                rt::local!(v_10, Operand);
                 Operand::ctor_Register_i32(v_10, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
                 *v_10
             },
@@ -1280,7 +1280,7 @@ impl Generate {
         );
         MacroAssembler::CallRuntime(masm, Runtime::kStackGuard);
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-            rt::large!(v_11, Operand);
+            rt::local!(v_11, Operand);
             Operand::ctor_Register_i32(v_11, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_11
         });
@@ -1294,7 +1294,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_12, Operand);
+                rt::local!(v_12, Operand);
                 Operand::ctor_Register_i32(v_12, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
                 *v_12
             },
@@ -1321,7 +1321,7 @@ pub unsafe fn GenerateInterpreterPushArgs(
     Assembler::movq_Register_Register(masm as *mut Assembler, scratch, num_args);
     Assembler::negq_Register(masm as *mut Assembler, scratch);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, start_address, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             v_1,
             start_address,
@@ -1366,7 +1366,7 @@ impl Generate {
         }
         if mode == interpreter_push_args_mode::kWithFinalSpread {
             Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbx, -kSystemPointerSize);
                 *v_1
             });
@@ -1403,7 +1403,7 @@ impl Generate {
         // rcx and r8 will be modified.
         let argc_without_receiver: Register = r11;
         Assembler::leaq_Register_Operand(masm as *mut Assembler, argc_without_receiver, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rax, -kJSArgcReceiverSlots);
             *v_1
         });
@@ -1411,7 +1411,7 @@ impl Generate {
         MacroAssembler::Push_Immediate(masm, Immediate::new(0));
         if mode == interpreter_push_args_mode::kWithFinalSpread {
             Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rcx, -kSystemPointerSize);
                 *v_2
             });
@@ -1446,7 +1446,7 @@ impl Generate {
             }
             builtins_forward_which_frame::kParentFrame => {
                 Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kCallerFPOffset);
                     *v_1
                 });
@@ -1454,7 +1454,7 @@ impl Generate {
             _ => {}
         }
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rcx, StandardFrameConstants::kArgCOffset);
             *v_2
         });
@@ -1468,7 +1468,7 @@ impl Generate {
         // Copy the arguments on the stack. r8 is a scratch register.
         let argc_without_receiver: Register = r11;
         Assembler::leaq_Register_Operand(masm as *mut Assembler, argc_without_receiver, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rax, -kJSArgcReceiverSlots);
             *v_3
         });
@@ -1510,7 +1510,7 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         },
@@ -1519,14 +1519,14 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, FastConstructFrameConstants::kImplicitReceiverOffset);
             *v_2
         },
         implicit_receiver,
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rbp, FastConstructFrameConstants::kContextOffset);
         *v_3
     });
@@ -1555,7 +1555,7 @@ impl Generate {
         // Push arguments + implicit receiver.
         let argc_without_receiver: Register = r11;
         Assembler::leaq_Register_Operand(masm as *mut Assembler, argc_without_receiver, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rax, -kJSArgcReceiverSlots);
             *v_1
         });
@@ -1606,7 +1606,7 @@ impl Generate {
         MacroAssembler::JumpIfNotRoot(masm, rax, root_index::kUndefinedValue, &raw mut check_result, Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, FastConstructFrameConstants::kImplicitReceiverOffset);
             *v_2
         });
@@ -1627,7 +1627,7 @@ impl Generate {
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut use_receiver, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, ConstructFrameConstants::kContextOffset);
             *v_3
         });
@@ -1662,7 +1662,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase),
     ));
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
         *v_1
     });
@@ -1721,7 +1721,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         )),
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
         *v_2
     });
@@ -1729,7 +1729,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         MacroAssembler::IsObjectType(masm, kInterpreterBytecodeArrayRegister, BYTECODE_ARRAY_TYPE, kScratchRegister);
     }
     MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
         *v_3
     });
@@ -1745,7 +1745,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         Assembler::bind(masm as *mut Assembler, &raw mut okay);
     }
     Assembler::movzxbq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_4, Operand);
+        rt::local!(v_4, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             v_4,
             kInterpreterBytecodeArrayRegister,
@@ -1756,7 +1756,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         *v_4
     });
     Assembler::movq_Register_Operand(masm as *mut Assembler, kJavaScriptCallCodeStartRegister, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             v_5,
             kInterpreterDispatchTableRegister,
@@ -1777,12 +1777,12 @@ impl Generate {
             AssemblerBase::pc_offset(masm as *const AssemblerBase),
         );
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_1
         });
         MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
             *v_2
         });
@@ -1795,7 +1795,7 @@ impl Generate {
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut function_entry_bytecode, Label::kFar);
         Assembler::movzxbq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
                 v_3,
                 kInterpreterBytecodeArrayRegister,
@@ -1821,7 +1821,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
                 *v_4
             },
@@ -1953,7 +1953,7 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(
                         v_1,
                         rsp,
@@ -1980,7 +1980,7 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(
                     v_2,
                     rsp,
@@ -1994,13 +1994,13 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
         );
     }
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbp, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rsp, BuiltinContinuationFrameConstants::kFixedFrameSizeFromFp);
         *v_3
     });
     let offsetToPC: i32 = BuiltinContinuationFrameConstants::kFixedFrameSizeFromFp - kSystemPointerSize;
     Assembler::popq(masm as *mut Assembler, {
-        rt::large!(v_4, Operand);
+        rt::local!(v_4, Operand);
         Operand::ctor_Register_i32(v_4, rsp, offsetToPC);
         *v_4
     });
@@ -2038,7 +2038,7 @@ impl Generate {
             MacroAssembler::CallRuntime(masm, Runtime::kNotifyDeoptimized);
         }
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, kPCOnStackSize);
             *v_1
         });
@@ -2309,7 +2309,7 @@ pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
     let new_space: Register = kScratchRegister;
     Assembler::movq_Register_Register(masm as *mut Assembler, old_rsp, rsp);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, new_space, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_ScaleFactor_i32(v_1, count, times_system_pointer_size, 0);
         *v_1
     });
@@ -2323,14 +2323,14 @@ pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut entry, Label::kFar);
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
     Assembler::movq_Register_Operand(masm as *mut Assembler, value, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_2, old_rsp, current, times_system_pointer_size, 0);
         *v_2
     });
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rsp, current, times_system_pointer_size, 0);
             *v_3
         },
@@ -2341,7 +2341,7 @@ pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
     Assembler::cmpq_Register_Register(masm as *mut Assembler, current, copy_count);
     Assembler::j_Label_ptr(masm as *mut Assembler, less_equal, &raw mut loop_, Label::kNear);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, pointer_to_new_space_out, {
-        rt::large!(v_4, Operand);
+        rt::local!(v_4, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             v_4,
             rsp,
@@ -2408,7 +2408,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, dest, current, times_system_pointer_size, 0);
                 *v_1
             },
@@ -2467,7 +2467,7 @@ impl Generate {
         let mut stack_done = Label::new();
         let mut stack_overflow = Label::new();
         Assembler::movq_Register_Operand(masm as *mut Assembler, r8, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
             *v_1
         });
@@ -2483,7 +2483,7 @@ impl Generate {
         // r9: Points to first free slot on the stack after arguments were shifted.
         Generate_AllocateSpaceAndShiftExistingArguments(masm, r8, rax, r9, r12, r15);
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rcx, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_ScaleFactor_i32(
                 v_2,
                 rcx,
@@ -2503,14 +2503,14 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
         Assembler::decq_Register(masm as *mut Assembler, num);
         Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, src, num, times_system_pointer_size, 0);
             *v_3
         });
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_4, dest, num, times_system_pointer_size, 0);
                 *v_4
             },
@@ -2898,7 +2898,7 @@ impl Generate {
 
     pub unsafe fn BaselineOnStackReplacement(masm: *mut MacroAssembler) {
         Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kContextOffset);
             *v_1
         });
@@ -2938,7 +2938,7 @@ pub unsafe fn Generate_RestoreFrameDescriptionRegisters(masm: *mut MacroAssemble
         let xmm_reg = RegisterBase_XMMRegister_16::from_code(code as i8);
         let src_offset: i32 = code.wrapping_mul(kSimd128Size).wrapping_add(simd128_regs_offset);
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, xmm_reg, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, frame_description, src_offset);
             *v_1
         });
@@ -2973,7 +2973,7 @@ pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, offset);
                 *v_1
             },
@@ -2994,7 +2994,7 @@ pub unsafe fn RestoreWasmParams(masm: *mut MacroAssembler, mut offset: i32) {
         let reg = *begin_1.op_deref();
         offset = offset.wrapping_sub(kSimd128Size);
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, reg, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, offset);
             *v_1
         });
@@ -3060,7 +3060,7 @@ impl Generate {
         Assembler::movq_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, TypedFrameConstants::kFrameTypeOffset);
                 *v_1
             },
@@ -3081,7 +3081,7 @@ impl Generate {
         Assembler::movq_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rbp, TypedFrameConstants::kFrameTypeOffset);
                 *v_2
             },
@@ -3155,7 +3155,7 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, offset);
                     *v_1
                 },
@@ -3164,12 +3164,12 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
             RegListBase_XMMRegister_ReverseIterator::op_inc(&raw mut begin_2);
         }
         Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, 0);
             *v_2
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, kWasmImplicitArgRegister, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, kScratchRegister, WasmFrameConstants::kWasmInstanceDataOffset);
             *v_3
         });
@@ -3180,7 +3180,7 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
         );
         if kind == debug_break_kind::kTrap {
             Assembler::pushq(masm as *mut Assembler, {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rbp, 2 * kSystemPointerSize);
                 *v_4
             });
@@ -3195,7 +3195,7 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
             while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_3, end_3) {
                 let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_3);
                 Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, reg, {
-                    rt::large!(v_5, Operand);
+                    rt::local!(v_5, Operand);
                     Operand::ctor_Register_i32(v_5, rsp, offset);
                     *v_5
                 });
@@ -3230,12 +3230,12 @@ impl Generate {
 
 pub unsafe fn LoadJumpBuffer(masm: *mut MacroAssembler, stack: Register, load_pc: bool) {
     Assembler::movq_Register_Operand(masm as *mut Assembler, rsp, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, stack, kStackSpOffset);
         *v_1
     });
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbp, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, stack, kStackFpOffset);
         *v_2
     });
@@ -3243,7 +3243,7 @@ pub unsafe fn LoadJumpBuffer(masm: *mut MacroAssembler, stack: Register, load_pc
         Assembler::jmp(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, stack, kStackPcOffset);
                 *v_3
             },
@@ -3253,7 +3253,7 @@ pub unsafe fn LoadJumpBuffer(masm: *mut MacroAssembler, stack: Register, load_pc
 }
 
 pub unsafe fn LoadTargetJumpBuffer(masm: *mut MacroAssembler, target_stack: Register) {
-    rt::large!(GCScanSlotPlace, Operand);
+    rt::local!(GCScanSlotPlace, Operand);
     Operand::ctor_Register_i32(GCScanSlotPlace, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
     MacroAssembler::Move(masm, *GCScanSlotPlace, 0);
     // Switch stack!
@@ -3322,7 +3322,7 @@ pub unsafe fn ReloadParentStack(
     MacroAssembler::LoadRootRelative(masm, active_stack, IsolateData::active_stack_offset());
     let parent = tmp2;
     MacroAssembler::Move_Register_Operand(masm, parent, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, active_stack, kStackParentOffset);
         *v_1
     });
@@ -3339,7 +3339,7 @@ pub unsafe fn ReloadParentStack(
         },
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, tmp1, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, parent, kStackPcOffset);
         *v_2
     });
@@ -3347,7 +3347,7 @@ pub unsafe fn ReloadParentStack(
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, WasmJspiFrameConstants::kParentReturnAddressOffset);
             *v_3
         },
@@ -3390,7 +3390,7 @@ pub unsafe fn ResetWasmJspiFrameStackSlots(masm: *mut MacroAssembler) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
             *v_1
         },
@@ -3399,7 +3399,7 @@ pub unsafe fn ResetWasmJspiFrameStackSlots(masm: *mut MacroAssembler) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, WasmJspiFrameConstants::kResultArrayOffset);
             *v_2
         },
@@ -3449,7 +3449,7 @@ pub unsafe fn SwitchToAllocatedStack(
     // kWrapperBufferRefReturnCount will be copied too, because 8 bytes are copied
     // at the same time.
     Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(
             v_1,
             wrapper_buffer,
@@ -3460,7 +3460,7 @@ pub unsafe fn SwitchToAllocatedStack(
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(
                 v_2,
                 new_wrapper_buffer,
@@ -3471,7 +3471,7 @@ pub unsafe fn SwitchToAllocatedStack(
         kScratchRegister,
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(
             v_3,
             wrapper_buffer,
@@ -3482,7 +3482,7 @@ pub unsafe fn SwitchToAllocatedStack(
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(
                 v_4,
                 new_wrapper_buffer,
@@ -3520,7 +3520,7 @@ pub unsafe fn SwitchBackAndReturnPromise(
         );
     }
     Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
         *v_1
     });
@@ -3531,7 +3531,7 @@ pub unsafe fn SwitchBackAndReturnPromise(
         MacroAssembler::Move(
             masm,
             {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
                 *v_2
             },
@@ -3545,7 +3545,7 @@ pub unsafe fn SwitchBackAndReturnPromise(
     Assembler::jmp(
         masm as *mut Assembler,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, WasmJspiFrameConstants::kParentReturnAddressOffset);
             *v_3
         },
@@ -3564,7 +3564,7 @@ pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, ret
     let catch_handler = AssemblerBase::pc_offset(masm as *const AssemblerBase);
     Assembler::endbr64(masm as *mut Assembler);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, WasmJspiFrameConstants::kLastSpillOffset);
         *v_1
     });
@@ -3585,7 +3585,7 @@ pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, ret
         FieldOperand(promise, offset_of!(WasmSuspenderObject, promise_) as i32),
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
         *v_2
     });
@@ -3595,7 +3595,7 @@ pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, ret
     MacroAssembler::Move(
         masm,
         {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
             *v_3
         },
@@ -3628,7 +3628,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     MacroAssembler::EnterFrame(masm, if stack_switch { StackFrame::WASM_JSPI } else { StackFrame::JS_TO_WASM });
     MacroAssembler::AllocateStackSpace(masm, WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize);
     Assembler::movq_Register_Operand(masm as *mut Assembler, kWasmImplicitArgRegister, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, JSToWasmWrapperFrameConstants::kImplicitArgOffset);
         *v_1
     });
@@ -3650,7 +3650,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, JSToWasmWrapperFrameConstants::kWrapperBufferOffset);
             *v_2
         },
@@ -3660,7 +3660,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
                 *v_3
             },
@@ -3668,14 +3668,14 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         );
         let result_array: Register = kScratchRegister;
         Assembler::movq_Register_Operand(masm as *mut Assembler, result_array, {
-            rt::large!(v_4, Operand);
+            rt::local!(v_4, Operand);
             Operand::ctor_Register_i32(v_4, original_fp, JSToWasmWrapperFrameConstants::kResultArrayParamOffset);
             *v_4
         });
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_5, Operand);
+                rt::local!(v_5, Operand);
                 Operand::ctor_Register_i32(v_5, rbp, WasmJspiFrameConstants::kResultArrayOffset);
                 *v_5
             },
@@ -3684,7 +3684,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         MacroAssembler::Move(
             masm,
             {
-                rt::large!(v_6, Operand);
+                rt::local!(v_6, Operand);
                 Operand::ctor_Register_i32(v_6, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
                 *v_6
             },
@@ -3694,7 +3694,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     // Calculate the stack space required for return values.
     let result_size: Register = rax;
     Assembler::movq_Register_Operand(masm as *mut Assembler, result_size, {
-        rt::large!(v_7, Operand);
+        rt::local!(v_7, Operand);
         Operand::ctor_Register_i32(
             v_7,
             wrapper_buffer,
@@ -3706,13 +3706,13 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     // params_start should not alias with any parameter registers.
     let params_start: Register = r11;
     Assembler::movq_Register_Operand(masm as *mut Assembler, params_start, {
-        rt::large!(v_8, Operand);
+        rt::local!(v_8, Operand);
         Operand::ctor_Register_i32(v_8, wrapper_buffer, JSToWasmWrapperFrameConstants::kWrapperBufferParamStart as i32);
         *v_8
     });
     let params_end: Register = rcx;
     Assembler::movq_Register_Operand(masm as *mut Assembler, params_end, {
-        rt::large!(v_9, Operand);
+        rt::local!(v_9, Operand);
         Operand::ctor_Register_i32(v_9, wrapper_buffer, JSToWasmWrapperFrameConstants::kWrapperBufferParamEnd as i32);
         *v_9
     });
@@ -3750,7 +3750,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_10, Operand);
+            rt::local!(v_10, Operand);
             Operand::ctor_Register_i32(
                 v_10,
                 new_wrapper_buffer,
@@ -3762,7 +3762,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     );
     let call_target: Register = rdi;
     MacroAssembler::LoadWasmCodePointer(masm, call_target, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(
             v_11,
             wrapper_buffer,
@@ -3773,7 +3773,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     // Push stack parameters on the stack.
     let last_stack_param: Register = rbx;
     Assembler::leaq_Register_Operand(masm as *mut Assembler, last_stack_param, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, params_start, stack_params_offset);
         *v_12
     });
@@ -3784,7 +3784,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::j_Label_ptr(masm as *mut Assembler, above_equal, &raw mut finish_stack_params, Label::kFar);
     Assembler::subq_Register_Immediate(masm as *mut Assembler, params_end, Immediate::new(kSystemPointerSize));
     Assembler::pushq(masm as *mut Assembler, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, params_end, 0);
         *v_13
     });
@@ -3794,7 +3794,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     let mut i: usize = 1;
     while i < size_of::<[i8; 6]>() {
         Assembler::movq_Register_Operand(masm as *mut Assembler, *(kGpParamRegisters.p() as *const Register).add(i), {
-            rt::large!(v_14, Operand);
+            rt::local!(v_14, Operand);
             Operand::ctor_Register_i32(v_14, params_start, next_offset);
             *v_14
         });
@@ -3807,7 +3807,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
             masm as *mut SharedMacroAssemblerBase,
             *(kFpParamRegisters.p() as *const XMMRegister).add(i),
             {
-                rt::large!(v_15, Operand);
+                rt::local!(v_15, Operand);
                 Operand::ctor_Register_i32(v_15, params_start, next_offset);
                 *v_15
             },
@@ -3818,14 +3818,14 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     MacroAssembler::CallWasmCodePointerNoSignatureCheck(masm, call_target);
     wrapper_buffer = rcx;
     Assembler::movq_Register_Operand(masm as *mut Assembler, wrapper_buffer, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_i32(v_16, rbp, JSToWasmWrapperFrameConstants::kWrapperBufferOffset);
         *v_16
     });
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_17, Operand);
+            rt::local!(v_17, Operand);
             Operand::ctor_Register_i32(
                 v_17,
                 wrapper_buffer,
@@ -3838,7 +3838,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         {
-            rt::large!(v_18, Operand);
+            rt::local!(v_18, Operand);
             Operand::ctor_Register_i32(
                 v_18,
                 wrapper_buffer,
@@ -3851,7 +3851,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_19, Operand);
+            rt::local!(v_19, Operand);
             Operand::ctor_Register_i32(
                 v_19,
                 wrapper_buffer,
@@ -3864,7 +3864,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_20, Operand);
+            rt::local!(v_20, Operand);
             Operand::ctor_Register_i32(
                 v_20,
                 wrapper_buffer,
@@ -3880,23 +3880,23 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     // rcx: pointer to the byte buffer which contains all parameters.
     if stack_switch {
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_21, Operand);
+            rt::local!(v_21, Operand);
             Operand::ctor_Register_i32(v_21, rbp, WasmJspiFrameConstants::kResultArrayOffset);
             *v_21
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_22, Operand);
+            rt::local!(v_22, Operand);
             Operand::ctor_Register_i32(v_22, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
             *v_22
         });
     } else {
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-            rt::large!(v_23, Operand);
+            rt::local!(v_23, Operand);
             Operand::ctor_Register_i32(v_23, rbp, JSToWasmWrapperFrameConstants::kResultArrayParamOffset);
             *v_23
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_24, Operand);
+            rt::local!(v_24, Operand);
             Operand::ctor_Register_i32(v_24, rbp, JSToWasmWrapperFrameConstants::kImplicitArgOffset);
             *v_24
         });
@@ -3920,13 +3920,13 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
     if stack_switch {
         Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
-            rt::large!(v_25, Operand);
+            rt::local!(v_25, Operand);
             Operand::ctor_Register_i32(v_25, rbp, WasmJspiFrameConstants::kImplicitArgOffset);
             *v_25
         });
     } else {
         Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
-            rt::large!(v_26, Operand);
+            rt::local!(v_26, Operand);
             Operand::ctor_Register_i32(v_26, rbp, JSToWasmWrapperFrameConstants::kImplicitArgOffset);
             *v_26
         });
@@ -3955,7 +3955,7 @@ impl Generate {
             SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                 masm as *mut SharedMacroAssemblerBase,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, i.wrapping_mul(kDoubleSize));
                     *v_1
                 },
@@ -4024,7 +4024,7 @@ impl Generate {
             kReturnRegister0,
             FieldOperand(suspender, offset_of!(WasmSuspenderObject, promise_) as i32),
         );
-        rt::large!(GCScanSlotPlace, Operand);
+        rt::local!(GCScanSlotPlace, Operand);
         Operand::ctor_Register_i32(GCScanSlotPlace, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
         MacroAssembler::Move(masm, *GCScanSlotPlace, 0);
         LoadJumpBuffer(masm, target_stack, true);
@@ -4099,14 +4099,14 @@ pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: On
     );
     suspender = no_reg;
     Assembler::movq_Register_Operand(masm as *mut Assembler, kReturnRegister0, {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, 3 * kSystemPointerSize);
         *v_1
     });
     MacroAssembler::Move(
         masm,
         {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, WasmJspiFrameConstants::kGCScanSlotCountOffset);
             *v_2
         },
@@ -4174,7 +4174,7 @@ impl Generate {
         Assembler::cmpq_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, target_stack, kStackFpOffset);
                 *v_1
             },
@@ -4244,7 +4244,7 @@ impl Generate {
         Assembler::cmpq_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, target_stack, kStackFpOffset);
                 *v_1
             },
@@ -4312,7 +4312,7 @@ impl Generate {
         let tag = StaticCallInterfaceDescriptor_WasmFXSuspendDescriptor::GetRegisterParameter(0);
         let mut cont = StaticCallInterfaceDescriptor_WasmFXSuspendDescriptor::GetRegisterParameter(1);
         let arg_buffer = StaticCallInterfaceDescriptor_WasmFXSuspendDescriptor::GetRegisterParameter(2);
-        rt::large!(sig, Operand);
+        rt::local!(sig, Operand);
         Operand::ctor_Register_i32(sig, rbp, 2 * kSystemPointerSize);
         let mut resume = Label::new();
         MacroAssembler::Push_Register(masm, arg_buffer);
@@ -4326,7 +4326,7 @@ impl Generate {
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, rsp, 0);
                     *v_1
                 },
@@ -4336,7 +4336,7 @@ impl Generate {
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rsp, kSystemPointerSize);
                     *v_2
                 },
@@ -4397,12 +4397,12 @@ impl Generate {
         let cont = StaticCallInterfaceDescriptor_WasmFXSwitchDescriptor::GetRegisterParameter(1);
         let target_stack_reg = StaticCallInterfaceDescriptor_WasmFXSwitchDescriptor::GetRegisterParameter(2);
         let arg_buffer_reg = StaticCallInterfaceDescriptor_WasmFXSwitchDescriptor::GetRegisterParameter(3);
-        rt::large!(sig_op, Operand);
+        rt::local!(sig_op, Operand);
         Operand::ctor_Register_i32(sig_op, rbp, 2 * kSystemPointerSize);
         let mut resume = Label::new();
         MacroAssembler::Push_Register(masm, kContextRegister);
         MacroAssembler::Push(masm, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, target_stack_reg, StackMemory::arg_buffer_offset() as i32);
             *v_1
         });
@@ -4414,7 +4414,7 @@ impl Generate {
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_2, Operand);
+                    rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rsp, 0);
                     *v_2
                 },
@@ -4423,7 +4423,7 @@ impl Generate {
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_3, Operand);
+                    rt::local!(v_3, Operand);
                     Operand::ctor_Register_i32(v_3, rsp, kSystemPointerSize);
                     *v_3
                 },
@@ -4433,7 +4433,7 @@ impl Generate {
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
-                    rt::large!(v_4, Operand);
+                    rt::local!(v_4, Operand);
                     Operand::ctor_Register_i32(v_4, rsp, 2 * kSystemPointerSize);
                     *v_4
                 },
@@ -4495,7 +4495,7 @@ impl Generate {
         MacroAssembler::LoadRootRelative(masm, active_stack, IsolateData::active_stack_offset());
         let parent: Register = rcx;
         MacroAssembler::Move_Register_Operand(masm, parent, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, active_stack, kStackParentOffset);
             *v_1
         });
@@ -4515,7 +4515,7 @@ impl Generate {
     }
 
     pub unsafe fn WasmOnStackReplace(masm: *mut MacroAssembler) {
-        rt::large!(OSRTargetSlot, Operand);
+        rt::local!(OSRTargetSlot, Operand);
         Operand::ctor_Register_i32(OSRTargetSlot, rbp, -kOSRTargetOffset);
         Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, *OSRTargetSlot);
         MacroAssembler::Move(masm, *OSRTargetSlot, 0);
@@ -4571,7 +4571,7 @@ pub unsafe fn SwitchToTheCentralStackIfNeeded(masm: *mut MacroAssembler, r12_sta
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, ExitFrameConstants::kSPOffset);
             *v_1
         },
@@ -4654,7 +4654,7 @@ impl Generate {
         if argv_mode == argv_mode::kStack {
             let offset: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp - kReceiverOnStackSize;
             Assembler::leaq_Register_Operand(masm as *mut Assembler, Builtins_Generate_CEntry_kArgvRegister, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rbp, rax, times_system_pointer_size, offset);
                 *v_1
             });
@@ -4709,7 +4709,7 @@ impl Generate {
         if argv_mode == argv_mode::kStack {
             MacroAssembler::PopReturnAddressTo(masm, rcx);
             Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
-                rt::large!(v_2, Operand);
+                rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, Builtins_Generate_CEntry_kArgvRegister, kReceiverOnStackSize);
                 *v_2
             });
@@ -4763,7 +4763,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rbp, StandardFrameConstants::kContextOffset);
                 *v_3
             },
@@ -4830,7 +4830,7 @@ impl Generate {
         {
             Assembler::bind(masm as *mut Assembler, &raw mut call_runtime);
             Assembler::movq_Register_Operand(masm as *mut Assembler, kWasmImplicitArgRegister, {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, WasmFrameConstants::kWasmInstanceDataOffset);
                 *v_1
             });
@@ -4867,7 +4867,7 @@ impl Generate {
                 .wrapping_mul(kSystemPointerSize as u32)
                 .wrapping_add(fp_saves.Count().wrapping_mul(kSimd128Size as u32)) as i32;
             Assembler::leaq_Register_Operand(masm as *mut Assembler, (*kCArgRegs.p())[1], {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, saved_size);
                 *v_1
             });
@@ -4895,9 +4895,9 @@ impl Generate {
         let mut done = Label::new();
         // Account for return address and saved regs.
         let kArgumentOffset: i32 = 4 * kSystemPointerSize;
-        rt::large!(mantissa_operand, Operand);
+        rt::local!(mantissa_operand, Operand);
         Operand::ctor_Register_i32(mantissa_operand, rsp, kArgumentOffset);
-        rt::large!(exponent_operand, Operand);
+        rt::local!(exponent_operand, Operand);
         Operand::ctor_Register_i32(exponent_operand, rsp, kArgumentOffset.wrapping_add(kDoubleSize / 2));
         // The result is returned on the stack.
         let return_operand = *mantissa_operand;
@@ -4926,7 +4926,7 @@ impl Generate {
         );
         Assembler::shrl_Register(masm as *mut Assembler, rcx, Immediate::new(HeapNumber::kExponentShift));
         Assembler::leal_Register_Operand(masm as *mut Assembler, result_reg, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rcx, -HeapNumber::kExponentBias);
             *v_1
         });
@@ -5013,7 +5013,7 @@ impl Generate {
             ApiCallbackExitFrameConstants::getExtraSlotsCountFrom_ExitFrameConstants(),
             StackFrame::API_CALLBACK_EXIT,
         );
-        rt::large!(argc_operand, Operand);
+        rt::local!(argc_operand, Operand);
         Operand::ctor_Register_i32(argc_operand, rbp, ApiCallbackExitFrameConstants::kFCIArgcOffset);
         Assembler::movq_Operand_Register(masm as *mut Assembler, *argc_operand, argc);
         AssemblerBase::RecordComment(
@@ -5022,13 +5022,13 @@ impl Generate {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_beae5.p() }),
         );
         Assembler::leaq_Register_Operand(masm as *mut Assembler, function_callback_info_arg, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, ApiCallbackExitFrameConstants::kFunctionCallbackInfoOffset);
             *v_1
         });
         let thunk_ref = ExternalReference::invoke_function_callback(mode);
         let no_thunk_arg: Register = no_reg;
-        rt::large!(return_value_operand, Operand);
+        rt::local!(return_value_operand, Operand);
         Operand::ctor_Register_i32(return_value_operand, rbp, ApiCallbackExitFrameConstants::kReturnValueOffset);
         let kSlotsToDropOnReturn: i32 =
             ApiCallbackExitFrameConstants::kFunctionCallbackInfoApiArgsLength + kJSArgcReceiverSlots;
@@ -5093,14 +5093,14 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, ApiAccessorExitFrameConstants::kPropertyKeyOffset);
                 *v_1
             },
             name_arg,
         );
         Assembler::leaq_Register_Operand(masm as *mut Assembler, property_callback_info_arg, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ApiAccessorExitFrameConstants::kPropertyCallbackInfoOffset);
             *v_2
         });
@@ -5109,7 +5109,7 @@ impl Generate {
         if for_setter {
             // value_arg = Local<Value>(&value), which is &args_[kValueIndex].
             Assembler::leaq_Register_Operand(masm as *mut Assembler, value_arg, {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(
                     v_3,
                     property_callback_info_arg,
@@ -5160,7 +5160,7 @@ impl Generate {
             );
         }
         callback = no_reg;
-        rt::large!(return_value_operand, Operand);
+        rt::local!(return_value_operand, Operand);
         Operand::ctor_Register_i32(return_value_operand, rbp, ApiAccessorExitFrameConstants::kReturnValueOffset);
         let kSlotsToDropOnReturn: i32 = if for_setter {
             ApiAccessorExitFrameConstants::kPropertyCallbackInfoSetterApiArgsLength
@@ -5204,7 +5204,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rsp, offset);
                 *v_1
             },
@@ -5223,12 +5223,12 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         rbp,
     );
     Assembler::movq_Register_Operand(masm as *mut Assembler, (*kCArgRegs.p())[2], {
-        rt::large!(v_2, Operand);
+        rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rsp, Generate_DeoptimizationEntry_kCurrentOffsetToReturnAddress);
         *v_2
     });
     Assembler::leaq_Register_Operand(masm as *mut Assembler, (*kCArgRegs.p())[3], {
-        rt::large!(v_3, Operand);
+        rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rsp, Generate_DeoptimizationEntry_kCurrentOffsetToParentSP);
         *v_3
     });
@@ -5238,13 +5238,13 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     MacroAssembler::Move_Register_isize(masm, rax, 0);
     let mut context_check = Label::new();
     Assembler::movq_Register_Operand(masm as *mut Assembler, rdi, {
-        rt::large!(v_4, Operand);
+        rt::local!(v_4, Operand);
         Operand::ctor_Register_i32(v_4, rbp, CommonFrameConstants::kContextOrFrameTypeOffset);
         *v_4
     });
     MacroAssembler::JumpIfSmi(masm, rdi, &raw mut context_check, Label::kFar);
     Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-        rt::large!(v_5, Operand);
+        rt::local!(v_5, Operand);
         Operand::ctor_Register_i32(v_5, rbp, StandardFrameConstants::kFunctionOffset);
         *v_5
     });
@@ -5263,7 +5263,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         );
     }
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-        rt::large!(v_6, Operand);
+        rt::local!(v_6, Operand);
         Operand::ctor_Register_i32(v_6, rax, Deoptimizer::input_offset());
         *v_6
     });
@@ -5272,7 +5272,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     while i >= 0 {
         let offset: i32 = i.wrapping_mul(kSystemPointerSize).wrapping_add(FrameDescription::registers_offset());
         MacroAssembler::PopQuad(masm, {
-            rt::large!(v_7, Operand);
+            rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rbx, offset);
             *v_7
         });
@@ -5283,14 +5283,14 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     for i in 0..RegisterBase_XMMRegister_16::kNumRegisters as i32 {
         let dst_offset: i32 = i.wrapping_mul(kSimd128Size).wrapping_add(simd128_regs_offset);
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, kScratchDoubleReg, {
-            rt::large!(v_8, Operand);
+            rt::local!(v_8, Operand);
             Operand::ctor_Register_i32(v_8, rsp, i.wrapping_mul(kSimd128Size));
             *v_8
         });
         Assembler::movdqu(
             masm as *mut Assembler,
             {
-                rt::large!(v_9, Operand);
+                rt::local!(v_9, Operand);
                 Operand::ctor_Register_i32(v_9, rbx, dst_offset);
                 *v_9
             },
@@ -5309,13 +5309,13 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     );
     Assembler::addq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(kPCOnStackSize));
     Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
-        rt::large!(v_10, Operand);
+        rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rbx, FrameDescription::frame_size_offset());
         *v_10
     });
     Assembler::addq_Register_Register(masm as *mut Assembler, rcx, rsp);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, rdx, {
-        rt::large!(v_11, Operand);
+        rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rbx, FrameDescription::frame_content_offset());
         *v_11
     });
@@ -5324,7 +5324,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     let mut pop_loop = Label::new();
     Assembler::bind(masm as *mut Assembler, &raw mut pop_loop);
     MacroAssembler::Pop(masm, {
-        rt::large!(v_12, Operand);
+        rt::local!(v_12, Operand);
         Operand::ctor_Register_i32(v_12, rdx, 0);
         *v_12
     });
@@ -5348,7 +5348,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     }
     Assembler::popq_Register(masm as *mut Assembler, rax);
     Assembler::movq_Register_Operand(masm as *mut Assembler, rsp, {
-        rt::large!(v_13, Operand);
+        rt::local!(v_13, Operand);
         Operand::ctor_Register_i32(v_13, rax, Deoptimizer::caller_frame_top_offset());
         *v_13
     });
@@ -5358,29 +5358,29 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     let mut outer_loop_header = Label::new();
     let mut inner_loop_header = Label::new();
     Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
-        rt::large!(v_14, Operand);
+        rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rax, Deoptimizer::output_count_offset());
         *v_14
     });
     Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-        rt::large!(v_15, Operand);
+        rt::local!(v_15, Operand);
         Operand::ctor_Register_i32(v_15, rax, Deoptimizer::output_offset());
         *v_15
     });
     Assembler::leaq_Register_Operand(masm as *mut Assembler, rdx, {
-        rt::large!(v_16, Operand);
+        rt::local!(v_16, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_16, rax, rdx, times_system_pointer_size, 0);
         *v_16
     });
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut outer_loop_header, Label::kFar);
     Assembler::bind(masm as *mut Assembler, &raw mut outer_push_loop);
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
-        rt::large!(v_17, Operand);
+        rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rax, 0);
         *v_17
     });
     Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
-        rt::large!(v_18, Operand);
+        rt::local!(v_18, Operand);
         Operand::ctor_Register_i32(v_18, rbx, FrameDescription::frame_size_offset());
         *v_18
     });
@@ -5388,7 +5388,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     Assembler::bind(masm as *mut Assembler, &raw mut inner_push_loop);
     Assembler::subq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(size_of::<isize>() as i32));
     MacroAssembler::Push(masm, {
-        rt::large!(v_19, Operand);
+        rt::local!(v_19, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
             v_19,
             rbx,
@@ -5406,12 +5406,12 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     Assembler::cmpq_Register_Register(masm as *mut Assembler, rax, rdx);
     Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut outer_push_loop, Label::kFar);
     MacroAssembler::PushQuad(masm, {
-        rt::large!(v_20, Operand);
+        rt::local!(v_20, Operand);
         Operand::ctor_Register_i32(v_20, rbx, FrameDescription::pc_offset());
         *v_20
     });
     Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-        rt::large!(v_21, Operand);
+        rt::local!(v_21, Operand);
         Operand::ctor_Register_i32(v_21, rbx, FrameDescription::continuation_offset());
         *v_21
     });
@@ -5431,7 +5431,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         }
         let offset: i32 = i.wrapping_mul(kSystemPointerSize).wrapping_add(FrameDescription::registers_offset());
         MacroAssembler::PushQuad(masm, {
-            rt::large!(v_22, Operand);
+            rt::local!(v_22, Operand);
             Operand::ctor_Register_i32(v_22, rbx, offset);
             *v_22
         });
@@ -5530,7 +5530,7 @@ impl Generate {
         // Get function from the frame.
         let closure: Register = rdi;
         Assembler::movq_Register_Operand(masm as *mut Assembler, closure, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
             *v_1
         });
@@ -5572,7 +5572,7 @@ impl Generate {
         MacroAssembler::IsObjectType(masm, feedback_vector, FEEDBACK_VECTOR_TYPE, kScratchRegister);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut install_baseline_code, Label::kFar);
         MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
             *v_2
         });
@@ -5580,7 +5580,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_3, Operand);
+                rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, rbp, BaselineFrameConstants::kFeedbackCellFromFp);
                 *v_3
             },
@@ -5591,7 +5591,7 @@ impl Generate {
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
-                rt::large!(v_4, Operand);
+                rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rbp, UnoptimizedFrameConstants::kFeedbackVectorFromFp);
                 *v_4
             },
@@ -5607,7 +5607,7 @@ impl Generate {
             Immediate::new(BytecodeArray::kHeaderSize - kHeapObjectTag),
         );
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
-            rt::large!(v_5, Operand);
+            rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_5
         });
@@ -5658,17 +5658,17 @@ impl Generate {
             AssemblerBase::pc_offset(masm as *const AssemblerBase),
         );
         Assembler::movq_Register_Operand(masm as *mut Assembler, rdi, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
             *v_1
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
             *v_2
         });
         Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
-            rt::large!(v_3, Operand);
+            rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
             *v_3
         });

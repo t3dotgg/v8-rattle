@@ -107,7 +107,7 @@ use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use crate::src::sandbox::cppheap_pointer_tag::kMicrotaskQueueTag;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::utils::PrintF;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl ScriptContextTable {
     #[inline]
@@ -5056,17 +5056,16 @@ impl Context {
                         if ScopeInfo::VariableIsSynthetic(name.op_deref()) {
                             maybe = Just_PropertyAttributes(ABSENT);
                         } else {
-                            let mut it = rt::room!(LookupIterator);
+                            rt::local!(it, LookupIterator);
                             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-                                &raw mut it,
+                                it,
                                 isolate,
                                 DirectHandle_JSAny::new_JSReceiver(object),
                                 DirectHandle_Name::new_String_(name),
                                 DirectHandle_JSAny::new_JSReceiver(object),
                                 LookupIterator::DEFAULT,
                             );
-                            let found =
-                                UnscopableLookup(&raw mut it, Self::IsWithContext(context.op_arrow().op_arrow()));
+                            let found = UnscopableLookup(it, Self::IsWithContext(context.op_arrow().op_arrow()));
                             if found.IsNothing() {
                                 maybe = Nothing_PropertyAttributes();
                             } else {
@@ -5211,16 +5210,16 @@ impl Context {
                             Cast_JSReceiver_Object_Tagged(ext, SourceLocation::CurrentIfDebug()),
                             isolate,
                         );
-                        let mut it = rt::room!(LookupIterator);
+                        rt::local!(it, LookupIterator);
                         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-                            &raw mut it,
+                            it,
                             isolate,
                             DirectHandle_JSAny::new_JSReceiver(extension),
                             DirectHandle_Name::new_String_(name),
                             DirectHandle_JSAny::new_JSReceiver(extension),
                             LookupIterator::DEFAULT,
                         );
-                        let found = JSReceiver::HasProperty(&raw mut it);
+                        let found = JSReceiver::HasProperty(it);
                         if found.IsNothing() {
                             return Handle_Object::new();
                         }

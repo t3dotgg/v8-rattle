@@ -100,14 +100,14 @@ impl CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test {
         code_desc.unwinding_info_size = 0;
         code_desc.origin = std::ptr::null_mut::<Assembler>();
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 &raw const code_desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         rt::check!(
             !Code::has_unwinding_info(code.op_arrow().op_arrow().op_arrow()),
@@ -269,14 +269,14 @@ impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
         code_desc.unwinding_info_size = unwinding_info_size;
         code_desc.origin = std::ptr::null_mut::<Assembler>();
         let code: DirectHandle_Code = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
+            rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 &raw const code_desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_1))
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
         };
         rt::check!(
             Code::has_unwinding_info(code.op_arrow().op_arrow().op_arrow()),

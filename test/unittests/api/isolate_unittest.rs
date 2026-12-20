@@ -362,7 +362,7 @@ impl IsolateTest_MemoryPressureNotificationBackground_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let i_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)
             as *mut crate::src::execution::isolate::Isolate;
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         Platform::PostTaskOnWorkerThread(
@@ -656,9 +656,9 @@ impl IncumbentContextTest_Basic_Test {
         }
         {
             // With BackupIncumbentScope.
-            let mut backup_incumbent = rt::room!(Context_BackupIncumbentScope);
-            Context_BackupIncumbentScope::ctor(&raw mut backup_incumbent, context_a);
-            let _backup_incumbent = rt::guard(&raw mut backup_incumbent);
+            rt::local!(backup_incumbent, Context_BackupIncumbentScope);
+            Context_BackupIncumbentScope::ctor(backup_incumbent, context_a);
+            let _backup_incumbent = rt::guard(backup_incumbent);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_Local_Object_Local_Value(
@@ -740,9 +740,9 @@ impl IncumbentContextTest_Basic_Test {
         }
         {
             // With BackupIncumbentScope.
-            let mut backup_incumbent = rt::room!(Context_BackupIncumbentScope);
-            Context_BackupIncumbentScope::ctor(&raw mut backup_incumbent, context_a);
-            let _backup_incumbent_2 = rt::guard(&raw mut backup_incumbent);
+            rt::local!(backup_incumbent, Context_BackupIncumbentScope);
+            Context_BackupIncumbentScope::ctor(backup_incumbent, context_a);
+            let _backup_incumbent_2 = rt::guard(backup_incumbent);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_Local_Object_Local_Value(
@@ -856,9 +856,9 @@ pub struct IncumbentContextTest_Basic_Test_TestBody_Lambda_88 {
 impl IncumbentContextTest_Basic_Test_TestBody_Lambda_88 {
     #[inline]
     pub unsafe fn call(this: *const Self, context: Local_Context, script: *const i8) -> Local_Value {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
@@ -903,8 +903,10 @@ rt::thread_local! { pub static crash_keys: multimap_CrashKeyId_string => |this: 
 pub unsafe fn CrashKeyCallback(id: CrashKeyId, value: *const string) {
     {
         rt::temp!(t_1, pair_const_CrashKeyId_string);
-        pair_const_CrashKeyId_string::ctor_CrashKeyId_ref_string_ref_0(t_1.p(), id, value);
-        multimap_CrashKeyId_string::insert(crash_keys.p(), t_1.live())
+        multimap_CrashKeyId_string::insert(crash_keys.p(), {
+            pair_const_CrashKeyId_string::ctor_CrashKeyId_ref_string_ref_0(t_1.p(), id, value);
+            t_1.live()
+        })
     };
 }
 
@@ -1081,20 +1083,20 @@ pub static TestWithPlatform_IsolateCrashKeys_Test_VTABLE: rt::Const<(
 
 impl TestWithPlatform_IsolateCrashKeys_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let i_isolate = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = crate::src::execution::isolate::Isolate::heap(i_isolate);
         let mut expected_keys_count: usize = 3;
         let mut main_isolate_address = rt::room!(string);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator_i8));
-            CrashKeyStore::ValueForKey(&raw mut main_isolate_address, &raw const crash_key_store, t_1.live());
+            CrashKeyStore::ValueForKey(&raw mut main_isolate_address, crash_key_store, t_1.live());
         }
         let _main_isolate_address = rt::guard(&raw mut main_isolate_address);
         {
@@ -1137,7 +1139,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, string);
-                CrashKeyStore::ValueForKey(t_6.p(), &raw const crash_key_store, {
+                CrashKeyStore::ValueForKey(t_6.p(), crash_key_store, {
                     string::ctor_0(t_7.p(), c"v8_ro_space_firstpage_address".as_ptr(), rt::zeroed!(allocator_i8));
                     t_7.live()
                 });
@@ -1179,7 +1181,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_13, string);
                 rt::temp!(t_12, string);
-                CrashKeyStore::ValueForKey(t_12.p(), &raw const crash_key_store, {
+                CrashKeyStore::ValueForKey(t_12.p(), crash_key_store, {
                     string::ctor_0(t_13.p(), c"v8_old_space_firstpage_address".as_ptr(), rt::zeroed!(allocator_i8));
                     t_13.live()
                 });
@@ -1225,7 +1227,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     string::ctor_0(t_18.p(), c"v8_snapshot_checksum_calculated".as_ptr(), rt::zeroed!(allocator_i8));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                            &raw const crash_key_store,
+                            crash_key_store,
                             t_18.live(),
                         )),
                         expected_result: true,
@@ -1268,7 +1270,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     string::ctor_0(t_23.p(), c"v8_snapshot_checksum_expected".as_ptr(), rt::zeroed!(allocator_i8));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                            &raw const crash_key_store,
+                            crash_key_store,
                             t_23.live(),
                         )),
                         expected_result: true,
@@ -1312,7 +1314,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_29, string);
                     rt::temp!(t_28, string);
-                    CrashKeyStore::ValueForKey(t_28.p(), &raw const crash_key_store, {
+                    CrashKeyStore::ValueForKey(t_28.p(), crash_key_store, {
                         string::ctor_0(t_29.p(), c"v8_code_range_base_address".as_ptr(), rt::zeroed!(allocator_i8));
                         t_29.live()
                     });
@@ -1360,7 +1362,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_35, string);
                     rt::temp!(t_34, string);
-                    CrashKeyStore::ValueForKey(t_34.p(), &raw const crash_key_store, {
+                    CrashKeyStore::ValueForKey(t_34.p(), crash_key_store, {
                         string::ctor_0(
                             t_35.p(),
                             c"v8_code_space_firstpage_address".as_ptr(),
@@ -1406,7 +1408,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 c"expected_keys_count".as_ptr(),
                 c"crash_key_store.size()".as_ptr(),
                 &raw const expected_keys_count,
-                &CrashKeyStore::size(&raw const crash_key_store),
+                &CrashKeyStore::size(crash_key_store),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1430,9 +1432,9 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
         // concurrent Scavenge scopes only clear "dump-type" when the last scope
         // exits.
         {
-            let mut worker_isolate_wrapper = rt::room!(IsolateWrapper);
-            IsolateWrapper::ctor(&raw mut worker_isolate_wrapper, kNoCounters, false);
-            let _worker_isolate_wrapper = rt::guard(&raw mut worker_isolate_wrapper);
+            rt::local!(worker_isolate_wrapper, IsolateWrapper);
+            IsolateWrapper::ctor(worker_isolate_wrapper, kNoCounters, false);
+            let _worker_isolate_wrapper = rt::guard(worker_isolate_wrapper);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -1444,7 +1446,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         c"crash_key_store.ValueForKey(\"v8_isolate_address\")".as_ptr(),
                         &raw const main_isolate_address,
                         {
-                            CrashKeyStore::ValueForKey(t_43.p(), &raw const crash_key_store, {
+                            CrashKeyStore::ValueForKey(t_43.p(), crash_key_store, {
                                 string::ctor_0(t_44.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_44.live()
                             });
@@ -1471,9 +1473,9 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 }
             }
             {
-                let mut main_scavenge = rt::room!(ScopedFullHeapCrashKey);
-                ScopedFullHeapCrashKey::ctor(&raw mut main_scavenge);
-                let _main_scavenge = rt::guard(&raw mut main_scavenge);
+                rt::local!(main_scavenge, ScopedFullHeapCrashKey);
+                ScopedFullHeapCrashKey::ctor(main_scavenge);
+                let _main_scavenge = rt::guard(main_scavenge);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -1485,7 +1487,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                             c"heap".as_ptr() as *const [i8; 5],
                             {
-                                CrashKeyStore::ValueForKey(t_48.p(), &raw const crash_key_store, {
+                                CrashKeyStore::ValueForKey(t_48.p(), crash_key_store, {
                                     string::ctor_0(t_49.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
                                     t_49.live()
                                 });
@@ -1512,9 +1514,9 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     }
                 }
                 {
-                    let mut worker_scavenge = rt::room!(ScopedFullHeapCrashKey);
-                    ScopedFullHeapCrashKey::ctor(&raw mut worker_scavenge);
-                    let _worker_scavenge = rt::guard(&raw mut worker_scavenge);
+                    rt::local!(worker_scavenge, ScopedFullHeapCrashKey);
+                    ScopedFullHeapCrashKey::ctor(worker_scavenge);
+                    let _worker_scavenge = rt::guard(worker_scavenge);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         {
@@ -1526,7 +1528,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                                 c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                                 c"heap".as_ptr() as *const [i8; 5],
                                 {
-                                    CrashKeyStore::ValueForKey(t_53.p(), &raw const crash_key_store, {
+                                    CrashKeyStore::ValueForKey(t_53.p(), crash_key_store, {
                                         string::ctor_0(t_54.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
                                         t_54.live()
                                     });
@@ -1564,7 +1566,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                             c"heap".as_ptr() as *const [i8; 5],
                             {
-                                CrashKeyStore::ValueForKey(t_58.p(), &raw const crash_key_store, {
+                                CrashKeyStore::ValueForKey(t_58.p(), crash_key_store, {
                                     string::ctor_0(t_59.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
                                     t_59.live()
                                 });
@@ -1602,7 +1604,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                         rt::EMPTY.as_ptr() as *const [i8; 1],
                         {
-                            CrashKeyStore::ValueForKey(t_63.p(), &raw const crash_key_store, {
+                            CrashKeyStore::ValueForKey(t_63.p(), crash_key_store, {
                                 string::ctor_0(t_64.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_64.live()
                             });
@@ -1631,7 +1633,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
         }
         // Deprecated per-Isolate callback is ignored (no-op).
         multimap_CrashKeyId_string::clear(crash_keys.p());
-        Isolate::SetAddCrashKeyCallback(IsolateWrapper::isolate(&raw const isolate_wrapper), Some(CrashKeyCallback));
+        Isolate::SetAddCrashKeyCallback(IsolateWrapper::isolate(isolate_wrapper), Some(CrashKeyCallback));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(multimap_CrashKeyId_string::empty(crash_keys.p())),
@@ -1769,9 +1771,9 @@ impl IsolateTest_DebugTraceMinimal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let print_stack = FunctionTemplate::New(
@@ -1799,9 +1801,9 @@ impl IsolateTest_DebugTraceMinimal_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
             context,
@@ -1824,9 +1826,9 @@ impl IsolateTest_DebugTraceMinimal_Test {
             new_string_type::kNormal,
             -1,
         ));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 c"test.js".as_ptr(),
@@ -1843,17 +1845,14 @@ impl IsolateTest_DebugTraceMinimal_Test {
             false,
             Local_Data::new(),
         );
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, &raw mut origin));
+        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, origin));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context));
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        t_1.live(),
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, t_1.live())),
                     expected_result: true,
                 }
             };
@@ -1889,7 +1888,7 @@ impl IsolateTest_DebugTraceMinimal_Test {
         {
             rt::temp!(t_6, string);
             string::ctor_0(t_6.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
-            CrashKeyStore::ValueForKey(&raw mut output, &raw const crash_key_store, t_6.live());
+            CrashKeyStore::ValueForKey(&raw mut output, crash_key_store, t_6.live());
         }
         let _output = rt::guard(&raw mut output);
         let expected_output: *const i8 = c"f3 in test.js\nf2 in =\nf1 in =\n<none> in =\n$\n".as_ptr();
@@ -2040,9 +2039,9 @@ impl IsolateTest_DebugTraceMaxLength_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let print_stack = FunctionTemplate::New(
@@ -2070,9 +2069,9 @@ impl IsolateTest_DebugTraceMaxLength_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
             context,
@@ -2089,17 +2088,13 @@ impl IsolateTest_DebugTraceMaxLength_Test {
         )
         .Check();
         // Build a deep stack with long function names to exceed the 1024-byte cap.
-        let mut script_src = rt::room!(string);
-        string::ctor_0(
-            &raw mut script_src,
-            c"function leaf() { return printStack(); }\n".as_ptr(),
-            rt::zeroed!(allocator_i8),
-        );
-        let _script_src = rt::guard(&raw mut script_src);
+        rt::local!(script_src, string);
+        string::ctor_0(script_src, c"function leaf() { return printStack(); }\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _script_src = rt::guard(script_src);
         let frame_count: i32 = 40;
-        let mut callee = rt::room!(string);
-        string::ctor_0(&raw mut callee, c"leaf".as_ptr(), rt::zeroed!(allocator_i8));
-        let _callee = rt::guard(&raw mut callee);
+        rt::local!(callee, string);
+        string::ctor_0(callee, c"leaf".as_ptr(), rt::zeroed!(allocator_i8));
+        let _callee = rt::guard(callee);
         for i in 0..frame_count {
             let mut name = rt::room!(string);
             {
@@ -2141,30 +2136,30 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                                 );
                                 t_6.live()
                             },
-                            &raw const callee,
+                            callee,
                         );
                         t_5.live()
                     },
                     c"(); }\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(&raw mut script_src, t_4.live())
+                string::op_add_assign_string_ref(script_src, t_4.live())
             };
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut callee, &raw const name);
+            string::__Cr_op_assign_string_ref_d0e05(callee, &raw const name);
         }
         {
             rt::temp!(t_8, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_8.p(), &raw const callee, c"();".as_ptr());
-            string::op_add_assign_string_ref(&raw mut script_src, t_8.live())
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_8.p(), callee, c"();".as_ptr());
+            string::op_add_assign_string_ref(script_src, t_8.live())
         };
         let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            string::c_str(&raw const script_src),
+            string::c_str(script_src),
             new_string_type::kNormal,
             -1,
         ));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 c"test.js".as_ptr(),
@@ -2181,17 +2176,14 @@ impl IsolateTest_DebugTraceMaxLength_Test {
             false,
             Local_Data::new(),
         );
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, &raw mut origin));
+        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, origin));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context));
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_9, string);
                 string::ctor_0(t_9.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        t_9.live(),
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, t_9.live())),
                     expected_result: true,
                 }
             };
@@ -2227,7 +2219,7 @@ impl IsolateTest_DebugTraceMaxLength_Test {
         {
             rt::temp!(t_14, string);
             string::ctor_0(t_14.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
-            CrashKeyStore::ValueForKey(&raw mut output, &raw const crash_key_store, t_14.live());
+            CrashKeyStore::ValueForKey(&raw mut output, crash_key_store, t_14.live());
         }
         let _output = rt::guard(&raw mut output);
         // The reported stack trace is only cut off between frames but not in the
@@ -2426,7 +2418,7 @@ impl WorkerCrashKeyThread {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -2444,9 +2436,9 @@ impl WorkerCrashKeyThread {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let i_worker_isolate = worker_isolate as *mut crate::src::execution::isolate::Isolate;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -2620,10 +2612,10 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut crash_key_store = rt::room!(CrashKeyStore);
-            CrashKeyStore::ctor(&raw mut crash_key_store);
-            let _crash_key_store = rt::guard(&raw mut crash_key_store);
-            rt::large!(worker_thread, WorkerCrashKeyThread);
+            rt::local!(crash_key_store, CrashKeyStore);
+            CrashKeyStore::ctor(crash_key_store);
+            let _crash_key_store = rt::guard(crash_key_store);
+            rt::local!(worker_thread, WorkerCrashKeyThread);
             WorkerCrashKeyThread::ctor(worker_thread);
             let _worker_thread = rt::guard(worker_thread);
             LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_736b4(
@@ -2638,7 +2630,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                     string::ctor_0(t_1.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                            &raw const crash_key_store,
+                            crash_key_store,
                             t_1.live(),
                         )),
                         expected_result: true,
@@ -2686,7 +2678,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         c"crash_key_store.ValueForKey(\"v8-worker-crash-key\")".as_ptr(),
                         c"updated-from-worker".as_ptr() as *const [i8; 20],
                         {
-                            CrashKeyStore::ValueForKey(t_6.p(), &raw const crash_key_store, {
+                            CrashKeyStore::ValueForKey(t_6.p(), crash_key_store, {
                                 string::ctor_0(t_7.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_7.live()
                             });
@@ -2718,7 +2710,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                     string::ctor_0(t_11.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                            &raw const crash_key_store,
+                            crash_key_store,
                             t_11.live(),
                         )),
                         expected_result: true,
@@ -2766,7 +2758,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         c"crash_key_store.ValueForKey(\"v8-direct-crash-key\")".as_ptr(),
                         c"direct-value".as_ptr() as *const [i8; 13],
                         {
-                            CrashKeyStore::ValueForKey(t_16.p(), &raw const crash_key_store, {
+                            CrashKeyStore::ValueForKey(t_16.p(), crash_key_store, {
                                 string::ctor_0(t_17.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_17.live()
                             });
@@ -2978,12 +2970,12 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut dummy_key: i32 = 0;
-        let mut last_value = rt::room!(string);
-        string::ctor(&raw mut last_value);
-        let _last_value = rt::guard(&raw mut last_value);
+        rt::local!(last_value, string);
+        string::ctor(last_value);
+        let _last_value = rt::guard(last_value);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ab8d8);
-            rt::large_temp!(t_2, __Cr_function_fn_52fc4);
+            rt::temp!(t_1, __Cr_function_fn_ab8d8);
+            rt::temp!(t_2, __Cr_function_fn_52fc4);
             Isolate::SetCrashKeyStringCallbacks(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 {
@@ -3000,7 +2992,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                         t_2.p(),
                         IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_378 {
                             dummy_key: &raw mut dummy_key,
-                            last_value: &raw mut last_value,
+                            last_value,
                         },
                     );
                     t_2.live()
@@ -3090,7 +3082,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                 c"\"from-isolate\"".as_ptr(),
                 c"last_value".as_ptr(),
                 c"from-isolate".as_ptr() as *const [i8; 13],
-                &raw const last_value,
+                last_value,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3111,9 +3103,9 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             }
         }
         {
-            let mut crash_key_store = rt::room!(CrashKeyStore);
-            CrashKeyStore::ctor(&raw mut crash_key_store);
-            let _crash_key_store = rt::guard(&raw mut crash_key_store);
+            rt::local!(crash_key_store, CrashKeyStore);
+            CrashKeyStore::ctor(crash_key_store);
+            let _crash_key_store = rt::guard(crash_key_store);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(V8::HasCrashKeyCallbacks()),
@@ -3207,7 +3199,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                         c"crash_key_store.ValueForKey(\"v8-deprecated-key\")".as_ptr(),
                         c"from-process-wide".as_ptr() as *const [i8; 18],
                         {
-                            CrashKeyStore::ValueForKey(t_22.p(), &raw const crash_key_store, {
+                            CrashKeyStore::ValueForKey(t_22.p(), crash_key_store, {
                                 string::ctor_0(t_23.p(), c"v8-deprecated-key".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_23.live()
                             });
@@ -3240,7 +3232,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     c"\"from-isolate\"".as_ptr(),
                     c"last_value".as_ptr(),
                     c"from-isolate".as_ptr() as *const [i8; 13],
-                    &raw const last_value,
+                    last_value,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3537,9 +3529,9 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let source_str: *const i8 = c"const a = new Array(2 ** 32 - 1);\nObject.defineProperty(a, 0, { writable: false });\nfor (let i = 0; i < 2; ++i) {\n  try {\n    a.fill(0);\n  } catch (e) {\n    if (!(e instanceof TypeError)) throw e;\n  }\n}\n".as_ptr();
         let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),

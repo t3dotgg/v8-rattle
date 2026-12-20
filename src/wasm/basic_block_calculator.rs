@@ -33,34 +33,34 @@ impl BasicBlockCalculator {
 
     pub unsafe fn ComputeBasicBlocks(this: *mut Self) {
         let mut locals = BodyLocalDecls::new();
-        let mut iterator = rt::room!(BytecodeIterator);
+        rt::local!(iterator, BytecodeIterator);
         BytecodeIterator::ctor_BodyLocalDecls_ptr(
-            &raw mut iterator,
+            iterator,
             (*this).start_,
             (*this).end_,
             &raw mut locals,
             (*this).zone_,
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         // Start function.
         (*this).current_basic_block_ = 0;
         (*this).current_basic_block_start_pos_ = 0;
         let mut at_block_end: bool = false;
-        while BytecodeIterator::has_next(&raw const iterator) {
-            let opcode = BytecodeIterator::current(&raw mut iterator);
+        while BytecodeIterator::has_next(iterator) {
+            let opcode = BytecodeIterator::current(iterator);
             if at_block_end {
-                Self::StartNewBlock(this, &raw mut iterator as *mut Decoder);
+                Self::StartNewBlock(this, iterator as *mut Decoder);
                 at_block_end = false;
             }
             match opcode {
                 kExprLoop => {
-                    if Decoder::position(&raw const iterator.base) > (*this).current_basic_block_start_pos_ {
+                    if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos_ {
                         ZoneVector_WasmCodeRange::emplace_back_u32_ref_u32(
                             &raw mut (*this).basic_block_ranges_,
                             &raw mut (*this).current_basic_block_start_pos_,
-                            &mut Decoder::position(&raw const iterator.base).wrapping_sub(1),
+                            &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
                         );
-                        Self::StartNewBlock(this, &raw mut iterator as *mut Decoder);
+                        Self::StartNewBlock(this, iterator as *mut Decoder);
                     }
                 }
                 kExprEnd
@@ -89,18 +89,18 @@ impl BasicBlockCalculator {
                 | kExprCallFunction
                 | kExprCallIndirect
                 | kExprCallRef => {
-                    Self::EndCurrentBlock(this, &raw mut iterator as *mut Decoder);
+                    Self::EndCurrentBlock(this, iterator as *mut Decoder);
                     at_block_end = true;
                 }
                 _ => {}
             }
-            BytecodeIterator::next(&raw mut iterator);
+            BytecodeIterator::next(iterator);
         }
         if !at_block_end {
             ZoneVector_WasmCodeRange::emplace_back_u32_ref_u32(
                 &raw mut (*this).basic_block_ranges_,
                 &raw mut (*this).current_basic_block_start_pos_,
-                &mut Decoder::position(&raw const iterator.base).wrapping_sub(1),
+                &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
             );
         }
     }

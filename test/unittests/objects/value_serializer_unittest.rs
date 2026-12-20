@@ -609,24 +609,24 @@ impl ValueSerializerTest {
     #[inline]
     pub unsafe fn DoEncode(ret: *mut Maybe_vector_u8, this: *mut Self, value: Local_Value) {
         let context = Self::serialization_context(this);
-        let mut serializer = rt::room!(ValueSerializer);
+        rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor_Delegate_ptr(
-            &raw mut serializer,
+            serializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             ((**(this as *const *const ValueSerializerTest_vtable)).GetSerializerDelegate)(this),
             value_serializer_shared_immutable_array_buffer_mode::kDisabled,
         );
-        let _serializer = rt::guard(&raw mut serializer);
-        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeEncode)(this, &raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
-        if !ValueSerializer::WriteValue(&raw mut serializer, context, value).FromMaybe(&false) {
+        let _serializer = rt::guard(serializer);
+        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeEncode)(this, serializer);
+        ValueSerializer::WriteHeader(serializer);
+        if !ValueSerializer::WriteValue(serializer, context, value).FromMaybe(&false) {
             Nothing_vector_u8(ret);
             return;
         }
-        let buffer = ValueSerializer::Release(&raw mut serializer);
-        let mut result = rt::room!(vector_u8);
-        vector_u8::ctor_u8_ptr_0(&raw mut result, buffer.first, buffer.first.add(buffer.second));
-        let _result = rt::guard(&raw mut result);
+        let buffer = ValueSerializer::Release(serializer);
+        rt::local!(result, vector_u8);
+        vector_u8::ctor_u8_ptr_0(result, buffer.first, buffer.first.add(buffer.second));
+        let _result = rt::guard(result);
         let delegate: *mut ValueSerializer_Delegate =
             ((**(this as *const *const ValueSerializerTest_vtable)).GetSerializerDelegate)(this);
         if !delegate.is_null() {
@@ -637,17 +637,17 @@ impl ValueSerializerTest {
         } else {
             rt::free(buffer.first as *mut rt::c_void);
         }
-        Just_vector_u8(ret, &raw mut result);
+        Just_vector_u8(ret, result);
     }
 
     #[inline]
     pub unsafe fn EncodeTest_Local_Value(ret: *mut vector_u8, this: *mut Self, input_value: Local_Value) {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, Self::serialization_context(this));
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, Self::serialization_context(this));
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         *ret = vector_u8::new();
         let _buffer = rt::guard(ret);
         rt::check!(
@@ -659,7 +659,7 @@ impl ValueSerializerTest {
             V8_Fatal,
             c"DoEncode(input_value).To(&buffer)"
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         _buffer.forget();
     }
 
@@ -670,12 +670,12 @@ impl ValueSerializerTest {
 
     #[inline]
     pub unsafe fn InvalidEncodeTest_Local_Value(this: *mut Self, input_value: Local_Value) -> Local_Message {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, Self::serialization_context(this));
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, Self::serialization_context(this));
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(
             !{
                 rt::temp!(t_1, Maybe_vector_u8);
@@ -685,7 +685,7 @@ impl ValueSerializerTest {
             V8_Fatal,
             c"DoEncode(input_value).IsNothing()"
         );
-        TryCatch::Message(&raw const try_catch)
+        TryCatch::Message(try_catch)
     }
 
     #[inline]
@@ -696,39 +696,36 @@ impl ValueSerializerTest {
     #[inline]
     pub unsafe fn DecodeTest(this: *mut Self, data: *const vector_u8) -> Local_Value {
         let context = Self::deserialization_context(this);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             vector_u8::op_index_const(data, 0),
             vector_u8::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
-        ValueDeserializer::SetSupportsLegacyWireFormat(&raw mut deserializer, true);
-        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, &raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
+        ValueDeserializer::SetSupportsLegacyWireFormat(deserializer, true);
+        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, deserializer);
         rt::check!(
-            ValueDeserializer::ReadHeader(&raw mut deserializer, context).FromMaybe(&false),
+            ValueDeserializer::ReadHeader(deserializer, context).FromMaybe(&false),
             V8_Fatal,
             c"deserializer.ReadHeader(context).FromMaybe(false)"
         );
         let mut result = Local_Value::new();
         rt::check!(
-            MaybeLocal_Value::ToLocal_Value(
-                &ValueDeserializer::ReadValue(&raw mut deserializer, context),
-                &raw mut result
-            ),
+            MaybeLocal_Value::ToLocal_Value(&ValueDeserializer::ReadValue(deserializer, context), &raw mut result),
             V8_Fatal,
             c"deserializer.ReadValue(context).ToLocal(&result)"
         );
         rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             Object::CreateDataProperty_Local_Name(
                 Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -740,7 +737,7 @@ impl ValueSerializerTest {
             V8_Fatal,
             c"context->Global() ->CreateDataProperty(context, StringFromUtf8(\"result\"), result) .FromMaybe(false)"
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         result
     }
 
@@ -3823,41 +3820,38 @@ impl ValueSerializerTest {
     #[inline]
     pub unsafe fn DecodeTestForVersion0(this: *mut Self, data: *const vector_u8) -> Local_Value {
         let context = Self::deserialization_context(this);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             vector_u8::op_index_const(data, 0),
             vector_u8::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
-        ValueDeserializer::SetSupportsLegacyWireFormat(&raw mut deserializer, true);
-        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, &raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
+        ValueDeserializer::SetSupportsLegacyWireFormat(deserializer, true);
+        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, deserializer);
         rt::check!(
-            ValueDeserializer::ReadHeader(&raw mut deserializer, context).FromMaybe(&false),
+            ValueDeserializer::ReadHeader(deserializer, context).FromMaybe(&false),
             V8_Fatal,
             c"deserializer.ReadHeader(context).FromMaybe(false)"
         );
-        let _cmp = CmpEQImpl_u32_u32(0, ValueDeserializer::GetWireFormatVersion(&raw const deserializer));
+        let _cmp = CmpEQImpl_u32_u32(0, ValueDeserializer::GetWireFormatVersion(deserializer));
         rt::check!(_cmp, V8_Fatal, c"0u == deserializer.GetWireFormatVersion()");
         let mut result = Local_Value::new();
         rt::check!(
-            MaybeLocal_Value::ToLocal_Value(
-                &ValueDeserializer::ReadValue(&raw mut deserializer, context),
-                &raw mut result
-            ),
+            MaybeLocal_Value::ToLocal_Value(&ValueDeserializer::ReadValue(deserializer, context), &raw mut result),
             V8_Fatal,
             c"deserializer.ReadValue(context).ToLocal(&result)"
         );
         rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             Object::CreateDataProperty_Local_Name(
                 Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -3869,35 +3863,35 @@ impl ValueSerializerTest {
             V8_Fatal,
             c"context->Global() ->CreateDataProperty(context, StringFromUtf8(\"result\"), result) .FromMaybe(false)"
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         result
     }
 
     #[inline]
     pub unsafe fn InvalidDecodeTest(this: *mut Self, data: *const vector_u8) {
         let context = Self::deserialization_context(this);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             vector_u8::op_index_const(data, 0),
             vector_u8::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
-        ValueDeserializer::SetSupportsLegacyWireFormat(&raw mut deserializer, true);
-        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, &raw mut deserializer);
-        let header_result = ValueDeserializer::ReadHeader(&raw mut deserializer, context);
+        let _deserializer = rt::guard(deserializer);
+        ValueDeserializer::SetSupportsLegacyWireFormat(deserializer, true);
+        ((**(this as *const *const ValueSerializerTest_vtable)).BeforeDecode)(this, deserializer);
+        let header_result = ValueDeserializer::ReadHeader(deserializer, context);
         if header_result.IsNothing() {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3935,13 +3929,13 @@ impl ValueSerializerTest {
         }
         rt::check!(Maybe_bool::ToChecked(&raw const header_result), V8_Fatal, c"header_result.ToChecked()");
         rt::check!(
-            ValueDeserializer::ReadValue(&raw mut deserializer, context).IsEmpty(),
+            ValueDeserializer::ReadValue(deserializer, context).IsEmpty(),
             V8_Fatal,
             c"deserializer.ReadValue(context).IsEmpty()"
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3979,9 +3973,9 @@ impl ValueSerializerTest {
 
     #[inline]
     pub unsafe fn EvaluateScriptForInput(this: *mut Self, utf8_source: *const i8) -> Local_Value {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, Self::serialization_context(this));
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, Self::serialization_context(this));
+        let _scope = rt::guard(scope);
         let source = Self::StringFromUtf8(this, utf8_source);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             Self::serialization_context(this),
@@ -3996,9 +3990,9 @@ impl ValueSerializerTest {
 
     #[inline]
     pub unsafe fn ExpectScriptTrue(this: *mut Self, utf8_source: *const i8) {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, Self::deserialization_context(this));
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, Self::deserialization_context(this));
+        let _scope = rt::guard(scope);
         let source = Self::StringFromUtf8(this, utf8_source);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             Self::deserialization_context(this),
@@ -4062,13 +4056,13 @@ impl ValueSerializerTest {
 
     #[inline]
     pub unsafe fn Utf8Value(ret: *mut string, this: *mut Self, value: Local_Value) {
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), value);
-        let _utf8 = rt::guard(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), value);
+        let _utf8 = rt::guard(utf8);
         string::ctor_i8_ptr(
             ret,
-            String__Utf8Value::op_deref(&raw mut utf8),
-            String__Utf8Value::length(&raw const utf8),
+            String__Utf8Value::op_deref(utf8),
+            String__Utf8Value::length(utf8),
             rt::zeroed!(allocator_i8),
         );
     }
@@ -7385,12 +7379,9 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
             this as *mut ValueSerializerTest,
             c"result === -0x1234567890abcdef777888999123n".as_ptr(),
         );
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(
-            &raw mut scope,
-            ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+        let _scope = rt::guard(scope);
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             BigIntObject::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 23),
@@ -10063,17 +10054,17 @@ impl ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test {
         // a padding byte is needed to keep the characters aligned. The string
         // must also have a two-byte character, so that it gets the two-byte
         // encoding.
-        let mut string = rt::room!(string);
-        string::ctor_0_usize(&raw mut string, 200, b' ' as i8, rt::zeroed!(allocator_i8));
-        let _string = rt::guard(&raw mut string);
-        string::op_add_assign_i8_ptr(&raw mut string, kEmojiString.p() as *const i8);
+        rt::local!(string, string);
+        string::ctor_0_usize(string, 200, b' ' as i8, rt::zeroed!(allocator_i8));
+        let _string = rt::guard(string);
+        string::op_add_assign_i8_ptr(string, kEmojiString.p() as *const i8);
         let mut data = rt::room!(vector_u8);
         ValueSerializerTest::EncodeTest_Local_Value(
             &raw mut data,
             this as *mut ValueSerializerTest,
             Local_Value::new_String_(ValueSerializerTest::StringFromUtf8(
                 this as *mut ValueSerializerTest,
-                string::c_str(&raw const string),
+                string::c_str(string),
             )),
         );
         let _data = rt::guard(&raw mut data);
@@ -18789,26 +18780,26 @@ impl ValueSerializerTest_DecodeLinearRegExp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let flag_was_enabled: bool = (*v8_flags.p()).enable_experimental_regexp_engine.to_bool();
         // The last byte encodes the regexp flags.
-        let mut regexp_encoding = rt::room!(vector_u8);
+        rt::local!(regexp_encoding, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut regexp_encoding,
+            regexp_encoding,
             initializer_list_u8 {
                 __begin_: &[0xFFu8, 9, 0x3F, 0, 0x52, 3, 0x66, 0x6F, 0x6F, 0x6D] as *const [u8; 10] as *const u8,
                 __size_: 10,
             },
         );
-        let _regexp_encoding = rt::guard(&raw mut regexp_encoding);
+        let _regexp_encoding = rt::guard(regexp_encoding);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).enable_experimental_regexp_engine, true);
         // DecodeTestUpToVersion will overwrite the version number in the data but
         // it's fine.
         ValueSerializerTest::local_DecodeTestUpToVersion_Lambda_i32_vector_u8_ref_Lambda_207_6a03f(
             this as *mut ValueSerializerTest,
             11,
-            &raw mut regexp_encoding,
+            regexp_encoding,
             ValueSerializerTest_DecodeLinearRegExp_Test_TestBody_Lambda { this_: this },
         );
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).enable_experimental_regexp_engine, false);
-        ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, &raw const regexp_encoding);
+        ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, regexp_encoding);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).enable_experimental_regexp_engine, flag_was_enabled);
     }
 
@@ -18981,19 +18972,19 @@ pub static ValueSerializerTest_DecodeHasIndicesRegExp_Test_VTABLE: rt::Const<(
 impl ValueSerializerTest_DecodeHasIndicesRegExp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The last byte encodes the regexp flags.
-        let mut regexp_encoding = rt::room!(vector_u8);
+        rt::local!(regexp_encoding, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut regexp_encoding,
+            regexp_encoding,
             initializer_list_u8 {
                 __begin_: &[0xFFu8, 9, 0x3F, 0, 0x52, 3, 0x66, 0x6F, 0x6F, 0xAD, 1] as *const [u8; 11] as *const u8,
                 __size_: 11,
             },
         );
-        let _regexp_encoding = rt::guard(&raw mut regexp_encoding);
+        let _regexp_encoding = rt::guard(regexp_encoding);
         ValueSerializerTest::local_DecodeTestUpToVersion_Lambda_i32_vector_u8_ref_Lambda_207_39c27(
             this as *mut ValueSerializerTest,
             11,
-            &raw mut regexp_encoding,
+            regexp_encoding,
             ValueSerializerTest_DecodeHasIndicesRegExp_Test_TestBody_Lambda { this_: this },
         );
     }
@@ -19167,19 +19158,19 @@ pub static ValueSerializerTest_DecodeRegExpUnicodeSets_Test_VTABLE: rt::Const<(
 impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The last two bytes encode the regexp flags.
-        let mut regexp_encoding = rt::room!(vector_u8);
+        rt::local!(regexp_encoding, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut regexp_encoding,
+            regexp_encoding,
             initializer_list_u8 {
                 __begin_: &[0xFFu8, 0x0C, 0x52, 0x22, 3, 0x66, 0x6F, 0x6F, 0x83, 2] as *const [u8; 10] as *const u8,
                 __size_: 10,
             },
         );
-        let _regexp_encoding = rt::guard(&raw mut regexp_encoding);
+        let _regexp_encoding = rt::guard(regexp_encoding);
         ValueSerializerTest::local_DecodeTestUpToVersion_Lambda_i32_vector_u8_ref_Lambda_207_0705e(
             this as *mut ValueSerializerTest,
             15,
-            &raw mut regexp_encoding,
+            regexp_encoding,
             ValueSerializerTest_DecodeRegExpUnicodeSets_Test_TestBody_Lambda { this_: this },
         );
         // Flags u and v are mutually exclusive.
@@ -22367,7 +22358,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
         // This test uses less of the harness, because it has to customize the
         // isolate.
         let mut allocator = OOMArrayBufferAllocator::new();
-        rt::large!(params, Isolate_CreateParams);
+        rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
         (*params).array_buffer_allocator = &raw mut allocator as *mut ArrayBuffer_Allocator;
@@ -22385,35 +22376,35 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
-            let mut data = rt::room!(vector_u8);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate);
+            let _try_catch = rt::guard(try_catch);
+            rt::local!(data, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut data,
+                data,
                 initializer_list_u8 {
                     __begin_: &[0xFFu8, 9, 0x3F, 0, 0x42, 3, 0, 0x80, 0xFF, 0] as *const [u8; 10] as *const u8,
                     __size_: 10,
                 },
             );
-            let _data = rt::guard(&raw mut data);
-            let mut deserializer = rt::room!(ValueDeserializer);
+            let _data = rt::guard(data);
+            rt::local!(deserializer, ValueDeserializer);
             ValueDeserializer::ctor_Delegate_ptr(
-                &raw mut deserializer,
+                deserializer,
                 isolate,
-                vector_u8::op_index_const(&raw const data, 0),
-                vector_u8::size(&raw const data) as i32 as usize,
+                vector_u8::op_index_const(data, 0),
+                vector_u8::size(data) as i32 as usize,
                 std::ptr::null_mut::<ValueDeserializer_Delegate>(),
             );
-            let _deserializer = rt::guard(&raw mut deserializer);
-            ValueDeserializer::SetSupportsLegacyWireFormat(&raw mut deserializer, true);
+            let _deserializer = rt::guard(deserializer);
+            ValueDeserializer::SetSupportsLegacyWireFormat(deserializer, true);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        ValueDeserializer::ReadHeader(&raw mut deserializer, context).FromMaybe(&false),
+                        ValueDeserializer::ReadHeader(deserializer, context).FromMaybe(&false),
                     ),
                     expected_result: true,
                 };
@@ -22451,7 +22442,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -22489,7 +22480,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        ValueDeserializer::ReadValue(&raw mut deserializer, context).IsEmpty(),
+                        ValueDeserializer::ReadValue(deserializer, context).IsEmpty(),
                     ),
                     expected_result: true,
                 };
@@ -22526,7 +22517,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                    assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                     expected_result: true,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -22696,12 +22687,9 @@ impl ValueSerializerTestWithArrayBufferTransfer {
         (*this).input_buffer_ = Global_ArrayBuffer::new();
         (*this).output_buffer_ = Global_ArrayBuffer::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             PersistentBase_ArrayBuffer::Reset_ArrayBuffer(
                 &raw mut (*this).input_buffer_.base,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -22713,12 +22701,9 @@ impl ValueSerializerTestWithArrayBufferTransfer {
             );
         }
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest));
+            let _scope_2 = rt::guard(scope);
             PersistentBase_ArrayBuffer::Reset_ArrayBuffer(
                 &raw mut (*this).output_buffer_.base,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -22925,12 +22910,9 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
         );
         let mut object = Local_Object::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -23157,12 +23139,12 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             rt::scoped(Isolate_Scope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             4,
@@ -23227,19 +23209,19 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                 }
             }
         }
-        let mut serializer = rt::room!(ValueSerializer);
+        rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
-            &raw mut serializer,
+            serializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
-        let _serializer = rt::guard(&raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
+        let _serializer = rt::guard(serializer);
+        ValueSerializer::WriteHeader(serializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueSerializer::WriteValue(
-                        &raw mut serializer,
+                        serializer,
                         ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
                         Local_Value::new_ArrayBuffer(input_ab),
                     )
@@ -23279,25 +23261,25 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                 return;
             }
         }
-        let data = ValueSerializer::Release(&raw mut serializer);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        let data = ValueSerializer::Release(serializer);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             data.first,
             data.second,
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         {
             rt::temp!(t_9, __Cr_vector_shared_ptr_BackingStore_3182a);
-            ValueSerializer::ReleaseSharedImmutableBackingStores(t_9.p(), &raw mut serializer);
-            ValueDeserializer::SetSharedImmutableBackingStores(&raw mut deserializer, t_9.live());
+            ValueSerializer::ReleaseSharedImmutableBackingStores(t_9.p(), serializer);
+            ValueDeserializer::SetSharedImmutableBackingStores(deserializer, t_9.live());
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueDeserializer::ReadHeader(
-                        &raw mut deserializer,
+                        deserializer,
                         ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
                     )
                     .FromMaybe(&false),
@@ -23337,7 +23319,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             }
         }
         let result = MaybeLocal_Value::ToLocalChecked(&mut ValueDeserializer::ReadValue(
-            &raw mut deserializer,
+            deserializer,
             ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
         ));
         {
@@ -23585,12 +23567,12 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             rt::scoped(Isolate_Scope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             0,
@@ -23644,19 +23626,19 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                 }
             }
         }
-        let mut serializer = rt::room!(ValueSerializer);
+        rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
-            &raw mut serializer,
+            serializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
-        let _serializer = rt::guard(&raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
+        let _serializer = rt::guard(serializer);
+        ValueSerializer::WriteHeader(serializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueSerializer::WriteValue(
-                        &raw mut serializer,
+                        serializer,
                         ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
                         Local_Value::new_ArrayBuffer(input_ab),
                     )
@@ -23696,25 +23678,25 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                 return;
             }
         }
-        let data = ValueSerializer::Release(&raw mut serializer);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        let data = ValueSerializer::Release(serializer);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             data.first,
             data.second,
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         {
             rt::temp!(t_9, __Cr_vector_shared_ptr_BackingStore_3182a);
-            ValueSerializer::ReleaseSharedImmutableBackingStores(t_9.p(), &raw mut serializer);
-            ValueDeserializer::SetSharedImmutableBackingStores(&raw mut deserializer, t_9.live());
+            ValueSerializer::ReleaseSharedImmutableBackingStores(t_9.p(), serializer);
+            ValueDeserializer::SetSharedImmutableBackingStores(deserializer, t_9.live());
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueDeserializer::ReadHeader(
-                        &raw mut deserializer,
+                        deserializer,
                         ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
                     )
                     .FromMaybe(&false),
@@ -23754,7 +23736,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             }
         }
         let result = MaybeLocal_Value::ToLocalChecked(&mut ValueDeserializer::ReadValue(
-            &raw mut deserializer,
+            deserializer,
             ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
         ));
         {
@@ -23989,12 +23971,12 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             rt::scoped(Isolate_Scope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             4,
@@ -24060,19 +24042,19 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                 }
             }
         }
-        let mut serializer = rt::room!(ValueSerializer);
+        rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
-            &raw mut serializer,
+            serializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kDisabled,
         );
-        let _serializer = rt::guard(&raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
+        let _serializer = rt::guard(serializer);
+        ValueSerializer::WriteHeader(serializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueSerializer::WriteValue(
-                        &raw mut serializer,
+                        serializer,
                         ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
                         Local_Value::new_ArrayBuffer(input_ab),
                     )
@@ -24112,20 +24094,20 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                 return;
             }
         }
-        let data = ValueSerializer::Release(&raw mut serializer);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        let data = ValueSerializer::Release(serializer);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             data.first,
             data.second,
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueDeserializer::ReadHeader(
-                        &raw mut deserializer,
+                        deserializer,
                         ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
                     )
                     .FromMaybe(&false),
@@ -24165,7 +24147,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             }
         }
         let result = MaybeLocal_Value::ToLocalChecked(&mut ValueDeserializer::ReadValue(
-            &raw mut deserializer,
+            deserializer,
             ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
         ));
         {
@@ -24454,24 +24436,24 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_T
 
 impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut scope_js_postmessage_share_immutable_arraybuffer0 = rt::room!(FlagScope_bool);
+        rt::local!(scope_js_postmessage_share_immutable_arraybuffer0, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut scope_js_postmessage_share_immutable_arraybuffer0,
+            scope_js_postmessage_share_immutable_arraybuffer0,
             &raw mut (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer,
             false,
         );
         let ___scope_js_postmessage_share_immutable_arraybuffer0 =
-            rt::guard(&raw mut scope_js_postmessage_share_immutable_arraybuffer0);
+            rt::guard(scope_js_postmessage_share_immutable_arraybuffer0);
         let _isolate_scope =
             rt::scoped(Isolate_Scope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context_scope = rt::room!(Context_Scope);
+        rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
-            &raw mut context_scope,
+            context_scope,
             ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
         );
-        let _context_scope = rt::guard(&raw mut context_scope);
+        let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             4,
@@ -24537,19 +24519,19 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                 }
             }
         }
-        let mut serializer = rt::room!(ValueSerializer);
+        rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
-            &raw mut serializer,
+            serializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
-        let _serializer = rt::guard(&raw mut serializer);
-        ValueSerializer::WriteHeader(&raw mut serializer);
+        let _serializer = rt::guard(serializer);
+        ValueSerializer::WriteHeader(serializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueSerializer::WriteValue(
-                        &raw mut serializer,
+                        serializer,
                         ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
                         Local_Value::new_ArrayBuffer(input_ab),
                     )
@@ -24589,20 +24571,20 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                 return;
             }
         }
-        let data = ValueSerializer::Release(&raw mut serializer);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        let data = ValueSerializer::Release(serializer);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             data.first,
             data.second,
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ValueDeserializer::ReadHeader(
-                        &raw mut deserializer,
+                        deserializer,
                         ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
                     )
                     .FromMaybe(&false),
@@ -24642,7 +24624,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             }
         }
         let result = MaybeLocal_Value::ToLocalChecked(&mut ValueDeserializer::ReadValue(
-            &raw mut deserializer,
+            deserializer,
             ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
         ));
         {
@@ -33924,22 +33906,22 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
         // TypedArray with broken v13 flags (triggering the ReadObjectWrapper retry)
         // and an ObjectReference back to Value 1 (ID 0).
         let context = ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_TestBody_data.p() as *const u8,
             size_of::<[u8; 26]>(),
             std::ptr::null_mut::<ValueDeserializer_Delegate>(),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    ValueDeserializer::ReadHeader(&raw mut deserializer, context).FromMaybe(&false),
+                    ValueDeserializer::ReadHeader(deserializer, context).FromMaybe(&false),
                 ),
                 expected_result: true,
             };
@@ -33979,7 +33961,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
-                    &ValueDeserializer::ReadValue(&raw mut deserializer, context),
+                    &ValueDeserializer::ReadValue(deserializer, context),
                     &raw mut first,
                 )),
                 expected_result: true,
@@ -34057,7 +34039,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
-                    &ValueDeserializer::ReadValue(&raw mut deserializer, context),
+                    &ValueDeserializer::ReadValue(deserializer, context),
                     &raw mut second,
                 )),
                 expected_result: true,
@@ -36421,12 +36403,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
     pub unsafe fn InitializeData(this: *mut Self, data: *const vector_u8, is_wasm_memory: bool) {
         vector_u8::__Cr_op_assign_vector_u8_ref_dc176(&raw mut (*this).data_, data);
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             PersistentBase_SharedArrayBuffer::Reset_SharedArrayBuffer(
                 &raw mut (*this).input_buffer_.base,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -36439,12 +36418,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
             );
         }
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest));
+            let _scope_2 = rt::guard(scope);
             PersistentBase_SharedArrayBuffer::Reset_SharedArrayBuffer(
                 &raw mut (*this).output_buffer_.base,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -36911,7 +36887,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             rt::temp!(t_5, Matcher_Local_SharedArrayBuffer);
             rt::temp!(t_3, internal_MockSpec_fn_15a82);
             let mut t_8 = rt::room!(ReturnAction_Maybe_u32);
-            rt::large_temp!(t_7, testing_Action_fn_33082);
+            rt::temp!(t_7, testing_Action_fn_33082);
             ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate::gmock_GetSharedArrayBufferId(
                 t_3.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -36955,7 +36931,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             rt::temp!(t_11, Matcher_u32);
             rt::temp!(t_9, internal_MockSpec_fn_9e74b);
             let mut t_14 = rt::room!(ReturnAction_Local_SharedArrayBuffer);
-            rt::large_temp!(t_13, testing_Action_fn_84647);
+            rt::temp!(t_13, testing_Action_fn_84647);
             ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate::gmock_GetSharedArrayBufferFromId(
                 t_9.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -37073,12 +37049,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
         );
         let mut object = Local_Object::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -37329,7 +37302,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
             rt::temp!(t_5, Matcher_Local_SharedArrayBuffer);
             rt::temp!(t_3, internal_MockSpec_fn_15a82);
             let mut t_8 = rt::room!(ReturnAction_Maybe_u32);
-            rt::large_temp!(t_7, testing_OnceAction_fn_0502b);
+            rt::temp!(t_7, testing_OnceAction_fn_0502b);
             ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate::gmock_GetSharedArrayBufferId(
                 t_3.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -37373,7 +37346,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
             rt::temp!(t_11, Matcher_u32);
             rt::temp!(t_9, internal_MockSpec_fn_9e74b);
             let mut t_14 = rt::room!(ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda);
-            rt::large_temp!(t_13, testing_OnceAction_fn_4ad44);
+            rt::temp!(t_13, testing_OnceAction_fn_4ad44);
             ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate::gmock_GetSharedArrayBufferFromId(
                 t_9.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -37583,16 +37556,16 @@ pub static ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMem
 
 impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut data = rt::room!(vector_u8);
+        rt::local!(data, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut data,
+            data,
             initializer_list_u8 { __begin_: &[0u8, 1, 0x80, 0xFF] as *const [u8; 4] as *const u8, __size_: 4 },
         );
-        let _data = rt::guard(&raw mut data);
-        vector_u8::resize(&raw mut data, 65536);
+        let _data = rt::guard(data);
+        vector_u8::resize(data, 65536);
         ValueSerializerTestWithSharedArrayBufferClone::InitializeData(
             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
-            &raw const data,
+            data,
             true,
         );
         {
@@ -37600,7 +37573,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
             rt::temp!(t_3, Matcher_Local_SharedArrayBuffer);
             rt::temp!(t_1, internal_MockSpec_fn_15a82);
             let mut t_6 = rt::room!(ReturnAction_Maybe_u32);
-            rt::large_temp!(t_5, testing_Action_fn_33082);
+            rt::temp!(t_5, testing_Action_fn_33082);
             ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate::gmock_GetSharedArrayBufferId(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -37644,7 +37617,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
             rt::temp!(t_9, Matcher_u32);
             rt::temp!(t_7, internal_MockSpec_fn_9e74b);
             let mut t_12 = rt::room!(ReturnAction_Local_SharedArrayBuffer);
-            rt::large_temp!(t_11, testing_Action_fn_84647);
+            rt::temp!(t_11, testing_Action_fn_84647);
             ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate::gmock_GetSharedArrayBufferFromId(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -37684,12 +37657,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
         };
         let mut input = Local_Value::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             let kMaxPages: i32 = 1;
             let i_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate) as *mut Isolate;
             let buffer = Utils::OpenDirectHandle_SharedArrayBuffer_ptr(
@@ -37842,16 +37812,16 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
         // It ensures that WasmMemoryObject can deserialize even if its underlying
         // buffer was already encountered, and so will be encoded with an object
         // backreference.
-        let mut data = rt::room!(vector_u8);
+        rt::local!(data, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut data,
+            data,
             initializer_list_u8 { __begin_: &[0u8, 1, 0x80, 0xFF] as *const [u8; 4] as *const u8, __size_: 4 },
         );
-        let _data = rt::guard(&raw mut data);
-        vector_u8::resize(&raw mut data, 65536);
+        let _data = rt::guard(data);
+        vector_u8::resize(data, 65536);
         ValueSerializerTestWithSharedArrayBufferClone::InitializeData(
             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
-            &raw const data,
+            data,
             true,
         );
         {
@@ -37859,7 +37829,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
             rt::temp!(t_3, Matcher_Local_SharedArrayBuffer);
             rt::temp!(t_1, internal_MockSpec_fn_15a82);
             let mut t_6 = rt::room!(ReturnAction_Maybe_u32);
-            rt::large_temp!(t_5, testing_Action_fn_33082);
+            rt::temp!(t_5, testing_Action_fn_33082);
             ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate::gmock_GetSharedArrayBufferId(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -37903,7 +37873,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
             rt::temp!(t_9, Matcher_u32);
             rt::temp!(t_7, internal_MockSpec_fn_9e74b);
             let mut t_12 = rt::room!(ReturnAction_Local_SharedArrayBuffer);
-            rt::large_temp!(t_11, testing_Action_fn_84647);
+            rt::temp!(t_11, testing_Action_fn_84647);
             ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate::gmock_GetSharedArrayBufferFromId(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -37943,12 +37913,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
         };
         let mut input = Local_Value::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             let kMaxPages: i32 = 1;
             let i_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate) as *mut Isolate;
             let buffer = Utils::OpenDirectHandle_SharedArrayBuffer_ptr(
@@ -38261,7 +38228,7 @@ impl ValueSerializerTestWithHostObject {
         {
             rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_3 = rt::room!(ValueSerializerTestWithHostObject_ctor_Lambda_3054);
-            rt::large_temp!(t_2, testing_Action_fn_ac875);
+            rt::temp!(t_2, testing_Action_fn_ac875);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject_WithoutMatchers_ref(
                 t_1.p(),
                 &raw const (*this).serializer_delegate_,
@@ -38288,7 +38255,7 @@ impl ValueSerializerTestWithHostObject {
         {
             rt::temp!(t_4, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_ctor_Lambda_3059);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_IsHostObject_WithoutMatchers_ref(
                 t_4.p(),
                 &raw const (*this).serializer_delegate_,
@@ -38813,7 +38780,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
             rt::temp!(t_3, Matcher_Local_Object);
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -38852,7 +38819,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151);
-            rt::large_temp!(t_10, testing_Action_fn_4617d);
+            rt::temp!(t_10, testing_Action_fn_4617d);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -39262,7 +39229,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
             rt::temp!(t_3, Matcher_Local_Object);
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -39301,7 +39268,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189);
-            rt::large_temp!(t_10, testing_Action_fn_4617d);
+            rt::temp!(t_10, testing_Action_fn_4617d);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -39763,7 +39730,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
             rt::temp!(t_3, Matcher_Local_Object);
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -39802,7 +39769,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229);
-            rt::large_temp!(t_10, testing_Action_fn_4617d);
+            rt::temp!(t_10, testing_Action_fn_4617d);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -40223,7 +40190,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
             rt::temp!(t_3, Matcher_Local_Object);
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -40265,7 +40232,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269);
-            rt::large_temp!(t_10, testing_Action_fn_4617d);
+            rt::temp!(t_10, testing_Action_fn_4617d);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -40684,7 +40651,7 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
             rt::temp!(t_3, Matcher_Local_Object);
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293);
-            rt::large_temp!(t_5, testing_OnceAction_fn_9f2f6);
+            rt::temp!(t_5, testing_OnceAction_fn_9f2f6);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -40724,7 +40691,7 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298);
-            rt::large_temp!(t_10, testing_OnceAction_fn_4c147);
+            rt::temp!(t_10, testing_OnceAction_fn_4c147);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -40971,7 +40938,7 @@ impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test {
             rt::temp!(t_2, Matcher_Isolate_ptr);
             rt::temp!(t_1, internal_MockSpec_fn_a4bd8);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311);
-            rt::large_temp!(t_4, testing_Action_fn_4617d);
+            rt::temp!(t_4, testing_Action_fn_4617d);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_1.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -41232,7 +41199,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObj
             let mut t_5 = rt::room!(
                 ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda
             );
-            rt::large_temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, testing_OnceAction_fn_b5201);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -41408,7 +41375,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             rt::temp!(t_2, Matcher_Isolate_ptr);
             rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335);
-            rt::large_temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, testing_OnceAction_fn_b5201);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -41445,7 +41412,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             rt::temp!(t_8, Matcher_Local_Object);
             rt::temp!(t_6, internal_MockSpec_fn_ac8a8);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337);
-            rt::large_temp!(t_10, testing_Action_fn_a220a);
+            rt::temp!(t_10, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_IsHostObject(
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -41486,7 +41453,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             rt::temp!(t_14, Matcher_Local_Object);
             rt::temp!(t_12, internal_MockSpec_fn_ac8a8);
             let mut t_17 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343);
-            rt::large_temp!(t_16, testing_OnceAction_fn_9f2f6);
+            rt::temp!(t_16, testing_OnceAction_fn_9f2f6);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_12.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -41526,7 +41493,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             rt::temp!(t_19, Matcher_Isolate_ptr);
             rt::temp!(t_18, internal_MockSpec_fn_a4bd8);
             let mut t_22 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349);
-            rt::large_temp!(t_21, testing_OnceAction_fn_4c147);
+            rt::temp!(t_21, testing_OnceAction_fn_4c147);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_18.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -41894,7 +41861,7 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
             rt::temp!(t_2, Matcher_Isolate_ptr);
             rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367);
-            rt::large_temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, testing_OnceAction_fn_b5201);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -41932,7 +41899,7 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
             rt::temp!(t_6, internal_MockSpec_fn_ac8a8);
             let mut t_11 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369);
-            rt::large_temp!(t_10, testing_Action_fn_a220a);
+            rt::temp!(t_10, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_IsHostObject(
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -42248,7 +42215,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392);
-            rt::large_temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, testing_OnceAction_fn_b5201);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -42286,7 +42253,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             rt::temp!(t_6, internal_MockSpec_fn_ac8a8);
             let mut t_11 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394);
-            rt::large_temp!(t_10, testing_Action_fn_a220a);
+            rt::temp!(t_10, testing_Action_fn_a220a);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_IsHostObject(
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -42328,7 +42295,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             rt::temp!(t_12, internal_MockSpec_fn_ac8a8);
             let mut t_17 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400);
-            rt::large_temp!(t_16, testing_OnceAction_fn_9f2f6);
+            rt::temp!(t_16, testing_OnceAction_fn_9f2f6);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_12.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -42369,7 +42336,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             rt::temp!(t_18, internal_MockSpec_fn_a4bd8);
             let mut t_22 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406);
-            rt::large_temp!(t_21, testing_OnceAction_fn_4c147);
+            rt::temp!(t_21, testing_OnceAction_fn_4c147);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_18.p(),
                 &raw mut (*this).base.deserializer_delegate_,
@@ -42827,7 +42794,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
             let mut t_6 = rt::room!(
                 ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439
             );
-            rt::large_temp!(t_5, testing_OnceAction_fn_9f2f6);
+            rt::temp!(t_5, testing_OnceAction_fn_9f2f6);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.base.serializer_delegate_,
@@ -42867,7 +42834,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
             let mut t_11 = rt::room!(
                 ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445
             );
-            rt::large_temp!(t_10, testing_OnceAction_fn_4c147);
+            rt::temp!(t_10, testing_OnceAction_fn_4c147);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.base.deserializer_delegate_,
@@ -43552,28 +43519,25 @@ impl ValueSerializerTestWithWasm {
 
     #[inline]
     pub unsafe fn MakeWasm(this: *mut Self) -> Local_WasmModuleObject {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(
-            &raw mut scope,
-            ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-        );
-        let _scope = rt::guard(&raw mut scope);
-        let mut thrower = rt::room!(ErrorThrower);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+        let _scope = rt::guard(scope);
+        rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
-            &raw mut thrower,
+            thrower,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             c"MakeWasm".as_ptr(),
         );
-        let _thrower = rt::guard(&raw mut thrower);
+        let _thrower = rt::guard(thrower);
         let enabled_features =
             WasmEnabledFeatures::FromIsolate(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut wire_bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(wire_bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             base_UniqueCopyOf_u8_array_u8_array_ref_189_daefe(t_1.p(), kIncrementerWasm.p());
-            UniqueArray_const_u8::ctor_u8(&raw mut wire_bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(wire_bytes, t_1.live());
         }
-        let _wire_bytes = rt::guard(&raw mut wire_bytes);
+        let _wire_bytes = rt::guard(wire_bytes);
         let compiled: MaybeDirectHandle_JSObject = {
             rt::temp!(t_2, CompileTimeImports);
             rt::temp!(t_3, UniqueArray_const_u8);
@@ -43585,16 +43549,16 @@ impl ValueSerializerTestWithWasm {
                     CompileTimeImports::ctor(t_2.p());
                     t_2.live()
                 },
-                &raw mut thrower,
+                thrower,
                 {
-                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut wire_bytes);
+                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), wire_bytes);
                     t_3.live()
                 },
                 string_view::__Cr_new_41bb1(),
                 MaybeDirectHandle_Map::new(),
             ))
         };
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         Local_WasmModuleObject::Cast_Object(Utils::ToLocal_DirectHandle_JSObject(compiled.ToHandleChecked()))
     }
 
@@ -43604,12 +43568,9 @@ impl ValueSerializerTestWithWasm {
             this as *mut ValueSerializerTest,
             Local_Value::new_WasmModuleObject(Self::MakeWasm(this)),
         );
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(
-            &raw mut scope,
-            ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest));
+        let _scope = rt::guard(scope);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsWasmModuleObject(Local_Value::op_arrow(
@@ -43669,12 +43630,9 @@ impl ValueSerializerTestWithWasm {
 
     #[inline]
     pub unsafe fn GetComplexObjectWithDuplicate(this: *mut Self) -> Local_Value {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(
-            &raw mut scope,
-            ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+        let _scope = rt::guard(scope);
         let wasm_module = Local_Value::new_WasmModuleObject(Self::MakeWasm(this));
         Object::CreateDataProperty_Local_Name(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(
@@ -43754,12 +43712,9 @@ impl ValueSerializerTestWithWasm {
 
     #[inline]
     pub unsafe fn GetComplexObjectWithMany(this: *mut Self) -> Local_Value {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(
-            &raw mut scope,
-            ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest),
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
+        let _scope = rt::guard(scope);
         let wasm_module1 = Local_Value::new_WasmModuleObject(Self::MakeWasm(this));
         let wasm_module2 = Local_Value::new_WasmModuleObject(Self::MakeWasm(this));
         Object::CreateDataProperty_Local_Name(
@@ -45036,7 +44991,7 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
             rt::temp!(t_1, internal_MockSpec_fn_ac8a8);
             let mut t_6 =
                 rt::room!(ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda);
-            rt::large_temp!(t_5, testing_Action_fn_a220a);
+            rt::temp!(t_5, testing_Action_fn_a220a);
             ValueSerializerTestWithLimitedMemory_SerializerDelegate::gmock_WriteHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
@@ -45325,12 +45280,9 @@ impl ValueSerializerTest_RoundTripError_Test {
         let mut name = Local_Value::new();
         let mut message = Local_Value::new();
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(
-                &raw mut scope,
-                ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest),
-            );
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest));
+            let _scope = rt::guard(scope);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_Local_Value_Local_Value(
@@ -46500,44 +46452,44 @@ pub static ValueSerializerTest_InvalidLegacyFormatData_Test_VTABLE: rt::Const<(
 
 impl ValueSerializerTest_InvalidLegacyFormatData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut data = rt::room!(vector_u8);
+        rt::local!(data, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut data,
+            data,
             initializer_list_u8 {
                 __begin_: &[0xFFu8, 0, 0xDE, 0xAD, 0xDA, 0xDA] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _data = rt::guard(&raw mut data);
+        let _data = rt::guard(data);
         let context = ValueSerializerTest::deserialization_context(this as *mut ValueSerializerTest);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, context);
-        let _scope = rt::guard(&raw mut scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        let mut deserializer = rt::room!(ValueDeserializer);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, context);
+        let _scope = rt::guard(scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
+        rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
-            &raw mut deserializer,
+            deserializer,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            vector_u8::op_index(&raw mut data, 0),
-            vector_u8::size(&raw const data) as i32 as usize,
+            vector_u8::op_index(data, 0),
+            vector_u8::size(data) as i32 as usize,
             ValueSerializerTest::GetDeserializerDelegate(this as *mut ValueSerializerTest),
         );
-        let _deserializer = rt::guard(&raw mut deserializer);
-        ValueDeserializer::SetSupportsLegacyWireFormat(&raw mut deserializer, true);
-        ValueSerializerTest::BeforeDecode(this as *mut ValueSerializerTest, &raw mut deserializer);
+        let _deserializer = rt::guard(deserializer);
+        ValueDeserializer::SetSupportsLegacyWireFormat(deserializer, true);
+        ValueSerializerTest::BeforeDecode(this as *mut ValueSerializerTest, deserializer);
         rt::check!(
-            ValueDeserializer::ReadHeader(&raw mut deserializer, context).FromMaybe(&false),
+            ValueDeserializer::ReadHeader(deserializer, context).FromMaybe(&false),
             V8_Fatal,
             c"deserializer.ReadHeader(context).FromMaybe(false)"
         );
         rt::check!(
-            ValueDeserializer::ReadValue(&raw mut deserializer, context).IsEmpty(),
+            ValueDeserializer::ReadValue(deserializer, context).IsEmpty(),
             V8_Fatal,
             c"deserializer.ReadValue(context).IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
 
     #[inline]

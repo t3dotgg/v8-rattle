@@ -706,7 +706,7 @@ impl WasmModuleBuilder {
         index_in_table: u32,
         mut direct_function_index: u32,
     ) {
-        rt::large!(segment, WasmModuleBuilder_WasmElemSegment);
+        rt::local!(segment, WasmModuleBuilder_WasmElemSegment);
         WasmModuleBuilder_WasmElemSegment::ctor_Zone_ptr_ValueType_u32_WasmInitExpr(
             segment,
             (*this).zone_,
@@ -720,7 +720,7 @@ impl WasmModuleBuilder {
             &raw mut direct_function_index,
         );
         {
-            rt::large!(t_1, WasmModuleBuilder_WasmElemSegment);
+            rt::local!(t_1, WasmModuleBuilder_WasmElemSegment);
             WasmModuleBuilder_WasmElemSegment::ctor(t_1, segment);
             Self::AddElementSegment(this, t_1)
         };
@@ -1376,21 +1376,21 @@ impl WasmModuleBuilder {
                 ZoneVector_WasmDataSegment::begin(&raw const (*this).data_segments_),
                 ZoneVector_WasmDataSegment::end(&raw const (*this).data_segments_),
             ) {
-                let mut segment = rt::room!(WasmModuleBuilder_WasmDataSegment);
-                WasmModuleBuilder_WasmDataSegment::wasm_ctor_WasmDataSegment_ref_d26f7(&raw mut segment, at_13);
-                if segment.is_active {
+                rt::local!(segment, WasmModuleBuilder_WasmDataSegment);
+                WasmModuleBuilder_WasmDataSegment::wasm_ctor_WasmDataSegment_ref_d26f7(segment, at_13);
+                if (*segment).is_active {
                     ZoneBuffer::write_u8(buffer, 0);
                     ZoneBuffer::write_u8(buffer, kExprI32Const as u8);
-                    ZoneBuffer::write_u32v(buffer, segment.dest);
+                    ZoneBuffer::write_u32v(buffer, (*segment).dest);
                     ZoneBuffer::write_u8(buffer, kExprEnd as u8);
                 } else {
                     ZoneBuffer::write_u8(buffer, kPassive);
                 }
-                ZoneBuffer::write_u32v(buffer, ZoneVector_u8::size(&raw const segment.data) as u32);
+                ZoneBuffer::write_u32v(buffer, ZoneVector_u8::size(&raw const (*segment).data) as u32);
                 ZoneBuffer::write(
                     buffer,
-                    ZoneVector_u8::data(&raw mut segment.data),
-                    ZoneVector_u8::size(&raw const segment.data),
+                    ZoneVector_u8::data(&raw mut (*segment).data),
+                    ZoneVector_u8::size(&raw const (*segment).data),
                 );
             }
             FixupSection(buffer, start);

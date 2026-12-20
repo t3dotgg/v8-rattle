@@ -1618,7 +1618,7 @@ impl ParallelMoveResolver_Register_0 {
         this: *mut Self,
         source_slot: i32,
     ) {
-        rt::large!(handle, node_handle_fd18);
+        rt::local!(handle, node_handle_fd18);
         raw_hash_set_998e::extract_i32_0(
             handle,
             &raw mut (*this).moves_from_stack_slot_.base.base,
@@ -1640,7 +1640,7 @@ impl ParallelMoveResolver_Register_1 {
         this: *mut Self,
         source_slot: i32,
     ) {
-        rt::large!(handle, node_handle_67ec);
+        rt::local!(handle, node_handle_67ec);
         raw_hash_set_7aac::extract_i32_0(
             handle,
             &raw mut (*this).moves_from_stack_slot_.base.base,
@@ -1662,7 +1662,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
         this: *mut Self,
         source_slot: i32,
     ) {
-        rt::large!(handle, node_handle_35d7);
+        rt::local!(handle, node_handle_35d7);
         raw_hash_set_a0f5::extract_i32_0(
             handle,
             &raw mut (*this).moves_from_stack_slot_.base.base,
@@ -2680,10 +2680,10 @@ impl ExceptionHandlerTrampolineBuilder {
         let lazy_frame: *const InterpretedDeoptFrame =
             LazyDeoptInfo::GetFrameForExceptionHandler(deopt_info, handler_info);
         // TODO(v8:7700): Handle inlining.
-        rt::large!(direct_moves, ParallelMoveResolver_Register_1);
+        rt::local!(direct_moves, ParallelMoveResolver_Register_1);
         ParallelMoveResolver_Register_1::ctor(direct_moves, (*this).masm_);
         let _direct_moves = rt::guard(direct_moves);
-        rt::large!(materialising_moves, SmallVector_Move_16);
+        rt::local!(materialising_moves, SmallVector_Move_16);
         SmallVector_Move_16::ctor(materialising_moves);
         let _materialising_moves = rt::guard(materialising_moves);
         let mut save_accumulator: bool = false;
@@ -2708,10 +2708,10 @@ impl ExceptionHandlerTrampolineBuilder {
             string_view { __data_: c"EmitMoves".as_ptr(), __size_: 9 },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ee810.p() }),
         );
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, (*this).masm_);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, (*this).masm_);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         ParallelMoveResolver_Register_1::EmitMoves(direct_moves, scratch);
         Self::EmitPopMaterialisedResults(this, materialising_moves, save_accumulator, scratch);
         MaglevAssembler::Jump((*this).masm(), BasicBlock::label(catch_block), Label::kFar);
@@ -2945,12 +2945,12 @@ impl MaglevCodeGeneratingNodeProcessor {
         let _cmp = CmpEQImpl_usize_i32(ix_non_deferred, non_deferred_count);
         rt::check!(_cmp, V8_Fatal, c"ix_non_deferred == non_deferred_count");
         {
-            let mut t_3 = rt::room!(internal_ZoneVector_BasicBlock_ptr_8d3f0);
+            rt::local!(t_3, internal_ZoneVector_BasicBlock_ptr_8d3f0);
             internal_ZoneVector_BasicBlock_ptr_8d3f0::internal_ctor_ZoneVector_BasicBlock_ptr_ref_bbe78(
-                &raw mut t_3,
+                t_3,
                 &raw const new_blocks,
             );
-            Graph::set_blocks(graph, &raw mut t_3);
+            Graph::set_blocks(graph, t_3);
         }
         // Remove empty blocks.
         let blocks: *mut internal_ZoneVector_BasicBlock_ptr_8d3f0 = Graph::blocks(graph);
@@ -2980,7 +2980,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             Assembler::LoopHeaderAlign(Self::masm(this) as *mut Assembler);
         }
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ostream::op_shl_u32(
@@ -3006,7 +3006,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Abort(this: *mut Self, node: *mut Abort, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3080,17 +3080,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -3106,7 +3106,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3175,17 +3175,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -3237,7 +3237,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3306,17 +3306,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -3368,7 +3368,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3437,17 +3437,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -3499,7 +3499,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3573,17 +3573,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -3635,7 +3635,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3711,17 +3711,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssertEscapeAnalysisElided::GenerateCode(node, Self::masm(this), state);
@@ -3735,7 +3735,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3809,17 +3809,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssertInt32::GenerateCode(node, Self::masm(this), state);
@@ -3833,7 +3833,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -3907,17 +3907,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssertPeeled::GenerateCode(node, Self::masm(this), state);
@@ -3931,7 +3931,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4005,17 +4005,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssertRangeFloat64::GenerateCode(node, Self::masm(this), state);
@@ -4029,7 +4029,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4103,17 +4103,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssertRangeInt32::GenerateCode(node, Self::masm(this), state);
@@ -4127,7 +4127,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4201,17 +4201,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         AssumeMap::GenerateCode(node, Self::masm(this), state);
@@ -4225,7 +4225,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4294,15 +4294,15 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base)),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base)),
         );
         AssumeType::GenerateCode(node, Self::masm(this), state);
@@ -4316,7 +4316,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4390,17 +4390,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -4452,7 +4452,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4526,17 +4526,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -4588,7 +4588,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4662,17 +4662,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -4724,7 +4724,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4799,17 +4799,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -4825,7 +4825,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -4900,17 +4900,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -4926,7 +4926,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5001,17 +5001,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5027,7 +5027,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5102,17 +5102,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5128,7 +5128,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5203,17 +5203,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5229,7 +5229,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5304,17 +5304,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5330,7 +5330,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5405,17 +5405,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5431,7 +5431,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5506,17 +5506,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5532,7 +5532,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5607,17 +5607,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5633,7 +5633,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5708,17 +5708,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5734,7 +5734,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5809,17 +5809,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5835,7 +5835,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -5910,17 +5910,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -5936,7 +5936,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6011,17 +6011,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6037,7 +6037,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6112,17 +6112,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6138,7 +6138,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6213,17 +6213,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6239,7 +6239,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6314,17 +6314,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6340,7 +6340,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6415,17 +6415,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6441,7 +6441,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6516,17 +6516,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base.base,
             )),
@@ -6542,7 +6542,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6616,17 +6616,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -6678,7 +6678,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6752,17 +6752,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -6810,7 +6810,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Call(this: *mut Self, node: *mut Call, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -6879,17 +6879,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -6941,7 +6941,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7010,17 +7010,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7072,7 +7072,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7141,17 +7141,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7203,7 +7203,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7277,17 +7277,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -7339,7 +7339,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7408,17 +7408,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7470,7 +7470,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7539,17 +7539,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7601,7 +7601,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7670,17 +7670,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7732,7 +7732,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7801,17 +7801,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -7863,7 +7863,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -7937,17 +7937,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -7999,7 +7999,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8073,17 +8073,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8135,7 +8135,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8209,17 +8209,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8271,7 +8271,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8345,17 +8345,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8407,7 +8407,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8481,17 +8481,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8543,7 +8543,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8617,17 +8617,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8679,7 +8679,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8753,17 +8753,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8815,7 +8815,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -8889,17 +8889,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -8951,7 +8951,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9025,17 +9025,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckCacheIndicesNotCleared::GenerateCode(node, Self::masm(this), state);
@@ -9049,7 +9049,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9123,17 +9123,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -9185,7 +9185,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9259,17 +9259,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -9321,7 +9321,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9395,17 +9395,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckDetectableCallable::GenerateCode(node, Self::masm(this), state);
@@ -9419,7 +9419,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9493,17 +9493,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckDynamicValue::GenerateCode(node, Self::masm(this), state);
@@ -9517,7 +9517,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9591,17 +9591,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckFloat64IsSmi::GenerateCode(node, Self::masm(this), state);
@@ -9615,7 +9615,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9689,17 +9689,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckFloat64SameValue::GenerateCode(node, Self::masm(this), state);
@@ -9713,7 +9713,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9787,17 +9787,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckHeapObject::GenerateCode(node, Self::masm(this), state);
@@ -9811,7 +9811,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9885,17 +9885,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckHoleyFloat64IsSmi::GenerateCode(node, Self::masm(this), state);
@@ -9909,7 +9909,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -9983,17 +9983,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckHoleyFloat64NotHoleOrUndefined::GenerateCode(node, Self::masm(this), state);
@@ -10007,7 +10007,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10081,17 +10081,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckHomomorphicMap::GenerateCode(node, Self::masm(this), state);
@@ -10105,7 +10105,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10179,17 +10179,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckInstanceType::GenerateCode(node, Self::masm(this), state);
@@ -10203,7 +10203,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10277,17 +10277,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckInt32Condition::GenerateCode(node, Self::masm(this), state);
@@ -10301,7 +10301,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10375,17 +10375,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckInt32IsSmi::GenerateCode(node, Self::masm(this), state);
@@ -10399,7 +10399,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10473,17 +10473,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckIntPtrIsSmi::GenerateCode(node, Self::masm(this), state);
@@ -10497,7 +10497,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10571,17 +10571,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckJSDataViewBounds::GenerateCode(node, Self::masm(this), state);
@@ -10595,7 +10595,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10669,17 +10669,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckJSReceiverOrNullOrUndefined::GenerateCode(node, Self::masm(this), state);
@@ -10693,7 +10693,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10769,17 +10769,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckMaglevType::GenerateCode(node, Self::masm(this), state);
@@ -10793,7 +10793,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10867,17 +10867,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckMaps::GenerateCode(node, Self::masm(this), state);
@@ -10891,7 +10891,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -10965,17 +10965,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckMapsWithAlreadyLoadedMap::GenerateCode(node, Self::masm(this), state);
@@ -10989,7 +10989,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11063,17 +11063,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckMapsWithMigration::GenerateCode(node, Self::masm(this), state);
@@ -11087,7 +11087,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11161,17 +11161,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckMapsWithMigrationAndDeopt::GenerateCode(node, Self::masm(this), state);
@@ -11185,7 +11185,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11259,17 +11259,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckNotHole::GenerateCode(node, Self::masm(this), state);
@@ -11283,7 +11283,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11357,17 +11357,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckNotUndefined::GenerateCode(node, Self::masm(this), state);
@@ -11381,7 +11381,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11455,17 +11455,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckNumber::GenerateCode(node, Self::masm(this), state);
@@ -11479,7 +11479,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11553,17 +11553,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckSmi::GenerateCode(node, Self::masm(this), state);
@@ -11577,7 +11577,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11651,17 +11651,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckString::GenerateCode(node, Self::masm(this), state);
@@ -11675,7 +11675,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11749,17 +11749,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckStringOrOddball::GenerateCode(node, Self::masm(this), state);
@@ -11773,7 +11773,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11847,17 +11847,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckStringOrStringWrapper::GenerateCode(node, Self::masm(this), state);
@@ -11871,7 +11871,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -11945,17 +11945,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckSymbol::GenerateCode(node, Self::masm(this), state);
@@ -11969,7 +11969,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12043,17 +12043,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckTypedArrayBounds::GenerateCode(node, Self::masm(this), state);
@@ -12067,7 +12067,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12141,17 +12141,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckTypedArrayValid::GenerateCode(node, Self::masm(this), state);
@@ -12165,7 +12165,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12239,17 +12239,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckUint32IsSmi::GenerateCode(node, Self::masm(this), state);
@@ -12263,7 +12263,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12337,17 +12337,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckValue::GenerateCode(node, Self::masm(this), state);
@@ -12361,7 +12361,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12435,17 +12435,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckValueEqualsInt32::GenerateCode(node, Self::masm(this), state);
@@ -12459,7 +12459,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12533,17 +12533,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         CheckValueEqualsString::GenerateCode(node, Self::masm(this), state);
@@ -12557,7 +12557,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12631,17 +12631,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -12693,7 +12693,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12767,17 +12767,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -12829,7 +12829,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -12903,17 +12903,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -12965,7 +12965,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13039,17 +13039,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13101,7 +13101,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13175,17 +13175,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13237,7 +13237,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13311,17 +13311,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13373,7 +13373,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13447,17 +13447,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13509,7 +13509,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13583,17 +13583,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13645,7 +13645,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13719,17 +13719,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13781,7 +13781,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13855,17 +13855,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -13917,7 +13917,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -13991,17 +13991,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14053,7 +14053,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14122,17 +14122,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -14184,7 +14184,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14253,17 +14253,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -14315,7 +14315,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14389,17 +14389,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14451,7 +14451,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14525,17 +14525,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14587,7 +14587,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14661,17 +14661,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14723,7 +14723,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14797,17 +14797,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14859,7 +14859,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -14933,17 +14933,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -14995,7 +14995,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15069,17 +15069,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15131,7 +15131,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15205,17 +15205,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15267,7 +15267,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15341,17 +15341,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15403,7 +15403,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15477,17 +15477,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15539,7 +15539,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15613,17 +15613,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15675,7 +15675,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15749,17 +15749,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15811,7 +15811,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -15885,17 +15885,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -15947,7 +15947,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16021,17 +16021,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -16083,7 +16083,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16157,17 +16157,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -16219,7 +16219,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16299,17 +16299,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -16325,7 +16325,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16399,17 +16399,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -16461,7 +16461,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16535,17 +16535,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ConstantGapMove::GenerateCode(node, Self::masm(this), state);
@@ -16559,7 +16559,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16633,17 +16633,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -16695,7 +16695,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16764,17 +16764,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -16826,7 +16826,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -16900,17 +16900,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -16962,7 +16962,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17036,17 +17036,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17098,7 +17098,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17172,17 +17172,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17234,7 +17234,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17308,17 +17308,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17370,7 +17370,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17444,17 +17444,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17506,7 +17506,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17580,17 +17580,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17642,7 +17642,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17716,17 +17716,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17778,7 +17778,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17852,17 +17852,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -17914,7 +17914,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -17988,17 +17988,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18050,7 +18050,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18124,17 +18124,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18186,7 +18186,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18260,17 +18260,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18318,7 +18318,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Dead(this: *mut Self, node: *mut Dead, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18392,17 +18392,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         Dead::GenerateCode(node, Self::masm(this), state);
@@ -18416,7 +18416,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18490,17 +18490,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18552,7 +18552,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18626,17 +18626,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         DebugBreak::GenerateCode(node, Self::masm(this), state);
@@ -18650,7 +18650,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18724,17 +18724,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18786,7 +18786,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18860,17 +18860,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -18922,7 +18922,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -18991,17 +18991,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -19049,7 +19049,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Deopt(this: *mut Self, node: *mut Deopt, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19123,17 +19123,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -19149,7 +19149,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19223,17 +19223,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -19285,7 +19285,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19359,17 +19359,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -19421,7 +19421,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19495,17 +19495,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -19557,7 +19557,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19631,17 +19631,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -19693,7 +19693,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19767,17 +19767,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -19829,7 +19829,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -19903,17 +19903,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -19965,7 +19965,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20039,17 +20039,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -20101,7 +20101,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20175,17 +20175,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -20237,7 +20237,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20311,17 +20311,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -20373,7 +20373,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20447,17 +20447,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -20509,7 +20509,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20578,17 +20578,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -20640,7 +20640,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20709,17 +20709,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -20771,7 +20771,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20845,17 +20845,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -20907,7 +20907,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -20981,17 +20981,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -21043,7 +21043,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21117,17 +21117,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -21179,7 +21179,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21253,17 +21253,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -21315,7 +21315,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21389,17 +21389,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -21451,7 +21451,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21520,17 +21520,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -21582,7 +21582,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21656,17 +21656,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -21718,7 +21718,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21792,17 +21792,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -21854,7 +21854,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -21928,17 +21928,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -21990,7 +21990,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22064,17 +22064,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22126,7 +22126,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22200,17 +22200,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -22262,7 +22262,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22336,17 +22336,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22398,7 +22398,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22472,17 +22472,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22534,7 +22534,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22608,17 +22608,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22670,7 +22670,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22744,17 +22744,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22806,7 +22806,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -22880,17 +22880,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -22942,7 +22942,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23016,17 +23016,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -23078,7 +23078,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23152,17 +23152,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -23214,7 +23214,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23288,17 +23288,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         FulfillPromise::GenerateCode(node, Self::masm(this), state);
@@ -23312,7 +23312,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23386,17 +23386,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         FunctionEntryStackCheck::GenerateCode(node, Self::masm(this), state);
@@ -23406,7 +23406,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_GapMove(this: *mut Self, node: *mut GapMove, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23480,17 +23480,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         GapMove::GenerateCode(node, Self::masm(this), state);
@@ -23504,7 +23504,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23573,17 +23573,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -23635,7 +23635,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23709,17 +23709,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         GeneratorStore::GenerateCode(node, Self::masm(this), state);
@@ -23733,7 +23733,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23807,17 +23807,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -23869,7 +23869,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -23943,17 +23943,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24005,7 +24005,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24079,17 +24079,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24141,7 +24141,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24215,17 +24215,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24277,7 +24277,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24351,17 +24351,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24413,7 +24413,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24487,17 +24487,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24549,7 +24549,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24623,17 +24623,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24685,7 +24685,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24759,17 +24759,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24821,7 +24821,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -24895,17 +24895,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -24957,7 +24957,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25031,17 +25031,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25093,7 +25093,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25167,17 +25167,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25229,7 +25229,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25303,17 +25303,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25365,7 +25365,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25439,17 +25439,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25501,7 +25501,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25575,17 +25575,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25637,7 +25637,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25711,17 +25711,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25773,7 +25773,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25847,17 +25847,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -25909,7 +25909,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -25983,17 +25983,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26045,7 +26045,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26119,17 +26119,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26181,7 +26181,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26255,17 +26255,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26317,7 +26317,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26391,17 +26391,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26453,7 +26453,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26527,17 +26527,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26589,7 +26589,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26663,17 +26663,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -26725,7 +26725,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26799,17 +26799,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -26861,7 +26861,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -26930,17 +26930,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -26992,7 +26992,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27066,17 +27066,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27128,7 +27128,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27202,17 +27202,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27264,7 +27264,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27338,17 +27338,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27400,7 +27400,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27474,17 +27474,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         HandleNoHeapWritesInterrupt::GenerateCode(node, Self::masm(this), state);
@@ -27498,7 +27498,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27572,17 +27572,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27634,7 +27634,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27708,17 +27708,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27770,7 +27770,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27844,17 +27844,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -27906,7 +27906,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -27980,17 +27980,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -28042,7 +28042,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28116,17 +28116,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -28178,7 +28178,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28252,17 +28252,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -28314,7 +28314,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28383,17 +28383,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -28445,7 +28445,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28519,17 +28519,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -28581,7 +28581,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28655,17 +28655,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -28717,7 +28717,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28791,17 +28791,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -28853,7 +28853,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -28927,17 +28927,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -28989,7 +28989,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29063,17 +29063,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -29125,7 +29125,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29199,17 +29199,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -29261,7 +29261,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29335,17 +29335,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -29397,7 +29397,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29471,17 +29471,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -29533,7 +29533,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29607,17 +29607,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -29669,7 +29669,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29738,17 +29738,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -29800,7 +29800,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -29874,17 +29874,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -29936,7 +29936,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30010,17 +30010,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30072,7 +30072,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30146,17 +30146,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30208,7 +30208,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30282,17 +30282,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30344,7 +30344,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30418,17 +30418,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30480,7 +30480,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30554,17 +30554,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30616,7 +30616,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30690,17 +30690,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30752,7 +30752,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30826,17 +30826,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -30888,7 +30888,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -30962,17 +30962,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31024,7 +31024,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31098,17 +31098,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -31160,7 +31160,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31234,17 +31234,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31296,7 +31296,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31370,17 +31370,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31432,7 +31432,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31506,17 +31506,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31568,7 +31568,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31642,17 +31642,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31704,7 +31704,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31778,17 +31778,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -31840,7 +31840,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -31914,17 +31914,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -31976,7 +31976,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32050,17 +32050,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base.base) as *mut RegallocNodeInfo,
             ),
@@ -32112,7 +32112,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32186,17 +32186,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32248,7 +32248,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32322,17 +32322,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32384,7 +32384,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32458,17 +32458,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32520,7 +32520,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32594,17 +32594,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32656,7 +32656,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32730,17 +32730,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32792,7 +32792,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -32866,17 +32866,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -32928,7 +32928,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33002,17 +33002,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -33060,7 +33060,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Jump(this: *mut Self, node: *mut Jump, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33140,17 +33140,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -33166,7 +33166,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33246,17 +33246,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -33272,7 +33272,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33341,17 +33341,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -33403,7 +33403,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33472,17 +33472,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -33534,7 +33534,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33608,17 +33608,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -33670,7 +33670,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33744,17 +33744,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -33806,7 +33806,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -33880,17 +33880,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -33942,7 +33942,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34016,17 +34016,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -34078,7 +34078,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34152,17 +34152,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -34214,7 +34214,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34283,17 +34283,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -34345,7 +34345,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34419,17 +34419,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -34481,7 +34481,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34555,17 +34555,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -34617,7 +34617,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34691,17 +34691,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -34753,7 +34753,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34822,17 +34822,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -34884,7 +34884,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -34958,17 +34958,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35020,7 +35020,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35094,17 +35094,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35156,7 +35156,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35225,17 +35225,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -35287,7 +35287,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35361,17 +35361,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35423,7 +35423,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35497,17 +35497,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35559,7 +35559,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35633,17 +35633,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35695,7 +35695,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35769,17 +35769,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -35831,7 +35831,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -35900,17 +35900,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -35962,7 +35962,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36031,17 +36031,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -36093,7 +36093,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36167,17 +36167,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -36229,7 +36229,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36298,17 +36298,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -36360,7 +36360,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36434,17 +36434,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -36496,7 +36496,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36570,17 +36570,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -36632,7 +36632,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36701,17 +36701,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -36763,7 +36763,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36837,17 +36837,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -36899,7 +36899,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -36973,17 +36973,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         MajorGCForCompilerTesting::GenerateCode(node, Self::masm(this), state);
@@ -36997,7 +36997,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37071,17 +37071,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37133,7 +37133,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37207,17 +37207,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37269,7 +37269,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37338,17 +37338,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -37400,7 +37400,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37474,17 +37474,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37536,7 +37536,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37610,17 +37610,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37672,7 +37672,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37746,17 +37746,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37808,7 +37808,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37882,17 +37882,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -37940,7 +37940,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Phi(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -37985,17 +37985,17 @@ impl MaglevCodeGeneratingNodeProcessor {
             MaglevAssembler::AssertStackSizeCorrect(Self::masm(this));
         }
         // Emit Phi moves before visiting the control node.
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -38047,7 +38047,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38121,17 +38121,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -38183,7 +38183,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38257,17 +38257,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ReduceInterruptBudgetForLoop::GenerateCode(node, Self::masm(this), state);
@@ -38281,7 +38281,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38355,17 +38355,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ReduceInterruptBudgetForReturn::GenerateCode(node, Self::masm(this), state);
@@ -38379,7 +38379,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38448,17 +38448,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -38510,7 +38510,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38579,17 +38579,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -38637,7 +38637,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Retain(this: *mut Self, node: *mut Retain, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38711,17 +38711,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         Retain::GenerateCode(node, Self::masm(this), state);
@@ -38731,7 +38731,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Return(this: *mut Self, node: *mut Return, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38805,17 +38805,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -38831,7 +38831,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -38902,17 +38902,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base) as *mut RegallocNodeInfo
             ),
@@ -38964,7 +38964,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39033,17 +39033,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -39095,7 +39095,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39169,17 +39169,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         SetContinuationPreservedEmbedderData::GenerateCode(node, Self::masm(this), state);
@@ -39193,7 +39193,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39267,17 +39267,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -39329,7 +39329,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39403,17 +39403,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -39465,7 +39465,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39539,17 +39539,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -39601,7 +39601,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39675,17 +39675,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -39737,7 +39737,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39811,17 +39811,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -39873,7 +39873,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -39947,17 +39947,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -40009,7 +40009,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40083,17 +40083,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreContextSlotWithWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -40107,7 +40107,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40181,17 +40181,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreDoubleConstantTypedArrayElement::GenerateCode(node, Self::masm(this), state);
@@ -40205,7 +40205,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40279,17 +40279,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreDoubleDataViewElement::GenerateCode(node, Self::masm(this), state);
@@ -40303,7 +40303,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40377,17 +40377,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreDoubleTypedArrayElement::GenerateCode(node, Self::masm(this), state);
@@ -40401,7 +40401,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40475,17 +40475,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreFixedArrayElementNoWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -40499,7 +40499,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40573,17 +40573,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreFixedArrayElementWithWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -40597,7 +40597,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40671,17 +40671,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -40701,7 +40701,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40775,17 +40775,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreFixedDoubleArrayHole::GenerateCode(node, Self::masm(this), state);
@@ -40799,7 +40799,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40873,17 +40873,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -40903,7 +40903,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -40977,17 +40977,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreFloat64::GenerateCode(node, Self::masm(this), state);
@@ -41001,7 +41001,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41075,17 +41075,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreFloat64ContextCell::GenerateCode(node, Self::masm(this), state);
@@ -41099,7 +41099,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41173,17 +41173,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -41235,7 +41235,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41309,17 +41309,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -41371,7 +41371,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41445,17 +41445,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreInt32::GenerateCode(node, Self::masm(this), state);
@@ -41469,7 +41469,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41543,17 +41543,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreInt32ContextCell::GenerateCode(node, Self::masm(this), state);
@@ -41567,7 +41567,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41641,17 +41641,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreInt32DataViewElement::GenerateCode(node, Self::masm(this), state);
@@ -41665,7 +41665,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41739,17 +41739,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreIntConstantTypedArrayElement::GenerateCode(node, Self::masm(this), state);
@@ -41763,7 +41763,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41837,17 +41837,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreIntTypedArrayElement::GenerateCode(node, Self::masm(this), state);
@@ -41861,7 +41861,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -41935,17 +41935,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreMap::GenerateCode(node, Self::masm(this), state);
@@ -41959,7 +41959,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42033,17 +42033,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreSmiContextCell::GenerateCode(node, Self::masm(this), state);
@@ -42057,7 +42057,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42131,17 +42131,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreTaggedFieldNoWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -42155,7 +42155,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42229,17 +42229,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreTaggedFieldWithWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -42253,7 +42253,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42327,17 +42327,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         StoreTrustedPointerFieldWithWriteBarrier::GenerateCode(node, Self::masm(this), state);
@@ -42351,7 +42351,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42425,17 +42425,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -42487,7 +42487,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42561,17 +42561,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -42623,7 +42623,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42692,17 +42692,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -42754,7 +42754,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42828,17 +42828,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -42890,7 +42890,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -42964,17 +42964,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43026,7 +43026,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43100,17 +43100,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43162,7 +43162,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43236,17 +43236,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43298,7 +43298,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43372,17 +43372,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43430,7 +43430,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Switch(this: *mut Self, node: *mut Switch, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43505,17 +43505,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         Switch::GenerateCode(node, Self::masm(this), state);
@@ -43529,7 +43529,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43603,17 +43603,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43665,7 +43665,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43739,17 +43739,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43801,7 +43801,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -43875,17 +43875,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -43937,7 +43937,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44011,17 +44011,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -44073,7 +44073,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44147,17 +44147,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -44209,7 +44209,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44278,17 +44278,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -44340,7 +44340,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44414,17 +44414,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -44472,7 +44472,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Throw(this: *mut Self, node: *mut Throw, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44546,17 +44546,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base.base,
             )),
@@ -44572,7 +44572,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44646,17 +44646,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ThrowIfNotCallable::GenerateCode(node, Self::masm(this), state);
@@ -44670,7 +44670,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44744,17 +44744,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ThrowIfNotSuperConstructor::GenerateCode(node, Self::masm(this), state);
@@ -44768,7 +44768,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44842,17 +44842,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ThrowReferenceErrorIfTdzHole::GenerateCode(node, Self::masm(this), state);
@@ -44866,7 +44866,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -44940,17 +44940,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ThrowSuperAlreadyCalledIfNotTdzHole::GenerateCode(node, Self::masm(this), state);
@@ -44964,7 +44964,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45038,17 +45038,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         ThrowSuperNotCalledIfTdzHole::GenerateCode(node, Self::masm(this), state);
@@ -45062,7 +45062,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45136,17 +45136,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -45198,7 +45198,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45272,17 +45272,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -45330,7 +45330,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_ToName(this: *mut Self, node: *mut ToName, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45404,17 +45404,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -45466,7 +45466,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45535,17 +45535,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -45597,7 +45597,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45671,17 +45671,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -45733,7 +45733,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45807,17 +45807,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -45869,7 +45869,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -45943,17 +45943,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         TransitionAndStoreArrayElement::GenerateCode(node, Self::masm(this), state);
@@ -45967,7 +45967,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46041,17 +46041,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -46103,7 +46103,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46177,17 +46177,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         TransitionElementsKindOrCheckMap::GenerateCode(node, Self::masm(this), state);
@@ -46197,7 +46197,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn Process_Trap(this: *mut Self, node: *mut Trap, state: *const ProcessingState) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46271,17 +46271,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         Trap::GenerateCode(node, Self::masm(this), state);
@@ -46295,7 +46295,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46369,17 +46369,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -46431,7 +46431,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46500,17 +46500,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -46562,7 +46562,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46636,17 +46636,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -46698,7 +46698,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46772,17 +46772,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -46834,7 +46834,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -46908,17 +46908,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -46970,7 +46970,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47044,17 +47044,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -47106,7 +47106,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47180,17 +47180,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -47242,7 +47242,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47316,17 +47316,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -47378,7 +47378,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47447,17 +47447,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -47509,7 +47509,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47583,17 +47583,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -47645,7 +47645,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47719,17 +47719,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(NodeBase::regalloc_info(
                 &raw const (*node).base.base.base.base.base,
             )),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(NodeBase::regalloc_info(&raw const (*node).base.base.base.base.base)),
         );
         TurbofanStaticAssert::GenerateCode(node, Self::masm(this), state);
@@ -47743,7 +47743,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47812,17 +47812,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -47874,7 +47874,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -47948,17 +47948,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48010,7 +48010,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48084,17 +48084,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48146,7 +48146,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48220,17 +48220,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48282,7 +48282,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48356,17 +48356,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48418,7 +48418,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48492,17 +48492,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48554,7 +48554,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48628,17 +48628,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48690,7 +48690,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48764,17 +48764,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -48826,7 +48826,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -48895,17 +48895,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -48957,7 +48957,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49026,17 +49026,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -49088,7 +49088,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49162,17 +49162,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49224,7 +49224,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49298,17 +49298,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49360,7 +49360,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49434,17 +49434,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49496,7 +49496,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49570,17 +49570,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49632,7 +49632,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49706,17 +49706,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49768,7 +49768,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49842,17 +49842,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -49904,7 +49904,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -49978,17 +49978,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -50040,7 +50040,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -50114,17 +50114,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -50176,7 +50176,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -50250,17 +50250,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -50312,7 +50312,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -50381,17 +50381,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(node as *const ValueNode) as *mut RegallocNodeInfo
             ),
@@ -50443,7 +50443,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if FlagValues::code_comments.to_bool() {
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl(
@@ -50517,17 +50517,17 @@ impl MaglevCodeGeneratingNodeProcessor {
                 ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
             }
         }
-        let mut scratch_scope = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut scratch_scope, Self::masm(this));
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, Self::masm(this));
+        let _scratch_scope = rt::guard(scratch_scope);
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Include(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::general_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
         );
         MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::IncludeDouble(
-            &raw mut scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            scratch_scope as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             *RegallocNodeInfo::double_temporaries(
                 ValueNode::regalloc_info(&raw const (*node).base.base.base.base) as *mut RegallocNodeInfo
             ),
@@ -50588,17 +50588,17 @@ impl MaglevCodeGeneratingNodeProcessor {
             return;
         }
         let mut predecessor_id = BasicBlock::predecessor_id(ProcessingState::block(state));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, (*this).masm_);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
-        let double_scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, (*this).masm_);
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
+        let double_scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         // TODO(leszeks): Move these to fields, to allow their data structure
         // allocations to be reused. Will need some sort of state resetting.
-        rt::large!(register_moves, ParallelMoveResolver_Register_0);
+        rt::local!(register_moves, ParallelMoveResolver_Register_0);
         ParallelMoveResolver_Register_0::ctor(register_moves, (*this).masm_);
         let _register_moves = rt::guard(register_moves);
-        rt::large!(double_register_moves, ParallelMoveResolver_XMMRegister_0);
+        rt::local!(double_register_moves, ParallelMoveResolver_XMMRegister_0);
         ParallelMoveResolver_XMMRegister_0::ctor(double_register_moves, (*this).masm_);
         let _double_register_moves = rt::guard(double_register_moves);
         // Remember what registers were assigned to by a Phi, to avoid clobbering
@@ -50623,7 +50623,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                     // a DCHECK.
                     if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
                         if FlagValues::code_comments.to_bool() {
-                            rt::large!(ss, stringstream);
+                            rt::local!(ss, stringstream);
                             stringstream::ctor(ss);
                             let _ss = rt::guard(ss);
                             op_shl_char_traits_i8_i8_ptr(
@@ -50681,7 +50681,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         Node::result(phi as *mut Node),
                     ));
                     if FlagValues::code_comments.to_bool() {
-                        rt::large!(ss, stringstream);
+                        rt::local!(ss, stringstream);
                         stringstream::ctor(ss);
                         let _ss_2 = rt::guard(ss);
                         op_shl_char_traits_i8_i8_ptr(
@@ -50803,7 +50803,7 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
         if LoadMergeState_ValueNode_ptr_ptr(*state, &raw mut node, &raw mut merge) {
             let source = *RegisterMerge::operand(merge, *(*this).predecessor_id as usize);
             if FlagValues::code_comments.to_bool() {
-                rt::large!(ss, stringstream);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_Register_const_i8_ptr(
@@ -50862,7 +50862,7 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
         if LoadMergeState_ValueNode_ptr_ptr(*state, &raw mut node, &raw mut merge) {
             let source = *RegisterMerge::operand(merge, *(*this).predecessor_id as usize);
             if FlagValues::code_comments.to_bool() {
-                rt::large!(ss, stringstream);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_XMMRegister_const_i8_ptr(
@@ -51220,7 +51220,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         let mut deferred_count: i32 = 0;
         // Work queue is a queue of blocks which are deferred, so we'll need to
         // check whether to defer their successors and predecessors.
-        rt::large!(work_queue, SmallZoneVector_BasicBlock_ptr_32);
+        rt::local!(work_queue, SmallZoneVector_BasicBlock_ptr_32);
         SmallZoneVector_BasicBlock_ptr_32::ctor(work_queue, (*this).zone_);
         let mut block_it = Graph::begin(graph);
         while block_it != Graph::end(graph) {
@@ -52323,7 +52323,7 @@ impl MaglevCodeGenerator {
             let mut code = Handle_Code::new();
             if (*this).code_.ToHandle_Code(&raw mut code) {
                 {
-                    rt::large_temp!(t_1, SmallVector_Handle_Map_8);
+                    rt::temp!(t_1, SmallVector_Handle_Map_8);
                     OptimizedCompilationJob::CollectRetainedMaps(
                         t_1.p(),
                         DirectHandle_Code::new_Code(code),
@@ -52448,9 +52448,9 @@ impl MaglevCodeGenerator {
         if num_deopts > Deoptimizer::kMaxNumberOfEntries as usize {
             return false;
         }
-        let mut translation_builder = rt::room!(MaglevFrameTranslationBuilder);
+        rt::local!(translation_builder, MaglevFrameTranslationBuilder);
         MaglevFrameTranslationBuilder::ctor(
-            &raw mut translation_builder,
+            translation_builder,
             (*this).local_isolate_,
             &raw mut (*this).masm_,
             &raw mut (*this).frame_translation_builder_,
@@ -52459,7 +52459,7 @@ impl MaglevCodeGenerator {
             &raw mut (*this).protected_deopt_literals_vector_,
             &raw mut (*this).deopt_literals_vector_,
         );
-        let _translation_builder = rt::guard(&raw mut translation_builder);
+        let _translation_builder = rt::guard(translation_builder);
         // Deoptimization exits must be as small as possible, since their count grows
         // with function size. These labels are an optimization which extracts the
         // (potentially large) instruction sequence for the final jump to the
@@ -52489,7 +52489,7 @@ impl MaglevCodeGenerator {
             vector_EagerDeoptInfo_ptr::end_const(range_1).__i_,
         ) {
             LocalHeap::Safepoint(LocalIsolate::heap((*this).local_isolate_));
-            MaglevFrameTranslationBuilder::BuildEagerDeopt(&raw mut translation_builder, deopt_info);
+            MaglevFrameTranslationBuilder::BuildEagerDeopt(translation_builder, deopt_info);
             Assembler::bind(
                 Self::masm(this) as *mut Assembler,
                 DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo),
@@ -52537,7 +52537,7 @@ impl MaglevCodeGenerator {
             rt::values(vector_LazyDeoptInfo_ptr::begin(range_2).__i_, vector_LazyDeoptInfo_ptr::end_const(range_2).__i_)
         {
             LocalHeap::Safepoint(LocalIsolate::heap((*this).local_isolate_));
-            MaglevFrameTranslationBuilder::BuildLazyDeopt(&raw mut translation_builder, deopt_info);
+            MaglevFrameTranslationBuilder::BuildLazyDeopt(translation_builder, deopt_info);
             MacroAssembler::BindExceptionHandler(
                 Self::masm(this) as *mut MacroAssembler,
                 DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo),
@@ -52603,10 +52603,10 @@ impl MaglevCodeGenerator {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e09ec.p() }),
         );
         MacroAssembler::Trap(Self::masm(this) as *mut MacroAssembler);
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, Self::masm(this));
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, Self::masm(this));
+        let _temps = rt::guard(temps);
+        let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let range_1: *const unordered_set_Handle_HeapObject_hash_equal_to =
             MaglevCodeGenState::retained_objects(&raw const (*this).code_gen_state_);
         let mut begin_1 = unordered_set_Handle_HeapObject_hash_equal_to::begin(range_1);
@@ -52670,15 +52670,15 @@ impl MaglevCodeGenerator {
             (*this).handler_table_offset_,
         );
         let mut builder: Factory_CodeBuilder = {
-            let mut t_1 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor_LocalIsolate_ptr(&raw mut t_1, local_isolate, &raw const desc, code_kind::MAGLEV);
+            rt::local!(t_1, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor_LocalIsolate_ptr(t_1, local_isolate, &raw const desc, code_kind::MAGLEV);
             *Factory_CodeBuilder::set_osr_offset(
                 Factory_CodeBuilder::set_inlined_bytecode_size(
                     Factory_CodeBuilder::set_source_position_table(
                         Factory_CodeBuilder::set_deoptimization_data(
                             Factory_CodeBuilder::set_parameter_count(
                                 Factory_CodeBuilder::set_stack_slots(
-                                    &raw mut t_1,
+                                    t_1,
                                     Self::stack_slot_count_with_fixed_frame(this),
                                 ),
                                 Self::parameter_count(this),

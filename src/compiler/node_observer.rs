@@ -42,14 +42,14 @@ impl ObserveNodeManager {
         if op_eq___map_iterator_1e81_ref(it, map_u32_7b37::end(&raw mut (*this).observations_.base)) {
             return;
         }
-        let mut new_state = rt::room!(ObservableNodeState);
-        ObservableNodeState::ctor(&raw mut new_state, new_node, (*this).zone_);
+        rt::local!(new_state, ObservableNodeState);
+        ObservableNodeState::ctor(new_state, new_node, (*this).zone_);
         let observation = (*__Cr___map_iterator_1e81_41e81::op_arrow(&raw const it)).second;
-        if op_eq(&raw const (*observation).state, &raw const new_state) {
+        if op_eq(&raw const (*observation).state, new_state) {
             return;
         }
         let old_state = (*observation).state;
-        (*observation).state = new_state;
+        (*observation).state = *new_state;
         let result: NodeObserver_Observation = ((**((*observation).observer as *const *const NodeObserver_vtable))
             .OnNodeChanged)(
             (*observation).observer, reducer_name, new_node, &raw const old_state

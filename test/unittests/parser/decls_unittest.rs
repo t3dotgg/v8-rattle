@@ -286,10 +286,10 @@ impl DeclarationContext {
         // to avoid that.
         InvokeMinorGC(Self::i_isolate(this));
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut catcher = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut catcher, (*this).isolate_);
-        let _catcher = rt::guard(&raw mut catcher);
-        TryCatch::SetVerbose(&raw mut catcher, true);
+        rt::local!(catcher, TryCatch);
+        TryCatch::ctor(catcher, (*this).isolate_);
+        let _catcher = rt::guard(catcher);
+        TryCatch::SetVerbose(catcher, true);
         let context = Isolate::GetCurrentContext(Self::isolate(this));
         let mut script = Script::Compile(
             context,
@@ -317,7 +317,7 @@ impl DeclarationContext {
         let _cmp = CmpEQImpl_i32_i32(query, Self::query_count(this));
         rt::check!(_cmp, V8_Fatal, c"query == query_count()");
         if expectations == EXPECT_RESULT {
-            rt::check!(!TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"!catcher.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(catcher), V8_Fatal, c"!catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
@@ -331,13 +331,13 @@ impl DeclarationContext {
             }
         } else {
             rt::check!(expectations == EXPECT_EXCEPTION, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
-            rt::check!(TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"catcher.HasCaught()");
+            rt::check!(TryCatch::HasCaught(catcher), V8_Fatal, c"catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
                         context,
-                        TryCatch::Exception(&raw const catcher)
+                        TryCatch::Exception(catcher)
                     )),
                     V8_Fatal,
                     c"value->Equals(context, catcher.Exception()).FromJust()"
@@ -1117,11 +1117,11 @@ impl DeclsTest_ExistsInPrototype_Test {
         // Sanity check to make sure that the holder of the interceptor
         // really is the prototype object.
         {
-            let mut context = rt::room!(ExistsInPrototypeContext);
-            ExistsInPrototypeContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, ExistsInPrototypeContext);
+            ExistsInPrototypeContext::ctor(context);
+            let _context = rt::guard(context);
             DeclarationContext::Check(
-                &raw mut context.base,
+                context as *mut DeclarationContext,
                 c"this.x = 87; this.x".as_ptr(),
                 0,
                 0,
@@ -1134,11 +1134,11 @@ impl DeclsTest_ExistsInPrototype_Test {
             );
         }
         {
-            let mut context = rt::room!(ExistsInPrototypeContext);
-            ExistsInPrototypeContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, ExistsInPrototypeContext);
+            ExistsInPrototypeContext::ctor(context);
+            let _context_2 = rt::guard(context);
             DeclarationContext::Check(
-                &raw mut context.base,
+                context as *mut DeclarationContext,
                 c"var x; x".as_ptr(),
                 0,
                 0,
@@ -1148,11 +1148,11 @@ impl DeclsTest_ExistsInPrototype_Test {
             );
         }
         {
-            let mut context = rt::room!(ExistsInPrototypeContext);
-            ExistsInPrototypeContext::ctor(&raw mut context);
-            let _context_3 = rt::guard(&raw mut context);
+            rt::local!(context, ExistsInPrototypeContext);
+            ExistsInPrototypeContext::ctor(context);
+            let _context_3 = rt::guard(context);
             DeclarationContext::Check(
-                &raw mut context.base,
+                context as *mut DeclarationContext,
                 c"var x = 0; x".as_ptr(),
                 0,
                 0,
@@ -1437,10 +1437,10 @@ impl SimpleContext {
     pub unsafe fn Check(this: *mut Self, source: *const i8, expectations: Expectations, value: Local_Value) {
         let isolate = Isolate::GetCurrent();
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut catcher = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut catcher, isolate);
-        let _catcher = rt::guard(&raw mut catcher);
-        TryCatch::SetVerbose(&raw mut catcher, true);
+        rt::local!(catcher, TryCatch);
+        TryCatch::ctor(catcher, isolate);
+        let _catcher = rt::guard(catcher);
+        TryCatch::SetVerbose(catcher, true);
         let mut script = Script::Compile(
             (*this).context_,
             MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -1461,7 +1461,7 @@ impl SimpleContext {
             (*this).context_,
         );
         if expectations == EXPECT_RESULT {
-            rt::check!(!TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"!catcher.HasCaught()");
+            rt::check!(!TryCatch::HasCaught(catcher), V8_Fatal, c"!catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
@@ -1475,13 +1475,13 @@ impl SimpleContext {
             }
         } else {
             rt::check!(expectations == EXPECT_EXCEPTION, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
-            rt::check!(TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"catcher.HasCaught()");
+            rt::check!(TryCatch::HasCaught(catcher), V8_Fatal, c"catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
                         (*this).context_,
-                        TryCatch::Exception(&raw const catcher)
+                        TryCatch::Exception(catcher)
                     )),
                     V8_Fatal,
                     c"value->Equals(context_, catcher.Exception()).FromJust()"
@@ -1537,11 +1537,11 @@ impl DeclsTest_CrossScriptReferences_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"var x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1550,7 +1550,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"var x = 2; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1559,7 +1559,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x = 5; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1568,7 +1568,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"var x = 6; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1577,7 +1577,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"this.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1586,7 +1586,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function x() { return 7 }; x()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1696,11 +1696,11 @@ impl DeclsTest_CrossScriptReferences_Simple_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).use_strict, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"let x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1708,7 +1708,7 @@ impl DeclsTest_CrossScriptReferences_Simple_Test {
                     1,
                 )),
             );
-            SimpleContext::Check(&raw mut context, c"let x = 5; x".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+            SimpleContext::Check(context, c"let x = 5; x".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
         }
     }
 }
@@ -1811,13 +1811,13 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).use_strict, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         for k in 0..100i32 {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             let cond: bool = k % 2 == 0;
             if cond {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"let x = 1; x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -1826,7 +1826,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     )),
                 );
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"let z = 4; z".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -1836,7 +1836,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                 );
             } else {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"let z = 1; z".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -1845,7 +1845,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     )),
                 );
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"let x = 4; x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -1855,7 +1855,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"let y = 2; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -1978,11 +1978,11 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
         let mut i: i32 = 0;
         while !(*(&raw mut decs as *mut *const i8).offset(i as isize)).is_null() {
             {
-                let mut context = rt::room!(SimpleContext);
-                SimpleContext::ctor(&raw mut context);
-                let _context = rt::guard(&raw mut context);
+                rt::local!(context, SimpleContext);
+                SimpleContext::ctor(context);
+                let _context = rt::guard(context);
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     *(&raw mut decs as *mut *const i8).offset(i as isize),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -1991,7 +1991,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                     )),
                 );
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     *(&raw mut decs as *mut *const i8).offset(i.wrapping_add(1) as isize),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -2004,17 +2004,17 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
         }
         // Check that cross-script global scope access works with late declarations.
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_2 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function d0() { return x0 }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"this.x0 = -1;d0()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2022,10 +2022,10 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                     -1,
                 )),
             );
-            SimpleContext::Check(&raw mut context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 26)));
-            SimpleContext::Check(&raw mut context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 36)));
+            SimpleContext::Check(context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 26)));
+            SimpleContext::Check(context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 36)));
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2034,7 +2034,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2043,7 +2043,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"i1() + o.i();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2051,9 +2051,9 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                     20,
                 )),
             );
-            SimpleContext::Check(&raw mut context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 72)));
+            SimpleContext::Check(context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 72)));
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2062,7 +2062,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"i1() + j1() + k1();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2071,7 +2071,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"i2() + j2() + k2();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2080,7 +2080,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2089,7 +2089,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"o.i() + o.j() + o.k();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2098,7 +2098,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"i1() + o.i();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2107,7 +2107,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x0 = 100;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2116,7 +2116,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2125,7 +2125,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"delete this.x0;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2134,7 +2134,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"this.x1 = 666;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2143,7 +2143,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"delete this.x1;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2154,14 +2154,14 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
         }
         // Check that caching does respect scopes.
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_3 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_3 = rt::guard(context);
             let script1: *const i8 = c"(function(){ return y1 })()".as_ptr();
             let script2: *const i8 = c"(function(){ return y2 })()".as_ptr();
-            SimpleContext::Check(&raw mut context, script1, EXPECT_EXCEPTION, Local_Value::new());
+            SimpleContext::Check(context, script1, EXPECT_EXCEPTION, Local_Value::new());
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"this.y1 = 1; this.y2 = 2; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2170,7 +2170,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script1,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2179,7 +2179,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; let y1 = 3; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2188,7 +2188,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script1,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2197,7 +2197,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"y1 = 4;".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2206,7 +2206,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script1,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2215,7 +2215,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script2,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2224,7 +2224,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; let y2 = 5; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2233,7 +2233,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script1,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2242,7 +2242,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 script2,
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2351,11 +2351,11 @@ impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context = rt::room!(SimpleContext);
-        SimpleContext::ctor(&raw mut context);
-        let _context = rt::guard(&raw mut context);
+        rt::local!(context, SimpleContext);
+        SimpleContext::ctor(context);
+        let _context = rt::guard(context);
         SimpleContext::Check(
-            &raw mut context,
+            context,
             c"'use strict';function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}i1();i1();"
                 .as_ptr(),
             EXPECT_RESULT,
@@ -2365,7 +2365,7 @@ impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
             )),
         );
         SimpleContext::Check(
-            &raw mut context,
+            context,
             c"'use strict';let x2 = 2; i1();".as_ptr(),
             EXPECT_RESULT,
             Local_Value::new_Number(Number::New_i32(
@@ -2472,16 +2472,16 @@ impl DeclsTest_GlobalLexicalOSR_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).use_strict, true);
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut context = rt::room!(SimpleContext);
-        SimpleContext::ctor(&raw mut context);
-        let _context = rt::guard(&raw mut context);
+        rt::local!(context, SimpleContext);
+        SimpleContext::ctor(context);
+        let _context = rt::guard(context);
         SimpleContext::Check(
-            &raw mut context,
+            context,
             c"'use strict';let x = 1; x;".as_ptr(),
             EXPECT_RESULT,
             Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 1)),
         );
-        SimpleContext::Check(&raw mut context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 400000)));
+        SimpleContext::Check(context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 400000)));
     }
 }
 
@@ -2601,11 +2601,11 @@ impl DeclsTest_CrossScriptConflicts_Test {
             let mut j: i32 = 0;
             while !(*(&raw mut seconds as *mut *const i8).offset(j as isize)).is_null() {
                 {
-                    let mut context = rt::room!(SimpleContext);
-                    SimpleContext::ctor(&raw mut context);
-                    let _context = rt::guard(&raw mut context);
+                    rt::local!(context, SimpleContext);
+                    SimpleContext::ctor(context);
+                    let _context = rt::guard(context);
                     SimpleContext::Check(
-                        &raw mut context,
+                        context,
                         *(&raw mut firsts as *mut *const i8).offset(i as isize),
                         EXPECT_RESULT,
                         Local_Value::new_Number(Number::New_i32(
@@ -2622,7 +2622,7 @@ impl DeclsTest_CrossScriptConflicts_Test {
                         ));
                     }
                     SimpleContext::Check(
-                        &raw mut context,
+                        context,
                         *(&raw mut seconds as *mut *const i8).offset(j as isize),
                         if success_case { EXPECT_RESULT } else { EXPECT_EXCEPTION },
                         success_result,
@@ -2733,9 +2733,9 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_10(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 c"undefined".as_ptr() as *const [i8; 10],
@@ -2746,15 +2746,10 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 c"number".as_ptr() as *const [i8; 7],
                 new_string_type::kInternalized,
             );
-            SimpleContext::Check(&raw mut context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), EXPECT_RESULT, Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))));
+            SimpleContext::Check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), EXPECT_RESULT, Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))));
+            SimpleContext::Check(context, c"h({})".as_ptr(), EXPECT_RESULT, Local_Value::new_String_(undefined_string));
             SimpleContext::Check(
-                &raw mut context,
-                c"h({})".as_ptr(),
-                EXPECT_RESULT,
-                Local_Value::new_String_(undefined_string),
-            );
-            SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2763,7 +2758,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';g({});0".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2772,7 +2767,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2780,12 +2775,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                     15,
                 )),
             );
-            SimpleContext::Check(
-                &raw mut context,
-                c"h({})".as_ptr(),
-                EXPECT_RESULT,
-                Local_Value::new_String_(number_string),
-            );
+            SimpleContext::Check(context, c"h({})".as_ptr(), EXPECT_RESULT, Local_Value::new_String_(number_string));
         }
     }
 }
@@ -2887,11 +2877,11 @@ impl DeclsTest_CrossScriptGlobal_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"var global = this;global.x = 255;x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2900,7 +2890,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 1;global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2909,7 +2899,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x = 15; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2918,7 +2908,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x = 221; global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2927,7 +2917,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"z = 15;function f() { return z; };for (var k = 0; k < 3; k++) { f(); }f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2936,7 +2926,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let z = 5; f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2945,7 +2935,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { konst = 10; return konst; };f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -2954,7 +2944,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';const konst = 255;f()".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -3062,9 +3052,9 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_10(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 c"undefined".as_ptr() as *const [i8; 10],
@@ -3076,19 +3066,14 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 new_string_type::kInternalized,
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f(o) { return x; }function g(v) { x = v; }function h(o) { return typeof x; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
+            SimpleContext::Check(context, c"h({})".as_ptr(), EXPECT_RESULT, Local_Value::new_String_(undefined_string));
             SimpleContext::Check(
-                &raw mut context,
-                c"h({})".as_ptr(),
-                EXPECT_RESULT,
-                Local_Value::new_String_(undefined_string),
-            );
-            SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3097,7 +3082,7 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';g(15);x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3105,14 +3090,9 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                     15,
                 )),
             );
+            SimpleContext::Check(context, c"h({})".as_ptr(), EXPECT_RESULT, Local_Value::new_String_(number_string));
             SimpleContext::Check(
-                &raw mut context,
-                c"h({})".as_ptr(),
-                EXPECT_RESULT,
-                Local_Value::new_String_(number_string),
-            );
-            SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3120,12 +3100,7 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                     15,
                 )),
             );
-            SimpleContext::Check(
-                &raw mut context,
-                c"h({})".as_ptr(),
-                EXPECT_RESULT,
-                Local_Value::new_String_(number_string),
-            );
+            SimpleContext::Check(context, c"h({})".as_ptr(), EXPECT_RESULT, Local_Value::new_String_(number_string));
         }
     }
 }
@@ -3229,12 +3204,12 @@ impl DeclsTest_CrossScriptLoadICs_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
-            SimpleContext::Check(&raw mut context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 15)));
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
+            SimpleContext::Check(context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 15)));
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 5;f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3244,7 +3219,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"g()".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3255,7 +3230,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
             }
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3265,7 +3240,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(g); g()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3274,7 +3249,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3284,11 +3259,11 @@ impl DeclsTest_CrossScriptLoadICs_Test {
             );
         }
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_2 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x = 15;function f() { return x; }%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3298,7 +3273,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3308,7 +3283,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3317,7 +3292,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 5;%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3327,7 +3302,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3337,7 +3312,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3448,12 +3423,12 @@ impl DeclsTest_CrossScriptStoreICs_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
-            SimpleContext::Check(&raw mut context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 10)));
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
+            SimpleContext::Check(context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), EXPECT_RESULT, Local_Value::new_Number(Number::New_i32(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 10)));
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 5;f(7); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3462,7 +3437,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3472,7 +3447,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"g(31); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3482,7 +3457,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3492,7 +3467,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f(32); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3502,7 +3477,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3511,7 +3486,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(g); g(18); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3520,7 +3495,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3529,7 +3504,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f(33); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3538,7 +3513,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3548,11 +3523,11 @@ impl DeclsTest_CrossScriptStoreICs_Test {
             );
         }
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_2 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"var global = this;x = 15;function f(v) { x = v; };%PrepareFunctionForOptimization(f);f(10); x"
                     .as_ptr(),
                 EXPECT_RESULT,
@@ -3563,7 +3538,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f(18); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3573,7 +3548,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f(20); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3582,7 +3557,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';let x = 5;f(8); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3591,7 +3566,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3601,7 +3576,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
             );
             for _ in 0..3i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f(13); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -3611,7 +3586,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3620,7 +3595,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%PrepareFunctionForOptimization(f);%OptimizeFunctionOnNextCall(f); f(41); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3629,7 +3604,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3740,17 +3715,17 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { x = 27; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict';const x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3759,13 +3734,13 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%PrepareFunctionForOptimization(f);f();".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3773,9 +3748,9 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                     1,
                 )),
             );
-            SimpleContext::Check(&raw mut context, c"f();".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+            SimpleContext::Check(context, c"f();".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3784,13 +3759,13 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f);f();".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -3899,17 +3874,17 @@ impl DeclsTest_Regress425510_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; o; const o = 10".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
             );
             for _ in 0..100i32 {
-                SimpleContext::Check(&raw mut context, c"o.prototype".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+                SimpleContext::Check(context, c"o.prototype".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
             }
         }
     }
@@ -4012,17 +3987,17 @@ impl DeclsTest_Regress3941_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { x = 1; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4030,18 +4005,18 @@ impl DeclsTest_Regress3941_Test {
         }
         {
             // Train ICs.
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_2 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { x = 1; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             for _ in 0..4i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f(); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -4051,7 +4026,7 @@ impl DeclsTest_Regress3941_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4059,18 +4034,18 @@ impl DeclsTest_Regress3941_Test {
         }
         {
             // Optimize.
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_3 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_3 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { x = 1; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             for _ in 0..4i32 {
                 SimpleContext::Check(
-                    &raw mut context,
+                    context,
                     c"f(); x".as_ptr(),
                     EXPECT_RESULT,
                     Local_Value::new_Number(Number::New_i32(
@@ -4080,7 +4055,7 @@ impl DeclsTest_Regress3941_Test {
                 );
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f); f(); x".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -4089,7 +4064,7 @@ impl DeclsTest_Regress3941_Test {
                 )),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4196,17 +4171,17 @@ impl DeclsTest_Regress3941_Reads_Test {
         let _handle_scope =
             rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { return x; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4214,20 +4189,20 @@ impl DeclsTest_Regress3941_Reads_Test {
         }
         {
             // Train ICs.
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_2 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_2 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { return x; }".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             for _ in 0..4i32 {
-                SimpleContext::Check(&raw mut context, c"f()".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+                SimpleContext::Check(context, c"f()".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4235,26 +4210,26 @@ impl DeclsTest_Regress3941_Reads_Test {
         }
         {
             // Optimize.
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context_3 = rt::guard(&raw mut context);
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context_3 = rt::guard(context);
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"function f() { return x; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             for _ in 0..4i32 {
-                SimpleContext::Check(&raw mut context, c"f()".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+                SimpleContext::Check(context, c"f()".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
             }
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"%OptimizeFunctionOnNextCall(f);".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 EXPECT_EXCEPTION,
                 Local_Value::new(),
@@ -4358,33 +4333,33 @@ impl DeclsTest_TestUsing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
-            SimpleContext::Check(&raw mut context, c"using x = 42;".as_ptr(), EXPECT_ERROR, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"{using await x = 1;}".as_ptr(), EXPECT_ERROR, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"{using \n x = 1;}".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"{using {x} = {x:5};}".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
+            SimpleContext::Check(context, c"using x = 42;".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"{using await x = 1;}".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"{using \n x = 1;}".as_ptr(), EXPECT_EXCEPTION, Local_Value::new());
+            SimpleContext::Check(context, c"{using {x} = {x:5};}".as_ptr(), EXPECT_ERROR, Local_Value::new());
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"{for(using x in [1, 2, 3]){\n console.log(x);}}".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"{for(using {x} = {x:5}; x < 10 ; i++) {\n console.log(x);}}".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"{for(using\n x = 0; x < 10 ; x++) {\n console.log(x);}) {}}".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"{var using; \n using = 42;}".as_ptr(),
                 EXPECT_RESULT,
                 Local_Value::new_Number(Number::New_i32(
@@ -4392,8 +4367,8 @@ impl DeclsTest_TestUsing_Test {
                     42,
                 )),
             );
-            SimpleContext::Check(&raw mut context, c"let label = \"1\"; \n switch (label) { \n case 1: \n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  }".as_ptr(), EXPECT_ERROR, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), EXPECT_RESULT, Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))));
+            SimpleContext::Check(context, c"let label = \"1\"; \n switch (label) { \n case 1: \n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  }".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), EXPECT_RESULT, Local_Value::new_Primitive(Undefined(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))));
         }
     }
 }
@@ -4494,63 +4469,63 @@ impl DeclsTest_TestAwaitUsing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
         {
-            let mut context = rt::room!(SimpleContext);
-            SimpleContext::ctor(&raw mut context);
-            let _context = rt::guard(&raw mut context);
-            SimpleContext::Check(&raw mut context, c"await using x = 42;".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            rt::local!(context, SimpleContext);
+            SimpleContext::ctor(context);
+            let _context = rt::guard(context);
+            SimpleContext::Check(context, c"await using x = 42;".as_ptr(), EXPECT_ERROR, Local_Value::new());
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {await using = 1;} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {await using await x = 1;} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {await using {x} = {x:5};} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {for(await using x in [1, 2, 3]){\n console.log(x);}} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {for(await using {x} = {x:5}; x < 10 ; i++) {\n console.log(x);}} \n f();"
                     .as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {for(await \n using x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {for(await using \n x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();".as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
             SimpleContext::Check(
-                &raw mut context,
+                context,
                 c"async function f() {for(await \n using \n x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();"
                     .as_ptr(),
                 EXPECT_ERROR,
                 Local_Value::new(),
             );
-            SimpleContext::Check(&raw mut context, c"class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n } ".as_ptr(), EXPECT_ERROR, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"async function f() { \n  class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n  } } \n  f(); ".as_ptr(), EXPECT_ERROR, Local_Value::new());
-            SimpleContext::Check(&raw mut context, c"async function f() {let label = \"1\"; \n switch (label){ \n case 1: \n let y = 2;\n await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n }} \n f();".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n } ".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"async function f() { \n  class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n  } } \n  f(); ".as_ptr(), EXPECT_ERROR, Local_Value::new());
+            SimpleContext::Check(context, c"async function f() {let label = \"1\"; \n switch (label){ \n case 1: \n let y = 2;\n await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n }} \n f();".as_ptr(), EXPECT_ERROR, Local_Value::new());
         }
     }
 }

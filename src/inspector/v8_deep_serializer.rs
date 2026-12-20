@@ -56,9 +56,9 @@ pub unsafe fn clientFor(context: Local_Context) -> *mut V8InspectorClient {
 
 pub unsafe fn DescriptionForDate(context: Local_Context, date: Local_Date) -> unique_ptr_Value {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
     let dateISOString = Date::ToISOString(Local_Date::op_arrow(&raw const date));
     {
         rt::temp!(t_1, String16);
@@ -70,38 +70,38 @@ pub unsafe fn DescriptionForDate(context: Local_Context, date: Local_Date) -> un
 }
 
 pub unsafe fn DescriptionForRegExpFlags(ret: *mut String16, value: Local_RegExp) {
-    let mut resultStringBuilder = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut resultStringBuilder);
-    let _resultStringBuilder = rt::guard(&raw mut resultStringBuilder);
+    rt::local!(resultStringBuilder, String16Builder);
+    String16Builder::ctor(resultStringBuilder);
+    let _resultStringBuilder = rt::guard(resultStringBuilder);
     let flags = RegExp::GetFlags(Local_RegExp::op_arrow(&raw const value));
     if (flags as i32 & RegExp::kHasIndices as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'd' as i8);
+        String16Builder::append(resultStringBuilder, b'd' as i8);
     }
     if (flags as i32 & RegExp::kGlobal as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'g' as i8);
+        String16Builder::append(resultStringBuilder, b'g' as i8);
     }
     if (flags as i32 & RegExp::kIgnoreCase as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'i' as i8);
+        String16Builder::append(resultStringBuilder, b'i' as i8);
     }
     if (flags as i32 & RegExp::kLinear as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'l' as i8);
+        String16Builder::append(resultStringBuilder, b'l' as i8);
     }
     if (flags as i32 & RegExp::kMultiline as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'm' as i8);
+        String16Builder::append(resultStringBuilder, b'm' as i8);
     }
     if (flags as i32 & RegExp::kDotAll as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b's' as i8);
+        String16Builder::append(resultStringBuilder, b's' as i8);
     }
     if (flags as i32 & RegExp::kUnicode as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'u' as i8);
+        String16Builder::append(resultStringBuilder, b'u' as i8);
     }
     if (flags as i32 & RegExp::kUnicodeSets as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'v' as i8);
+        String16Builder::append(resultStringBuilder, b'v' as i8);
     }
     if (flags as i32 & RegExp::kSticky as i32) != 0 {
-        String16Builder::append(&raw mut resultStringBuilder, b'y' as i8);
+        String16Builder::append(resultStringBuilder, b'y' as i8);
     }
-    String16Builder::toString(ret, &raw mut resultStringBuilder);
+    String16Builder::toString(ret, resultStringBuilder);
 }
 
 pub unsafe fn SerializeRegexp(
@@ -148,10 +148,10 @@ pub unsafe fn SerializeRegexp(
             }),
         );
     }
-    let mut flags = rt::room!(String16);
-    DescriptionForRegExpFlags(&raw mut flags, value);
-    let _flags = rt::guard(&raw mut flags);
-    if !String16::isEmpty(&raw const flags) {
+    rt::local!(flags, String16);
+    DescriptionForRegExpFlags(flags, value);
+    let _flags = rt::guard(flags);
+    if !String16::isEmpty(flags) {
         {
             rt::temp!(t_7, String16);
             rt::temp!(t_8, unique_ptr_StringValue);
@@ -162,7 +162,7 @@ pub unsafe fn SerializeRegexp(
                     t_7.live()
                 },
                 unique_ptr_Value::new_StringValue_809c({
-                    *t_8.p() = StringValue::create_String16_ref(&raw const flags);
+                    *t_8.p() = StringValue::create_String16_ref(flags);
                     t_8.live()
                 }),
             );

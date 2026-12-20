@@ -634,10 +634,10 @@ pub unsafe fn CollectAndMaybeResetCounts(
             }
         }
         coverage_mode::kBestEffort => {
-            let mut heap_iterator = rt::room!(HeapObjectIterator);
-            HeapObjectIterator::ctor(&raw mut heap_iterator, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
-            let _heap_iterator = rt::guard(&raw mut heap_iterator);
-            let mut current_obj = HeapObjectIterator::Next(&raw mut heap_iterator);
+            rt::local!(heap_iterator, HeapObjectIterator);
+            HeapObjectIterator::ctor(heap_iterator, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
+            let _heap_iterator = rt::guard(heap_iterator);
+            let mut current_obj = HeapObjectIterator::Next(heap_iterator);
             while !current_obj.is_null() {
                 'next: {
                     if !IsJSFunction_Tagged_HeapObject(current_obj) {
@@ -668,25 +668,25 @@ pub unsafe fn CollectAndMaybeResetCounts(
                     }
                     SharedToCounterMap::Add(counter_map, shared, count);
                 }
-                current_obj = HeapObjectIterator::Next(&raw mut heap_iterator);
+                current_obj = HeapObjectIterator::Next(heap_iterator);
             }
             // Also check functions on the stack to collect the count map. With lazy
             // feedback allocation we may miss counting functions if the feedback
             // vector wasn't allocated yet and the function's interrupt budget wasn't
             // updated (i.e. it didn't execute return / jump).
             {
-                let mut it = rt::room!(JavaScriptStackFrameIterator);
-                JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-                while !JavaScriptStackFrameIterator::done(&raw const it) {
+                rt::local!(it, JavaScriptStackFrameIterator);
+                JavaScriptStackFrameIterator::ctor(it, isolate);
+                while !JavaScriptStackFrameIterator::done(it) {
                     'next: {
-                        let this_1 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                        let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
                         let shared = JSFunction::shared(JavaScriptFrame::function(this_1).op_arrow());
                         if SharedToCounterMap::Get(counter_map, shared) != 0 {
                             break 'next;
                         }
                         SharedToCounterMap::Add(counter_map, shared, 1);
                     }
-                    JavaScriptStackFrameIterator::Advance(&raw mut it);
+                    JavaScriptStackFrameIterator::Advance(it);
                 }
             }
         }
@@ -782,7 +782,7 @@ impl Coverage {
         let mut function_names = vector_string::__Cr_new_5aa64();
         let _function_names = rt::guard(&raw mut function_names);
         {
-            rt::large!(script_it, Script_Iterator_);
+            rt::local!(script_it, Script_Iterator_);
             Script_Iterator_::ctor(script_it, isolate);
             let mut script = Script_Iterator_::Next(script_it);
             while !script.base.is_null() {
@@ -811,10 +811,10 @@ impl Coverage {
                             let function_index = (declared_function_index as u32)
                                 .wrapping_add((*wasm_module).num_imported_functions)
                                 as i32;
-                            rt::large!(sb, StringBuilder);
+                            rt::local!(sb, StringBuilder);
                             StringBuilder::ctor(sb);
                             let _sb = rt::guard(sb);
-                            rt::large!(names_provider, NamesProvider);
+                            rt::local!(names_provider, NamesProvider);
                             NamesProvider::ctor(
                                 names_provider,
                                 wasm_module,
@@ -891,10 +891,10 @@ impl Coverage {
 
     pub unsafe fn Collect(isolate: *mut Isolate, collection_mode: CoverageMode) -> unique_ptr_Coverage {
         // Collect call counts for all functions.
-        let mut counter_map = rt::room!(SharedToCounterMap);
-        SharedToCounterMap::ctor(&raw mut counter_map);
-        let _counter_map = rt::guard(&raw mut counter_map);
-        CollectAndMaybeResetCounts(isolate, &raw mut counter_map, collection_mode);
+        rt::local!(counter_map, SharedToCounterMap);
+        SharedToCounterMap::ctor(counter_map);
+        let _counter_map = rt::guard(counter_map);
+        CollectAndMaybeResetCounts(isolate, counter_map, collection_mode);
         // Iterate shared function infos of every script and build a mapping
         // between source ranges and invocation counts.
         let mut result = unique_ptr_Coverage::new_default_delete_Coverage_0_Coverage_ptr(rt::new_at(
@@ -904,7 +904,7 @@ impl Coverage {
         let _result = rt::guard(&raw mut result);
         let mut scripts = vector_Handle_Script::new();
         let _scripts = rt::guard(&raw mut scripts);
-        rt::large!(script_it, Script_Iterator_);
+        rt::local!(script_it, Script_Iterator_);
         Script_Iterator_::ctor(script_it, isolate);
         let mut script = Script_Iterator_::Next(script_it);
         while !script.base.is_null() {
@@ -928,16 +928,16 @@ impl Coverage {
             let _sorted = rt::guard(&raw mut sorted);
             {
                 // Sort functions by start position, from outer to inner functions.
-                let mut infos = rt::room!(SharedFunctionInfo_ScriptIterator);
-                SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(&raw mut infos, isolate, script.op_deref());
-                let mut info = SharedFunctionInfo_ScriptIterator::Next(&raw mut infos);
+                rt::local!(infos, SharedFunctionInfo_ScriptIterator);
+                SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(infos, isolate, script.op_deref());
+                let mut info = SharedFunctionInfo_ScriptIterator::Next(infos);
                 while !info.base.is_null() {
                     vector_SharedFunctionInfoAndCount::emplace_back_Handle_SharedFunctionInfo_u32(
                         &raw mut sorted,
                         &mut handle_SharedFunctionInfo(info, isolate),
-                        &mut SharedToCounterMap::Get(&raw mut counter_map, info),
+                        &mut SharedToCounterMap::Get(counter_map, info),
                     );
-                    info = SharedFunctionInfo_ScriptIterator::Next(&raw mut infos);
+                    info = SharedFunctionInfo_ScriptIterator::Next(infos);
                 }
                 sort_bcb0(
                     vector_SharedFunctionInfoAndCount::begin(&raw mut sorted),
@@ -1091,14 +1091,10 @@ impl Coverage {
                 let mut funcs_needing_feedback_vector = vector_Handle_JSFunction::new();
                 let _funcs_needing_feedback_vector = rt::guard(&raw mut funcs_needing_feedback_vector);
                 {
-                    let mut heap_iterator = rt::room!(HeapObjectIterator);
-                    HeapObjectIterator::ctor(
-                        &raw mut heap_iterator,
-                        Isolate::heap(isolate),
-                        HeapObjectIterator::kNoFiltering,
-                    );
-                    let _heap_iterator = rt::guard(&raw mut heap_iterator);
-                    let mut o = HeapObjectIterator::Next(&raw mut heap_iterator);
+                    rt::local!(heap_iterator, HeapObjectIterator);
+                    HeapObjectIterator::ctor(heap_iterator, Isolate::heap(isolate), HeapObjectIterator::kNoFiltering);
+                    let _heap_iterator = rt::guard(heap_iterator);
+                    let mut o = HeapObjectIterator::Next(heap_iterator);
                     while !o.is_null() {
                         if IsJSFunction_Tagged_HeapObject(o) {
                             let func = Cast_JSFunction_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug());
@@ -1121,7 +1117,7 @@ impl Coverage {
                                 kRelaxedStore,
                             );
                         }
-                        o = HeapObjectIterator::Next(&raw mut heap_iterator);
+                        o = HeapObjectIterator::Next(heap_iterator);
                     }
                 }
                 let mut begin_1 = vector_Handle_JSFunction::begin(&raw mut funcs_needing_feedback_vector);

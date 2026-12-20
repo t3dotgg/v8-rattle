@@ -93,7 +93,7 @@ impl LightRetryBackgroundThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -241,7 +241,7 @@ pub struct HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambd
 impl HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        rt::large!(thread, LightRetryBackgroundThread);
+        rt::local!(thread, LightRetryBackgroundThread);
         LightRetryBackgroundThread::ctor(thread, (*this).heap);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");

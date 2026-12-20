@@ -125,7 +125,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::FeedbackSlot;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneVector_FeedbackSlotKind, ZoneVector_u16};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl FeedbackMetadata {
     #[inline]
@@ -451,26 +451,26 @@ impl FeedbackVector {
     ) {
         let mut turbofan: bool = false;
         let mut maglev: bool = false;
-        let mut it = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut it, bytecode_array, 0);
-        let _it = rt::guard(&raw mut it);
-        while !BytecodeArrayIterator::done(&raw const it) {
+        rt::local!(it, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(it, bytecode_array, 0);
+        let _it = rt::guard(it);
+        while !BytecodeArrayIterator::done(it) {
             'next: {
-                if BytecodeArrayIterator::current_bytecode(&raw const it) != bytecode::kJumpLoop {
+                if BytecodeArrayIterator::current_bytecode(it) != bytecode::kJumpLoop {
                     break 'next;
                 }
                 let mut code = Self::GetOptimizedOsrCode(
                     this,
                     isolate,
                     Handle_BytecodeArray::new(),
-                    BytecodeArrayIterator::GetSlotOperand(&raw const it, 2),
+                    BytecodeArrayIterator::GetSlotOperand(it, 2),
                 );
                 if code.to_bool() {
                     turbofan |= Code::is_turbofanned((*optional_Tagged_Code::op_deref(&raw mut code)).op_arrow());
                     maglev |= Code::is_maglevved((*optional_Tagged_Code::op_deref(&raw mut code)).op_arrow());
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut it);
+            BytecodeArrayIterator::Advance(it);
         }
         if !maglev && Self::maybe_has_maglev_osr_code(this) {
             Self::set_maybe_has_optimized_osr_code(this, false, code_kind::MAGLEV);
@@ -1108,12 +1108,11 @@ impl FeedbackNexus {
         // TODO(370727490): Make the FeedbackIterator GC safe (e.g. look up
         // map/handler in the feedback array on-demand).
         {
-            let mut it = rt::room!(FeedbackIterator);
-            FeedbackIterator::ctor(&raw mut it, this);
-            while !FeedbackIterator::done(&raw mut it) {
-                let map =
-                    DirectHandle_Map::new_Map((*Self::config(this)).NewHandle_Map(FeedbackIterator::map(&raw mut it)));
-                let handler_obj = FeedbackIterator::handler(&raw mut it);
+            rt::local!(it, FeedbackIterator);
+            FeedbackIterator::ctor(it, this);
+            while !FeedbackIterator::done(it) {
+                let map = DirectHandle_Map::new_Map((*Self::config(this)).NewHandle_Map(FeedbackIterator::map(it)));
+                let handler_obj = FeedbackIterator::handler(it);
                 if !handler_obj.base.IsCleared() {
                     JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda::call(
                         &raw const function,
@@ -1124,7 +1123,7 @@ impl FeedbackNexus {
                         )),
                     );
                 }
-                FeedbackIterator::Advance(&raw mut it);
+                FeedbackIterator::Advance(it);
             }
         }
     }
@@ -1558,18 +1557,18 @@ impl FeedbackVector {
 
     // static
     pub unsafe fn NewWithOneBinarySlotForTesting(zone: *mut Zone, isolate: *mut Isolate) -> Handle_FeedbackVector {
-        let mut one_slot = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut one_slot, zone);
-        FeedbackVectorSpec::AddBinaryOpICSlot(&raw mut one_slot);
-        Self::NewForTesting(isolate, &raw const one_slot)
+        rt::local!(one_slot, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(one_slot, zone);
+        FeedbackVectorSpec::AddBinaryOpICSlot(one_slot);
+        Self::NewForTesting(isolate, one_slot)
     }
 
     // static
     pub unsafe fn NewWithOneCompareSlotForTesting(zone: *mut Zone, isolate: *mut Isolate) -> Handle_FeedbackVector {
-        let mut one_slot = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut one_slot, zone);
-        FeedbackVectorSpec::AddCompareICSlot(&raw mut one_slot);
-        Self::NewForTesting(isolate, &raw const one_slot)
+        rt::local!(one_slot, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(one_slot, zone);
+        FeedbackVectorSpec::AddCompareICSlot(one_slot);
+        Self::NewForTesting(isolate, one_slot)
     }
 
     // static
@@ -1634,14 +1633,14 @@ impl FeedbackVector {
             let slot = FeedbackMetadataIterator::Next(&raw mut iter);
             let obj = Self::Get(this, slot);
             if obj.base.op_ne_0_usize(uninitialized_sentinel.base) {
-                let mut nexus = rt::room!(FeedbackNexus);
+                rt::local!(nexus, FeedbackNexus);
                 FeedbackNexus::ctor_Tagged_FeedbackVector(
-                    &raw mut nexus,
+                    nexus,
                     isolate,
                     Tagged_FeedbackVector::new_FeedbackVector_ptr(this),
                     slot,
                 );
-                feedback_updated |= FeedbackNexus::Clear(&raw mut nexus, behavior);
+                feedback_updated |= FeedbackNexus::Clear(nexus, behavior);
             }
         }
         feedback_updated
@@ -1694,13 +1693,13 @@ impl NexusConfig {
     }
 
     pub unsafe fn GetFeedbackPair(this: *const Self, vector: Tagged_FeedbackVector, slot: FeedbackSlot) -> pair_2964 {
-        let mut guard = rt::room!(MutexGuardIf);
+        rt::local!(guard, MutexGuardIf);
         MutexGuardIf::ctor(
-            &raw mut guard,
+            guard,
             Isolate::feedback_vector_access((*this).isolate()),
             (*this).mode() == Self::BackgroundThread,
         );
-        let _guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(guard);
         let feedback = FeedbackVector::Get(vector.op_arrow(), slot);
         let feedback_extra = FeedbackVector::Get(vector.op_arrow(), slot.WithOffset(1));
         make_pair_ccec(feedback, feedback_extra)
@@ -1947,10 +1946,10 @@ impl FeedbackNexus {
     }
 
     pub unsafe fn GetFirstMap(this: *const Self) -> Tagged_Map {
-        let mut it = rt::room!(FeedbackIterator);
-        FeedbackIterator::ctor(&raw mut it, this);
-        if !FeedbackIterator::done(&raw mut it) {
-            return FeedbackIterator::map(&raw mut it);
+        rt::local!(it, FeedbackIterator);
+        FeedbackIterator::ctor(it, this);
+        if !FeedbackIterator::done(it) {
+            return FeedbackIterator::map(it);
         }
         Tagged_Map::new()
     }
@@ -2602,15 +2601,15 @@ impl FeedbackNexus {
     pub unsafe fn ExtractMaps(this: *const Self, maps: *mut MapHandles) -> i32 {
         let mut found: i32 = 0;
         {
-            let mut it = rt::room!(FeedbackIterator);
-            FeedbackIterator::ctor(&raw mut it, this);
-            while !FeedbackIterator::done(&raw mut it) {
+            rt::local!(it, FeedbackIterator);
+            FeedbackIterator::ctor(it, this);
+            while !FeedbackIterator::done(it) {
                 MapHandles::push_back(
                     maps,
-                    DirectHandle_Map::new_Map((*Self::config(this)).NewHandle_Map(FeedbackIterator::map(&raw mut it))),
+                    DirectHandle_Map::new_Map((*Self::config(this)).NewHandle_Map(FeedbackIterator::map(it))),
                 );
                 found = found.wrapping_add(1);
-                FeedbackIterator::Advance(&raw mut it);
+                FeedbackIterator::Advance(it);
             }
         }
         found
@@ -2646,12 +2645,12 @@ impl FeedbackNexus {
     ) -> i32 {
         let mut found: i32 = 0;
         {
-            let mut it = rt::room!(FeedbackIterator);
-            FeedbackIterator::ctor(&raw mut it, this);
-            while !FeedbackIterator::done(&raw mut it) {
+            rt::local!(it, FeedbackIterator);
+            FeedbackIterator::ctor(it, this);
+            while !FeedbackIterator::done(it) {
                 'next: {
-                    let mut map: Handle_Map = (*Self::config(this)).NewHandle_Map(FeedbackIterator::map(&raw mut it));
-                    let maybe_handler = FeedbackIterator::handler(&raw mut it);
+                    let mut map: Handle_Map = (*Self::config(this)).NewHandle_Map(FeedbackIterator::map(it));
+                    let maybe_handler = FeedbackIterator::handler(it);
                     if !maybe_handler.base.IsCleared() {
                         let handler = NexusConfig::NewHandle(Self::config(this), maybe_handler);
                         if __Cr_function_fn_c0c0a::to_bool(map_handler)
@@ -2667,7 +2666,7 @@ impl FeedbackNexus {
                         found = found.wrapping_add(1);
                     }
                 }
-                FeedbackIterator::Advance(&raw mut it);
+                FeedbackIterator::Advance(it);
             }
         }
         found
@@ -2675,18 +2674,18 @@ impl FeedbackNexus {
 
     pub unsafe fn FindHandlerForMap(this: *const Self, map: DirectHandle_Map) -> MaybeObjectDirectHandle {
         {
-            let mut it = rt::room!(FeedbackIterator);
-            FeedbackIterator::ctor(&raw mut it, this);
-            while !FeedbackIterator::done(&raw mut it) {
-                if FeedbackIterator::map(&raw mut it).base.base.op_eq_1_usize(map.op_deref().base.base)
-                    && !FeedbackIterator::handler(&raw mut it).base.IsCleared()
+            rt::local!(it, FeedbackIterator);
+            FeedbackIterator::ctor(it, this);
+            while !FeedbackIterator::done(it) {
+                if FeedbackIterator::map(it).base.base.op_eq_1_usize(map.op_deref().base.base)
+                    && !FeedbackIterator::handler(it).base.IsCleared()
                 {
                     return MaybeObjectDirectHandle::new_MaybeObjectHandle(NexusConfig::NewHandle(
                         Self::config(this),
-                        FeedbackIterator::handler(&raw mut it),
+                        FeedbackIterator::handler(it),
                     ));
                 }
-                FeedbackIterator::Advance(&raw mut it);
+                FeedbackIterator::Advance(it);
             }
         }
         MaybeObjectDirectHandle::new()
@@ -2724,7 +2723,7 @@ impl FeedbackNexus {
         if Self::GetKeyType(this) == ic_check_type::kProperty {
             return keyed_access_load_mode::kInBounds;
         }
-        rt::large!(maps_and_handlers, MapsAndHandlers);
+        rt::local!(maps_and_handlers, MapsAndHandlers);
         MapsAndHandlers::ctor(maps_and_handlers, (*Self::config(this)).isolate());
         let _maps_and_handlers = rt::guard(maps_and_handlers);
         Self::ExtractMapsAndHandlers(this, maps_and_handlers, &mut rt::scoped(__Cr_function_fn_c0c0a::new()).0);
@@ -2788,7 +2787,7 @@ impl FeedbackNexus {
         if Self::GetKeyType(this) == ic_check_type::kProperty {
             return mode;
         }
-        rt::large!(maps_and_handlers, MapsAndHandlers);
+        rt::local!(maps_and_handlers, MapsAndHandlers);
         MapsAndHandlers::ctor(maps_and_handlers, (*Self::config(this)).isolate());
         let _maps_and_handlers = rt::guard(maps_and_handlers);
         Self::ExtractMapsAndHandlers(this, maps_and_handlers, &mut rt::scoped(__Cr_function_fn_c0c0a::new()).0);

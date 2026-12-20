@@ -314,19 +314,15 @@ pub unsafe fn TorqueBitFieldName(
     mut num_bits: usize,
     context: *const string,
 ) {
-    let mut suffix = rt::room!(string);
-    string::ctor_0(
-        &raw mut suffix,
-        if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() },
-        rt::zeroed!(allocator_i8),
-    );
-    let _suffix = rt::guard(&raw mut suffix);
-    if string::size(cpp_name) <= string::size(&raw const suffix)
+    rt::local!(suffix, string);
+    string::ctor_0(suffix, if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() }, rt::zeroed!(allocator_i8));
+    let _suffix = rt::guard(suffix);
+    if string::size(cpp_name) <= string::size(suffix)
         || string::compare_usize_usize_string_ref_const(
             cpp_name,
-            string::size(cpp_name).wrapping_sub(string::size(&raw const suffix)),
-            string::size(&raw const suffix),
-            &raw const suffix,
+            string::size(cpp_name).wrapping_sub(string::size(suffix)),
+            string::size(suffix),
+            suffix,
         ) != 0
     {
         {
@@ -338,7 +334,7 @@ pub unsafe fn TorqueBitFieldName(
                 c"\" of ".as_ptr() as *const [i8; 6],
                 &raw mut num_bits,
                 c" bit(s) does not end in \"".as_ptr() as *const [i8; 26],
-                &raw const suffix,
+                suffix,
                 c"\"".as_ptr() as *const [i8; 2],
             );
             return rt::nothing();
@@ -347,7 +343,7 @@ pub unsafe fn TorqueBitFieldName(
     {
         rt::temp!(t_1, string);
         SnakeifyString(ret, {
-            string::substr(t_1.p(), cpp_name, 0, string::size(cpp_name).wrapping_sub(string::size(&raw const suffix)));
+            string::substr(t_1.p(), cpp_name, 0, string::size(cpp_name).wrapping_sub(string::size(suffix)));
             t_1.live()
         });
     }
@@ -363,7 +359,7 @@ pub unsafe fn TorqueBitFieldName(
                         CamelifyString(t_3.p(), ret);
                         t_3.live()
                     },
-                    &raw const suffix,
+                    suffix,
                 );
                 t_2.live()
             },
@@ -385,7 +381,7 @@ pub unsafe fn TorqueBitFieldName(
                         CamelifyString(t_4.p(), ret);
                         t_4.live()
                     },
-                    &raw const suffix,
+                    suffix,
                     c"\"".as_ptr() as *const [i8; 2],
                 );
                 return rt::nothing();
@@ -855,7 +851,7 @@ pub unsafe fn ConstantIndexExtent(field: *const Field) -> optional_usize {
 pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
     let basic = BasicTypeExpression::DynamicCast(type_ as *mut AstNode);
     if !basic.is_null() {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         let range_1: *mut vector_string = &raw mut (*basic).namespace_qualification;
@@ -901,7 +897,7 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
             vector_string::__Cr_begin_723fd(&raw mut members),
             vector_string::__Cr_end_98c2f(&raw mut members),
         );
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_2 = rt::guard(s);
         let mut i: usize = 0;
@@ -945,7 +941,7 @@ pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_stri
 pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
     let literal = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
     if !literal.is_null() {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         // Extents are non-negative; IntegerLiteral::ToString is not linked
@@ -959,7 +955,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
     }
     let identifier = IdentifierExpression::DynamicCast(expr as *mut AstNode);
     if !identifier.is_null() {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_2 = rt::guard(s);
         let range_1: *mut vector_string = &raw mut (*identifier).namespace_qualification;
@@ -1022,7 +1018,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
     }
     let call = CallExpression::DynamicCast(expr as *mut AstNode);
     if !call.is_null() {
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_3 = rt::guard(s);
         // Render binary operators, which parse as calls, in their source form.
@@ -1207,7 +1203,7 @@ pub unsafe fn TorqueSuperName(ret: *mut string, super_: *mut TypeExpression) {
 }
 
 pub unsafe fn FieldKey(ret: *mut string, field: *const ClassFieldExpression) {
-    rt::large!(s, stringstream);
+    rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     op_shl_i8_char_traits_i8_allocator_i8(
@@ -1255,7 +1251,7 @@ pub unsafe fn FieldKey(ret: *mut string, field: *const ClassFieldExpression) {
 }
 
 pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const string) {
-    rt::large!(stream, ifstream);
+    rt::local!(stream, ifstream);
     ifstream::ctor_string_ref(stream, layout_json_path, ios_base::in_);
     let _stream = rt::guard(stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
@@ -1267,16 +1263,16 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const s
             return rt::nothing();
         };
     }
-    let mut content = rt::room!(string);
+    rt::local!(content, string);
     string::ctor_istreambuf_iterator_i8_0(
-        &raw mut content,
+        content,
         istreambuf_iterator_i8::__Cr_new_istream_ref_b0d17(stream as *mut istream),
         istreambuf_iterator_i8::__Cr_new_c0876(),
         rt::zeroed!(allocator_i8),
     );
-    let _content = rt::guard(&raw mut content);
-    rt::large!(parse_result, JsonParserResult);
-    rt::ok!(ParseJson(parse_result, &raw const content));
+    let _content = rt::guard(content);
+    rt::local!(parse_result, JsonParserResult);
+    rt::ok!(ParseJson(parse_result, content));
     let _parse_result = rt::guard(parse_result);
     if __optional_storage_base_TorqueMessage::__Cr_has_value_const_0aaf2(
         &raw const (*parse_result).error.base.base.base.base.base,
@@ -1529,10 +1525,10 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         if !tail.is_null() && JsonValue::IsObject(tail) {
             rt::ok!(ValidateAnnotations(JsonValue::ToObject_const(tail), annotation_on::kTail, cpp_name));
         }
-        let mut torque_name = rt::room!(string);
-        rt::ok!(TorqueClassName(&raw mut torque_name, object));
-        let _torque_name = rt::guard(&raw mut torque_name);
-        let mut parts = map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_const_JsonObject_ptr_string_ref_JsonObject_ptr_ref_1185_220c0(&raw mut (*ret).by_torque_name, &raw mut torque_name, &mut { object });
+        rt::local!(torque_name, string);
+        rt::ok!(TorqueClassName(torque_name, object));
+        let _torque_name = rt::guard(torque_name);
+        let mut parts = map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_const_JsonObject_ptr_string_ref_JsonObject_ptr_ref_1185_220c0(&raw mut (*ret).by_torque_name, torque_name, &mut { object });
         let torque_it: *mut __map_iterator_34e9 = get_0_8b5d(&raw mut parts);
         let torque_inserted: *mut bool = get_1_cedf(&raw mut parts);
         if !*torque_inserted {
@@ -1547,12 +1543,12 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
                                 string::ctor_0(t_7.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_7.live()
                             },
-                            &raw const torque_name
+                            torque_name
                         )),
                         c" and ".as_ptr() as *const [i8; 6],
                         cpp_name,
                         c" both map to Torque class ".as_ptr() as *const [i8; 27],
-                        &raw mut torque_name,
+                        torque_name,
                     );
                     return rt::nothing();
                 }
@@ -1959,12 +1955,12 @@ impl LayoutVerifier {
     #[inline]
     pub unsafe fn Run(this: *mut Self, layout_json_path: *const string) {
         {
-            let mut range_1 = rt::room!(vector_const_ClassType_ptr);
-            TypeOracle::GetClasses(&raw mut range_1);
-            let ___range3 = rt::guard(&raw mut range_1);
+            rt::local!(range_1, vector_const_ClassType_ptr);
+            TypeOracle::GetClasses(range_1);
+            let ___range3 = rt::guard(range_1);
             for type_ in rt::values(
-                vector_const_ClassType_ptr::begin(&raw mut range_1).__i_,
-                vector_const_ClassType_ptr::end(&raw mut range_1).__i_,
+                vector_const_ClassType_ptr::begin(range_1).__i_,
+                vector_const_ClassType_ptr::end(range_1).__i_,
             ) {
                 *map_string_const_ClassType_ptr::op_index(
                     &raw mut (*this).classes_by_name_,
@@ -1972,14 +1968,17 @@ impl LayoutVerifier {
                 ) = type_;
             }
         }
-        let mut document = rt::room!(JsonValue);
-        rt::ok!(LoadLayoutDocument(&raw mut document, layout_json_path));
-        let _document = rt::guard(&raw mut document);
-        rt::ok!(VerifyConfig(&raw const document, layout_json_path));
-        let mut records = rt::room!(RecordIndexes);
-        rt::ok!(IndexRecords(&raw mut records, &raw const document));
-        let _records = rt::guard(&raw mut records);
-        map_string_const_JsonObject_ptr::op_assign(&raw mut (*this).records_by_cpp_name_, &raw mut records.by_cpp_name);
+        rt::local!(document, JsonValue);
+        rt::ok!(LoadLayoutDocument(document, layout_json_path));
+        let _document = rt::guard(document);
+        rt::ok!(VerifyConfig(document, layout_json_path));
+        rt::local!(records, RecordIndexes);
+        rt::ok!(IndexRecords(records, document));
+        let _records = rt::guard(records);
+        map_string_const_JsonObject_ptr::op_assign(
+            &raw mut (*this).records_by_cpp_name_,
+            &raw mut (*records).by_cpp_name,
+        );
         let mut begin_2 = map_string_const_JsonObject_ptr::begin(&raw mut (*this).records_by_cpp_name_);
         let end_2 = map_string_const_JsonObject_ptr::end(&raw mut (*this).records_by_cpp_name_);
         while op_ne___map_iterator_34e9_ref(begin_2, end_2) {
@@ -1991,11 +1990,11 @@ impl LayoutVerifier {
 
     #[inline]
     pub unsafe fn VerifyClass(this: *mut Self, record: *const JsonObject) {
-        let mut name = rt::room!(string);
-        rt::ok!(TorqueClassName(&raw mut name, record));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        rt::ok!(TorqueClassName(name, record));
+        let _name = rt::guard(name);
         // The layout JSON also contains classes Torque does not know.
-        let it = map_string_const_ClassType_ptr::find(&raw mut (*this).classes_by_name_, &raw const name);
+        let it = map_string_const_ClassType_ptr::find(&raw mut (*this).classes_by_name_, name);
         if op_eq___map_iterator_e026_ref(it, map_string_const_ClassType_ptr::end(&raw mut (*this).classes_by_name_)) {
             return;
         }
@@ -2012,13 +2011,13 @@ impl LayoutVerifier {
         rt::ok!(local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_string_const_Json_c159a(
             &raw mut groups,
             record,
-            &raw const name,
+            name,
             &raw const (*this).records_by_cpp_name_,
             LayoutVerifier_VerifyClass_Lambda { this_: this }
         ));
         let _groups = rt::guard(&raw mut groups);
-        rt::ok!(Self::VerifyBase(this, type_, *vector_const_JsonObject_ptr::front(&raw mut groups), &raw const name));
-        rt::ok!(Self::VerifyFields(this, type_, &raw const groups, record, &raw const name));
+        rt::ok!(Self::VerifyBase(this, type_, *vector_const_JsonObject_ptr::front(&raw mut groups), name));
+        rt::ok!(Self::VerifyFields(this, type_, &raw const groups, record, name));
     }
 }
 
@@ -2101,12 +2100,12 @@ impl LayoutVerifier {
             };
             return;
         }
-        let mut torque_base = rt::room!(string);
-        rt::ok!(TorqueClassNameFromCppName(&raw mut torque_base, JsonValue::ToString(base), name));
-        let _torque_base = rt::guard(&raw mut torque_base);
+        rt::local!(torque_base, string);
+        rt::ok!(TorqueClassNameFromCppName(torque_base, JsonValue::ToString(base), name));
+        let _torque_base = rt::guard(torque_base);
         if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             AggregateType::name(super_ as *const AggregateType),
-            &raw const torque_base,
+            torque_base,
         ) {
             {
                 rt::temp!(t_4, MessageBuilder);
@@ -2183,9 +2182,9 @@ impl LayoutVerifier {
         record: *const JsonObject,
         name: *const string,
     ) {
-        let mut json_fields = rt::room!(vector_const_JsonObject_ptr);
-        rt::ok!(CollectFields(&raw mut json_fields, groups, name));
-        let _json_fields = rt::guard(&raw mut json_fields);
+        rt::local!(json_fields, vector_const_JsonObject_ptr);
+        rt::ok!(CollectFields(json_fields, groups, name));
+        let _json_fields = rt::guard(json_fields);
         let tail_record = rt::ok!(LookupTail(record, name));
         // For an unspecified tail representation, verify the fixed header and
         // require indexed fields after it.
@@ -2195,7 +2194,7 @@ impl LayoutVerifier {
         if tail_representation == tail_representation::kNone
             || tail_representation == tail_representation::kIndexedField
         {
-            let mut expected_count: usize = vector_const_JsonObject_ptr::size(&raw const json_fields)
+            let mut expected_count: usize = vector_const_JsonObject_ptr::size(json_fields)
                 .wrapping_add(if tail_is_indexed_field { 1i32 } else { 0i32 } as usize);
             if vector_Field::size(torque_fields) != expected_count {
                 {
@@ -2223,7 +2222,7 @@ impl LayoutVerifier {
                 return;
             }
         } else {
-            if vector_Field::size(torque_fields) < vector_const_JsonObject_ptr::size(&raw const json_fields) {
+            if vector_Field::size(torque_fields) < vector_const_JsonObject_ptr::size(json_fields) {
                 {
                     let mut t_4 = rt::room!(usize);
                     let mut t_5 = rt::room!(usize);
@@ -2236,7 +2235,7 @@ impl LayoutVerifier {
                                 name,
                                 c": C++ layout has ".as_ptr() as *const [i8; 18],
                                 {
-                                    t_4 = vector_const_JsonObject_ptr::size(&raw const json_fields);
+                                    t_4 = vector_const_JsonObject_ptr::size(json_fields);
                                     &raw mut t_4
                                 },
                                 c" fixed field(s) before the tail, Torque has only ".as_ptr() as *const [i8; 50],
@@ -2253,7 +2252,7 @@ impl LayoutVerifier {
                 };
                 return;
             }
-            let mut i = vector_const_JsonObject_ptr::size(&raw const json_fields);
+            let mut i = vector_const_JsonObject_ptr::size(json_fields);
             while i < vector_Field::size(torque_fields) {
                 if !__optional_storage_base_ClassFieldIndexInfo::has_value(
                     &raw const (*vector_Field::op_index_const(torque_fields, i)).index.base.base.base.base.base,
@@ -2281,12 +2280,12 @@ impl LayoutVerifier {
             }
         }
         let mut i: usize = 0;
-        while i < vector_const_JsonObject_ptr::size(&raw const json_fields) {
+        while i < vector_const_JsonObject_ptr::size(json_fields) {
             rt::ok!(Self::VerifyField(
                 this,
                 name,
                 vector_Field::op_index_const(torque_fields, i),
-                *vector_const_JsonObject_ptr::op_index(&raw mut json_fields, i)
+                *vector_const_JsonObject_ptr::op_index(json_fields, i)
             ));
             i = i.wrapping_add(1);
         }
@@ -2370,10 +2369,10 @@ impl LayoutVerifier {
                     .base
                     .base
                     .__Cr_has_value_const_ae4cb();
-            let last_json: *const JsonObject = if vector_const_JsonObject_ptr::empty(&raw const json_fields) {
+            let last_json: *const JsonObject = if vector_const_JsonObject_ptr::empty(json_fields) {
                 std::ptr::null::<JsonObject>()
             } else {
-                *vector_const_JsonObject_ptr::back(&raw mut json_fields)
+                *vector_const_JsonObject_ptr::back(json_fields)
             };
             if !last_is_named_const_array || last_json.is_null() {
                 {
@@ -2460,9 +2459,9 @@ impl LayoutVerifier {
         field: *const Field,
         record: *const JsonObject,
     ) {
-        let mut name = rt::room!(string);
-        rt::ok!(TorqueFieldName(&raw mut name, record, class_name));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        rt::ok!(TorqueFieldName(name, record, class_name));
+        let _name = rt::guard(name);
         let mut context = rt::room!(string);
         {
             rt::temp!(t_4, string);
@@ -2489,7 +2488,7 @@ impl LayoutVerifier {
                                             );
                                             t_4.live()
                                         },
-                                        &raw const name,
+                                        name,
                                     );
                                     t_3.live()
                                 },
@@ -2503,7 +2502,7 @@ impl LayoutVerifier {
                                 string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_5.live()
                             },
-                            &raw const name
+                            name
                         )),
                     );
                     t_1.live()
@@ -2512,7 +2511,7 @@ impl LayoutVerifier {
             );
         }
         let _context = rt::guard(&raw mut context);
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*field).name_and_type.name, &raw const name) {
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*field).name_and_type.name, name) {
             {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
@@ -2811,10 +2810,10 @@ impl LayoutVerifier {
             };
             return;
         }
-        let mut struct_name = rt::room!(string);
-        rt::ok!(TorqueBitFieldStructName(&raw mut struct_name, s, context));
-        let _struct_name = rt::guard(&raw mut struct_name);
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(BitFieldStructType::name(type_), &raw const struct_name) {
+        rt::local!(struct_name, string);
+        rt::ok!(TorqueBitFieldStructName(struct_name, s, context));
+        let _struct_name = rt::guard(struct_name);
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(BitFieldStructType::name(type_), struct_name) {
             {
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, MessageBuilder);
@@ -2921,11 +2920,11 @@ impl LayoutVerifier {
                         context
                     ))
                 };
-                let mut name = rt::room!(string);
+                rt::local!(name, string);
                 {
                     rt::temp!(t_13, string);
                     rt::ok!(TorqueBitFieldName(
-                        &raw mut name,
+                        name,
                         rt::ok!(RequireString(
                             b,
                             {
@@ -2938,12 +2937,9 @@ impl LayoutVerifier {
                         context
                     ));
                 }
-                let _name = rt::guard(&raw mut name);
+                let _name = rt::guard(name);
                 let torque_bit: *const BitField = vector_BitField::op_index(torque_bits, i);
-                if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                    &raw const (*torque_bit).name_and_type.name,
-                    &raw const name,
-                ) {
+                if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*torque_bit).name_and_type.name, name) {
                     {
                         rt::temp!(t_14, MessageBuilder);
                         MessageBuilder::Position(
@@ -2955,7 +2951,7 @@ impl LayoutVerifier {
                                     c": C++ bit field ".as_ptr() as *const [i8; 17],
                                     &raw mut i,
                                     c" is ".as_ptr() as *const [i8; 5],
-                                    &raw mut name,
+                                    name,
                                     c", Torque declares ".as_ptr() as *const [i8; 19],
                                     &raw const (*torque_bit).name_and_type.name,
                                 );
@@ -2987,7 +2983,7 @@ impl LayoutVerifier {
                                     c"bit field ".as_ptr() as *const [i8; 11],
                                     context,
                                     c".".as_ptr() as *const [i8; 2],
-                                    &raw mut name,
+                                    name,
                                     c": ".as_ptr() as *const [i8; 3],
                                     &raw mut num_bits,
                                     c" bit(s) at ".as_ptr() as *const [i8; 12],
@@ -3017,9 +3013,9 @@ impl LayoutVerifier {
         class_record: *const JsonObject,
         record: *const JsonObject,
     ) {
-        let mut name = rt::room!(string);
-        rt::ok!(TorqueFieldName(&raw mut name, record, class_name));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        rt::ok!(TorqueFieldName(name, record, class_name));
+        let _name = rt::guard(name);
         let mut context = rt::room!(string);
         {
             rt::temp!(t_4, string);
@@ -3046,7 +3042,7 @@ impl LayoutVerifier {
                                             );
                                             t_4.live()
                                         },
-                                        &raw const name,
+                                        name,
                                     );
                                     t_3.live()
                                 },
@@ -3060,7 +3056,7 @@ impl LayoutVerifier {
                                 string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
                                 t_5.live()
                             },
-                            &raw const name
+                            name
                         )),
                     );
                     t_1.live()
@@ -3069,7 +3065,7 @@ impl LayoutVerifier {
             );
         }
         let _context = rt::guard(&raw mut context);
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*field).name_and_type.name, &raw const name) {
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*field).name_and_type.name, name) {
             {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
@@ -3199,22 +3195,22 @@ impl LayoutVerifier {
             &raw const context
         ));
         // Parsed nodes and parse errors take the Torque field's position.
-        let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-            &raw mut position_scope,
+            position_scope,
             &raw const (*field).pos,
         );
-        let _position_scope = rt::guard(&raw mut position_scope);
-        let mut expected_key = rt::room!(string);
-        rt::ok!(ExpressionKey(&raw mut expected_key, rt::ok!(ParseTorqueExpression(length))));
-        let _expected_key = rt::guard(&raw mut expected_key);
-        let mut torque_key = rt::room!(string);
+        let _position_scope = rt::guard(position_scope);
+        rt::local!(expected_key, string);
+        rt::ok!(ExpressionKey(expected_key, rt::ok!(ParseTorqueExpression(length))));
+        let _expected_key = rt::guard(expected_key);
+        rt::local!(torque_key, string);
         rt::ok!(ExpressionKey(
-            &raw mut torque_key,
+            torque_key,
             (*optional_ClassFieldIndexInfo::op_arrow_const(&raw const (*field).index)).expr
         ));
-        let _torque_key = rt::guard(&raw mut torque_key);
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const torque_key, &raw const expected_key) {
+        let _torque_key = rt::guard(torque_key);
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(torque_key, expected_key) {
             {
                 rt::temp!(t_14, MessageBuilder);
                 MessageBuilder::Position(
@@ -3453,17 +3449,20 @@ impl LayoutImporter {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, layout_json_path: *const string, positions_path: *const string) {
-        let mut document = rt::room!(JsonValue);
-        rt::ok!(LoadLayoutDocument(&raw mut document, layout_json_path));
-        let _document = rt::guard(&raw mut document);
-        rt::ok!(VerifyConfig(&raw const document, layout_json_path));
-        let mut records = rt::room!(RecordIndexes);
-        rt::ok!(IndexRecords(&raw mut records, &raw const document));
-        let _records = rt::guard(&raw mut records);
-        map_string_const_JsonObject_ptr::op_assign(&raw mut (*this).records_by_cpp_name_, &raw mut records.by_cpp_name);
+        rt::local!(document, JsonValue);
+        rt::ok!(LoadLayoutDocument(document, layout_json_path));
+        let _document = rt::guard(document);
+        rt::ok!(VerifyConfig(document, layout_json_path));
+        rt::local!(records, RecordIndexes);
+        rt::ok!(IndexRecords(records, document));
+        let _records = rt::guard(records);
+        map_string_const_JsonObject_ptr::op_assign(
+            &raw mut (*this).records_by_cpp_name_,
+            &raw mut (*records).by_cpp_name,
+        );
         map_string_const_JsonObject_ptr::op_assign(
             &raw mut (*this).records_by_torque_name_,
-            &raw mut records.by_torque_name,
+            &raw mut (*records).by_torque_name,
         );
         if !string::empty(positions_path) {
             rt::ok!(Self::LoadPositions(this, positions_path));
@@ -3549,9 +3548,9 @@ impl LayoutImporter {
             if kind.is_null() || !JsonValue::IsString(kind) || !IsBitFieldKind(JsonValue::ToString(kind)) {
                 continue;
             }
-            let mut name = rt::room!(string);
-            rt::ok!(TorqueBitFieldStructName(&raw mut name, s, cpp_name));
-            let _name = rt::guard(&raw mut name);
+            rt::local!(name, string);
+            rt::ok!(TorqueBitFieldStructName(name, s, cpp_name));
+            let _name = rt::guard(name);
             let mut position: SourcePosition = {
                 rt::temp!(t_4, string);
                 Self::MemberPosition(
@@ -3568,21 +3567,21 @@ impl LayoutImporter {
                     fallback,
                 )
             };
-            let it = map_string_4467::find(&raw mut (*this).bit_field_structs_, &raw const name);
+            let it = map_string_4467::find(&raw mut (*this).bit_field_structs_, name);
             if op_eq___map_iterator_12ae_ref(it, map_string_4467::end(&raw mut (*this).bit_field_structs_)) {
-                let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                    &raw mut position_scope,
+                    position_scope,
                     &raw mut position,
                 );
-                let _position_scope = rt::guard(&raw mut position_scope);
+                let _position_scope = rt::guard(position_scope);
                 let mut decl: *mut BitFieldStructDeclaration = {
                     rt::temp!(t_5, string);
                     rt::temp!(t_6, vector_BitFieldDeclaration);
                     rt::temp!(t_7, optional_string);
                     MakeNode_0864(
                         MakeNode_Identifier_string({
-                            string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const name);
+                            string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
                             t_5.live()
                         }),
                         rt::ok!(Self::BitFieldParent(this, cpp_name, s)),
@@ -3602,11 +3601,7 @@ impl LayoutImporter {
                         },
                     )
                 };
-                map_string_4467::emplace_string_ref_8fda(
-                    &raw mut (*this).bit_field_structs_,
-                    &raw const name,
-                    &raw mut decl,
-                );
+                map_string_4467::emplace_string_ref_8fda(&raw mut (*this).bit_field_structs_, name, &raw mut decl);
                 vector_Declaration_ptr::__Cr_push_back_Declaration_ptr_ref_c03cc(
                     &raw mut (*this).new_bit_field_structs_,
                     &mut (decl as *mut Declaration),
@@ -3621,12 +3616,12 @@ impl LayoutImporter {
             let mut entries = vector_BitFieldDeclaration::new();
             let _entries = rt::guard(&raw mut entries);
             {
-                let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                    &raw mut position_scope,
+                    position_scope,
                     &raw mut position,
                 );
-                let _position_scope_2 = rt::guard(&raw mut position_scope);
+                let _position_scope_2 = rt::guard(position_scope);
                 parent = rt::ok!(Self::BitFieldParent(this, cpp_name, s));
                 {
                     rt::temp!(t_8, vector_BitFieldDeclaration);
@@ -3656,12 +3651,12 @@ impl LayoutImporter {
                     &raw const (*(*f).name_and_type.name).base.pos,
                 );
             }
-            let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+            rt::local!(position_scope, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                &raw mut position_scope,
+                position_scope,
                 &raw mut (*(decl as *mut AstNode)).pos,
             );
-            let _position_scope_3 = rt::guard(&raw mut position_scope);
+            let _position_scope_3 = rt::guard(position_scope);
             (*decl).parent = rt::ok!(Self::BitFieldParent(this, cpp_name, s));
             {
                 rt::temp!(t_9, vector_BitFieldDeclaration);
@@ -3680,12 +3675,12 @@ impl LayoutImporter {
         parent: *mut TypeExpression,
         built: *const vector_BitFieldDeclaration,
     ) -> bool {
-        let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-            &raw mut position_scope,
+            position_scope,
             &raw const (*(decl as *const AstNode)).pos,
         );
-        let _position_scope = rt::guard(&raw mut position_scope);
+        let _position_scope = rt::guard(position_scope);
         let name: *const string = &raw const (*(*decl).base.name).value;
         if {
             rt::temp!(t_1, string);
@@ -4036,16 +4031,16 @@ impl LayoutImporter {
                     return rt::nothing();
                 };
             }
-            let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+            rt::local!(position_scope, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-                &raw mut position_scope,
+                position_scope,
                 if !positions.is_null() {
                     vector_SourcePosition::at(positions, vector_BitFieldDeclaration::size(ret))
                 } else {
                     ContextualVariable_e4cb::Get()
                 },
             );
-            let _position_scope = rt::guard(&raw mut position_scope);
+            let _position_scope = rt::guard(position_scope);
             {
                 rt::temp!(t_5, string);
                 rt::temp!(t_9, string);
@@ -4101,14 +4096,14 @@ impl LayoutImporter {
     // Fall back to the .tq declaration when the positions JSON has no entry.
     #[inline]
     pub unsafe fn LoadPositions(this: *mut Self, path: *const string) {
-        let mut document_value = rt::room!(JsonValue);
-        rt::ok!(LoadLayoutDocument(&raw mut document_value, path));
-        let _document_value = rt::guard(&raw mut document_value);
+        rt::local!(document_value, JsonValue);
+        rt::ok!(LoadLayoutDocument(document_value, path));
+        let _document_value = rt::guard(document_value);
         let classes: *const JsonValue = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::ok!(Require(
-                JsonValue::ToObject(&raw mut document_value),
+                JsonValue::ToObject(document_value),
                 {
                     string::ctor_0(t_1.p(), c"classes".as_ptr(), rt::zeroed!(allocator_i8));
                     t_1.live()
@@ -4280,16 +4275,16 @@ impl LayoutImporter {
             return;
         }
         let record: *const JsonObject = (*__map_iterator_34e9::op_arrow(&raw const it)).second;
-        let mut torque_base = rt::room!(string);
-        TorqueSuperName(&raw mut torque_base, (*decl).super_);
-        let _torque_base = rt::guard(&raw mut torque_base);
+        rt::local!(torque_base, string);
+        TorqueSuperName(torque_base, (*decl).super_);
+        let _torque_base = rt::guard(torque_base);
         let mut groups = rt::room!(vector_const_JsonObject_ptr);
         rt::ok!(local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_string_const_Json_846d8(
             &raw mut groups,
             record,
             name,
             &raw const (*this).records_by_cpp_name_,
-            LayoutImporter_ImportClass_Lambda { torque_base: &raw const torque_base }
+            LayoutImporter_ImportClass_Lambda { torque_base: torque_base }
         ));
         let _groups = rt::guard(&raw mut groups);
         // Members of C++-only bases belong to this class, including any bit field
@@ -4422,12 +4417,12 @@ impl LayoutImporter {
     ) {
         *ret = vector_ClassFieldExpression::new();
         let _fields = rt::guard(ret);
-        let mut cpp_names_by_torque_name = rt::room!(map_string_string);
-        map_string_string::__Cr_ctor_a92e4(&raw mut cpp_names_by_torque_name);
-        let _cpp_names_by_torque_name = rt::guard(&raw mut cpp_names_by_torque_name);
+        rt::local!(cpp_names_by_torque_name, map_string_string);
+        map_string_string::__Cr_ctor_a92e4(cpp_names_by_torque_name);
+        let _cpp_names_by_torque_name = rt::guard(cpp_names_by_torque_name);
         let build = LayoutImporter_BuildFields_Lambda {
             class_name,
-            cpp_names_by_torque_name: &raw mut cpp_names_by_torque_name,
+            cpp_names_by_torque_name,
             positions: &raw mut positions,
             fields: ret,
             this_: this,
@@ -4501,9 +4496,9 @@ impl LayoutImporter_BuildFields_Lambda {
         owner_cpp_name: *const string,
         is_tail: bool,
     ) {
-        let mut torque_name = rt::room!(string);
-        rt::ok!(TorqueFieldName(&raw mut torque_name, field_record, (*this).class_name));
-        let _torque_name = rt::guard(&raw mut torque_name);
+        rt::local!(torque_name, string);
+        rt::ok!(TorqueFieldName(torque_name, field_record, (*this).class_name));
+        let _torque_name = rt::guard(torque_name);
         let cpp_name: *const string = {
             rt::temp!(t_1, string);
             rt::ok!(RequireString(
@@ -4517,7 +4512,7 @@ impl LayoutImporter_BuildFields_Lambda {
         };
         let mut parts = map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_31b63(
             (*this).cpp_names_by_torque_name,
-            &raw mut torque_name,
+            torque_name,
             cpp_name,
         );
         let name_it: *mut __map_iterator_5ad6 = get_0_5a54(&raw mut parts);
@@ -4532,7 +4527,7 @@ impl LayoutImporter_BuildFields_Lambda {
                     c" in class ".as_ptr() as *const [i8; 11],
                     (*this).class_name,
                     c" both map to Torque field ".as_ptr() as *const [i8; 27],
-                    &raw mut torque_name,
+                    torque_name,
                 );
                 return rt::nothing();
             };
@@ -4615,19 +4610,19 @@ impl LayoutImporter {
         while i < vector_ClassFieldExpression::size(declared) {
             {
                 // Errors building comparison keys should point at this field.
-                let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-                    &raw mut position_scope,
+                    position_scope,
                     &raw mut (*(*vector_ClassFieldExpression::op_index(declared, i)).name_and_type.name).base.pos,
                 );
-                let _position_scope = rt::guard(&raw mut position_scope);
-                let mut a = rt::room!(string);
-                rt::ok!(FieldKey(&raw mut a, vector_ClassFieldExpression::op_index(declared, i)));
-                let _a = rt::guard(&raw mut a);
-                let mut b = rt::room!(string);
-                rt::ok!(FieldKey(&raw mut b, vector_ClassFieldExpression::op_index(built, i)));
-                let _b = rt::guard(&raw mut b);
-                if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const a, &raw const b) {
+                let _position_scope = rt::guard(position_scope);
+                rt::local!(a, string);
+                rt::ok!(FieldKey(a, vector_ClassFieldExpression::op_index(declared, i)));
+                let _a = rt::guard(a);
+                rt::local!(b, string);
+                rt::ok!(FieldKey(b, vector_ClassFieldExpression::op_index(built, i)));
+                let _b = rt::guard(b);
+                if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(a, b) {
                     {
                         rt::temp!(t_4, MessageBuilder);
                         MessageBuilder::Position(
@@ -4637,9 +4632,9 @@ impl LayoutImporter {
                                     c"class ".as_ptr() as *const [i8; 7],
                                     class_name,
                                     c": .tq field \"".as_ptr() as *const [i8; 14],
-                                    &raw mut a,
+                                    a,
                                     c"\" differs from C++ field \"".as_ptr() as *const [i8; 27],
-                                    &raw mut b,
+                                    b,
                                     c"\"".as_ptr() as *const [i8; 2],
                                 );
                                 t_4.live()
@@ -4663,9 +4658,9 @@ impl LayoutImporter {
         record: *const JsonObject,
         mut position: SourcePosition,
     ) {
-        let mut name = rt::room!(string);
-        rt::ok!(TorqueFieldName(&raw mut name, record, class_name));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        rt::ok!(TorqueFieldName(name, record, class_name));
+        let _name = rt::guard(name);
         let mut context = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -4675,16 +4670,16 @@ impl LayoutImporter {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), class_name, c".".as_ptr());
                     t_1.live()
                 },
-                &raw const name,
+                name,
             );
         }
         let _context = rt::guard(&raw mut context);
-        let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut position_scope,
+            position_scope,
             &raw mut position,
         );
-        let _position_scope = rt::guard(&raw mut position_scope);
+        let _position_scope = rt::guard(position_scope);
         let mut index = optional_ClassFieldIndexInfo::new();
         if {
             rt::temp!(t_2, string);
@@ -4755,7 +4750,7 @@ impl LayoutImporter {
             {
                 let part_8: NameAndTypeExpression = NameAndTypeExpression {
                     name: MakeNode_Identifier_string({
-                        string::__Cr_ctor_string_ref_366d5(t_7.p(), &raw const name);
+                        string::__Cr_ctor_string_ref_366d5(t_7.p(), name);
                         t_7.live()
                     }),
                     type_,
@@ -4793,9 +4788,9 @@ impl LayoutImporter {
         record: *const JsonObject,
         mut position: SourcePosition,
     ) {
-        let mut name = rt::room!(string);
-        rt::ok!(TorqueFieldName(&raw mut name, record, class_name));
-        let _name = rt::guard(&raw mut name);
+        rt::local!(name, string);
+        rt::ok!(TorqueFieldName(name, record, class_name));
+        let _name = rt::guard(name);
         let mut context = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -4805,16 +4800,16 @@ impl LayoutImporter {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), class_name, c".".as_ptr());
                     t_1.live()
                 },
-                &raw const name,
+                name,
             );
         }
         let _context = rt::guard(&raw mut context);
-        let mut position_scope = rt::room!(ContextualVariable_e4cb_Scope);
+        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
         ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
-            &raw mut position_scope,
+            position_scope,
             &raw mut position,
         );
-        let _position_scope = rt::guard(&raw mut position_scope);
+        let _position_scope = rt::guard(position_scope);
         let length: *const string = rt::ok!(AnnotationArgument(
             class_record,
             string_view { __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(), __size_: 17 },
@@ -4827,7 +4822,7 @@ impl LayoutImporter {
             {
                 let part_4: NameAndTypeExpression = NameAndTypeExpression {
                     name: MakeNode_Identifier_string({
-                        string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const name);
+                        string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                         t_2.live()
                     }),
                     type_: rt::ok!(Self::BuildFieldType(this, &raw const context, record, {
@@ -4897,23 +4892,23 @@ impl LayoutImporter {
                 &raw const argument,
             );
         }
-        let mut identifier = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut identifier, name);
-        let _identifier = rt::guard(&raw mut identifier);
-        let mut namespaces = rt::room!(vector_string);
-        SplitQualification(&raw mut namespaces, &raw mut identifier);
-        let _namespaces = rt::guard(&raw mut namespaces);
+        rt::local!(identifier, string);
+        string::__Cr_ctor_string_ref_366d5(identifier, name);
+        let _identifier = rt::guard(identifier);
+        rt::local!(namespaces, vector_string);
+        SplitQualification(namespaces, identifier);
+        let _namespaces = rt::guard(namespaces);
         {
             rt::temp!(t_2, vector_string);
             rt::temp!(t_1, string);
             rt::temp!(t_3, vector_TypeExpression_ptr);
             MakeNode_592d(
                 {
-                    *t_2.p() = vector_string::__Cr_new_vector_string_ref_06d32(&raw mut namespaces);
+                    *t_2.p() = vector_string::__Cr_new_vector_string_ref_06d32(namespaces);
                     t_2.live()
                 },
                 MakeNode_Identifier_string({
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const identifier);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), identifier);
                     t_1.live()
                 }),
                 {
@@ -5437,11 +5432,11 @@ impl LayoutImporter {
                     vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut namespaces, JsonValue::ToString(part));
                 }
             }
-            let mut identifier = rt::room!(string);
+            rt::local!(identifier, string);
             {
                 rt::temp!(t_5, string);
                 TorqueTypeName(
-                    &raw mut identifier,
+                    identifier,
                     rt::ok!(RequireString(
                         type_,
                         {
@@ -5452,15 +5447,14 @@ impl LayoutImporter {
                     )),
                 );
             }
-            let _identifier = rt::guard(&raw mut identifier);
+            let _identifier = rt::guard(identifier);
             {
-                let mut range_3 = rt::room!(vector_string);
-                SplitQualification(&raw mut range_3, &raw mut identifier);
-                let ___range4 = rt::guard(&raw mut range_3);
-                for part in rt::each(
-                    vector_string::__Cr_begin_723fd(&raw mut range_3).__i_,
-                    vector_string::__Cr_end_98c2f(&raw mut range_3).__i_,
-                ) {
+                rt::local!(range_3, vector_string);
+                SplitQualification(range_3, identifier);
+                let ___range4 = rt::guard(range_3);
+                for part in
+                    rt::each(vector_string::__Cr_begin_723fd(range_3).__i_, vector_string::__Cr_end_98c2f(range_3).__i_)
+                {
                     vector_string::__Cr_push_back_string_ref_dcb97(&raw mut namespaces, part);
                 }
             }
@@ -5474,7 +5468,7 @@ impl LayoutImporter {
                         t_7.live()
                     },
                     MakeNode_Identifier_string({
-                        string::__Cr_ctor_string_ref_366d5(t_6.p(), &raw const identifier);
+                        string::__Cr_ctor_string_ref_366d5(t_6.p(), identifier);
                         t_6.live()
                     }),
                     {
@@ -5619,7 +5613,7 @@ pub unsafe fn VerifyCppLayouts(layout_json_path: *const string) {
 
 pub unsafe fn ImportCppLayouts(layout_json_path: *const string, positions_path: *const string) {
     {
-        rt::large_temp!(t_1, LayoutImporter);
+        rt::temp!(t_1, LayoutImporter);
         rt::ok!(LayoutImporter::Run(
             {
                 *t_1.p() = rt::zeroed!(LayoutImporter);

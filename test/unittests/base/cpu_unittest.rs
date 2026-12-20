@@ -68,7 +68,7 @@ impl CPUTest_FeatureImplications_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(cpu, CPU);
+        rt::local!(cpu, CPU);
         CPU::ctor(cpu);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -523,7 +523,7 @@ impl CPUTest_RequiredFeatures_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(cpu, CPU);
+        rt::local!(cpu, CPU);
         CPU::ctor(cpu);
         {
             let mut gtest_are_ = AssertionResultExpectation {

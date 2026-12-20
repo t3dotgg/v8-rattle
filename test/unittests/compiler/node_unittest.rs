@@ -4013,7 +4013,7 @@ impl NodeTest_BigNodes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(inputs, [*mut Node; 512]);
+        rt::local!(inputs, [*mut Node; 512]);
         let n0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -4262,33 +4262,33 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
     let _cmp = CmpEQImpl_i32_i32(use_count, Node::UseCount(node));
     rt::check!(_cmp, V8_Fatal, c"use_count == node->UseCount()");
     // Build the expectation set.
-    let mut expect_set = rt::room!(multiset_Node_ptr);
-    multiset_Node_ptr::ctor(&raw mut expect_set);
-    let _expect_set = rt::guard(&raw mut expect_set);
+    rt::local!(expect_set, multiset_Node_ptr);
+    multiset_Node_ptr::ctor(expect_set);
+    let _expect_set = rt::guard(expect_set);
     for i in 0..use_count {
-        multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut expect_set, *uses.offset(i as isize));
+        multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(expect_set, *uses.offset(i as isize));
     }
     {
         // Check that iterating over the uses gives the right counts.
-        let mut use_set = rt::room!(multiset_Node_ptr);
-        multiset_Node_ptr::ctor(&raw mut use_set);
-        let _use_set = rt::guard(&raw mut use_set);
+        rt::local!(use_set, multiset_Node_ptr);
+        multiset_Node_ptr::ctor(use_set);
+        let _use_set = rt::guard(use_set);
         let range_1 = Node::uses(node);
         let mut begin_1: Node_Uses_const_iterator = range_1.begin();
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut use_set, use_);
+            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(use_set, use_);
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
-        rt::check!(op_eq_Node_ptr_b462(&raw const expect_set, &raw const use_set), V8_Fatal, c"expect_set == use_set");
+        rt::check!(op_eq_Node_ptr_b462(expect_set, use_set), V8_Fatal, c"expect_set == use_set");
     }
     {
         // Check that iterating over the use edges gives the right counts,
         // input indices, from(), and to() pointers.
-        let mut use_set = rt::room!(multiset_Node_ptr);
-        multiset_Node_ptr::ctor(&raw mut use_set);
-        let _use_set_2 = rt::guard(&raw mut use_set);
+        rt::local!(use_set, multiset_Node_ptr);
+        multiset_Node_ptr::ctor(use_set);
+        let _use_set_2 = rt::guard(use_set);
         let range_2 = Node::use_edges(node);
         let mut begin_2: Node_UseEdges_iterator = range_2.begin();
         let end_2: Node_UseEdges_iterator = range_2.end();
@@ -4298,10 +4298,10 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
             rt::check!(_cmp, V8_Fatal, c"node == edge.to()");
             let _cmp = CmpEQImpl_Node_ptr_Node_ptr(node, Node::InputAt(edge.from(), edge.index()));
             rt::check!(_cmp, V8_Fatal, c"node == edge.from()->InputAt(edge.index())");
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_a089d(&raw mut use_set, edge.from());
+            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_a089d(use_set, edge.from());
             Node_UseEdges_iterator::op_inc(&raw mut begin_2);
         }
-        rt::check!(op_eq_Node_ptr_b462(&raw const expect_set, &raw const use_set), V8_Fatal, c"expect_set == use_set");
+        rt::check!(op_eq_Node_ptr_b462(expect_set, use_set), V8_Fatal, c"expect_set == use_set");
     }
     // Check the use nodes actually have the node as inputs.
     let range_3 = Node::uses(node);
@@ -4320,7 +4320,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_4);
         }
-        let _cmp = CmpEQImpl_usize_usize(count, multiset_Node_ptr::count(&raw const expect_set, &raw const use_));
+        let _cmp = CmpEQImpl_usize_usize(count, multiset_Node_ptr::count(expect_set, &raw const use_));
         rt::check!(_cmp, V8_Fatal, c"count == expect_set.count(use)");
         Node_Uses_const_iterator::op_inc(&raw mut begin_3);
     }
@@ -4427,12 +4427,12 @@ impl NodeTest_NodeUseIteratorReplaceUses_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n3 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 2] = [n1, n2];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -4575,10 +4575,10 @@ impl NodeTest_NodeUseIteratorReplaceUsesSelf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         {
             let mut array: [*mut Node; 1] = [n1];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -4600,7 +4600,7 @@ impl NodeTest_NodeUseIteratorReplaceUsesSelf_Test {
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_4 as *mut *mut Node, size_4);
         }
-        let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        let n2 = TFGraph::NewNode(graph, kOp0.p());
         Node::ReplaceUses(n1, n2);
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
@@ -4711,13 +4711,13 @@ impl NodeTest_ReplaceInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-        let n4 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode(graph, kOp0.p());
+        let n2 = TFGraph::NewNode(graph, kOp0.p());
+        let n3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+        let n4 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 1] = [n3];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -4858,32 +4858,32 @@ impl NodeTest_OwnedByGraph_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode(graph, kOp0.p());
         rt::check!(!Node::OwnedBy(n0, n1), V8_Fatal, c"!n0->OwnedBy(n1)");
         rt::check!(!Node::OwnedBy(n1, n0), V8_Fatal, c"!n1->OwnedBy(n0)");
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         rt::check!(Node::OwnedBy(n0, n2), V8_Fatal, c"n0->OwnedBy(n2)");
         rt::check!(!Node::OwnedBy(n2, n0), V8_Fatal, c"!n2->OwnedBy(n0)");
-        let n3 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         rt::check!(!Node::OwnedBy(n0, n2), V8_Fatal, c"!n0->OwnedBy(n2)");
         rt::check!(!Node::OwnedBy(n0, n3), V8_Fatal, c"!n0->OwnedBy(n3)");
         rt::check!(!Node::OwnedBy(n2, n0), V8_Fatal, c"!n2->OwnedBy(n0)");
         rt::check!(!Node::OwnedBy(n3, n0), V8_Fatal, c"!n3->OwnedBy(n0)");
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         rt::check!(Node::OwnedBy(n0, n1), V8_Fatal, c"n0->OwnedBy(n1)");
         rt::check!(!Node::OwnedBy(n1, n0), V8_Fatal, c"!n1->OwnedBy(n0)");
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         rt::check!(!Node::OwnedBy(n0, n1), V8_Fatal, c"!n0->OwnedBy(n1)");
         rt::check!(!Node::OwnedBy(n0, n2), V8_Fatal, c"!n0->OwnedBy(n2)");
         rt::check!(!Node::OwnedBy(n1, n0), V8_Fatal, c"!n1->OwnedBy(n0)");
         rt::check!(!Node::OwnedBy(n1, n2), V8_Fatal, c"!n1->OwnedBy(n2)");
         rt::check!(!Node::OwnedBy(n2, n0), V8_Fatal, c"!n2->OwnedBy(n0)");
         rt::check!(!Node::OwnedBy(n2, n1), V8_Fatal, c"!n2->OwnedBy(n1)");
-        let n3 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        let n3 = TFGraph::NewNode(graph, kOp0.p());
         Node::ReplaceInput(n2, 0, n3);
         rt::check!(Node::OwnedBy(n0, n1), V8_Fatal, c"n0->OwnedBy(n1)");
         rt::check!(!Node::OwnedBy(n1, n0), V8_Fatal, c"!n1->OwnedBy(n0)");
@@ -4989,10 +4989,10 @@ impl NodeTest_Uses_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         {
             let mut array: [*mut Node; 1] = [n1];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -5003,7 +5003,7 @@ impl NodeTest_Uses_Test {
             let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         {
             let mut array_3: [*mut Node; 2] = [n1, n2];
             let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -5014,7 +5014,7 @@ impl NodeTest_Uses_Test {
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_4 as *mut *mut Node, size_4);
         }
-        let n3 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         {
             let mut array_5: [*mut Node; 3] = [n1, n2, n3];
             let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
@@ -5119,19 +5119,19 @@ impl NodeTest_Inputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
         {
             let mut array: [*mut Node; 3] = [n0, n1, n2];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
             CheckInputs(n3, &raw mut array as *mut *mut Node, size);
         }
-        let n4 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-        Node::AppendInput(n3, TFGraph::zone(&raw const graph), n4);
+        let n4 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+        Node::AppendInput(n3, TFGraph::zone(graph), n4);
         {
             let mut array_2: [*mut Node; 4] = [n0, n1, n2, n4];
             let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
@@ -5142,7 +5142,7 @@ impl NodeTest_Inputs_Test {
             let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_3 as *mut *mut Node, size_3);
         }
-        Node::AppendInput(n3, TFGraph::zone(&raw const graph), n4);
+        Node::AppendInput(n3, TFGraph::zone(graph), n4);
         {
             let mut array_4: [*mut Node; 5] = [n0, n1, n2, n4, n4];
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 5]>() as i32 } else { 0 };
@@ -5153,7 +5153,7 @@ impl NodeTest_Inputs_Test {
             let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_5 as *mut *mut Node, size_5);
         }
-        let n5 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n4);
+        let n5 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n4);
         let mut array_6: [*mut Node; 3] = [n3, n3, n5];
         let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
         CheckUseChain(n4, &raw mut array_6 as *mut *mut Node, size_6);
@@ -5253,22 +5253,22 @@ impl NodeTest_InsertInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         {
-            let node = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 0, 1);
+            let node = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::InsertInputs(node, TFGraph::zone(graph), 0, 1);
             Node::ReplaceInput(node, 0, n1);
             let mut array: [*mut Node; 2] = [n1, n0];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array as *mut *mut Node, size);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 0, 2);
+            let node = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::InsertInputs(node, TFGraph::zone(graph), 0, 2);
             Node::ReplaceInput(node, 0, node);
             Node::ReplaceInput(node, 1, n2);
             let mut array_2: [*mut Node; 3] = [node, n2, n0];
@@ -5276,40 +5276,40 @@ impl NodeTest_InsertInputs_Test {
             CheckInputs(node, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 0, 1);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 0, 1);
             Node::ReplaceInput(node, 0, node);
             let mut array_3: [*mut Node; 4] = [node, n0, n1, n2];
             let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 1, 1);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 1, 1);
             Node::ReplaceInput(node, 1, node);
             let mut array_4: [*mut Node; 4] = [n0, node, n1, n2];
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 2, 1);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 2, 1);
             Node::ReplaceInput(node, 2, node);
             let mut array_5: [*mut Node; 4] = [n0, n1, node, n2];
             let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 2, 1);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 2, 1);
             Node::ReplaceInput(node, 2, node);
             let mut array_6: [*mut Node; 4] = [n0, n1, node, n2];
             let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array_6 as *mut *mut Node, size_6);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 0, 4);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 0, 4);
             Node::ReplaceInput(node, 0, node);
             Node::ReplaceInput(node, 1, node);
             Node::ReplaceInput(node, 2, node);
@@ -5319,8 +5319,8 @@ impl NodeTest_InsertInputs_Test {
             CheckInputs(node, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
-            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-            Node::InsertInputs(node, TFGraph::zone(&raw const graph), 1, 4);
+            let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+            Node::InsertInputs(node, TFGraph::zone(graph), 1, 4);
             Node::ReplaceInput(node, 1, node);
             Node::ReplaceInput(node, 2, node);
             Node::ReplaceInput(node, 3, node);
@@ -5329,8 +5329,8 @@ impl NodeTest_InsertInputs_Test {
             let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 7]>() as i32 } else { 0 };
             CheckInputs(node, &raw mut array_8 as *mut *mut Node, size_8);
         }
-        let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut graph, kOp3.p(), n0, n1, n2);
-        Node::InsertInputs(node, TFGraph::zone(&raw const graph), 2, 4);
+        let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
+        Node::InsertInputs(node, TFGraph::zone(graph), 2, 4);
         Node::ReplaceInput(node, 2, node);
         Node::ReplaceInput(node, 3, node);
         Node::ReplaceInput(node, 4, node);
@@ -5434,11 +5434,11 @@ impl NodeTest_RemoveInput_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -5603,11 +5603,11 @@ impl NodeTest_AppendInputsAndIterator_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -5628,8 +5628,8 @@ impl NodeTest_AppendInputsAndIterator_Test {
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
-        let n3 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n3);
+        let n3 = TFGraph::NewNode(graph, kOp0.p());
+        Node::AppendInput(n2, TFGraph::zone(graph), n3);
         {
             let mut array_5: [*mut Node; 3] = [n0, n1, n3];
             let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
@@ -5735,11 +5735,11 @@ impl NodeTest_NullInputsSimple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -5877,14 +5877,14 @@ impl NodeTest_NullInputsAppended_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n3 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        Node::AppendInput(n3, TFGraph::zone(&raw const graph), n1);
-        Node::AppendInput(n3, TFGraph::zone(&raw const graph), n2);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        Node::AppendInput(n3, TFGraph::zone(graph), n1);
+        Node::AppendInput(n3, TFGraph::zone(graph), n2);
         {
             let mut array: [*mut Node; 3] = [n0, n1, n2];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
@@ -6012,18 +6012,18 @@ impl NodeTest_ReplaceUsesFromAppendedInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        let n3 = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 1] = [n0];
             let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckInputs(n2, &raw mut array as *mut *mut Node, size);
         }
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+        Node::AppendInput(n2, TFGraph::zone(graph), n1);
         {
             let mut array_2: [*mut Node; 2] = [n0, n1];
             let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6034,7 +6034,7 @@ impl NodeTest_ReplaceUsesFromAppendedInputs_Test {
             let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_3 as *mut *mut Node, size_3);
         }
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
+        Node::AppendInput(n2, TFGraph::zone(graph), n0);
         {
             let mut array_4: [*mut Node; 3] = [n0, n1, n0];
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
@@ -6162,17 +6162,17 @@ impl NodeTest_ReplaceInputMultipleUses_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode(graph, kOp0.p());
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         Node::ReplaceInput(n2, 0, n1);
         let _cmp = CmpEQImpl_i32_i32(0, Node::UseCount(n0));
         rt::check!(_cmp, V8_Fatal, c"0 == n0->UseCount()");
         let _cmp = CmpEQImpl_i32_i32(1, Node::UseCount(n1));
         rt::check!(_cmp, V8_Fatal, c"1 == n1->UseCount()");
-        let n3 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n3 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         Node::ReplaceInput(n3, 0, n1);
         let _cmp = CmpEQImpl_i32_i32(0, Node::UseCount(n0));
         rt::check!(_cmp, V8_Fatal, c"0 == n0->UseCount()");
@@ -6276,11 +6276,11 @@ impl NodeTest_TrimInputCountInline_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
             Node::TrimInputCount(n1, 1);
             {
                 let mut array: [*mut Node; 1] = [n0];
@@ -6292,8 +6292,8 @@ impl NodeTest_TrimInputCountInline_Test {
             CheckUseChain(n0, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
             Node::TrimInputCount(n1, 0);
             {
                 let mut array_3: [*mut Node; 1] = [1usize as *mut Node];
@@ -6305,9 +6305,9 @@ impl NodeTest_TrimInputCountInline_Test {
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
             Node::TrimInputCount(n2, 2);
             {
                 let mut array_5: [*mut Node; 2] = [n0, n1];
@@ -6324,9 +6324,9 @@ impl NodeTest_TrimInputCountInline_Test {
             CheckUseChain(n1, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_8: [*mut Node; 1] = [n0];
@@ -6343,9 +6343,9 @@ impl NodeTest_TrimInputCountInline_Test {
             CheckUseChain(n1, &raw mut array_10 as *mut *mut Node, size_10);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
             Node::TrimInputCount(n2, 0);
             {
                 let mut array_11: [*mut Node; 1] = [1usize as *mut Node];
@@ -6362,8 +6362,8 @@ impl NodeTest_TrimInputCountInline_Test {
             CheckUseChain(n1, &raw mut array_13 as *mut *mut Node, size_13);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n0);
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_14: [*mut Node; 1] = [n0];
@@ -6374,8 +6374,8 @@ impl NodeTest_TrimInputCountInline_Test {
             let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_15 as *mut *mut Node, size_15);
         }
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n0);
         Node::TrimInputCount(n2, 0);
         {
             let mut array_16: [*mut Node; 1] = [1usize as *mut Node];
@@ -6483,12 +6483,12 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            Node::AppendInput(n1, TFGraph::zone(&raw const graph), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            Node::AppendInput(n1, TFGraph::zone(graph), n0);
             {
                 let mut array: [*mut Node; 1] = [n0];
                 let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
@@ -6509,9 +6509,9 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        Node::AppendInput(n1, TFGraph::zone(&raw const graph), n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode(graph, kOp0.p());
+        Node::AppendInput(n1, TFGraph::zone(graph), n0);
         let _cmp = CmpEQImpl_i32_i32(1, Node::InputCount(n1));
         rt::check!(_cmp, V8_Fatal, c"1 == n1->InputCount()");
         Node::TrimInputCount(n1, 0);
@@ -6520,11 +6520,11 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
         let _cmp = CmpEQImpl_i32_i32(0, Node::UseCount(n0));
         rt::check!(_cmp, V8_Fatal, c"0 == n0->UseCount()");
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode(graph, kOp0.p());
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_5: [*mut Node; 2] = [n0, n1];
                 let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6551,11 +6551,11 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             CheckUseChain(n2, &raw mut array_9 as *mut *mut Node, size_9);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode(graph, kOp0.p());
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_10: [*mut Node; 2] = [n0, n1];
                 let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6582,11 +6582,11 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             CheckUseChain(n2, &raw mut array_14 as *mut *mut Node, size_14);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode(graph, kOp0.p());
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_15: [*mut Node; 2] = [n0, n1];
                 let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6613,10 +6613,10 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             CheckUseChain(n2, &raw mut array_19 as *mut *mut Node, size_19);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode(graph, kOp0.p());
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
             {
                 let mut array_20: [*mut Node; 2] = [n0, n0];
                 let size_20: i32 = if array_20[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6637,10 +6637,10 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             let size_23: i32 = if array_23[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_23 as *mut *mut Node, size_23);
         }
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n2 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n2 = TFGraph::NewNode(graph, kOp0.p());
+        Node::AppendInput(n2, TFGraph::zone(graph), n0);
+        Node::AppendInput(n2, TFGraph::zone(graph), n0);
         {
             let mut array_24: [*mut Node; 2] = [n0, n0];
             let size_24: i32 = if array_24[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6758,13 +6758,13 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array: [*mut Node; 2] = [n0, n1];
                 let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6791,10 +6791,10 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             CheckUseChain(n2, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_6: [*mut Node; 2] = [n0, n1];
                 let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6821,10 +6821,10 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             CheckUseChain(n2, &raw mut array_10 as *mut *mut Node, size_10);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_11: [*mut Node; 2] = [n0, n1];
                 let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6851,9 +6851,9 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             CheckUseChain(n2, &raw mut array_15 as *mut *mut Node, size_15);
         }
         {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-            Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+            Node::AppendInput(n2, TFGraph::zone(graph), n0);
             {
                 let mut array_16: [*mut Node; 2] = [n0, n0];
                 let size_16: i32 = if array_16[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
@@ -6879,9 +6879,9 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             let size_20: i32 = if array_20[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_20 as *mut *mut Node, size_20);
         }
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
-        Node::AppendInput(n2, TFGraph::zone(&raw const graph), n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
+        Node::AppendInput(n2, TFGraph::zone(graph), n0);
         let _cmp = CmpEQImpl_i32_i32(2, Node::InputCount(n2));
         rt::check!(_cmp, V8_Fatal, c"2 == n2->InputCount()");
         let _cmp = CmpEQImpl_i32_i32(2, Node::UseCount(n0));
@@ -6989,25 +6989,25 @@ impl NodeTest_NullAllInputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
         for i in 0..2i32 {
-            let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-            let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+            let n0 = TFGraph::NewNode(graph, kOp0.p());
+            let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
             let mut n2 = std::ptr::null_mut::<Node>();
             if i == 0 {
-                n2 = TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut graph, kOp2.p(), n0, n1);
+                n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
                 let mut array: [*mut Node; 2] = [n0, n1];
                 let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array as *mut *mut Node, size);
             } else {
-                n2 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+                n2 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
                 {
                     let mut array_2: [*mut Node; 1] = [n0];
                     let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
                     CheckInputs(n2, &raw mut array_2 as *mut *mut Node, size_2);
                 }
-                Node::AppendInput(n2, TFGraph::zone(&raw const graph), n1);
+                Node::AppendInput(n2, TFGraph::zone(graph), n1);
                 let mut array_3: [*mut Node; 2] = [n0, n1];
                 let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
@@ -7054,8 +7054,8 @@ impl NodeTest_NullAllInputs_Test {
             let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_11 as *mut *mut Node, size_11);
         }
-        let n0 = TFGraph::NewNode(&raw mut graph, kOp0.p());
-        let n1 = TFGraph::NewNode_Node_ptr(&raw mut graph, kOp1.p(), n0);
+        let n0 = TFGraph::NewNode(graph, kOp0.p());
+        let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
         Node::ReplaceInput(n1, 0, n1);
         {
             let mut array_12: [*mut Node; 1] = [1usize as *mut Node];
@@ -7192,23 +7192,19 @@ impl NodeTest_AppendAndTrim_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut graph = rt::room!(TFGraph);
-        TFGraph::ctor(&raw mut graph, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(graph, TFGraph);
+        TFGraph::ctor(graph, TestWithZone::zone(this as *mut TestWithZone));
         let mut nodes: [*mut Node; 5] = [
-            TFGraph::NewNode(&raw mut graph, kOp0.p()),
-            TFGraph::NewNode(&raw mut graph, kOp0.p()),
-            TFGraph::NewNode(&raw mut graph, kOp0.p()),
-            TFGraph::NewNode(&raw mut graph, kOp0.p()),
-            TFGraph::NewNode(&raw mut graph, kOp0.p()),
+            TFGraph::NewNode(graph, kOp0.p()),
+            TFGraph::NewNode(graph, kOp0.p()),
+            TFGraph::NewNode(graph, kOp0.p()),
+            TFGraph::NewNode(graph, kOp0.p()),
+            TFGraph::NewNode(graph, kOp0.p()),
         ];
         let max = size_of::<[i8; 5]>() as i32;
-        let last = TFGraph::NewNode(&raw mut graph, kOp0.p());
+        let last = TFGraph::NewNode(graph, kOp0.p());
         for i in 0..max {
-            Node::AppendInput(
-                last,
-                TFGraph::zone(&raw const graph),
-                *(&raw mut nodes as *mut *mut Node).offset(i as isize),
-            );
+            Node::AppendInput(last, TFGraph::zone(graph), *(&raw mut nodes as *mut *mut Node).offset(i as isize));
             CheckInputs(last, &raw mut nodes as *mut *mut Node, i.wrapping_add(1));
             for j in 0..max {
                 if j <= i {

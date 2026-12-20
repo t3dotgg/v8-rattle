@@ -527,25 +527,21 @@ impl SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let pop: *const PureOperator = WithParamInterface_PureOperator::GetParam();
-        let mut simplified1 = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified1, TestWithZone::zone(this as *mut TestWithZone));
-        let mut simplified2 = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified2, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified1, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified1, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified2, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified2, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_57a7(
                 &raw mut gtest_ar,
                 c"(simplified1.*pop.constructor)()".as_ptr(),
                 c"(simplified2.*pop.constructor)()".as_ptr(),
-                &(*pop)
-                    .constructor
-                    .get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(&raw mut simplified1)(
-                    (*pop).constructor.adjust(&raw mut simplified1),
+                &(*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified1)(
+                    (*pop).constructor.adjust(simplified1),
                 ),
-                &(*pop)
-                    .constructor
-                    .get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(&raw mut simplified2)(
-                    (*pop).constructor.adjust(&raw mut simplified2),
+                &(*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified2)(
+                    (*pop).constructor.adjust(simplified2),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -707,14 +703,13 @@ impl SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified, TestWithZone::zone(this as *mut TestWithZone));
         let pop: *const PureOperator = WithParamInterface_PureOperator::GetParam();
-        let op: *const Operator = (*pop)
-            .constructor
-            .get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(&raw mut simplified)(
-            (*pop).constructor.adjust(&raw mut simplified),
-        );
+        let op: *const Operator =
+            (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
+                (*pop).constructor.adjust(simplified),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1044,14 +1039,13 @@ impl SimplifiedPureOperatorTest_OpcodeIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified, TestWithZone::zone(this as *mut TestWithZone));
         let pop: *const PureOperator = WithParamInterface_PureOperator::GetParam();
-        let op: *const Operator = (*pop)
-            .constructor
-            .get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(&raw mut simplified)(
-            (*pop).constructor.adjust(&raw mut simplified),
-        );
+        let op: *const Operator =
+            (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
+                (*pop).constructor.adjust(simplified),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Value_u16(
@@ -1218,14 +1212,13 @@ impl SimplifiedPureOperatorTest_Properties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified, TestWithZone::zone(this as *mut TestWithZone));
         let pop: *const PureOperator = WithParamInterface_PureOperator::GetParam();
-        let op: *const Operator = (*pop)
-            .constructor
-            .get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(&raw mut simplified)(
-            (*pop).constructor.adjust(&raw mut simplified),
-        );
+        let op: *const Operator =
+            (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
+                (*pop).constructor.adjust(simplified),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_a4d6(
@@ -1631,10 +1624,10 @@ impl SimplifiedElementAccessOperatorTest_LoadElement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified, TestWithZone::zone(this as *mut TestWithZone));
         let access: *const ElementAccess = WithParamInterface_ElementAccess::GetParam();
-        let op = SimplifiedOperatorBuilder::LoadElement(&raw mut simplified, access);
+        let op = SimplifiedOperatorBuilder::LoadElement(simplified, access);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Value_u16(
@@ -2055,10 +2048,10 @@ impl SimplifiedElementAccessOperatorTest_StoreElement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut simplified = rt::room!(SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(&raw mut simplified, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(simplified, SimplifiedOperatorBuilder);
+        SimplifiedOperatorBuilder::ctor(simplified, TestWithZone::zone(this as *mut TestWithZone));
         let access: *const ElementAccess = WithParamInterface_ElementAccess::GetParam();
-        let op = SimplifiedOperatorBuilder::StoreElement(&raw mut simplified, access);
+        let op = SimplifiedOperatorBuilder::StoreElement(simplified, access);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Value_u16(

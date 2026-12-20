@@ -81,7 +81,7 @@ pub static foo_source: rt::Global<*const i8> = rt::Global::new(c"\n  function fo
 
 pub unsafe fn getFooCode(ret: *mut string, n: i32) {
     let kMaxSize: usize = 512;
-    rt::large!(foo_replaced, [i8; 512]);
+    rt::local!(foo_replaced, [i8; 512]);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         CmpHelperLE_i32_i32(&raw mut gtest_ar, c"n".as_ptr(), c"999999".as_ptr(), &raw const n, &999999);
@@ -752,10 +752,10 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
             return;
         }
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut foo_str = rt::room!(string);
-        getFooCode(&raw mut foo_str, 1);
-        let _foo_str = rt::guard(&raw mut foo_str);
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(&raw const foo_str));
+        rt::local!(foo_str, string);
+        getFooCode(foo_str, 1);
+        let _foo_str = rt::guard(foo_str);
+        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(foo_str));
         let local_foo =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
@@ -961,9 +961,9 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
         }
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let mut created_page: *const rt::c_void = std::ptr::null::<rt::c_void>();
         let mut num_foos_created: i32 = 0;
@@ -974,12 +974,12 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
             // Keep generating new code until a new code page is added to the list.
             for n in 0..999999i32 {
                 // Compile and optimize the code and get a reference to it.
-                let mut foo_str = rt::room!(string);
-                getFooCode(&raw mut foo_str, n);
-                let _foo_str = rt::guard(&raw mut foo_str);
-                rt::large!(foo_name, [i8; 10]);
+                rt::local!(foo_str, string);
+                getFooCode(foo_str, n);
+                let _foo_str = rt::guard(foo_str);
+                rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, size_of::<[i8; 10]>(), c"foo%d".as_ptr(), rt::va!(n));
-                v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(&raw const foo_str));
+                v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(foo_str));
                 let local_foo = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
                     &mut Object::Get_Local_Context_Local_Value(
                         Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
@@ -1153,7 +1153,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
             let _scope_2 =
                 rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             for n in 0..num_foos_created {
-                rt::large!(foo_name, [i8; 10]);
+                rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, size_of::<[i8; 10]>(), c"foo%d".as_ptr(), rt::va!(n));
                 Object::Set_Local_Context_Local_Value_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
@@ -1173,12 +1173,12 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
         }
         {
             // The resource may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
         let pages = Isolate::GetCodePages(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
@@ -1340,9 +1340,9 @@ impl CodePagesTest_LargeCodeObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         if !Isolate::RequiresCodeRange(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
             && !kHaveCodePages
         {
@@ -1393,14 +1393,14 @@ impl CodePagesTest_LargeCodeObject_Test {
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let foo_code: DirectHandle_Code = {
-                let mut t_5 = rt::room!(Factory_CodeBuilder);
+                rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
-                    &raw mut t_5,
+                    t_5,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
-                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_5))
+                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_5))
             };
             let foo_istream = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
                 Code::instruction_stream(foo_code.op_arrow().op_arrow().op_arrow()),
@@ -1534,12 +1534,12 @@ impl CodePagesTest_LargeCodeObject_Test {
         // Delete the large code object.
         {
             // The resource may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
         {
@@ -1857,7 +1857,7 @@ impl SamplingThread {
     #[inline]
     pub unsafe fn DoSynchronousSample(ret: *mut vector_MemoryRange, isolate: *mut crate::include::v8_isolate::Isolate) {
         let mut code_pages_copy: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -1953,9 +1953,9 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         if !Isolate::RequiresCodeRange(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
             && !kHaveCodePages
         {
@@ -2003,7 +2003,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
         let mut stale_code_address: usize = 0;
-        rt::large!(signal_sender, SignalSender);
+        rt::local!(signal_sender, SignalSender);
         SignalSender::ctor(signal_sender, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _signal_sender = rt::guard(signal_sender);
         Sampler::Start(signal_sender as *mut Sampler);
@@ -2014,21 +2014,21 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
         );
         let _initial_pages = rt::guard(&raw mut initial_pages);
-        rt::large!(sampling_thread, SamplingThread);
+        rt::local!(sampling_thread, SamplingThread);
         SamplingThread::ctor(sampling_thread, signal_sender);
         let _sampling_thread = rt::guard(sampling_thread);
         Thread::StartSynchronously(sampling_thread as *mut Thread);
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let foo_code: DirectHandle_Code = {
-                let mut t_5 = rt::room!(Factory_CodeBuilder);
+                rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
-                    &raw mut t_5,
+                    t_5,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
-                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_5))
+                DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_5))
             };
             let foo_istream = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
                 Code::instruction_stream(foo_code.op_arrow().op_arrow().op_arrow()),
@@ -2174,12 +2174,12 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         // Delete the large code object.
         {
             // The resource may not be reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
         {
@@ -2365,9 +2365,9 @@ impl CodePagesTest_Sorted_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         if !Isolate::RequiresCodeRange(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
             && !kHaveCodePages
         {
@@ -2430,15 +2430,15 @@ impl CodePagesTest_Sorted_Test {
             let mut code3 = Handle_InstructionStream::new();
             let mut code2_address: usize = 0;
             {
-                let mut t_5 = rt::room!(Factory_CodeBuilder);
+                rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
-                    &raw mut t_5,
+                    t_5,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
                 code1 = handle_InstructionStream(
-                    Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut t_5).op_arrow().op_arrow()),
+                    Code::instruction_stream(Factory_CodeBuilder::Build(t_5).op_arrow().op_arrow()),
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 );
             }
@@ -2488,15 +2488,15 @@ impl CodePagesTest_Sorted_Test {
                 // Create three large code objects, we'll delete the middle one and check
                 // everything is still sorted.
                 let code2: DirectHandle_InstructionStream = {
-                    let mut t_10 = rt::room!(Factory_CodeBuilder);
+                    rt::local!(t_10, Factory_CodeBuilder);
                     Factory_CodeBuilder::ctor(
-                        &raw mut t_10,
+                        t_10,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         &raw const desc,
                         code_kind::FOR_TESTING,
                     );
                     DirectHandle_InstructionStream::new_Tagged_InstructionStream(
-                        Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut t_10).op_arrow().op_arrow()),
+                        Code::instruction_stream(Factory_CodeBuilder::Build(t_10).op_arrow().op_arrow()),
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     )
                 };
@@ -2541,15 +2541,15 @@ impl CodePagesTest_Sorted_Test {
                     }
                 }
                 {
-                    let mut t_15 = rt::room!(Factory_CodeBuilder);
+                    rt::local!(t_15, Factory_CodeBuilder);
                     Factory_CodeBuilder::ctor(
-                        &raw mut t_15,
+                        t_15,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                         &raw const desc,
                         code_kind::FOR_TESTING,
                     );
                     code3 = handle_InstructionStream(
-                        Code::instruction_stream(Factory_CodeBuilder::Build(&raw mut t_15).op_arrow().op_arrow()),
+                        Code::instruction_stream(Factory_CodeBuilder::Build(t_15).op_arrow().op_arrow()),
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     );
                 }
@@ -2944,12 +2944,12 @@ impl CodePagesTest_Sorted_Test {
             {
                 // The resource may not be reclaimed because of conservative stack
                 // scanning.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
             }
             {

@@ -256,9 +256,9 @@ pub static Trace_Static_Benchmark_VTABLE: rt::Const<(rt::VTable<Trace_Static_Ben
 
 impl Trace_Static_Benchmark {
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let mut holder = rt::room!(BasicPersistent_Holder_StrongPersistentPolicy);
+        rt::local!(holder, BasicPersistent_Holder_StrongPersistentPolicy);
         BasicPersistent_Holder_StrongPersistentPolicy::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_Holder_GCedWithMixin_ptr(
                 Heap::GetAllocationHandle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
                 &mut MakeGarbageCollected_GCedWithMixin(Heap::GetAllocationHandle(BenchmarkWithHeap::heap(
@@ -267,7 +267,7 @@ impl Trace_Static_Benchmark {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e06e2.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut visitor = VisitorBase::new();
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
@@ -275,7 +275,7 @@ impl Trace_Static_Benchmark {
             let unused_: State_StateIterator_Value = begin_1.op_deref();
             DispatchTrace_8fd2(
                 &raw mut visitor as *mut Visitor,
-                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(&raw const holder)).base_ref,
+                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).base_ref,
             );
             State_StateIterator::op_inc(&raw mut begin_1);
         }
@@ -346,9 +346,9 @@ pub static Trace_Dynamic_Benchmark_VTABLE: rt::Const<(rt::VTable<Trace_Dynamic_B
 
 impl Trace_Dynamic_Benchmark {
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let mut holder = rt::room!(BasicPersistent_Holder_StrongPersistentPolicy);
+        rt::local!(holder, BasicPersistent_Holder_StrongPersistentPolicy);
         BasicPersistent_Holder_StrongPersistentPolicy::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_Holder_GCedWithMixin_ptr(
                 Heap::GetAllocationHandle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
                 &mut MakeGarbageCollected_GCedWithMixin(Heap::GetAllocationHandle(BenchmarkWithHeap::heap(
@@ -357,7 +357,7 @@ impl Trace_Dynamic_Benchmark {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f82eb.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         let mut visitor = VisitorBase::new();
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
@@ -365,7 +365,7 @@ impl Trace_Dynamic_Benchmark {
             let unused_: State_StateIterator_Value = begin_1.op_deref();
             DispatchTrace_ecea(
                 &raw mut visitor as *mut Visitor,
-                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(&raw const holder)).mixin_ref,
+                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).mixin_ref,
             );
             State_StateIterator::op_inc(&raw mut begin_1);
         }

@@ -38,7 +38,7 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_field::{TaggedMember_Union_Smi_String_, UnalignedDoubleMember};
 use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
 use crate::src::roots::roots::ReadOnlyRoots;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl SmiStringCache {
     #[inline]

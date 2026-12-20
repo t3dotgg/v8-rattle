@@ -44,7 +44,7 @@ pub const kNumIterations: i32 = 5;
 pub const kBufferSize: i32 = 8 * KB;
 
 pub unsafe fn FloodWithInc(isolate: *mut Isolate, buffer: *mut TestingAssemblerBuffer) {
-    rt::large!(masm, MacroAssembler);
+    rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor(masm, isolate, CodeObjectRequired::new(true), TestingAssemblerBuffer::CreateView(buffer));
     let _masm = rt::guard(masm);
     Assembler::movl_Register_Register(masm as *mut Assembler, rax, (*kCArgRegs.p())[0]);
@@ -57,7 +57,7 @@ pub unsafe fn FloodWithInc(isolate: *mut Isolate, buffer: *mut TestingAssemblerB
 }
 
 pub unsafe fn FloodWithNop(isolate: *mut Isolate, buffer: *mut TestingAssemblerBuffer) {
-    rt::large!(masm, MacroAssembler);
+    rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor(masm, isolate, CodeObjectRequired::new(true), TestingAssemblerBuffer::CreateView(buffer));
     let _masm = rt::guard(masm);
     Assembler::movl_Register_Register(masm as *mut Assembler, rax, (*kCArgRegs.p())[0]);
@@ -126,12 +126,9 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
             let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
             let mut f = GeneratedCode_i32_i32::FromBuffer(isolate, TestingAssemblerBuffer::start(this_1));
             {
-                let mut rw_buffer_scope = rt::room!(AssemblerBufferWriteScope);
-                AssemblerBufferWriteScope::ctor(
-                    &raw mut rw_buffer_scope,
-                    buffer.op_deref_TestingAssemblerBuffer_ptr_0(),
-                );
-                let _rw_buffer_scope = rt::guard(&raw mut rw_buffer_scope);
+                rt::local!(rw_buffer_scope, AssemblerBufferWriteScope);
+                AssemblerBufferWriteScope::ctor(rw_buffer_scope, buffer.op_deref_TestingAssemblerBuffer_ptr_0());
+                let _rw_buffer_scope = rt::guard(rw_buffer_scope);
                 FloodWithInc(isolate, buffer.get());
                 let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 FlushInstructionCache_void_ptr(TestingAssemblerBuffer::start(this_2) as *mut rt::c_void, {
@@ -143,12 +140,9 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
             let _cmp = CmpEQImpl_i32_i32(23 + kNumInstr, GeneratedCode_i32_i32::Call(&raw mut f, 23));
             rt::check!(_cmp, V8_Fatal, c"23 + kNumInstr == f.Call(23)");
             {
-                let mut rw_buffer_scope = rt::room!(AssemblerBufferWriteScope);
-                AssemblerBufferWriteScope::ctor(
-                    &raw mut rw_buffer_scope,
-                    buffer.op_deref_TestingAssemblerBuffer_ptr_0(),
-                );
-                let _rw_buffer_scope_2 = rt::guard(&raw mut rw_buffer_scope);
+                rt::local!(rw_buffer_scope, AssemblerBufferWriteScope);
+                AssemblerBufferWriteScope::ctor(rw_buffer_scope, buffer.op_deref_TestingAssemblerBuffer_ptr_0());
+                let _rw_buffer_scope_2 = rt::guard(rw_buffer_scope);
                 FloodWithNop(isolate, buffer.get());
                 let this_4 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 FlushInstructionCache_void_ptr(TestingAssemblerBuffer::start(this_4) as *mut rt::c_void, {
@@ -431,9 +425,9 @@ impl ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
             let mut f = GeneratedCode_i32_i32::FromBuffer(isolate, TestingAssemblerBuffer::start(this_1));
             TestingAssemblerBuffer::MakeWritableAndExecutable(buffer.op_arrow());
             {
-                let mut rw_scope = rt::room!(RwxMemoryWriteScopeForTesting);
-                RwxMemoryWriteScopeForTesting::ctor(&raw mut rw_scope);
-                let _rw_scope = rt::guard(&raw mut rw_scope);
+                rt::local!(rw_scope, RwxMemoryWriteScopeForTesting);
+                RwxMemoryWriteScopeForTesting::ctor(rw_scope);
+                let _rw_scope = rt::guard(rw_scope);
                 FloodWithInc(isolate, buffer.get());
                 let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 FlushInstructionCache_void_ptr(TestingAssemblerBuffer::start(this_2) as *mut rt::c_void, {
@@ -445,9 +439,9 @@ impl ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
             let _cmp = CmpEQImpl_i32_i32(23 + kNumInstr, GeneratedCode_i32_i32::Call(&raw mut f, 23));
             rt::check!(_cmp, V8_Fatal, c"23 + kNumInstr == f.Call(23)");
             {
-                let mut rw_scope = rt::room!(RwxMemoryWriteScopeForTesting);
-                RwxMemoryWriteScopeForTesting::ctor(&raw mut rw_scope);
-                let _rw_scope_2 = rt::guard(&raw mut rw_scope);
+                rt::local!(rw_scope, RwxMemoryWriteScopeForTesting);
+                RwxMemoryWriteScopeForTesting::ctor(rw_scope);
+                let _rw_scope_2 = rt::guard(rw_scope);
                 FloodWithNop(isolate, buffer.get());
                 let this_4 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 FlushInstructionCache_void_ptr(TestingAssemblerBuffer::start(this_4) as *mut rt::c_void, {

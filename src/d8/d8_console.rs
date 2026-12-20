@@ -46,9 +46,9 @@ pub unsafe fn WriteToFile(
     if !prefix.is_null() {
         rt::fprintf(file, c"%s: ".as_ptr(), rt::va!(prefix));
     }
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     let mut i: i32 = 0;
     while i < ConsoleCallArguments::Length(args) {
         {
@@ -65,21 +65,21 @@ pub unsafe fn WriteToFile(
                 &Value::ToString(Local_Value::op_arrow(&raw const arg), Isolate::GetCurrentContext(isolate)),
                 &raw mut str_obj,
             ) {
-                if TryCatch::HasCaught(&raw const try_catch) {
-                    TryCatch::ReThrow(&raw mut try_catch);
+                if TryCatch::HasCaught(try_catch) {
+                    TryCatch::ReThrow(try_catch);
                 }
                 return false;
             }
-            let mut str_ = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut str_, isolate, Local_Value::new_String_(str_obj));
-            let _str = rt::guard(&raw mut str_);
+            rt::local!(str_, String__Utf8Value);
+            String__Utf8Value::ctor(str_, isolate, Local_Value::new_String_(str_obj));
+            let _str = rt::guard(str_);
             let n = fwrite(
-                String__Utf8Value::op_deref(&raw mut str_) as *const rt::c_void,
+                String__Utf8Value::op_deref(str_) as *const rt::c_void,
                 size_of::<i8>(),
-                String__Utf8Value::length(&raw const str_),
+                String__Utf8Value::length(str_),
                 file,
             );
-            if n != String__Utf8Value::length(&raw const str_) {
+            if n != String__Utf8Value::length(str_) {
                 rt::printf(c"Error in fwrite\n".as_ptr(), rt::va!());
                 OS::ExitProcess(1);
             }
@@ -100,14 +100,10 @@ pub unsafe fn GetTimerLabel(ret: *mut optional_string, args: *const ConsoleCallA
         optional_string::__Cr_ctor_i8_array_ref_0_i8_array_ref_389_8ad63(ret, c"default".as_ptr() as *const [i8; 8]);
         return;
     }
-    let mut label = rt::room!(SafeUtf8Value);
-    SafeUtf8Value::ctor(
-        &raw mut label,
-        ConsoleCallArguments::GetIsolate(args),
-        ConsoleCallArguments::op_index(args, 0),
-    );
-    let _label = rt::guard(&raw mut label);
-    if !SafeUtf8Value::to_bool(&raw const label) {
+    rt::local!(label, SafeUtf8Value);
+    SafeUtf8Value::ctor(label, ConsoleCallArguments::GetIsolate(args), ConsoleCallArguments::op_index(args, 0));
+    let _label = rt::guard(label);
+    if !SafeUtf8Value::to_bool(label) {
         *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
         return;
     }
@@ -115,8 +111,8 @@ pub unsafe fn GetTimerLabel(ret: *mut optional_string, args: *const ConsoleCallA
         rt::temp!(t_1, string);
         string::ctor_i8_ptr(
             t_1.p(),
-            SafeUtf8Value::op_deref(&raw mut label),
-            SafeUtf8Value::length(&raw const label),
+            SafeUtf8Value::op_deref(label),
+            SafeUtf8Value::length(label),
             rt::zeroed!(allocator_i8),
         );
         optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, t_1.live());
@@ -232,13 +228,13 @@ impl D8Console {
             return;
         }
         if Shell::HasOnProfileEndListener((*this).isolate_) {
-            rt::large!(out, StringOutputStream);
+            rt::local!(out, StringOutputStream);
             StringOutputStream::ctor(out);
             let _out = rt::guard(out);
             CpuProfile::Serialize(profile, out as *mut OutputStream, CpuProfile::kJSON);
-            let mut profile_str = rt::room!(string);
-            StringOutputStream::str_(&raw mut profile_str, out);
-            let _profile_str = rt::guard(&raw mut profile_str);
+            rt::local!(profile_str, string);
+            StringOutputStream::str_(profile_str, out);
+            let _profile_str = rt::guard(profile_str);
             // Triggering the listener may cause recursion into `ProfileEnd`. To avoid
             // use-after-free of `profile`, we delete it before triggering the
             // listener. To avoid use-after-free of `profiler_`, we also dispose it
@@ -248,12 +244,12 @@ impl D8Console {
             {
                 rt::temp!(t_1, string);
                 Shell::TriggerOnProfileEndListener((*this).isolate_, {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut profile_str);
+                    string::__Cr_ctor_string_ref_c350e(t_1.p(), profile_str);
                     t_1.live()
                 });
             }
         } else {
-            rt::large!(out, FileOutputStream);
+            rt::local!(out, FileOutputStream);
             FileOutputStream::ctor(out, *kCpuProfileOutputFilename.p());
             let _out_2 = rt::guard(out);
             CpuProfile::Serialize(profile, out as *mut OutputStream, CpuProfile::kJSON);
@@ -272,22 +268,22 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        let mut label = rt::room!(optional_string);
-        GetTimerLabel(&raw mut label, args);
-        let _label = rt::guard(&raw mut label);
-        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const label.base.base.base.base.base) {
+        rt::local!(label, optional_string);
+        GetTimerLabel(label, args);
+        let _label = rt::guard(label);
+        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*label).base.base.base.base.base) {
             return;
         }
         if !map_string_TimeTicks::try_emplace_TimeTicks(
             &raw mut (*this).timers_,
-            optional_string::__Cr_value_60a4f(&raw mut label),
+            optional_string::__Cr_value_60a4f(label),
             &mut TimeTicks::Now(),
         )
         .second
         {
             rt::printf(
                 c"console.time: Timer '%s' already exists\n".as_ptr(),
-                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(&raw mut label))),
+                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(label))),
             );
         }
     }
@@ -296,18 +292,17 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        let mut label = rt::room!(optional_string);
-        GetTimerLabel(&raw mut label, args);
-        let _label = rt::guard(&raw mut label);
-        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const label.base.base.base.base.base) {
+        rt::local!(label, optional_string);
+        GetTimerLabel(label, args);
+        let _label = rt::guard(label);
+        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*label).base.base.base.base.base) {
             return;
         }
-        let it =
-            map_string_TimeTicks::find(&raw mut (*this).timers_, optional_string::__Cr_value_60a4f(&raw mut label));
+        let it = map_string_TimeTicks::find(&raw mut (*this).timers_, optional_string::__Cr_value_60a4f(label));
         if op_eq(it, map_string_TimeTicks::end(&raw mut (*this).timers_)) {
             rt::printf(
                 c"console.timeLog: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(&raw mut label))),
+                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(label))),
             );
             return;
         }
@@ -316,7 +311,7 @@ impl D8Console {
         rt::printf(
             c"console.timeLog: %s, %f\n".as_ptr(),
             rt::va!(
-                string::c_str(optional_string::__Cr_value_60a4f(&raw mut label)),
+                string::c_str(optional_string::__Cr_value_60a4f(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );
@@ -326,18 +321,17 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        let mut label = rt::room!(optional_string);
-        GetTimerLabel(&raw mut label, args);
-        let _label = rt::guard(&raw mut label);
-        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const label.base.base.base.base.base) {
+        rt::local!(label, optional_string);
+        GetTimerLabel(label, args);
+        let _label = rt::guard(label);
+        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*label).base.base.base.base.base) {
             return;
         }
-        let it =
-            map_string_TimeTicks::find(&raw mut (*this).timers_, optional_string::__Cr_value_60a4f(&raw mut label));
+        let it = map_string_TimeTicks::find(&raw mut (*this).timers_, optional_string::__Cr_value_60a4f(label));
         if op_eq(it, map_string_TimeTicks::end(&raw mut (*this).timers_)) {
             rt::printf(
                 c"console.timeEnd: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(&raw mut label))),
+                rt::va!(string::c_str(optional_string::__Cr_value_60a4f(label))),
             );
             return;
         }
@@ -346,7 +340,7 @@ impl D8Console {
         rt::printf(
             c"console.timeEnd: %s, %f\n".as_ptr(),
             rt::va!(
-                string::c_str(optional_string::__Cr_value_60a4f(&raw mut label)),
+                string::c_str(optional_string::__Cr_value_60a4f(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );
@@ -357,17 +351,17 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        let mut label = rt::room!(optional_string);
-        GetTimerLabel(&raw mut label, args);
-        let _label = rt::guard(&raw mut label);
-        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const label.base.base.base.base.base) {
+        rt::local!(label, optional_string);
+        GetTimerLabel(label, args);
+        let _label = rt::guard(label);
+        if !__optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*label).base.base.base.base.base) {
             return;
         }
         let delta: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).origin_);
         rt::printf(
             c"console.timeStamp: %s, %f\n".as_ptr(),
             rt::va!(
-                string::c_str(optional_string::__Cr_value_60a4f(&raw mut label)),
+                string::c_str(optional_string::__Cr_value_60a4f(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );

@@ -210,7 +210,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_CFunctionInfoWithDetails, ZoneVector_MapRef, ZoneVector_PropertyAccessInfo,
     ZoneVector_const_CFunctionInfo_ptr, ZoneVector_usize, internal_ZoneVector_Node_ptr_45226,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Optional integer positions treat an omitted or known undefined value as 0.
 pub unsafe fn GetArgumentOrZeroIfUndefined(call: *const JSCallNode, index: i32, jsgraph: *mut JSGraph) -> *mut Node {
@@ -279,7 +279,7 @@ impl JSCallReducerAssembler {
         (*this).base.base.vptr = &raw const JSCallReducerAssembler_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(JSCallReducerAssembler_ctor_Lambda);
-            rt::large_temp!(t_1, __Cr_optional_function_fn_e5b47);
+            rt::temp!(t_1, __Cr_optional_function_fn_e5b47);
             JSGraphAssembler::ctor(
                 this as *mut JSGraphAssembler,
                 JSCallReducer::broker(reducer),
@@ -459,7 +459,7 @@ impl JSCallReducerAssembler_TryCatchBuilder0 {
         let mut handler_exception = TNode_Object::new();
         let mut handler_effect = Effect::new(std::ptr::null_mut::<Node>());
         let mut handler_control = Control::new(std::ptr::null_mut::<Node>());
-        rt::large!(continuation, GraphAssemblerLabel_0);
+        rt::local!(continuation, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(continuation, (*this).gasm_ as *mut GraphAssembler);
         // Try.
         {
@@ -540,14 +540,14 @@ impl JSCallReducerAssembler_ForBuilder0 {
 
     #[inline]
     pub unsafe fn Do(this: *mut Self, body: *const __Cr_function_fn_59810) {
-        rt::large!(loop_exit, GraphAssemblerLabel_0);
+        rt::local!(loop_exit, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(loop_exit, (*this).gasm_ as *mut GraphAssembler);
         {
-            let mut loop_scope = rt::room!(GraphAssembler_LoopScope_9);
-            GraphAssembler_LoopScope_9::ctor(&raw mut loop_scope, (*this).gasm_ as *mut GraphAssembler);
-            let _loop_scope = rt::guard(&raw mut loop_scope);
-            let loop_header = GraphAssembler_LoopScope_9::loop_header_label(&raw mut loop_scope);
-            rt::large!(loop_body, GraphAssemblerLabel_0);
+            rt::local!(loop_scope, GraphAssembler_LoopScope_9);
+            GraphAssembler_LoopScope_9::ctor(loop_scope, (*this).gasm_ as *mut GraphAssembler);
+            let _loop_scope = rt::guard(loop_scope);
+            let loop_header = GraphAssembler_LoopScope_9::loop_header_label(loop_scope);
+            rt::local!(loop_body, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(loop_body, (*this).gasm_ as *mut GraphAssembler);
             GraphAssembler::Goto_TNode_Number(
                 (*this).gasm_ as *mut GraphAssembler,
@@ -586,8 +586,8 @@ impl JSCallReducerAssembler {
         let cond = JSCallReducerAssembler_ForZeroUntil_Lambda_305 { this_: this, excluded_limit };
         let step = JSCallReducerAssembler_ForZeroUntil_Lambda_308 { this_: this };
         *ret = {
-            rt::large_temp!(t_1, __Cr_function_fn_a4b11);
-            rt::large_temp!(t_2, __Cr_function_fn_89955);
+            rt::temp!(t_1, __Cr_function_fn_a4b11);
+            rt::temp!(t_2, __Cr_function_fn_89955);
             __Cr_function_fn_a4b11::__Cr_ctor_Lambda_void_Lambda_647_ab81f(t_1.p(), cond);
             JSCallReducerAssembler_ForBuilder0::new(this as *mut JSGraphAssembler, initial_value, t_1.live(), {
                 __Cr_function_fn_89955::__Cr_ctor_Lambda_void_Lambda_647_7ed03(t_2.p(), step);
@@ -637,7 +637,7 @@ impl JSCallReducerAssembler {
         step: *const __Cr_function_fn_89955,
     ) {
         *ret = {
-            rt::large_temp!(t_1, __Cr_function_fn_a4b11);
+            rt::temp!(t_1, __Cr_function_fn_a4b11);
             __Cr_function_fn_a4b11::__Cr_ctor_Lambda_void_Lambda_647_97535(
                 t_1.p(),
                 JSCallReducerAssembler_Forever_Lambda { this_: this },
@@ -718,10 +718,10 @@ impl JSCallReducerAssembler_ForBuilder1 {
             Self::kPhiRepresentation,
         );
         {
-            let mut loop_scope = rt::room!(GraphAssembler_LoopScope_9_9);
-            GraphAssembler_LoopScope_9_9::ctor(&raw mut loop_scope, (*this).gasm_ as *mut GraphAssembler);
-            let _loop_scope = rt::guard(&raw mut loop_scope);
-            let loop_header = GraphAssembler_LoopScope_9_9::loop_header_label(&raw mut loop_scope);
+            rt::local!(loop_scope, GraphAssembler_LoopScope_9_9);
+            GraphAssembler_LoopScope_9_9::ctor(loop_scope, (*this).gasm_ as *mut GraphAssembler);
+            let _loop_scope = rt::guard(loop_scope);
+            let loop_header = GraphAssembler_LoopScope_9_9::loop_header_label(loop_scope);
             let mut loop_body = rt::room!(GraphAssemblerLabel_1);
             GraphAssembler::MakeDeferredLabel_MachineRepresentation(
                 &raw mut loop_body,
@@ -796,8 +796,8 @@ impl JSCallReducerAssembler {
         let cond = JSCallReducerAssembler_For1ZeroUntil_Lambda_389 { this_: this, excluded_limit };
         let step = JSCallReducerAssembler_For1ZeroUntil_Lambda_392 { this_: this };
         *ret = {
-            rt::large_temp!(t_1, __Cr_function_fn_a4b11);
-            rt::large_temp!(t_2, __Cr_function_fn_89955);
+            rt::temp!(t_1, __Cr_function_fn_a4b11);
+            rt::temp!(t_2, __Cr_function_fn_89955);
             __Cr_function_fn_a4b11::__Cr_ctor_Lambda_void_Lambda_647_801b5(t_1.p(), cond);
             JSCallReducerAssembler_ForBuilder1::new(
                 this as *mut JSGraphAssembler,
@@ -848,8 +848,8 @@ impl JSCallReducerAssembler {
     #[inline]
     pub unsafe fn ThrowIfNotCallable(this: *mut Self, mut maybe_callable: TNode_Object, mut frame_state: FrameState) {
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_d0930);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_d0930);
             JSGraphAssembler::IfNot(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -1082,7 +1082,7 @@ impl IteratingArrayBuiltinReducerAssembler {
         if !IsHoleyElementsKind(kind) {
             return o;
         }
-        rt::large!(if_not_hole, GraphAssemblerLabel_0);
+        rt::local!(if_not_hole, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(if_not_hole, this as *mut GraphAssembler);
         GraphAssembler::BranchWithHint(
             this as *mut GraphAssembler,
@@ -1394,7 +1394,7 @@ impl PromiseBuiltinReducerAssembler {
         let mut no_feedback: *mut Node =
             JSGraphAssembler::UndefinedConstant(this as *mut JSGraphAssembler).to_Node_ptr();
         {
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_572ce(
                 t_1.p(),
                 PromiseBuiltinReducerAssembler_CallPromiseExecutor_Lambda {
@@ -1472,7 +1472,7 @@ impl PromiseBuiltinReducerAssembler {
         let mut no_feedback: *mut Node =
             JSGraphAssembler::UndefinedConstant(this as *mut JSGraphAssembler).to_Node_ptr();
         {
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_c7128(
                 t_1.p(),
                 PromiseBuiltinReducerAssembler_CallPromiseReject_Lambda {
@@ -1622,7 +1622,7 @@ impl FastApiCallReducerAssembler {
         rt::check!(_cmp, V8_Fatal, c"c_argument_count >= kReceiver");
         let slow_arg_count: i32 = (Self::kSlowBuiltinParams + Self::kReceiver).wrapping_add((*this).arity_);
         let value_input_count = FastApiCallNode::ArityForArgc(c_argument_count, slow_arg_count);
-        rt::large!(inputs, SmallVector_Node_ptr_16);
+        rt::local!(inputs, SmallVector_Node_ptr_16);
         SmallVector_Node_ptr_16::ctor_usize(
             inputs,
             value_input_count.wrapping_add(Self::kEffectAndControl) as usize,
@@ -1676,13 +1676,13 @@ impl FastApiCallReducerAssembler {
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
-        let mut overloads = rt::room!(ZoneVector_CFunctionInfoWithDetails);
+        rt::local!(overloads, ZoneVector_CFunctionInfoWithDetails);
         FunctionTemplateInfoRef::c_functions_with_signatures(
-            &raw mut overloads,
+            overloads,
             &raw const (*this).function_template_info_,
             JSGraphAssembler::broker(this as *const JSGraphAssembler),
         );
-        let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(&raw const overloads);
+        let overloads_count = ZoneVector_CFunctionInfoWithDetails::size(overloads);
         let mut c_functions = ZoneVector_usize::new_usize_Zone_ptr(
             overloads_count,
             TFGraph::zone(GraphAssembler::graph(this as *const GraphAssembler)),
@@ -1693,9 +1693,9 @@ impl FastApiCallReducerAssembler {
         );
         for i in 0..overloads_count {
             *ZoneVector_usize::op_index(&raw mut c_functions, i) =
-                (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i)).address;
+                (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i)).address;
             *ZoneVector_const_CFunctionInfo_ptr::op_index(&raw mut c_signatures, i) =
-                (*ZoneVector_CFunctionInfoWithDetails::op_index_const(&raw const overloads, i)).signature;
+                (*ZoneVector_CFunctionInfoWithDetails::op_index_const(overloads, i)).signature;
         }
         let mut api_function = ApiFunction::new(FunctionTemplateInfoRef::callback(
             &raw const (*this).function_template_info_,
@@ -2015,7 +2015,7 @@ impl JSCallReducerAssembler {
         let mut n = JSCallNode::new(Self::node_ptr(this));
         let p: *const CallParameters = JSCallNode::Parameters(&raw const n);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_56549(
                 t_1.p(),
                 JSCallReducerAssembler_JSCall2_Lambda {
@@ -2090,7 +2090,7 @@ impl JSCallReducerAssembler {
         let mut n = JSCallNode::new(Self::node_ptr(this));
         let p: *const CallParameters = JSCallNode::Parameters(&raw const n);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_2a3a4(
                 t_1.p(),
                 JSCallReducerAssembler_JSCall3_Lambda {
@@ -2169,7 +2169,7 @@ impl JSCallReducerAssembler {
         let mut n = JSCallNode::new(Self::node_ptr(this));
         let p: *const CallParameters = JSCallNode::Parameters(&raw const n);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_2dfa5(
                 t_1.p(),
                 JSCallReducerAssembler_JSCall4_Lambda {
@@ -2239,7 +2239,7 @@ impl JSCallReducerAssembler_JSCall4_Lambda {
 
 impl JSCallReducerAssembler {
     pub unsafe fn CopyNode(this: *mut Self) -> TNode_Object {
-        rt::large_temp!(t_1, __Cr_function_fn_64ad2);
+        rt::temp!(t_1, __Cr_function_fn_64ad2);
         __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_1db17(
             t_1.p(),
             JSCallReducerAssembler_CopyNode_Lambda { this_: this },
@@ -2416,9 +2416,9 @@ impl JSCallReducerAssembler {
         let start_smi = TNode_Number::new_Smi(Self::CheckSmi(this, start));
         let mut length = JSGraphAssembler::StringLength(this as *mut JSGraphAssembler, receiver_string);
         let end_smi: TNode_Number = {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_67017);
-            rt::large_temp!(t_3, __Cr_function_fn_67017);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_67017);
+            rt::temp!(t_3, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -2603,8 +2603,8 @@ impl JSCallReducerAssembler {
             JSGraphAssembler::FalseConstant(this as *mut JSGraphAssembler),
         );
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_2, __Cr_function_fn_59810);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_2, __Cr_function_fn_59810);
             Self::ForZeroUntil(t_1.p(), this, search_string_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_90c15(
@@ -2694,9 +2694,9 @@ impl JSCallReducerAssembler {
         let mut length = JSGraphAssembler::StringLength(this as *mut JSGraphAssembler, receiver_string);
         let search_string_length = StringRef::length(&raw const search_element_string) as i32;
         let clamped_end: TNode_Number = {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_67017);
-            rt::large_temp!(t_3, __Cr_function_fn_67017);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_67017);
+            rt::temp!(t_3, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -2839,9 +2839,9 @@ impl JSCallReducerAssembler {
         let mut search_element_string = Self::CheckString(this, search_string);
         let search_string_length = JSGraphAssembler::StringLength(this as *mut JSGraphAssembler, search_element_string);
         let clamped_end: TNode_Number = {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_67017);
-            rt::large_temp!(t_3, __Cr_function_fn_67017);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_67017);
+            rt::temp!(t_3, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -2890,8 +2890,8 @@ impl JSCallReducerAssembler {
             JSGraphAssembler::FalseConstant(this as *mut JSGraphAssembler),
         );
         {
-            rt::large_temp!(t_4, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_5, __Cr_function_fn_59810);
+            rt::temp!(t_4, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_5, __Cr_function_fn_59810);
             Self::ForZeroUntil(t_4.p(), this, search_string_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_4.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_a3f77(
@@ -3067,9 +3067,9 @@ impl JSCallReducerAssembler {
         if speculation_mode == speculation_mode::kDisallowBoundsCheckSpeculation {
             let mut index_smi = TNode_Number::new_Smi(Self::CheckSmi(this, index));
             return {
-                rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
-                rt::large_temp!(t_2, __Cr_function_fn_b6da7);
-                rt::large_temp!(t_3, __Cr_function_fn_b6da7);
+                rt::temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
+                rt::temp!(t_2, __Cr_function_fn_b6da7);
+                rt::temp!(t_3, __Cr_function_fn_b6da7);
                 JSGraphAssembler::SelectIf_String_(
                     t_1.p(),
                     this as *mut JSGraphAssembler,
@@ -3143,9 +3143,9 @@ pub struct JSCallReducerAssembler_ReduceStringPrototypeCharAt_Lambda_1253 {
 impl JSCallReducerAssembler_ReduceStringPrototypeCharAt_Lambda_1253 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_String_ {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
-        rt::large_temp!(t_2, __Cr_function_fn_b6da7);
-        rt::large_temp!(t_3, __Cr_function_fn_b6da7);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
+        rt::temp!(t_2, __Cr_function_fn_b6da7);
+        rt::temp!(t_3, __Cr_function_fn_b6da7);
         JSGraphAssembler::SelectIf_String_(
             t_1.p(),
             (*this).this_ as *mut JSGraphAssembler,
@@ -3230,9 +3230,9 @@ impl JSCallReducerAssembler {
         if speculation_mode == speculation_mode::kDisallowBoundsCheckSpeculation {
             let mut index_smi = TNode_Number::new_Smi(Self::CheckSmi(this, index));
             return {
-                rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-                rt::large_temp!(t_2, __Cr_function_fn_67017);
-                rt::large_temp!(t_3, __Cr_function_fn_67017);
+                rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+                rt::temp!(t_2, __Cr_function_fn_67017);
+                rt::temp!(t_3, __Cr_function_fn_67017);
                 JSGraphAssembler::SelectIf_Number(
                     t_1.p(),
                     this as *mut JSGraphAssembler,
@@ -3303,9 +3303,9 @@ pub struct JSCallReducerAssembler_ReduceStringPrototypeCharCodeAt_Lambda_1287 {
 impl JSCallReducerAssembler_ReduceStringPrototypeCharCodeAt_Lambda_1287 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_Number {
-        rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-        rt::large_temp!(t_2, __Cr_function_fn_67017);
-        rt::large_temp!(t_3, __Cr_function_fn_67017);
+        rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+        rt::temp!(t_2, __Cr_function_fn_67017);
+        rt::temp!(t_3, __Cr_function_fn_67017);
         JSGraphAssembler::SelectIf_Number(
             t_1.p(),
             (*this).this_ as *mut JSGraphAssembler,
@@ -3394,9 +3394,9 @@ impl JSCallReducerAssembler {
             let mut m = NumberMatcher::new(start.to_Node_ptr());
             if NumberMatcher::Is(&raw const m, &-1.0) {
                 return {
-                    rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
-                    rt::large_temp!(t_2, __Cr_function_fn_b6da7);
-                    rt::large_temp!(t_3, __Cr_function_fn_b6da7);
+                    rt::temp!(t_1, JSGraphAssembler_IfBuilder1_String__Boolean);
+                    rt::temp!(t_2, __Cr_function_fn_b6da7);
+                    rt::temp!(t_3, __Cr_function_fn_b6da7);
                     JSGraphAssembler::SelectIf_String_(
                         t_1.p(),
                         this as *mut JSGraphAssembler,
@@ -3436,9 +3436,9 @@ impl JSCallReducerAssembler {
         }
         let mut start_smi = TNode_Number::new_Smi(Self::CheckSmi(this, start));
         let mut end_smi: TNode_Number = {
-            rt::large_temp!(t_4, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_5, __Cr_function_fn_67017);
-            rt::large_temp!(t_6, __Cr_function_fn_67017);
+            rt::temp!(t_4, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_5, __Cr_function_fn_67017);
+            rt::temp!(t_6, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_4.p(),
                 this as *mut JSGraphAssembler,
@@ -3468,9 +3468,9 @@ impl JSCallReducerAssembler {
         };
         let mut zero = JSGraphAssembler::ZeroConstant(this as *mut JSGraphAssembler);
         let from_untyped: TNode_Number = {
-            rt::large_temp!(t_7, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_8, __Cr_function_fn_67017);
-            rt::large_temp!(t_9, __Cr_function_fn_67017);
+            rt::temp!(t_7, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_8, __Cr_function_fn_67017);
+            rt::temp!(t_9, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_7.p(),
                 this as *mut JSGraphAssembler,
@@ -3508,9 +3508,9 @@ impl JSCallReducerAssembler {
         // that out yet.
         let mut from = Self::TypeGuardUnsignedSmall(this, TNode_Object::new_Number(from_untyped));
         let to_untyped: TNode_Number = {
-            rt::large_temp!(t_10, JSGraphAssembler_IfBuilder1_Number_Boolean);
-            rt::large_temp!(t_11, __Cr_function_fn_67017);
-            rt::large_temp!(t_12, __Cr_function_fn_67017);
+            rt::temp!(t_10, JSGraphAssembler_IfBuilder1_Number_Boolean);
+            rt::temp!(t_11, __Cr_function_fn_67017);
+            rt::temp!(t_12, __Cr_function_fn_67017);
             JSGraphAssembler::SelectIf_Number(
                 t_10.p(),
                 this as *mut JSGraphAssembler,
@@ -3548,9 +3548,9 @@ impl JSCallReducerAssembler {
         // out yet.
         let mut to = Self::TypeGuardUnsignedSmall(this, TNode_Object::new_Number(to_untyped));
         {
-            rt::large_temp!(t_13, JSGraphAssembler_IfBuilder1_String__Boolean);
-            rt::large_temp!(t_14, __Cr_function_fn_b6da7);
-            rt::large_temp!(t_15, __Cr_function_fn_b6da7);
+            rt::temp!(t_13, JSGraphAssembler_IfBuilder1_String__Boolean);
+            rt::temp!(t_14, __Cr_function_fn_b6da7);
+            rt::temp!(t_15, __Cr_function_fn_b6da7);
             JSGraphAssembler::SelectIf_String_(
                 t_13.p(),
                 this as *mut JSGraphAssembler,
@@ -3762,7 +3762,7 @@ impl JSCallReducerAssembler {
     pub unsafe fn ReduceJSCallMathMinMaxWithArrayLike(this: *mut Self, builtin: Builtin) -> TNode_Object {
         let n = JSCallWithArrayLikeNode::new(Self::node_ptr(this));
         let arguments_list = JSCallOrConstructNode::Argument(&raw const n.base, 0);
-        rt::large!(call_builtin, GraphAssemblerLabel_0);
+        rt::local!(call_builtin, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(call_builtin, this as *mut GraphAssembler);
         let mut done = rt::room!(GraphAssemblerLabel_1);
         GraphAssembler::MakeLabel_MachineRepresentation(
@@ -3857,9 +3857,9 @@ impl IteratingArrayBuiltinReducerAssembler {
             machine_representation::kTagged,
         );
         for map in rt::values(ZoneVector_MapRef::begin(maps), ZoneVector_MapRef::end(maps)) {
-            rt::large!(correct_map_label, GraphAssemblerLabel_0);
+            rt::local!(correct_map_label, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(correct_map_label, this as *mut GraphAssembler);
-            rt::large!(wrong_map_label, GraphAssemblerLabel_0);
+            rt::local!(wrong_map_label, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(wrong_map_label, this as *mut GraphAssembler);
             let is_map_equal = JSGraphAssembler::ReferenceEqual(
                 this as *mut JSGraphAssembler,
@@ -3882,9 +3882,9 @@ impl IteratingArrayBuiltinReducerAssembler {
                 JSGraphAssembler::ZeroConstant(this as *mut JSGraphAssembler),
             );
             let mut real_index_num: TNode_Number = {
-                rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-                rt::large_temp!(t_2, __Cr_function_fn_67017);
-                rt::large_temp!(t_3, __Cr_function_fn_67017);
+                rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+                rt::temp!(t_2, __Cr_function_fn_67017);
+                rt::temp!(t_3, __Cr_function_fn_67017);
                 JSGraphAssembler::SelectIf_Number(t_1.p(), this as *mut JSGraphAssembler, cond);
                 JSGraphAssembler_IfBuilder1_Number_Boolean::Value(
                     JSGraphAssembler_IfBuilder1_Number_Boolean::ExpectTrue(
@@ -3980,7 +3980,7 @@ impl IteratingArrayBuiltinReducerAssembler {
             let mut fallback_builtin =
                 Node::InputAt(JSCallReducerAssembler::node_ptr(this as *const JSCallReducerAssembler), 0);
             let res: TNode_Object = {
-                rt::large_temp!(t_4, __Cr_function_fn_64ad2);
+                rt::temp!(t_4, __Cr_function_fn_64ad2);
                 __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_47bba(
                     t_4.p(),
                     IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeAt_Lambda_1497 {
@@ -4069,14 +4069,14 @@ impl IteratingArrayBuiltinReducerAssembler {
     pub unsafe fn ReduceArrayPrototypePush(this: *mut Self, inference: *mut MapInference) -> TNode_Number {
         let num_push_arguments = JSCallReducerAssembler::ArgumentCount(this as *const JSCallReducerAssembler);
         let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
-        let mut argument_reps = rt::room!(SmallVector_MachineRepresentation_4);
-        SmallVector_MachineRepresentation_4::ctor(&raw mut argument_reps);
-        let _argument_reps = rt::guard(&raw mut argument_reps);
-        rt::large!(argument_nodes, SmallVector_Node_ptr_4);
+        rt::local!(argument_reps, SmallVector_MachineRepresentation_4);
+        SmallVector_MachineRepresentation_4::ctor(argument_reps);
+        let _argument_reps = rt::guard(argument_reps);
+        rt::local!(argument_nodes, SmallVector_Node_ptr_4);
         SmallVector_Node_ptr_4::ctor(argument_nodes);
         let _argument_nodes = rt::guard(argument_nodes);
         for i in 0..num_push_arguments {
-            SmallVector_MachineRepresentation_4::push_back(&raw mut argument_reps, machine_representation::kTagged);
+            SmallVector_MachineRepresentation_4::push_back(argument_reps, machine_representation::kTagged);
             SmallVector_Node_ptr_4::push_back(
                 argument_nodes,
                 JSCallReducerAssembler::Argument(this as *const JSCallReducerAssembler, i).to_Node_ptr(),
@@ -4085,32 +4085,32 @@ impl IteratingArrayBuiltinReducerAssembler {
         let mut receiver = JSCallReducerAssembler::ReceiverInputAs_JSArray(this as *const JSCallReducerAssembler);
         let receiver_map =
             JSGraphAssembler::LoadMap(this as *mut JSGraphAssembler, TNode_HeapObject::new_JSArray(receiver));
-        rt::large!(double_label, GraphAssemblerDynamicLabel);
+        rt::local!(double_label, GraphAssemblerDynamicLabel);
         {
             rt::temp!(t_1, SmallVector_MachineRepresentation_4);
             SmallVector_MachineRepresentation_4::base_ctor_SmallVector_MachineRepresentation_4_ref_b0e53(
                 t_1.p(),
-                &raw const argument_reps,
+                argument_reps,
             );
             GraphAssembler::MakeLabel_e1a6(double_label, this as *mut GraphAssembler, t_1.live());
         }
         let _double_label = rt::guard(double_label);
-        rt::large!(smi_label, GraphAssemblerDynamicLabel);
+        rt::local!(smi_label, GraphAssemblerDynamicLabel);
         {
             rt::temp!(t_2, SmallVector_MachineRepresentation_4);
             SmallVector_MachineRepresentation_4::base_ctor_SmallVector_MachineRepresentation_4_ref_b0e53(
                 t_2.p(),
-                &raw const argument_reps,
+                argument_reps,
             );
             GraphAssembler::MakeLabel_e1a6(smi_label, this as *mut GraphAssembler, t_2.live());
         }
         let _smi_label = rt::guard(smi_label);
-        rt::large!(object_label, GraphAssemblerDynamicLabel);
+        rt::local!(object_label, GraphAssemblerDynamicLabel);
         {
             rt::temp!(t_3, SmallVector_MachineRepresentation_4);
             SmallVector_MachineRepresentation_4::base_ctor_SmallVector_MachineRepresentation_4_ref_b0e53(
                 t_3.p(),
-                &raw const argument_reps,
+                argument_reps,
             );
             GraphAssembler::MakeLabel_e1a6(object_label, this as *mut GraphAssembler, t_3.live());
         }
@@ -4127,7 +4127,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                 );
                 if IsDoubleElementsKind(kind) {
                     {
-                        rt::large_temp!(t_4, SmallVector_Node_ptr_4);
+                        rt::temp!(t_4, SmallVector_Node_ptr_4);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
@@ -4140,7 +4140,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                     }
                 } else if IsSmiElementsKind(kind) {
                     {
-                        rt::large_temp!(t_5, SmallVector_Node_ptr_4);
+                        rt::temp!(t_5, SmallVector_Node_ptr_4);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
@@ -4153,7 +4153,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                     }
                 } else {
                     {
-                        rt::large_temp!(t_6, SmallVector_Node_ptr_4);
+                        rt::temp!(t_6, SmallVector_Node_ptr_4);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
@@ -4167,19 +4167,19 @@ impl IteratingArrayBuiltinReducerAssembler {
                 }
             } else if IsDoubleElementsKind(kind) {
                 {
-                    rt::large_temp!(t_7, SmallVector_Node_ptr_4);
+                    rt::temp!(t_7, SmallVector_Node_ptr_4);
                     SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_7.p(), argument_nodes);
                     GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, double_label, t_7.live());
                 }
             } else if IsSmiElementsKind(kind) {
                 {
-                    rt::large_temp!(t_8, SmallVector_Node_ptr_4);
+                    rt::temp!(t_8, SmallVector_Node_ptr_4);
                     SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_8.p(), argument_nodes);
                     GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, smi_label, t_8.live());
                 }
             } else {
                 {
-                    rt::large_temp!(t_9, SmallVector_Node_ptr_4);
+                    rt::temp!(t_9, SmallVector_Node_ptr_4);
                     SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_9.p(), argument_nodes);
                     GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, object_label, t_9.live());
                 }
@@ -4200,7 +4200,7 @@ impl IteratingArrayBuiltinReducerAssembler {
         };
         if GraphAssemblerDynamicLabel::IsUsed(double_label) {
             GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, double_label);
-            rt::large!(push_arguments, SmallVector_Node_ptr_1);
+            rt::local!(push_arguments, SmallVector_Node_ptr_1);
             SmallVector_Node_ptr_1::ctor(
                 push_arguments,
                 num_push_arguments as usize,
@@ -4236,7 +4236,7 @@ impl IteratingArrayBuiltinReducerAssembler {
         }
         if GraphAssemblerDynamicLabel::IsUsed(smi_label) {
             GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, smi_label);
-            rt::large!(push_arguments, SmallVector_Node_ptr_4);
+            rt::local!(push_arguments, SmallVector_Node_ptr_4);
             SmallVector_Node_ptr_4::ctor_usize(
                 push_arguments,
                 num_push_arguments as usize,
@@ -4252,14 +4252,14 @@ impl IteratingArrayBuiltinReducerAssembler {
                 *SmallVector_Node_ptr_4::op_index(push_arguments, i as usize) = value;
             }
             {
-                rt::large_temp!(t_10, SmallVector_Node_ptr_4);
+                rt::temp!(t_10, SmallVector_Node_ptr_4);
                 SmallVector_Node_ptr_4::ctor_SmallVector_Node_ptr_4_ref(t_10.p(), push_arguments);
                 GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, object_label, t_10.live());
             }
         }
         if GraphAssemblerDynamicLabel::IsUsed(object_label) {
             GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, object_label);
-            rt::large!(push_arguments, SmallVector_Node_ptr_1);
+            rt::local!(push_arguments, SmallVector_Node_ptr_1);
             SmallVector_Node_ptr_1::ctor(
                 push_arguments,
                 num_push_arguments as usize,
@@ -4508,8 +4508,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             ),
         );
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_2, __Cr_function_fn_59810);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_2, __Cr_function_fn_59810);
             JSCallReducerAssembler::ForZeroUntil(t_1.p(), this as *mut JSCallReducerAssembler, original_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_f2293(
@@ -4565,7 +4565,7 @@ impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeForEach_Lambda {
             &mut tie_TNode_Number_TNode_Object(&raw mut k, &raw mut element),
             &raw mut t_2,
         );
-        rt::large!(continue_label, GraphAssemblerLabel_0);
+        rt::local!(continue_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(continue_label, (*this).this_ as *mut GraphAssembler);
         element =
             IteratingArrayBuiltinReducerAssembler::MaybeSkipHole((*this).this_, element, *(*this).kind, continue_label);
@@ -4623,9 +4623,9 @@ impl IteratingArrayBuiltinReducerAssembler {
         let mut comparefn = JSCallReducerAssembler::ArgumentOrUndefined(this as *mut JSCallReducerAssembler, 0);
         let mut original_length = TNode_Number::new_Smi(Self::LoadJSArrayLength(this, receiver, kind));
         // Branch: fast path vs slow path.
-        rt::large!(slow_label, GraphAssemblerLabel_0);
+        rt::local!(slow_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeDeferredLabel(slow_label, this as *mut GraphAssembler);
-        rt::large!(done_label, GraphAssemblerLabel_0);
+        rt::local!(done_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(done_label, this as *mut GraphAssembler);
         // length > kMaxInlineSortSize -> slow path.
         GraphAssembler::GotoIf(
@@ -4721,8 +4721,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             // PACKED_SMI_ELEMENTS cannot hold Undefined, so the check is omitted.
             let check_undefined: bool = !IsSmiElementsKind(kind);
             {
-                rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-                rt::large_temp!(t_2, __Cr_function_fn_59810);
+                rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+                rt::temp!(t_2, __Cr_function_fn_59810);
                 JSCallReducerAssembler::ForZeroUntil(t_1.p(), this as *mut JSCallReducerAssembler, original_length);
                 JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                     __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_81294(
@@ -4739,14 +4739,14 @@ impl IteratingArrayBuiltinReducerAssembler {
                 });
             }
             // Outer loop: for (i = 1; i < length; i++).
-            rt::large!(outer_exit, GraphAssemblerLabel_0);
+            rt::local!(outer_exit, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(outer_exit, this as *mut GraphAssembler);
             {
-                let mut outer_scope = rt::room!(GraphAssembler_LoopScope_9);
-                GraphAssembler_LoopScope_9::ctor(&raw mut outer_scope, this as *mut GraphAssembler);
-                let _outer_scope = rt::guard(&raw mut outer_scope);
-                let outer_header = GraphAssembler_LoopScope_9::loop_header_label(&raw mut outer_scope);
-                rt::large!(outer_body, GraphAssemblerLabel_0);
+                rt::local!(outer_scope, GraphAssembler_LoopScope_9);
+                GraphAssembler_LoopScope_9::ctor(outer_scope, this as *mut GraphAssembler);
+                let _outer_scope = rt::guard(outer_scope);
+                let outer_header = GraphAssembler_LoopScope_9::loop_header_label(outer_scope);
+                rt::local!(outer_body, GraphAssemblerLabel_0);
                 GraphAssembler::MakeLabel(outer_body, this as *mut GraphAssembler);
                 GraphAssembler::Goto_TNode_Number(
                     this as *mut GraphAssembler,
@@ -4781,13 +4781,13 @@ impl IteratingArrayBuiltinReducerAssembler {
                     i,
                 );
                 // Inner loop: j = i-1 downto 0.
-                rt::large!(inner_exit, GraphAssemblerLabel_0);
+                rt::local!(inner_exit, GraphAssemblerLabel_0);
                 GraphAssembler::MakeDeferredLabel(inner_exit, this as *mut GraphAssembler);
                 {
-                    let mut inner_scope = rt::room!(GraphAssembler_LoopScope_9);
-                    GraphAssembler_LoopScope_9::ctor(&raw mut inner_scope, this as *mut GraphAssembler);
-                    let _inner_scope = rt::guard(&raw mut inner_scope);
-                    let inner_header = GraphAssembler_LoopScope_9::loop_header_label(&raw mut inner_scope);
+                    rt::local!(inner_scope, GraphAssembler_LoopScope_9);
+                    GraphAssembler_LoopScope_9::ctor(inner_scope, this as *mut GraphAssembler);
+                    let _inner_scope = rt::guard(inner_scope);
+                    let inner_header = GraphAssembler_LoopScope_9::loop_header_label(inner_scope);
                     let j_init = JSGraphAssembler::NumberAdd(
                         this as *mut JSGraphAssembler,
                         i,
@@ -4964,8 +4964,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             }
             // Copy-back: elements[k] = temp_array[k] for k in [0, length).
             {
-                rt::large_temp!(t_3, JSCallReducerAssembler_ForBuilder0);
-                rt::large_temp!(t_4, __Cr_function_fn_59810);
+                rt::temp!(t_3, JSCallReducerAssembler_ForBuilder0);
+                rt::temp!(t_4, __Cr_function_fn_59810);
                 JSCallReducerAssembler::ForZeroUntil(t_3.p(), this as *mut JSCallReducerAssembler, original_length);
                 JSCallReducerAssembler_ForBuilder0::Do(t_3.live(), {
                     __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_52478(
@@ -5001,7 +5001,7 @@ impl IteratingArrayBuiltinReducerAssembler {
         let mut sort_builtin =
             Node::InputAt(JSCallReducerAssembler::node_ptr(this as *const JSCallReducerAssembler), 0);
         {
-            rt::large_temp!(t_5, __Cr_function_fn_64ad2);
+            rt::temp!(t_5, __Cr_function_fn_64ad2);
             __Cr_function_fn_64ad2::__Cr_ctor_Lambda_void_Lambda_647_4066b(
                 t_5.p(),
                 IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeSort_Lambda_2011 {
@@ -5384,8 +5384,8 @@ impl IteratingArrayBuiltinReducerAssembler {
                 machine_representation::kTagged,
             );
             {
-                rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-                rt::large_temp!(t_2, __Cr_function_fn_59810);
+                rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+                rt::temp!(t_2, __Cr_function_fn_59810);
                 JSCallReducerAssembler::Forever(t_1.p(), this as *mut JSCallReducerAssembler, k, &raw const step);
                 JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                     __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_0a8e9(
@@ -5415,8 +5415,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             accumulator = GraphAssemblerLabel_2::PhiAt_Object(&raw mut found_initial_element, 1);
         }
         let result: TNode_Object = {
-            rt::large_temp!(t_3, JSCallReducerAssembler_ForBuilder1);
-            rt::large_temp!(t_4, __Cr_function_fn_667a0);
+            rt::temp!(t_3, JSCallReducerAssembler_ForBuilder1);
+            rt::temp!(t_4, __Cr_function_fn_667a0);
             JSCallReducerAssembler::For1(
                 t_3.p(),
                 this as *mut JSCallReducerAssembler,
@@ -5541,7 +5541,7 @@ impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_214
             &mut tie_TNode_Number_TNode_Object(&raw mut k, &raw mut element),
             &raw mut t_2,
         );
-        rt::large!(continue_label, GraphAssemblerLabel_0);
+        rt::local!(continue_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(continue_label, (*this).this_ as *mut GraphAssembler);
         GraphAssembler::GotoIf(
             (*this).this_ as *mut GraphAssembler,
@@ -5772,8 +5772,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             ),
         );
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_2, __Cr_function_fn_59810);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_2, __Cr_function_fn_59810);
             JSCallReducerAssembler::ForZeroUntil(t_1.p(), this as *mut JSCallReducerAssembler, original_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_fe9a3(
@@ -5832,7 +5832,7 @@ impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeMap_Lambda {
             &mut tie_TNode_Number_TNode_Object(&raw mut k, &raw mut element),
             &raw mut t_2,
         );
-        rt::large!(continue_label, GraphAssemblerLabel_0);
+        rt::local!(continue_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(continue_label, (*this).this_ as *mut GraphAssembler);
         element =
             IteratingArrayBuiltinReducerAssembler::MaybeSkipHole((*this).this_, element, *(*this).kind, continue_label);
@@ -6033,8 +6033,8 @@ impl IteratingArrayBuiltinReducerAssembler {
         );
         let initial_a_length = zero;
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder1);
-            rt::large_temp!(t_2, __Cr_function_fn_667a0);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder1);
+            rt::temp!(t_2, __Cr_function_fn_667a0);
             JSCallReducerAssembler::For1ZeroUntil(
                 t_1.p(),
                 this as *mut JSCallReducerAssembler,
@@ -6321,8 +6321,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             machine_representation::kTagged,
         );
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_2, __Cr_function_fn_59810);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_2, __Cr_function_fn_59810);
             JSCallReducerAssembler::ForZeroUntil(t_1.p(), this as *mut JSCallReducerAssembler, original_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_eed5f(
@@ -6539,8 +6539,8 @@ impl IteratingArrayBuiltinReducerAssembler {
             machine_representation::kTagged,
         );
         {
-            rt::large_temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-            rt::large_temp!(t_2, __Cr_function_fn_59810);
+            rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+            rt::temp!(t_2, __Cr_function_fn_59810);
             JSCallReducerAssembler::ForZeroUntil(t_1.p(), this as *mut JSCallReducerAssembler, original_length);
             JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
                 __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_cfaec(
@@ -6609,7 +6609,7 @@ impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeEverySome_Lambda 
             &mut tie_TNode_Number_TNode_Object(&raw mut k, &raw mut element),
             &raw mut t_2,
         );
-        rt::large!(continue_label, GraphAssemblerLabel_0);
+        rt::local!(continue_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(continue_label, (*this).this_ as *mut GraphAssembler);
         element =
             IteratingArrayBuiltinReducerAssembler::MaybeSkipHole((*this).this_, element, *(*this).kind, continue_label);
@@ -6688,9 +6688,9 @@ impl IteratingArrayBuiltinReducerAssembler {
                 JSGraphAssembler::ZeroConstant(this as *mut JSGraphAssembler),
             );
             {
-                rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
-                rt::large_temp!(t_2, __Cr_function_fn_67017);
-                rt::large_temp!(t_3, __Cr_function_fn_67017);
+                rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Number_Boolean);
+                rt::temp!(t_2, __Cr_function_fn_67017);
+                rt::temp!(t_3, __Cr_function_fn_67017);
                 JSGraphAssembler::SelectIf_Number(t_1.p(), this as *mut JSGraphAssembler, cond);
                 from_index = TNode_Object::new_Number(JSGraphAssembler_IfBuilder1_Number_Boolean::Value(
                     JSGraphAssembler_IfBuilder1_Number_Boolean::ExpectFalse(
@@ -6926,8 +6926,8 @@ impl PromiseBuiltinReducerAssembler {
             GraphAssembler::graph(this as *const GraphAssembler),
         );
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_d0930);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder0_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_d0930);
             JSGraphAssembler::IfNot(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -6988,9 +6988,9 @@ impl PromiseBuiltinReducerAssembler {
         // 9. Call executor with both resolving functions.
         // 10a. Call reject if the call to executor threw.
         {
-            rt::large_temp!(t_4, __Cr_function_fn_d0930);
-            rt::large_temp!(t_3, JSCallReducerAssembler_TryCatchBuilder0);
-            rt::large_temp!(t_5, __Cr_function_fn_b4b16);
+            rt::temp!(t_4, __Cr_function_fn_d0930);
+            rt::temp!(t_3, JSCallReducerAssembler_TryCatchBuilder0);
+            rt::temp!(t_5, __Cr_function_fn_b4b16);
             JSCallReducerAssembler::Try(t_3.p(), this as *mut JSCallReducerAssembler, {
                 __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_9ba63(
                     t_4.p(),
@@ -7181,7 +7181,7 @@ impl JSCallReducer {
             );
             return AdvancedReducer::Replace(value);
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceMathUnary(a, op).to_Node_ptr();
@@ -7205,7 +7205,7 @@ impl JSCallReducer {
             );
             return AdvancedReducer::Replace(value);
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceMathBinary(a, op).to_Node_ptr();
@@ -7430,11 +7430,11 @@ impl JSCallReducer {
         // TODO(turbofan): This is not the best solution; ideally we would be able
         // to teach the GraphReducer about arbitrary dependencies between different
         // nodes, even if they don't show up in the use list of the other node.
-        let mut waitlist = rt::room!(set_Node_ptr);
-        set_Node_ptr::ctor_set_Node_ptr_ref(&raw mut waitlist, &raw mut (*this).waitlist_);
-        let _waitlist = rt::guard(&raw mut waitlist);
-        let mut begin_1 = set_Node_ptr::begin(&raw const waitlist);
-        let end_1 = set_Node_ptr::end(&raw const waitlist);
+        rt::local!(waitlist, set_Node_ptr);
+        set_Node_ptr::ctor_set_Node_ptr_ref(waitlist, &raw mut (*this).waitlist_);
+        let _waitlist = rt::guard(waitlist);
+        let mut begin_1 = set_Node_ptr::begin(waitlist);
+        let end_1 = set_Node_ptr::end(waitlist);
         while op_ne___tree_const_iterator_Node_ptr_cf3d_ref(begin_1, end_1) {
             let node = *__tree_const_iterator_Node_ptr_cf3d::op_deref(&raw const begin_1);
             if !Node::IsDead(node) {
@@ -7829,13 +7829,13 @@ impl JSCallReducer {
         // a JSFunction with the same [[Prototype]], and all maps we've
         // seen for the {receiver} so far indicate that {receiver} is
         // definitely a constructor or not a constructor.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let first_receiver_map: MapRef = (*receiver_maps).op_index(0);
         let is_constructor = MapRef::is_constructor(&raw const first_receiver_map);
         let prototype = MapRef::prototype(&raw const first_receiver_map, Self::broker(this));
@@ -7851,12 +7851,12 @@ impl JSCallReducer {
                     &raw const receiver_map,
                 ))
             {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             // Disallow binding of slow-mode functions. We need to figure out
             // whether the length and name property are in the original state.
             if MapRef::is_dictionary_map(&raw const receiver_map) {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             // Check whether the length and name properties are still present
             // as AccessorInfo objects. In that case, their values can be
@@ -7867,7 +7867,7 @@ impl JSCallReducer {
                 .max(JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex)
                 .wrapping_add(1);
             if MapRef::NumberOfOwnDescriptors(&raw const receiver_map) < minimum_nof_descriptors {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             let kLengthIndex =
                 InternalIndex::new(JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex as usize);
@@ -7880,7 +7880,7 @@ impl JSCallReducer {
             if !length_value.to_bool() || !name_value.to_bool() {
                 if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         rt::temp!(t_2, string);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_MapRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -7889,7 +7889,7 @@ impl JSCallReducer {
                         }), c"Missing ".as_ptr() as *const [i8; 9]), c"name or length descriptors on map ".as_ptr() as *const [i8; 35]), receiver_map), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 3422), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
                     };
                 }
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             if !ObjectRef::equals(
                 &MapRef::GetPropertyKey(&raw const receiver_map, Self::broker(this), kLengthIndex).base.base,
@@ -7902,7 +7902,7 @@ impl JSCallReducer {
             ) || !ObjectRef::IsAccessorInfo(OptionalObjectRef_ArrowOperatorHelper::op_arrow(
                 &mut name_value.op_arrow(),
             )) {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
@@ -7914,10 +7914,10 @@ impl JSCallReducer {
             NativeContextRef::bound_function_without_constructor_map(&Self::native_context(this), Self::broker(this))
         };
         if !ObjectRef::equals(&MapRef::prototype(&raw const map, Self::broker(this)).base, prototype.base) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -8098,13 +8098,13 @@ impl JSCallReducer {
     pub unsafe fn ReduceObjectGetPrototype(this: *mut Self, node: *mut Node, object: *mut Node) -> Reduction {
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         // Try to determine the {object} map.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), object, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), object, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let object_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let object_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let candidate_map: MapRef = (*object_maps).op_index(0);
         let candidate_prototype = MapRef::prototype(&raw const candidate_map, Self::broker(this));
         // Check if we can constant-fold the {candidate_prototype}.
@@ -8118,12 +8118,12 @@ impl JSCallReducer {
                 // We exclude special receivers, like JSProxy or API objects that
                 // might require access checks here; we also don't want to deal
                 // with hidden prototypes at this point.
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             i = i.wrapping_add(1);
         }
-        if !MapInference::RelyOnMapsViaStability(&raw mut inference, Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+        if !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this)) {
+            return MapInference::NoChange(inference);
         }
         let value =
             JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), candidate_prototype.base, Self::broker(this));
@@ -8270,13 +8270,13 @@ impl JSCallReducer {
                     return AdvancedReducer::Replace(value);
                 }
                 if Node::opcode(receiver) == IrOpcode::kHeapConstant {
-                    let mut inference = rt::room!(MapInference);
-                    MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-                    let _inference = rt::guard(&raw mut inference);
-                    if !MapInference::HaveMaps(&raw const inference) {
-                        return MapInference::NoChange(&raw mut inference);
+                    rt::local!(inference, MapInference);
+                    MapInference::ctor(inference, Self::broker(this), receiver, effect);
+                    let _inference = rt::guard(inference);
+                    if !MapInference::HaveMaps(inference) {
+                        return MapInference::NoChange(inference);
                     }
-                    let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+                    let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
                     if (*receiver_maps).size() == 1 {
                         let receiver_map: MapRef = ZoneCompactSet_MapRef::begin(receiver_maps).op_deref();
                         let instance_type = MapRef::instance_type(&raw const receiver_map);
@@ -8286,19 +8286,19 @@ impl JSCallReducer {
                             || instance_type <= LAST_SPECIAL_RECEIVER_TYPE
                             || MapRef::is_dictionary_map(&raw const receiver_map)
                         {
-                            return MapInference::NoChange(&raw mut inference);
+                            return MapInference::NoChange(inference);
                         }
                         // Replace builtin call with several internalized string comparisons.
                         let p: *const CallParameters = JSCallNode::Parameters(&raw const call_node);
                         MapInference::RelyOnMapsPreferStability(
-                            &raw mut inference,
+                            inference,
                             Self::dependencies(this),
                             Self::jsgraph(this),
                             &raw mut effect,
                             control,
                             CallParameters::feedback(p),
                         );
-                        rt::large!(gasm, JSGraphAssembler);
+                        rt::local!(gasm, JSGraphAssembler);
                         JSGraphAssembler::ctor(
                             gasm,
                             Self::broker(this),
@@ -8365,7 +8365,7 @@ impl JSCallReducer {
                         );
                         return AdvancedReducer::Replace(value);
                     }
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
             }
         }
@@ -8381,12 +8381,10 @@ impl JSCallReducer {
         let effect: Effect = n.base.base.effect();
         // Ensure that the {receiver} is known to be a JSReceiver (so that
         // the ToObject step of Object.prototype.isPrototypeOf is a no-op).
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAreJSReceiver(&raw const inference)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAreJSReceiver(inference) {
             return Reducer::NoChange();
         }
         // We don't check whether {value} is a proper JSReceiver here explicitly,
@@ -9010,31 +9008,25 @@ impl IteratingArrayBuiltinHelper {
 
 impl JSCallReducer {
     pub unsafe fn ReduceArrayForEach(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeForEach(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
         );
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
@@ -9061,76 +9053,64 @@ impl JSCallReducer {
         if !comparefn_is_callable {
             return Reducer::NoChange();
         }
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
         // The union kind is only an upper bound on each receiver's own kind. Loads
         // through it widen and are sound; stores narrow and are not. Unlike the
         // iterating builtins, sort writes its snapshot back into the receiver.
-        if !IteratingArrayBuiltinHelper::all_elements_kinds_equal(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        if !IteratingArrayBuiltinHelper::all_elements_kinds_equal(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
         // Only non-holey, non-double PACKED kinds are supported.  Holey arrays need
         // hole handling; double arrays need a FixedDoubleArray temp copy.
-        if IsHoleyElementsKind(IteratingArrayBuiltinHelper::elements_kind(&raw const h)) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        if IsHoleyElementsKind(IteratingArrayBuiltinHelper::elements_kind(h)) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        if IsDoubleElementsKind(IteratingArrayBuiltinHelper::elements_kind(&raw const h)) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        if IsDoubleElementsKind(IteratingArrayBuiltinHelper::elements_kind(h)) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeSort(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
         );
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
     }
 
     pub unsafe fn ReduceArrayReduce(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeReduce(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             array_reduce_direction::kLeft,
             shared,
         );
@@ -9138,31 +9118,25 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayReduceRight(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeReduce(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             array_reduce_direction::kRight,
             shared,
         );
@@ -9170,46 +9144,40 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayMap(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
         // Calls CreateArray and thus requires this additional protector dependency.
         if !CompilationDependencies::DependOnArraySpeciesProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
         let array_ctor = MapRef::GetConstructor(
             &NativeContextRef::GetInitialJSArrayMap(
                 &Self::native_context(this),
                 Self::broker(this),
-                IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+                IteratingArrayBuiltinHelper::elements_kind(h),
             ),
             Self::broker(this),
         );
         if !array_ctor.has_value() {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = TNode_Object::new_JSArray(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeMap(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
             array_ctor.value(),
@@ -9218,35 +9186,29 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayFilter(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
         // Calls CreateArray and thus requires this additional protector dependency.
         if !CompilationDependencies::DependOnArraySpeciesProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = TNode_Object::new_JSArray(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeFilter(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
         ));
@@ -9254,31 +9216,25 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayFind(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeFind(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
             array_find_variant::kFind,
@@ -9287,31 +9243,25 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayFindIndex(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeFind(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
             array_find_variant::kFindIndex,
@@ -9320,31 +9270,25 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceArrayEvery(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = TNode_Object::new_Boolean(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeEverySome(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
             array_every_some_variant::kEvery,
@@ -9355,29 +9299,23 @@ impl JSCallReducer {
     // ES7 Array.prototype.inludes(searchElement[, fromIndex])
     // https://tc39.es/ecma262/#sec-array.prototype.includes
     pub unsafe fn ReduceArrayIncludes(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeIndexOfIncludes(
             a,
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             array_index_of_includes_variant::kIncludes,
         );
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
@@ -9386,60 +9324,48 @@ impl JSCallReducer {
     // ES6 Array.prototype.indexOf(searchElement[, fromIndex])
     // https://tc39.es/ecma262/#sec-array.prototype.indexof
     pub unsafe fn ReduceArrayIndexOf(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeIndexOfIncludes(
             a,
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             array_index_of_includes_variant::kIndexOf,
         );
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
     }
 
     pub unsafe fn ReduceArraySome(this: *mut Self, node: *mut Node, shared: SharedFunctionInfoRef) -> Reduction {
-        let mut h = rt::room!(IteratingArrayBuiltinHelper);
-        IteratingArrayBuiltinHelper::ctor(
-            &raw mut h,
-            node,
-            Self::broker(this),
-            Self::jsgraph(this),
-            Self::dependencies(this),
-        );
-        let _h = rt::guard(&raw mut h);
-        if !IteratingArrayBuiltinHelper::can_reduce(&raw const h) {
-            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(&raw mut h));
+        rt::local!(h, IteratingArrayBuiltinHelper);
+        IteratingArrayBuiltinHelper::ctor(h, node, Self::broker(this), Self::jsgraph(this), Self::dependencies(this));
+        let _h = rt::guard(h);
+        if !IteratingArrayBuiltinHelper::can_reduce(h) {
+            return MapInference::NoChange(IteratingArrayBuiltinHelper::inference(h));
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
             a as *mut GraphAssembler,
-            IteratingArrayBuiltinHelper::effect(&raw const h).base.to_Node_ptr(),
-            IteratingArrayBuiltinHelper::control(&raw const h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::effect(h).base.to_Node_ptr(),
+            IteratingArrayBuiltinHelper::control(h).base.to_Node_ptr(),
         );
         let subgraph = TNode_Object::new_Boolean(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeEverySome(
             a,
-            IteratingArrayBuiltinHelper::inference(&raw mut h),
-            IteratingArrayBuiltinHelper::has_stability_dependency(&raw const h),
-            IteratingArrayBuiltinHelper::elements_kind(&raw const h),
+            IteratingArrayBuiltinHelper::inference(h),
+            IteratingArrayBuiltinHelper::has_stability_dependency(h),
+            IteratingArrayBuiltinHelper::elements_kind(h),
             shared,
             Self::native_context(this),
             array_every_some_variant::kSome,
@@ -9490,7 +9416,7 @@ impl JSCallReducer {
         if !target.has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -9622,7 +9548,7 @@ impl JSCallReducer {
         if !SharedFunctionInfoRef::function_template_info(&raw const shared, Self::broker(this)).has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f868(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -9672,11 +9598,11 @@ impl JSCallReducer {
             );
         } else {
             // Try to infer the {receiver} maps from the graph.
-            let mut inference = rt::room!(MapInference);
-            MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-            let _inference = rt::guard(&raw mut inference);
-            if MapInference::HaveMaps(&raw const inference) {
-                let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+            rt::local!(inference, MapInference);
+            MapInference::ctor(inference, Self::broker(this), receiver, effect);
+            let _inference = rt::guard(inference);
+            if MapInference::HaveMaps(inference) {
+                let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
                 let first_receiver_map: MapRef = (*receiver_maps).op_index(0);
                 // See if we can constant-fold the compatible receiver checks.
                 let api_holder = FunctionTemplateInfoRef::LookupHolderOfExpectedType(
@@ -9685,7 +9611,7 @@ impl JSCallReducer {
                     first_receiver_map,
                 );
                 if api_holder.lookup == CallOptimization::kHolderNotFound {
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 rt::check!(
                     MapRef::IsJSReceiverMap(&raw const first_receiver_map),
@@ -9707,7 +9633,7 @@ impl JSCallReducer {
                         receiver_map,
                     );
                     if api_holder.lookup != holder_i.lookup {
-                        return MapInference::NoChange(&raw mut inference);
+                        return MapInference::NoChange(inference);
                     }
                     if holder_i.lookup == CallOptimization::kHolderFound {
                         if !ObjectRef::equals(
@@ -9719,7 +9645,7 @@ impl JSCallReducer {
                             .base,
                             holder_i.holder.op_deref().base.base.base,
                         ) {
-                            return MapInference::NoChange(&raw mut inference);
+                            return MapInference::NoChange(inference);
                         }
                     }
                     rt::check!(
@@ -9736,16 +9662,16 @@ impl JSCallReducer {
                     i = i.wrapping_add(1);
                 }
                 if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation
-                    && !MapInference::RelyOnMapsViaStability(&raw mut inference, Self::dependencies(this))
+                    && !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this))
                 {
                     // We were not able to make the receiver maps reliable without map
                     // checks but doing map checks would lead to deopt loops, so give up.
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 // TODO(neis): The maps were used in a way that does not actually require
                 // map checks or stability dependencies.
                 MapInference::RelyOnMapsPreferStability(
-                    &raw mut inference,
+                    inference,
                     Self::dependencies(this),
                     Self::jsgraph(this),
                     &raw mut effect,
@@ -9836,7 +9762,7 @@ impl JSCallReducer {
         if !maybe_callback_data.has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_d009(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -9850,7 +9776,7 @@ impl JSCallReducer {
         // Handles overloaded functions.
         let c_function = GetFastApiCallTarget(Self::broker(this), function_template_info, argc as usize);
         if c_function.address != 0 {
-            rt::large!(a, FastApiCallReducerAssembler);
+            rt::local!(a, FastApiCallReducerAssembler);
             FastApiCallReducerAssembler::ctor(
                 a,
                 this,
@@ -10448,7 +10374,7 @@ impl JSCallReducer {
             {
                 return Reducer::NoChange();
             }
-            rt::large!(a, JSCallReducerAssembler);
+            rt::local!(a, JSCallReducerAssembler);
             JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
             let _a = rt::guard(a);
             let subgraph: *mut Node = JSCallReducerAssembler::ReduceJSCallWithArrayLikeOrSpreadOfEmpty(
@@ -10681,7 +10607,7 @@ impl JSCallReducer {
                 if (arity as u32).wrapping_add(bound_arguments_length).wrapping_add(1) > Code::kMaxArguments as u32 {
                     return Reducer::NoChange();
                 }
-                rt::large!(args, SmallVector_Node_ptr_16);
+                rt::local!(args, SmallVector_Node_ptr_16);
                 SmallVector_Node_ptr_16::ctor(args);
                 let _args = rt::guard(args);
                 for i in 0..bound_arguments_length {
@@ -10689,7 +10615,7 @@ impl JSCallReducer {
                     if !maybe_arg.has_value() {
                         if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                             {
-                                rt::large_temp!(t_1, StdoutStream);
+                                rt::temp!(t_1, StdoutStream);
                                 rt::temp!(t_2, string);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -10771,7 +10697,7 @@ impl JSCallReducer {
             if !shared.has_value() {
                 if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                     {
-                        rt::large_temp!(t_3, StdoutStream);
+                        rt::temp!(t_3, StdoutStream);
                         rt::temp!(t_4, string);
                         StdoutStream::ctor(t_3.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_FeedbackCellRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_be804(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -11594,9 +11520,9 @@ impl JSCallReducerAssembler {
             arguments_list.to_Node_ptr(),
         ));
         {
-            rt::large_temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
-            rt::large_temp!(t_2, __Cr_function_fn_64ad2);
-            rt::large_temp!(t_3, __Cr_function_fn_64ad2);
+            rt::temp!(t_1, JSGraphAssembler_IfBuilder1_Object_Boolean);
+            rt::temp!(t_2, __Cr_function_fn_64ad2);
+            rt::temp!(t_3, __Cr_function_fn_64ad2);
             JSGraphAssembler::SelectIf_Object(
                 t_1.p(),
                 this as *mut JSGraphAssembler,
@@ -11997,7 +11923,7 @@ impl JSCallReducer {
                 let bound_arguments_length = FixedArrayBaseRef::length(&raw const bound_arguments.base);
                 // TODO(jgruber): Inline this block below once TryGet is guaranteed to
                 // succeed.
-                rt::large!(args, SmallVector_Node_ptr_16);
+                rt::local!(args, SmallVector_Node_ptr_16);
                 SmallVector_Node_ptr_16::ctor(args);
                 let _args = rt::guard(args);
                 for i in 0..bound_arguments_length {
@@ -12005,7 +11931,7 @@ impl JSCallReducer {
                     if !maybe_arg.has_value() {
                         if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                             {
-                                rt::large_temp!(t_1, StdoutStream);
+                                rt::temp!(t_1, StdoutStream);
                                 rt::temp!(t_2, string);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -12262,7 +12188,7 @@ impl JSCallReducer {
         if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
             return Reducer::NoChange();
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceStringPrototypeSubstring(a).to_Node_ptr();
@@ -12279,7 +12205,7 @@ impl JSCallReducer {
         if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
             return Reducer::NoChange();
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceStringPrototypeSlice(a).to_Node_ptr();
@@ -12777,17 +12703,17 @@ impl JSCallReducer {
         let receiver: *mut Node = JSCallNode::receiver(&raw const n).to_Node_ptr();
         let mut effect: Effect = n.base.base.effect();
         let control: Control = n.base.base.control();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
         // Collecting maps, and checking if a fallback builtin call will be required
         // (it is required if at least one map doesn't support fast array iteration).
         let mut maps = ZoneVector_MapRef::new(JSHeapBroker::zone(Self::broker(this)));
         let mut needs_fallback_builtin_call: bool = false;
-        let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
         let end_1 = ZoneCompactSet_MapRef::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -12800,7 +12726,7 @@ impl JSCallReducer {
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -12814,7 +12740,7 @@ impl JSCallReducer {
         if !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this)) {
             return Reducer::NoChange();
         }
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
@@ -12823,9 +12749,9 @@ impl JSCallReducer {
             control.base.to_Node_ptr(),
         );
         let subgraph: TNode_Object = {
-            let mut t_1 = rt::room!(ZoneVector_MapRef);
-            ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_28f17(&raw mut t_1, &raw const maps);
-            IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeAt(a, &raw mut t_1, needs_fallback_builtin_call)
+            rt::local!(t_1, ZoneVector_MapRef);
+            ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_28f17(t_1, &raw const maps);
+            IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeAt(a, t_1, needs_fallback_builtin_call)
         };
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
     }
@@ -12842,30 +12768,30 @@ impl JSCallReducer {
         let receiver: *mut Node = JSCallNode::receiver(&raw const n).to_Node_ptr();
         let mut effect: Effect = n.base.base.effect();
         let control: Control = n.base.base.control();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut kinds = vector_ElementsKind::new();
         let _kinds = rt::guard(&raw mut kinds);
         if !CanInlineArrayResizingBuiltin(Self::broker(this), receiver_maps, &raw mut kinds, true) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
             control,
             CallParameters::feedback(p),
         );
-        rt::large!(a, IteratingArrayBuiltinReducerAssembler);
+        rt::local!(a, IteratingArrayBuiltinReducerAssembler);
         IteratingArrayBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         GraphAssembler::InitializeEffectControl(
@@ -12873,10 +12799,8 @@ impl JSCallReducer {
             effect.base.to_Node_ptr(),
             control.base.to_Node_ptr(),
         );
-        let subgraph = TNode_Object::new_Number(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypePush(
-            a,
-            &raw mut inference,
-        ));
+        let subgraph =
+            TNode_Object::new_Number(IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypePush(a, inference));
         Self::ReplaceWithSubgraph(this, a as *mut JSCallReducerAssembler, subgraph.to_Node_ptr())
     }
 
@@ -12890,23 +12814,23 @@ impl JSCallReducer {
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
         let receiver: *mut Node = JSCallNode::receiver(&raw const n).to_Node_ptr();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut kinds = vector_ElementsKind::new();
         let _kinds = rt::guard(&raw mut kinds);
         if !CanInlineArrayResizingBuiltin(Self::broker(this), receiver_maps, &raw mut kinds, false) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -13178,23 +13102,23 @@ impl JSCallReducer {
         let frame_state: FrameState = n.base.base.frame_state();
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut kinds = vector_ElementsKind::new();
         let _kinds = rt::guard(&raw mut kinds);
         if !CanInlineArrayResizingBuiltin(Self::broker(this), receiver_maps, &raw mut kinds, false) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -13676,13 +13600,13 @@ impl JSCallReducer {
         {
             return Reducer::NoChange();
         }
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         // Check that the maps are of JSArray (and more).
         // TODO(turbofan): Consider adding special case for the common pattern
         // `slice.call(arguments)`, for example jQuery makes heavy use of that.
@@ -13692,7 +13616,7 @@ impl JSCallReducer {
         while begin_1.op_ne(end_1) {
             let receiver_map: MapRef = begin_1.op_deref();
             if !MapRef::supports_fast_array_iteration(&raw const receiver_map, Self::broker(this)) {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             if IsHoleyElementsKind(MapRef::elements_kind(&raw const receiver_map)) {
                 can_be_holey = true;
@@ -13700,13 +13624,13 @@ impl JSCallReducer {
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
         if !CompilationDependencies::DependOnArraySpeciesProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if can_be_holey && !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -13794,18 +13718,16 @@ impl JSCallReducer {
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
         // Check if we know that {receiver} is a valid JSReceiver.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAreJSReceiver(&raw const inference)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAreJSReceiver(inference) {
             return Reducer::NoChange();
         }
         // TypedArray iteration is stricter: it throws if the receiver is not a typed
         // array. So don't bother optimizing in that case.
         if array_kind == js_call_reducer_array_iterator_kind::kTypedArray
-            && !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_TYPED_ARRAY_TYPE)
+            && !MapInference::AllOfInstanceTypesAre(inference, JS_TYPED_ARRAY_TYPE)
         {
             return Reducer::NoChange();
         }
@@ -13816,16 +13738,16 @@ impl JSCallReducer {
                 if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
                     return Reducer::NoChange();
                 }
-                let mut elements_kinds = rt::room!(set_ElementsKind);
-                set_ElementsKind::ctor(&raw mut elements_kinds);
-                let _elements_kinds = rt::guard(&raw mut elements_kinds);
-                let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+                rt::local!(elements_kinds, set_ElementsKind);
+                set_ElementsKind::ctor(elements_kinds);
+                let _elements_kinds = rt::guard(elements_kinds);
+                let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
                 let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
                 let end_1 = ZoneCompactSet_MapRef::end(range_1);
                 while begin_1.op_ne(end_1) {
                     let map: MapRef = begin_1.op_deref();
                     set_ElementsKind::__Cr_insert_ElementsKind_ref_be360(
-                        &raw mut elements_kinds,
+                        elements_kinds,
                         &mut MapRef::elements_kind(&raw const map),
                     );
                     ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -13833,14 +13755,14 @@ impl JSCallReducer {
                 // The following detach check is built with the given {elements_kinds} in
                 // mind, so we have to install dependency on those.
                 MapInference::RelyOnMapsPreferStability(
-                    &raw mut inference,
+                    inference,
                     Self::dependencies(this),
                     Self::jsgraph(this),
                     &raw mut effect,
                     control,
                     CallParameters::feedback(CallParametersOf(Node::op(node))),
                 );
-                rt::large!(a, JSCallReducerAssembler);
+                rt::local!(a, JSCallReducerAssembler);
                 JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
                 let _a = rt::guard(a);
                 {
@@ -13849,7 +13771,7 @@ impl JSCallReducer {
                         a as *mut JSGraphAssembler,
                         TNode_JSTypedArray::UncheckedCast(receiver),
                         {
-                            set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), &raw mut elements_kinds);
+                            set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds);
                             t_1.live()
                         },
                         CallParameters::feedback(p),
@@ -13913,15 +13835,14 @@ impl JSCallReducer {
                 return Reducer::NoChange();
             }
         }
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
         let mut can_use_static_maps: bool = false;
-        if MapInference::HaveMaps(&raw const inference)
-            && MapInference::AllOfInstanceTypesAre(&raw const inference, JS_GENERATOR_OBJECT_TYPE)
+        if MapInference::HaveMaps(inference) && MapInference::AllOfInstanceTypesAre(inference, JS_GENERATOR_OBJECT_TYPE)
         {
             can_use_static_maps = true;
-            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
             while begin_1.op_ne(end_1) {
@@ -13942,14 +13863,14 @@ impl JSCallReducer {
                         Self::native_context(this).base.base.base,
                     )
                 {
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
         }
         if can_use_static_maps {
             MapInference::RelyOnMapsPreferStability(
-                &raw mut inference,
+                inference,
                 Self::dependencies(this),
                 Self::jsgraph(this),
                 &raw mut effect,
@@ -14426,45 +14347,45 @@ impl JSCallReducer {
         let iteration_kind: IterationKind = (*CreateArrayIteratorParametersOf(Node::op(iterator))).kind();
         let iterated_object = NodeProperties::GetValueInput(iterator, 0);
         let iterator_effect = Effect::new(NodeProperties::GetEffectInput(iterator, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), iterated_object, iterator_effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference) {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), iterated_object, iterator_effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) {
             return Reducer::NoChange();
         }
-        let iterated_object_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let iterated_object_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         // Check that various {iterated_object_maps} have compatible elements kinds.
         let mut elements_kind = MapRef::elements_kind(&(*iterated_object_maps).op_index(0));
         if IsTypedArrayElementsKind(elements_kind) {
             // TurboFan doesn't support loading from BigInt typed arrays yet.
             if elements_kind == BIGUINT64_ELEMENTS || elements_kind == BIGINT64_ELEMENTS {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             let mut begin_1 = ZoneCompactSet_MapRef::begin(iterated_object_maps);
             let end_1 = ZoneCompactSet_MapRef::end(iterated_object_maps);
             while begin_1.op_ne(end_1) {
                 let iterated_object_map: MapRef = begin_1.op_deref();
                 if MapRef::instance_type(&raw const iterated_object_map) == JS_DETACHED_TYPED_ARRAY_TYPE {
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 if MapRef::elements_kind(&raw const iterated_object_map) != elements_kind {
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
         } else if !CanInlineArrayIteratingBuiltin(Self::broker(this), iterated_object_maps, &raw mut elements_kind) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if IsHoleyElementsKind(elements_kind)
             && !CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this))
         {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         // Since the map inference was done relative to {iterator_effect} rather than
         // {effect}, we need to guard the use of the map(s) even when the inference
         // was reliable.
         MapInference::InsertMapChecks(
-            &raw mut inference,
+            inference,
             Self::jsgraph(this),
             &raw mut effect,
             control,
@@ -14885,7 +14806,7 @@ impl JSCallReducer {
         {
             return Reducer::NoChange();
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node =
@@ -14992,7 +14913,7 @@ impl JSCallReducer {
             // kMaxInlineMatchSequence, we inline the entire
             // matching sequence.
             if length <= Self::kMaxInlineMatchSequence {
-                rt::large!(a, JSCallReducerAssembler);
+                rt::local!(a, JSCallReducerAssembler);
                 JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
                 let _a = rt::guard(a);
                 let subgraph: *mut Node =
@@ -15001,7 +14922,7 @@ impl JSCallReducer {
                 return Self::ReplaceWithSubgraph(this, a, subgraph);
             }
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a_2 = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceStringPrototypeStartsWith(a).to_Node_ptr();
@@ -15039,7 +14960,7 @@ impl JSCallReducer {
             // kMaxInlineMatchSequence, we inline the entire
             // matching sequence.
             if length <= Self::kMaxInlineMatchSequence {
-                rt::large!(a, JSCallReducerAssembler);
+                rt::local!(a, JSCallReducerAssembler);
                 JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
                 let _a = rt::guard(a);
                 let subgraph: *mut Node =
@@ -15048,7 +14969,7 @@ impl JSCallReducer {
                 return Self::ReplaceWithSubgraph(this, a, subgraph);
             }
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a_2 = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceStringPrototypeEndsWith(a).to_Node_ptr();
@@ -15085,7 +15006,7 @@ impl JSCallReducer {
             let is_integer_in_max_range: bool = NumberMatcher::IsInteger(&raw const index_matcher)
                 && NumberMatcher::IsInRange(&raw const index_matcher, &0.0, &(JSObject::kMaxElementIndex as f64));
             if is_content_accessible && is_integer_in_max_range {
-                rt::large!(a, JSCallReducerAssembler);
+                rt::local!(a, JSCallReducerAssembler);
                 JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
                 let _a = rt::guard(a);
                 let subgraph: *mut Node = JSCallReducerAssembler::ReduceStringPrototypeCharAt_StringRef(
@@ -15097,7 +15018,7 @@ impl JSCallReducer {
                 return Self::ReplaceWithSubgraph(this, a, subgraph);
             }
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a_2 = rt::guard(a);
         let subgraph: *mut Node =
@@ -15358,11 +15279,11 @@ impl JSCallReducer {
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
         let context: *mut Node = n.base.base.context().to_Node_ptr();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_STRING_ITERATOR_TYPE)
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, JS_STRING_ITERATOR_TYPE)
         {
             return Reducer::NoChange();
         }
@@ -15728,7 +15649,7 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReducePromiseConstructor(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::large!(a, PromiseBuiltinReducerAssembler);
+        rt::local!(a, PromiseBuiltinReducerAssembler);
         PromiseBuiltinReducerAssembler::ctor(a, this, node);
         let _a = rt::guard(a);
         // We only inline when we have the executor.
@@ -15785,17 +15706,17 @@ impl JSCallReducer {
         let receiver: *mut Node = JSCallNode::receiver(&raw const n).to_Node_ptr();
         let mut effect: Effect = n.base.base.effect();
         let control: Control = n.base.base.control();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !Self::DoPromiseChecks(this, &raw mut inference) {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !Self::DoPromiseChecks(this, inference) {
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnPromiseThenProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -15872,24 +15793,24 @@ impl JSCallReducer {
         if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
             return Reducer::NoChange();
         }
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !Self::DoPromiseChecks(this, &raw mut inference) {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !Self::DoPromiseChecks(this, inference) {
+            return MapInference::NoChange(inference);
         }
-        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         if !CompilationDependencies::DependOnPromiseHookProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnPromiseThenProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnPromiseSpeciesProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -16085,20 +16006,20 @@ impl JSCallReducer {
         let mut effect: Effect = n.base.base.effect();
         let control: Control = n.base.base.control();
         let frame_state: FrameState = n.base.base.frame_state();
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !Self::DoPromiseChecks(this, &raw mut inference) {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !Self::DoPromiseChecks(this, inference) {
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnPromiseHookProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !CompilationDependencies::DependOnPromiseSpeciesProtector(Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -16209,12 +16130,10 @@ impl JSCallReducer {
         let control: Control = n.base.base.control();
         let frame_state: FrameState = n.base.base.frame_state();
         // Only reduce when the receiver is guaranteed to be a JSReceiver.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAreJSReceiver(&raw const inference)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAreJSReceiver(inference) {
             return Reducer::NoChange();
         }
         // Morph the {node} into a JSPromiseResolve operation.
@@ -17238,26 +17157,24 @@ impl JSCallReducer {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, instance_type)
-        {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, instance_type) {
+            return MapInference::NoChange(inference);
         }
-        let mut elements_kinds = rt::room!(set_ElementsKind);
-        set_ElementsKind::ctor(&raw mut elements_kinds);
-        let _elements_kinds = rt::guard(&raw mut elements_kinds);
+        rt::local!(elements_kinds, set_ElementsKind);
+        set_ElementsKind::ctor(elements_kinds);
+        let _elements_kinds = rt::guard(elements_kinds);
         let mut maybe_rab_gsab: bool = false;
         if instance_type == JS_TYPED_ARRAY_TYPE {
-            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
             while begin_1.op_ne(end_1) {
                 let map: MapRef = begin_1.op_deref();
                 let kind = MapRef::elements_kind(&raw const map);
-                set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(&raw mut elements_kinds, &raw const kind);
+                set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(elements_kinds, &raw const kind);
                 if IsRabGsabTypedArrayElementsKind(kind) {
                     maybe_rab_gsab = true;
                 }
@@ -17266,7 +17183,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(&raw mut inference);
+            let unused_reduction = MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17278,10 +17195,10 @@ impl JSCallReducer {
         }
         let p: *const CallParameters = CallParametersOf(Node::op(node));
         if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -17296,9 +17213,9 @@ impl JSCallReducer {
             //
             // TODO(turbofan): Ideally we would bail out if the buffer is actually
             // detached.
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let typed_array = TNode_JSTypedArray::UncheckedCast(receiver);
@@ -17309,7 +17226,7 @@ impl JSCallReducer {
                 TNode_JSArrayBufferView::new_JSTypedArray(typed_array),
                 instance_type,
                 {
-                    set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), &raw mut elements_kinds);
+                    set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds);
                     t_1.live()
                 },
                 JSCallReducerAssembler::ContextInput(a),
@@ -17317,9 +17234,9 @@ impl JSCallReducer {
         };
         if !depended_on_detaching_protector {
             {
-                rt::large_temp!(t_2, JSGraphAssembler_IfBuilder1_Number_Word32T);
-                rt::large_temp!(t_3, __Cr_function_fn_67017);
-                rt::large_temp!(t_4, __Cr_function_fn_67017);
+                rt::temp!(t_2, JSGraphAssembler_IfBuilder1_Number_Word32T);
+                rt::temp!(t_3, __Cr_function_fn_67017);
+                rt::temp!(t_4, __Cr_function_fn_67017);
                 JSGraphAssembler::MachineSelectIf_Number(
                     t_2.p(),
                     a as *mut JSGraphAssembler,
@@ -17390,26 +17307,24 @@ impl JSCallReducer {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, instance_type)
-        {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, instance_type) {
+            return MapInference::NoChange(inference);
         }
-        let mut elements_kinds = rt::room!(set_ElementsKind);
-        set_ElementsKind::ctor(&raw mut elements_kinds);
-        let _elements_kinds = rt::guard(&raw mut elements_kinds);
+        rt::local!(elements_kinds, set_ElementsKind);
+        set_ElementsKind::ctor(elements_kinds);
+        let _elements_kinds = rt::guard(elements_kinds);
         let mut maybe_rab_gsab: bool = false;
         if instance_type == JS_TYPED_ARRAY_TYPE {
-            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+            let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
             while begin_1.op_ne(end_1) {
                 let map: MapRef = begin_1.op_deref();
                 let kind = MapRef::elements_kind(&raw const map);
-                set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(&raw mut elements_kinds, &raw const kind);
+                set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(elements_kinds, &raw const kind);
                 if IsRabGsabTypedArrayElementsKind(kind) {
                     maybe_rab_gsab = true;
                 }
@@ -17418,7 +17333,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(&raw mut inference);
+            let unused_reduction = MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17429,32 +17344,30 @@ impl JSCallReducer {
             );
         }
         // TODO(v8:11111): Optimize for RAG/GSAB TypedArray/DataView.
-        MapInference::NoChange(&raw mut inference)
+        MapInference::NoChange(inference)
     }
 
     pub unsafe fn ReduceTypedArrayPrototypeLength(this: *mut Self, node: *mut Node) -> Reduction {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_TYPED_ARRAY_TYPE)
-        {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_TYPED_ARRAY_TYPE) {
+            return MapInference::NoChange(inference);
         }
-        let mut elements_kinds = rt::room!(set_ElementsKind);
-        set_ElementsKind::ctor(&raw mut elements_kinds);
-        let _elements_kinds = rt::guard(&raw mut elements_kinds);
+        rt::local!(elements_kinds, set_ElementsKind);
+        set_ElementsKind::ctor(elements_kinds);
+        let _elements_kinds = rt::guard(elements_kinds);
         let mut maybe_rab_gsab: bool = false;
-        let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
         let end_1 = ZoneCompactSet_MapRef::end(range_1);
         while begin_1.op_ne(end_1) {
             let map: MapRef = begin_1.op_deref();
             let kind = MapRef::elements_kind(&raw const map);
-            set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(&raw mut elements_kinds, &raw const kind);
+            set_ElementsKind::__Cr_insert_ElementsKind_ref_2b6bb(elements_kinds, &raw const kind);
             if IsRabGsabTypedArrayElementsKind(kind) {
                 maybe_rab_gsab = true;
             }
@@ -17462,7 +17375,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(&raw mut inference);
+            let unused_reduction = MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17472,16 +17385,16 @@ impl JSCallReducer {
                 builtin::TypedArrayPrototypeLength,
             );
         }
-        if !MapInference::RelyOnMapsViaStability(&raw mut inference, Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+        if !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this)) {
+            return MapInference::NoChange(inference);
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let typed_array = TNode_JSTypedArray::UncheckedCast(receiver);
         let mut length: TNode_Number = {
             rt::temp!(t_1, set_ElementsKind);
-            set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), &raw mut elements_kinds);
+            set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds);
             JSGraphAssembler::TypedArrayLength(
                 a as *mut JSGraphAssembler,
                 typed_array,
@@ -17491,9 +17404,9 @@ impl JSCallReducer {
         };
         if !CompilationDependencies::DependOnArrayBufferDetachingProtector(Self::dependencies(this)) {
             {
-                rt::large_temp!(t_2, JSGraphAssembler_IfBuilder1_Number_Word32T);
-                rt::large_temp!(t_3, __Cr_function_fn_67017);
-                rt::large_temp!(t_4, __Cr_function_fn_67017);
+                rt::temp!(t_2, JSGraphAssembler_IfBuilder1_Number_Word32T);
+                rt::temp!(t_3, __Cr_function_fn_67017);
+                rt::temp!(t_4, __Cr_function_fn_67017);
                 JSGraphAssembler::MachineSelectIf_Number(
                     t_2.p(),
                     a as *mut JSGraphAssembler,
@@ -17684,12 +17597,10 @@ impl JSCallReducer {
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
         let key = NodeProperties::GetValueInput(node, 2);
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_WEAK_MAP_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_WEAK_MAP_TYPE) {
             return Reducer::NoChange();
         }
         let value = Effect::op_assign(
@@ -17723,12 +17634,10 @@ impl JSCallReducer {
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let mut control = Control::new(NodeProperties::GetControlInput(node, 0));
         let key = NodeProperties::GetValueInput(node, 2);
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_MAP_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_MAP_TYPE) {
             return Reducer::NoChange();
         }
         let table = Effect::op_assign(
@@ -17850,12 +17759,10 @@ impl JSCallReducer {
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
         let key = NodeProperties::GetValueInput(node, 2);
         let instance_type = InstanceTypeForCollectionKind(collection_kind);
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, instance_type)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, instance_type) {
             return Reducer::NoChange();
         }
         let table = Effect::op_assign(
@@ -17919,12 +17826,10 @@ impl JSCallReducer {
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
         let type_ = InstanceTypeForCollectionKind(collection_kind);
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, type_)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, type_) {
             return Reducer::NoChange();
         }
         let js_create_iterator = Effect::op_assign(
@@ -17957,12 +17862,10 @@ impl JSCallReducer {
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
         let type_ = InstanceTypeForCollectionKind(collection_kind);
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, type_)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, type_) {
             return Reducer::NoChange();
         }
         let table = Effect::op_assign(
@@ -18017,28 +17920,28 @@ impl JSCallReducer {
         let mut control: Control = n.base.base.control();
         let mut receiver_instance_type: InstanceType = 0;
         {
-            let mut inference = rt::room!(MapInference);
-            MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-            let _inference = rt::guard(&raw mut inference);
-            if !MapInference::HaveMaps(&raw const inference) {
+            rt::local!(inference, MapInference);
+            MapInference::ctor(inference, Self::broker(this), receiver, effect);
+            let _inference = rt::guard(inference);
+            if !MapInference::HaveMaps(inference) {
                 return Reducer::NoChange();
             }
-            let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+            let receiver_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             receiver_instance_type = MapRef::instance_type(&(*receiver_maps).op_index(0));
             let mut i: usize = 1;
             while i < (*receiver_maps).size() {
                 if MapRef::instance_type(&(*receiver_maps).op_index(i)) != receiver_instance_type {
-                    return MapInference::NoChange(&raw mut inference);
+                    return MapInference::NoChange(inference);
                 }
                 i = i.wrapping_add(1);
             }
             if receiver_instance_type < collection_iterator_instance_type_first
                 || receiver_instance_type > collection_iterator_instance_type_last
             {
-                return MapInference::NoChange(&raw mut inference);
+                return MapInference::NoChange(inference);
             }
             MapInference::RelyOnMapsPreferStability(
-                &raw mut inference,
+                inference,
                 Self::dependencies(this),
                 Self::jsgraph(this),
                 &raw mut effect,
@@ -18627,16 +18530,14 @@ impl JSCallReducer {
         // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
         let receiver = TNode_JSArrayBufferView::UncheckedCast(NodeProperties::GetValueInput(node, 1));
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver.to_Node_ptr(), effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, instance_type)
-        {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver.to_Node_ptr(), effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, instance_type) {
+            return MapInference::NoChange(inference);
         }
-        if !MapInference::RelyOnMapsViaStability(&raw mut inference, Self::dependencies(this)) {
-            return MapInference::NoChange(&raw mut inference);
+        if !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this)) {
+            return MapInference::NoChange(inference);
         }
         let depended_on_detaching_protector =
             CompilationDependencies::DependOnArrayBufferDetachingProtector(Self::dependencies(this));
@@ -18646,9 +18547,9 @@ impl JSCallReducer {
             //
             // TODO(turbofan): Ideally we would bail out if the buffer is actually
             // detached.
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, effect.base.to_Node_ptr(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let mut value = JSCallReducerAssembler::EnterMachineGraph_UintPtrT_UintPtrT(
@@ -18742,12 +18643,10 @@ impl JSCallReducer {
             return Reducer::NoChange();
         }
         // Only do stuff if the {receiver} is really a DataView.
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_DATA_VIEW_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATA_VIEW_TYPE) {
             return Reducer::NoChange();
         }
         // Check that the {offset} is within range for the {receiver}.
@@ -19117,12 +19016,10 @@ impl JSCallReducer {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let mut effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_DATE_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATE_TYPE) {
             return Reducer::NoChange();
         }
         let value = Effect::op_assign(
@@ -19159,18 +19056,16 @@ impl JSCallReducer {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
         let control = Control::new(NodeProperties::GetControlInput(node, 0));
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::HaveMaps(&raw const inference)
-            || !MapInference::AllOfInstanceTypesAre(&raw const inference, JS_DATE_TYPE)
-        {
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), receiver, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATE_TYPE) {
             return Reducer::NoChange();
         }
         if !CompilationDependencies::DependOnNoDateTimeConfigurationChangeProtector(Self::dependencies(this)) {
             return Reducer::NoChange();
         }
-        rt::large!(gasm, JSGraphAssembler);
+        rt::local!(gasm, JSGraphAssembler);
         JSGraphAssembler::ctor(
             gasm,
             Self::broker(this),
@@ -19327,22 +19222,22 @@ impl JSCallReducer {
             &NativeContextRef::regexp_function(&Self::native_context(this), Self::broker(this)),
             Self::broker(this),
         );
-        let mut inference = rt::room!(MapInference);
-        MapInference::ctor(&raw mut inference, Self::broker(this), regexp, effect);
-        let _inference = rt::guard(&raw mut inference);
-        if !MapInference::Is(&raw mut inference, regexp_initial_map) {
-            return MapInference::NoChange(&raw mut inference);
+        rt::local!(inference, MapInference);
+        MapInference::ctor(inference, Self::broker(this), regexp, effect);
+        let _inference = rt::guard(inference);
+        if !MapInference::Is(inference, regexp_initial_map) {
+            return MapInference::NoChange(inference);
         }
-        let regexp_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(&raw mut inference);
+        let regexp_maps: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
         let mut access_infos = ZoneVector_PropertyAccessInfo::new(TFGraph::zone(Self::graph(this)));
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
         let mut begin_1 = ZoneCompactSet_MapRef::begin(regexp_maps);
         let end_1 = ZoneCompactSet_MapRef::end(regexp_maps);
         while begin_1.op_ne(end_1) {
             let map: MapRef = begin_1.op_deref();
             {
-                rt::large!(t_1, PropertyAccessInfo);
+                rt::local!(t_1, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     t_1,
                     Self::broker(this),
@@ -19358,31 +19253,26 @@ impl JSCallReducer {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        rt::large!(ai_exec, PropertyAccessInfo);
+        rt::local!(ai_exec, PropertyAccessInfo);
         {
-            let mut t_2 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_2, &raw const access_infos);
-            AccessInfoFactory::FinalizePropertyAccessInfosAsOne(
-                ai_exec,
-                &raw const access_info_factory,
-                &raw mut t_2,
-                access_mode::kLoad,
-            );
+            rt::local!(t_2, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_2, &raw const access_infos);
+            AccessInfoFactory::FinalizePropertyAccessInfosAsOne(ai_exec, access_info_factory, t_2, access_mode::kLoad);
         }
         if PropertyAccessInfo::IsInvalid(ai_exec) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         if !PropertyAccessInfo::IsFastDataConstant(ai_exec) {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         // Do not reduce if the exec method is not on the prototype chain.
         let holder = PropertyAccessInfo::holder(ai_exec);
         if !holder.has_value() {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         // Bail out if the exec method is not the original one.
         if PropertyAccessInfo::field_representation(ai_exec).IsDouble() {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         let constant = JSObjectRef::GetOwnFastConstantDataProperty(
             OptionalJSObjectRef_ArrowOperatorHelper::op_arrow(&mut holder.op_arrow()),
@@ -19401,7 +19291,7 @@ impl JSCallReducer {
                     .base,
             )
         {
-            return MapInference::NoChange(&raw mut inference);
+            return MapInference::NoChange(inference);
         }
         // Add proper dependencies on the {regexp}s [[Prototype]]s.
         CompilationDependencies::DependOnStablePrototypeChains(
@@ -19411,7 +19301,7 @@ impl JSCallReducer {
             OptionalJSObjectRef::new_JSObjectRef(holder.value()),
         );
         MapInference::RelyOnMapsPreferStability(
-            &raw mut inference,
+            inference,
             Self::dependencies(this),
             Self::jsgraph(this),
             &raw mut effect,
@@ -19733,7 +19623,7 @@ impl JSCallReducer {
 
     pub unsafe fn ReduceJSCallMathMinMaxWithArrayLike(this: *mut Self, node: *mut Node, builtin: Builtin) -> Reduction {
         let n = JSCallWithArrayLikeNode::new(node);
-        rt::large!(a, JSCallReducerAssembler);
+        rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);
         let subgraph: *mut Node = JSCallReducerAssembler::ReduceJSCallMathMinMaxWithArrayLike(a, builtin).to_Node_ptr();

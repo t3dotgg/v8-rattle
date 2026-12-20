@@ -77,38 +77,32 @@ impl PooledPage {
 
     // static
     pub unsafe fn Create_NormalPage_ptr(ret: *mut Self, metadata: *mut NormalPage, epoch: usize) {
-        let mut chunk_reservation = rt::room!(VirtualMemory);
-        VirtualMemory::ctor_VirtualMemory_ref(
-            &raw mut chunk_reservation,
-            BasePage::reserved_memory(metadata as *mut BasePage),
-        );
-        let _chunk_reservation = rt::guard(&raw mut chunk_reservation);
+        rt::local!(chunk_reservation, VirtualMemory);
+        VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
+        let _chunk_reservation = rt::guard(chunk_reservation);
         let chunk = BasePage::Chunk(metadata as *mut BasePage);
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
         NormalPage::dtor(metadata);
         {
             rt::temp!(t_1, VirtualMemory);
-            VirtualMemory::ctor_VirtualMemory_ref(t_1.p(), &raw mut chunk_reservation);
+            VirtualMemory::ctor_VirtualMemory_ref(t_1.p(), chunk_reservation);
             Self::ctor_void_ptr(ret, metadata as *mut rt::c_void, t_1.live(), epoch);
         }
     }
 
     // static
     pub unsafe fn Create(ret: *mut Self, metadata: *mut LargePage, epoch: usize) {
-        let mut chunk_reservation = rt::room!(VirtualMemory);
-        VirtualMemory::ctor_VirtualMemory_ref(
-            &raw mut chunk_reservation,
-            BasePage::reserved_memory(metadata as *mut BasePage),
-        );
-        let _chunk_reservation = rt::guard(&raw mut chunk_reservation);
+        rt::local!(chunk_reservation, VirtualMemory);
+        VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
+        let _chunk_reservation = rt::guard(chunk_reservation);
         let chunk = BasePage::Chunk(metadata as *mut BasePage);
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
         LargePage::dtor(metadata);
         {
             rt::temp!(t_1, VirtualMemory);
-            VirtualMemory::ctor_VirtualMemory_ref(t_1.p(), &raw mut chunk_reservation);
+            VirtualMemory::ctor_VirtualMemory_ref(t_1.p(), chunk_reservation);
             Self::ctor_void_ptr(ret, metadata as *mut rt::c_void, t_1.live(), epoch);
         }
     }
@@ -188,14 +182,14 @@ impl MemoryPool_PoolImpl_PooledVirtualMemory {
         ) {
             // Pages in this pool will be flushed soon. Take them first.
             if !vector_PooledVirtualMemory::empty(&raw const (*this).shared_pool_) {
-                let mut shared_entry = rt::room!(MemoryPool_PooledVirtualMemory);
+                rt::local!(shared_entry, MemoryPool_PooledVirtualMemory);
                 MemoryPool_PooledVirtualMemory::ctor(
-                    &raw mut shared_entry,
+                    shared_entry,
                     vector_PooledVirtualMemory::back(&raw mut (*this).shared_pool_),
                 );
-                let _shared_entry = rt::guard(&raw mut shared_entry);
+                let _shared_entry = rt::guard(shared_entry);
                 vector_PooledVirtualMemory::pop_back(&raw mut (*this).shared_pool_);
-                optional_PooledVirtualMemory::ctor_PooledVirtualMemory_0(ret, &raw mut shared_entry);
+                optional_PooledVirtualMemory::ctor_PooledVirtualMemory_0(ret, shared_entry);
                 return;
             }
             // Otherwise steal from some other isolate's local pool.
@@ -207,14 +201,14 @@ impl MemoryPool_PoolImpl_PooledVirtualMemory {
         ) {
             let entries: *mut vector_PooledVirtualMemory =
                 &raw mut (*raw_hash_set_6dd8_iterator::op_arrow(&raw const it)).second;
-            let mut local_entry = rt::room!(MemoryPool_PooledVirtualMemory);
-            MemoryPool_PooledVirtualMemory::ctor(&raw mut local_entry, vector_PooledVirtualMemory::back(entries));
-            let _local_entry = rt::guard(&raw mut local_entry);
+            rt::local!(local_entry, MemoryPool_PooledVirtualMemory);
+            MemoryPool_PooledVirtualMemory::ctor(local_entry, vector_PooledVirtualMemory::back(entries));
+            let _local_entry = rt::guard(local_entry);
             vector_PooledVirtualMemory::pop_back(entries);
             if vector_PooledVirtualMemory::empty(entries) {
                 raw_hash_set_6dd8::erase(&raw mut (*this).local_pools_.base.base, it);
             }
-            optional_PooledVirtualMemory::ctor_PooledVirtualMemory_0(ret, &raw mut local_entry);
+            optional_PooledVirtualMemory::ctor_PooledVirtualMemory_0(ret, local_entry);
             return;
         }
         *ret = optional_PooledVirtualMemory::new(nullopt);
@@ -232,11 +226,11 @@ impl MemoryPool_PoolImpl_PooledPage {
         ) {
             // Pages in this pool will be flushed soon. Take them first.
             if !vector_PooledPage::empty(&raw const (*this).shared_pool_) {
-                let mut shared_entry = rt::room!(PooledPage);
-                PooledPage::ctor(&raw mut shared_entry, vector_PooledPage::back(&raw mut (*this).shared_pool_));
-                let _shared_entry = rt::guard(&raw mut shared_entry);
+                rt::local!(shared_entry, PooledPage);
+                PooledPage::ctor(shared_entry, vector_PooledPage::back(&raw mut (*this).shared_pool_));
+                let _shared_entry = rt::guard(shared_entry);
                 vector_PooledPage::pop_back(&raw mut (*this).shared_pool_);
-                optional_PooledPage::ctor_PooledPage_0(ret, &raw mut shared_entry);
+                optional_PooledPage::ctor_PooledPage_0(ret, shared_entry);
                 return;
             }
             // Otherwise steal from some other isolate's local pool.
@@ -248,14 +242,14 @@ impl MemoryPool_PoolImpl_PooledPage {
         ) {
             let entries: *mut vector_PooledPage =
                 &raw mut (*raw_hash_set_1bc9_iterator::op_arrow(&raw const it)).second;
-            let mut local_entry = rt::room!(PooledPage);
-            PooledPage::ctor(&raw mut local_entry, vector_PooledPage::back(entries));
-            let _local_entry = rt::guard(&raw mut local_entry);
+            rt::local!(local_entry, PooledPage);
+            PooledPage::ctor(local_entry, vector_PooledPage::back(entries));
+            let _local_entry = rt::guard(local_entry);
             vector_PooledPage::pop_back(entries);
             if vector_PooledPage::empty(entries) {
                 raw_hash_set_1bc9::erase(&raw mut (*this).local_pools_.base.base, it);
             }
-            optional_PooledPage::ctor_PooledPage_0(ret, &raw mut local_entry);
+            optional_PooledPage::ctor_PooledPage_0(ret, local_entry);
             return;
         }
         *ret = optional_PooledPage::new(nullopt);
@@ -592,15 +586,15 @@ impl MemoryPool_LargePagePoolImpl {
         if op_eq___wrap_iter_PooledPage_ptr_ref(selected, vector_PooledPage::end(&raw mut (*this).pages_)) {
             return optional_Result_::new_nullopt_t(nullopt);
         }
-        let mut result = rt::room!(PooledPage);
-        PooledPage::ctor(&raw mut result, selected.op_deref());
-        let _result = rt::guard(&raw mut result);
-        (*this).total_size_ = (*this).total_size_.wrapping_sub(PooledPage::size(&raw const result));
+        rt::local!(result, PooledPage);
+        PooledPage::ctor(result, selected.op_deref());
+        let _result = rt::guard(result);
+        (*this).total_size_ = (*this).total_size_.wrapping_sub(PooledPage::size(result));
         vector_PooledPage::erase(
             &raw mut (*this).pages_,
             __wrap_iter_const_PooledPage_ptr::new_PooledPage_ptr_0(selected),
         );
-        optional_Result_::new_Result__0(&mut PooledPage::ToResult(&raw mut result))
+        optional_Result_::new_Result__0(&mut PooledPage::ToResult(result))
     }
 
     pub unsafe fn ReleaseAll(this: *mut Self) {

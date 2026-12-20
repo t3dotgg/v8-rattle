@@ -188,7 +188,7 @@ use crate::third_party::highway::src::hwy::ops::shared::Simd_u8_16_0;
 use crate::third_party::highway::src::hwy::ops::x86_128::{
     AllFalse_Simd_u8_16_0, LoadU_Simd_u8_16_0, Or_u8_16_Mask128_u8_16, Set_Simd_u8_16_0,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2626,10 +2626,10 @@ impl String_ {
         str_: Vector_const_u8,
         isolate: *mut LocalIsolate,
     ) -> bool {
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-        let _access_guard = rt::guard(&raw mut access_guard);
-        Self::IsEqualToImpl_2_u8(this, str_, &raw const access_guard)
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+        let _access_guard = rt::guard(access_guard);
+        Self::IsEqualToImpl_2_u8(this, str_, access_guard)
     }
 
     #[inline]
@@ -2638,10 +2638,10 @@ impl String_ {
         str_: Vector_const_u16,
         isolate: *mut LocalIsolate,
     ) -> bool {
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-        let _access_guard = rt::guard(&raw mut access_guard);
-        Self::IsEqualToImpl_2_u16(this, str_, &raw const access_guard)
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+        let _access_guard = rt::guard(access_guard);
+        Self::IsEqualToImpl_2_u16(this, str_, access_guard)
     }
 
     #[inline]
@@ -2650,10 +2650,10 @@ impl String_ {
         str_: Vector_const_i8,
         isolate: *mut LocalIsolate,
     ) -> bool {
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut access_guard, isolate);
-        let _access_guard = rt::guard(&raw mut access_guard);
-        Self::IsEqualToImpl_0_i8(this, str_, &raw const access_guard)
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, isolate);
+        let _access_guard = rt::guard(access_guard);
+        Self::IsEqualToImpl_0_i8(this, str_, access_guard)
     }
 
     #[inline(always)]
@@ -4100,7 +4100,7 @@ impl String_ {
         str_: Vector_const_i8,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
-        rt::large!(iter, ConsStringIterator);
+        rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
             Cast_ConsString_ConsString_Tagged(string, SourceLocation::CurrentIfDebug()),
@@ -4132,7 +4132,7 @@ impl String_ {
         str_: Vector_const_u8,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
-        rt::large!(iter, ConsStringIterator);
+        rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
             Cast_ConsString_ConsString_Tagged(string, SourceLocation::CurrentIfDebug()),
@@ -4164,7 +4164,7 @@ impl String_ {
         str_: Vector_const_u16,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
-        rt::large!(iter, ConsStringIterator);
+        rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
             Cast_ConsString_ConsString_Tagged(string, SourceLocation::CurrentIfDebug()),
@@ -4881,10 +4881,10 @@ impl String_ {
 
     #[inline(always)]
     pub unsafe fn Get_LocalIsolate_ptr(this: *const Self, index: u32, local_isolate: *mut LocalIsolate) -> u16 {
-        let mut scope = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(&raw mut scope, local_isolate);
-        let _scope = rt::guard(&raw mut scope);
-        Self::GetImpl(this, index, &raw const scope)
+        rt::local!(scope, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(scope, local_isolate);
+        let _scope = rt::guard(scope);
+        Self::GetImpl(this, index, scope)
     }
 
     #[inline(always)]
@@ -7047,9 +7047,9 @@ impl String_ {
         }
         let is_internalized = Is_InternalizedString(&raw const (*this).base.base.base);
         let has_pointers: bool = StringShape::new_Tagged_String_(Tagged_String_::new_String__ptr(this)).IsIndirect();
-        let mut mutex_guard = rt::room!(MutexGuardIf);
-        MutexGuardIf::ctor(&raw mut mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        rt::local!(mutex_guard, MutexGuardIf);
+        MutexGuardIf::ctor(mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
+        let _mutex_guard = rt::guard(mutex_guard);
         // Morph the string to an external string by replacing the map and
         // reinitializing the fields.  This won't work if the space the existing
         // string occupies is too small for a regular external string.  Instead, we
@@ -7125,9 +7125,9 @@ impl String_ {
         }
         let is_internalized = Is_InternalizedString(&raw const (*this).base.base.base);
         let has_pointers: bool = StringShape::new_Tagged_String_(Tagged_String_::new_String__ptr(this)).IsIndirect();
-        let mut mutex_guard = rt::room!(MutexGuardIf);
-        MutexGuardIf::ctor(&raw mut mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
-        let _mutex_guard = rt::guard(&raw mut mutex_guard);
+        rt::local!(mutex_guard, MutexGuardIf);
+        MutexGuardIf::ctor(mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
+        let _mutex_guard = rt::guard(mutex_guard);
         // Morph the string to an external string by replacing the map and
         // reinitializing the fields.  This won't work if the space the existing
         // string occupies is too small for a regular external string.  Instead, we
@@ -7271,7 +7271,7 @@ impl String_ {
         if end < 0 {
             end = Self::length(this) as i32;
         }
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), start as u32);
         let _stream = rt::guard(stream);
         let mut i = start;
@@ -7290,7 +7290,7 @@ impl String_ {
         if end < 0 {
             end = Self::length(this) as i32;
         }
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), start as u32);
         let _stream = rt::guard(stream);
         let mut i = start;
@@ -7393,7 +7393,7 @@ impl String_ {
         );
         let _cmp = CmpLEImpl_u32_u32(length, Self::kMaxLength);
         rt::check!(_cmp, V8_Fatal, c"length <= String::kMaxLength");
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), offset);
         let _stream = rt::guard(stream);
         // First, compute the required size of the output buffer.
@@ -7424,7 +7424,7 @@ impl String_ {
         );
         let _cmp = CmpLEImpl_u32_u32(length, Self::kMaxLength);
         rt::check!(_cmp, V8_Fatal, c"length <= String::kMaxLength");
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), 0);
         let _stream = rt::guard(stream);
         let utf8_bytes = StringCharacterStream::CountUtf8Bytes(stream, length);
@@ -8833,7 +8833,7 @@ impl String_ {
         no_gc: *const DisallowGarbageCollection,
     ) {
         let mut rdst: *mut u8 = dst.offset(length as isize);
-        rt::large!(stack, SmallVector_Tagged_String__32);
+        rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::ctor(
             stack,
             initializer_list_Tagged_String_ {
@@ -8859,7 +8859,7 @@ impl String_ {
         no_gc: *const DisallowGarbageCollection,
     ) {
         let mut rdst: *mut u16 = dst.offset(length as isize);
-        rt::large!(stack, SmallVector_Tagged_String__32);
+        rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::ctor(
             stack,
             initializer_list_Tagged_String_ {
@@ -8938,7 +8938,7 @@ impl String_ {
         // This method is not optimized. It is only meant to be used in verification
         // code.
         let mut requires_escape: bool = false;
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, string, 0);
         let _stream = rt::guard(stream);
         while StringCharacterStream::HasMore(stream) && !requires_escape {
@@ -9117,7 +9117,7 @@ impl String_ {
         src: DirectHandle_String_,
         include_ending_line: bool,
     ) -> Handle_FixedArray {
-        rt::large!(line_ends, SmallVector_i32_32);
+        rt::local!(line_ends, SmallVector_i32_32);
         Self::CalculateLineEndsVector_Isolate(line_ends, isolate, src, include_ending_line);
         let _line_ends = rt::guard(line_ends);
         let line_count = SmallVector_i32_32::size(line_ends) as i32;
@@ -9143,7 +9143,7 @@ impl String_ {
         src: DirectHandle_String_,
         include_ending_line: bool,
     ) -> Handle_FixedArray {
-        rt::large!(line_ends, SmallVector_i32_32);
+        rt::local!(line_ends, SmallVector_i32_32);
         Self::CalculateLineEndsVector_LocalIsolate(line_ends, isolate, src, include_ending_line);
         let _line_ends = rt::guard(line_ends);
         let line_count = SmallVector_i32_32::size(line_ends) as i32;
@@ -9251,7 +9251,7 @@ impl String_ {
             ) as *const u8;
             return CompareCharsEqual_u8_u8(str1, str2, len as usize);
         }
-        rt::large!(comparator, StringComparator);
+        rt::local!(comparator, StringComparator);
         StringComparator::ctor(comparator);
         StringComparator::Equals(comparator, Tagged_String_::new_String__ptr(this), other, access_guard)
     }
@@ -9559,37 +9559,37 @@ impl String_ {
         if next_dollar_ix < 0 {
             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(replacement);
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
         if next_dollar_ix > 0 {
             IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                &raw mut builder,
+                builder,
                 Factory::NewSubString_String__DirectHandle(factory, replacement, 0, next_dollar_ix as u32),
             );
         }
         loop {
             let peek_ix: i32 = next_dollar_ix.wrapping_add(1);
             if peek_ix >= replacement_length {
-                IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
-                return IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError);
+                IncrementalStringBuilder::AppendCharacter(builder, b'$');
+                return IncrementalStringBuilder::Finish(builder, kThrowOnError);
             }
             let mut continue_from_ix: i32 = -1;
             let peek = Self::Get(replacement.op_arrow().op_arrow().op_arrow(), peek_ix as u32);
             match peek {
                 36 /* '$' */ => {
-                    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
+                    IncrementalStringBuilder::AppendCharacter(builder, b'$');
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
                 38 /* '&' */ => {
-                    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, ((**(match_ as *const *const String__Match_vtable)).GetMatch)(match_));
+                    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetMatch)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
                 96 /* '`' */ => {
-                    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, ((**(match_ as *const *const String__Match_vtable)).GetPrefix)(match_));
+                    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetPrefix)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
                 39 /* '\'' */ => {
-                    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, ((**(match_ as *const *const String__Match_vtable)).GetSuffix)(match_));
+                    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetSuffix)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
                 48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ => 'switch: {
@@ -9607,7 +9607,7 @@ impl String_ {
                         }
                     }
                     if scaled_index == 0 || scaled_index >= captures_length {
-                        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
+                        IncrementalStringBuilder::AppendCharacter(builder, b'$');
                         continue_from_ix = peek_ix;
                         break 'switch;
                     }
@@ -9617,13 +9617,13 @@ impl String_ {
                         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
                     }
                     if capture_exists {
-                        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, capture);
+                        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, capture);
                     }
                     continue_from_ix = peek_ix.wrapping_add(advance);
                 }
                 60 /* '<' */ => 'switch: {
                     if !((**(match_ as *const *const String__Match_vtable)).HasNamedCaptures)(match_) {
-                        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
+                        IncrementalStringBuilder::AppendCharacter(builder, b'$');
                         continue_from_ix = peek_ix;
                         break 'switch;
                     }
@@ -9631,7 +9631,7 @@ impl String_ {
                     let closing_bracket_ix = Self::IndexOf(isolate, replacement, bracket_string, peek_ix.wrapping_add(1) as u32);
                     if closing_bracket_ix == -1 {
                         // No closing bracket was found, treat '$<' as a string literal.
-                        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
+                        IncrementalStringBuilder::AppendCharacter(builder, b'$');
                         continue_from_ix = peek_ix;
                         break 'switch;
                     }
@@ -9642,12 +9642,12 @@ impl String_ {
                         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
                     }
                     if capture_state == String__Match::MATCHED {
-                        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, capture);
+                        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, capture);
                     }
                     continue_from_ix = closing_bracket_ix.wrapping_add(1);
                 }
                 _ => {
-                    IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'$');
+                    IncrementalStringBuilder::AppendCharacter(builder, b'$');
                     continue_from_ix = peek_ix;
                 }
             }
@@ -9657,7 +9657,7 @@ impl String_ {
             if next_dollar_ix < 0 {
                 if continue_from_ix < replacement_length {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                        &raw mut builder,
+                        builder,
                         Factory::NewSubString_String__DirectHandle(
                             factory,
                             replacement,
@@ -9666,12 +9666,12 @@ impl String_ {
                         ),
                     );
                 }
-                return IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError);
+                return IncrementalStringBuilder::Finish(builder, kThrowOnError);
             }
             // Append substring between the previous and the next $ character.
             if next_dollar_ix > continue_from_ix {
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                    &raw mut builder,
+                    builder,
                     Factory::NewSubString_String__DirectHandle(
                         factory,
                         replacement,
@@ -10135,7 +10135,7 @@ impl String_ {
         if length == 0 || length > Name::kMaxArrayIndexSize as u32 {
             return false;
         }
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), 0);
         let _stream = rt::guard(stream);
         StringToIndex_StringCharacterStream_u32_0(stream, index)
@@ -10162,7 +10162,7 @@ impl String_ {
         if length == 0 || length > Name::kMaxIntegerIndexSize as u32 {
             return false;
         }
-        rt::large!(stream, StringCharacterStream);
+        rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, Tagged_String_::new_String__ptr(this), 0);
         let _stream = rt::guard(stream);
         StringToIndex_StringCharacterStream_usize_1(stream, index)

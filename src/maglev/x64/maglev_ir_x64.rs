@@ -86,7 +86,7 @@ use crate::src::objects::string::{SeqTwoByteString, String_};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::boxed_float::Float64;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl InlinedAllocation {
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
@@ -104,7 +104,7 @@ impl InlinedAllocation {
                 masm as *mut Assembler,
                 ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
                 {
-                    rt::large!(v_1, Operand);
+                    rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, ToRegister(Self::AllocationBlockInput(this)), Self::offset(this));
                     *v_1
                 },
@@ -123,7 +123,7 @@ impl ArgumentsLength {
             masm as *mut Assembler,
             ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
                 *v_1
             },
@@ -142,7 +142,7 @@ impl RestLength {
         let length = ToRegister_ValueLocation_ref(Node::result(this as *mut Node));
         let mut done = Label::new();
         Assembler::movq_Register_Operand(masm as *mut Assembler, length, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
             *v_1
         });
@@ -245,10 +245,10 @@ impl CheckFloat64SameValue {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let fail = MaglevAssembler::GetDeoptLabel_CheckFloat64SameValue(masm, this, Self::deoptimize_reason(this));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
-        let double_scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
+        let double_scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         let target = ToDoubleRegister(Self::ValueInput(this));
         if Float64::is_nan(&Self::value(this)) {
             MaglevAssembler::JumpIfNotNan(masm, target, fail, Label::kFar);
@@ -256,7 +256,7 @@ impl CheckFloat64SameValue {
             MaglevAssembler::Move_XMMRegister_Float64(masm, double_scratch, Self::value(this));
             MaglevAssembler::CompareFloat64AndJumpIf(masm, double_scratch, target, kNotEqual, fail, fail, Label::kFar);
             if Float64::get_scalar(&Self::value(this)) == 0.0 {
-                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(&raw mut temps);
+                let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Assembler::movq_Register_XMMRegister(masm as *mut Assembler, scratch, target);
                 Assembler::testq_Register_Register(masm as *mut Assembler, scratch, scratch);
                 MaglevAssembler::JumpIf(
@@ -306,11 +306,11 @@ impl BuiltinStringFromCharCode {
                 );
             }
         } else {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
             let scratch = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             let char_code = ToRegister(Self::CharCodeInput(this));
             MaglevAssembler::StringFromCharCode(
@@ -671,11 +671,11 @@ impl Int32MultiplyWithOverflow {
         let right = ToRegister(Int32BinaryWithOverflowNode_Int32MultiplyWithOverflow_2::RightInput(
             this as *mut Int32BinaryWithOverflowNode_Int32MultiplyWithOverflow_2,
         ));
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let saved_left = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         Assembler::movl_Register_Register(masm as *mut Assembler, saved_left, result);
         Assembler::imull_Register_Register(masm as *mut Assembler, result, right);
@@ -752,7 +752,7 @@ impl Int32ModulusWithOverflow {
         let mut rhs_not_power_of_2 = Label::new();
         let mask: Register = rax;
         Assembler::leal_Register_Operand(masm as *mut Assembler, mask, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rhs, -1);
             *v_1
         });
@@ -1384,7 +1384,7 @@ impl Float64Modulus {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MacroAssembler::AllocateStackSpace(masm as *mut MacroAssembler, kDoubleSize);
-        rt::large!(scratch_stack_space, Operand);
+        rt::local!(scratch_stack_space, Operand);
         Operand::ctor_Register_i32(scratch_stack_space, rsp, 0);
         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
             masm as *mut SharedMacroAssemblerBase,
@@ -1470,11 +1470,11 @@ impl Float64Round {
         let in_ = ToDoubleRegister(Self::ValueInput(this));
         let out = ToDoubleRegister_ValueLocation_ref(Node::result(this as *mut Node));
         if (*this).kind_ == float64_round_kind::kNearest {
-            let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-            MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-            let _temps = rt::guard(&raw mut temps);
+            rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+            MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+            let _temps = rt::guard(temps);
             let temp = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::AcquireDouble(
-                &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+                temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
             MaglevAssembler::Move_XMMRegister_XMMRegister(masm, temp, in_);
             SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
@@ -1858,7 +1858,7 @@ pub unsafe fn HandleInterruptsAndTiering(
             SaveRegisterStateForCall::new(masm, *NodeBase::register_snapshot(node as *const NodeBase));
         let _save_register_state = rt::guard(&raw mut save_register_state);
         MaglevAssembler::Push_Operand(masm, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
             *v_1
         });
@@ -1886,7 +1886,7 @@ pub unsafe fn HandleInterruptsAndTiering(
             SaveRegisterStateForCall::new(masm, *NodeBase::register_snapshot(node as *const NodeBase));
         let _save_register_state_2 = rt::guard(&raw mut save_register_state);
         MaglevAssembler::Push_Operand(masm, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kFunctionOffset);
             *v_2
         });
@@ -1917,9 +1917,9 @@ pub unsafe fn GenerateReduceInterruptBudget(
     mut type_: ReduceInterruptBudgetType,
     amount: i32,
 ) {
-    let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-    MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-    let _temps = rt::guard(&raw mut temps);
+    rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+    MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+    let _temps = rt::guard(temps);
     Assembler::subl_Operand_Immediate(
         masm as *mut Assembler,
         FieldOperand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget_) as i32),
@@ -1994,7 +1994,7 @@ impl Return {
         // here instead of relying on temporaries from the register allocator.
         let actual_params_size: Register = r8;
         Assembler::movq_Register_Operand(masm as *mut Assembler, actual_params_size, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
             *v_1
         });
@@ -2034,11 +2034,11 @@ impl LoadDictionaryField {
             &raw mut receiver,
             &raw mut result_reg,
         );
-        let mut temps = rt::room!(MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor(&raw mut temps, masm);
-        let _temps = rt::guard(&raw mut temps);
+        rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
+        let _temps = rt::guard(temps);
         let properties = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         MaglevAssembler::LoadTaggedField_Register(
             masm,
@@ -2050,7 +2050,7 @@ impl LoadDictionaryField {
             .wrapping_add(Self::dictionary_index(this).wrapping_mul(HashTable_NameDictionary_bcd9::kEntrySize));
         let max_index: i32 = entry_index.wrapping_add(HashTable_NameDictionary_bcd9::kEntrySize).wrapping_sub(1);
         let length = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
-            &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
+            temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         Assembler::movl_Register_Operand(
             masm as *mut Assembler,

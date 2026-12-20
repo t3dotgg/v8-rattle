@@ -915,7 +915,7 @@ pub unsafe fn i_to_string_string_i32(ret: *mut string, v: i32) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
-    rt::large!(buf, [i8; 11]);
+    rt::local!(buf, [i8; 11]);
     let res = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -925,7 +925,7 @@ pub unsafe fn i_to_string_string_i64(ret: *mut string, v: i64) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
-    rt::large!(buf, [i8; 20]);
+    rt::local!(buf, [i8; 20]);
     let res = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -935,7 +935,7 @@ pub unsafe fn i_to_string_string_isize(ret: *mut string, v: isize) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
-    rt::large!(buf, [i8; 20]);
+    rt::local!(buf, [i8; 20]);
     let res = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -945,7 +945,7 @@ pub unsafe fn i_to_string_string_u32(ret: *mut string, v: u32) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
-    rt::large!(buf, [i8; 11]);
+    rt::local!(buf, [i8; 11]);
     let res = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -955,7 +955,7 @@ pub unsafe fn i_to_string_string_u64(ret: *mut string, v: u64) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
-    rt::large!(buf, [i8; 21]);
+    rt::local!(buf, [i8; 21]);
     let res = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -965,7 +965,7 @@ pub unsafe fn i_to_string_string_usize(ret: *mut string, v: usize) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
-    rt::large!(buf, [i8; 21]);
+    rt::local!(buf, [i8; 21]);
     let res = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
 }
@@ -975,7 +975,7 @@ pub unsafe fn i_to_string_wstring_i32(ret: *mut wstring, v: i32) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
-    rt::large!(buf, [i8; 11]);
+    rt::local!(buf, [i8; 11]);
     let res = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }
@@ -985,7 +985,7 @@ pub unsafe fn i_to_string_wstring_i64(ret: *mut wstring, v: i64) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
-    rt::large!(buf, [i8; 20]);
+    rt::local!(buf, [i8; 20]);
     let res = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }
@@ -995,7 +995,7 @@ pub unsafe fn i_to_string_wstring_isize(ret: *mut wstring, v: isize) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
-    rt::large!(buf, [i8; 20]);
+    rt::local!(buf, [i8; 20]);
     let res = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }
@@ -1005,7 +1005,7 @@ pub unsafe fn i_to_string_wstring_u32(ret: *mut wstring, v: u32) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
-    rt::large!(buf, [i8; 11]);
+    rt::local!(buf, [i8; 11]);
     let res = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }
@@ -1015,7 +1015,7 @@ pub unsafe fn i_to_string_wstring_u64(ret: *mut wstring, v: u64) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
-    rt::large!(buf, [i8; 21]);
+    rt::local!(buf, [i8; 21]);
     let res = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }
@@ -1025,7 +1025,7 @@ pub unsafe fn i_to_string_wstring_usize(ret: *mut wstring, v: usize) {
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
-    rt::large!(buf, [i8; 21]);
+    rt::local!(buf, [i8; 21]);
     let res = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
 }

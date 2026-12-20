@@ -733,7 +733,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
         }
         let kSize: usize = 10;
         let mut chunks: [TestChunk; 10] = {
-            rt::large!(v_8, [TestChunk; 10]);
+            rt::local!(v_8, [TestChunk; 10]);
             rt::construct_array(v_8 as *mut TestChunk, 10usize, |e_9| *e_9 = TestChunk::new());
             *v_8
         };
@@ -1097,7 +1097,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
         }
         let kSize: usize = 10;
         let mut chunks: [TestChunk; 10] = {
-            rt::large!(v_8, [TestChunk; 10]);
+            rt::local!(v_8, [TestChunk; 10]);
             rt::construct_array(v_8 as *mut TestChunk, 10usize, |e_9| *e_9 = TestChunk::new());
             *v_8
         };
@@ -1461,7 +1461,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
         }
         let kSize: usize = 10;
         let mut chunks: [TestChunk; 10] = {
-            rt::large!(v_8, [TestChunk; 10]);
+            rt::local!(v_8, [TestChunk; 10]);
             rt::construct_array(v_8 as *mut TestChunk, 10usize, |e_9| *e_9 = TestChunk::new());
             *v_8
         };

@@ -408,13 +408,13 @@ impl GrowingSidetable_Type_OpIndex {
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         {
-            let mut t_1 = rt::room!(Type);
+            rt::local!(t_1, Type);
             fill_Type_ptr_Type(
                 ZoneVector_Type::begin(&raw mut (*this).table_),
                 ZoneVector_Type::end(&raw mut (*this).table_),
                 {
-                    Type::ctor(&raw mut t_1);
-                    &raw mut t_1
+                    Type::ctor(t_1);
+                    t_1
                 },
             );
         }

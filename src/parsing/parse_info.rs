@@ -84,39 +84,39 @@ impl UnoptimizedCompileFlags {
             SharedFunctionInfo::script(shared.op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
-        let mut flags = rt::room!(Self);
-        Self::ctor(&raw mut flags, isolate, Script::id(script.op_arrow()));
-        Self::SetFlagsFromFunction_Tagged_SharedFunctionInfo(&raw mut flags, shared);
-        Self::SetFlagsForFunctionFromScript(&raw mut flags, script);
+        rt::local!(flags, Self);
+        Self::ctor(flags, isolate, Script::id(script.op_arrow()));
+        Self::SetFlagsFromFunction_Tagged_SharedFunctionInfo(flags, shared);
+        Self::SetFlagsForFunctionFromScript(flags, script);
         if SharedFunctionInfo::HasBytecodeArray(shared.op_arrow()) {
             let bytecode = SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), isolate);
             if !BytecodeArray::HasSourcePositionTable(bytecode.op_arrow()) {
                 Self::set_coverage_enabled(
-                    &raw mut flags,
+                    flags,
                     BytecodeArray::coverage_enabled_for_source_positions(bytecode.op_arrow()),
                 );
                 Self::set_block_coverage_enabled(
-                    &raw mut flags,
+                    flags,
                     BytecodeArray::block_coverage_enabled_for_source_positions(bytecode.op_arrow()),
                 );
             }
         }
-        Self::set_allow_lazy_parsing(&raw mut flags, true);
-        Self::set_is_lazy_compile(&raw mut flags, true);
-        Self::set_is_repl_mode(&raw mut flags, Script::is_repl_mode(script.op_arrow()));
+        Self::set_allow_lazy_parsing(flags, true);
+        Self::set_is_lazy_compile(flags, true);
+        Self::set_is_repl_mode(flags, Script::is_repl_mode(script.op_arrow()));
         Self::set_class_initializer_allows_await(
-            &raw mut flags,
+            flags,
             SharedFunctionInfo::class_initializer_allows_await(shared.op_arrow()),
         );
-        flags
+        *flags
     }
 
     // static
     pub unsafe fn ForScriptCompile(isolate: *mut Isolate, script: Tagged_Script) -> Self {
-        let mut flags = rt::room!(Self);
-        Self::ctor(&raw mut flags, isolate, Script::id(script.op_arrow()));
+        rt::local!(flags, Self);
+        Self::ctor(flags, isolate, Script::id(script.op_arrow()));
         Self::SetFlagsForToplevelCompile(
-            &raw mut flags,
+            flags,
             Script::IsUserJavaScript(script.op_arrow()),
             Script::outer_language_mode(script.op_arrow()),
             construct_repl_mode(Script::is_repl_mode(script.op_arrow())),
@@ -127,13 +127,13 @@ impl UnoptimizedCompileFlags {
             },
             (*v8_flags.p()).lazy.to_bool(),
         );
-        Self::set_outer_language_mode(&raw mut flags, Script::outer_language_mode(script.op_arrow()));
-        Self::SetFlagsForFunctionFromScript(&raw mut flags, script);
+        Self::set_outer_language_mode(flags, Script::outer_language_mode(script.op_arrow()));
+        Self::SetFlagsForFunctionFromScript(flags, script);
         if Script::is_wrapped(script.op_arrow()) {
-            Self::set_function_syntax_kind(&raw mut flags, function_syntax_kind::kWrapped);
-            Self::set_is_eval(&raw mut flags, true);
+            Self::set_function_syntax_kind(flags, function_syntax_kind::kWrapped);
+            Self::set_is_eval(flags, true);
         }
-        flags
+        *flags
     }
 
     // static
@@ -145,17 +145,17 @@ impl UnoptimizedCompileFlags {
         type_: ScriptType,
         lazy: bool,
     ) -> Self {
-        let mut flags = rt::room!(Self);
-        Self::ctor(&raw mut flags, isolate, Isolate::GetNextScriptId(isolate));
-        Self::SetFlagsForToplevelCompile(&raw mut flags, is_user_javascript, language_mode, repl_mode, type_, lazy);
+        rt::local!(flags, Self);
+        Self::ctor(flags, isolate, Isolate::GetNextScriptId(isolate));
+        Self::SetFlagsForToplevelCompile(flags, is_user_javascript, language_mode, repl_mode, type_, lazy);
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::ScriptEvent(
                 Isolate::v8_file_logger(isolate),
                 script_event_type::kReserveId,
-                flags.script_id(),
+                (*flags).script_id(),
             );
         }
-        flags
+        *flags
     }
 
     // static
@@ -168,9 +168,9 @@ impl UnoptimizedCompileFlags {
 
     // static
     pub unsafe fn ForTest(isolate: *mut Isolate) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, isolate, Script::kTemporaryScriptId);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, isolate, Script::kTemporaryScriptId);
+        *v_1
     }
 
     pub unsafe fn SetFlagsFromFunction_const_FunctionLiteral_ptr(this: *mut Self, function: *const FunctionLiteral) {

@@ -175,9 +175,9 @@ impl ApiWasmTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Call {WebAssembly.compileStreaming} with {null} as parameter. The
         // parameter is only really processed by the embedder, so for this test the
         // value is irrelevant.
@@ -206,7 +206,7 @@ impl ApiWasmTest {
         let _module_object = rt::guard(&raw mut module_object);
         {
             rt::temp!(t_2, __Cr_function_fn_68286);
-            rt::large_temp!(t_1, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_fn_f3632);
             WasmModuleCompilation::Finish(
                 compilation,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -345,7 +345,7 @@ pub unsafe fn WasmStreamingMoreFunctionsCanBeSerializedCallback(info: *const Fun
         WasmStreaming::Unpack(FunctionCallbackInfo_Value::GetIsolate(info), FunctionCallbackInfo_Value::DataV2(info));
     let _streaming = rt::guard(&raw mut streaming);
     {
-        rt::large_temp!(t_1, __Cr_function_fn_acdae);
+        rt::temp!(t_1, __Cr_function_fn_acdae);
         WasmStreaming::SetMoreFunctionsCanBeSerializedCallback(streaming.op_arrow(), {
             __Cr_function_fn_acdae::ctor_Lambda_void(
                 t_1.p(),
@@ -420,14 +420,14 @@ impl ApiWasmTest_WasmStreamingCallback_Test {
         {
             // We need to invoke GC without stack, otherwise the WasmStreaming data may
             // not be reclaimed.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                     this as *const v8_TestWithIsolate,
                 )),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             InvokeMemoryReducingMajorGCs(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         }
         rt::check!(*wasm_streaming_data_got_collected.p(), V8_Fatal, c"wasm_streaming_data_got_collected");
@@ -1070,9 +1070,9 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_cache = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
-        let _no_cache = rt::guard(&raw mut no_cache);
+        rt::local!(no_cache, FlagScope_bool);
+        FlagScope_bool::ctor(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+        let _no_cache = rt::guard(no_cache);
         Isolate::SetWasmStreamingCallback(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Some(CaptureWasmStreamingCallback),
@@ -1088,9 +1088,9 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let start_streaming = ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_214 { this_: this };
         // 1. WebAssembly.instantiateStreaming (OnFinishedStream): import getter must
         // not run synchronously inside WasmStreaming::Finish.
@@ -1250,12 +1250,12 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
         // 2. WebAssembly.instantiateStreaming (Deserialize): import getter must not
         // run synchronously inside WasmStreaming::Finish on a cached module hit.
         if !FlagValues::wasm_jitless.to_bool() {
-            let mut no_liftoff = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
-            let _no_liftoff = rt::guard(&raw mut no_liftoff);
-            let mut no_lazy_compilation = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-            let _no_lazy_compilation = rt::guard(&raw mut no_lazy_compilation);
+            rt::local!(no_liftoff, FlagScope_bool);
+            FlagScope_bool::ctor(no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
+            let _no_liftoff = rt::guard(no_liftoff);
+            rt::local!(no_lazy_compilation, FlagScope_bool);
+            FlagScope_bool::ctor(no_lazy_compilation, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+            let _no_lazy_compilation = rt::guard(no_lazy_compilation);
             let precompiled_module = MaybeLocal_WasmModuleObject::ToLocalChecked(&mut WasmModuleObject::Compile(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 span_const_u8::new_33(
@@ -1263,19 +1263,19 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
                         .p(),
                 ),
             ));
-            let mut serialized_module = rt::room!(OwnedBuffer);
+            rt::local!(serialized_module, OwnedBuffer);
             {
                 rt::temp!(t_15, CompiledWasmModule);
                 WasmModuleObject::GetCompiledModule(
                     t_15.p(),
                     Local_WasmModuleObject::op_arrow(&raw const precompiled_module),
                 );
-                CompiledWasmModule::Serialize(&raw mut serialized_module, t_15.live());
+                CompiledWasmModule::Serialize(serialized_module, t_15.live());
             }
-            let _serialized_module = rt::guard(&raw mut serialized_module);
+            let _serialized_module = rt::guard(serialized_module);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(OwnedBuffer::empty(&raw const serialized_module)),
+                    assertion_result: AssertionResult::new_bool_0(OwnedBuffer::empty(serialized_module)),
                     expected_result: false,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1327,13 +1327,13 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
             );
             let mut accepted_cache: bool = false;
             {
-                rt::large_temp!(t_20, __Cr_function_fn_68286);
+                rt::temp!(t_20, __Cr_function_fn_68286);
                 WasmStreaming::Finish((*streaming).op_arrow(), {
                     __Cr_function_fn_68286::__Cr_ctor_Lambda_void_Lambda_647_2cd0d(
                         t_20.p(),
                         ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_277 {
                             accepted_cache: &raw mut accepted_cache,
-                            serialized_module: &raw mut serialized_module,
+                            serialized_module,
                         },
                     );
                     t_20.live()
@@ -1894,9 +1894,9 @@ impl ApiWasmTest_WasmCompileToWasmModuleObject_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let maybe_module = WasmModuleObject::Compile(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             span_const_u8::new_8(kMinimalWasmModuleBytes.p()),
@@ -2025,9 +2025,9 @@ impl ApiWasmTest_WasmCompileWithJsStringBuiltins_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Imports `charCodeAt` from the "wasm:js-string" builtins module with the
         // signature (externref, i32) -> i32, matching the builtin.
         // The same import but declaring an i64 result, which no builtin provides.
@@ -2071,9 +2071,9 @@ impl ApiWasmTest_WasmCompileWithJsStringBuiltins_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == ReflectedImportCount(isolate(), bound)");
         // The invalid signature is rejected at compile time.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 WasmModuleObject::Compile_CompileOptions_ref(
                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -2084,7 +2084,7 @@ impl ApiWasmTest_WasmCompileWithJsStringBuiltins_Test {
                 V8_Fatal,
                 c"WasmModuleObject::Compile(isolate(), invalid_module, options) .IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
     }
 }
@@ -2303,9 +2303,9 @@ impl ApiWasmTest_WasmCompileWithImportedStringConstants_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Imports an externref global "foo" from the "strings" module, which is
         // turned into a string constant when the constants module is provided.
         // Without a constants module the global is an ordinary reflected import.
@@ -2475,9 +2475,9 @@ impl ApiWasmTest_WasmCompileWithSourceUrl_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let with_url1 = MaybeLocal_WasmModuleObject::ToLocalChecked(&mut WasmModuleObject::Compile_CompileOptions_ref(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             span_const_u8::new_8(kMinimalWasmModuleBytes.p()),
@@ -2669,9 +2669,9 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
         );
         let mut victim_module = Local_WasmModuleObject::new();
         {
-            let mut victim_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut victim_scope, victim_context);
-            let _victim_scope = rt::guard(&raw mut victim_scope);
+            rt::local!(victim_scope, Context_Scope);
+            Context_Scope::ctor(victim_scope, victim_context);
+            let _victim_scope = rt::guard(victim_scope);
             victim_module =
                 MaybeLocal_WasmModuleObject::ToLocalChecked(&mut WasmModuleObject::Compile_CompileOptions_ref(
                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -2712,9 +2712,9 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut attacker_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut attacker_scope, attacker_context);
-            let _attacker_scope = rt::guard(&raw mut attacker_scope);
+            rt::local!(attacker_scope, Context_Scope);
+            Context_Scope::ctor(attacker_scope, attacker_context);
+            let _attacker_scope = rt::guard(attacker_scope);
             let attacker_module =
                 MaybeLocal_WasmModuleObject::ToLocalChecked(&mut WasmModuleObject::Compile_CompileOptions_ref(
                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -2748,16 +2748,16 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
                 this as *mut v8_TestWithIsolate,
                 c"try {\n  new WebAssembly.Instance(mod).exports.boom();\n} catch (e) {\n  e.stack;\n}".as_ptr(),
             );
-            let mut stack_utf8 = rt::room!(String__Utf8Value);
+            rt::local!(stack_utf8, String__Utf8Value);
             String__Utf8Value::ctor(
-                &raw mut stack_utf8,
+                stack_utf8,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 stack_val,
             );
-            let _stack_utf8 = rt::guard(&raw mut stack_utf8);
+            let _stack_utf8 = rt::guard(stack_utf8);
             let stack = string_view::new_i8_ptr_usize(
-                String__Utf8Value::op_deref(&raw mut stack_utf8),
-                String__Utf8Value::length(&raw const stack_utf8),
+                String__Utf8Value::op_deref(stack_utf8),
+                String__Utf8Value::length(stack_utf8),
             );
             let _cmp = CmpNEImpl_usize_usize(
                 usize::MAX,
@@ -3005,12 +3005,12 @@ impl ApiWasmTest_WasmErrorIsSharedCrossOrigin_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // A fairly minimal Wasm module that produces an error at runtime:
         // it returns {null} from an imported function that's typed to return
         // a non-null reference.
@@ -3020,7 +3020,7 @@ impl ApiWasmTest_WasmErrorIsSharedCrossOrigin_Test {
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, src);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(&raw const try_catch)),
+                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3051,7 +3051,7 @@ impl ApiWasmTest_WasmErrorIsSharedCrossOrigin_Test {
                 }
             }
         }
-        let message = TryCatch::Message(&raw const try_catch);
+        let message = TryCatch::Message(try_catch);
         let _cmp: bool = {
             rt::temp!(t_5, String__Utf8Value);
             String__Utf8Value::ctor(
@@ -3210,15 +3210,15 @@ impl ApiWasmTest_WasmEnableDisableCustomDescriptors_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context_local);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context_local);
+        let _context_scope = rt::guard(context_scope);
         let context = Utils::OpenDirectHandle_Context_ptr(Local_Context::op_deref(&raw const context_local), false);
         // Test enabling/disabling via flag.
         {
-            let mut flag_descriptors = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut flag_descriptors, &raw mut (*v8_flags.p()).wasm_custom_descriptors, true);
-            let _flag_descriptors = rt::guard(&raw mut flag_descriptors);
+            rt::local!(flag_descriptors, FlagScope_bool);
+            FlagScope_bool::ctor(flag_descriptors, &raw mut (*v8_flags.p()).wasm_custom_descriptors, true);
+            let _flag_descriptors = rt::guard(flag_descriptors);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -3441,9 +3441,9 @@ impl ApiWasmTest_WasmEnableDisableCustomDescriptors_Test {
             }
         }
         {
-            let mut flag_descriptors = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut flag_descriptors, &raw mut (*v8_flags.p()).wasm_custom_descriptors, false);
-            let _flag_descriptors_2 = rt::guard(&raw mut flag_descriptors);
+            rt::local!(flag_descriptors, FlagScope_bool);
+            FlagScope_bool::ctor(flag_descriptors, &raw mut (*v8_flags.p()).wasm_custom_descriptors, false);
+            let _flag_descriptors_2 = rt::guard(flag_descriptors);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -3577,13 +3577,13 @@ impl ApiWasmTest_WasmEnableDisableCustomDescriptors_Test {
             }
             {
                 // Test that the kill switch overrides any Origin Trial.
-                let mut flag_kill_switch = rt::room!(FlagScope_bool);
+                rt::local!(flag_kill_switch, FlagScope_bool);
                 FlagScope_bool::ctor(
-                    &raw mut flag_kill_switch,
+                    flag_kill_switch,
                     &raw mut (*v8_flags.p()).wasm_custom_descriptors_permitted,
                     false,
                 );
-                let _flag_kill_switch = rt::guard(&raw mut flag_kill_switch);
+                let _flag_kill_switch = rt::guard(flag_kill_switch);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(
@@ -3953,26 +3953,26 @@ impl ApiWasmTest_WasmModuleCompilation_Basic_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // Start compilation.
-        let mut compilation = rt::room!(WasmModuleCompilation);
+        rt::local!(compilation, WasmModuleCompilation);
         WasmModuleCompilation::ctor(
-            &raw mut compilation,
+            compilation,
             &WasmModuleObject_CompileOptions {
                 builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
                 imported_string_constants_module: std::ptr::null::<i8>(),
                 source_url: string_view::__Cr_new_41bb1(),
             },
         );
-        let _compilation = rt::guard(&raw mut compilation);
+        let _compilation = rt::guard(compilation);
         // Pass minimal bytes.
         WasmModuleCompilation::OnBytesReceived(
-            &raw mut compilation,
+            compilation,
             kMinimalWasmModuleBytes.p() as *const u8,
             size_of::<[u8; 8]>(),
         );
@@ -3981,9 +3981,9 @@ impl ApiWasmTest_WasmModuleCompilation_Basic_Test {
         let _no_caching_callback = rt::guard(&raw mut no_caching_callback);
         let mut module_object = MaybeLocal_WasmModuleObject::new();
         {
-            rt::large_temp!(t_1, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_fn_f3632);
             WasmModuleCompilation::Finish(
-                &raw mut compilation,
+                compilation,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 &raw const no_caching_callback,
                 {
@@ -4000,7 +4000,7 @@ impl ApiWasmTest_WasmModuleCompilation_Basic_Test {
         // Execute pending tasks.
         v8_TestWithIsolate::EmptyMessageQueues(this as *mut v8_TestWithIsolate);
         rt::check!(!module_object.IsEmpty(), V8_Fatal, c"!module_object.IsEmpty()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !Isolate::HasPendingException(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -4137,30 +4137,30 @@ impl ApiWasmTest_WasmModuleCompilation_CompileOptions_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // Imports `charCodeAt` from the "wasm:js-string" builtins module, matching
         // the builtin signature, so it binds at compile time when enabled.
-        let mut compilation = rt::room!(WasmModuleCompilation);
+        rt::local!(compilation, WasmModuleCompilation);
         WasmModuleCompilation::ctor(
-            &raw mut compilation,
+            compilation,
             &WasmModuleObject_CompileOptions {
                 builtins: WasmModuleObject_CompileOptions_Builtins::kJsString as i32,
                 imported_string_constants_module: std::ptr::null::<i8>(),
                 source_url: *ApiWasmTest_WasmModuleCompilation_CompileOptions_Test_TestBody_kUrl.p(),
             },
         );
-        let _compilation = rt::guard(&raw mut compilation);
+        let _compilation = rt::guard(compilation);
         let module = ApiWasmTest::FinishModuleCompilation(
             this as *mut ApiWasmTest,
-            &raw mut compilation,
+            compilation,
             span_const_u8::new_48(ApiWasmTest_WasmModuleCompilation_CompileOptions_Test_TestBody_module_bytes.p()),
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let _cmp = CmpEQImpl_i32_i32(
             0,
             ReflectedImportCount(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), module),
@@ -4346,32 +4346,32 @@ impl ApiWasmTest_WasmModuleCompilation_SourceUrl_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // SetUrl cleanly replaces a URL provided via compile options.
         {
-            let mut compilation = rt::room!(WasmModuleCompilation);
+            rt::local!(compilation, WasmModuleCompilation);
             WasmModuleCompilation::ctor(
-                &raw mut compilation,
+                compilation,
                 &WasmModuleObject_CompileOptions {
                     builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
                     imported_string_constants_module: std::ptr::null::<i8>(),
                     source_url: string_view { __data_: c"file:///test/original.wasm".as_ptr(), __size_: 26 },
                 },
             );
-            let _compilation = rt::guard(&raw mut compilation);
+            let _compilation = rt::guard(compilation);
             WasmModuleCompilation::SetUrl(
-                &raw mut compilation,
+                compilation,
                 (*ApiWasmTest_WasmModuleCompilation_SourceUrl_Test_TestBody_kSetUrl.p()).__Cr_data_const_6cc5d(),
                 26,
             );
             let module = ApiWasmTest::FinishModuleCompilation(
                 this as *mut ApiWasmTest,
-                &raw mut compilation,
+                compilation,
                 span_const_u8::new_8(kMinimalWasmModuleBytes.p()),
             );
             let _cmp: bool = {
@@ -4391,19 +4391,19 @@ impl ApiWasmTest_WasmModuleCompilation_SourceUrl_Test {
         }
         // Without a URL, a wasm:// URL is synthesized even for the same module bytes.
         {
-            let mut compilation = rt::room!(WasmModuleCompilation);
+            rt::local!(compilation, WasmModuleCompilation);
             WasmModuleCompilation::ctor(
-                &raw mut compilation,
+                compilation,
                 &WasmModuleObject_CompileOptions {
                     builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
                     imported_string_constants_module: std::ptr::null::<i8>(),
                     source_url: string_view::__Cr_new_41bb1(),
                 },
             );
-            let _compilation_2 = rt::guard(&raw mut compilation);
+            let _compilation_2 = rt::guard(compilation);
             let module = ApiWasmTest::FinishModuleCompilation(
                 this as *mut ApiWasmTest,
-                &raw mut compilation,
+                compilation,
                 span_const_u8::new_8(kMinimalWasmModuleBytes.p()),
             );
             let _cmp: bool = {
@@ -4420,7 +4420,7 @@ impl ApiWasmTest_WasmModuleCompilation_SourceUrl_Test {
             };
             rt::check!(_cmp, V8_Fatal, c"0u == module->GetCompiledModule().source_url().find(\"wasm://wasm/\")");
         }
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
 
@@ -4786,18 +4786,18 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         // Finish compilation from foreground.
         let mut no_caching_callback = __Cr_function_fn_68286::new();
         let _no_caching_callback = rt::guard(&raw mut no_caching_callback);
         let mut module_object = MaybeLocal_WasmModuleObject::new();
         {
-            rt::large_temp!(t_4, __Cr_function_fn_f3632);
+            rt::temp!(t_4, __Cr_function_fn_f3632);
             WasmModuleCompilation::Finish(
                 compilation.op_arrow(),
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -4816,7 +4816,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test {
         // Execute pending tasks.
         v8_TestWithIsolate::EmptyMessageQueues(this as *mut v8_TestWithIsolate);
         rt::check!(!module_object.IsEmpty(), V8_Fatal, c"!module_object.IsEmpty()");
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !Isolate::HasPendingException(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -5073,9 +5073,9 @@ impl ApiWasmTest_WasmMemoryObjectGetBuffer_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let unshared_memory: Local_WasmMemoryObject = v8_TestWithIsolate::RunJS(
             this as *mut v8_TestWithIsolate,
             c"new WebAssembly.Memory({initial: 1})".as_ptr(),

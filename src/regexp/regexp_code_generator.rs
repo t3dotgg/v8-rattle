@@ -4201,17 +4201,17 @@ impl CodeGenerator {
     pub unsafe fn Visit_38(this: *mut Self) {
         let mut argument_tuple = rt::room!(tuple_Label_ptr_ZoneVector_u8);
         Self::GetArgumentValuesAsTuple_BytecodeOperands_38(&raw mut argument_tuple, this);
-        let mut parts = rt::room!(tuple_Label_ptr_ZoneVector_u8);
-        tuple_Label_ptr_ZoneVector_u8::ctor(&raw mut parts, &raw const argument_tuple);
-        let on_bit_set: *mut *mut Label = get_0_Label_ptr_ZoneVector_u8(&raw mut parts);
-        let table_data: *mut ZoneVector_u8 = get_1_Label_ptr_ZoneVector_u8(&raw mut parts);
+        rt::local!(parts, tuple_Label_ptr_ZoneVector_u8);
+        tuple_Label_ptr_ZoneVector_u8::ctor(parts, &raw const argument_tuple);
+        let on_bit_set: *mut *mut Label = get_0_Label_ptr_ZoneVector_u8(parts);
+        let table_data: *mut ZoneVector_u8 = get_1_Label_ptr_ZoneVector_u8(parts);
         let table: Handle_ByteArray = {
-            let mut t_1 = rt::room!(ZoneVector_u8);
+            rt::local!(t_1, ZoneVector_u8);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(&raw mut t_1, table_data);
-                    &raw mut t_1
+                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(t_1, table_data);
+                    t_1
                 },
                 Handle_ByteArray::null(),
             )
@@ -4466,14 +4466,14 @@ impl CodeGenerator {
     pub unsafe fn Visit_54(this: *mut Self) {
         let mut argument_tuple = rt::room!(tuple_i16_i16_586d);
         Self::GetArgumentValuesAsTuple_BytecodeOperands_54(&raw mut argument_tuple, this);
-        let mut parts = rt::room!(tuple_i16_i16_586d);
-        tuple_i16_i16_586d::ctor(&raw mut parts, &raw const argument_tuple);
-        let cp_offset: *mut i16 = get_0_i16_i16_7c71(&raw mut parts);
-        let advance_by: *mut i16 = get_1_i16_i16_1c3a(&raw mut parts);
-        let table_data: *mut ZoneVector_u8 = get_2_i16_i16_48d0(&raw mut parts);
-        let bounds_check_offset: *mut i32 = get_3_i16_i16_b5e3(&raw mut parts);
-        let on_match: *mut *mut Label = get_4_i16_i16_be3e(&raw mut parts);
-        let on_no_match: *mut *mut Label = get_5_i16_i16_3abe(&raw mut parts);
+        rt::local!(parts, tuple_i16_i16_586d);
+        tuple_i16_i16_586d::ctor(parts, &raw const argument_tuple);
+        let cp_offset: *mut i16 = get_0_i16_i16_7c71(parts);
+        let advance_by: *mut i16 = get_1_i16_i16_1c3a(parts);
+        let table_data: *mut ZoneVector_u8 = get_2_i16_i16_48d0(parts);
+        let bounds_check_offset: *mut i32 = get_3_i16_i16_b5e3(parts);
+        let on_match: *mut *mut Label = get_4_i16_i16_be3e(parts);
+        let on_no_match: *mut *mut Label = get_5_i16_i16_3abe(parts);
         // Nibble table is optionally constructed if we use SIMD.
         let mut nibble_table = Handle_ByteArray::new();
         if ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTableUseSimd)(
@@ -4488,12 +4488,12 @@ impl CodeGenerator {
             );
         }
         let table: Handle_ByteArray = {
-            let mut t_1 = rt::room!(ZoneVector_u8);
+            rt::local!(t_1, ZoneVector_u8);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(&raw mut t_1, table_data);
-                    &raw mut t_1
+                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(t_1, table_data);
+                    t_1
                 },
                 nibble_table,
             )
@@ -4577,22 +4577,22 @@ impl CodeGenerator {
     pub unsafe fn Visit_58(this: *mut Self) {
         let mut argument_tuple = rt::room!(tuple_i16_i16_u16_50c0);
         Self::GetArgumentValuesAsTuple_BytecodeOperands_58(&raw mut argument_tuple, this);
-        let mut parts = rt::room!(tuple_i16_i16_u16_50c0);
-        tuple_i16_i16_u16_50c0::ctor(&raw mut parts, &raw const argument_tuple);
-        let cp_offset: *mut i16 = get_0_i16_i16_u16_e362(&raw mut parts);
-        let advance_by: *mut i16 = get_1_i16_i16_u16_6c9d(&raw mut parts);
-        let character: *mut u16 = get_2_i16_i16_u16_4749(&raw mut parts);
-        let table_data: *mut ZoneVector_u8 = get_3_i16_i16_u16_67e5(&raw mut parts);
-        let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_eaf0(&raw mut parts);
-        let on_match: *mut *mut Label = get_5_i16_i16_u16_0698(&raw mut parts);
-        let on_no_match: *mut *mut Label = get_6_i16_i16_u16_3944(&raw mut parts);
+        rt::local!(parts, tuple_i16_i16_u16_50c0);
+        tuple_i16_i16_u16_50c0::ctor(parts, &raw const argument_tuple);
+        let cp_offset: *mut i16 = get_0_i16_i16_u16_e362(parts);
+        let advance_by: *mut i16 = get_1_i16_i16_u16_6c9d(parts);
+        let character: *mut u16 = get_2_i16_i16_u16_4749(parts);
+        let table_data: *mut ZoneVector_u8 = get_3_i16_i16_u16_67e5(parts);
+        let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_eaf0(parts);
+        let on_match: *mut *mut Label = get_5_i16_i16_u16_0698(parts);
+        let on_no_match: *mut *mut Label = get_6_i16_i16_u16_3944(parts);
         let table: Handle_ByteArray = {
-            let mut t_1 = rt::room!(ZoneVector_u8);
+            rt::local!(t_1, ZoneVector_u8);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(&raw mut t_1, table_data);
-                    &raw mut t_1
+                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(t_1, table_data);
+                    t_1
                 },
                 Handle_ByteArray::null(),
             )
@@ -4644,28 +4644,28 @@ impl CodeGenerator {
     pub unsafe fn Visit_60(this: *mut Self) {
         let mut argument_tuple = rt::room!(tuple_i16_i16_8909);
         Self::GetArgumentValuesAsTuple_BytecodeOperands_60(&raw mut argument_tuple, this);
-        let mut parts = rt::room!(tuple_i16_i16_8909);
-        tuple_i16_i16_8909::ctor(&raw mut parts, &raw const argument_tuple);
-        let bc0_cp_offset: *mut i16 = get_0_i16_i16_a5ec(&raw mut parts);
-        let bc0_advance_by: *mut i16 = get_1_i16_i16_98f9(&raw mut parts);
-        let bc0_table: *mut ZoneVector_u8 = get_2_i16_i16_ec1d(&raw mut parts);
-        let bc1_bounds_check_offset: *mut i32 = get_3_i16_i16_45fa(&raw mut parts);
-        let bc1_on_failure: *mut *mut Label = get_4_i16_i16_881a(&raw mut parts);
-        let bc1_cp_offset: *mut i16 = get_5_i16_i16_72ff(&raw mut parts);
-        let bc2_characters: *mut u32 = get_6_i16_i16_a1f6(&raw mut parts);
-        let bc2_mask: *mut u32 = get_7_i16_i16_f3d6(&raw mut parts);
-        let bc3_by: *mut i16 = get_8_i16_i16_f666(&raw mut parts);
-        let bc4_bounds_check_offset: *mut i32 = get_9_i16_i16_0b49(&raw mut parts);
-        let bc4_cp_offset: *mut i16 = get_10_i16_i16_f3b9(&raw mut parts);
-        let bc5_characters: *mut u32 = get_11_i16_i16_206a(&raw mut parts);
-        let bc5_mask: *mut u32 = get_12_i16_i16_389b(&raw mut parts);
-        let bc5_on_equal: *mut *mut Label = get_13_i16_i16_0607(&raw mut parts);
-        let bc6_characters: *mut u32 = get_14_i16_i16_6e59(&raw mut parts);
-        let bc6_mask: *mut u32 = get_15_i16_i16_a68e(&raw mut parts);
-        let bc6_on_equal: *mut *mut Label = get_16_i16_i16_e0ac(&raw mut parts);
-        let bc7_characters: *mut u32 = get_17_i16_i16_91a0(&raw mut parts);
-        let bc7_mask: *mut u32 = get_18_i16_i16_f000(&raw mut parts);
-        let fallthrough_jump_target: *mut *mut Label = get_19_i16_i16_80a8(&raw mut parts);
+        rt::local!(parts, tuple_i16_i16_8909);
+        tuple_i16_i16_8909::ctor(parts, &raw const argument_tuple);
+        let bc0_cp_offset: *mut i16 = get_0_i16_i16_a5ec(parts);
+        let bc0_advance_by: *mut i16 = get_1_i16_i16_98f9(parts);
+        let bc0_table: *mut ZoneVector_u8 = get_2_i16_i16_ec1d(parts);
+        let bc1_bounds_check_offset: *mut i32 = get_3_i16_i16_45fa(parts);
+        let bc1_on_failure: *mut *mut Label = get_4_i16_i16_881a(parts);
+        let bc1_cp_offset: *mut i16 = get_5_i16_i16_72ff(parts);
+        let bc2_characters: *mut u32 = get_6_i16_i16_a1f6(parts);
+        let bc2_mask: *mut u32 = get_7_i16_i16_f3d6(parts);
+        let bc3_by: *mut i16 = get_8_i16_i16_f666(parts);
+        let bc4_bounds_check_offset: *mut i32 = get_9_i16_i16_0b49(parts);
+        let bc4_cp_offset: *mut i16 = get_10_i16_i16_f3b9(parts);
+        let bc5_characters: *mut u32 = get_11_i16_i16_206a(parts);
+        let bc5_mask: *mut u32 = get_12_i16_i16_389b(parts);
+        let bc5_on_equal: *mut *mut Label = get_13_i16_i16_0607(parts);
+        let bc6_characters: *mut u32 = get_14_i16_i16_6e59(parts);
+        let bc6_mask: *mut u32 = get_15_i16_i16_a68e(parts);
+        let bc6_on_equal: *mut *mut Label = get_16_i16_i16_e0ac(parts);
+        let bc7_characters: *mut u32 = get_17_i16_i16_91a0(parts);
+        let bc7_mask: *mut u32 = get_18_i16_i16_f000(parts);
+        let fallthrough_jump_target: *mut *mut Label = get_19_i16_i16_80a8(parts);
         let mut args = RegExpMacroAssembler_SkipUntilOneOfMasked3Args {
             bc0_cp_offset: *bc0_cp_offset as i32,
             bc0_advance_by: *bc0_advance_by as i32,
@@ -4708,12 +4708,12 @@ impl CodeGenerator {
             );
         }
         let table: Handle_ByteArray = {
-            let mut t_1 = rt::room!(ZoneVector_u8);
+            rt::local!(t_1, ZoneVector_u8);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(&raw mut t_1, bc0_table);
-                    &raw mut t_1
+                    ZoneVector_u8::internal_ctor_ZoneVector_u8_ref_07f54(t_1, bc0_table);
+                    t_1
                 },
                 nibble_table,
             )

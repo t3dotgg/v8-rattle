@@ -276,9 +276,9 @@ pub unsafe fn ConstructJSObject_TracedReference_Object_ptr(isolate: *mut Isolate
     let object = Object::New(isolate);
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
     {
-        let mut t_1 = rt::room!(TracedReference_Object);
-        TracedReference_Object::ctor_Object(&raw mut t_1, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, &raw mut t_1)
+        rt::local!(t_1, TracedReference_Object);
+        TracedReference_Object::ctor_Object(t_1, isolate, object);
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_1)
     };
     rt::check!(!(*handle).base.base.base.IsEmpty(), V8_Fatal, c"!handle->IsEmpty()");
 }
@@ -374,9 +374,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test_TestBody_Lambda_356_a8c0e,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -388,9 +388,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -428,9 +428,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test_TestBody_Lambda_376_7c5dd,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -442,9 +442,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -482,9 +482,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_387,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -496,9 +496,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -540,9 +540,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test_TestBody_Lambda_399_e4dc7,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -554,9 +554,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -594,9 +594,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle_Test_TestBody_Lambda_434,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -608,9 +608,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -652,9 +652,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_bc926,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -666,9 +666,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -706,9 +706,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     gc_function: GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_455,
     survives: SurvivalMode,
 ) {
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, isolate as *mut crate::src::execution::isolate::Isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Context::New(
         isolate,
@@ -720,9 +720,9 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     let mut fp = FlagAndHandles::new();
     let _fp = rt::guard(&raw mut fp);
     rt::known(construct_function)(isolate, rt::same_bytes(context), &raw mut fp);
@@ -811,14 +811,14 @@ impl GlobalHandlesTest {
         survives: SurvivalMode,
     ) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
@@ -830,9 +830,9 @@ impl GlobalHandlesTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut roots_handler = NonRootingEmbedderRootsHandler::new();
         let _roots_handler = rt::guard(&raw mut roots_handler);
         Isolate::SetEmbedderRootsHandler(
@@ -876,14 +876,14 @@ impl GlobalHandlesTest {
         survives: SurvivalMode,
     ) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
@@ -895,9 +895,9 @@ impl GlobalHandlesTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut roots_handler = NonRootingEmbedderRootsHandler::new();
         let _roots_handler = rt::guard(&raw mut roots_handler);
         Isolate::SetEmbedderRootsHandler(
@@ -987,9 +987,9 @@ impl GlobalHandlesTest_EternalHandles_Test {
         let eternal_handles = crate::src::execution::isolate::Isolate::eternal_handles(isolate);
         // Create a number of handles that will not be on a block boundary
         let kArrayLength: i32 = 2048 - 1;
-        rt::large!(indices, [i32; 2047]);
+        rt::local!(indices, [i32; 2047]);
         let mut eternals: [Eternal_Value; 2047] = {
-            rt::large!(v_1, [Eternal_Value; 2047]);
+            rt::local!(v_1, [Eternal_Value; 2047]);
             rt::construct_array(v_1 as *mut Eternal_Value, 2047usize, |e_2| *e_2 = Eternal_Value::new());
             *v_1
         };
@@ -1032,12 +1032,12 @@ impl GlobalHandlesTest_EternalHandles_Test {
         {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 crate::src::execution::isolate::Isolate::heap(isolate),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             InvokeMemoryReducingMajorGCs(isolate);
         }
         for i in 0..kArrayLength {
@@ -1078,11 +1078,11 @@ impl GlobalHandlesTest_EternalHandles_Test {
         {
             let _scope_3 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let object = Object::New(v8_isolate);
-            let mut eternal = rt::room!(Eternal_Object);
-            Eternal_Object::ctor_Object(&raw mut eternal, v8_isolate, object);
-            rt::check!(!eternal.base.IsEmpty(), V8_Fatal, c"!eternal.IsEmpty()");
+            rt::local!(eternal, Eternal_Object);
+            Eternal_Object::ctor_Object(eternal, v8_isolate, object);
+            rt::check!(!(*eternal).base.IsEmpty(), V8_Fatal, c"!eternal.IsEmpty()");
             rt::check!(
-                Local_Object::op_eq_Object(&raw const object, &Eternal_Object::Get(&raw const eternal, v8_isolate)),
+                Local_Object::op_eq_Object(&raw const object, &Eternal_Object::Get(eternal, v8_isolate)),
                 V8_Fatal,
                 c"object == eternal.Get(v8_isolate)"
             );
@@ -1763,14 +1763,14 @@ impl GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut g1 = Global_Object::new();
         let _g1 = rt::guard(&raw mut g1);
         let mut g2 = Global_Object::new();
@@ -1893,14 +1893,14 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test {
             return;
         }
         // We need to invoke GC without stack, otherwise the object may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_9242c(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             Some(ConstructJSObject_FlagAndHandles_plain),
@@ -2039,9 +2039,9 @@ impl GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvivesScavenge_Test 
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        rt::local!(manual_gc, ManualGCScope);
+        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc = rt::guard(manual_gc);
         GlobalHandlesTest::local_TracedReferenceTestWithScavenge_fn_Lambda_fn_Lambda_SurvivalMode_161_77d72(
             this as *mut GlobalHandlesTest,
             Some(ConstructJSObject_TracedReferenceWrapper_plain),
@@ -2158,14 +2158,14 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // We need to invoke GC without stack, otherwise the object may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_28369(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             Some(ConstructJSObject_FlagAndHandles_plain),
@@ -2453,14 +2453,14 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test {
             return;
         }
         // We need to invoke GC without stack, otherwise the object may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_8809a(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             Some(ConstructJSApiObject_FlagAndHandles_plain),
@@ -2601,9 +2601,9 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScave
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        rt::local!(manual_gc, ManualGCScope);
+        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc = rt::guard(manual_gc);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let mut weakmap = Factory::NewJSWeakMap(crate::src::execution::isolate::Isolate::factory(isolate));
@@ -2910,14 +2910,14 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // We need to invoke GC without stack, otherwise the object may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_26e86(WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), Some(ConstructJSApiObject_FlagAndHandles_plain), internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_2b84e { _empty: 0 }, internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_bc926 { this_: this }, survival_mode::kDies);
     }
 }
@@ -3510,17 +3510,17 @@ impl GlobalHandlesTest_GCFromWeakCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
@@ -3532,9 +3532,9 @@ impl GlobalHandlesTest_GCFromWeakCallbacks_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         if FlagValues::single_generation.to_bool() {
             let mut fp = FlagAndHandles::new();
             let _fp = rt::guard(&raw mut fp);
@@ -3742,14 +3742,14 @@ impl GlobalHandlesTest_SecondPassPhantomCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
@@ -3761,9 +3761,9 @@ impl GlobalHandlesTest_SecondPassPhantomCallbacks_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut fp = FlagAndHandles::new();
         let _fp = rt::guard(&raw mut fp);
         ConstructJSApiObject_FlagAndHandles(isolate, context, &raw mut fp);
@@ -3891,9 +3891,9 @@ impl GlobalHandlesTest_MoveStrongGlobal_Test {
             this as *mut v8_TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        let mut global2 = rt::room!(Global_Object);
-        Global_Object::ctor(&raw mut global2, global);
-        let _global2 = rt::guard(&raw mut global2);
+        rt::local!(global2, Global_Object);
+        Global_Object::ctor(global2, global);
+        let _global2 = rt::guard(global2);
         if !global.is_null() {
             Global_Object::dtor(global);
             rt::operator_delete(global as *mut rt::c_void);
@@ -4010,9 +4010,9 @@ impl GlobalHandlesTest_MoveWeakGlobal_Test {
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         PersistentBase_Object::SetWeak(global as *mut PersistentBase_Object);
-        let mut global2 = rt::room!(Global_Object);
-        Global_Object::ctor(&raw mut global2, global);
-        let _global2 = rt::guard(&raw mut global2);
+        rt::local!(global2, Global_Object);
+        Global_Object::ctor(global2, global);
+        let _global2 = rt::guard(global2);
         if !global.is_null() {
             Global_Object::dtor(global);
             rt::operator_delete(global as *mut rt::c_void);
@@ -4276,17 +4276,17 @@ impl GlobalHandlesTest_TotalSizeTracedNode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
                 this as *const v8_TestWithIsolate,
             )),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
-        let mut manual_gc = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
+        rt::local!(manual_gc, ManualGCScope);
+        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc = rt::guard(manual_gc);
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let handle: *mut TracedReference_Object = rt::new_at(

@@ -238,23 +238,23 @@ impl TracingCpuProfilerImpl {
             (*this).profiler_.op_arrow(),
             TimeDelta::FromMicroseconds(sampling_interval_us as isize),
         );
-        let mut options = rt::room!(CpuProfilingOptions);
+        rt::local!(options, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
-            &raw mut options,
+            options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
             MaybeLocal_Context::new(),
             cpu_profile_source::kInternal,
         );
-        let _options = rt::guard(&raw mut options);
+        let _options = rt::guard(options);
         {
             rt::temp!(t_2, CpuProfilingOptions);
             CpuProfiler::StartProfiling_i8_ptr(
                 (*this).profiler_.op_arrow(),
                 rt::EMPTY.as_ptr(),
                 {
-                    CpuProfilingOptions::ctor(t_2.p(), &raw mut options);
+                    CpuProfilingOptions::ctor(t_2.p(), options);
                     t_2.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),

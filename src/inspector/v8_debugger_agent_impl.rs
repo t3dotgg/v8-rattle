@@ -210,37 +210,37 @@ pub unsafe fn generateBreakpointId_String16_ref(
     lineNumber: i32,
     columnNumber: i32,
 ) {
-    let mut builder = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut builder);
-    let _builder = rt::guard(&raw mut builder);
-    String16Builder::appendNumber(&raw mut builder, type_);
-    String16Builder::append(&raw mut builder, b':' as i8);
-    String16Builder::appendNumber(&raw mut builder, lineNumber);
-    String16Builder::append(&raw mut builder, b':' as i8);
-    String16Builder::appendNumber(&raw mut builder, columnNumber);
-    String16Builder::append(&raw mut builder, b':' as i8);
-    String16Builder::append_String16_ref(&raw mut builder, scriptSelector);
-    String16Builder::toString(ret, &raw mut builder);
+    rt::local!(builder, String16Builder);
+    String16Builder::ctor(builder);
+    let _builder = rt::guard(builder);
+    String16Builder::appendNumber(builder, type_);
+    String16Builder::append(builder, b':' as i8);
+    String16Builder::appendNumber(builder, lineNumber);
+    String16Builder::append(builder, b':' as i8);
+    String16Builder::appendNumber(builder, columnNumber);
+    String16Builder::append(builder, b':' as i8);
+    String16Builder::append_String16_ref(builder, scriptSelector);
+    String16Builder::toString(ret, builder);
 }
 
 pub unsafe fn generateBreakpointId(ret: *mut String16, type_: BreakpointType, function: Local_Function) {
-    let mut builder = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut builder);
-    let _builder = rt::guard(&raw mut builder);
-    String16Builder::appendNumber(&raw mut builder, type_);
-    String16Builder::append(&raw mut builder, b':' as i8);
-    String16Builder::appendNumber(&raw mut builder, GetDebuggingId(function));
-    String16Builder::toString(ret, &raw mut builder);
+    rt::local!(builder, String16Builder);
+    String16Builder::ctor(builder);
+    let _builder = rt::guard(builder);
+    String16Builder::appendNumber(builder, type_);
+    String16Builder::append(builder, b':' as i8);
+    String16Builder::appendNumber(builder, GetDebuggingId(function));
+    String16Builder::toString(ret, builder);
 }
 
 pub unsafe fn generateInstrumentationBreakpointId(ret: *mut String16, instrumentation: *const String16) {
-    let mut builder = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut builder);
-    let _builder = rt::guard(&raw mut builder);
-    String16Builder::appendNumber(&raw mut builder, breakpoint_type::kInstrumentationBreakpoint);
-    String16Builder::append(&raw mut builder, b':' as i8);
-    String16Builder::append_String16_ref(&raw mut builder, instrumentation);
-    String16Builder::toString(ret, &raw mut builder);
+    rt::local!(builder, String16Builder);
+    String16Builder::ctor(builder);
+    let _builder = rt::guard(builder);
+    String16Builder::appendNumber(builder, breakpoint_type::kInstrumentationBreakpoint);
+    String16Builder::append(builder, b':' as i8);
+    String16Builder::append_String16_ref(builder, instrumentation);
+    String16Builder::toString(ret, builder);
 }
 
 pub unsafe fn parseBreakpointId(
@@ -377,12 +377,12 @@ pub unsafe fn breakpointHint(
     }
     let mut hintObject = DictionaryValue::create();
     let _hintObject = rt::guard(&raw mut hintObject);
-    let mut rawHint = rt::room!(String16);
-    V8DebuggerScript::source(&raw mut rawHint, script, actualOffset as usize, kBreakpointHintMaxLength);
-    let _rawHint = rt::guard(&raw mut rawHint);
-    let offsetAndLength = String16::getTrimmedOffsetAndLength(&raw const rawHint);
+    rt::local!(rawHint, String16);
+    V8DebuggerScript::source(rawHint, script, actualOffset as usize, kBreakpointHintMaxLength);
+    let _rawHint = rt::guard(rawHint);
+    let offsetAndLength = String16::getTrimmedOffsetAndLength(rawHint);
     let mut hint = rt::room!(String16);
-    String16::substring(&raw mut hint, &raw const rawHint, offsetAndLength.first, offsetAndLength.second);
+    String16::substring(&raw mut hint, rawHint, offsetAndLength.first, offsetAndLength.second);
     let _hint = rt::guard(&raw mut hint);
     let mut i: usize = 0;
     while i < String16::length(&raw const hint) {
@@ -416,10 +416,10 @@ pub unsafe fn breakpointHint(
     // breakpoints do not slide around on reloads without any edits).
     if breakpointOffset <= actualOffset {
         let length: usize = (actualOffset.wrapping_sub(breakpointOffset) as usize).wrapping_add(offsetAndLength.first);
-        let mut prefix = rt::room!(String16);
-        V8DebuggerScript::source(&raw mut prefix, script, breakpointOffset as usize, length);
-        let _prefix = rt::guard(&raw mut prefix);
-        let crc32 = computeCrc32(&raw const prefix);
+        rt::local!(prefix, String16);
+        V8DebuggerScript::source(prefix, script, breakpointOffset as usize, length);
+        let _prefix = rt::guard(prefix);
+        let crc32 = computeCrc32(prefix);
         {
             rt::temp!(t_3, String16);
             DictionaryValue::setInteger(
@@ -472,25 +472,25 @@ pub unsafe fn adjustBreakpointLocation(
         String16::ctor_i8_ptr(t_1.p(), breakpointHintPrefixLength.p() as *const i8);
         DictionaryValue::getInteger(hintObject, t_1.live(), &raw mut prefixLength)
     };
-    let mut hint = rt::room!(String16);
-    String16::ctor(&raw mut hint);
-    let _hint = rt::guard(&raw mut hint);
+    rt::local!(hint, String16);
+    String16::ctor(hint);
+    let _hint = rt::guard(hint);
     if {
         rt::temp!(t_2, String16);
         String16::ctor_i8_ptr(t_2.p(), breakpointHintText.p() as *const i8);
-        !DictionaryValue::getString(hintObject, t_2.live(), &raw mut hint) || String16::isEmpty(&raw const hint)
+        !DictionaryValue::getString(hintObject, t_2.live(), hint) || String16::isEmpty(hint)
     } {
         return;
     }
     let searchRegionOffset: isize = (sourceOffset as isize).wrapping_sub(kBreakpointHintMaxSearchOffset).max(0);
     let offset = (sourceOffset as isize).wrapping_sub(searchRegionOffset) as usize;
     let searchRegionSize: usize = offset.wrapping_add(
-        kBreakpointHintMaxSearchOffset
-            .max((prefixLength as usize).wrapping_add(String16::length(&raw const hint)) as isize) as usize,
+        kBreakpointHintMaxSearchOffset.max((prefixLength as usize).wrapping_add(String16::length(hint)) as isize)
+            as usize,
     );
-    let mut searchArea = rt::room!(String16);
-    V8DebuggerScript::source(&raw mut searchArea, script, searchRegionOffset as usize, searchRegionSize);
-    let _searchArea = rt::guard(&raw mut searchArea);
+    rt::local!(searchArea, String16);
+    V8DebuggerScript::source(searchArea, script, searchRegionOffset as usize, searchRegionSize);
+    let _searchArea = rt::guard(searchArea);
     // Let us see if the breakpoint hint text appears at the same location
     // as before, with the same prefix text in between. If yes, then we just use
     // that position.
@@ -501,22 +501,22 @@ pub unsafe fn adjustBreakpointLocation(
         rt::temp!(t_5, String16);
         String16::ctor_i8_ptr(t_3.p(), breakpointHintPrefixHash.p() as *const i8);
         DictionaryValue::getInteger(hintObject, t_3.live(), &raw mut prefixHash)
-            && offset.wrapping_add(prefixLength as usize).wrapping_add(String16::length(&raw const hint))
-                <= String16::length(&raw const searchArea)
+            && offset.wrapping_add(prefixLength as usize).wrapping_add(String16::length(hint))
+                <= String16::length(searchArea)
             && String16::op_eq(
                 {
                     String16::substring(
                         t_4.p(),
-                        &raw const searchArea,
+                        searchArea,
                         offset.wrapping_add(prefixLength as usize),
-                        String16::length(&raw const hint),
+                        String16::length(hint),
                     );
                     t_4.live()
                 },
-                &raw const hint,
+                hint,
             )
             && computeCrc32({
-                String16::substring(t_5.p(), &raw const searchArea, offset, prefixLength as usize);
+                String16::substring(t_5.p(), searchArea, offset, prefixLength as usize);
                 t_5.live()
             }) == prefixHash
     } {
@@ -528,8 +528,8 @@ pub unsafe fn adjustBreakpointLocation(
         *columnNumber = Location::GetColumnNumber(&raw const hintPosition);
         return;
     }
-    let nextMatch = String16::find_String16_ref(&raw const searchArea, &raw const hint, offset);
-    let prevMatch = String16::reverseFind(&raw const searchArea, &raw const hint, offset);
+    let nextMatch = String16::find_String16_ref(searchArea, hint, offset);
+    let prevMatch = String16::reverseFind(searchArea, hint, offset);
     if nextMatch == String16::kNotFound && prevMatch == String16::kNotFound {
         return;
     }
@@ -686,23 +686,23 @@ pub unsafe fn buildScopes(
                 ))
             };
             let _scope = rt::guard(&raw mut scope);
-            let mut name = rt::room!(String16);
+            rt::local!(name, String16);
             toProtocolStringWithTypeCheck(
-                &raw mut name,
+                name,
                 isolate,
                 ((**(iterator as *const *const ScopeIterator_vtable)).GetFunctionDebugName)(iterator),
             );
-            let _name = rt::guard(&raw mut name);
-            if !String16::isEmpty(&raw const name) {
-                Scope::setName(scope.op_arrow(), &raw const name);
+            let _name = rt::guard(name);
+            if !String16::isEmpty(name) {
+                Scope::setName(scope.op_arrow(), name);
             }
             if ((**(iterator as *const *const ScopeIterator_vtable)).HasLocationInfo)(iterator) {
-                let mut scriptId = rt::room!(String16);
+                rt::local!(scriptId, String16);
                 String16::fromInteger(
-                    &raw mut scriptId,
+                    scriptId,
                     ((**(iterator as *const *const ScopeIterator_vtable)).GetScriptId)(iterator),
                 );
-                let _scriptId = rt::guard(&raw mut scriptId);
+                let _scriptId = rt::guard(scriptId);
                 let start: Location = ((**(iterator as *const *const ScopeIterator_vtable)).GetStartLocation)(iterator);
                 Scope::setStartLocation(
                     scope.op_arrow(),
@@ -710,7 +710,7 @@ pub unsafe fn buildScopes(
                         Location_LocationBuilder_2::setLineNumber(
                             Location_LocationBuilder_0::setScriptId(
                                 &mut rt::scoped(crate::gen_::src::inspector::protocol::Debugger::Location::create()).0,
-                                &raw const scriptId,
+                                scriptId,
                             ),
                             Location::GetLineNumber(&raw const start),
                         ),
@@ -724,7 +724,7 @@ pub unsafe fn buildScopes(
                         Location_LocationBuilder_2::setLineNumber(
                             Location_LocationBuilder_0::setScriptId(
                                 &mut rt::scoped(crate::gen_::src::inspector::protocol::Debugger::Location::create()).0,
-                                &raw const scriptId,
+                                scriptId,
                             ),
                             Location::GetLineNumber(&raw const end),
                         ),
@@ -892,15 +892,15 @@ impl V8DebuggerAgentImpl {
             vector_V8URLBreakpoint::begin(embedderBreakpoints).__i_,
             vector_V8URLBreakpoint::end(embedderBreakpoints).__i_,
         ) {
-            let mut id = rt::room!(String16);
-            toString16(&raw mut id, &raw const (*bp).breakpointId);
-            let _id = rt::guard(&raw mut id);
-            let mut info = rt::room!(V8DebuggerAgentImpl_BreakpointInfo);
-            V8DebuggerAgentImpl_BreakpointInfo::FromURLBreakpoint(&raw mut info, bp);
-            let _info = rt::guard(&raw mut info);
+            rt::local!(id, String16);
+            toString16(id, &raw const (*bp).breakpointId);
+            let _id = rt::guard(id);
+            rt::local!(info, V8DebuggerAgentImpl_BreakpointInfo);
+            V8DebuggerAgentImpl_BreakpointInfo::FromURLBreakpoint(info, bp);
+            let _info = rt::guard(info);
             V8DebuggerAgentImpl_BreakpointInfo::op_assign(
-                map_String16_BreakpointInfo::op_index(&raw mut (*this).m_urlBreakpoints, &raw const id),
-                &raw mut info,
+                map_String16_BreakpointInfo::op_index(&raw mut (*this).m_urlBreakpoints, id),
+                info,
             );
         }
     }
@@ -936,17 +936,17 @@ impl V8DebuggerAgentImpl {
             );
         }
         V8Debugger::enable((*this).m_debugger);
-        let mut compiledScripts = rt::room!(vector_unique_ptr_V8DebuggerScript);
+        rt::local!(compiledScripts, vector_unique_ptr_V8DebuggerScript);
         V8Debugger::getCompiledScripts(
-            &raw mut compiledScripts,
+            compiledScripts,
             (*this).m_debugger,
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
             this,
         );
-        let _compiledScripts = rt::guard(&raw mut compiledScripts);
+        let _compiledScripts = rt::guard(compiledScripts);
         for script in rt::each(
-            vector_unique_ptr_V8DebuggerScript::begin(&raw mut compiledScripts).__i_,
-            vector_unique_ptr_V8DebuggerScript::end(&raw mut compiledScripts).__i_,
+            vector_unique_ptr_V8DebuggerScript::begin(compiledScripts).__i_,
+            vector_unique_ptr_V8DebuggerScript::end(compiledScripts).__i_,
         ) {
             Self::didParseSource(this, unique_ptr_V8DebuggerScript::new(script));
         }
@@ -1213,9 +1213,9 @@ impl V8DebuggerAgentImpl {
             )
         };
         V8Debugger::setAsyncCallStackDepth((*this).m_debugger, this, asyncCallStackDepth);
-        let mut blackboxPattern = rt::room!(String16);
-        String16::ctor(&raw mut blackboxPattern);
-        let _blackboxPattern = rt::guard(&raw mut blackboxPattern);
+        rt::local!(blackboxPattern, String16);
+        String16::ctor(blackboxPattern);
+        let _blackboxPattern = rt::guard(blackboxPattern);
         if {
             rt::temp!(t_6, String16);
             DictionaryValue::getString(
@@ -1224,12 +1224,12 @@ impl V8DebuggerAgentImpl {
                     String16::ctor_i8_ptr(t_6.p(), blackboxPattern_.p() as *const i8);
                     t_6.live()
                 },
-                &raw mut blackboxPattern,
+                blackboxPattern,
             )
         } {
             {
                 rt::temp!(t_7, DispatchResponse);
-                Self::setBlackboxPattern(t_7.p(), this, &raw const blackboxPattern);
+                Self::setBlackboxPattern(t_7.p(), this, blackboxPattern);
                 t_7.live()
             };
         }
@@ -1444,36 +1444,27 @@ impl V8DebuggerAgentImpl {
             }
         }
         let mut type_: BreakpointType = breakpoint_type::kByUrl;
-        let mut selector = rt::room!(String16);
-        String16::ctor(&raw mut selector);
-        let _selector = rt::guard(&raw mut selector);
+        rt::local!(selector, String16);
+        String16::ctor(selector);
+        let _selector = rt::guard(selector);
         if __optional_storage_base_String16::has_value(&raw const (*optionalURLRegex).base.base.base.base.base) {
-            String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut selector,
-                optional_String16::value(optionalURLRegex),
-            );
+            String16::v8_inspector_op_assign_String16_ref_1bcf5(selector, optional_String16::value(optionalURLRegex));
             type_ = breakpoint_type::kByUrlRegex;
         } else if __optional_storage_base_String16::has_value(&raw const (*optionalURL).base.base.base.base.base) {
-            String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut selector,
-                optional_String16::value(optionalURL),
-            );
+            String16::v8_inspector_op_assign_String16_ref_1bcf5(selector, optional_String16::value(optionalURL));
             type_ = breakpoint_type::kByUrl;
         } else if __optional_storage_base_String16::has_value(&raw const (*optionalScriptHash).base.base.base.base.base)
         {
-            String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut selector,
-                optional_String16::value(optionalScriptHash),
-            );
+            String16::v8_inspector_op_assign_String16_ref_1bcf5(selector, optional_String16::value(optionalScriptHash));
             type_ = breakpoint_type::kByScriptHash;
         }
-        let mut breakpoint_info = rt::room!(V8DebuggerAgentImpl_BreakpointInfo);
-        V8DebuggerAgentImpl_BreakpointInfo::ctor(&raw mut breakpoint_info);
-        let _breakpoint_info = rt::guard(&raw mut breakpoint_info);
-        breakpoint_info.breakpoint_type = type_;
-        breakpoint_info.line_number = lineNumber;
-        breakpoint_info.column_number = optionalColumnNumber;
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut breakpoint_info.selector, &raw const selector);
+        rt::local!(breakpoint_info, V8DebuggerAgentImpl_BreakpointInfo);
+        V8DebuggerAgentImpl_BreakpointInfo::ctor(breakpoint_info);
+        let _breakpoint_info = rt::guard(breakpoint_info);
+        (*breakpoint_info).breakpoint_type = type_;
+        (*breakpoint_info).line_number = lineNumber;
+        (*breakpoint_info).column_number = optionalColumnNumber;
+        String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*breakpoint_info).selector, selector);
         let mut condition = rt::room!(String16);
         {
             rt::temp!(t_4, String16);
@@ -1481,16 +1472,13 @@ impl V8DebuggerAgentImpl {
             optional_String16::value_or_String16(&raw mut condition, optionalCondition, t_4.live());
         }
         let _condition = rt::guard(&raw mut condition);
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut breakpoint_info.condition, &raw const condition);
+        String16::v8_inspector_op_assign_String16_ref_1bcf5(
+            &raw mut (*breakpoint_info).condition,
+            &raw const condition,
+        );
         let mut breakpointId = rt::room!(String16);
         if String16::isEmpty(embedderBreakpointId) {
-            generateBreakpointId_String16_ref(
-                &raw mut breakpointId,
-                type_,
-                &raw const selector,
-                lineNumber,
-                columnNumber,
-            );
+            generateBreakpointId_String16_ref(&raw mut breakpointId, type_, selector, lineNumber, columnNumber);
         } else {
             String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut breakpointId, embedderBreakpointId);
         }
@@ -1510,9 +1498,9 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        let mut matcher = rt::room!(Matcher);
-        Matcher::ctor(&raw mut matcher, (*this).m_inspector, type_, &raw const selector);
-        let _matcher = rt::guard(&raw mut matcher);
+        rt::local!(matcher, Matcher);
+        Matcher::ctor(matcher, (*this).m_inspector, type_, selector);
+        let _matcher = rt::guard(matcher);
         let mut allScriptIds = vector_String16::new();
         let _allScriptIds = rt::guard(&raw mut allScriptIds);
         vector_String16::reserve(
@@ -1535,10 +1523,10 @@ impl V8DebuggerAgentImpl {
             let mut script = shared_ptr_V8DebuggerScript::new();
             let _script = rt::guard(&raw mut script);
             {
-                let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-                DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-                let _no_gc = rt::guard(&raw mut no_gc);
-                if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+                rt::local!(no_gc, DisallowGarbageCollectionScope);
+                DisallowGarbageCollectionScope::ctor(no_gc);
+                let _no_gc = rt::guard(no_gc);
+                if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                     shared_ptr_V8DebuggerScript::op_assign(
                         &raw mut script,
                         *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -1548,7 +1536,7 @@ impl V8DebuggerAgentImpl {
             if !script.to_bool() {
                 continue;
             }
-            let isMatch = Matcher::matches(&raw mut matcher, script.op_deref());
+            let isMatch = Matcher::matches(matcher, script.op_deref());
             if !isMatch {
                 continue;
             }
@@ -1600,10 +1588,10 @@ impl V8DebuggerAgentImpl {
             if location.to_bool() && type_ != breakpoint_type::kByUrlRegex {
                 let mut is_active: bool = false;
                 {
-                    let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-                    DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-                    let _no_gc_2 = rt::guard(&raw mut no_gc);
-                    is_active = !Self::getScriptById(this, scriptId, &raw const no_gc).is_null();
+                    rt::local!(no_gc, DisallowGarbageCollectionScope);
+                    DisallowGarbageCollectionScope::ctor(no_gc);
+                    let _no_gc_2 = rt::guard(no_gc);
+                    is_active = !Self::getScriptById(this, scriptId, no_gc).is_null();
                 }
                 if is_active {
                     unique_ptr_DictionaryValue::op_assign(
@@ -1647,7 +1635,7 @@ impl V8DebuggerAgentImpl {
         }
         V8DebuggerAgentImpl_BreakpointInfo::op_assign(
             map_String16_BreakpointInfo::op_index(&raw mut (*this).m_urlBreakpoints, &raw const breakpointId),
-            &raw mut breakpoint_info,
+            breakpoint_info,
         );
         String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, &raw const breakpointId);
         DispatchResponse::Success(ret);
@@ -1662,19 +1650,19 @@ impl V8DebuggerAgentImpl {
         actualLocation: *mut unique_ptr_Location,
     ) {
         let _location = rt::guard(&raw mut location);
-        let mut breakpointId = rt::room!(String16);
+        rt::local!(breakpointId, String16);
         {
             rt::temp!(t_1, String16);
             crate::gen_::src::inspector::protocol::Debugger::Location::getScriptId(t_1.p(), location.op_arrow());
             generateBreakpointId_String16_ref(
-                &raw mut breakpointId,
+                breakpointId,
                 breakpoint_type::kByScriptId,
                 t_1.live(),
                 crate::gen_::src::inspector::protocol::Debugger::Location::getLineNumber(location.op_arrow()),
                 crate::gen_::src::inspector::protocol::Debugger::Location::getColumnNumber(location.op_arrow(), 0),
             );
         }
-        let _breakpointId = rt::guard(&raw mut breakpointId);
+        let _breakpointId = rt::guard(breakpointId);
         if !Self::enabled(this) {
             {
                 rt::temp!(t_2, string);
@@ -1686,7 +1674,7 @@ impl V8DebuggerAgentImpl {
         if !op_eq___hash_map_iterator_8b84_ref(
             unordered_map_String16_vector_i32::find(
                 &raw mut (*this).m_breakpointIdToDebuggerBreakpointIds,
-                &raw const breakpointId,
+                breakpointId,
             ),
             unordered_map_String16_vector_i32::end(&raw mut (*this).m_breakpointIdToDebuggerBreakpointIds),
         ) {
@@ -1709,7 +1697,7 @@ impl V8DebuggerAgentImpl {
             crate::gen_::src::inspector::protocol::Debugger::Location::getScriptId(t_4.p(), location.op_arrow());
             *t_7.p() = Self::setBreakpointImpl_String16_ref(
                 this,
-                &raw const breakpointId,
+                breakpointId,
                 t_4.live(),
                 {
                     optional_String16::value_or_String16(t_5.p(), optionalCondition, {
@@ -1731,7 +1719,7 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, &raw const breakpointId);
+        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, breakpointId);
         DispatchResponse::Success(ret);
     }
 
@@ -1750,14 +1738,14 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        rt::large!(scope, InjectedScript_ObjectScope);
+        rt::local!(scope, InjectedScript_ObjectScope);
         InjectedScript_ObjectScope::ctor(scope, (*this).m_session, functionObjectId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         if !Value::IsFunction(Local_Value::op_arrow(&InjectedScript_ObjectScope::object(scope))) {
@@ -1769,13 +1757,13 @@ impl V8DebuggerAgentImpl {
             return;
         }
         let function = Local_Function::Cast_Value(InjectedScript_ObjectScope::object(scope));
-        let mut breakpointId = rt::room!(String16);
-        generateBreakpointId(&raw mut breakpointId, breakpoint_type::kBreakpointAtEntry, function);
-        let _breakpointId = rt::guard(&raw mut breakpointId);
+        rt::local!(breakpointId, String16);
+        generateBreakpointId(breakpointId, breakpoint_type::kBreakpointAtEntry, function);
+        let _breakpointId = rt::guard(breakpointId);
         if !op_eq___hash_map_iterator_8b84_ref(
             unordered_map_String16_vector_i32::find(
                 &raw mut (*this).m_breakpointIdToDebuggerBreakpointIds,
-                &raw const breakpointId,
+                breakpointId,
             ),
             unordered_map_String16_vector_i32::end(&raw mut (*this).m_breakpointIdToDebuggerBreakpointIds),
         ) {
@@ -1801,8 +1789,8 @@ impl V8DebuggerAgentImpl {
                 t_4.live()
             })
         };
-        Self::setBreakpointImpl(this, &raw const breakpointId, function, condition);
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, &raw const breakpointId);
+        Self::setBreakpointImpl(this, breakpointId, function, condition);
+        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, breakpointId);
         DispatchResponse::Success(ret);
     }
 
@@ -1820,9 +1808,9 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        let mut breakpointId = rt::room!(String16);
-        generateInstrumentationBreakpointId(&raw mut breakpointId, instrumentation);
-        let _breakpointId = rt::guard(&raw mut breakpointId);
+        rt::local!(breakpointId, String16);
+        generateInstrumentationBreakpointId(breakpointId, instrumentation);
+        let _breakpointId = rt::guard(breakpointId);
         let breakpoints: *mut DictionaryValue = {
             rt::temp!(t_2, String16);
             getOrCreateObject((*this).m_state, {
@@ -1830,7 +1818,7 @@ impl V8DebuggerAgentImpl {
                 t_2.live()
             })
         };
-        if !DictionaryValue::get(breakpoints, &raw const breakpointId).is_null() {
+        if !DictionaryValue::get(breakpoints, breakpointId).is_null() {
             {
                 rt::temp!(t_3, string);
                 string::ctor_0(
@@ -1842,8 +1830,8 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        DictionaryValue::setBoolean(breakpoints, &raw const breakpointId, true);
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, &raw const breakpointId);
+        DictionaryValue::setBoolean(breakpoints, breakpointId, true);
+        String16::v8_inspector_op_assign_String16_ref_1bcf5(outBreakpointId, breakpointId);
         DispatchResponse::Success(ret);
     }
 
@@ -1857,9 +1845,9 @@ impl V8DebuggerAgentImpl {
             return;
         }
         let mut type_: BreakpointType = 0;
-        let mut selector = rt::room!(String16);
-        String16::ctor(&raw mut selector);
-        let _selector = rt::guard(&raw mut selector);
+        rt::local!(selector, String16);
+        String16::ctor(selector);
+        let _selector = rt::guard(selector);
         let url_breakpoint = map_String16_BreakpointInfo::find(&raw mut (*this).m_urlBreakpoints, breakpointId);
         if op_ne___map_iterator_1bb1_ref(
             url_breakpoint,
@@ -1867,7 +1855,7 @@ impl V8DebuggerAgentImpl {
         ) {
             type_ = (*__map_iterator_1bb1::op_arrow(&raw const url_breakpoint)).second.breakpoint_type;
             String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut selector,
+                selector,
                 &raw const (*__map_iterator_1bb1::op_arrow(&raw const url_breakpoint)).second.selector,
             );
             map_String16_BreakpointInfo::erase(&raw mut (*this).m_urlBreakpoints, url_breakpoint);
@@ -1875,7 +1863,7 @@ impl V8DebuggerAgentImpl {
             if !parseBreakpointId(
                 breakpointId,
                 &raw mut type_,
-                &raw mut selector,
+                selector,
                 std::ptr::null_mut::<i32>(),
                 std::ptr::null_mut::<i32>(),
             ) {
@@ -1895,9 +1883,9 @@ impl V8DebuggerAgentImpl {
                 }
             }
         }
-        let mut matcher = rt::room!(Matcher);
-        Matcher::ctor(&raw mut matcher, (*this).m_inspector, type_, &raw const selector);
-        let _matcher = rt::guard(&raw mut matcher);
+        rt::local!(matcher, Matcher);
+        Matcher::ctor(matcher, (*this).m_inspector, type_, selector);
+        let _matcher = rt::guard(matcher);
         let breakpointHints: *mut DictionaryValue = {
             rt::temp!(t_3, String16);
             DictionaryValue::getObject((*this).m_state, {
@@ -1934,10 +1922,10 @@ impl V8DebuggerAgentImpl {
             let mut script = shared_ptr_V8DebuggerScript::new();
             let _script = rt::guard(&raw mut script);
             {
-                let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-                DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-                let _no_gc = rt::guard(&raw mut no_gc);
-                if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+                rt::local!(no_gc, DisallowGarbageCollectionScope);
+                DisallowGarbageCollectionScope::ctor(no_gc);
+                let _no_gc = rt::guard(no_gc);
+                if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                     shared_ptr_V8DebuggerScript::op_assign(
                         &raw mut script,
                         *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -1947,7 +1935,7 @@ impl V8DebuggerAgentImpl {
             if !script.to_bool() {
                 continue;
             }
-            let isMatch = Matcher::matches(&raw mut matcher, script.op_deref());
+            let isMatch = Matcher::matches(matcher, script.op_deref());
             if !isMatch && !isInstrumentation {
                 continue;
             }
@@ -2027,14 +2015,14 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        let mut v8Start = rt::room!(Location);
+        rt::local!(v8Start, Location);
         Location::ctor_i32(
-            &raw mut v8Start,
+            v8Start,
             crate::gen_::src::inspector::protocol::Debugger::Location::getLineNumber(start.op_arrow()),
             crate::gen_::src::inspector::protocol::Debugger::Location::getColumnNumber(start.op_arrow(), 0),
         );
-        let mut v8End = rt::room!(Location);
-        Location::ctor(&raw mut v8End);
+        rt::local!(v8End, Location);
+        Location::ctor(v8End);
         if end.to_bool() {
             if {
                 rt::temp!(t_2, String16);
@@ -2067,18 +2055,18 @@ impl V8DebuggerAgentImpl {
                 return;
             }
             {
-                let mut t_5 = rt::room!(Location);
-                Location::ctor_i32(&raw mut t_5, line, column);
-                v8End = t_5;
+                rt::local!(t_5, Location);
+                Location::ctor_i32(t_5, line, column);
+                *v8End = *t_5;
             }
         }
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, &raw const scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, &raw const scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, &raw const scriptId),
@@ -2108,23 +2096,23 @@ impl V8DebuggerAgentImpl {
                 }
                 return;
             }
-            let mut contextScope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut contextScope, InspectedContext::context(inspected.op_arrow()));
-            let _contextScope = rt::guard(&raw mut contextScope);
-            let mut microtasks = rt::room!(MicrotasksScope);
+            rt::local!(contextScope, Context_Scope);
+            Context_Scope::ctor(contextScope, InspectedContext::context(inspected.op_arrow()));
+            let _contextScope = rt::guard(contextScope);
+            rt::local!(microtasks, MicrotasksScope);
             MicrotasksScope::ctor(
-                &raw mut microtasks,
+                microtasks,
                 InspectedContext::context(inspected.op_arrow()),
                 MicrotasksScope::kDoNotRunMicrotasks,
             );
-            let _microtasks = rt::guard(&raw mut microtasks);
-            let mut tryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatch, (*this).m_isolate);
-            let _tryCatch = rt::guard(&raw mut tryCatch);
+            let _microtasks = rt::guard(microtasks);
+            rt::local!(tryCatch, TryCatch);
+            TryCatch::ctor(tryCatch, (*this).m_isolate);
+            let _tryCatch = rt::guard(tryCatch);
             V8DebuggerScript::getPossibleBreakpoints(
                 script.op_arrow(),
-                &raw const v8Start,
-                &raw const v8End,
+                v8Start,
+                v8End,
                 optional_bool::value_or_bool_const(&raw const restrictToFunction, &mut false),
                 &raw mut v8Locations,
             );
@@ -2197,13 +2185,13 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
             if {
                 rt::temp!(t_3, String16);
                 crate::gen_::src::inspector::protocol::Debugger::Location::getScriptId(t_3.p(), location.op_arrow());
-                !Self::getScriptById(this, t_3.live(), &raw const no_gc).is_null()
+                !Self::getScriptById(this, t_3.live(), no_gc).is_null()
             } {
                 {
                     rt::temp!(t_4, String16);
@@ -2239,9 +2227,9 @@ impl V8DebuggerAgentImpl {
         }
         unordered_map_String16_vector_pair_i32_i32::clear(&raw mut (*this).m_skipList);
         let _handleScope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, InspectedContext::context(inspected.op_arrow()));
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, InspectedContext::context(inspected.op_arrow()));
+        let _contextScope = rt::guard(contextScope);
         let wasInstrumentationFinished = (*this).m_instrumentationFinished;
         (*this).m_instrumentationFinished = true;
         {
@@ -2313,13 +2301,13 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        let mut v8StackTraceId = rt::room!(V8StackTraceId);
+        rt::local!(v8StackTraceId, V8StackTraceId);
         V8StackTraceId::ctor_usize_pair_isize_isize(
-            &raw mut v8StackTraceId,
+            v8StackTraceId,
             id as usize,
             V8DebuggerId::pair(&raw const debuggerId),
         );
-        if V8StackTraceId::IsInvalid(&raw const v8StackTraceId) {
+        if V8StackTraceId::IsInvalid(v8StackTraceId) {
             {
                 rt::temp!(t_7, string);
                 string::ctor_0(t_7.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator_i8));
@@ -2330,7 +2318,7 @@ impl V8DebuggerAgentImpl {
         let mut stack = V8Debugger::stackTraceFor(
             (*this).m_debugger,
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
-            &raw const v8StackTraceId,
+            v8StackTraceId,
         );
         let _stack = rt::guard(&raw mut stack);
         if !stack.to_bool() {
@@ -2362,10 +2350,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -2479,10 +2467,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -2493,8 +2481,8 @@ impl V8DebuggerAgentImpl {
             return unique_ptr_Location::new_default_delete_Location_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut debuggerBreakpointId: i32 = 0;
-        let mut location = rt::room!(Location);
-        Location::ctor_i32(&raw mut location, lineNumber, columnNumber);
+        rt::local!(location, Location);
+        Location::ctor_i32(location, lineNumber, columnNumber);
         let contextId = V8DebuggerScript::executionContextId(script.op_arrow());
         let mut inspected = V8InspectorImpl::getContext((*this).m_inspector, contextId);
         let _inspected = rt::guard(&raw mut inspected);
@@ -2502,18 +2490,13 @@ impl V8DebuggerAgentImpl {
             return unique_ptr_Location::new_default_delete_Location_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         {
-            let mut contextScope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut contextScope, InspectedContext::context(inspected.op_arrow()));
-            let _contextScope = rt::guard(&raw mut contextScope);
-            let mut tryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatch, (*this).m_isolate);
-            let _tryCatch = rt::guard(&raw mut tryCatch);
-            if !V8DebuggerScript::setBreakpoint(
-                script.op_arrow(),
-                condition,
-                &raw mut location,
-                &raw mut debuggerBreakpointId,
-            ) {
+            rt::local!(contextScope, Context_Scope);
+            Context_Scope::ctor(contextScope, InspectedContext::context(inspected.op_arrow()));
+            let _contextScope = rt::guard(contextScope);
+            rt::local!(tryCatch, TryCatch);
+            TryCatch::ctor(tryCatch, (*this).m_isolate);
+            let _tryCatch = rt::guard(tryCatch);
+            if !V8DebuggerScript::setBreakpoint(script.op_arrow(), condition, location, &raw mut debuggerBreakpointId) {
                 return unique_ptr_Location::new_default_delete_Location_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 );
@@ -2539,9 +2522,9 @@ impl V8DebuggerAgentImpl {
                     &mut rt::scoped(crate::gen_::src::inspector::protocol::Debugger::Location::create()).0,
                     scriptId,
                 ),
-                Location::GetLineNumber(&raw const location),
+                Location::GetLineNumber(location),
             ),
-            Location::GetColumnNumber(&raw const location),
+            Location::GetColumnNumber(location),
         ))
     }
 
@@ -2584,10 +2567,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -2705,14 +2688,14 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        rt::large!(scope, InjectedScript_CallFrameScope);
+        rt::local!(scope, InjectedScript_CallFrameScope);
         InjectedScript_CallFrameScope::ctor(scope, (*this).m_session, callFrameId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let callFrameOrdinal = InjectedScript_CallFrameScope::frameOrdinal(scope) as i32;
@@ -2767,10 +2750,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -3030,10 +3013,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, in_scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, in_scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, in_scriptId),
@@ -3119,14 +3102,14 @@ impl V8DebuggerAgentImpl {
             .0,
         );
         if DisassemblyCollectorImpl::HasNextChunk(collector.op_arrow()) {
-            let mut streamId = rt::room!(String16);
+            rt::local!(streamId, String16);
             let v_7 = (*this).m_nextWasmDisassemblyStreamId;
             (*this).m_nextWasmDisassemblyStreamId = v_7.wrapping_add(1);
-            String16::fromInteger_usize(&raw mut streamId, v_7);
-            let _streamId = rt::guard(&raw mut streamId);
-            optional_String16::__Cr_op_assign_String16_ref_0_String16_ref_444_0b2b8(out_streamId, &raw mut streamId);
+            String16::fromInteger_usize(streamId, v_7);
+            let _streamId = rt::guard(streamId);
+            optional_String16::__Cr_op_assign_String16_ref_0_String16_ref_444_0b2b8(out_streamId, streamId);
             unique_ptr_DisassemblyCollectorImpl::op_assign(
-                map_String16_0b86::op_index(&raw mut (*this).m_wasmDisassemblies, &raw const streamId),
+                map_String16_0b86::op_index(&raw mut (*this).m_wasmDisassemblies, streamId),
                 &raw mut collector,
             );
         }
@@ -3231,10 +3214,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -3657,14 +3640,14 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        rt::large!(scope, InjectedScript_CallFrameScope);
+        rt::local!(scope, InjectedScript_CallFrameScope);
         InjectedScript_CallFrameScope::ctor(scope, (*this).m_session, callFrameId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         if optional_bool::value_or_bool_const(&raw const includeCommandLineAPI, &mut false) {
@@ -3726,21 +3709,21 @@ impl V8DebuggerAgentImpl {
         }
         let mut maybeResultValue = MaybeLocal_Value::new();
         {
-            let mut evaluateScope = rt::room!(V8InspectorImpl_EvaluateScope);
-            V8InspectorImpl_EvaluateScope::ctor(&raw mut evaluateScope, scope as *const InjectedScript_Scope);
-            let _evaluateScope = rt::guard(&raw mut evaluateScope);
+            rt::local!(evaluateScope, V8InspectorImpl_EvaluateScope);
+            V8InspectorImpl_EvaluateScope::ctor(evaluateScope, scope as *const InjectedScript_Scope);
+            let _evaluateScope = rt::guard(evaluateScope);
             if timeout.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_10, DispatchResponse);
                     V8InspectorImpl_EvaluateScope::setTimeout(
                         t_10.p(),
-                        &raw mut evaluateScope,
+                        evaluateScope,
                         *optional_f64::__Cr_value_e1b60(&raw mut timeout) / 1000.0,
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_10.live())
+                    DispatchResponse::op_assign(response, t_10.live())
                 };
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
             }
@@ -3759,10 +3742,10 @@ impl V8DebuggerAgentImpl {
         {
             rt::temp!(t_14, DispatchResponse);
             InjectedScript_Scope::initialize(t_14.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(&raw mut response, t_14.live())
+            DispatchResponse::op_assign(response, t_14.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let mut wrapOptions = rt::room!(WrapOptions);
@@ -3857,14 +3840,14 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        rt::large!(scope, InjectedScript_CallFrameScope);
+        rt::local!(scope, InjectedScript_CallFrameScope);
         InjectedScript_CallFrameScope::ctor(scope, (*this).m_session, callFrameId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let mut newValue = Local_Value::new();
@@ -3876,10 +3859,10 @@ impl V8DebuggerAgentImpl {
                 newValueArgument.get(),
                 &raw mut newValue,
             );
-            DispatchResponse::op_assign(&raw mut response, t_3.live())
+            DispatchResponse::op_assign(response, t_3.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let frameOrdinal = InjectedScript_CallFrameScope::frameOrdinal(scope) as i32;
@@ -3978,17 +3961,17 @@ impl V8DebuggerAgentImpl {
             }
             return;
         }
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, (*this).m_session, {
             let this_7 = iterator.op_arrow() as *const StackTraceIterator;
             DebugStackTraceIterator::GetContextId(this_7 as *const DebugStackTraceIterator)
         });
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let mut newValue = Local_Value::new();
@@ -4000,10 +3983,10 @@ impl V8DebuggerAgentImpl {
                 protocolNewValue.get(),
                 &raw mut newValue,
             );
-            DispatchResponse::op_assign(&raw mut response, t_8.live())
+            DispatchResponse::op_assign(response, t_8.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         SetReturnValue((*this).m_isolate, newValue);
@@ -4067,33 +4050,33 @@ impl V8DebuggerAgentImpl {
             DispatchResponse::Success(ret);
             return;
         }
-        let mut patternBuilder = rt::room!(String16Builder);
-        String16Builder::ctor(&raw mut patternBuilder);
-        let _patternBuilder = rt::guard(&raw mut patternBuilder);
-        String16Builder::append(&raw mut patternBuilder, b'(' as i8);
+        rt::local!(patternBuilder, String16Builder);
+        String16Builder::ctor(patternBuilder);
+        let _patternBuilder = rt::guard(patternBuilder);
+        String16Builder::append(patternBuilder, b'(' as i8);
         let mut i: usize = 0;
         while i < vector_String16::size(patterns.op_arrow()).wrapping_sub(1) {
             String16Builder::append_String16_ref(
-                &raw mut patternBuilder,
+                patternBuilder,
                 vector_String16::op_index(patterns.op_deref_vector_String16_ptr_0(), i),
             );
             {
                 rt::temp!(t_3, String16);
                 String16::ctor_i8_ptr(t_3.p(), c"|".as_ptr());
-                String16Builder::append_String16_ref(&raw mut patternBuilder, t_3.live());
+                String16Builder::append_String16_ref(patternBuilder, t_3.live());
             }
             i = i.wrapping_add(1);
         }
-        String16Builder::append_String16_ref(&raw mut patternBuilder, vector_String16::back(patterns.op_arrow()));
-        String16Builder::append(&raw mut patternBuilder, b')' as i8);
-        let mut pattern = rt::room!(String16);
-        String16Builder::toString(&raw mut pattern, &raw mut patternBuilder);
-        let _pattern = rt::guard(&raw mut pattern);
-        let mut response = rt::room!(DispatchResponse);
-        Self::setBlackboxPattern(&raw mut response, this, &raw const pattern);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        String16Builder::append_String16_ref(patternBuilder, vector_String16::back(patterns.op_arrow()));
+        String16Builder::append(patternBuilder, b')' as i8);
+        rt::local!(pattern, String16);
+        String16Builder::toString(pattern, patternBuilder);
+        let _pattern = rt::guard(pattern);
+        rt::local!(response, DispatchResponse);
+        Self::setBlackboxPattern(response, this, pattern);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         Self::resetBlackboxedStateCache(this);
@@ -4105,7 +4088,7 @@ impl V8DebuggerAgentImpl {
                     String16::ctor_i8_ptr(t_4.p(), blackboxPattern_.p() as *const i8);
                     t_4.live()
                 },
-                &raw const pattern,
+                pattern,
             );
         }
         DispatchResponse::Success(ret);
@@ -4166,10 +4149,10 @@ impl V8DebuggerAgentImpl {
         let mut script = shared_ptr_V8DebuggerScript::new();
         let _script = rt::guard(&raw mut script);
         {
-            let mut no_gc = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc);
-            let _no_gc = rt::guard(&raw mut no_gc);
-            if !Self::getScriptById(this, scriptId, &raw const no_gc).is_null() {
+            rt::local!(no_gc, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc);
+            let _no_gc = rt::guard(no_gc);
+            if !Self::getScriptById(this, scriptId, no_gc).is_null() {
                 shared_ptr_V8DebuggerScript::op_assign(
                     &raw mut script,
                     *unordered_map_String16_4913::at(&raw mut (*this).m_scripts, scriptId),
@@ -4215,11 +4198,11 @@ impl V8DebuggerAgentImpl {
                 ),
             );
         }
-        let mut res = rt::room!(DispatchResponse);
-        isValidRangeOfPositions(&raw mut res, &raw const positions);
-        let _res_2 = rt::guard(&raw mut res);
-        if DispatchResponse::IsError(&raw const res) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut res);
+        rt::local!(res, DispatchResponse);
+        isValidRangeOfPositions(res, &raw const positions);
+        let _res_2 = rt::guard(res);
+        if DispatchResponse::IsError(res) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, res);
             return;
         }
         vector_pair_i32_i32::op_assign(
@@ -4275,14 +4258,14 @@ impl V8DebuggerAgentImpl {
                         t_3.live()
                     };
                 }
-                let mut callFrameId = rt::room!(String16);
+                rt::local!(callFrameId, String16);
                 RemoteCallFrameId::serialize(
-                    &raw mut callFrameId,
+                    callFrameId,
                     V8InspectorSessionImpl::isolateId((*this).m_session),
                     contextId,
                     frameOrdinal,
                 );
-                let _callFrameId = rt::guard(&raw mut callFrameId);
+                let _callFrameId = rt::guard(callFrameId);
                 let this_4 = iterator.op_arrow() as *const StackTraceIterator;
                 let loc: Location =
                     DebugStackTraceIterator::GetSourceLocation(this_4 as *const DebugStackTraceIterator);
@@ -4391,10 +4374,7 @@ impl V8DebuggerAgentImpl {
                                 CallFrame_CallFrameBuilder_14::setUrl(
                                     CallFrame_CallFrameBuilder_6::setLocation(
                                         CallFrame_CallFrameBuilder_2::setFunctionName(
-                                            CallFrame_CallFrameBuilder_0::setCallFrameId(
-                                                t_21.live(),
-                                                &raw const callFrameId,
-                                            ),
+                                            CallFrame_CallFrameBuilder_0::setCallFrameId(t_21.live(), callFrameId),
                                             {
                                                 toProtocolString(t_17.p(), (*this).m_isolate, {
                                                     let this_18 = iterator.op_arrow() as *const StackTraceIterator;
@@ -4593,18 +4573,17 @@ pub unsafe fn getDebugSymbols(
     script: *const V8DebuggerScript,
     debug_symbols: *mut unique_ptr_vector_unique_ptr_DebugSymbols,
 ) {
-    let mut v8_script_debug_symbols = rt::room!(vector_DebugSymbols);
-    V8DebuggerScript::getDebugSymbols(&raw mut v8_script_debug_symbols, script);
-    let _v8_script_debug_symbols = rt::guard(&raw mut v8_script_debug_symbols);
+    rt::local!(v8_script_debug_symbols, vector_DebugSymbols);
+    V8DebuggerScript::getDebugSymbols(v8_script_debug_symbols, script);
+    let _v8_script_debug_symbols = rt::guard(v8_script_debug_symbols);
     unique_ptr_vector_unique_ptr_DebugSymbols::op_assign(
         debug_symbols,
         &mut rt::scoped(make_unique_vector_unique_ptr_DebugSymbols_0()).0,
     );
     let mut i: usize = 0;
-    while i < vector_DebugSymbols::size(&raw const v8_script_debug_symbols) {
+    while i < vector_DebugSymbols::size(v8_script_debug_symbols) {
         {
-            let symbol: *mut WasmScript_DebugSymbols =
-                vector_DebugSymbols::op_index(&raw mut v8_script_debug_symbols, i);
+            let symbol: *mut WasmScript_DebugSymbols = vector_DebugSymbols::op_index(v8_script_debug_symbols, i);
             let mut protocolDebugSymbol: unique_ptr_DebugSymbols = {
                 rt::temp!(t_2, DebugSymbols_DebugSymbolsBuilder_0);
                 rt::temp!(t_1, String16);
@@ -4661,27 +4640,27 @@ impl V8DebuggerAgentImpl {
         let _script = rt::guard(&raw mut script);
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
         if V8DebuggerScript::hadCompileError(script.op_arrow()) {
-            let mut scriptSource = rt::room!(String16);
-            V8DebuggerScript::source(&raw mut scriptSource, script.op_arrow(), 0, (2147483647u32 * 2 + 1) as usize);
-            let _scriptSource = rt::guard(&raw mut scriptSource);
+            rt::local!(scriptSource, String16);
+            V8DebuggerScript::source(scriptSource, script.op_arrow(), 0, (2147483647u32 * 2 + 1) as usize);
+            let _scriptSource = rt::guard(scriptSource);
             {
                 rt::temp!(t_1, String16);
                 V8DebuggerScript::setSourceURL(script.op_arrow(), {
-                    findSourceURL(t_1.p(), &raw const scriptSource, false);
+                    findSourceURL(t_1.p(), scriptSource, false);
                     t_1.live()
                 });
             }
             {
                 rt::temp!(t_2, String16);
                 V8DebuggerScript::setSourceMappingURL(script.op_arrow(), {
-                    findSourceMapURL(t_2.p(), &raw const scriptSource, false);
+                    findSourceMapURL(t_2.p(), scriptSource, false);
                     t_2.live()
                 });
             }
             {
                 rt::temp!(t_3, String16);
                 V8DebuggerScript::setBuildId(script.op_arrow(), {
-                    findDebugId(t_3.p(), &raw const scriptSource, false);
+                    findDebugId(t_3.p(), scriptSource, false);
                     t_3.live()
                 });
             }
@@ -4720,27 +4699,18 @@ impl V8DebuggerAgentImpl {
         }
         let mut hasSourceURLComment = V8DebuggerScript::hasSourceURLComment(script.op_arrow());
         let mut isModule = V8DebuggerScript::isModule(script.op_arrow());
-        let mut scriptId = rt::room!(String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut scriptId,
-            V8DebuggerScript::scriptId(script.op_arrow()),
-        );
-        let _scriptId = rt::guard(&raw mut scriptId);
-        let mut scriptURL = rt::room!(String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut scriptURL,
-            V8DebuggerScript::sourceURL(script.op_arrow()),
-        );
-        let _scriptURL = rt::guard(&raw mut scriptURL);
-        let mut embedderName = rt::room!(String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut embedderName,
-            V8DebuggerScript::embedderName(script.op_arrow()),
-        );
-        let _embedderName = rt::guard(&raw mut embedderName);
-        let mut scriptLanguage = rt::room!(String16);
-        getScriptLanguage(&raw mut scriptLanguage, script.op_deref_V8DebuggerScript_ptr_0());
-        let _scriptLanguage = rt::guard(&raw mut scriptLanguage);
+        rt::local!(scriptId, String16);
+        String16::v8_inspector_ctor_String16_ref_58ce5(scriptId, V8DebuggerScript::scriptId(script.op_arrow()));
+        let _scriptId = rt::guard(scriptId);
+        rt::local!(scriptURL, String16);
+        String16::v8_inspector_ctor_String16_ref_58ce5(scriptURL, V8DebuggerScript::sourceURL(script.op_arrow()));
+        let _scriptURL = rt::guard(scriptURL);
+        rt::local!(embedderName, String16);
+        String16::v8_inspector_ctor_String16_ref_58ce5(embedderName, V8DebuggerScript::embedderName(script.op_arrow()));
+        let _embedderName = rt::guard(embedderName);
+        rt::local!(scriptLanguage, String16);
+        getScriptLanguage(scriptLanguage, script.op_deref_V8DebuggerScript_ptr_0());
+        let _scriptLanguage = rt::guard(scriptLanguage);
         let mut codeOffset = optional_i32::__Cr_new_c1160();
         let mut debugSymbols = unique_ptr_vector_unique_ptr_DebugSymbols::new_d5fb();
         let _debugSymbols = rt::guard(&raw mut debugSymbols);
@@ -4750,10 +4720,10 @@ impl V8DebuggerAgentImpl {
             getDebugSymbols(script.op_deref_V8DebuggerScript_ptr_0(), &raw mut debugSymbols);
         }
         shared_ptr_V8DebuggerScript::op_assign_V8DebuggerScript_c62d(
-            unordered_map_String16_4913::op_index(&raw mut (*this).m_scripts, &raw const scriptId),
+            unordered_map_String16_4913::op_index(&raw mut (*this).m_scripts, scriptId),
             &raw mut script,
         );
-        let scriptIterator = unordered_map_String16_4913::find(&raw mut (*this).m_scripts, &raw const scriptId);
+        let scriptIterator = unordered_map_String16_4913::find(&raw mut (*this).m_scripts, scriptId);
         let scriptRef: *mut V8DebuggerScript = (*scriptIterator.op_arrow()).second.get();
         // Release the strong reference once we exit 'didParseSource', to get notified
         // when debugger is the only one that holds the script. Has to be done after
@@ -4764,12 +4734,12 @@ impl V8DebuggerAgentImpl {
         // make any change that change isFunctionBlackboxed output - adding parsed
         // script is changing.
         V8DebuggerScript::resetBlackboxedStateCache(scriptRef);
-        let mut sourceMapURLParam = rt::room!(optional_String16);
+        rt::local!(sourceMapURLParam, optional_String16);
         optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_4c403(
-            &raw mut sourceMapURLParam,
+            sourceMapURLParam,
             V8DebuggerScript::sourceMappingURL(scriptRef),
         );
-        let _sourceMapURLParam = rt::guard(&raw mut sourceMapURLParam);
+        let _sourceMapURLParam = rt::guard(sourceMapURLParam);
         let hasSourceURLParam =
             if hasSourceURLComment { &raw mut hasSourceURLComment } else { std::ptr::null_mut::<bool>() }
                 as *const bool;
@@ -4796,8 +4766,8 @@ impl V8DebuggerAgentImpl {
                 rt::temp!(t_9, optional_String16);
                 Frontend::scriptFailedToParse(
                     &raw mut (*this).m_frontend,
-                    &raw const scriptId,
-                    &raw const scriptURL,
+                    scriptId,
+                    scriptURL,
                     V8DebuggerScript::startLine(scriptRef),
                     V8DebuggerScript::startColumn(scriptRef),
                     V8DebuggerScript::endLine(scriptRef),
@@ -4810,7 +4780,7 @@ impl V8DebuggerAgentImpl {
                     },
                     unique_ptr_DictionaryValue::new(&raw mut executionContextAuxData),
                     {
-                        optional_String16::ctor(t_7.p(), &raw mut sourceMapURLParam);
+                        optional_String16::ctor(t_7.p(), sourceMapURLParam);
                         t_7.live()
                     },
                     optional_bool::new_bool_ptr_ref_0(hasSourceURLParam),
@@ -4819,14 +4789,11 @@ impl V8DebuggerAgentImpl {
                     __Cr_unique_ptr_StackTrace_d8333::new(&raw mut stackTrace),
                     codeOffset,
                     {
-                        optional_String16::ctor_String16_0(t_8.p(), &raw mut scriptLanguage);
+                        optional_String16::ctor_String16_0(t_8.p(), scriptLanguage);
                         t_8.live()
                     },
                     {
-                        optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(
-                            t_9.p(),
-                            &raw mut embedderName,
-                        );
+                        optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_9.p(), embedderName);
                         t_9.live()
                     },
                 );
@@ -4840,9 +4807,9 @@ impl V8DebuggerAgentImpl {
                 t_10.live()
             })
         };
-        let mut resolvedBreakpoints = rt::room!(map_String16_unique_ptr_Location);
-        map_String16_unique_ptr_Location::ctor(&raw mut resolvedBreakpoints);
-        let _resolvedBreakpoints = rt::guard(&raw mut resolvedBreakpoints);
+        rt::local!(resolvedBreakpoints, map_String16_unique_ptr_Location);
+        map_String16_unique_ptr_Location::ctor(resolvedBreakpoints);
+        let _resolvedBreakpoints = rt::guard(resolvedBreakpoints);
         let mut begin_1 = map_String16_BreakpointInfo::begin(&raw mut (*this).m_urlBreakpoints);
         let end_1 = map_String16_BreakpointInfo::end(&raw mut (*this).m_urlBreakpoints);
         while op_ne___map_iterator_1bb1_ref(begin_1, end_1) {
@@ -4850,15 +4817,10 @@ impl V8DebuggerAgentImpl {
                 let pair: *const pair_const_String16_BreakpointInfo = __map_iterator_1bb1::op_deref(&raw const begin_1);
                 let breakpointId: *const String16 = &raw const (*pair).first;
                 let info: *const V8DebuggerAgentImpl_BreakpointInfo = &raw const (*pair).second;
-                let mut matcher = rt::room!(Matcher);
-                Matcher::ctor(
-                    &raw mut matcher,
-                    (*this).m_inspector,
-                    (*info).breakpoint_type,
-                    &raw const (*info).selector,
-                );
-                let _matcher = rt::guard(&raw mut matcher);
-                if !Matcher::matches(&raw mut matcher, scriptRef) {
+                rt::local!(matcher, Matcher);
+                Matcher::ctor(matcher, (*this).m_inspector, (*info).breakpoint_type, &raw const (*info).selector);
+                let _matcher = rt::guard(matcher);
+                if !Matcher::matches(matcher, scriptRef) {
                     break 'next;
                 }
                 let mut lineNumber = (*info).line_number;
@@ -4874,7 +4836,7 @@ impl V8DebuggerAgentImpl {
                 let mut location = Self::setBreakpointImpl_String16_ref(
                     this,
                     breakpointId,
-                    &raw const scriptId,
+                    scriptId,
                     &raw const (*info).condition,
                     lineNumber,
                     columnNumber,
@@ -4882,7 +4844,7 @@ impl V8DebuggerAgentImpl {
                 let _location = rt::guard(&raw mut location);
                 if location.to_bool() {
                     map_String16_unique_ptr_Location::emplace_String16_ref_unique_ptr_Location(
-                        &raw mut resolvedBreakpoints,
+                        resolvedBreakpoints,
                         breakpointId,
                         &raw mut location,
                     );
@@ -4891,14 +4853,14 @@ impl V8DebuggerAgentImpl {
             __map_iterator_1bb1::op_inc(&raw mut begin_1);
         }
         let mut resolvedBreakpointObjects: unique_ptr_4769 =
-            if !map_String16_unique_ptr_Location::empty(&raw const resolvedBreakpoints) {
+            if !map_String16_unique_ptr_Location::empty(resolvedBreakpoints) {
                 make_unique_ee7c()
             } else {
                 unique_ptr_4769::new_21e7(std::ptr::null_mut::<rt::c_void>())
             };
         let _resolvedBreakpointObjects = rt::guard(&raw mut resolvedBreakpointObjects);
-        let mut begin_2 = map_String16_unique_ptr_Location::begin(&raw mut resolvedBreakpoints);
-        let end_2 = map_String16_unique_ptr_Location::end(&raw mut resolvedBreakpoints);
+        let mut begin_2 = map_String16_unique_ptr_Location::begin(resolvedBreakpoints);
+        let end_2 = map_String16_unique_ptr_Location::end(resolvedBreakpoints);
         while op_ne___map_iterator_f1ee_ref(begin_2, end_2) {
             let pair: *const pair_const_String16_e0de = __map_iterator_f1ee::op_deref(&raw const begin_2);
             vector_unique_ptr_ResolvedBreakpoint::emplace_back_unique_ptr_ResolvedBreakpoint(
@@ -4923,8 +4885,8 @@ impl V8DebuggerAgentImpl {
             rt::temp!(t_14, optional_String16);
             Frontend::scriptParsed(
                 &raw mut (*this).m_frontend,
-                &raw const scriptId,
-                &raw const scriptURL,
+                scriptId,
+                scriptURL,
                 V8DebuggerScript::startLine(scriptRef),
                 V8DebuggerScript::startColumn(scriptRef),
                 V8DebuggerScript::endLine(scriptRef),
@@ -4938,7 +4900,7 @@ impl V8DebuggerAgentImpl {
                 unique_ptr_DictionaryValue::new(&raw mut executionContextAuxData),
                 optional_bool::new_bool_0(false),
                 {
-                    optional_String16::ctor(t_12.p(), &raw mut sourceMapURLParam);
+                    optional_String16::ctor(t_12.p(), sourceMapURLParam);
                     t_12.live()
                 },
                 optional_bool::new_bool_ptr_ref_0(hasSourceURLParam),
@@ -4947,19 +4909,19 @@ impl V8DebuggerAgentImpl {
                 __Cr_unique_ptr_StackTrace_d8333::new(&raw mut stackTrace),
                 codeOffset,
                 {
-                    optional_String16::ctor_String16_0(t_13.p(), &raw mut scriptLanguage);
+                    optional_String16::ctor_String16_0(t_13.p(), scriptLanguage);
                     t_13.live()
                 },
                 unique_ptr_vector_unique_ptr_DebugSymbols::new(&raw mut debugSymbols),
                 {
-                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_14.p(), &raw mut embedderName);
+                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_14.p(), embedderName);
                     t_14.live()
                 },
                 unique_ptr_4769::new(&raw mut resolvedBreakpointObjects),
             );
         }
-        let mut begin_3 = map_String16_unique_ptr_Location::begin(&raw mut resolvedBreakpoints);
-        let end_3 = map_String16_unique_ptr_Location::end(&raw mut resolvedBreakpoints);
+        let mut begin_3 = map_String16_unique_ptr_Location::begin(resolvedBreakpoints);
+        let end_3 = map_String16_unique_ptr_Location::end(resolvedBreakpoints);
         while op_ne___map_iterator_f1ee_ref(begin_3, end_3) {
             let pair: *mut pair_const_String16_e0de = __map_iterator_f1ee::op_deref(&raw const begin_3);
             Frontend::breakpointResolved(
@@ -4984,43 +4946,40 @@ impl V8DebuggerAgentImpl {
             return;
         }
         let isBlackboxed: bool = {
-            let mut t_2 = rt::room!(Location);
-            let mut t_3 = rt::room!(Location);
+            rt::local!(t_2, Location);
+            rt::local!(t_3, Location);
             Self::isFunctionBlackboxed(
                 this,
                 V8DebuggerScript::scriptId(scriptRef),
                 {
-                    Location::ctor_i32(&raw mut t_2, 0, 0);
-                    &raw mut t_2
+                    Location::ctor_i32(t_2, 0, 0);
+                    t_2
                 },
                 {
                     Location::ctor_i32(
-                        &raw mut t_3,
+                        t_3,
                         V8DebuggerScript::endLine(scriptRef),
                         V8DebuggerScript::endColumn(scriptRef),
                     );
-                    &raw mut t_3
+                    t_3
                 },
             )
         };
         if isBlackboxed {
             return;
         }
-        let mut sourceMapURL = rt::room!(String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(
-            &raw mut sourceMapURL,
-            V8DebuggerScript::sourceMappingURL(scriptRef),
-        );
-        let _sourceMapURL = rt::guard(&raw mut sourceMapURL);
-        let mut breakpointId = rt::room!(String16);
+        rt::local!(sourceMapURL, String16);
+        String16::v8_inspector_ctor_String16_ref_58ce5(sourceMapURL, V8DebuggerScript::sourceMappingURL(scriptRef));
+        let _sourceMapURL = rt::guard(sourceMapURL);
+        rt::local!(breakpointId, String16);
         {
             rt::temp!(t_4, String16);
             String16::ctor_i8_ptr(t_4.p(), *BeforeScriptExecution.p());
-            generateInstrumentationBreakpointId(&raw mut breakpointId, t_4.live());
+            generateInstrumentationBreakpointId(breakpointId, t_4.live());
         }
-        let _breakpointId = rt::guard(&raw mut breakpointId);
-        if DictionaryValue::get(breakpoints, &raw const breakpointId).is_null() {
-            if String16::isEmpty(&raw const sourceMapURL) {
+        let _breakpointId = rt::guard(breakpointId);
+        if DictionaryValue::get(breakpoints, breakpointId).is_null() {
+            if String16::isEmpty(sourceMapURL) {
                 return;
             }
             {
@@ -5030,9 +4989,9 @@ impl V8DebuggerAgentImpl {
                     String16::ctor_i8_ptr(t_6.p(), *BeforeScriptWithSourceMapExecution.p());
                     t_6.live()
                 });
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut breakpointId, t_5.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(breakpointId, t_5.live())
             };
-            if DictionaryValue::get(breakpoints, &raw const breakpointId).is_null() {
+            if DictionaryValue::get(breakpoints, breakpointId).is_null() {
                 return;
             }
         }
@@ -5045,29 +5004,29 @@ impl V8DebuggerAgentImpl {
                 &raw mut (*this).m_debuggerBreakpointIdToBreakpointId,
                 &raw const debuggerBreakpointId,
             ),
-            &raw const breakpointId,
+            breakpointId,
         );
         vector_i32::__Cr_push_back_i32_ref_d2721(
             unordered_map_String16_vector_i32::op_index(
                 &raw mut (*this).m_breakpointIdToDebuggerBreakpointIds,
-                &raw const breakpointId,
+                breakpointId,
             ),
             &raw const debuggerBreakpointId,
         );
     }
 
     pub unsafe fn didPauseOnInstrumentation(this: *mut Self, instrumentationId: i32) {
-        let mut breakReason = rt::room!(String16);
-        String16::ctor_i8_ptr(&raw mut breakReason, *ReasonEnum_Other_deda9.p());
-        let _breakReason = rt::guard(&raw mut breakReason);
+        rt::local!(breakReason, String16);
+        String16::ctor_i8_ptr(breakReason, *ReasonEnum_Other_deda9.p());
+        let _breakReason = rt::guard(breakReason);
         let mut breakAuxData = unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0();
         let _breakAuxData = rt::guard(&raw mut breakAuxData);
         let mut protocolCallFrames = __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::new_1018();
         let _protocolCallFrames = rt::guard(&raw mut protocolCallFrames);
-        let mut response = rt::room!(DispatchResponse);
-        Self::currentCallFrames(&raw mut response, this, &raw mut protocolCallFrames);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        Self::currentCallFrames(response, this, &raw mut protocolCallFrames);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
             __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::op_assign(
                 &raw mut protocolCallFrames,
                 &mut rt::scoped(__Cr_make_unique_vector_unique_ptr_CallFrame_0_712_e3757()).0,
@@ -5085,7 +5044,7 @@ impl V8DebuggerAgentImpl {
                 {
                     rt::temp!(t_1, String16);
                     String16::ctor_i8_ptr(t_1.p(), *ReasonEnum_Instrumentation_766cc.p());
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut breakReason, t_1.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(breakReason, t_1.live())
                 };
                 let mut scriptId = rt::room!(String16);
                 crate::gen_::src::inspector::protocol::Debugger::Location::getScriptId(
@@ -5141,7 +5100,7 @@ impl V8DebuggerAgentImpl {
         Frontend::paused(
             &raw mut (*this).m_frontend,
             __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::new(&raw mut protocolCallFrames),
-            &raw const breakReason,
+            breakReason,
             unique_ptr_DictionaryValue::new(&raw mut breakAuxData),
             make_unique_vector_String16_0(),
             Self::currentAsyncStackTrace(this),
@@ -5205,16 +5164,16 @@ impl V8DebuggerAgentImpl {
                 t_7.live()
             };
             if injectedScript.to_bool() {
-                let mut breakReason = rt::room!(String16);
+                rt::local!(breakReason, String16);
                 String16::ctor_i8_ptr(
-                    &raw mut breakReason,
+                    breakReason,
                     if exceptionType == kPromiseRejection {
                         *ReasonEnum_PromiseRejection_eb5fc.p()
                     } else {
                         *ReasonEnum_Exception_b69c9.p()
                     },
                 );
-                let _breakReason = rt::guard(&raw mut breakReason);
+                let _breakReason = rt::guard(breakReason);
                 let mut obj = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
                 let _obj = rt::guard(&raw mut obj);
                 {
@@ -5278,7 +5237,7 @@ impl V8DebuggerAgentImpl {
                 }
                 {
                     rt::temp!(t_14, pair_String16_5977);
-                    make_pair_String16_ref_6db0(t_14.p(), &raw mut breakReason, &raw mut breakAuxData);
+                    make_pair_String16_ref_6db0(t_14.p(), breakReason, &raw mut breakAuxData);
                     vector_b469::push_back(&raw mut hitReasons, t_14.live());
                 }
             }
@@ -5347,19 +5306,19 @@ impl V8DebuggerAgentImpl {
         }
         Self::clearBreakDetails(this);
         // Make sure that we only include (other: nullptr) once.
-        let mut otherHitReason = rt::room!(pair_String16_5977);
+        rt::local!(otherHitReason, pair_String16_5977);
         pair_String16_5977::ctor_const_i8_ptr_mutrtcvoid_0(
-            &raw mut otherHitReason,
+            otherHitReason,
             &mut make_pair_i8_ptr_ref_mutrtcvoid(*ReasonEnum_Other_deda9.p(), &mut std::ptr::null_mut::<rt::c_void>()),
         );
-        let _otherHitReason = rt::guard(&raw mut otherHitReason);
+        let _otherHitReason = rt::guard(otherHitReason);
         let otherBreakReasons: bool = hitRegularBreakpoint || hitBreakReasonEncodedAsOther(breakReasons);
         if otherBreakReasons
             && op_eq___wrap_iter_2cb0_ref(
                 find_3642(
                     vector_b469::begin(&raw mut hitReasons),
                     vector_b469::end(&raw mut hitReasons),
-                    &raw const otherHitReason,
+                    otherHitReason,
                 ),
                 vector_b469::end(&raw mut hitReasons),
             )
@@ -5375,14 +5334,14 @@ impl V8DebuggerAgentImpl {
                 vector_b469::push_back(&raw mut hitReasons, t_21.live());
             }
         }
-        let mut breakReason = rt::room!(String16);
-        String16::ctor_i8_ptr(&raw mut breakReason, *ReasonEnum_Other_deda9.p());
-        let _breakReason_2 = rt::guard(&raw mut breakReason);
+        rt::local!(breakReason, String16);
+        String16::ctor_i8_ptr(breakReason, *ReasonEnum_Other_deda9.p());
+        let _breakReason_2 = rt::guard(breakReason);
         let mut breakAuxData = unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0();
         let _breakAuxData_2 = rt::guard(&raw mut breakAuxData);
         if vector_b469::size(&raw const hitReasons) == 1 {
             String16::v8_inspector_op_assign_String16_ref_1bcf5(
-                &raw mut breakReason,
+                breakReason,
                 &raw const (*vector_b469::op_index(&raw mut hitReasons, 0)).first,
             );
             unique_ptr_DictionaryValue::op_assign(
@@ -5393,7 +5352,7 @@ impl V8DebuggerAgentImpl {
             {
                 rt::temp!(t_24, String16);
                 String16::ctor_i8_ptr(t_24.p(), *ReasonEnum_Ambiguous_6c9b2.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut breakReason, t_24.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(breakReason, t_24.live())
             };
             let mut reasons = ListValue::create();
             let _reasons = rt::guard(&raw mut reasons);
@@ -5450,10 +5409,10 @@ impl V8DebuggerAgentImpl {
         }
         let mut protocolCallFrames = __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::new_1018();
         let _protocolCallFrames = rt::guard(&raw mut protocolCallFrames);
-        let mut response = rt::room!(DispatchResponse);
-        Self::currentCallFrames(&raw mut response, this, &raw mut protocolCallFrames);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        Self::currentCallFrames(response, this, &raw mut protocolCallFrames);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
             __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::op_assign(
                 &raw mut protocolCallFrames,
                 &mut rt::scoped(__Cr_make_unique_vector_unique_ptr_CallFrame_0_712_e3757()).0,
@@ -5462,7 +5421,7 @@ impl V8DebuggerAgentImpl {
         Frontend::paused(
             &raw mut (*this).m_frontend,
             __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100::new(&raw mut protocolCallFrames),
-            &raw const breakReason,
+            breakReason,
             unique_ptr_DictionaryValue::new(&raw mut breakAuxData),
             unique_ptr_vector_String16::new(&raw mut hitBreakpointIds),
             Self::currentAsyncStackTrace(this),
@@ -5513,9 +5472,9 @@ impl V8DebuggerAgentImpl {
         condition: Local_String_,
         source: V8DebuggerAgentImpl_BreakpointSource,
     ) {
-        let mut breakpointId = rt::room!(String16);
+        rt::local!(breakpointId, String16);
         generateBreakpointId(
-            &raw mut breakpointId,
+            breakpointId,
             if source == Self::DebugCommandBreakpointSource {
                 breakpoint_type::kDebugCommand
             } else {
@@ -5523,17 +5482,17 @@ impl V8DebuggerAgentImpl {
             },
             function,
         );
-        let _breakpointId = rt::guard(&raw mut breakpointId);
+        let _breakpointId = rt::guard(breakpointId);
         if !op_eq___hash_map_iterator_8b84_ref(
             unordered_map_String16_vector_i32::find(
                 &raw mut (*this).m_breakpointIdToDebuggerBreakpointIds,
-                &raw const breakpointId,
+                breakpointId,
             ),
             unordered_map_String16_vector_i32::end(&raw mut (*this).m_breakpointIdToDebuggerBreakpointIds),
         ) {
             return;
         }
-        Self::setBreakpointImpl(this, &raw const breakpointId, function, condition);
+        Self::setBreakpointImpl(this, breakpointId, function, condition);
     }
 
     pub unsafe fn removeBreakpointFor(
@@ -5541,9 +5500,9 @@ impl V8DebuggerAgentImpl {
         function: Local_Function,
         source: V8DebuggerAgentImpl_BreakpointSource,
     ) {
-        let mut breakpointId = rt::room!(String16);
+        rt::local!(breakpointId, String16);
         generateBreakpointId(
-            &raw mut breakpointId,
+            breakpointId,
             if source == Self::DebugCommandBreakpointSource {
                 breakpoint_type::kDebugCommand
             } else {
@@ -5551,10 +5510,10 @@ impl V8DebuggerAgentImpl {
             },
             function,
         );
-        let _breakpointId = rt::guard(&raw mut breakpointId);
+        let _breakpointId = rt::guard(breakpointId);
         let mut scripts = vector_shared_ptr_V8DebuggerScript::new();
         let _scripts = rt::guard(&raw mut scripts);
-        Self::removeBreakpointImpl(this, &raw const breakpointId, &raw const scripts);
+        Self::removeBreakpointImpl(this, breakpointId, &raw const scripts);
     }
 
     pub unsafe fn reset(this: *mut Self) {

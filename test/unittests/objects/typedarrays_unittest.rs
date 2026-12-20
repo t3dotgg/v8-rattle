@@ -149,11 +149,11 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
         ArrayBuffer_Allocator::NewDefaultAllocator(),
     );
     let _allocator = rt::guard(&raw mut allocator);
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = allocator.get();
-    rt::large!(typed_array_constructors, [string; 12]);
+    rt::local!(typed_array_constructors, [string; 12]);
     string::ctor_0(typed_array_constructors as *mut string, c"Uint8Array".as_ptr(), rt::zeroed!(allocator_i8));
     string::ctor_0((typed_array_constructors as *mut string).add(1), c"Int8Array".as_ptr(), rt::zeroed!(allocator_i8));
     string::ctor_0(
@@ -214,12 +214,12 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate);
+            let _try_catch = rt::guard(try_catch);
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);

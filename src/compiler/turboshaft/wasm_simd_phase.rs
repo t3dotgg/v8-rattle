@@ -11,7 +11,7 @@ use crate::src::zone::zone::Zone;
 
 impl WasmSimdPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(analyzer, WasmShuffleAnalyzer);
+        rt::local!(analyzer, WasmShuffleAnalyzer);
         WasmShuffleAnalyzer::ctor(analyzer, temp_zone, PipelineData::graph(data));
         let _analyzer = rt::guard(analyzer);
         WasmShuffleAnalyzer::Run(analyzer);

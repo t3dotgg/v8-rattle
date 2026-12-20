@@ -101,7 +101,7 @@ use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::allocation::Malloced;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
 // to actually delete the shared pointer and decrement the shared refcount.

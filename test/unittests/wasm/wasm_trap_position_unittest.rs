@@ -205,7 +205,7 @@ pub unsafe fn CheckExceptionInfos_3(
 
 pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
-    rt::large!(r, WasmRunner_void);
+    rt::local!(r, WasmRunner_void);
     WasmRunner_void::ctor_mutrtcvoid_i8_array_ref(
         r,
         execution_tier,
@@ -454,7 +454,7 @@ impl WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test {
 }
 
 pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_void);
+    rt::local!(r, WasmRunner_void);
     WasmRunner_void::ctor_mutrtcvoid_i8_array_ref(
         r,
         execution_tier,

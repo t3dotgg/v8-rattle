@@ -1108,10 +1108,10 @@ impl GlobalHandles {
         // are already processing the callbacks, we do not want to start over from
         // within the inner GC. Newly added callbacks will always be run by the
         // outermost GC run only.
-        let mut scope = rt::room!(GCCallbacksScope);
-        GCCallbacksScope::ctor(&raw mut scope, Isolate::heap(Self::isolate(this)));
-        let _scope = rt::guard(&raw mut scope);
-        if GCCallbacksScope::CheckReenter(&raw const scope) {
+        rt::local!(scope, GCCallbacksScope);
+        GCCallbacksScope::ctor(scope, Isolate::heap(Self::isolate(this)));
+        let _scope = rt::guard(scope);
+        if GCCallbacksScope::CheckReenter(scope) {
             Heap::CallGCPrologueCallbacks(
                 Isolate::heap(Self::isolate(this)),
                 kGCTypeProcessWeakCallbacks,
@@ -1277,7 +1277,7 @@ impl GlobalHandles {
             (*this).second_pass_callbacks_task_posted_ = true;
             {
                 rt::temp!(t_2, shared_ptr_TaskRunner);
-                rt::large_temp!(t_1, __Cr_function_fn_d0930);
+                rt::temp!(t_1, __Cr_function_fn_d0930);
                 rt::temp!(t_3, unique_ptr_CancelableTask);
                 *t_2.p() = Platform::GetForegroundTaskRunner(
                     V8::GetCurrentPlatform(),
@@ -1312,15 +1312,15 @@ impl GlobalHandles_PostGarbageCollectionProcessing_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         (*(*this).this_).second_pass_callbacks_task_posted_ = false;
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, GlobalHandles::isolate((*this).this_));
-        let _no_js = rt::guard(&raw mut no_js);
-        let mut no_js_object_modification = rt::room!(DisallowJSObjectModification);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, GlobalHandles::isolate((*this).this_));
+        let _no_js = rt::guard(no_js);
+        rt::local!(no_js_object_modification, DisallowJSObjectModification);
         DisallowJSObjectModification::ctor_Isolate_ptr(
-            &raw mut no_js_object_modification,
+            no_js_object_modification,
             GlobalHandles::isolate((*this).this_),
         );
-        let _no_js_object_modification = rt::guard(&raw mut no_js_object_modification);
+        let _no_js_object_modification = rt::guard(no_js_object_modification);
         GlobalHandles::InvokeSecondPassPhantomCallbacks((*this).this_);
     }
 }

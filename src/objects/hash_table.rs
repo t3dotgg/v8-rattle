@@ -3112,6 +3112,9 @@ impl HashTable_StringSet_StringSetShape {
     }
 }
 
+pub static HashTableKey_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal12HashTableKeyE"));
+
 // HashTableKey is an abstract superclass for virtual key behavior.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3130,7 +3133,7 @@ pub struct HashTableKey {
 
 pub static HashTableKey_VTABLE: rt::Const<(rt::VTable<HashTableKey_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: HashTableKey_TYPE_INFO.p(),
     slots: HashTableKey_vtable {
         IsMatch: |p0, p1| rt::pure_virtual(),
         destroy: HashTableKey::dtor,

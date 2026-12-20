@@ -43,9 +43,9 @@ impl MeetRegisterConstraintsPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut builder = rt::room!(ConstraintBuilder);
-        ConstraintBuilder::ctor(&raw mut builder, PipelineData::register_allocation_data(data));
-        ConstraintBuilder::MeetRegisterConstraints(&raw mut builder);
+        rt::local!(builder, ConstraintBuilder);
+        ConstraintBuilder::ctor(builder, PipelineData::register_allocation_data(data));
+        ConstraintBuilder::MeetRegisterConstraints(builder);
     }
 }
 
@@ -66,9 +66,9 @@ impl ResolvePhisPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut builder = rt::room!(ConstraintBuilder);
-        ConstraintBuilder::ctor(&raw mut builder, PipelineData::register_allocation_data(data));
-        ConstraintBuilder::ResolvePhis(&raw mut builder);
+        rt::local!(builder, ConstraintBuilder);
+        ConstraintBuilder::ctor(builder, PipelineData::register_allocation_data(data));
+        ConstraintBuilder::ResolvePhis(builder);
     }
 }
 
@@ -89,10 +89,10 @@ impl BuildLiveRangesPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut builder = rt::room!(LiveRangeBuilder);
-        LiveRangeBuilder::ctor(&raw mut builder, PipelineData::register_allocation_data(data), temp_zone);
-        let _builder = rt::guard(&raw mut builder);
-        LiveRangeBuilder::BuildLiveRanges(&raw mut builder);
+        rt::local!(builder, LiveRangeBuilder);
+        LiveRangeBuilder::ctor(builder, PipelineData::register_allocation_data(data), temp_zone);
+        let _builder = rt::guard(builder);
+        LiveRangeBuilder::BuildLiveRanges(builder);
     }
 }
 
@@ -135,7 +135,7 @@ impl AllocateGeneralRegistersPhase_LinearScanAllocator {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(allocator, LinearScanAllocator);
+        rt::local!(allocator, LinearScanAllocator);
         LinearScanAllocator::ctor(
             allocator,
             PipelineData::register_allocation_data(data),
@@ -164,7 +164,7 @@ impl AllocateFPRegistersPhase_LinearScanAllocator {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(allocator, LinearScanAllocator);
+        rt::local!(allocator, LinearScanAllocator);
         LinearScanAllocator::ctor(
             allocator,
             PipelineData::register_allocation_data(data),
@@ -193,7 +193,7 @@ impl AllocateSimd128RegistersPhase_LinearScanAllocator {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::large!(allocator, LinearScanAllocator);
+        rt::local!(allocator, LinearScanAllocator);
         LinearScanAllocator::ctor(
             allocator,
             PipelineData::register_allocation_data(data),
@@ -222,9 +222,9 @@ impl AssignSpillSlotsPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut assigner = rt::room!(OperandAssigner);
-        OperandAssigner::ctor(&raw mut assigner, PipelineData::register_allocation_data(data));
-        OperandAssigner::AssignSpillSlots(&raw mut assigner);
+        rt::local!(assigner, OperandAssigner);
+        OperandAssigner::ctor(assigner, PipelineData::register_allocation_data(data));
+        OperandAssigner::AssignSpillSlots(assigner);
     }
 }
 
@@ -245,9 +245,9 @@ impl CommitAssignmentPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut assigner = rt::room!(OperandAssigner);
-        OperandAssigner::ctor(&raw mut assigner, PipelineData::register_allocation_data(data));
-        OperandAssigner::CommitAssignment(&raw mut assigner);
+        rt::local!(assigner, OperandAssigner);
+        OperandAssigner::ctor(assigner, PipelineData::register_allocation_data(data));
+        OperandAssigner::CommitAssignment(assigner);
     }
 }
 
@@ -268,9 +268,9 @@ impl PopulateReferenceMapsPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut populator = rt::room!(ReferenceMapPopulator);
-        ReferenceMapPopulator::ctor(&raw mut populator, PipelineData::register_allocation_data(data));
-        ReferenceMapPopulator::PopulateReferenceMaps(&raw mut populator);
+        rt::local!(populator, ReferenceMapPopulator);
+        ReferenceMapPopulator::ctor(populator, PipelineData::register_allocation_data(data));
+        ReferenceMapPopulator::PopulateReferenceMaps(populator);
     }
 }
 
@@ -291,9 +291,9 @@ impl ConnectRangesPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut connector = rt::room!(LiveRangeConnector);
-        LiveRangeConnector::ctor(&raw mut connector, PipelineData::register_allocation_data(data));
-        LiveRangeConnector::ConnectRanges(&raw mut connector, temp_zone);
+        rt::local!(connector, LiveRangeConnector);
+        LiveRangeConnector::ctor(connector, PipelineData::register_allocation_data(data));
+        LiveRangeConnector::ConnectRanges(connector, temp_zone);
     }
 }
 
@@ -314,9 +314,9 @@ impl ResolveControlFlowPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut connector = rt::room!(LiveRangeConnector);
-        LiveRangeConnector::ctor(&raw mut connector, PipelineData::register_allocation_data(data));
-        LiveRangeConnector::ResolveControlFlow(&raw mut connector, temp_zone);
+        rt::local!(connector, LiveRangeConnector);
+        LiveRangeConnector::ctor(connector, PipelineData::register_allocation_data(data));
+        LiveRangeConnector::ResolveControlFlow(connector, temp_zone);
     }
 }
 
@@ -337,9 +337,9 @@ impl OptimizeMovesPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut move_optimizer = rt::room!(MoveOptimizer);
-        MoveOptimizer::ctor(&raw mut move_optimizer, temp_zone, PipelineData::sequence(data));
-        MoveOptimizer::Run(&raw mut move_optimizer);
+        rt::local!(move_optimizer, MoveOptimizer);
+        MoveOptimizer::ctor(move_optimizer, temp_zone, PipelineData::sequence(data));
+        MoveOptimizer::Run(move_optimizer);
     }
 }
 
@@ -362,12 +362,9 @@ impl BlockPositioningPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let sequence = PipelineData::sequence(data);
         let mut block_position_numberer = BlockPositionNumberer::new(sequence, temp_zone);
-        let mut block_permutation = rt::room!(IntVector);
-        BlockPositionNumberer::ComputeProfileGuidedBlockPosition(
-            &raw mut block_permutation,
-            &raw mut block_position_numberer,
-        );
-        InstructionSequence::ReorderBlocks(sequence, VectorOf_IntVector_ref(&raw mut block_permutation));
+        rt::local!(block_permutation, IntVector);
+        BlockPositionNumberer::ComputeProfileGuidedBlockPosition(block_permutation, &raw mut block_position_numberer);
+        InstructionSequence::ReorderBlocks(sequence, VectorOf_IntVector_ref(block_permutation));
     }
 }
 
@@ -392,9 +389,9 @@ impl FrameElisionPhase {
             == code_kind::WASM_TO_JS_FUNCTION
             || OptimizedCompilationInfo::builtin(PipelineData::info(data)) == builtin::WasmToJsWrapperCSA;
         {
-            let mut t_1 = rt::room!(FrameElider);
-            FrameElider::ctor(&raw mut t_1, PipelineData::sequence(data), false, is_wasm_to_js);
-            FrameElider::Run(&raw mut t_1);
+            rt::local!(t_1, FrameElider);
+            FrameElider::ctor(t_1, PipelineData::sequence(data), false, is_wasm_to_js);
+            FrameElider::Run(t_1);
         }
     }
 }

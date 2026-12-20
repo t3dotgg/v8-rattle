@@ -1098,10 +1098,10 @@ impl PageTest_NormalPageIndexing_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kExpectedNumberOfPages: usize = 10;
-        let mut persistents = rt::room!(vector_f974);
-        vector_f974::ctor(&raw mut persistents, PageTest_NormalPageIndexing_Test_TestBody_kNumberOfObjects);
-        let _persistents = rt::guard(&raw mut persistents);
-        for p in rt::each(vector_f974::begin(&raw mut persistents).__i_, vector_f974::end(&raw mut persistents).__i_) {
+        rt::local!(persistents, vector_f974);
+        vector_f974::ctor(persistents, PageTest_NormalPageIndexing_Test_TestBody_kNumberOfObjects);
+        let _persistents = rt::guard(persistents);
+        for p in rt::each(vector_f974::begin(persistents).__i_, vector_f974::end(persistents).__i_) {
             BasicPersistent_GCed_8_StrongPersistentPolicy::op_assign(
                 p,
                 cppgc_MakeGarbageCollected_GCed_8_AllocationHandle_ref_336_0a5ee(TestWithHeap::GetAllocationHandle(
@@ -1338,10 +1338,10 @@ impl PageTest_LargePageIndexing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kExpectedNumberOfPages: usize = 10;
         let kNumberOfObjects = kExpectedNumberOfPages;
-        let mut persistents = rt::room!(vector_f70f);
-        vector_f70f::ctor(&raw mut persistents, kNumberOfObjects);
-        let _persistents = rt::guard(&raw mut persistents);
-        for p in rt::each(vector_f70f::begin(&raw mut persistents).__i_, vector_f70f::end(&raw mut persistents).__i_) {
+        rt::local!(persistents, vector_f70f);
+        vector_f70f::ctor(persistents, kNumberOfObjects);
+        let _persistents = rt::guard(persistents);
+        for p in rt::each(vector_f70f::begin(persistents).__i_, vector_f70f::end(persistents).__i_) {
             BasicPersistent_GCed_131072_161b::op_assign(
                 p,
                 cppgc_MakeGarbageCollected_GCed_131072_AllocationHandle_ref_336_fe17d(
@@ -1551,10 +1551,10 @@ impl PageTest_HeapObjectHeaderOnBasePageIndexing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumberOfObjects: usize = 5373;
         let kLeftSpace: usize = 0;
-        let mut persistents = rt::room!(vector_f974);
-        vector_f974::ctor(&raw mut persistents, kNumberOfObjects);
-        let _persistents = rt::guard(&raw mut persistents);
-        for p in rt::each(vector_f974::begin(&raw mut persistents).__i_, vector_f974::end(&raw mut persistents).__i_) {
+        rt::local!(persistents, vector_f974);
+        vector_f974::ctor(persistents, kNumberOfObjects);
+        let _persistents = rt::guard(persistents);
+        for p in rt::each(vector_f974::begin(persistents).__i_, vector_f974::end(persistents).__i_) {
             BasicPersistent_GCed_8_StrongPersistentPolicy::op_assign(
                 p,
                 cppgc_MakeGarbageCollected_GCed_8_AllocationHandle_ref_336_0a5ee(TestWithHeap::GetAllocationHandle(
@@ -1563,7 +1563,7 @@ impl PageTest_HeapObjectHeaderOnBasePageIndexing_Test {
             );
         }
         let page = BasePage::internal_FromPayload_void_ptr_18f29(BasicPersistent_GCed_8_StrongPersistentPolicy::Get(
-            vector_f974::op_index(&raw mut persistents, 0),
+            vector_f974::op_index(persistents, 0),
         ) as *mut rt::c_void) as *const NormalPage;
         let mut size: usize = 0;
         let mut num: usize = 0;
@@ -1579,10 +1579,8 @@ impl PageTest_HeapObjectHeaderOnBasePageIndexing_Test {
                     &raw mut gtest_ar,
                     c"reinterpret_cast<Address>(persistents[num].Get())".as_ptr(),
                     c"header.ObjectStart()".as_ptr(),
-                    &(BasicPersistent_GCed_8_StrongPersistentPolicy::Get(vector_f974::op_index(
-                        &raw mut persistents,
-                        num,
-                    )) as *mut u8),
+                    &(BasicPersistent_GCed_8_StrongPersistentPolicy::Get(vector_f974::op_index(persistents, num))
+                        as *mut u8),
                     &HeapObjectHeader::ObjectStart(header),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1614,7 +1612,7 @@ impl PageTest_HeapObjectHeaderOnBasePageIndexing_Test {
                 c"num".as_ptr(),
                 c"persistents.size()".as_ptr(),
                 &raw const num,
-                &vector_f974::size(&raw const persistents),
+                &vector_f974::size(persistents),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

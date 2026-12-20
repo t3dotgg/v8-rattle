@@ -507,12 +507,12 @@ impl Prog {
             }
         }
         // Run the search.
-        let mut b = rt::room!(BitState);
-        BitState::ctor(&raw mut b, this);
-        let _b = rt::guard(&raw mut b);
+        rt::local!(b, BitState);
+        BitState::ctor(b, this);
+        let _b = rt::guard(b);
         let anchored: bool = anchor == Self::kAnchored;
         let longest: bool = kind != Self::kFirstMatch;
-        if !BitState::Search(&raw mut b, text, context, anchored, longest, match_, nmatch) {
+        if !BitState::Search(b, text, context, anchored, longest, match_, nmatch) {
             return false;
         }
         if kind == Self::kFullMatch && EndPtr(*match_.add(0)) != EndPtr(text) {

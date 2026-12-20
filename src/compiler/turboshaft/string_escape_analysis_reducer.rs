@@ -153,7 +153,7 @@ impl StringEscapeAnalyzer {
     }
 
     pub unsafe fn RecursivelyMarkAllStringConcatInputsAsEscaping(this: *mut Self, concat: *const Operation) {
-        rt::large!(to_mark, SmallVector_const_Operation_ptr_16);
+        rt::local!(to_mark, SmallVector_const_Operation_ptr_16);
         SmallVector_const_Operation_ptr_16::ctor(to_mark);
         let _to_mark = rt::guard(to_mark);
         SmallVector_const_Operation_ptr_16::push_back(to_mark, concat);
@@ -662,7 +662,7 @@ impl StringEscapeAnalysisReducer_6c3f {
         ig_index: OpIndex,
     ) -> V_AnyFrameState {
         let info: *const FrameStateInfo = (*(*input_frame_state).data).frame_state_info;
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         let mut it = FrameStateData::iterator((*input_frame_state).data, FrameStateOp::state_values(input_frame_state));

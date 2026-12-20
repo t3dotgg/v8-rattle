@@ -240,9 +240,9 @@ impl EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ebd0(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -250,7 +250,7 @@ impl EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_39bd1.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         HeapObjectHeader::TryMarkAtomic(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(key as *mut rt::c_void));
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
@@ -404,9 +404,9 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ebd0(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -414,7 +414,7 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3d302.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
@@ -605,9 +605,9 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ebd0(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -615,7 +615,7 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2fe85.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
@@ -806,9 +806,9 @@ impl EphemeronPairTest_TraceEphemeronDispatch_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ebd0(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -816,7 +816,7 @@ impl EphemeronPairTest_TraceEphemeronDispatch_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_59fdf.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         HeapObjectHeader::TryMarkAtomic(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(key as *mut rt::c_void));
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
@@ -965,9 +965,9 @@ impl EphemeronPairTest_EmptyValue_Test {
         let mut key = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_f744(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -975,7 +975,7 @@ impl EphemeronPairTest_EmptyValue_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5a75e.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         HeapObjectHeader::TryMarkAtomic(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(key as *mut rt::c_void));
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
@@ -1085,9 +1085,9 @@ impl EphemeronPairTest_EmptyKey_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ff0d(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &mut std::ptr::null_mut::<rt::c_void>(),
@@ -1095,7 +1095,7 @@ impl EphemeronPairTest_EmptyKey_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c54a9.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         EphemeronPairTest::InitializeMarker(
             this as *mut EphemeronPairTest,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
@@ -1248,9 +1248,9 @@ impl EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test {
         let mut value = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
             TestWithHeap::GetAllocationHandle(this as *const TestWithHeap),
         );
-        let mut holder = rt::room!(BasicPersistent_EphemeronHolder_4d65);
+        rt::local!(holder, BasicPersistent_EphemeronHolder_4d65);
         BasicPersistent_EphemeronHolder_4d65::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_EphemeronHolder_ebd0(
                 TestWithHeap::GetAllocationHandle(this as *const TestWithHeap),
                 &raw mut key,
@@ -1258,7 +1258,7 @@ impl EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1d2ad.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         // The precise GC will not find the `key` anywhere and thus clear the
         // ephemeron.
         TestWithHeap::PreciseGC(this as *mut TestWithHeap);
@@ -1271,7 +1271,7 @@ impl EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test {
                 std::ptr::null_mut::<rt::c_void>(),
                 BasicMember_GCed_78d7::Get(
                     &raw const (*EphemeronHolder::ephemeron_pair(BasicPersistent_EphemeronHolder_4d65::op_arrow(
-                        &raw const holder,
+                        holder,
                     )))
                     .value,
                 ),
@@ -1303,7 +1303,7 @@ impl EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test {
                 std::ptr::null_mut::<rt::c_void>(),
                 BasicMember_GCed_673e::Get(
                     &raw const (*EphemeronHolder::ephemeron_pair(BasicPersistent_EphemeronHolder_4d65::op_arrow(
-                        &raw const holder,
+                        holder,
                     )))
                     .key,
                 ),
@@ -1557,9 +1557,9 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
         let mut value = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_fedf9(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_b494);
+        rt::local!(holder, BasicPersistent_b494);
         BasicPersistent_b494::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_9c10(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -1567,7 +1567,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_de139.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_void_ptr_Mixin_ptr(
@@ -1576,10 +1576,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
                 c"holder->ephemeron_pair().key.Get()".as_ptr(),
                 &(key as *mut rt::c_void),
                 &BasicMember_Mixin_e394::Get(
-                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(
-                        &raw const holder,
-                    )))
-                    .key,
+                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(holder))).key,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1608,10 +1605,8 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
                 c"holder->ephemeron_pair().value.Get()".as_ptr(),
                 &(value as *mut rt::c_void),
                 &BasicMember_Mixin_c8b2::Get(
-                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(
-                        &raw const holder,
-                    )))
-                    .value,
+                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(holder)))
+                        .value,
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1858,9 +1853,9 @@ impl EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test {
         let mut key = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_fedf9(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mut holder = rt::room!(BasicPersistent_b494);
+        rt::local!(holder, BasicPersistent_b494);
         BasicPersistent_b494::ctor(
-            &raw mut holder,
+            holder,
             MakeGarbageCollected_6685(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 &raw mut key,
@@ -1868,7 +1863,7 @@ impl EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_47116.p() }),
         );
-        let _holder = rt::guard(&raw mut holder);
+        let _holder = rt::guard(holder);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_void_ptr_Mixin_ptr(
@@ -1877,10 +1872,7 @@ impl EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test {
                 c"holder->ephemeron_pair().key.Get()".as_ptr(),
                 &(key as *mut rt::c_void),
                 &BasicMember_Mixin_e394::Get(
-                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(
-                        &raw const holder,
-                    )))
-                    .key,
+                    &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent_b494::op_arrow(holder))).key,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);

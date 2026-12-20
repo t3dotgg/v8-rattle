@@ -553,57 +553,57 @@ pub unsafe fn descriptionForPrimitiveType(ret: *mut String16, context: Local_Con
 }
 
 pub unsafe fn descriptionForRegExp(ret: *mut String16, isolate: *mut Isolate, value: Local_RegExp) {
-    let mut description = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut description);
-    let _description = rt::guard(&raw mut description);
-    String16Builder::append(&raw mut description, b'/' as i8);
+    rt::local!(description, String16Builder);
+    String16Builder::ctor(description);
+    let _description = rt::guard(description);
+    String16Builder::append(description, b'/' as i8);
     {
         rt::temp!(t_1, String16);
         toProtocolString(t_1.p(), isolate, RegExp::GetSource(Local_RegExp::op_arrow(&raw const value)));
-        String16Builder::append_String16_ref(&raw mut description, t_1.live());
+        String16Builder::append_String16_ref(description, t_1.live());
     }
-    String16Builder::append(&raw mut description, b'/' as i8);
+    String16Builder::append(description, b'/' as i8);
     let flags = RegExp::GetFlags(Local_RegExp::op_arrow(&raw const value));
     if (flags as i32 & RegExp::kHasIndices as i32) != 0 {
-        String16Builder::append(&raw mut description, b'd' as i8);
+        String16Builder::append(description, b'd' as i8);
     }
     if (flags as i32 & RegExp::kGlobal as i32) != 0 {
-        String16Builder::append(&raw mut description, b'g' as i8);
+        String16Builder::append(description, b'g' as i8);
     }
     if (flags as i32 & RegExp::kIgnoreCase as i32) != 0 {
-        String16Builder::append(&raw mut description, b'i' as i8);
+        String16Builder::append(description, b'i' as i8);
     }
     if (flags as i32 & RegExp::kLinear as i32) != 0 {
-        String16Builder::append(&raw mut description, b'l' as i8);
+        String16Builder::append(description, b'l' as i8);
     }
     if (flags as i32 & RegExp::kMultiline as i32) != 0 {
-        String16Builder::append(&raw mut description, b'm' as i8);
+        String16Builder::append(description, b'm' as i8);
     }
     if (flags as i32 & RegExp::kDotAll as i32) != 0 {
-        String16Builder::append(&raw mut description, b's' as i8);
+        String16Builder::append(description, b's' as i8);
     }
     if (flags as i32 & RegExp::kUnicode as i32) != 0 {
-        String16Builder::append(&raw mut description, b'u' as i8);
+        String16Builder::append(description, b'u' as i8);
     }
     if (flags as i32 & RegExp::kUnicodeSets as i32) != 0 {
-        String16Builder::append(&raw mut description, b'v' as i8);
+        String16Builder::append(description, b'v' as i8);
     }
     if (flags as i32 & RegExp::kSticky as i32) != 0 {
-        String16Builder::append(&raw mut description, b'y' as i8);
+        String16Builder::append(description, b'y' as i8);
     }
-    String16Builder::toString(ret, &raw mut description);
+    String16Builder::toString(ret, description);
 }
 
 pub unsafe fn isBuiltinGetter(function: Local_Function) -> bool { IsBuiltinOrApiFunction_Local_Function(function) }
 
 pub unsafe fn getErrorProperty(context: Local_Context, object: Local_Object, name: Local_String_) -> MaybeLocal_Value {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
-    let mut microtasksScope = rt::room!(MicrotasksScope);
-    MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-    let _microtasksScope = rt::guard(&raw mut microtasksScope);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
+    rt::local!(microtasksScope, MicrotasksScope);
+    MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+    let _microtasksScope = rt::guard(microtasksScope);
     let mut descriptor = Local_Value::new();
     if !MaybeLocal_Value::ToLocal_Value(
         &Object::GetOwnPropertyDescriptor(
@@ -684,12 +684,12 @@ pub unsafe fn getErrorProperty(context: Local_Context, object: Local_Object, nam
 //     stack trace part.
 pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, object: Local_Object) {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
-    let mut name = rt::room!(String16);
-    constructorNameForObject(&raw mut name, isolate, object);
-    let _name = rt::guard(&raw mut name);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
+    rt::local!(name, String16);
+    constructorNameForObject(name, isolate, object);
+    let _name = rt::guard(name);
     let mut nameValue = Local_Value::new();
     if {
         rt::temp!(t_1, String16);
@@ -714,11 +714,11 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
             {
                 rt::temp!(t_3, String16);
                 toProtocolString(t_3.p(), isolate, nameString);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut name, t_3.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_3.live())
             };
         }
     }
-    if TryCatch::HasTerminated(&raw const tryCatch) {
+    if TryCatch::HasTerminated(tryCatch) {
         String16::ctor(ret);
         return;
     }
@@ -733,23 +733,23 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
             &raw mut stackValue,
         ) && Value::IsString(Local_Value::op_arrow(&raw const stackValue))
     } {
-        let mut stackString = rt::room!(String16);
-        toProtocolString(&raw mut stackString, isolate, stackValue.As_String_());
-        let _stackString = rt::guard(&raw mut stackString);
+        rt::local!(stackString, String16);
+        toProtocolString(stackString, isolate, stackValue.As_String_());
+        let _stackString = rt::guard(stackString);
         let pos: usize = {
             rt::temp!(t_5, String16);
             String16::ctor_i8_ptr(t_5.p(), c"\n    at ".as_ptr());
-            String16::find_String16_ref(&raw const stackString, t_5.live(), 0)
+            String16::find_String16_ref(stackString, t_5.live(), 0)
         };
         if pos != String16::kNotFound {
             {
                 rt::temp!(t_6, String16);
-                String16::substring(t_6.p(), &raw const stackString, pos, (2147483647u32 * 2 + 1) as usize);
+                String16::substring(t_6.p(), stackString, pos, (2147483647u32 * 2 + 1) as usize);
                 optional_String16::op_assign_String16_0(&raw mut stack, t_6.live())
             };
         }
     }
-    if TryCatch::HasTerminated(&raw const tryCatch) {
+    if TryCatch::HasTerminated(tryCatch) {
         String16::ctor(ret);
         return;
     }
@@ -764,18 +764,18 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
             &raw mut messageValue,
         ) && Value::IsString(Local_Value::op_arrow(&raw const messageValue))
     } {
-        let mut msg = rt::room!(String16);
-        toProtocolStringWithTypeCheck(&raw mut msg, isolate, messageValue);
-        let _msg = rt::guard(&raw mut msg);
-        if !String16::isEmpty(&raw const msg) {
-            optional_String16::__Cr_op_assign_String16_ref_0_String16_ref_444_0b2b8(&raw mut message, &raw mut msg);
+        rt::local!(msg, String16);
+        toProtocolStringWithTypeCheck(msg, isolate, messageValue);
+        let _msg = rt::guard(msg);
+        if !String16::isEmpty(msg) {
+            optional_String16::__Cr_op_assign_String16_ref_0_String16_ref_444_0b2b8(&raw mut message, msg);
         }
     }
-    if TryCatch::HasTerminated(&raw const tryCatch) {
+    if TryCatch::HasTerminated(tryCatch) {
         String16::ctor(ret);
         return;
     }
-    String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const name);
+    String16::v8_inspector_ctor_String16_ref_58ce5(ret, name);
     let _description = rt::guard(ret);
     if __optional_storage_base_String16::has_value(&raw const message.base.base.base.base.base)
         && String16::length(optional_String16::op_arrow(&raw mut message)) > 0
@@ -863,13 +863,13 @@ pub unsafe fn descriptionForScope(ret: *mut String16, context: Local_Context, ob
 }
 
 pub unsafe fn descriptionForCollection(ret: *mut String16, isolate: *mut Isolate, object: Local_Object, length: usize) {
-    let mut className = rt::room!(String16);
-    constructorNameForObject(&raw mut className, isolate, object);
-    let _className = rt::guard(&raw mut className);
+    rt::local!(className, String16);
+    constructorNameForObject(className, isolate, object);
+    let _className = rt::guard(className);
     {
         rt::temp!(t_1, String16);
         rt::temp!(t_2, String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), &raw const className);
+        String16::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), className);
         String16::concat_String16_i8_String16_i8(
             ret,
             t_1.live(),
@@ -908,9 +908,9 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
     }
     let currentEntry = descriptionForEntry_ActiveEntry { object, previous: *descriptionForEntry_activeEntries.p() };
     *descriptionForEntry_activeEntries.p() = &raw const currentEntry;
-    let mut key = rt::room!(String16);
-    String16::ctor(&raw mut key);
-    let _key = rt::guard(&raw mut key);
+    rt::local!(key, String16);
+    String16::ctor(key);
+    let _key = rt::guard(key);
     let mut tmp = Local_Value::new();
     if {
         rt::temp!(t_1, String16);
@@ -948,7 +948,7 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                         String16::ctor(t_4.p());
                         t_4.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut key, t_3.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_3.live())
                 };
                 if {
                     rt::temp!(t_5, String16);
@@ -966,12 +966,12 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                             t_7.p(),
                             b'"' as i8,
                             {
-                                String16::v8_inspector_ctor_String16_ref_58ce5(t_8.p(), &raw const key);
+                                String16::v8_inspector_ctor_String16_ref_58ce5(t_8.p(), key);
                                 t_8.live()
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut key, t_7.live())
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_7.live())
                     };
                 }
             }
@@ -980,9 +980,9 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
     // Describing the key can terminate execution (e.g. when a side-effect check
     // fails). Don't call into V8 again in that case, since the next V8 API call
     // would clear the pending termination exception.
-    let mut value = rt::room!(String16);
-    String16::ctor(&raw mut value);
-    let _value = rt::guard(&raw mut value);
+    rt::local!(value, String16);
+    String16::ctor(value);
+    let _value = rt::guard(value);
     if {
         rt::temp!(t_9, String16);
         !Isolate::IsExecutionTerminating(isolate)
@@ -1020,7 +1020,7 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                         String16::ctor(t_12.p());
                         t_12.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut value, t_11.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live())
                 };
                 if {
                     rt::temp!(t_13, String16);
@@ -1038,12 +1038,12 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                             t_15.p(),
                             b'"' as i8,
                             {
-                                String16::v8_inspector_ctor_String16_ref_58ce5(t_16.p(), &raw const value);
+                                String16::v8_inspector_ctor_String16_ref_58ce5(t_16.p(), value);
                                 t_16.live()
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut value, t_15.live())
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_15.live())
                     };
                 }
             }
@@ -1056,14 +1056,14 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
         rt::temp!(t_18, String16);
         rt::temp!(t_17, String16);
         rt::temp!(t_21, String16);
-        if String16::length(&raw const key) != 0 {
+        if String16::length(key) != 0 {
             String16::op_add(
                 t_17.p(),
                 {
                     String16::op_add(
                         t_18.p(),
                         {
-                            op_add(t_19.p(), c"{".as_ptr(), &raw const key);
+                            op_add(t_19.p(), c"{".as_ptr(), key);
                             t_19.live()
                         },
                         {
@@ -1073,14 +1073,14 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                     );
                     t_18.live()
                 },
-                &raw const value,
+                value,
             );
             String16::op_add(ret, t_17.live(), {
                 String16::ctor_i8_ptr(t_21.p(), c"}".as_ptr());
                 t_21.live()
             });
         } else {
-            String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const value);
+            String16::v8_inspector_ctor_String16_ref_58ce5(ret, value);
         }
     }
 }
@@ -1577,9 +1577,9 @@ impl NumberMirror {
         let value: Local_Number =
             ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()).As_Number();
         let mut unserializable: bool = false;
-        let mut descriptionValue = rt::room!(String16);
-        descriptionForNumber(&raw mut descriptionValue, value, &raw mut unserializable);
-        let _descriptionValue = rt::guard(&raw mut descriptionValue);
+        rt::local!(descriptionValue, String16);
+        descriptionForNumber(descriptionValue, value, &raw mut unserializable);
+        let _descriptionValue = rt::guard(descriptionValue);
         {
             rt::temp!(t_2, RemoteObject_RemoteObjectBuilder_0);
             rt::temp!(t_1, String16);
@@ -1590,12 +1590,12 @@ impl NumberMirror {
                     String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Number.p());
                     t_1.live()
                 }),
-                &raw const descriptionValue,
+                descriptionValue,
             ));
             __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_3.live())
         };
         if unserializable {
-            RemoteObject::setUnserializableValue((*result).op_arrow(), &raw const descriptionValue);
+            RemoteObject::setUnserializableValue((*result).op_arrow(), descriptionValue);
         } else {
             RemoteObject::setValue(
                 (*result).op_arrow(),
@@ -1785,9 +1785,9 @@ impl BigIntMirror {
     ) {
         let value: Local_BigInt =
             ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()).As_BigInt();
-        let mut description = rt::room!(String16);
-        descriptionForBigInt(&raw mut description, context, value);
-        let _description = rt::guard(&raw mut description);
+        rt::local!(description, String16);
+        descriptionForBigInt(description, context, value);
+        let _description = rt::guard(description);
         {
             rt::temp!(t_3, RemoteObject_RemoteObjectBuilder_0);
             rt::temp!(t_1, String16);
@@ -1800,10 +1800,10 @@ impl BigIntMirror {
                         String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Bigint.p());
                         t_1.live()
                     }),
-                    &raw const description,
+                    description,
                 ),
                 {
-                    abbreviateString(t_2.p(), &raw const description, kMiddle);
+                    abbreviateString(t_2.p(), description, kMiddle);
                     t_2.live()
                 },
             ));
@@ -2642,12 +2642,12 @@ pub unsafe fn isArrayLike(context: Local_Context, object: Local_Object, length: 
     }
     if Value::IsArgumentsObject(Local_Object::op_arrow(&raw const object) as *const Value) {
         let isolate = Isolate::GetCurrent();
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         let mut lengthDescriptor = Local_Value::new();
         if {
             rt::temp!(t_1, String16);
@@ -3007,9 +3007,9 @@ pub unsafe fn getPropertiesForPreview(
     } else {
         -1
     };
-    let mut accumulator = rt::room!(PreviewPropertyAccumulator);
+    rt::local!(accumulator, PreviewPropertyAccumulator);
     PreviewPropertyAccumulator::ctor(
-        &raw mut accumulator,
+        accumulator,
         Isolate::GetCurrent(),
         &raw const blocklist,
         skipIndex,
@@ -3018,14 +3018,14 @@ pub unsafe fn getPropertiesForPreview(
         overflow,
         properties,
     );
-    let _accumulator = rt::guard(&raw mut accumulator);
+    let _accumulator = rt::guard(accumulator);
     ValueMirror::getProperties(
         context,
         object,
         false,
         false,
         false,
-        &raw mut accumulator as *mut ValueMirror_PropertyAccumulator,
+        accumulator as *mut ValueMirror_PropertyAccumulator,
     )
 }
 
@@ -3108,13 +3108,12 @@ pub unsafe fn getPrivatePropertiesForPreview(
     overflow: *mut bool,
     privateProperties: *mut vector_unique_ptr_PropertyPreview,
 ) {
-    let mut mirrors = rt::room!(vector_PrivatePropertyMirror);
-    ValueMirror::getPrivateProperties(&raw mut mirrors, context, object, false);
-    let _mirrors = rt::guard(&raw mut mirrors);
-    for mirror in rt::each(
-        vector_PrivatePropertyMirror::begin(&raw mut mirrors).__i_,
-        vector_PrivatePropertyMirror::end(&raw mut mirrors).__i_,
-    ) {
+    rt::local!(mirrors, vector_PrivatePropertyMirror);
+    ValueMirror::getPrivateProperties(mirrors, context, object, false);
+    let _mirrors = rt::guard(mirrors);
+    for mirror in
+        rt::each(vector_PrivatePropertyMirror::begin(mirrors).__i_, vector_PrivatePropertyMirror::end(mirrors).__i_)
+    {
         let mut propertyPreview = unique_ptr_PropertyPreview::new_default_delete_PropertyPreview_0();
         let _propertyPreview = rt::guard(&raw mut propertyPreview);
         if (*mirror).value.to_bool() {
@@ -3692,13 +3691,13 @@ pub unsafe fn nativeGetterCallback(info: *const FunctionCallbackInfo_Value) {
     let mut name = Local_Value::new();
     let mut object = Local_Value::new();
     {
-        let mut throwJs = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+        rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
-            &raw mut throwJs,
+            throwJs,
             isolate,
             Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
         );
-        let _throwJs = rt::guard(&raw mut throwJs);
+        let _throwJs = rt::guard(throwJs);
         let data: Local_Array = FunctionCallbackInfo_Value::DataV2(info).As_Value().As_Array();
         if !MaybeLocal_Value::ToLocal_Value(
             &Object::Get(Local_Array::op_arrow(&raw const data) as *mut Object, context, 0),
@@ -3730,9 +3729,9 @@ pub unsafe fn createNativeGetter(
     name: Local_Name,
 ) -> unique_ptr_ValueMirror {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
     let data = Array::New(isolate, 2);
     if createDataProperty(context, data, 0, Local_Value::new_Name(name)).IsNothing() {
         return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
@@ -3766,13 +3765,13 @@ pub unsafe fn nativeSetterCallback(info: *const FunctionCallbackInfo_Value) {
     let mut name = Local_Value::new();
     let mut object = Local_Value::new();
     {
-        let mut throwJs = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+        rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
-            &raw mut throwJs,
+            throwJs,
             isolate,
             Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
         );
-        let _throwJs = rt::guard(&raw mut throwJs);
+        let _throwJs = rt::guard(throwJs);
         let data: Local_Array = FunctionCallbackInfo_Value::DataV2(info).As_Value().As_Array();
         if !MaybeLocal_Value::ToLocal_Value(
             &Object::Get(Local_Array::op_arrow(&raw const data) as *mut Object, context, 0),
@@ -3804,9 +3803,9 @@ pub unsafe fn createNativeSetter(
     name: Local_Name,
 ) -> unique_ptr_ValueMirror {
     let isolate = Isolate::GetCurrent();
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
     let data = Array::New(isolate, 2);
     if createDataProperty(context, data, 0, Local_Value::new_Name(name)).IsNothing() {
         return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
@@ -3854,9 +3853,9 @@ pub unsafe fn doesAttributeHaveObservableSideEffectOnGet(
     } {
         return false;
     }
-    let mut tryCatch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut tryCatch, isolate);
-    let _tryCatch = rt::guard(&raw mut tryCatch);
+    rt::local!(tryCatch, TryCatch);
+    TryCatch::ctor(tryCatch, isolate);
+    let _tryCatch = rt::guard(tryCatch);
     let mut request = Local_Value::new();
     if {
         rt::temp!(t_2, String16);
@@ -3879,11 +3878,11 @@ pub unsafe fn doesAttributeHaveObservableSideEffectOnGet(
             return true;
         }
     }
-    if TryCatch::HasCaught(&raw const tryCatch) {
-        if TryCatch::HasTerminated(&raw const tryCatch) {
+    if TryCatch::HasCaught(tryCatch) {
+        if TryCatch::HasTerminated(tryCatch) {
             return true;
         }
-        TryCatch::Reset(&raw mut tryCatch);
+        TryCatch::Reset(tryCatch);
     }
     let mut response = Local_Value::new();
     if {
@@ -3907,7 +3906,7 @@ pub unsafe fn doesAttributeHaveObservableSideEffectOnGet(
             return true;
         }
     }
-    TryCatch::HasTerminated(&raw const tryCatch)
+    TryCatch::HasTerminated(tryCatch)
 }
 
 impl ValueMirror {
@@ -3929,13 +3928,13 @@ impl ValueMirror {
         if Isolate::IsExecutionTerminating(isolate) {
             return false;
         }
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         let mut set = Set::New(isolate);
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
         let internalType = v8InternalValueTypeFrom(context, Local_Value::new_Object(object));
         if internalType == v8_internal_value_type::kScope {
             let mut value = Local_Value::new();
@@ -3981,7 +3980,7 @@ impl ValueMirror {
         let mut iterator = PropertyIterator::Create(context, object, nonIndexedPropertiesOnly);
         let _iterator = rt::guard(&raw mut iterator);
         if !iterator.to_bool() {
-            rt::check!(TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
             return false;
         }
         while !{
@@ -4002,7 +4001,7 @@ impl ValueMirror {
             if Maybe_bool::FromJust_const(&raw const result) {
                 let this_6 = iterator.op_arrow();
                 if !DebugPropertyIterator::Advance(this_6 as *mut DebugPropertyIterator).FromMaybe(&false) {
-                    rt::check!(TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+                    rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
                     return false;
                 }
                 continue;
@@ -4013,23 +4012,23 @@ impl ValueMirror {
             ) {
                 return false;
             }
-            let mut name = rt::room!(String16);
-            String16::ctor(&raw mut name);
-            let _name = rt::guard(&raw mut name);
+            rt::local!(name, String16);
+            String16::ctor(name);
+            let _name = rt::guard(name);
             let mut symbolMirror = unique_ptr_ValueMirror::new_default_delete_ValueMirror_0();
             let _symbolMirror = rt::guard(&raw mut symbolMirror);
             if Value::IsString(Local_Name::op_arrow(&raw const v8Name) as *const Value) {
                 {
                     rt::temp!(t_7, String16);
                     toProtocolString(t_7.p(), isolate, v8Name.As_String_());
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut name, t_7.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_7.live())
                 };
             } else {
                 let symbol: Local_Symbol = v8Name.As_Symbol();
                 {
                     rt::temp!(t_8, String16);
                     descriptionForSymbol(t_8.p(), context, symbol);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut name, t_8.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_8.live())
                 };
                 unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
                     &raw mut symbolMirror,
@@ -4049,9 +4048,9 @@ impl ValueMirror {
             let mut enumerable: bool = false;
             let mut configurable: bool = false;
             let mut isAccessorProperty: bool = false;
-            let mut tryCatchAttributes = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatchAttributes, isolate);
-            let _tryCatchAttributes = rt::guard(&raw mut tryCatchAttributes);
+            rt::local!(tryCatchAttributes, TryCatch);
+            TryCatch::ctor(tryCatchAttributes, isolate);
+            let _tryCatchAttributes = rt::guard(tryCatchAttributes);
             let this_9 = iterator.op_arrow();
             if !Maybe_PropertyAttribute::To(
                 &DebugPropertyIterator::attributes(this_9 as *mut DebugPropertyIterator),
@@ -4059,7 +4058,7 @@ impl ValueMirror {
             ) {
                 unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
                     &raw mut exceptionMirror,
-                    &mut rt::scoped(Self::create(context, TryCatch::Exception(&raw const tryCatchAttributes))).0,
+                    &mut rt::scoped(Self::create(context, TryCatch::Exception(tryCatchAttributes))).0,
                 );
             } else {
                 let this_10 = iterator.op_arrow();
@@ -4083,9 +4082,9 @@ impl ValueMirror {
                     configurable = (attributes as i32 & DontDelete as i32) == 0;
                     isAccessorProperty = getterMirror.to_bool() || setterMirror.to_bool();
                 } else {
-                    let mut tryCatchDescriptor = rt::room!(TryCatch);
-                    TryCatch::ctor(&raw mut tryCatchDescriptor, isolate);
-                    let _tryCatchDescriptor = rt::guard(&raw mut tryCatchDescriptor);
+                    rt::local!(tryCatchDescriptor, TryCatch);
+                    TryCatch::ctor(tryCatchDescriptor, isolate);
+                    let _tryCatchDescriptor = rt::guard(tryCatchDescriptor);
                     let mut descriptor = PropertyDescriptor::new();
                     let this_13 = iterator.op_arrow();
                     if !Maybe_PropertyDescriptor::To(
@@ -4094,8 +4093,7 @@ impl ValueMirror {
                     ) {
                         unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
                             &raw mut exceptionMirror,
-                            &mut rt::scoped(Self::create(context, TryCatch::Exception(&raw const tryCatchDescriptor)))
-                                .0,
+                            &mut rt::scoped(Self::create(context, TryCatch::Exception(tryCatchDescriptor))).0,
                         );
                     } else {
                         writable = if descriptor.has_writable() { descriptor.writable() } else { false };
@@ -4128,14 +4126,14 @@ impl ValueMirror {
                         if {
                             rt::temp!(t_14, String16);
                             String16::ctor_i8_ptr(t_14.p(), c"__proto__".as_ptr());
-                            String16::op_ne(&raw const name, t_14.live())
+                            String16::op_ne(name, t_14.live())
                                 && !getterFunction.base.base.IsEmpty()
                                 && isBuiltinGetter(getterFunction)
                                 && !doesAttributeHaveObservableSideEffectOnGet(context, object, v8Name)
                         } {
-                            let mut tryCatchFunction = rt::room!(TryCatch);
-                            TryCatch::ctor(&raw mut tryCatchFunction, isolate);
-                            let _tryCatchFunction = rt::guard(&raw mut tryCatchFunction);
+                            rt::local!(tryCatchFunction, TryCatch);
+                            TryCatch::ctor(tryCatchFunction, isolate);
+                            let _tryCatchFunction = rt::guard(tryCatchFunction);
                             let mut value = Local_Value::new();
                             if MaybeLocal_Value::ToLocal_Value(
                                 &Object::Get_Local_Context_Local_Value(
@@ -4179,7 +4177,7 @@ impl ValueMirror {
                 continue;
             }
             let mut mirror = rt::room!(PropertyMirror);
-            String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut mirror.name, &raw const name);
+            String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut mirror.name, name);
             mirror.writable = writable;
             mirror.configurable = configurable;
             mirror.enumerable = enumerable;
@@ -4204,11 +4202,7 @@ impl ValueMirror {
             }
             let this_17 = iterator.op_arrow();
             if !DebugPropertyIterator::Advance(this_17 as *mut DebugPropertyIterator).FromMaybe(&false) {
-                rt::check!(
-                    TryCatch::HasCaught(&raw const tryCatchAttributes),
-                    V8_Fatal,
-                    c"tryCatchAttributes.HasCaught()"
-                );
+                rt::check!(TryCatch::HasCaught(tryCatchAttributes), V8_Fatal, c"tryCatchAttributes.HasCaught()");
                 return false;
             }
         }
@@ -4225,12 +4219,12 @@ impl ValueMirror {
         if Isolate::IsExecutionTerminating(isolate) {
             return;
         }
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         if Value::IsFunction(Local_Object::op_arrow(&raw const object) as *const Value) {
             let function: Local_Function = object.As_Function();
             let mut location = LocationMirror::create(function);
@@ -4291,7 +4285,7 @@ impl ValueMirror {
                         &raw mut name,
                     ) || !Value::IsString(Local_Value::op_arrow(&raw const name))
                     {
-                        TryCatch::Reset(&raw mut tryCatch);
+                        TryCatch::Reset(tryCatch);
                         if Isolate::IsExecutionTerminating(isolate) {
                             return;
                         }
@@ -4309,7 +4303,7 @@ impl ValueMirror {
                         ),
                         &raw mut value,
                     ) {
-                        TryCatch::Reset(&raw mut tryCatch);
+                        TryCatch::Reset(tryCatch);
                         if Isolate::IsExecutionTerminating(isolate) {
                             return;
                         }
@@ -4355,12 +4349,12 @@ impl ValueMirror {
             *ret = vector_PrivatePropertyMirror::new_vector_PrivatePropertyMirror_ref(&raw mut mirrors);
             return;
         }
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         let mut names = LocalVector_Value::new(isolate);
         let _names = rt::guard(&raw mut names);
         let mut values = LocalVector_Value::new(isolate);
@@ -4470,9 +4464,9 @@ pub unsafe fn clientMirror(
         String16::ctor_i8_ptr(t_9.p(), c"error".as_ptr());
         String16::op_eq(subtype, t_9.live())
     } {
-        let mut description = rt::room!(String16);
-        descriptionForError(&raw mut description, context, value);
-        let _description = rt::guard(&raw mut description);
+        rt::local!(description, String16);
+        descriptionForError(description, context, value);
+        let _description = rt::guard(description);
         let isolate = Isolate::GetCurrent();
         if Isolate::IsExecutionTerminating(isolate) {
             return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(
@@ -4480,12 +4474,7 @@ pub unsafe fn clientMirror(
             );
         }
         return unique_ptr_ValueMirror::new_ObjectMirror_d3c8(
-            &mut rt::scoped(make_unique_ObjectMirror_8d75(
-                value,
-                *RemoteObject_SubtypeEnum_Error.p(),
-                &raw mut description,
-            ))
-            .0,
+            &mut rt::scoped(make_unique_ObjectMirror_8d75(value, *RemoteObject_SubtypeEnum_Error.p(), description)).0,
         );
     }
     if {
@@ -4495,9 +4484,9 @@ pub unsafe fn clientMirror(
             && Value::IsObject(Local_Object::op_arrow(&raw const value) as *const Value)
     } {
         let isolate = Isolate::GetCurrent();
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         let mut lengthValue = Local_Value::new();
         if {
             rt::temp!(t_11, String16);
@@ -4533,7 +4522,7 @@ pub unsafe fn clientMirror(
                 };
             }
         }
-        if TryCatch::HasTerminated(&raw const tryCatch) || Isolate::IsExecutionTerminating(isolate) {
+        if TryCatch::HasTerminated(tryCatch) || Isolate::IsExecutionTerminating(isolate) {
             return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -4601,11 +4590,11 @@ impl ValueMirror {
         );
         let _clientSubtype = rt::guard(&raw mut clientSubtype);
         if clientSubtype.to_bool() {
-            let mut subtype = rt::room!(String16);
+            rt::local!(subtype, String16);
             let this_2 = clientSubtype.op_arrow() as *const StringBuffer;
-            toString16(&raw mut subtype, &((**(this_2 as *const *const StringBuffer_vtable)).string)(this_2));
-            let _subtype = rt::guard(&raw mut subtype);
-            return clientMirror(context, object, &raw const subtype);
+            toString16(subtype, &((**(this_2 as *const *const StringBuffer_vtable)).string)(this_2));
+            let _subtype = rt::guard(subtype);
+            return clientMirror(context, object, subtype);
         }
         if Value::IsDeferredModuleNamespaceObject(Local_Object::op_arrow(&raw const object) as *const Value) {
             return {
@@ -4668,9 +4657,9 @@ impl ValueMirror {
             };
         }
         if Value::IsNativeError(Local_Object::op_arrow(&raw const object) as *const Value) {
-            let mut description = rt::room!(String16);
-            descriptionForError(&raw mut description, context, object);
-            let _description = rt::guard(&raw mut description);
+            rt::local!(description, String16);
+            descriptionForError(description, context, object);
+            let _description = rt::guard(description);
             if Isolate::IsExecutionTerminating(isolate) {
                 return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<
                     rt::c_void,
@@ -4680,7 +4669,7 @@ impl ValueMirror {
                 &mut rt::scoped(make_unique_ObjectMirror_8d75(
                     object,
                     *RemoteObject_SubtypeEnum_Error.p(),
-                    &raw mut description,
+                    description,
                 ))
                 .0,
             );
@@ -4890,9 +4879,9 @@ impl ValueMirror {
             };
         }
         if internalType == v8_internal_value_type::kEntry {
-            let mut description = rt::room!(String16);
-            descriptionForEntry(&raw mut description, context, object);
-            let _description_2 = rt::guard(&raw mut description);
+            rt::local!(description, String16);
+            descriptionForEntry(description, context, object);
+            let _description_2 = rt::guard(description);
             if Isolate::IsExecutionTerminating(isolate) {
                 return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<
                     rt::c_void,
@@ -4902,15 +4891,15 @@ impl ValueMirror {
                 &mut rt::scoped(make_unique_ObjectMirror_3207(
                     object,
                     c"internal#entry".as_ptr() as *const [i8; 15],
-                    &raw mut description,
+                    description,
                 ))
                 .0,
             );
         }
         if internalType == v8_internal_value_type::kScope {
-            let mut description = rt::room!(String16);
-            descriptionForScope(&raw mut description, context, object);
-            let _description_3 = rt::guard(&raw mut description);
+            rt::local!(description, String16);
+            descriptionForScope(description, context, object);
+            let _description_3 = rt::guard(description);
             if Isolate::IsExecutionTerminating(isolate) {
                 return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<
                     rt::c_void,
@@ -4920,15 +4909,15 @@ impl ValueMirror {
                 &mut rt::scoped(make_unique_ObjectMirror_3207(
                     object,
                     c"internal#scope".as_ptr() as *const [i8; 15],
-                    &raw mut description,
+                    description,
                 ))
                 .0,
             );
         }
         if internalType == v8_internal_value_type::kPrivateMethod {
-            let mut description = rt::room!(String16);
-            descriptionForPrivateMethod(&raw mut description, context, object);
-            let _description_4 = rt::guard(&raw mut description);
+            rt::local!(description, String16);
+            descriptionForPrivateMethod(description, context, object);
+            let _description_4 = rt::guard(description);
             if Isolate::IsExecutionTerminating(isolate) {
                 return unique_ptr_ValueMirror::new_default_delete_ValueMirror_0_mutrtcvoid(std::ptr::null_mut::<
                     rt::c_void,
@@ -4938,7 +4927,7 @@ impl ValueMirror {
                 &mut rt::scoped(make_unique_ObjectMirror_599e(
                     object,
                     c"internal#privateMethod".as_ptr() as *const [i8; 23],
-                    &raw mut description,
+                    description,
                 ))
                 .0,
             );

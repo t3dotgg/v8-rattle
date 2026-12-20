@@ -183,7 +183,7 @@ impl TrapHandlerTest {
         // if the trap handler is enabled at this point.
         Self::SetupTrapHandler(this, *WithParamInterface_TrapHandlerStyle::GetParam());
         (*this).array_buffer_allocator_ = ArrayBuffer_Allocator::NewDefaultAllocator();
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator_;
@@ -258,7 +258,7 @@ impl TrapHandlerTest {
     #[inline]
     pub unsafe fn InstallFallbackHandler(this: *mut Self) {
         // Set up a signal handler to recover from the expected crash.
-        rt::large!(action, sigaction);
+        rt::local!(action, sigaction);
         *(*action).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(Self::SignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*action).sa_mask);
@@ -750,7 +750,7 @@ impl TrapHandlerTest_TestTrapHandlerRecovery_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that the wasm trap handler can recover a memory access violation in
         // wasm code (we fake the wasm code and the access violation).
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             TrapHandlerTest::i_isolate(this as *const TrapHandlerTest),
@@ -776,7 +776,7 @@ impl TrapHandlerTest_TestTrapHandlerRecovery_Test {
         Assembler::testl_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, scratch, 0);
                 *v_1
             },
@@ -939,7 +939,7 @@ impl TrapHandlerTest_TestReleaseHandlerData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that after we release handler data in the trap handler, it cannot
         // recover from the specific memory access violation anymore.
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             TrapHandlerTest::i_isolate(this as *const TrapHandlerTest),
@@ -965,7 +965,7 @@ impl TrapHandlerTest_TestReleaseHandlerData_Test {
         Assembler::testl_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, scratch, 0);
                 *v_1
             },
@@ -1134,7 +1134,7 @@ impl TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that if the crash in wasm happened at an instruction which is not
         // protected, then the trap handler does not handle it.
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             TrapHandlerTest::i_isolate(this as *const TrapHandlerTest),
@@ -1160,7 +1160,7 @@ impl TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test {
         Assembler::testl_Operand_Immediate(
             masm as *mut Assembler,
             {
-                rt::large!(v_1, Operand);
+                rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, scratch, 0);
                 *v_1
             },
@@ -1318,7 +1318,7 @@ impl TrapHandlerTest_TestCrashInWasmWrongCrashType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that if the crash reason is not a memory access violation, then the
         // wasm trap handler does not handle it.
-        rt::large!(masm, MacroAssembler);
+        rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor_AssemblerOptions_ref(
             masm,
             TrapHandlerTest::i_isolate(this as *const TrapHandlerTest),

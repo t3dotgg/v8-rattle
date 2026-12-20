@@ -44,7 +44,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     V8::InitializePlatform(platform.get());
     V8::Initialize();
     // Create a new Isolate and make it the current one.
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -65,9 +65,9 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Enter the context for compiling and running the hello world script.
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             // Create a string containing the JavaScript source code.
             let source = String_::NewFromUtf8Literal_21(
@@ -87,10 +87,10 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
                 context,
             ));
             // Convert the result to an UTF8 string and print it.
-            let mut utf8 = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut utf8, isolate, result);
-            let _utf8 = rt::guard(&raw mut utf8);
-            rt::printf(c"%s\n".as_ptr(), rt::va!(String__Utf8Value::op_deref(&raw mut utf8)));
+            rt::local!(utf8, String__Utf8Value);
+            String__Utf8Value::ctor(utf8, isolate, result);
+            let _utf8 = rt::guard(utf8);
+            rt::printf(c"%s\n".as_ptr(), rt::va!(String__Utf8Value::op_deref(utf8)));
         }
         // Use the JavaScript API to generate a WebAssembly module.
         //

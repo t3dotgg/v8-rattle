@@ -25,7 +25,7 @@ use crate::src::objects::tagged::{
 };
 use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember_a145};
 use crate::src::roots::roots::ReadOnlyRoots;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl FeedbackCell {
     #[inline]

@@ -202,9 +202,9 @@ pub unsafe fn CompileStreaming(
 ) {
     let isolate = FuzzerSupport::GetIsolate(support);
     let i_isolate = isolate as *mut Isolate;
-    let mut result = rt::room!(CompilationResult);
-    CompilationResult::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, CompilationResult);
+    CompilationResult::ctor(result);
+    let _result = rt::guard(result);
     let mut weak_native_module = weak_ptr_NativeModule::new();
     let _weak_native_module = rt::guard(&raw mut weak_native_module);
     {
@@ -253,7 +253,7 @@ pub unsafe fn CompileStreaming(
                 t_3.p(),
                 NativeModule::module(TestResolver::native_module(resolver.op_arrow())),
             );
-            CompilationResult::op_assign(&raw mut result, t_3.live())
+            CompilationResult::op_assign(result, t_3.live())
         };
         weak_ptr_NativeModule::op_assign_NativeModule_0(
             &raw mut weak_native_module,
@@ -269,15 +269,15 @@ pub unsafe fn CompileStreaming(
     while rt::scoped(weak_ptr_NativeModule::lock(&raw const weak_native_module)).0.to_bool() {
         // We need to invoke GC without stack, otherwise the native module may
         // survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(i_isolate));
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(i_isolate));
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         crate::include::v8_isolate::Isolate::RequestGarbageCollectionForTesting(
             isolate,
             crate::include::v8_isolate::Isolate::kFullGarbageCollection,
         );
     }
-    CompilationResult::ctor_CompilationResult_ref(ret, &raw mut result);
+    CompilationResult::ctor_CompilationResult_ref(ret, result);
 }
 
 pub unsafe fn CompileSync(
@@ -286,13 +286,13 @@ pub unsafe fn CompileSync(
     enabled_features: WasmEnabledFeatures,
     data: Vector_const_u8,
 ) {
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"wasm-streaming-fuzzer".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"wasm-streaming-fuzzer".as_ptr());
+    let _thrower = rt::guard(thrower);
     let mut module_object = DirectHandle_WasmModuleObject::new();
-    let mut result = rt::room!(CompilationResult);
-    CompilationResult::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, CompilationResult);
+    CompilationResult::ctor(result);
+    let _result = rt::guard(result);
     if {
         rt::temp!(t_1, CompileTimeImports);
         rt::temp!(t_3, UniqueArray_u8);
@@ -305,7 +305,7 @@ pub unsafe fn CompileSync(
                 CompileTimeImports::ctor(t_1.p());
                 t_1.live()
             },
-            &raw mut thrower,
+            thrower,
             {
                 UniqueArray_const_u8::ctor_u8(t_2.p(), {
                     UniqueCopyOf_Vector_const_u8(t_3.p(), data);
@@ -318,7 +318,7 @@ pub unsafe fn CompileSync(
         )
         .ToHandle_WasmModuleObject(&raw mut module_object)
     } {
-        let error = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(&raw mut thrower));
+        let error = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(thrower));
         let error_msg: DirectHandle_String_ = Object::ToString_Object_DirectHandle(isolate, error).ToHandleChecked();
         {
             rt::temp!(t_5, unique_ptr_i8_array);

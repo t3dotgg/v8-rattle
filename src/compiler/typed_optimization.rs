@@ -37,7 +37,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::{ElementsKindToShiftSize, IsRabGsabTypedArrayElementsKind};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet_MapRef, ZoneCompactSet_MapRef_const_iterator};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl TypedOptimization {
     pub unsafe fn ctor(

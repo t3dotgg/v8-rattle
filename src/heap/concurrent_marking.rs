@@ -800,17 +800,17 @@ impl ConcurrentMarking {
         let task_state: *mut ConcurrentMarking_TaskState =
             (*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, task_id as usize)).get();
         let cpp_heap = CppHeap::From(Heap::cpp_heap((*this).heap_));
-        rt::large!(local_marking_worklists, MarkingWorklists_Local);
+        rt::local!(local_marking_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             local_marking_worklists,
             (*this).marking_worklists_,
             CppHeap::CreateCppMarkingState(cpp_heap),
         );
         let _local_marking_worklists = rt::guard(local_marking_worklists);
-        rt::large!(local_weak_objects, WeakObjects_Local);
+        rt::local!(local_weak_objects, WeakObjects_Local);
         WeakObjects_Local::ctor(local_weak_objects, (*this).weak_objects_);
         let _local_weak_objects = rt::guard(local_weak_objects);
-        rt::large!(visitor, ConcurrentMarkingVisitor);
+        rt::local!(visitor, ConcurrentMarkingVisitor);
         ConcurrentMarkingVisitor::ctor(
             visitor,
             local_marking_worklists,
@@ -959,7 +959,7 @@ impl ConcurrentMarking {
         let mut objects_processed: i32 = 0;
         let young_pending_allocations = Heap::young_pending_allocations((*this).heap_);
         let mut young_pending_snapshot = YoungPendingAllocations_Snapshot::new();
-        rt::large!(visitor, YoungGenerationMarkingVisitor_1);
+        rt::local!(visitor, YoungGenerationMarkingVisitor_1);
         YoungGenerationMarkingVisitor_1::ctor(visitor, (*this).heap_);
         let _visitor = rt::guard(visitor);
         let mut remembered_sets = YoungGenerationRememberedSetsMarkingWorklist_Local::new(
@@ -1056,7 +1056,7 @@ impl ConcurrentMarking {
         let mut objects_processed: i32 = 0;
         let young_pending_allocations = Heap::young_pending_allocations((*this).heap_);
         let mut young_pending_snapshot = YoungPendingAllocations_Snapshot::new();
-        rt::large!(visitor, YoungGenerationMarkingVisitor_0);
+        rt::local!(visitor, YoungGenerationMarkingVisitor_0);
         YoungGenerationMarkingVisitor_0::ctor(visitor, (*this).heap_);
         let _visitor = rt::guard(visitor);
         let mut remembered_sets = YoungGenerationRememberedSetsMarkingWorklist_Local::new(

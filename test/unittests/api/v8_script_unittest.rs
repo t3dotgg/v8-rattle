@@ -94,17 +94,17 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 pub unsafe fn ValueEqualsString(isolate: *mut Isolate, lhs: Local_Value, rhs: *const i8) -> bool {
     rt::check!(!lhs.base.base.IsEmpty(), V8_Fatal, c"!lhs.IsEmpty()");
     rt::check!(Value::IsString(Local_Value::op_arrow(&raw const lhs)), V8_Fatal, c"lhs->IsString()");
-    let mut utf8_lhs = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8_lhs, isolate, lhs);
-    let _utf8_lhs = rt::guard(&raw mut utf8_lhs);
-    strcmp(rhs, String__Utf8Value::op_deref(&raw mut utf8_lhs)) == 0
+    rt::local!(utf8_lhs, String__Utf8Value);
+    String__Utf8Value::ctor(utf8_lhs, isolate, lhs);
+    let _utf8_lhs = rt::guard(utf8_lhs);
+    strcmp(rhs, String__Utf8Value::op_deref(utf8_lhs)) == 0
 }
 
 pub unsafe fn from_v8_string(ret: *mut string, isolate: *mut Isolate, str_: Local_String_) {
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(str_));
-    let _utf8 = rt::guard(&raw mut utf8);
-    string::ctor_0(ret, String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(str_));
+    let _utf8 = rt::guard(utf8);
+    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
 }
 
 pub unsafe fn ResolveToTopLevelAwait(
@@ -114,9 +114,9 @@ pub unsafe fn ResolveToTopLevelAwait(
     referrer: Local_Module,
 ) -> MaybeLocal_Module {
     let isolate = Isolate::GetCurrent();
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(specifier),
         0,
         0,
@@ -128,31 +128,23 @@ pub unsafe fn ResolveToTopLevelAwait(
         true,
         Local_Data::new(),
     );
-    let mut specifier_string = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut specifier_string, isolate, Local_Value::new_String_(specifier));
-    let _specifier_string = rt::guard(&raw mut specifier_string);
-    let mut source_string = rt::room!(string);
-    string::ctor_0(&raw mut source_string, c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator_i8));
-    let _source_string = rt::guard(&raw mut source_string);
-    if strncmp(String__Utf8Value::op_deref(&raw mut specifier_string), c"stall".as_ptr(), 5) == 0 {
+    rt::local!(specifier_string, String__Utf8Value);
+    String__Utf8Value::ctor(specifier_string, isolate, Local_Value::new_String_(specifier));
+    let _specifier_string = rt::guard(specifier_string);
+    rt::local!(source_string, string);
+    string::ctor_0(source_string, c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator_i8));
+    let _source_string = rt::guard(source_string);
+    if strncmp(String__Utf8Value::op_deref(specifier_string), c"stall".as_ptr(), 5) == 0 {
         {
             rt::temp!(t_1, string);
-            op_add_i8_char_traits_i8_allocator_i8(
-                t_1.p(),
-                c"const should_resolve = false;\n".as_ptr(),
-                &raw const source_string,
-            );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut source_string, t_1.live())
+            op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"const should_resolve = false;\n".as_ptr(), source_string);
+            string::__Cr_op_assign_string_ref_7549b(source_string, t_1.live())
         };
-    } else if strncmp(String__Utf8Value::op_deref(&raw mut specifier_string), c"resolve".as_ptr(), 7) == 0 {
+    } else if strncmp(String__Utf8Value::op_deref(specifier_string), c"resolve".as_ptr(), 7) == 0 {
         {
             rt::temp!(t_2, string);
-            op_add_i8_char_traits_i8_allocator_i8(
-                t_2.p(),
-                c"const should_resolve = true;\n".as_ptr(),
-                &raw const source_string,
-            );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut source_string, t_2.live())
+            op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"const should_resolve = true;\n".as_ptr(), source_string);
+            string::__Cr_op_assign_string_ref_7549b(source_string, t_2.live())
         };
     } else {
         rt::fatal!(V8_Fatal, c"unreachable code");
@@ -160,11 +152,11 @@ pub unsafe fn ResolveToTopLevelAwait(
     let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::c_str(&raw const source_string),
+            string::c_str(source_string),
             new_string_type::kNormal,
             -1,
         )),
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -243,12 +235,12 @@ impl ScriptTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut cscope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut cscope, context);
-        let _cscope = rt::guard(&raw mut cscope);
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(cscope, Context_Scope);
+        Context_Scope::ctor(cscope, context);
+        let _cscope = rt::guard(cscope);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"root.mjs".as_ptr(),
@@ -265,7 +257,7 @@ impl ScriptTest {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, source_str),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -300,15 +292,15 @@ impl ScriptTest {
             Promise::State(Local_Promise::op_arrow(&raw const promise)),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_stalled.size() > 0 ? v8::Promise::PromiseState::kPending : v8::Promise::PromiseState::kFulfilled == promise->State()");
-        let mut parts = rt::room!(pair_cca7);
+        rt::local!(parts, pair_cca7);
         Module::GetStalledTopLevelAwaitMessages(
-            &raw mut parts,
+            parts,
             Local_Module::op_arrow(&raw const root),
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
         );
-        let unused_ = rt::guard(&raw mut parts);
-        let stalled_modules: *mut LocalVector_Module = get_0_e4f4(&raw mut parts);
-        let stalled_messages: *mut LocalVector_Message = get_1_89fb(&raw mut parts);
+        let unused_ = rt::guard(parts);
+        let stalled_modules: *mut LocalVector_Module = get_0_e4f4(parts);
+        let stalled_messages: *mut LocalVector_Message = get_1_89fb(parts);
         let _cmp = CmpEQImpl_usize_usize(
             vector_string::__Cr_size_const_b1cb9(expected_stalled),
             LocalVector_Module::size(stalled_modules),
@@ -450,9 +442,9 @@ impl CompileHintsTest {
         sources: initializer_list_const_i8_ptr,
     ) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -469,7 +461,7 @@ impl CompileHintsTest {
         for source in rt::values(sources.begin(), sources.end()) {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, source),
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -542,9 +534,9 @@ impl CompileHintsTest {
     #[inline]
     pub unsafe fn FunctionIsCompiled(this: *mut Self, name: *const i8) -> bool {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -558,7 +550,7 @@ impl CompileHintsTest {
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, name),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -636,9 +628,9 @@ impl ScriptTest_UnboundScriptPosition_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -652,7 +644,7 @@ impl ScriptTest_UnboundScriptPosition_Test {
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"var foo;".as_ptr()),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -878,9 +870,9 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             0,
             0,
@@ -897,7 +889,7 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
                 this as *mut v8_TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -1059,9 +1051,9 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         let api_source_map: *const i8 = c"http://override/foo.js.map".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -1078,7 +1070,7 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
                 this as *mut v8_TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -1239,9 +1231,9 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         let api_source_map: *const i8 = rt::EMPTY.as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -1258,7 +1250,7 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
                 this as *mut v8_TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -1886,9 +1878,9 @@ impl ScriptTest_ProduceCompileHints_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -1903,7 +1895,7 @@ impl ScriptTest_ProduceCompileHints_Test {
         let code: *const i8 = c"function lazy1() {} function lazy2() {} lazy1();".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -1917,15 +1909,15 @@ impl ScriptTest_ProduceCompileHints_Test {
                 ScriptCompiler::kNoCacheNoReason,
             ));
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints = rt::guard(&raw mut compile_hints);
+                let _compile_hints = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -1933,7 +1925,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2010,15 +2002,15 @@ impl ScriptTest_ProduceCompileHints_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_2 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_2 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2026,7 +2018,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"1u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &1,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2056,7 +2048,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        vector_i32::op_index(&raw mut compile_hints, 0),
+                        vector_i32::op_index(compile_hints, 0),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2082,15 +2074,15 @@ impl ScriptTest_ProduceCompileHints_Test {
             }
             // The previous data is still there if we retrieve compile hints again.
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_3 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_3 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2098,7 +2090,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"1u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &1,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2128,7 +2120,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        vector_i32::op_index(&raw mut compile_hints, 0),
+                        vector_i32::op_index(compile_hints, 0),
                     );
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2156,7 +2148,7 @@ impl ScriptTest_ProduceCompileHints_Test {
             let code2: *const i8 = c"lazy2();".as_ptr();
             let mut script_source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code2),
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -2210,15 +2202,15 @@ impl ScriptTest_ProduceCompileHints_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_4 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_4 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2226,7 +2218,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"2u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &2,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2256,7 +2248,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        vector_i32::op_index(&raw mut compile_hints, 0),
+                        vector_i32::op_index(compile_hints, 0),
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2286,7 +2278,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"34".as_ptr(),
                         c"compile_hints[1]".as_ptr(),
                         &34,
-                        vector_i32::op_index(&raw mut compile_hints, 1),
+                        vector_i32::op_index(compile_hints, 1),
                     );
                     let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2318,7 +2310,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                 c"function nohints_lazy1() {} function nohints_lazy2() {} nohints_lazy1();".as_ptr();
             let mut nohints_script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, nohints_code),
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -2330,15 +2322,15 @@ impl ScriptTest_ProduceCompileHints_Test {
                 ScriptCompiler::kNoCacheNoReason,
             ));
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_5 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_5 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2346,7 +2338,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2423,15 +2415,15 @@ impl ScriptTest_ProduceCompileHints_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_6 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_6 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2439,7 +2431,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2564,9 +2556,9 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -2581,7 +2573,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
         let code: *const i8 = c"lazy1 = () => {}; (() => { lazy2 = () => {} })()".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -2595,15 +2587,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                 ScriptCompiler::kNoCacheNoReason,
             ));
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints = rt::guard(&raw mut compile_hints);
+                let _compile_hints = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2611,7 +2603,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2688,15 +2680,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_2 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_2 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2704,7 +2696,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2732,7 +2724,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
             let code2: *const i8 = c"lazy1();".as_ptr();
             let mut script_source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code2),
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -2786,15 +2778,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_3 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_3 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2802,7 +2794,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"1u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &1,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2832,7 +2824,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"8".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &8,
-                        vector_i32::op_index(&raw mut compile_hints, 0),
+                        vector_i32::op_index(compile_hints, 0),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2860,7 +2852,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
             let code3: *const i8 = c"lazy2();".as_ptr();
             let mut script_source3 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code3),
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -2914,15 +2906,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                 }
             }
             {
-                let mut compile_hints = rt::room!(vector_i32);
+                rt::local!(compile_hints, vector_i32);
                 CompileHintsCollector::GetCompileHints(
-                    &raw mut compile_hints,
+                    compile_hints,
                     Local_CompileHintsCollector::op_arrow(&Script::GetCompileHintsCollector(
                         v8_Local_Script_c65f6::op_arrow(&raw const script),
                     )),
                     WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 );
-                let _compile_hints_4 = rt::guard(&raw mut compile_hints);
+                let _compile_hints_4 = rt::guard(compile_hints);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -2930,7 +2922,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"2u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &2,
-                        &vector_i32::size(&raw const compile_hints),
+                        &vector_i32::size(compile_hints),
                     );
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2960,7 +2952,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"8".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &8,
-                        vector_i32::op_index(&raw mut compile_hints, 0),
+                        vector_i32::op_index(compile_hints, 0),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2990,7 +2982,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                         c"35".as_ptr(),
                         c"compile_hints[1]".as_ptr(),
                         &35,
-                        vector_i32::op_index(&raw mut compile_hints, 1),
+                        vector_i32::op_index(compile_hints, 1),
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3123,9 +3115,9 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -3166,7 +3158,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
             let code: *const i8 = c"function func1() {} function func2() {}".as_ptr();
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_fn_void_ptr(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-                &raw const origin,
+                origin,
                 Some(CompileHintsCallback),
                 &raw mut compile_hints as *mut rt::c_void,
             );
@@ -3409,9 +3401,9 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -3452,7 +3444,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
             let code: *const i8 = c"func1 = (a, b, c) => {}; func2 = () => {}".as_ptr();
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_fn_void_ptr(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-                &raw const origin,
+                origin,
                 Some(CompileHintsCallback),
                 &raw mut compile_hints as *mut rt::c_void,
             );
@@ -3694,9 +3686,9 @@ impl CompileHintsTest_StreamingCompileHints_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -3725,18 +3717,18 @@ impl CompileHintsTest_StreamingCompileHints_Test {
         let _compile_hints = rt::guard(&raw mut compile_hints);
         // Consume compile hints.
         let mut chunks: [*const i8; 2] = [c"function func1() {} function func2() {}".as_ptr(), std::ptr::null::<i8>()];
-        let mut source = rt::room!(ScriptCompiler_StreamedSource);
+        rt::local!(source, ScriptCompiler_StreamedSource);
         ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-            &raw mut source,
+            source,
             unique_ptr_ExternalSourceStream::new_TestSourceStream_d783(
                 &mut rt::scoped(make_unique_TestSourceStream_518f(&raw mut chunks)).0,
             ),
             ScriptCompiler_StreamedSource::ONE_BYTE,
         );
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut source,
+            source,
             script_type::kClassic,
             ScriptCompiler::kConsumeCompileHints,
             Some(CompileHintsCallback),
@@ -3755,9 +3747,9 @@ impl CompileHintsTest_StreamingCompileHints_Test {
         let _full_source = rt::guard(&raw mut full_source);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
             TestWithContext::v8_context(this as *const TestWithContext),
-            &raw mut source,
+            source,
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, full_source.get()),
-            &raw const origin,
+            origin,
         ));
         let result = Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -3992,9 +3984,9 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -4020,7 +4012,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}\nlet f2 = function() { }".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -4264,9 +4256,9 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -4292,7 +4284,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nf1 = () => {};\nclass C { f2() { } set f3(x) { } }\no = { get f4() { } };\n".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -4626,9 +4618,9 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -4654,7 +4646,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
         let code: *const i8 = c"function f1() {}\n//# allFunctionsCalledOnLoad\nfunction f2() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -4898,9 +4890,9 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -4927,7 +4919,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
             c"//# allFunctionsCalledOnLoadAndSomeStuffAfter\n//@ allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -5126,9 +5118,9 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -5153,7 +5145,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
         let code: *const i8 = c"//# functionsCalledOnLoad=π\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -5309,9 +5301,9 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -5337,7 +5329,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -5536,9 +5528,9 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -5558,18 +5550,18 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
             c"nc2() {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
-        let mut source = rt::room!(ScriptCompiler_StreamedSource);
+        rt::local!(source, ScriptCompiler_StreamedSource);
         ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-            &raw mut source,
+            source,
             unique_ptr_ExternalSourceStream::new_TestSourceStream_d783(
                 &mut rt::scoped(make_unique_TestSourceStream_4083(&raw mut chunks)).0,
             ),
             ScriptCompiler_StreamedSource::ONE_BYTE,
         );
-        let _source = rt::guard(&raw mut source);
+        let _source = rt::guard(source);
         let mut task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut source,
+            source,
             script_type::kClassic,
             (ScriptCompiler::kProduceCompileHints as i32 | ScriptCompiler::kFollowCompileHintsMagicComment as i32)
                 as ScriptCompiler_CompileOptions,
@@ -5589,9 +5581,9 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
         let _full_source = rt::guard(&raw mut full_source);
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
             TestWithContext::v8_context(this as *const TestWithContext),
-            &raw mut source,
+            source,
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, full_source.get()),
-            &raw const origin,
+            origin,
         ));
         let result = Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -5827,9 +5819,9 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -5855,7 +5847,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
         let code: *const i8 = c"// a single-line comment\n/* a multi-\nline comment */\n// another single-line comment\n//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -6055,9 +6047,9 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -6084,7 +6076,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -6328,9 +6320,9 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -6356,7 +6348,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=0GkF\nfunction test_function_1(test_param1) {}\nfunction test_function_2(test_param1) {}\nfunction test_function_3(test_param1) {}\nfunction test_function_4(test_param1) {}\nfunction test_function_5(test_param1) {}\nfunction test_function_6(test_param1) {}\nfunction test_function_7(test_param1) {}\n".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -6820,9 +6812,9 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -6849,7 +6841,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -7183,9 +7175,9 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
 
     pub unsafe fn TestBody(this: *mut Self) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, url)),
             13,
             0,
@@ -7212,7 +7204,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -7588,9 +7580,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             Some(HistogramRecorder::AddHistogramSample),
         );
-        let mut classic_origin = rt::room!(ScriptOrigin);
+        rt::local!(classic_origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut classic_origin,
+            classic_origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"classic.js".as_ptr(),
@@ -7605,9 +7597,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             false,
             Local_Data::new(),
         );
-        let mut module_origin = rt::room!(ScriptOrigin);
+        rt::local!(module_origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut module_origin,
+            module_origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"module.mjs".as_ptr(),
@@ -7626,7 +7618,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         let classic_code: *const i8 = c"function classic_fn() { return 1; }".as_ptr();
         let mut classic_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, classic_code),
-            &raw const classic_origin,
+            classic_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -7838,7 +7830,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         let module_code: *const i8 = c"export function module_fn() { return 2; }".as_ptr();
         let mut module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, module_code),
-            &raw const module_origin,
+            module_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -8062,7 +8054,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let mut cached_classic_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, classic_code),
-                &raw const classic_origin,
+                classic_origin,
                 cached_data,
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -8452,7 +8444,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let mut cached_module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, module_code),
-                &raw const module_origin,
+                module_origin,
                 cached_data,
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -8831,18 +8823,18 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         {
             let mut chunks: [*const i8; 2] =
                 [c"function streamed_classic() { return 3; }".as_ptr(), std::ptr::null::<i8>()];
-            let mut streamed_source = rt::room!(ScriptCompiler_StreamedSource);
+            rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-                &raw mut streamed_source,
+                streamed_source,
                 unique_ptr_ExternalSourceStream::new_TestSourceStream_d783(
                     &mut rt::scoped(make_unique_TestSourceStream_518f(&raw mut chunks)).0,
                 ),
                 ScriptCompiler_StreamedSource::ONE_BYTE,
             );
-            let _streamed_source = rt::guard(&raw mut streamed_source);
+            let _streamed_source = rt::guard(streamed_source);
             let mut task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                &raw mut streamed_source,
+                streamed_source,
                 script_type::kClassic,
                 ScriptCompiler::kNoCompileOptions,
                 None,
@@ -8860,9 +8852,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             let _full_source = rt::guard(&raw mut full_source);
             v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
                 TestWithContext::v8_context(this as *const TestWithContext),
-                &raw mut streamed_source,
+                streamed_source,
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, full_source.get()),
-                &raw const classic_origin,
+                classic_origin,
             ));
         }
         {
@@ -9093,18 +9085,18 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         {
             let mut chunks: [*const i8; 2] =
                 [c"export function streamed_module() { return 4; }".as_ptr(), std::ptr::null::<i8>()];
-            let mut streamed_source = rt::room!(ScriptCompiler_StreamedSource);
+            rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
-                &raw mut streamed_source,
+                streamed_source,
                 unique_ptr_ExternalSourceStream::new_TestSourceStream_d783(
                     &mut rt::scoped(make_unique_TestSourceStream_518f(&raw mut chunks)).0,
                 ),
                 ScriptCompiler_StreamedSource::ONE_BYTE,
             );
-            let _streamed_source_2 = rt::guard(&raw mut streamed_source);
+            let _streamed_source_2 = rt::guard(streamed_source);
             let mut task = unique_ptr_ScriptStreamingTask::new_3768(ScriptCompiler::StartStreaming(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                &raw mut streamed_source,
+                streamed_source,
                 script_type::kModule,
                 ScriptCompiler::kNoCompileOptions,
                 None,
@@ -9122,9 +9114,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             let _full_source_2 = rt::guard(&raw mut full_source);
             MaybeLocal_Module::ToLocalChecked(&mut ScriptCompiler::CompileModule_Local_Context(
                 TestWithContext::v8_context(this as *const TestWithContext),
-                &raw mut streamed_source,
+                streamed_source,
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, full_source.get()),
-                &raw const module_origin,
+                module_origin,
             ));
         }
         {
@@ -9356,7 +9348,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         ));
         {
-            rt::large!(deserialize_thread, OffThreadDeserializeThread);
+            rt::local!(deserialize_thread, OffThreadDeserializeThread);
             OffThreadDeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -9381,7 +9373,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, classic_code),
-                &raw const classic_origin,
+                classic_origin,
                 cached_data,
                 unique_ptr_ConsumeCodeCacheTask::release(
                     &mut rt::scoped(OffThreadDeserializeThread::TakeTask(deserialize_thread)).0,
@@ -9664,7 +9656,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         ));
         {
-            rt::large!(deserialize_thread, OffThreadDeserializeThread);
+            rt::local!(deserialize_thread, OffThreadDeserializeThread);
             OffThreadDeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -9689,7 +9681,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, module_code),
-                &raw const module_origin,
+                module_origin,
                 cached_data,
                 unique_ptr_ConsumeCodeCacheTask::release(
                     &mut rt::scoped(OffThreadDeserializeThread::TakeTask(deserialize_thread)).0,

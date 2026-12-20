@@ -152,14 +152,14 @@ impl JSListFormat {
         service: *const i8,
     ) -> MaybeDirectHandle_JSListFormat {
         // 3. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSListFormat::new_JSListFormat(DirectHandle_JSListFormat::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle_JSReceiver::new();
         if !GetOptionsObject(isolate, input_options, service).To_JSReceiver(&raw mut options) {
@@ -175,12 +175,12 @@ impl JSListFormat {
         let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
         // 10. Let r be ResolveLocale(%ListFormat%.[[AvailableLocales]],
         // requestedLocales, opt, undefined, localeData).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -263,7 +263,7 @@ impl JSListFormat {
             return MaybeDirectHandle_JSListFormat::new();
         }
         let style_enum = v8_Maybe_Style_93f63::FromJust(&raw const maybe_style);
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -437,7 +437,7 @@ pub unsafe fn ToUnicodeStringArray(
             item_str = String_::Flatten_String__Handle(isolate, item_str, allocation_type::kYoung);
         }
         {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             Intl::ToICUUnicodeString(t_1.p(), isolate, DirectHandle_String_::new_String_(item_str), 0);
             vector_UnicodeString::__Cr_push_back_UnicodeString_ref_f58c9(&raw mut result, t_1.live());
         }
@@ -451,28 +451,28 @@ pub unsafe fn FormatListCommon_JSArray(
     list: DirectHandle_FixedArray,
     formatToResult: *const __Cr_function_fn_8e027,
 ) -> MaybeDirectHandle_JSArray {
-    let mut maybe_array = rt::room!(Maybe_vector_UnicodeString);
-    ToUnicodeStringArray(&raw mut maybe_array, isolate, list);
-    let _maybe_array = rt::guard(&raw mut maybe_array);
-    if Maybe_vector_UnicodeString::IsEmpty(&raw const maybe_array) {
+    rt::local!(maybe_array, Maybe_vector_UnicodeString);
+    ToUnicodeStringArray(maybe_array, isolate, list);
+    let _maybe_array = rt::guard(maybe_array);
+    if Maybe_vector_UnicodeString::IsEmpty(maybe_array) {
         return MaybeDirectHandle_JSArray::new_JSArray_DirectHandle_JSArray(DirectHandle_JSArray::new());
     }
     let mut array = rt::room!(vector_UnicodeString);
-    Maybe_vector_UnicodeString::FromJust(&raw mut array, &raw const maybe_array);
+    Maybe_vector_UnicodeString::FromJust(&raw mut array, maybe_array);
     let _array = rt::guard(&raw mut array);
     let mut formatter =
         Managed_ListFormatter::ptr(JSListFormat::icu_formatter(format.op_arrow().op_arrow().op_arrow()).op_arrow());
     let _formatter = rt::guard(&raw mut formatter);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    let mut formatted = rt::room!(FormattedList);
+    rt::local!(formatted, FormattedList);
     formatStringsToValue(
-        &raw mut formatted,
+        formatted,
         Managed_ListFormatter_Ptr::op_arrow(&raw mut formatter),
         vector_UnicodeString::data(&raw mut array),
         vector_UnicodeString::size(&raw const array) as i32,
         &raw mut status,
     );
-    let _formatted = rt::guard(&raw mut formatted);
+    let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -485,7 +485,7 @@ pub unsafe fn FormatListCommon_JSArray(
         );
         return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
     }
-    __Cr_function_fn_8e027::call(formatToResult, isolate, &raw const formatted.base)
+    __Cr_function_fn_8e027::call(formatToResult, isolate, formatted as *const FormattedValue)
 }
 
 pub unsafe fn FormatListCommon_String_(
@@ -494,28 +494,28 @@ pub unsafe fn FormatListCommon_String_(
     list: DirectHandle_FixedArray,
     formatToResult: *const __Cr_function_fn_f0760,
 ) -> MaybeDirectHandle_String_ {
-    let mut maybe_array = rt::room!(Maybe_vector_UnicodeString);
-    ToUnicodeStringArray(&raw mut maybe_array, isolate, list);
-    let _maybe_array = rt::guard(&raw mut maybe_array);
-    if Maybe_vector_UnicodeString::IsEmpty(&raw const maybe_array) {
+    rt::local!(maybe_array, Maybe_vector_UnicodeString);
+    ToUnicodeStringArray(maybe_array, isolate, list);
+    let _maybe_array = rt::guard(maybe_array);
+    if Maybe_vector_UnicodeString::IsEmpty(maybe_array) {
         return MaybeDirectHandle_String_::new_String__DirectHandle_String_(DirectHandle_String_::new());
     }
     let mut array = rt::room!(vector_UnicodeString);
-    Maybe_vector_UnicodeString::FromJust(&raw mut array, &raw const maybe_array);
+    Maybe_vector_UnicodeString::FromJust(&raw mut array, maybe_array);
     let _array = rt::guard(&raw mut array);
     let mut formatter =
         Managed_ListFormatter::ptr(JSListFormat::icu_formatter(format.op_arrow().op_arrow().op_arrow()).op_arrow());
     let _formatter = rt::guard(&raw mut formatter);
     let mut status: UErrorCode = U_ZERO_ERROR;
-    let mut formatted = rt::room!(FormattedList);
+    rt::local!(formatted, FormattedList);
     formatStringsToValue(
-        &raw mut formatted,
+        formatted,
         Managed_ListFormatter_Ptr::op_arrow(&raw mut formatter),
         vector_UnicodeString::data(&raw mut array),
         vector_UnicodeString::size(&raw const array) as i32,
         &raw mut status,
     );
-    let _formatted = rt::guard(&raw mut formatted);
+    let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -528,7 +528,7 @@ pub unsafe fn FormatListCommon_String_(
         );
         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
     }
-    __Cr_function_fn_f0760::call(formatToResult, isolate, &raw const formatted.base)
+    __Cr_function_fn_f0760::call(formatToResult, isolate, formatted as *const FormattedValue)
 }
 
 pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHandle_String_ {
@@ -551,28 +551,24 @@ pub unsafe fn FormattedListToJSArray(
         TERMINAL_FAST_ELEMENTS_KIND,
         allocation_type::kYoung,
     ));
-    let mut cfpos = rt::room!(ConstrainedFieldPosition);
-    icu_78_ctor_c9fb0(&raw mut cfpos);
-    let _cfpos = rt::guard(&raw mut cfpos);
-    constrainCategory(&raw mut cfpos, UFIELD_CATEGORY_LIST as i32);
+    rt::local!(cfpos, ConstrainedFieldPosition);
+    icu_78_ctor_c9fb0(cfpos);
+    let _cfpos = rt::guard(cfpos);
+    constrainCategory(cfpos, UFIELD_CATEGORY_LIST as i32);
     let mut index: i32 = 0;
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(string, UnicodeString);
+    rt::local!(string, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(string, formatted, &raw mut status);
     let _string = rt::guard(string);
     let mut substring = DirectHandle_String_::new();
-    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(
-        formatted,
-        &raw mut cfpos,
-        &raw mut status,
-    ) != 0
+    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status) != 0
         && U_SUCCESS(status) != 0
     {
         if !Intl::ToString_i32(
             isolate,
             string,
-            ConstrainedFieldPosition::getStart(&raw const cfpos),
-            ConstrainedFieldPosition::getLimit(&raw const cfpos),
+            ConstrainedFieldPosition::getStart(cfpos),
+            ConstrainedFieldPosition::getLimit(cfpos),
         )
         .To_String_(&raw mut substring)
         {
@@ -582,7 +578,7 @@ pub unsafe fn FormattedListToJSArray(
             isolate,
             array,
             index as u32,
-            IcuFieldIdToType(isolate, ConstrainedFieldPosition::getField(&raw const cfpos)),
+            IcuFieldIdToType(isolate, ConstrainedFieldPosition::getField(cfpos)),
             substring,
         );
         index = index.wrapping_add(1);
@@ -610,7 +606,7 @@ impl JSListFormat {
         format: DirectHandle_JSListFormat,
         list: DirectHandle_FixedArray,
     ) -> MaybeDirectHandle_String_ {
-        rt::large_temp!(t_1, __Cr_function_fn_f0760);
+        rt::temp!(t_1, __Cr_function_fn_f0760);
         __Cr_function_fn_f0760::ctor_fn_void(t_1.p(), Some(Intl::FormattedToString));
         FormatListCommon_String_(isolate, format, list, t_1.live())
     }
@@ -621,7 +617,7 @@ impl JSListFormat {
         format: DirectHandle_JSListFormat,
         list: DirectHandle_FixedArray,
     ) -> MaybeDirectHandle_JSArray {
-        rt::large_temp!(t_1, __Cr_function_fn_8e027);
+        rt::temp!(t_1, __Cr_function_fn_8e027);
         __Cr_function_fn_8e027::ctor_fn_void(t_1.p(), Some(FormattedListToJSArray));
         FormatListCommon_JSArray(isolate, format, list, t_1.live())
     }

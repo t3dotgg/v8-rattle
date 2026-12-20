@@ -1439,11 +1439,11 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut scope, context);
-    let _scope = rt::guard(&raw mut scope);
+    rt::local!(scope, Context_Scope);
+    Context_Scope::ctor(scope, context);
+    let _scope = rt::guard(scope);
     for i in 0..capacity {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         ostream::op_shl_i32(os as *mut ostream, i);
@@ -1646,11 +1646,11 @@ pub unsafe fn TestContainerOfDirectHandles_DirectHandleVector_String_(
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut scope, context);
-    let _scope = rt::guard(&raw mut scope);
+    rt::local!(scope, Context_Scope);
+    Context_Scope::ctor(scope, context);
+    let _scope = rt::guard(scope);
     for i in 0..capacity {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         ostream::op_shl_i32(os as *mut ostream, i);
@@ -1944,7 +1944,7 @@ impl ContainerBackgroundThread_8e12 {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         {
-            rt::large!(isolate, LocalIsolate);
+            rt::local!(isolate, LocalIsolate);
             LocalIsolate::ctor(
                 isolate,
                 (*this).isolate_,
@@ -1953,10 +1953,10 @@ impl ContainerBackgroundThread_8e12 {
             );
             let _isolate = rt::guard(isolate);
             let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-            let mut handle_scope = rt::room!(LocalHandleScope);
-            LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
-            let _handle_scope = rt::guard(&raw mut handle_scope);
-            rt::large!(container, DirectHandleSmallVector_HeapNumber_10);
+            rt::local!(handle_scope, LocalHandleScope);
+            LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
+            let _handle_scope = rt::guard(handle_scope);
+            rt::local!(container, DirectHandleSmallVector_HeapNumber_10);
             DirectHandleSmallVector_HeapNumber_10::ctor_LocalIsolate(container, isolate);
             let _container = rt::guard(container);
             let mut i: i32 = 0;
@@ -2114,7 +2114,7 @@ impl ContainerBackgroundThread_DirectHandleVector_HeapNumber {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         {
-            rt::large!(isolate, LocalIsolate);
+            rt::local!(isolate, LocalIsolate);
             LocalIsolate::ctor(
                 isolate,
                 (*this).isolate_,
@@ -2123,9 +2123,9 @@ impl ContainerBackgroundThread_DirectHandleVector_HeapNumber {
             );
             let _isolate = rt::guard(isolate);
             let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
-            let mut handle_scope = rt::room!(LocalHandleScope);
-            LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
-            let _handle_scope = rt::guard(&raw mut handle_scope);
+            rt::local!(handle_scope, LocalHandleScope);
+            LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
+            let _handle_scope = rt::guard(handle_scope);
             let mut container = DirectHandleVector_HeapNumber::new_LocalIsolate(isolate);
             let _container = rt::guard(&raw mut container);
             let mut i: i32 = 0;
@@ -2436,7 +2436,7 @@ impl DirectHandlesContainerTest_SmallVectorSmall_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-            rt::large!(vec, DirectHandleSmallVector_String__10);
+            rt::local!(vec, DirectHandleSmallVector_String__10);
             DirectHandleSmallVector_String__10::ctor_Isolate(
                 vec,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2545,7 +2545,7 @@ impl DirectHandlesContainerTest_SmallVectorBig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-            rt::large!(vec, DirectHandleSmallVector_String__10);
+            rt::local!(vec, DirectHandleSmallVector_String__10);
             DirectHandleSmallVector_String__10::ctor_Isolate(
                 vec,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2983,13 +2983,13 @@ impl DirectHandleVectorTest_UninitializedMinorGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut vec = rt::room!(DirectHandleVector_String_);
+        rt::local!(vec, DirectHandleVector_String_);
         DirectHandleVector_String_::ctor_Isolate(
-            &raw mut vec,
+            vec,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             10,
         );
-        let _vec = rt::guard(&raw mut vec);
+        let _vec = rt::guard(vec);
         v8_TestWithIsolate::InvokeMinorGC(
             this as *mut v8_TestWithIsolate,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3094,13 +3094,13 @@ impl DirectHandleVectorTest_UninitializedMajorGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut vec = rt::room!(DirectHandleVector_String_);
+        rt::local!(vec, DirectHandleVector_String_);
         DirectHandleVector_String_::ctor_Isolate(
-            &raw mut vec,
+            vec,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             10,
         );
-        let _vec = rt::guard(&raw mut vec);
+        let _vec = rt::guard(vec);
         v8_TestWithIsolate::InvokeMajorGC(
             this as *mut v8_TestWithIsolate,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

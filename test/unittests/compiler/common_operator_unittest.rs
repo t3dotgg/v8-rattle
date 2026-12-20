@@ -374,25 +374,21 @@ impl CommonSharedOperatorTest_InstancesAreGloballyShared_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_09a11::GetParam();
-        let mut common1 = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common1, TestWithZone::zone(this as *mut TestWithZone));
-        let mut common2 = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common2, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common1, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common1, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common2, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common2, TestWithZone::zone(this as *mut TestWithZone));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_57a7(
                 &raw mut gtest_ar,
                 c"(common1.*sop.constructor)()".as_ptr(),
                 c"(common2.*sop.constructor)()".as_ptr(),
-                &(*sop)
-                    .constructor
-                    .get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(&raw mut common1)(
-                    (*sop).constructor.adjust(&raw mut common1),
+                &(*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common1)(
+                    (*sop).constructor.adjust(common1),
                 ),
-                &(*sop)
-                    .constructor
-                    .get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(&raw mut common2)(
-                    (*sop).constructor.adjust(&raw mut common2),
+                &(*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common2)(
+                    (*sop).constructor.adjust(common2),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -554,12 +550,12 @@ impl CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_09a11::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(&raw mut common)(
-                (*sop).constructor.adjust(&raw mut common),
+            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
+                (*sop).constructor.adjust(common),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -892,12 +888,12 @@ impl CommonSharedOperatorTest_OpcodeIsCorrect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_09a11::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(&raw mut common)(
-                (*sop).constructor.adjust(&raw mut common),
+            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
+                (*sop).constructor.adjust(common),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1065,12 +1061,12 @@ impl CommonSharedOperatorTest_Properties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut common = rt::room!(CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(&raw mut common, TestWithZone::zone(this as *mut TestWithZone));
+        rt::local!(common, CommonOperatorBuilder);
+        CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
         let sop: *const SharedOperator = testing_WithParamInterface_SharedOperator_09a11::GetParam();
         let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(&raw mut common)(
-                (*sop).constructor.adjust(&raw mut common),
+            (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
+                (*sop).constructor.adjust(common),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1403,11 +1399,11 @@ impl CommonOperatorTest_End_Test {
             let mut input_count_done: bool = false;
             while !input_count_done {
                 {
-                    let mut gtest_trace_172 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_172, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_172,
+                            gtest_trace_172,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             172,
                             Message::op_shl_usize(
@@ -1425,7 +1421,7 @@ impl CommonOperatorTest_End_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_172 = rt::guard(&raw mut gtest_trace_172);
+                    let _gtest_trace_172 = rt::guard(gtest_trace_172);
                     while !input_count_done {
                         let op = CommonOperatorBuilder::End(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -1780,11 +1776,11 @@ impl CommonOperatorTest_Return_Test {
             let mut input_count_done: bool = false;
             while !input_count_done {
                 {
-                    let mut gtest_trace_189 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_189, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_189,
+                            gtest_trace_189,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             189,
                             Message::op_shl_i32(
@@ -1802,7 +1798,7 @@ impl CommonOperatorTest_Return_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_189 = rt::guard(&raw mut gtest_trace_189);
+                    let _gtest_trace_189 = rt::guard(gtest_trace_189);
                     while !input_count_done {
                         let op = CommonOperatorBuilder::Return(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -2157,11 +2153,11 @@ impl CommonOperatorTest_Branch_Test {
             let mut hint_done: bool = false;
             while !hint_done {
                 {
-                    let mut gtest_trace_205 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_205, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_205,
+                            gtest_trace_205,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             205,
                             Message::op_shl_BranchHint(
@@ -2179,7 +2175,7 @@ impl CommonOperatorTest_Branch_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_205 = rt::guard(&raw mut gtest_trace_205);
+                    let _gtest_trace_205 = rt::guard(gtest_trace_205);
                     while !hint_done {
                         let op = CommonOperatorBuilder::Branch(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -2562,11 +2558,11 @@ impl CommonOperatorTest_Switch_Test {
             let mut cases_done: bool = false;
             while !cases_done {
                 {
-                    let mut gtest_trace_222 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_222, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_222,
+                            gtest_trace_222,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             222,
                             Message::op_shl_usize(
@@ -2584,7 +2580,7 @@ impl CommonOperatorTest_Switch_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_222 = rt::guard(&raw mut gtest_trace_222);
+                    let _gtest_trace_222 = rt::guard(gtest_trace_222);
                     while !cases_done {
                         let op = CommonOperatorBuilder::Switch(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -2939,11 +2935,11 @@ impl CommonOperatorTest_IfValue_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_238 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_238, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_238,
+                            gtest_trace_238,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             238,
                             Message::op_shl_i32(
@@ -2961,17 +2957,17 @@ impl CommonOperatorTest_IfValue_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_238 = rt::guard(&raw mut gtest_trace_238);
+                    let _gtest_trace_238 = rt::guard(gtest_trace_238);
                     while !value_done {
                         for order in rt::values_in(kInt32Values.p()) {
                             let mut order_done: bool = false;
                             while !order_done {
                                 {
-                                    let mut gtest_trace_239 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_239, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_239,
+                                            gtest_trace_239,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             239,
                                             Message::op_shl_i32(
@@ -2989,7 +2985,7 @@ impl CommonOperatorTest_IfValue_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_239 = rt::guard(&raw mut gtest_trace_239);
+                                    let _gtest_trace_239 = rt::guard(gtest_trace_239);
                                     while !order_done {
                                         let op = CommonOperatorBuilder::IfValue(
                                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -3412,11 +3408,11 @@ impl CommonOperatorTest_Select_Test {
             let mut rep_done: bool = false;
             while !rep_done {
                 {
-                    let mut gtest_trace_270 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_270, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_270,
+                            gtest_trace_270,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             270,
                             Message::op_shl_MachineRepresentation(
@@ -3434,17 +3430,17 @@ impl CommonOperatorTest_Select_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_270 = rt::guard(&raw mut gtest_trace_270);
+                    let _gtest_trace_270 = rt::guard(gtest_trace_270);
                     while !rep_done {
                         for hint in rt::values_in(kBranchHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_271 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_271, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_271,
+                                            gtest_trace_271,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             271,
                                             Message::op_shl_BranchHint(
@@ -3462,7 +3458,7 @@ impl CommonOperatorTest_Select_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_271 = rt::guard(&raw mut gtest_trace_271);
+                                    let _gtest_trace_271 = rt::guard(gtest_trace_271);
                                     while !hint_done {
                                         let op = CommonOperatorBuilder::Select(
                                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -3902,11 +3898,11 @@ impl CommonOperatorTest_Float32Constant_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_290 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_290, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_290,
+                            gtest_trace_290,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             290,
                             Message::op_shl_f32(
@@ -3924,7 +3920,7 @@ impl CommonOperatorTest_Float32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_290 = rt::guard(&raw mut gtest_trace_290);
+                    let _gtest_trace_290 = rt::guard(gtest_trace_290);
                     while !value_done {
                         let op = CommonOperatorBuilder::Float32Constant(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -4103,11 +4099,11 @@ impl CommonOperatorTest_Float32Constant_Test {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_299 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_299, ScopedTrace);
                     {
                         rt::temp!(t_20, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_299,
+                            gtest_trace_299,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             299,
                             Message::op_shl_f32(
@@ -4125,17 +4121,17 @@ impl CommonOperatorTest_Float32Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_299 = rt::guard(&raw mut gtest_trace_299);
+                    let _gtest_trace_299 = rt::guard(gtest_trace_299);
                     while !v1_done {
                         for v2 in rt::values_in(kFloatValues.p()) {
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_300 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_300, ScopedTrace);
                                     {
                                         rt::temp!(t_21, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_300,
+                                            gtest_trace_300,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             300,
                                             Message::op_shl_f32(
@@ -4153,7 +4149,7 @@ impl CommonOperatorTest_Float32Constant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_300 = rt::guard(&raw mut gtest_trace_300);
+                                    let _gtest_trace_300 = rt::guard(gtest_trace_300);
                                     while !v2_done {
                                         let op1 = CommonOperatorBuilder::Float32Constant(
                                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -4305,11 +4301,11 @@ impl CommonOperatorTest_Float64Constant_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_311 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_311, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_311,
+                            gtest_trace_311,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             311,
                             Message::op_shl_f64(
@@ -4327,7 +4323,7 @@ impl CommonOperatorTest_Float64Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_311 = rt::guard(&raw mut gtest_trace_311);
+                    let _gtest_trace_311 = rt::guard(gtest_trace_311);
                     while !value_done {
                         let op = CommonOperatorBuilder::Float64Constant(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -4507,11 +4503,11 @@ impl CommonOperatorTest_Float64Constant_Test {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_321 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_321, ScopedTrace);
                     {
                         rt::temp!(t_20, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_321,
+                            gtest_trace_321,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             321,
                             Message::op_shl_f64(
@@ -4529,18 +4525,18 @@ impl CommonOperatorTest_Float64Constant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_321 = rt::guard(&raw mut gtest_trace_321);
+                    let _gtest_trace_321 = rt::guard(gtest_trace_321);
                     while !v1_done {
                         for at_3 in rt::each_in(kFloatValues.p()) {
                             let v2 = *at_3 as f64;
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_322 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_322, ScopedTrace);
                                     {
                                         rt::temp!(t_21, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_322,
+                                            gtest_trace_322,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             322,
                                             Message::op_shl_f64(
@@ -4558,7 +4554,7 @@ impl CommonOperatorTest_Float64Constant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_322 = rt::guard(&raw mut gtest_trace_322);
+                                    let _gtest_trace_322 = rt::guard(gtest_trace_322);
                                     while !v2_done {
                                         let op1 = CommonOperatorBuilder::Float64Constant(
                                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -4711,11 +4707,11 @@ impl CommonOperatorTest_NumberConstant_Test {
             let mut value_done: bool = false;
             while !value_done {
                 {
-                    let mut gtest_trace_333 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_333, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_333,
+                            gtest_trace_333,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             333,
                             Message::op_shl_f64(
@@ -4733,7 +4729,7 @@ impl CommonOperatorTest_NumberConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_333 = rt::guard(&raw mut gtest_trace_333);
+                    let _gtest_trace_333 = rt::guard(gtest_trace_333);
                     while !value_done {
                         let op = CommonOperatorBuilder::NumberConstant(
                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -4913,11 +4909,11 @@ impl CommonOperatorTest_NumberConstant_Test {
             let mut v1_done: bool = false;
             while !v1_done {
                 {
-                    let mut gtest_trace_342 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_342, ScopedTrace);
                     {
                         rt::temp!(t_20, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_342,
+                            gtest_trace_342,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             342,
                             Message::op_shl_f64(
@@ -4935,18 +4931,18 @@ impl CommonOperatorTest_NumberConstant_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_342 = rt::guard(&raw mut gtest_trace_342);
+                    let _gtest_trace_342 = rt::guard(gtest_trace_342);
                     while !v1_done {
                         for at_3 in rt::each_in(kFloatValues.p()) {
                             let v2 = *at_3 as f64;
                             let mut v2_done: bool = false;
                             while !v2_done {
                                 {
-                                    let mut gtest_trace_343 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_343, ScopedTrace);
                                     {
                                         rt::temp!(t_21, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_343,
+                                            gtest_trace_343,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             343,
                                             Message::op_shl_f64(
@@ -4964,7 +4960,7 @@ impl CommonOperatorTest_NumberConstant_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_343 = rt::guard(&raw mut gtest_trace_343);
+                                    let _gtest_trace_343 = rt::guard(gtest_trace_343);
                                     while !v2_done {
                                         let op1 = CommonOperatorBuilder::NumberConstant(
                                             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -5756,11 +5752,11 @@ impl CommonOperatorTest_Projection_Test {
                 let index = index_i;
                 while !index_done {
                     {
-                        let mut gtest_trace_385 = rt::room!(ScopedTrace);
+                        rt::local!(gtest_trace_385, ScopedTrace);
                         {
                             rt::temp!(t_1, Message);
                             ScopedTrace::ctor_Message(
-                                &raw mut gtest_trace_385,
+                                gtest_trace_385,
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 385,
                                 Message::op_shl_usize(
@@ -5778,7 +5774,7 @@ impl CommonOperatorTest_Projection_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_385 = rt::guard(&raw mut gtest_trace_385);
+                        let _gtest_trace_385 = rt::guard(gtest_trace_385);
                         while !index_done {
                             let op = CommonOperatorBuilder::Projection(
                                 CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -6079,16 +6075,12 @@ impl CommonOperatorTest_DeoptimizeParameters_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let feedback1 = FeedbackSource::new();
-        let mut feedback2 = rt::room!(FeedbackSource);
-        FeedbackSource::ctor_Handle_FeedbackVector(
-            &raw mut feedback2,
-            Handle_FeedbackVector::new(),
-            FeedbackSlot::new_i32(0),
-        );
+        rt::local!(feedback2, FeedbackSource);
+        FeedbackSource::ctor_Handle_FeedbackVector(feedback2, Handle_FeedbackVector::new(), FeedbackSlot::new_i32(0));
         let p1 = DeoptimizeParameters::new(deoptimize_reason::kNotASmi, feedback1);
         let p2 = DeoptimizeParameters::new(deoptimize_reason::kNotASmi, feedback1);
         let p3 = DeoptimizeParameters::new(deoptimize_reason::kWrongMap, feedback1);
-        let p4 = DeoptimizeParameters::new(deoptimize_reason::kNotASmi, feedback2);
+        let p4 = DeoptimizeParameters::new(deoptimize_reason::kNotASmi, *feedback2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ed47(&raw mut gtest_ar, c"p1".as_ptr(), c"p2".as_ptr(), &raw const p1, &raw const p2);

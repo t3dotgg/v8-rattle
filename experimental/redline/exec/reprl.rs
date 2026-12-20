@@ -240,7 +240,7 @@ impl ReprlChild {
     pub unsafe fn Create(options: *mut ReprlChild_Options, error: *mut string) -> unique_ptr_ReprlChild {
         InitializeProcessOnce();
         let mut child: unique_ptr_ReprlChild = {
-            rt::large_temp!(t_2, ReprlChild_Options);
+            rt::temp!(t_2, ReprlChild_Options);
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
             ReprlChild_Options::ctor_Options_ref(t_2.p(), options);
             Self::ctor(p_1, t_2.live());
@@ -315,12 +315,12 @@ impl ReprlChild {
                 let parts: *const pair_string_string = begin_1.op_deref();
                 let key: *const string = get_0_string_string(parts);
                 let value: *const string = get_1_string_string(parts);
-                let mut entry = rt::room!(string);
-                string::__Cr_ctor_string_ref_366d5(&raw mut entry, key);
-                let _entry = rt::guard(&raw mut entry);
-                string::op_add_assign(&raw mut entry, b'=' as i8);
-                string::op_add_assign_string_ref(&raw mut entry, value);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*this).env_storage_, &raw mut entry);
+                rt::local!(entry, string);
+                string::__Cr_ctor_string_ref_366d5(entry, key);
+                let _entry = rt::guard(entry);
+                string::op_add_assign(entry, b'=' as i8);
+                string::op_add_assign_string_ref(entry, value);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*this).env_storage_, entry);
             }
             __wrap_iter_pair_string_string_ptr::op_inc(&raw mut begin_1);
         }
@@ -396,13 +396,12 @@ impl ReprlChild {
             &raw const (*this).options_.executable,
         );
         {
-            let mut range_1 = rt::room!(vector_string);
-            Self::CurrentArgs(&raw mut range_1, this);
-            let ___range1 = rt::guard(&raw mut range_1);
-            for arg in rt::each(
-                vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
-                vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
-            ) {
+            rt::local!(range_1, vector_string);
+            Self::CurrentArgs(range_1, this);
+            let ___range1 = rt::guard(range_1);
+            for arg in
+                rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
+            {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).argv_storage_, arg);
             }
         }
@@ -479,7 +478,7 @@ impl ReprlChild {
         // posix_spawn uses vfork semantics on Linux, which is what makes
         // respawning cheap. All descriptors we own are O_CLOEXEC, so only the
         // explicitly dup2'ed ones survive the exec.
-        rt::large!(actions, posix_spawn_file_actions_t);
+        rt::local!(actions, posix_spawn_file_actions_t);
         posix_spawn_file_actions_init(actions);
         posix_spawn_file_actions_adddup2(actions, parent_to_child[0], kChildCtrlIn);
         posix_spawn_file_actions_adddup2(actions, child_to_parent[1], kChildCtrlOut);
@@ -496,14 +495,14 @@ impl ReprlChild {
         } else {
             posix_spawn_file_actions_addopen(actions, 2, c"/dev/null".as_ptr(), 1, 0);
         }
-        rt::large!(attr, posix_spawnattr_t);
+        rt::local!(attr, posix_spawnattr_t);
         posix_spawnattr_init(attr);
         // Start the child with a clean signal mask and default dispositions
         // (we ignore SIGPIPE ourselves, the child should not inherit that).
-        rt::large!(empty_set, __sigset_t);
+        rt::local!(empty_set, __sigset_t);
         sigemptyset(empty_set);
         posix_spawnattr_setsigmask(attr, empty_set);
-        rt::large!(default_set, __sigset_t);
+        rt::local!(default_set, __sigset_t);
         sigemptyset(default_set);
         sigaddset(default_set, 13);
         posix_spawnattr_setsigdefault(attr, default_set);
@@ -572,9 +571,9 @@ impl ReprlChild {
         }
         let mut helo: [i8; 4] = [0, 0, 0, 0];
         if res != 1 || !ReadExact((*this).ctrl_in_, &raw mut helo as *mut rt::c_void, 4) {
-            let mut output = rt::room!(string);
-            string::ctor(&raw mut output);
-            let _output = rt::guard(&raw mut output);
+            rt::local!(output, string);
+            string::ctor(output);
+            let _output = rt::guard(output);
             if (*this).stderr_channel_.to_bool() {
                 {
                     rt::temp!(t_5, string);
@@ -583,7 +582,7 @@ impl ReprlChild {
                         DataChannel::Content((*this).stderr_channel_.op_arrow()),
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut output, t_5.live())
+                    string::__Cr_op_assign_string_ref_7549b(output, t_5.live())
                 };
             }
             Self::Kill(this);
@@ -595,7 +594,7 @@ impl ReprlChild {
                     rt::va!(
                         *vector_i8_ptr::op_index(&raw mut (*this).argv_, 0),
                         if res == 0 { c"timeout".as_ptr() } else { c"child exited".as_ptr() },
-                        string::c_str(&raw const output)
+                        string::c_str(output)
                     ),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_6.live())
@@ -744,11 +743,11 @@ impl ReprlChild {
                 }
                 return false;
             }
-            let mut message = rt::room!(string);
-            Errno(&raw mut message, c"Failed to send command to child".as_ptr());
-            let _message = rt::guard(&raw mut message);
+            rt::local!(message, string);
+            Errno(message, c"Failed to send command to child".as_ptr());
+            let _message = rt::guard(message);
             Self::Kill(this);
-            string::__Cr_op_assign_string_ref_d0e05(error, &raw const message);
+            string::__Cr_op_assign_string_ref_d0e05(error, message);
             return false;
         }
         (*this).total_executions_ = (*this).total_executions_.wrapping_add(1);
@@ -780,11 +779,11 @@ impl ReprlChild {
             return true;
         }
         if res < 0 {
-            let mut message = rt::room!(string);
-            Errno(&raw mut message, c"poll".as_ptr());
-            let _message_2 = rt::guard(&raw mut message);
+            rt::local!(message, string);
+            Errno(message, c"poll".as_ptr());
+            let _message_2 = rt::guard(message);
             Self::Kill(this);
-            string::__Cr_op_assign_string_ref_d0e05(error, &raw const message);
+            string::__Cr_op_assign_string_ref_d0e05(error, message);
             return false;
         }
         let mut status: i32 = 0;
@@ -796,11 +795,11 @@ impl ReprlChild {
             }
         }
         if rv < 0 {
-            let mut message = rt::room!(string);
-            Errno(&raw mut message, c"Failed to read from control pipe".as_ptr());
-            let _message_3 = rt::guard(&raw mut message);
+            rt::local!(message, string);
+            Errno(message, c"Failed to read from control pipe".as_ptr());
+            let _message_3 = rt::guard(message);
             Self::Kill(this);
-            string::__Cr_op_assign_string_ref_d0e05(error, &raw const message);
+            string::__Cr_op_assign_string_ref_d0e05(error, message);
             return false;
         }
         if rv != 4 {

@@ -62,7 +62,7 @@ pub unsafe fn GenerateBaselineCode(isolate: *mut Isolate, shared: Handle_SharedF
         isolate,
     );
     let local_isolate = Isolate::main_thread_local_isolate(isolate);
-    rt::large!(compiler, BaselineCompiler);
+    rt::local!(compiler, BaselineCompiler);
     BaselineCompiler::ctor(compiler, local_isolate, shared, bytecode);
     let _compiler = rt::guard(compiler);
     BaselineCompiler::GenerateCode(compiler);

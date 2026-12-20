@@ -157,9 +157,9 @@ pub unsafe fn TestModule(isolate: *mut Isolate, wire_bytes: span_const_u8) -> bo
     );
     // Now call the "WebAssembly.Module" function with the array buffer. Return
     // true if this succeeded, false otherwise.
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, v8_isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, v8_isolate);
+    let _try_catch = rt::guard(try_catch);
     let mut args: [Local_Value; 1] = [Local_Value::new_ArrayBuffer(buf)];
     let module_object = Object::CallAsConstructor(
         Local_Object::op_arrow(&raw const module_class),
@@ -167,7 +167,7 @@ pub unsafe fn TestModule(isolate: *mut Isolate, wire_bytes: span_const_u8) -> bo
         size_of::<[i8; 1]>() as i32,
         &raw mut args as *mut Local_Value,
     );
-    let _cmp = CmpEQImpl_bool_bool(TryCatch::HasCaught(&raw const try_catch), module_object.IsEmpty());
+    let _cmp = CmpEQImpl_bool_bool(TryCatch::HasCaught(try_catch), module_object.IsEmpty());
     rt::check!(_cmp, V8_Fatal, c"try_catch.HasCaught() == module_object.IsEmpty()");
     !module_object.IsEmpty()
 }
@@ -235,14 +235,14 @@ pub static WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_VTABLE: rt::Const<(
 
 impl WasmCodegenTest_PropertiesOfCodegenCallbacks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
-        BuildTrivialModule(&raw mut zone, &raw mut buffer);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
+        BuildTrivialModule(zone, &raw mut buffer);
         let wire_bytes = span_const_u8::new_ZoneBuffer_ref(&raw mut buffer);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
         let _scope = rt::scoped(HandleScope::new(isolate));

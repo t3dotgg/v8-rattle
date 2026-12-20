@@ -3306,7 +3306,7 @@ impl __Cr_function_fn_d717d {
     #[inline]
     pub unsafe fn op_assign_Lambda_void(this: *mut Self, __f: *mut Worker_ProcessCrash_Lambda_1600) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_70687(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3321,7 +3321,7 @@ impl __Cr_function_fn_59488 {
         __f: *mut Run_Lambda_254,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_91a87(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3334,7 +3334,7 @@ impl __Cr_function_fn_59488 {
         __f: *mut Run_Lambda_265,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_80806(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3348,7 +3348,7 @@ impl __Cr_function_fn_59488 {
     ) -> *mut Self {
         {
             rt::temp!(t_2, Run_Lambda_282);
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_c2fee(t_1.p(), {
                 Run_Lambda_282::local_ctor_Lambda_ref_0a12d(t_2.p(), __f);
                 t_2.live()
@@ -3364,7 +3364,7 @@ impl __Cr_function_fn_59488 {
         __f: *mut Run_Lambda_290,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_8801b(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3378,7 +3378,7 @@ impl __Cr_function_fn_59488 {
     ) -> *mut Self {
         {
             rt::temp!(t_2, Shell_Reduce_Lambda_1002);
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_40304(t_1.p(), {
                 Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(t_2.p(), __f);
                 t_2.live()
@@ -3395,7 +3395,7 @@ impl __Cr_function_fn_59488 {
     ) -> *mut Self {
         {
             rt::temp!(t_2, Shell_Reduce_Lambda_1016);
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_39d7f(t_1.p(), {
                 Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(t_2.p(), __f);
                 t_2.live()
@@ -3411,7 +3411,7 @@ impl __Cr_function_fn_59488 {
         __f: *mut Shell_Reduce_Lambda_1027,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_e952f(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3424,7 +3424,7 @@ impl __Cr_function_fn_59488 {
         __f: *mut Shell_Reduce_Lambda_992,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_79c15(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3439,7 +3439,7 @@ impl __Cr_function_fn_53e4b {
         __f: *mut RunSelftest_Lambda_1274,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_2d86b(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
@@ -3452,7 +3452,7 @@ impl __Cr_function_fn_53e4b {
         __f: *mut Worker_Start_Lambda,
     ) -> *mut Self {
         {
-            rt::large_temp!(t_1, Self);
+            rt::temp!(t_1, Self);
             Self::__Cr_ctor_Lambda_void_Lambda_647_fddd1(t_1.p(), *__f);
             Self::swap(t_1.live(), this);
         }
